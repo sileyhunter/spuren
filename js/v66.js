@@ -39,7 +39,7 @@
   "use strict";
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.1", grenzen: "grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -418,7 +418,10 @@
           E.tage[d].gesperrt = false;
           if (Array.isArray(E.tage[d].einheiten)) E.tage[d].einheiten = E.tage[d].einheiten.map((x) => (x && x.gesperrt ? Object.assign({}, x, { gesperrt: false }) : x));
         }
-        f = neuBerechnen(E, ctx, tag); break;
+        f = neuBerechnen(E, ctx, tag);
+        // V9.27 anpassen-grenzen-1.0 «Neu»: der beste Wochenplan (Vorschlag 1) – ist das nicht schon der Planer ohne Abweichung, wird er übernommen
+        if (!f && a.optimal && typeof ctx.roh === "function") { const R = V66.vorschlaege(E, ctx); if (!R.fehler && R.liste.length && R.liste[0].k !== 0) { const B1 = R.liste[0]; for (const k of Object.keys(E)) delete E[k]; Object.assign(E, B1.E); E.verteilung = Object.assign({}, E.verteilung); delete E.verteilung.wahl; } }
+        break;
       case "leeren":
         // V9.2: was aus dem Vorschlag kam, gilt als gestrichen – sonst füllte das nächste Umplanen die Tage wieder (zurück mit «Neu berechnen» oder «Ausgleichen»)
         for (let i = 0; i < 7; i++) {
@@ -437,7 +440,7 @@
       // V9.2 umplanen-1.0: «anpassen» (V9.1.1) entfällt – beide rechnen die ganze Woche aus ihren Eingaben neu; ohne Vorschlag (ctx.roh) wie bisher
       case "umplanen": case "anpassen":
         festhalten();
-        f = typeof ctx.roh === "function" ? umplanen(E, ctx, { ausgleichen: !!a.ausgleichen }) : anpassen(E, ctx);
+        f = typeof ctx.roh === "function" ? (a.weiter ? weiterVorschlag(E, ctx) : umplanen(E, ctx, { ausgleichen: !!a.ausgleichen })) : anpassen(E, ctx);   // V9.27: weiter = nächster Wochenplan
         break;
       case "erholung": festhalten(); f = erholungRest(E, ctx, tag); break;   // V7.4 eigenplan-1.2: «Woche anpassen?» nach mehreren Tagen «vorsichtig»
       default: f = "unbekannte Aktion";
@@ -523,11 +526,17 @@
   const istEigen = (e) => !!e && (e.quelle === "eigen" || e.quelle === "bibliothek" || !!e.gesperrt || !!e.anker);   // V7.3: gesperrte Einheit bleibt am Tag; V9.2: Anker auch
   const hart = (e) => !!e && (!!e.schluessel || e.art === "schluessel_s");
   V66.hart = hart;
+  /** V9.27 anpassen-grenzen-1.0 (Silas 29.11.2026): Tests (Stufentest, CSS-Test) sind keine festen Anker mehr – ein Test des Vorschlags geht auf einen Tag der Woche, an dem
+   *  seine Sportart erlaubt und genug Zeit ist; fest bleibt nur, was Silas selbst gesetzt oder gesperrt hat (istEigen). */
+  const istTest = (e) => !!e && (e.art === "test" || !!e.test);
+  const testBeweglich = (e) => istTest(e) && !istEigen(e);
+  const landTest = (e) => istTest(e) && e.sport !== "schwimm";                 // Rad-/Lauf-Stufentest: Regeln neben harten Einheiten an Land; der CSS-Test (Schwimmen) stört sie nicht
+  V66.istTest = istTest;
   /** V9.2.1 umplanen-1.1: bindet der letzte Tag der Woche davor den Montag (harte Einheit an Land, Krafttraining, Aktivität draussen ab 2 h)? */
   V66.vortagBindet = (L) => Array.isArray(L) && L.some((x) => x && ((hart(x) && (x.sport === "rad" || x.sport === "lauf")) || x.sport === "kraft" || (x.art === "draussen" && (x.dauer || 0) >= 120)));
   /** V7.6 verfuegbarkeit-1.1: bevorzugte Tage für lange Einheiten (Planeinstellungen «pe-lang») → Liste der Wochentage oder null (keine Wahl). */
   const langTage = (opt, sport) => { const L = opt && opt.lang && opt.lang[sport]; return Array.isArray(L) && L.length ? L : null; };
-  const PRIO = (e) => (hart(e) ? 0 : e.art === "lang" ? 1 : e.art === "koppel" ? 3 : 2);
+  const PRIO = (e) => (istTest(e) ? -1 : hart(e) ? 0 : e.art === "lang" ? 1 : e.art === "koppel" ? 3 : 2);   // V9.27: Tests zuerst (sie brauchen den ruhigsten Tag)
   V66.LANG_UMBENENNEN = 0.5;                                           // V9.11: darunter wird eine lange Einheit nicht still zu «Grundlage», dann fragt die Seite
   V66.LANG_ANTEIL = 0.75;                                              // V9.11: eine lange Einheit wird höchstens um ein Viertel gekürzt
   V66.TAGESMAX = 2;                                                    // V9.11 tagesregel-1.0: Mo–Fr höchstens 2 Einheiten am Tag
@@ -597,7 +606,7 @@
     T.forEach((t, i) => {
       if (t.fest) { belegt[i] = t.einheiten.slice(); return; }
       for (const e of t.einheiten) {
-        if (istEigen(e) || istOrtsfest(e)) {
+        if (istEigen(e) || (istOrtsfest(e) && !testBeweglich(e))) {            // V9.27: ein Test des Vorschlags ist beweglich (er kommt in den Pool)
           if (e.id === "schwimm_kurs" && (!erlaubt(i, "schwimm") || kap(i) < Math.min(30, e.dauer))) {
             P.weg.push({ titel: e.titel, date: t.date, grund: erlaubt(i, "schwimm") ? "keine Zeit" : "Schwimmen an diesem Tag nicht möglich", id: e.id, dauer: e.dauer, sport: "schwimm", ortsfest: true }); continue;
           }
@@ -641,6 +650,7 @@
     const werktag = (i) => V66.wtNr(T[i].date) <= 5;
     const regelGrund = (i, e, hartOk) => {
       if (!e || e.art === "koppel") return null;
+      if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
       if (e.sport === "schwimm" && belegt[i].some((x) => x.sport === "schwimm")) return "nie zweimal Schwimmen am Tag";
       if (!hartOk && hart(e) && belegt[i].some((x) => stoert(x, e))) return "nicht zwei harte Einheiten am Tag";       // wie bisher: gleiche Sportart oder beide an Land; CSS neben hartem Rad ist die übliche Woche
       if (werktag(i) && !handTag(i) && zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";
@@ -651,8 +661,19 @@
     // −40; seit 1.1 stärker als der Vorteil eines gewählten Tags für lange Einheiten +80), zwei lange am Tag −50, Ruhetag ohne eingetragene Zeit −30.
     const hartLand = (x) => hart(x) && land(x);
     const neben = (i, e) => (land(e) && !!B(i) && B(i).some((x) => x !== e && hartLand(x)) ? 100 : hartAm(i, e) ? 20 : 0);
-    const score = (p, i) => {
+    // V9.27 anpassen-grenzen-1.0: «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan. opt.variante = 0: der beste (unverändert); > 0: eine
+    // Alternative – lockere Einheiten werden zum Teil freigegeben und der Tageswert bekommt eine feste, reproduzierbare Abweichung (± 30, kleiner als jede
+    // Regelstrafe ab 45); alle Grenzen (Zeit, Sportart, Tagesregeln, harte Einheiten) gelten in jeder Variante gleich.
+    const vari = isNum(opt.variante) && opt.variante > 0 ? Math.floor(opt.variante) : 0;
+    const hash = (str) => { let h = 2166136261; for (let k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 16777619); } return h >>> 0; };
+    const jit = (p, i) => (vari ? (hash(`${vari}|${p.e.id}|${p.von}|${T[i].date}`) % 61) - 30 : 0);
+    const frei1 = (p) => !!vari && PRIO(p.e) === 2 && !istEigen(p.e) && hash(`f|${vari}|${p.e.id}|${p.von}`) % 100 < 40;
+    const nb = (j) => B(j) || [];
+    const scoreBasis = (p, i) => {
       const B = belegt[i], e = p.e; let s = -5 * Math.abs(i - p.von) - 10 * B.length - (B.length >= 2 ? 25 : 0);
+      // V9.27: ein Test nicht neben einer harten Einheit an Land (Tag davor, selber Tag, Tag danach) und am liebsten nach einem freien Tag; umgekehrt dasselbe für harte Einheiten
+      if (istTest(e)) { if (landTest(e)) for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && hartLand(x))) s -= 100; if (!nb(i - 1).length) s += 10; }
+      else if (hartLand(e)) for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 100;
       if (B.some((x) => x.sport === e.sport)) s -= 45;
       if (hart(e)) { if (hartAm(i, e)) s -= 60; s -= neben(i - 1, e) + neben(i + 1, e); }
       if (land(e) && ((hart(e) && B.some((x) => x.art === "lang" && land(x))) || (e.art === "lang" && B.some((x) => hart(x) && land(x))))) s -= 120;
@@ -661,6 +682,7 @@
       if (e.art === "lang" && langTage(opt, e.sport)) s += langOk(e, i) ? 80 : -20;      // verfuegbarkeit-1.1: bevorzugte Tage für lange Einheiten
       return s;
     };
+    const score = (p, i) => scoreBasis(p, i) + jit(p, i);
     const waehle = (p, bed, mitEigenem) => { let best = null, bs = -Infinity; T.forEach((t, i) => { if (t.fest || (i === p.von && !mitEigenem) || !bed(i)) return; const s = score(p, i); if (s > bs) { bs = s; best = i; } }); return best; };
     const VON = new Map(), WEG = new Map(), KURZ = new Map(), WEGE = new Map();   // V9.5: gekürzt → ursprüngliche Einheit, entfallen → { e, von }
     const setzen = (p, i, e, mitK) => {
@@ -678,7 +700,8 @@
     const offen = [];
     for (const p of L) {
       const i = p.von, sp = p.e.sport, k = p.koppel;
-      if (T[i].fest || !erlaubt(i, sp) || aktTag(i) || nachKraft(p.e, i) || regelGrund(i, p.e) || (!langOk(p.e, i) && langFrei(p))) {
+      if (T[i].fest || !erlaubt(i, sp) || aktTag(i) || nachKraft(p.e, i) || regelGrund(i, p.e) || (!langOk(p.e, i) && langFrei(p)) || frei1(p)) {
+        if (frei1(p) && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !nachKraft(p.e, i) && !regelGrund(i, p.e)) { p.freigabe = true; p.grund = "andere Verteilung"; offen.push(p); continue; }   // V9.27: Alternative
         p.grund = T[i].fest ? (T[i].date < (opt.heute || "") ? "Tag vorbei" : "Tag fest") : !erlaubt(i, sp) ? "Verfügbarkeit" : aktTag(i) ? "Tag der Aktivität draussen" : nachKraft(p.e, i) ? schonGrund(i) : regelGrund(i, p.e) || "Tag für lange Einheiten";   // V7.6.1: Grund in der Meldung
         offen.push(p); continue;
       }
@@ -691,7 +714,7 @@
     // 2. Runde: die übrigen auf den besten anderen erlaubten Tag mit genug Zeit; sonst gekürzt; sonst entfällt sie
     for (const p of offen) {
       const sp = p.e.sport, k = p.koppel, frei = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e);
-      const eigen = !langOk(p.e, p.von) && erlaubt(p.von, sp) && !aktTag(p.von) && !nachKraft(p.e, p.von) && !regelGrund(p.von, p.e);   // wegen eines gewählten Tags unterwegs: der eigene Tag bleibt möglich
+      const eigen = (p.freigabe || !langOk(p.e, p.von)) && erlaubt(p.von, sp) && !aktTag(p.von) && !nachKraft(p.e, p.von) && !regelGrund(p.von, p.e);   // wegen eines gewählten Tags unterwegs (oder freigegeben, V9.27): der eigene Tag bleibt möglich
       let i = k ? waehle(p, (j) => frei(j) && erlaubt(j, "lauf") && rest(j) >= p.e.dauer + k.dauer, eigen) : null;
       if (i != null) { setzen(p, i, p.e, true); continue; }
       i = waehle(p, (j) => frei(j) && rest(j) >= p.e.dauer, eigen);
@@ -764,6 +787,9 @@
       }
       const wx = { titel: p.e.titel, date: T[p.von].date, grund: V66.VF_SPORT.includes(sp) && !T.some((t, j) => !t.fest && erlaubt(j, sp)) ? "diese Sportart ist an keinem freien Tag erlaubt" : "an keinem freien Tag genug Zeit",
         id: p.e.id, dauer: p.e.dauer, sport: sp, tl: tlVon(p.e) };
+      // V9.27 anpassen-grenzen-1.0: ein Test, der in dieser Woche nirgends passt, wird nie auf einem unpassenden Tag stehen gelassen und löst nicht die Frage «Die Woche geht nicht auf»
+      // aus: er entfällt in dieser Woche mit Meldung; den Termin legt Silas im Testkalender in eine passende Woche (nichts wird dort von selbst geändert)
+      if (istTest(p.e)) { wx.test = true; wx.ortsfest = true; wx.grund = V66.VF_SPORT.includes(sp) && !T.some((t, j) => !t.fest && erlaubt(j, sp)) ? "diese Sportart ist an keinem Tag dieser Woche erlaubt" : "kein Tag dieser Woche passt (Zeit, Erholung oder Tagesregel)"; }
       P.weg.push(wx); WEGE.set(wx, { e: p.e, von: p.von });
       if (k) P.weg.push({ titel: k.titel, date: T[p.von].date, grund: "gehört zur langen Ausfahrt", id: k.id, dauer: k.dauer, sport: k.sport, tl: tlVon(k) });
     }
@@ -824,7 +850,7 @@
     if (Zd && !Zd.aus && !Zd.vorsichtig && typeof Zd.tl === "function") {
       const Z = V66.ZIEL, tlZ = (e) => { try { const x = Zd.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
       const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && land(e);
-      const ruhig = (j) => !T[j].fest && !testTag.has(j) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
+      const ruhig = (j) => !T[j].fest && !testTag.has(j) && !belegt[j].some(istTest) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
         && !kraftAm(j - 1) && !aktLang(j - 1) && !aktLang(j + 1);
       // die kleinste Menge Tempo (in Blöcken), mit der die Last wieder bei tl0 ± 10 % liegt
       const finden = (e, d, tl0) => {
@@ -887,6 +913,11 @@
       const LT = e.art === "lang" && !T[i].fest ? langTage(opt, e.sport) : null;
       if (LT && !LT.includes(wt(i))) P.hinweise.push(`«${e.titel}» am ${wtK(T[i].date)} statt an deinem Tag für lange Einheiten (${LT.map((n) => TAGW[n - 1]).join(", ")}): dort ist kein Platz (Zeit oder Sportart laut Verfügbarkeit, andere Einheiten am Tag)`);
     }
+    // V9.27 anpassen-grenzen-1.0: Güte dieses Wochenplans (Summe der Tageswerte aller verteilten Einheiten ohne Abweichung; Einheiten, die entfallen, und harte Tage
+    // hintereinander zählen stark ab) – die Reihenfolge der Vorschläge bei «Anpassen» (der beste zuerst)
+    { let bew = 0;
+      T.forEach((t, i) => { if (t.fest) return; for (const e of belegt[i].slice()) { if (!VON.has(e)) continue; belegt[i].splice(belegt[i].indexOf(e), 1); bew += scoreBasis({ e, von: VON.get(e) }, i); belegt[i].push(e); } });
+      P.bewertung = Math.round(bew - 150 * P.weg.length - 100 * P.zweiHart.length - 20 * P.hinweise.length); }
     let geaendert = false;
     const out = T.map((t, i) => {
       if (t.fest) return t;
@@ -909,7 +940,8 @@
     for (const x of P.gekuerzt) if (!x.dicht) out.push(x.umbenannt ? `«${x.titel}» am ${wtK(x.date)} als «${x.umbenannt}» ${x.nach} statt ${x.von} min (für eine lange Einheit zu kurz – tagesregel-1.0)`
       : `«${x.titel}» am ${wtK(x.date)} ${x.nach} statt ${x.von} min (Verfügbarkeit)`);
     for (const x of P.zusammen || []) out.push(`«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${x.nach} statt ${x.von} min (nie zweimal Schwimmen am Tag)`);
-    for (const x of P.weg) out.push(`«${x.titel}» (${wtK(x.date)}) entfällt: ${x.grund}`);
+    for (const x of P.weg) out.push(x.test ? `«${x.titel}» (${wtK(x.date)}) entfällt in dieser Woche: ${x.grund} – den Termin im Testkalender in eine passende Woche legen`
+      : `«${x.titel}» (${wtK(x.date)}) entfällt: ${x.grund}`);
     for (const x of P.dicht || []) out.push(V66.zielText("dicht", x));          // V9.5 zeit-intensitaet-1.0
     return out.concat(P.hinweise);
   };
@@ -1093,7 +1125,7 @@
     const T = tageW.map((d, i) => ({ date: d, wt: wtK(d), ruhetag: !rohAm(d).length, fest: fest(d),
       einheiten: bleibt[i].map(bau).filter(Boolean).concat(fest(d) ? [] : pool.filter((p) => !p.weg && p.i === i).map((p) => Object.assign({}, p.e))) }));
     const extra = pool.filter((p) => !p.weg && fest(tageW[p.i]) && !istOrtsfest(p.e)).map((p) => ({ e: Object.assign({}, p.e), von: p.i }));
-    const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ });
+    const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante });
     let tageR = r.tage;
     if (typeof ctx.abstimmen === "function") { try { tageR = ctx.abstimmen(tageR) || tageR; } catch (err) { tageR = r.tage; } }   // kraft-plan-1.1 Regel 2
     let zz = null;                                                                                  // V9.5: Zeit als Ziel nach dem Verteilen
@@ -1128,6 +1160,8 @@
     const zp = { laenger: zz ? zz.protokoll.laenger : [], zusatz: zz ? zz.protokoll.zusatz : [], dicht: r.protokoll.dicht || [] };
     const zText = zp.laenger.map((x) => V66.zielText("laenger", x)).concat(zp.zusatz.map((x) => V66.zielText("zusatz", x)));
     E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, art: "umplanen", am: ctx.jetzt || new Date().toISOString(), meldungen: zText.concat(V66.verteilText(r.protokoll)).slice(0, 20) };
+    if (opt.variante) E.verteilung.variante = opt.variante;                                           // V9.27 anpassen-grenzen-1.0: Alternative Nr. (0 = der beste)
+    if (isNum(r.protokoll.bewertung)) E.verteilung.bewertung = r.protokoll.bewertung;
     if (zp.laenger.length || zp.zusatz.length || zp.dicht.length) E.verteilung.ziel = Object.assign({ v: V66.VERSIONS.ziel }, zp);
     if (fehlt) E.verteilung.fehlt = fehlt;
     if (r.protokoll.dritte && r.protokoll.dritte.length) E.verteilung.dritte = r.protokoll.dritte;          // V9.11 tagesregel-1.0
@@ -1146,6 +1180,56 @@
     return null;
   }
   V66.umplanenRein = umplanen;                                            // für Tests und die Frage (V92): ändert E
+
+  /* ---------------- V9.27 anpassen-grenzen-1.0 (Silas 29.11.2026): «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan ---------------- */
+  /** Die Woche, wie sie steht, als Text (je Tag Vorlage:Dauer, sortiert): gespeicherte Tage, sonst der automatische Vorschlag. Für den Vergleich von Wochenplänen. */
+  function wochenSig(E, ctx) {
+    return Array.from({ length: 7 }, (_, i) => add(E.montag, i)).map((d) => {
+      const t = E.tage && E.tage[d];
+      const L = t && Array.isArray(t.einheiten) ? t.einheiten.map((s) => `${s.vorlage || s.wid || "?"}:${s.dauer}`)
+        : ((typeof ctx.vorschlag === "function" ? ctx.vorschlag(d) : []) || []).map((e) => `${e.id}:${e.dauer}`);
+      return L.slice().sort().join(",");
+    }).join("|");
+  }
+  V66.wochenSig = wochenSig;
+  /**
+   * Alle zulässigen, voneinander verschiedenen Wochenpläne, der trainingsrelevanteste zuerst (Variante 0 = der Planer ohne Abweichung, danach nach Güte).
+   * Jede Variante hält dieselben Grenzen ein (Zeit je Tag = Maximum, nur die gewählten Sportarten, gesperrte und vergangene Tage, Tagesregeln); sie unterscheiden sich in der
+   * Verteilung der lockeren Einheiten und der Tage der Tests. Nur eine Funktion der Eingaben: derselbe E ergibt dieselbe Liste. → { liste: [{ k, sig, E, bewertung }] } oder { fehler }
+   */
+  V66.vorschlaege = function (E0, ctx, opt) {
+    opt = opt || {};
+    const MAX = opt.max || 6, VERSUCHE = opt.versuche || 16, gesehen = new Set(), L = [];
+    for (let k = 0; k < VERSUCHE && L.length < MAX; k++) {
+      const K = JSON.parse(JSON.stringify(E0));
+      const f = umplanen(K, ctx, { variante: k, behalten: true });
+      if (f) { if (k === 0) return { fehler: f }; continue; }
+      const sig = wochenSig(K, ctx);
+      if (gesehen.has(sig)) continue;
+      gesehen.add(sig);
+      L.push({ k, sig, E: K, bewertung: K.verteilung && isNum(K.verteilung.bewertung) ? K.verteilung.bewertung : 0 });
+    }
+    L.sort((a, b) => b.bewertung - a.bewertung || a.k - b.k);                // Vorschlag 1 = die beste Güte (bei Gleichstand der Planer ohne Abweichung)
+    return { liste: L };
+  };
+  /** Steht die Woche ohne eigene Tage da (folgt von selbst dem Vorschlag), gilt als aktueller Plan der Planer ohne Abweichung (Variante 0). */
+  const wocheAuto = (E) => !E.ganz && !Object.values(E.tage || {}).some((t) => t && Array.isArray(t.einheiten));
+  /** «Anpassen»: der nächste Wochenplan der Liste – steht die Woche schon in der Liste, der danach, sonst der beste (E wird verändert; E.verteilung.wahl = { n, von, einzig }). */
+  function weiterVorschlag(E, ctx) {
+    if (typeof ctx.roh !== "function") return "Vorschlag nicht bekannt";
+    const R = V66.vorschlaege(E, ctx); if (R.fehler) return R.fehler;
+    const L = R.liste; if (!L.length) return "kein zulässiger Wochenplan";
+    // Eine Woche, die von selbst dem Vorschlag folgt, steht auf dem Planer ohne Abweichung: der erste Druck zeigt Vorschlag 1 (ist sie das schon, Vorschlag 2); danach der Reihe nach
+    const auto = wocheAuto(E), jetzt = wochenSig(E, ctx), idx = auto ? L.findIndex((x) => x.k === 0) : L.findIndex((x) => x.sig === jetzt);
+    // Läuft die Folge schon (die Woche steht auf dem Vorschlag, den der letzte Druck gezeigt hat), kommt der nächste; sonst – nach jeder anderen Änderung – zuerst Vorschlag 1
+    const inFolge = !auto && !!E.verteilung && !!E.verteilung.wahl && E.verteilung.wahl.sig === jetzt;
+    const next = inFolge && idx >= 0 ? (idx + 1) % L.length : idx === 0 ? 1 % L.length : 0, P = L[next];
+    for (const k of Object.keys(E)) delete E[k];
+    Object.assign(E, P.E);
+    E.verteilung = Object.assign({}, E.verteilung, { wahl: { n: next + 1, von: L.length, einzig: L.length === 1, sig: P.sig } });
+    return null;
+  }
+  V66.weiterVorschlag = weiterVorschlag;
 
   /* ---------------- V9.5 zeit-intensitaet-1.0 (Auftrag «Woche wie Enduco», Etappe W4: Zeit und Intensität als Stellschrauben) ---------------- */
   /** Festlegungen (eigene, trainingstechnisch begründet in docs/anleitung/plan.md, Abschnitt «Zeit und Intensität»): Korridor ± 7,5 % (wie zyklus-1.0),

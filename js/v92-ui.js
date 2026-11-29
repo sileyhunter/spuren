@@ -165,8 +165,10 @@
     const W = V6(), lst = B.zeilen.slice(0, 3), mehr = B.zeilen.length - lst.length;
     const tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "", hm = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")} h`;
     const st = isNum(B.vorher.min) && isNum(B.nachher.min) ? `${hm(B.vorher.min)} → ${hm(B.nachher.min)}` : "";
-    const titel = B.rueck ? "Zurückgenommen" : B.leer ? "Nichts zu verschieben" : "Woche neu geplant";
-    const text = B.leer && !B.rueck ? "Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit." : "";
+    // V9.27 anpassen-grenzen-1.0: «Anpassen» nennt den Vorschlag (n von m); gibt es nur einen zulässigen Plan, sagt die Seite das statt «nichts verschoben»
+    const wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null;
+    const titel = B.rueck ? "Zurückgenommen" : wahl ? `Vorschlag ${wahl.n} von ${wahl.von}` : B.leer ? "Nichts zu verschieben" : "Woche neu geplant";
+    const text = B.rueck ? "" : wahl && wahl.einzig ? "Für diese Woche gibt es nur diesen einen zulässigen Plan – deine Zeiten, Sportarten und Sperren lassen keinen anderen zu." : B.leer ? "Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit." : "";
     const F = B.fehlt;
     let aus = false; try { aus = !!B.gestrichen && unterBereich(B.mo); } catch (e) { aus = false; }
     return `<div class="k4-bericht" role="status" data-k4ber>
@@ -204,8 +206,8 @@
     if (!bereit()) return;
     const B = M().bericht(); if (!B) return;
     const W = V6(), F = B.fehlt;
-    V59().blatt("k4-ber", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Woche neu geplant</h2><p class="sub">KW ${W.isoWoche(B.mo)} · Wochenlast ${isNum(B.vorher.tl) ? B.vorher.tl : "–"} → ${isNum(B.nachher.tl) ? B.nachher.tl : "–"} TL${B.nachher.offen ? " (mind.)" : ""}</p></div>
-      <h3 class="abschnitt">Was sich geändert hat</h3>${B.zeilen.length ? `<ul class="mo-ablauf">${B.zeilen.map((z) => `<li>${esc(z)}</li>`).join("")}</ul>` : `<p>Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit.</p>`}
+    V59().blatt("k4-ber", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${B.wahl && B.wahl.von > 0 ? `Vorschlag ${B.wahl.n} von ${B.wahl.von}` : "Woche neu geplant"}</h2><p class="sub">KW ${W.isoWoche(B.mo)} · Wochenlast ${isNum(B.vorher.tl) ? B.vorher.tl : "–"} → ${isNum(B.nachher.tl) ? B.nachher.tl : "–"} TL${B.nachher.offen ? " (mind.)" : ""}</p></div>
+      <h3 class="abschnitt">Was sich geändert hat</h3>${B.zeilen.length ? `<ul class="mo-ablauf">${B.zeilen.map((z) => `<li>${esc(z)}</li>`).join("")}</ul>` : `<p>${B.wahl && B.wahl.einzig ? "Für diese Woche gibt es nur diesen einen zulässigen Plan." : "Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit."}</p>`}
       ${F ? `<h3 class="abschnitt">Fehlt</h3><ul class="mo-ablauf">${F.einheiten.map((x) => `<li>${esc(x.titel)} · ${esc(V92().dauer(x.dauer))}${isNum(x.tl) ? ` · ${x.tl} TL` : ""}</li>`).join("")}</ul>` : ""}
       ${B.meldungen.length ? `<h3 class="abschnitt">So verteilt der Planer die Woche</h3><ul class="mo-ablauf">${B.meldungen.map((z) => `<li>${esc(z)}</li>`).join("")}</ul>` : ""}
       <p class="hint">${esc(V66().VERSIONS.umplanen)}, ${esc(V66().VERSIONS.grenzen)}: Die ganze Woche wird aus Vorschlag, deinen Zeiten und Sportarten und allem Festen neu gerechnet. Gesperrte Tage, deine eigenen

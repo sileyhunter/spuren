@@ -459,33 +459,48 @@
     if (!F || !(F.min > 0)) return "";
     return `<p class="k4-wkk-f warn-t">Es fehlen ${esc(window.V92 ? window.V92.dauer(F.min) : F.min + " min")}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))} – mit ✓ fragt die Seite.</p>`;
   }
-  /** ✨ «Woche anpassen?» (Vorlage): was passiert, wie man Einheiten behält, Tipps; Anpassen = V66 «umplanen» in den Entwurf (V9.2). */
-  /** ✨ (Vorlage «Adaptieren oder Neuberechnen?», V9.3.2): «Anpassen» ändert so wenig wie möglich (Anker, eigene und verschobene Einheiten bleiben),
-   *  «Neu» rechnet alle Einheiten der Woche neu aus dem Vorschlag (alles-neu-1.0 Stufe 2: nur gesperrte Tage und Einheiten bleiben). */
+  /** ✨ (Vorlage «Anpassen oder Neu?», V9.27 anpassen-grenzen-1.0): «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan (der trainingsrelevanteste zuerst), und
+   *  hält dabei deine Zeiten und Sportarten je Tag, gesperrte und vergangene Tage, eigene und verschobene Einheiten. «Neu» setzt die Woche ganz zurück: Sperren und deine
+   *  Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung und zeigt den besten Plan; ↶ stellt alles wieder her. */
   function anpassenBlatt(mo) {
     const W = V6();
-    const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Anpassen oder neu berechnen?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
-      <p>Du kannst die Woche entweder anpassen oder neu berechnen. Beim Anpassen ändert die Seite deine bestehenden Einheiten so wenig wie möglich – deine eigenen,
-        verschobenen und gesperrten bleiben, wo sie sind. Eine Neuberechnung erstellt alle Einheiten der Woche neu aus dem Vorschlag; nur gesperrte Tage und Einheiten bleiben.</p>
-      <p>Wenn die Anpassung die Ziele der Woche nicht erreicht – zum Beispiel die richtige Trainingslast –, ist eine Neuberechnung oft die bessere Wahl.</p>
-      <h3 class="abschnitt">Bestimmte Einheiten behalten</h3><p>Sperre eine Einheit (Schloss an der Einheit) oder den ganzen Tag (Tagesblatt hinter «…»), dann bleibt sie bei beidem, wie sie ist.</p>
+    const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Anpassen oder neu?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
+      <p><b>Anpassen</b> zeigt bei jedem Druck einen anderen Wochenplan, der zu deinen Angaben passt – der trainingsrelevanteste zuerst. Die Zeit und die Sportarten, die du für einen Tag
+        eingestellt hast, gelten als Grenze: Innerhalb davon darf die Seite Dauer und Intensität frei wählen, nie mehr Zeit und nie eine andere Sportart. Gesperrte Tage, vergangene Tage
+        und deine eigenen Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
+      <p><b>Neu</b> setzt die Woche ganz zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung (Planeinstellungen), und die Seite zeigt den
+        besten Wochenplan. Mit ↶ stellst du alles wieder her.</p>
+      <h3 class="abschnitt">Bestimmte Einheiten behalten</h3><p>Sperre eine Einheit (Schloss an der Einheit) oder den ganzen Tag (Tagesblatt hinter «…»): Sie bleibt bei «Anpassen», aber nicht bei «Neu».</p>
       <h3 class="abschnitt">Training optimieren</h3><p>Je mehr Freiheit die Seite hat, desto besser erreicht sie die Ziele der Woche:</p>
       <ul class="k4-anp-l"><li>genügend Trainingszeit einstellen</li><li>so wenige Einheiten wie möglich sperren</li></ul>
       ${window.V92UI ? `<button type="button" class="mp-zeile" data-k4we><span>${W.icon("kalender", 18)} Woche einstellen – Zeiten, Sportarten, Sperren</span>${W.icon("weiter", 16)}</button>` : ""}
       <div class="blatt-fuss k4-anp-f"><button type="button" class="btn k4-neu" data-k4neu>Neu ${W.icon("loeschen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4anpok>Anpassen ${W.icon("funken", 16)}</button></div>`);
     const we = ov.querySelector("[data-k4we]"); if (we) we.onclick = () => window.V92UI.wocheEinstellen(mo, {});
-    ov.querySelector("[data-k4anpok]").onclick = async () => { window.V59.schliessen(); await schritt(mo, { art: "umplanen" }); nachUmplanen(mo, "Woche angepasst"); };
-    ov.querySelector("[data-k4neu]").onclick = async () => {
-      window.V59.schliessen();
-      let f = null; try { f = M().planen ? await M().planen(mo, { aktionen: [{ art: "neuberechnen" }], ohneUmplanen: true, grund: "neu" }) : await M().aendern(mo, { art: "neuberechnen" }); } catch (e) { console.error(e); f = "Neu berechnen nicht möglich"; }
-      if (f) { meldung(f); return; }
-      nachUmplanen(mo, "Woche neu berechnet");
-    };
+    ov.querySelector("[data-k4anpok]").onclick = async () => { window.V59.schliessen(); await anpassenWeiter(mo); };
+    ov.querySelector("[data-k4neu]").onclick = async () => { window.V59.schliessen(); await neuZuruecksetzen(mo); };
   }
-  /** Meldung nach ✨: was sich geändert hat (V9.2: sagt auch, wenn es nichts zu ändern gab). */
+  /** «Anpassen» (V9.27): der nächste zulässige Wochenplan (bei jedem Druck ein anderer); kein Plan ohne deinen Druck. */
+  async function anpassenWeiter(mo) {
+    await schritt(mo, { art: "umplanen", weiter: true });
+    nachUmplanen(mo, "Woche angepasst");
+  }
+  /** «Neu» (V9.27): Sperren und von Hand gesetzte Tageseinstellungen dieser Woche zurücksetzen (Tage ab heute), alles Eigene der Woche weg, der beste Plan; ↶ stellt alles wieder her. */
+  async function neuZuruecksetzen(mo) {
+    let f = null;
+    try { f = M().neuWoche ? await M().neuWoche(mo) : await M().aendern(mo, { art: "neuberechnen", alles: true }); } catch (e) { console.error(e); f = "Neu nicht möglich"; }
+    if (f) { meldung(f); return; }
+    nachUmplanen(mo, "Woche neu");
+  }
+  /** Meldung nach ✨: was sich geändert hat (V9.27: «Vorschlag n von m», ehrlich, wenn es nur einen zulässigen Plan gibt). */
   function nachUmplanen(mo, was) {
     const B = M().bericht ? M().bericht() : null;
     if (!B || B.mo !== mo) return;
+    if (B.wahl && B.wahl.von > 0) {
+      meldung(B.wahl.einzig ? (B.zeilen.length ? `Das ist der einzige zulässige Wochenplan (${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}) – deine Zeiten, Sportarten und Sperren lassen keinen anderen zu.`
+        : "Für diese Woche gibt es nur diesen einen zulässigen Plan – deine Zeiten, Sportarten und Sperren lassen keinen anderen zu.")
+        : `Vorschlag ${B.wahl.n} von ${B.wahl.von}: ${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}${B.fehlt ? ` · es fehlen ${window.V92 ? window.V92.dauer(B.fehlt.min) : `${B.fehlt.min} min`}` : ""}.`, !B.fehlt);
+      return;
+    }
     meldung(B.leer ? "Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit." : `${was}: ${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}${B.fehlt ? ` · es fehlen ${window.V92 ? window.V92.dauer(B.fehlt.min) : `${B.fehlt.min} min`}` : ""}.`, !B.fehlt);
   }
   /** Griff antippen (oder Tastatur): Tag derselben Woche wählen. */

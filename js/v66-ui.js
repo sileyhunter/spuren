@@ -200,7 +200,7 @@
     if (!bereit()) return "Seite noch nicht bereit";
     if (a && (UMPLANEN_NACH.has(a.art) || a.art === "umplanen" || a.art === "anpassen") && !(add(mo, 6) < heute())) {
       const nur = a.art === "umplanen" || a.art === "anpassen";
-      return planen(mo, { aktionen: nur ? [] : [a], ausgleichen: !!a.ausgleichen, grund: nur ? "anpassen" : a.art });
+      return planen(mo, { aktionen: nur ? [] : [a], ausgleichen: !!a.ausgleichen, weiter: !!a.weiter, grund: nur ? "anpassen" : a.art });   // V9.27: weiter = der nächste Wochenplan
     }
     const K = kontext(mo); if (!K) return "Plan dieser Woche nicht berechenbar";
     const r = V66().aendern(P().planEintrag(mo), a, aendernCtx(K, mo, a));
@@ -337,7 +337,7 @@
     const vorE = P().planEintrag(mo);
     let E = vorE;
     for (const a of opt.aktionen || []) { const r = V66().aendern(E, a, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
-    if (!opt.ohneUmplanen && !(add(mo, 6) < heute())) { const r = V66().aendern(E, { art: "umplanen", ausgleichen: !!opt.ausgleichen }, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
+    if (!opt.ohneUmplanen && !(add(mo, 6) < heute())) { const r = V66().aendern(E, { art: "umplanen", ausgleichen: !!opt.ausgleichen, weiter: !!opt.weiter }, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
     if (imEnt) EN.neu(mo, E, (opt.aktionen && opt.aktionen[0]) || { art: vf.length ? "verfuegbarkeit" : "umplanen" }, vfVor || undefined);
     else if (!(leerE(E) && !vorE)) {
       if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
@@ -366,13 +366,15 @@
     const D0 = V92().diff(vor.liste, nach.liste), V = E && E.verteilung ? E.verteilung : null;
     // V9.5 zeit-intensitaet-1.0: Verlängerung, zusätzliche Einheit und Verdichtung mit Grund (zuerst), statt der blossen Änderung
     const ZB = V92().zielBericht ? V92().zielBericht(D0, vor.liste, nach.liste, V && V.ziel && V66().zielZeilen ? V66().zielZeilen(V.ziel) : []) : { D: D0, zeilen: [] }, D = ZB.D;
-    const zeilen = ZB.zeilen.concat(V92().zeilen(D, V92().grundAus(V ? V.meldungen : [])));
+    // V9.27 anpassen-grenzen-1.0: das Trainingsrelevanteste zuerst – Tests, dann Schlüsseleinheiten und lange Einheiten, dann der Rest (stabil; eigene Festlegung)
+    const rang = (z) => (/test/i.test(z) ? 0 : /VO2|Schwelle|Tempo|Intervall|Laktat|Lang|Schlüssel/i.test(z) ? 1 : 2);
+    const zeilen = ZB.zeilen.concat(V92().zeilen(D, V92().grundAus(V ? V.meldungen : []))).map((z, i) => ({ z, i })).sort((a, b) => rang(a.z) - rang(b.z) || a.i - b.i).map((x) => x.z);
     for (const b of (o && o.bestaetigt) || []) zeilen.unshift(`${V92().tag(b.date)}: ${V92().dauer(b.min)} – auf deine Bestätigung`);
     for (const z of (o && o.folge) || []) zeilen.push(z);                         // V9.2.1: was sich in der Woche danach geändert hat
     const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche/.test(m));
     try { const h = heute(); if (h >= mo && h <= add(mo, 6)) { const x = tagVon(h), L = x ? uhrNochListe(h, x.t) : []; if (L.length) hinweise.unshift(`Auf der Uhr steht noch ${L.map((y) => `«${y}»`).join(", ")} – heute nicht mehr im Plan (die Uhr wird für heute nicht automatisch geändert).`); } } catch (e) { console.error(e); }
     return { mo, am: Date.now(), zeilen, hinweise, leer: D.leer && !zeilen.length, vorher: { tl: vor.tl, min: vor.min }, nachher: { tl: nach.tl, min: nach.min, offen: nach.tlOffen },
-      fehlt: V && V.fehlt ? V.fehlt : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),
+      fehlt: V && V.fehlt ? V.fehlt : null, wahl: V && V.wahl ? Object.assign({}, V.wahl) : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),
       gestrichen: !!(E && E.gestrichen && E.gestrichen.length), undo: { E: vor.E, vf: (o && o.vfAlt) || [], daten: C.D, folge: !!(o && o.vorFolge) } };
   }
   /** Letzter Bericht (für die Liste im Kalender und das Tagesblatt) bzw. null; weg() wischt ihn weg. */
@@ -400,6 +402,15 @@
   };
   /** «Ausgleichen» (umplanen mit ausgleichen: true): gestrichene Einheiten kommen auf den besten freien Tag zurück, die Grenzen gelten weiter. */
   M.ausgleichen = (mo) => planen(mo, { ausgleichen: true, grund: "ausgleichen" });
+  /** V9.27 anpassen-grenzen-1.0 «Neu» (Silas 29.11.2026): diese Woche ganz zurücksetzen – Sperren (ab heute) und deine von Hand gesetzten Tageseinstellungen der Woche fallen weg,
+   *  eigene und verschobene Einheiten, Streichungen und Wunsch-Tests auch; die Woche geht auf die Grundeinstellung (Standard je Wochentag der Planeinstellungen) und zeigt den
+   *  besten Plan (immer derselbe). Vergangene Tage bleiben. ↶ (Bericht) stellt Woche, Sperren und Tageseinstellungen wieder her; im Entwurf zählt ↶ als ein Schritt. → Fehlertext oder null */
+  M.neuWoche = async function (mo) {
+    if (!bereit()) return "Seite noch nicht bereit";
+    const h = heute(), jetzt = new Date().toISOString(), VF = P().verfuegbarkeit ? P().verfuegbarkeit() : null;
+    const vf = Array.from({ length: 7 }, (_, i) => add(mo, i)).filter((d) => d >= h && VF && VF.eintrag && VF.eintrag("vf-" + d)).map((d) => V66().vfEintrag({ date: d }, null, jetzt));
+    return planen(mo, { vf, aktionen: [{ art: "neuberechnen", alles: true, optimal: true }], ohneUmplanen: true, ohneFolge: false, grund: "neu" });
+  };
 
   /* ---------- V9.2 fehlt-zeit-1.0: Geht es nicht auf, fragt die Seite ---------- */
   /** Daten für die Frage einer Woche: fehlende Last, Kandidaten, Fingerabdruck; null = keine Frage (vergangen, Rennwoche, Entwurf, nichts fehlt, «Nein» gilt). */
@@ -850,9 +861,9 @@
     // V9.2 umplanen-1.0: Stufe 1 läuft bei jeder Einstellung von selbst; hier nur, wer mehr will (Stufe 2 und 3) – «Nur speichern» entfällt
     const html = `<h2 id="v59-ov-h" tabindex="-1">Neu verteilen</h2><p class="sub">${esc(sub || `Verfügbarkeit ${tagText(ds)}: ${K && K.verf ? V66().vfText(K.verf(ds)) : ""}`)}</p>
       <ul class="mp-wahl">
-        <li><button type="button" class="mp-zeile" data-mpre="anpassen"><span class="mp-vt"><b>Stufe 1 · Woche anpassen</b><small>KW ${V6().isoWoche(mo)} aus Vorschlag und Verfügbarkeit neu; gesperrte Tage, deine eigenen und von Hand verschobenen Einheiten und Streichungen bleiben. Läuft bei jeder Einstellung von selbst.</small></span>${W.icon("weiter", 18)}</button></li>
-        <li><button type="button" class="mp-zeile" data-mpre="neu"><span class="mp-vt"><b>Stufe 2 · Neu berechnen</b><small>Diese und alle folgenden Wochen wieder nach dem Vorschlag mit deiner Verfügbarkeit; vergisst eigene Einheiten und Streichungen, gesperrte Tage bleiben.</small></span>${W.icon("weiter", 18)}</button></li>
-        <li><button type="button" class="mp-zeile" data-mpre="alles"><span class="mp-vt"><b>Stufe 3 · Alles neu verteilen</b><small>Wie Stufe 2, aber auch gesperrte Tage und Einheiten werden freigegeben. Deine eingestellten Zeiten bleiben.</small></span>${W.icon("weiter", 18)}</button></li>
+        <li><button type="button" class="mp-zeile" data-mpre="anpassen"><span class="mp-vt"><b>Anpassen</b><small>KW ${V6().isoWoche(mo)}: der nächste zulässige Wochenplan, der trainingsrelevanteste zuerst; deine Zeiten und Sportarten je Tag, gesperrte Tage, deine eigenen und von Hand verschobenen Einheiten und Streichungen bleiben.</small></span>${W.icon("weiter", 18)}</button></li>
+        <li><button type="button" class="mp-zeile" data-mpre="neu"><span class="mp-vt"><b>Neu</b><small>Diese Woche ganz zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung und zeigt den besten Plan. ↶ stellt alles wieder her.</small></span>${W.icon("weiter", 18)}</button></li>
+        <li><button type="button" class="mp-zeile" data-mpre="alles"><span class="mp-vt"><b>Alle folgenden Wochen neu verteilen</b><small>Diese und alle folgenden Wochen wieder nach dem Vorschlag; auch gesperrte Tage und Einheiten werden freigegeben. Deine eingestellten Zeiten bleiben.</small></span>${W.icon("weiter", 18)}</button></li>
         ${window.V92UI ? `<li><button type="button" class="mp-zeile" data-mpre="woche"><span class="mp-vt"><b>Woche einstellen</b><small>Zeiten, Sportarten und Sperren aller Tage in einem Blatt.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}</ul>
       <p class="warn-t" data-mpfehler hidden></p>${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-vf", html);
@@ -861,8 +872,8 @@
     ov.querySelectorAll("[data-mpre]").forEach((b) => (b.onclick = async () => {
       const art = b.dataset.mpre; let f = null;
       if (art === "woche") { window.V92UI.wocheEinstellen(mo, { zurueck }); return; }
-      if (art === "anpassen") f = await aendern(mo, { art: "umplanen" });
-      if (art === "neu") f = await neuAlle(mo);
+      if (art === "anpassen") f = await aendern(mo, { art: "umplanen", weiter: true });
+      if (art === "neu") f = await M.neuWoche(mo);
       if (art === "alles") {
         if (b.dataset.sicher !== "1") { b.dataset.sicher = "1"; b.querySelector("small").textContent = "Tippe nochmals: auch gesperrte Tage und Einheiten fallen weg."; return; }
         f = await neuAlle(mo, true);
@@ -1390,9 +1401,9 @@
     const html = `<h2 id="v59-ov-h" tabindex="-1">Woche bearbeiten</h2><p class="sub">KW ${V6().isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}</p>
       ${ganzVorbei ? `<p class="hint">Vergangene Wochen nur lesen.</p>` : `<ul class="mp-wahl">
         ${window.V92UI ? `<li><button type="button" class="mp-zeile" data-mpwe><span class="mp-vt"><b>Woche einstellen</b><small>Zeiten, Sportarten und Sperren aller Tage in einem Blatt (${esc(window.V92 ? window.V92.VERSIONS.woche : "")}).</small></span>${W.icon("weiter", 18)}</button></li>` : ""}
-        <li><button type="button" class="mp-zeile" data-mpwa="anpassen"><span class="mp-vt"><b>Stufe 1 · Woche anpassen</b><small>Aus Vorschlag und Verfügbarkeit neu; gesperrte Tage, eigene Einheiten und Streichungen bleiben. Läuft bei jeder Einstellung von selbst.</small></span></button></li>
-        <li><button type="button" class="mp-zeile" data-mpwa="neu"><span class="mp-vt"><b>Stufe 2 · Neu berechnen</b><small>Diese und alle folgenden Wochen wieder nach dem Vorschlag (mit deiner Verfügbarkeit); vergisst eigene Einheiten und Streichungen, gesperrte Tage bleiben.</small></span></button></li>
-        <li><button type="button" class="mp-zeile" data-mpwa="alles"><span class="mp-vt"><b>Stufe 3 · Alles neu verteilen</b><small>Wie Stufe 2, aber auch gesperrte Tage und Einheiten werden freigegeben. Deine eingestellten Zeiten bleiben.</small></span>${W.icon("weiter", 18)}</button></li>
+        <li><button type="button" class="mp-zeile" data-mpwa="anpassen"><span class="mp-vt"><b>Anpassen</b><small>Der nächste zulässige Wochenplan, der trainingsrelevanteste zuerst; deine Zeiten und Sportarten je Tag, gesperrte Tage, eigene Einheiten und Streichungen bleiben.</small></span></button></li>
+        <li><button type="button" class="mp-zeile" data-mpwa="neu"><span class="mp-vt"><b>Neu</b><small>Diese Woche ganz zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung und zeigt den besten Plan. ↶ stellt alles wieder her.</small></span></button></li>
+        <li><button type="button" class="mp-zeile" data-mpwa="alles"><span class="mp-vt"><b>Alle folgenden Wochen neu verteilen</b><small>Diese und alle folgenden Wochen wieder nach dem Vorschlag; auch gesperrte Tage und Einheiten werden freigegeben. Deine eingestellten Zeiten bleiben.</small></span>${W.icon("weiter", 18)}</button></li>
         <li><button type="button" class="mp-zeile" data-mpwa="verwerfen" ${K.w.bearbeitet ? "" : "disabled"}><span class="mp-vt"><b>Änderungen verwerfen</b><small>Nur diese Woche: ab heute wieder der Vorschlag; gesperrte Tage bleiben.</small></span></button></li>
         <li><button type="button" class="mp-zeile" data-mpwa="leeren"><span class="mp-vt"><b>Woche leeren</b><small>Ab heute alle Tage frei, zum selbst Planen; gesperrte Tage bleiben.</small></span></button></li>
         <li><button type="button" class="mp-zeile" data-mpwgs ${wocheGarminTage(mo, K).length ? "" : "disabled"}><span class="mp-vt"><b>Woche an Garmin senden</b><small>Rad und Laufen ab morgen bis eine Woche voraus, mit dem nächsten Nacht-Update (${esc(V66().VERSIONS.garmin)}).</small></span></button></li></ul>
@@ -1415,11 +1426,11 @@
     let offen = null;
     ov.querySelectorAll("[data-mpwa]").forEach((b) => (b.onclick = async () => {
       const art = b.dataset.mpwa, frage = ov.querySelector("[data-mpfrage]");
-      const FRAGE = { leeren: "Alle künftigen Tage der Woche leeren?", verwerfen: "Alle Änderungen dieser Woche ab heute verwerfen?", anpassen: "Den Rest der Woche nach deiner Verfügbarkeit neu verteilen?",
-        neu: "Diese und alle folgenden Wochen neu berechnen? Eigene Einheiten an nicht gesperrten Tagen fallen weg.",
-        alles: "Alles neu verteilen? Diese und alle folgenden Wochen, auch gesperrte Tage und gesperrte Einheiten fallen weg." };
+      const FRAGE = { leeren: "Alle künftigen Tage der Woche leeren?", verwerfen: "Alle Änderungen dieser Woche ab heute verwerfen?", anpassen: "Den nächsten zulässigen Wochenplan zeigen?",
+        neu: "Diese Woche ganz zurücksetzen? Sperren und deine Tageseinstellungen dieser Woche fallen weg (↶ stellt alles wieder her).",
+        alles: "Alle folgenden Wochen neu verteilen? Diese und alle folgenden Wochen, auch gesperrte Tage und gesperrte Einheiten fallen weg." };
       if (offen !== art) { offen = art; frage.innerHTML = `${FRAGE[art]} <button type="button" class="btn primary" data-mpja>Ja</button>`; frage.hidden = false;
-        frage.querySelector("[data-mpja]").onclick = async () => { const f = art === "neu" ? await neuAlle(mo) : art === "alles" ? await neuAlle(mo, true) : await aendern(mo, { art: art === "anpassen" ? "umplanen" : art }); if (f) { const p = ov.querySelector("[data-mpfehler]"); p.textContent = f; p.hidden = false; } else { if (zurueck) zurueck(); else V59().schliessen(); if (art === "anpassen" && !M.imEntwurf()) M.frageWennNoetig(mo); } }; return; }
+        frage.querySelector("[data-mpja]").onclick = async () => { const f = art === "neu" ? await M.neuWoche(mo) : art === "alles" ? await neuAlle(mo, true) : await aendern(mo, art === "anpassen" ? { art: "umplanen", weiter: true } : { art }); if (f) { const p = ov.querySelector("[data-mpfehler]"); p.textContent = f; p.hidden = false; } else { if (zurueck) zurueck(); else V59().schliessen(); if (art === "anpassen" && !M.imEntwurf()) M.frageWennNoetig(mo); } }; return; }
     }));
   };
 

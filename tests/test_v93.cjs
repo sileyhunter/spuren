@@ -131,12 +131,13 @@ test("woche-look-1.1: Zyklus-Raster wie die Vorlage – Zahlen mit Kreis, dunkle
   assert.ok(!/\.k4-r-t\.hand \.k4-r-d::after/.test(CSS), "keine Striche «von Hand» unter den Tageszahlen");
 });
 
-test("woche-look-1.1: absolvierte Zeile wie die geplanten, Trenner als Leiste, ✨ «Anpassen oder neu berechnen?» mit «Neu»", () => {
+test("woche-look-1.1: absolvierte Zeile wie die geplanten, Trenner als Leiste, ✨ «Anpassen oder neu?» mit «Neu»", () => {
   const UI = UI2();
   assert.ok(UI.includes('<small class="k4-ez">${[W.dauerText(sek(a)), km, tl]') && UI.includes('<span class="sr-only">absolviert'), "Zahlen mit Abstand, «absolviert» und «Passt zu» nur für Screenreader");
   assert.ok(UI.includes('k4-trenner k4-trenner2"><i aria-hidden="true">↓</i><span>Nächste Woche</span>'), "Trenner «Nächste Woche» mit Pfeilen");
-  assert.ok(UI.includes("Anpassen oder neu berechnen?") && UI.includes('data-k4neu>Neu') && UI.includes('aktionen: [{ art: "neuberechnen" }], ohneUmplanen: true'),
-    "✨: «Neu» rechnet die Woche neu (alles-neu-1.0 Stufe 2), «Anpassen» plant um (umplanen)");
+  // V9.27 anpassen-grenzen-1.0: Dialog «Anpassen oder neu?»; «Neu» setzt die Woche ganz zurück (V66UI.neuWoche, vorher alles-neu-1.0 Stufe 2), «Anpassen» zeigt den nächsten Wochenplan (umplanen, weiter)
+  assert.ok(UI.includes("Anpassen oder neu?") && UI.includes('data-k4neu>Neu') && UI.includes("neuWoche") && UI.includes('{ art: "umplanen", weiter: true }'),
+    "✨: «Neu» setzt die Woche zurück (neuWoche), «Anpassen» zeigt den nächsten zulässigen Wochenplan (umplanen, weiter)");
   assert.ok(/--wk-neu: #f39b3b;/.test(CSS.slice(0, CSS.indexOf("V7 navigation-7.0"))), "Orange für «Neu» als Variable vor dem V7-Abschnitt");
   assert.ok(/\.k4-anp-f \.k4-neu \{ background: var\(--wk-neu\)/.test(CSS));
 });

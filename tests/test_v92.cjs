@@ -24,9 +24,9 @@ const E = (sim, mo) => sim.win.V64UI.planEintrag(mo);
 const txt = (x) => JSON.stringify(x);
 
 test("Versionen W1", () => {
-  assert.equal(V66.VERSIONS.umplanen, "umplanen-1.1"); assert.equal(V66.VERSIONS.grenzen, "grenzen-1.0");
+  assert.equal(V66.VERSIONS.umplanen, "umplanen-1.2"); assert.equal(V66.VERSIONS.grenzen, "grenzen-1.1"); assert.equal(V66.VERSIONS.anpassenGrenzen, "anpassen-grenzen-1.0");   // V9.27
   assert.equal(V66.VERSIONS.eigenplan, "eigenplan-1.3"); assert.equal(V66.VERSIONS.verfuegbarkeit, "verfuegbarkeit-1.3");
-  assert.deepEqual(V92.VERSIONS, { umplanen: "umplanen-1.1", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0" });
+  assert.deepEqual(V92.VERSIONS, { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0" });
 });
 
 test("Abnahme 1: Dienstag Zeit 0 → seine Einheiten stehen an anderen Tagen, Wochenlast gleich; ein Vorschlags-Ruhetag nimmt Last auf", async () => {

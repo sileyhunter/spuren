@@ -9,6 +9,7 @@ Nur offene Punkte. Erledigtes steht in `CHANGELOG.md` und `docs/AUDIT_V55.md`.
 4. **Offizielle Bestzeiten:** Nettozeiten aus Ranglisten von Hand eintragen (FIT-Werte bleiben «Schätzung»).
 
 ## Live-Prüfungen auf dem iPhone (hier gesperrt)
+5a. **V9.27.0 «Anpassen» und «Neu» (29.11.2026):** App zweimal schliessen/öffnen. Woche 7.–13. Dez.: Samstag «nur Laufen» → ✨ → «Anpassen»: Rad-Stufentest steht an einem Tag mit Rad, der Bericht nennt es; nochmals «Anpassen» → anderer Plan («Vorschlag 2 von …»). Dienstag «nur Schwimmen, 2:00 h»: nach mehrmaligem «Anpassen» nie etwas anderes als Schwimmen, nie über 2:00 h. Gesperrter Tag bleibt gesperrt. «Neu»: Sperren und eigene Tageseinstellungen weg, Woche auf Grundeinstellung; ↶ → alles wieder da. Offen: ein Test, der in der Woche nirgends passt, wird nicht von selbst in die nächste Woche gelegt (Meldung, Termin im Testkalender verschieben) – Entscheid Silas, ob automatisch.
 5. **A08 Ilanz–Flims:** Route planen, «Varianten vergleichen»; Hauptstrassenanteil und Fazit prüfen (brouter.de war hier nicht erreichbar).
 6. **A09 mit echter Prognose:** Pause am Zwischenziel und Windpfeile mit Open-Meteo prüfen (hier nur synthetische Wetterdaten).
    Dabei auch F1 (wetter-rt-1.2): erscheint bei fehlenden Winddaten «Wind nicht berücksichtigt»? Hier nur mit synthetischen Antworten geprüft.
