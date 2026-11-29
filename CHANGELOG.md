@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.26.4 · 28.11.2026 · Jagdposten und Vorlagen auch im Ausland (jagd-ausland-1.0)
+Silas (28.11., im Ausland): «Bei der Karten-Funktion kann ich die Jagdposten nur auswählen, wenn ich in der Schweiz bin. Es wäre gut, dort eine Karte anzuwählen und die Jagdposten einblenden zu können.»
+- **Ursache 1 (Sprung):** Beim Einschalten der Jagdposten sprang die Karte zur Gruppe der Posten, wenn im Ausschnitt keiner lag – also in die Schweiz. **Jetzt:** liegt die Karte in der Schweiz, springt sie wie bisher; liegt sie im Ausland, bleibt sie stehen und der Hinweis sagt «Keine Jagdposten in diesem Kartenausschnitt. Der nächste liegt etwa N km entfernt.» mit «Hinspringen» (zur nächsten Gruppe, nicht zur grössten). Sind noch gar keine gespeichert, steht, wie man einen Punkt setzt oder eine GPX-Datei lädt.
+- **Ursache 2 (Vorlagen):** «Jagd», «Wandern», «Rad» und «Skitour» setzten immer die Schweizer Landeskarte und Schweizer Ebenen (swisstopo, BAFU, GR) – im Ausland leer. **Jetzt:** schaut die Karte ins Ausland oder ist eine Auslandskarte gewählt, nimmt die Vorlage eine Auslandskarte (die schon gewählte; sonst Mapy Outdoor, ohne Schlüssel OpenTopoMap; «Skitour» Mapy Winter), «Wandern» Wanderwege (OSM), «Rad» Radrouten und MTB-Routen (OSM). Schweizer Ebenen gehen aus, «Jagd» lässt die Jagdposten an. Die Kachel leuchtet auch im Ausland.
+- **Ursache 3 (versteckt):** «Jagdposten» lag unter «Weitere Ebenen → Wild & Jagd». **Jetzt:** eigene Zeile «Punkte» direkt unter der Grundkarte, in der Schweiz und im Ausland gleich. Die Gruppe darunter heisst «Wild & Jagd (Schweiz)».
+- **Blatt «Ebenen»:** schaut die Karte beim Öffnen ins Ausland, zeigt es gleich die Auslandskarten.
+- **Nicht geändert:** Daten, Punkte, Kategorien, Heatmap, Planer; in der Schweiz verhalten sich Vorlagen und Springen wie vorher. Die Region ergibt sich aus Grundkarte und Kartenmitte (grober Rahmen der Schweiz, keine Grenze).
+- Tests: neu `tests/test_v9264.cjs` (17), `tools/durchklick_karte.py` +57 Schritte (Karte steht in Tschechien: Auslandskarten, Jagdposten ohne Sprung, Hinweis, «Hinspringen», eigener Posten im Bild, GPX-Import, Vorlagen Jagd/Wandern/Rad, mit Mapy-Schlüssel Jagd/Skitour; zurück in der Schweiz Sprung wie bisher); `demo.html` neu erzeugt; `sw.js`-Cache erneuert.
+
 ## V9.26.3 · 28.11.2026 · Löschen wirkt endgültig (loeschen-endgueltig-1.0)
 Silas (28.11. mit Bildschirmaufnahme): Das Löschen einer «Grundlage» an einem künftigen Sonntag bewirkte nichts («Nichts zu verschieben», Wochenlast unverändert); nur über die Tageszeit liess sich der Tag leeren.
 - **Ursache 1 (umbenannte Einheit):** Passt eine lange Einheit an keinem Tag zu drei Vierteln, wird sie «Grundlage» (`tagesregel-1.0`). Die Streichung merkte sich «Grundlage», der Vorschlag enthielt aber noch die lange Einheit: eine andere Grundlage der Woche fiel weg, die lange Ausfahrt kam zurück.

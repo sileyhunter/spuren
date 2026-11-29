@@ -1123,6 +1123,10 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button class="chip" data-base="mapy_out" data-region="ausland" aria-pressed="false" hidden>Mapy Outdoor</button>
             <button class="chip" data-base="mapy_win" data-region="ausland" aria-pressed="false" hidden>Mapy Winter</button>
           </div>
+          <div class="lay-h">Punkte</div>
+          <div class="chips" id="lay-punkte">
+            <button class="chip" data-pt="jagd" aria-pressed="false"><span class="dot" style="background:#c08a4a"></span>Jagdposten</button>
+          </div>
           <div class="lay-h">Aktive Ebenen</div>
           <ul class="lay-aktiv" id="lay-aktiv" aria-live="polite"></ul>
           <details class="lay-mehr" id="lay-mehr">
@@ -1140,9 +1144,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
               <button class="chip" data-ov="schneeschuh" aria-pressed="false">Schneeschuhrouten</button>
               <button class="chip" data-ov="hang30" aria-pressed="false">Hangneigung über 30°</button>
             </div>
-            <div class="lay-h">Wild &amp; Jagd</div>
+            <div class="lay-h">Wild &amp; Jagd (Schweiz)</div>
             <div class="chips">
-              <button class="chip" data-pt="jagd" aria-pressed="false"><span class="dot" style="background:#c08a4a"></span>Jagdposten</button>
               <button class="chip" data-ov="wrz" aria-pressed="false">Wildruhezonen</button>
               <button class="chip" data-ov="jbg" aria-pressed="false">Eidg. Jagdbanngebiete</button>
               <button class="chip" data-ov="wsg_gr" aria-pressed="false">Wildschutzgebiete GR</button>
@@ -2956,17 +2959,33 @@ async function ensureExtra(key) {
   })();
   return extraState[key];
 }
-function focusPoints(cat) {      // keine dieser Punkte im Bild: zur grössten Gruppe springen (ohne Ausreisser weit weg)
-  if (!map) return;
+/* V9.26.4 jagd-ausland-1.0: Wo schaut die Karte gerade hin (Schweiz oder Ausland)? Danach richten sich die Vorlagen und das Springen zu den Punkten. */
+function kartenMitte() { try { const c = map && map.getCenter && map.getCenter(); return c && Number.isFinite(c.lng) ? [c.lng, c.lat] : null; } catch (e) { return null; } }
+function regionJetzt() {
+  if (KE.regionVon(base) === "ausland") return "ausland";
+  const m = kartenMitte();
+  return m && !KE.inSchweiz(m[0], m[1]) ? "ausland" : "ch";
+}
+function punktHinweis(text, ziel) {      // Hinweis im Ebenen-Blatt, bei Bedarf mit «Hinspringen»
+  const m = document.getElementById("lay-msg"); if (!m) return;
+  m.textContent = text;
+  if (!ziel) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Hinspringen"; b.style.marginLeft = "8px";
+  b.addEventListener("click", () => { if (map) map.fitBounds(ziel, { padding: 60, maxZoom: 14 }); });
+  m.appendChild(b);
+}
+function focusPoints(cat, stumm) {      // keine dieser Punkte im Bild: in der Schweiz zur grössten Gruppe springen (wie bisher), im Ausland stehen bleiben und den Abstand nennen
+  if (!map) return null;
   const pts = allPoints().filter((p) => (p.cat in POINT_CATS ? p.cat : "sonst") === cat);
-  if (!pts.length) return;
   const b = map.getBounds();
-  if (pts.some((p) => p.lon >= b.getWest() && p.lon <= b.getEast() && p.lat >= b.getSouth() && p.lat <= b.getNorth())) return;
-  const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
-  const c = [med(pts.map((p) => p.lon)), med(pts.map((p) => p.lat))];
-  const near = pts.filter((p) => Math.hypot((p.lon - c[0]) * 76, (p.lat - c[1]) * 111) < 30);
-  const bb = boundsOfCoords([near.map((p) => [p.lon, p.lat])]);
-  if (bb) map.fitBounds(bb, { padding: 60, maxZoom: 14 });
+  const r = KE.punktSprung(pts, { west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() }, kartenMitte());
+  const name = (POINT_CATS[cat] || POINT_CATS.sonst).label;
+  if (r.art === "springen" && r.ziel) map.fitBounds(r.ziel, { padding: 60, maxZoom: 14 });
+  let text = "";
+  if (r.art === "keine") text = `Noch keine ${name} gespeichert. Setze einen Punkt in der Karte (Meine Daten → Punkte) oder lade eine GPX-Datei.`;
+  else if (r.art === "hinweis") text = `Keine ${name} in diesem Kartenausschnitt. Der nächste liegt etwa ${r.km} km entfernt.`;
+  if (text && !stumm) punktHinweis(text, r.art === "hinweis" ? r.ziel : null);
+  return { text, ziel: r.art === "hinweis" ? r.ziel : null };
 }
 async function ovSchalten(b, on) {      // eine Ebene (data-ov) ein- oder ausschalten; false, wenn sie nicht verfügbar ist
   if (b.getAttribute("aria-disabled") === "true") return false;
@@ -2987,16 +3006,16 @@ async function ovSchalten(b, on) {      // eine Ebene (data-ov) ein- oder aussch
   if (on) opAnwenden(k);
   return true;
 }
-function ptSchalten(k, on) {
+function ptSchalten(k, on, stumm) {
   on ? pointCats.add(k) : pointCats.delete(k);
   if (k === "jagd") store.set("sf.jagd", on);
   renderPoints();
-  if (on) focusPoints(k);
+  return on ? focusPoints(k, stumm) : null;
 }
 function ebenenStand() {
   const chips = [...document.querySelectorAll("#layers [data-ov]")], namen = {};
   chips.forEach((b) => { namen[b.dataset.ov] = b.textContent.replace(/ …$/, "").trim(); });
-  return { grund: base, ebenen: chips.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.ov), namen, jagd: pointCats.has("jagd"), spuren: mode, op: ebenenOp };
+  return { grund: base, ebenen: chips.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.ov), namen, jagd: pointCats.has("jagd"), spuren: mode, op: ebenenOp, region: regionJetzt(), mapy: !!MAPY_KEY };
 }
 let aktivPlan = 0;
 function aktivNeu() {
@@ -3012,15 +3031,19 @@ async function vorlageAnwenden(id) {      // ebenen-vorlagen-1.0: ein Tipp setzt
   const chip = (k) => document.querySelector(`#layers [data-ov="${k}"]`);
   for (const k of plan.aus) { const c = chip(k); if (c) await ovSchalten(c, false); }
   for (const k of plan.an) { const c = chip(k); if (c) await ovSchalten(c, true); }
-  if (pointCats.has("jagd") !== plan.jagd) ptSchalten("jagd", plan.jagd);
+  let fokus = null;
+  if (pointCats.has("jagd") !== plan.jagd) fokus = ptSchalten("jagd", plan.jagd, true);
   if (mode !== plan.spuren) setMode(plan.spuren);
   store.set("sf.vorlage", id);
-  document.getElementById("lay-msg").textContent = "Vorlage «" + KE.vorlage(id).label + "»: " + KE.vorlage(id).info + ".";
+  punktHinweis("Vorlage «" + KE.vorlage(id).label + "»: " + plan.info + "." + (fokus && fokus.text ? " " + fokus.text : ""), fokus && fokus.ziel);
   aktivNeu();
 }
 function initLayerPanel() {
   const panel = document.getElementById("layers"), btn = document.getElementById("btn-layers");
-  btn.addEventListener("click", () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-pressed", String(open)); btn.setAttribute("aria-expanded", String(open)); });
+  btn.addEventListener("click", () => {
+    const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-pressed", String(open)); btn.setAttribute("aria-expanded", String(open));
+    if (open) { regionZeigen(regionJetzt()); aktivNeu(); }      // jagd-ausland-1.0: schaut die Karte ins Ausland, stehen gleich die Auslandskarten da
+  });
   panel.querySelectorAll("[data-base]").forEach((b) => b.addEventListener("click", () => setBase(b.dataset.base)));
   panel.querySelectorAll("[data-region]").forEach((b) => { if (b.closest("#lay-region")) b.addEventListener("click", () => regionZeigen(b.dataset.region)); });
   panel.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => ptSchalten(b.dataset.pt, !pointCats.has(b.dataset.pt))));

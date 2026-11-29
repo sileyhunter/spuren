@@ -3,7 +3,8 @@
  * Deckkraft-Regler je Ebene, Liste «Aktive Ebenen», Quellen und Lizenzen, Reiter im Blatt «Meine Daten».
  * Dieser Teil ist rein (läuft auch in Node, tests/test_v9130.cjs): Dienste, Vorlagen, Deckkraft, aktive Ebenen, Reiter. Die Verdrahtung mit der
  * Karte (MapLibre) steht in index.html. Alles ohne Schlüssel und ohne Konto; Koordinaten gehen nur in Kachel-Anfragen an den jeweiligen Dienst
- * (Kartenausschnitt), nie Spuren oder Routen. */
+ * (Kartenausschnitt), nie Spuren oder Routen.
+ * V9.26.4 jagd-ausland-1.0: Jagdposten und Vorlagen gelten auch im Ausland (Region, Auslandskarte, Springen nur in der Schweiz; tests/test_v9264.cjs). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.KE = factory();
@@ -125,15 +126,48 @@
     { id: "jagd", label: "Jagd", grund: "farbe", ebenen: ["wrz", "jbg"], jagd: true, spuren: false, info: "Landeskarte, Jagdposten, Wildruhezonen, Jagdbanngebiete" },
   ];
   KE.vorlage = (id) => KE.VORLAGEN.find((v) => v.id === id) || null;
-  /** Was ändert sich, wenn die Vorlage `id` auf den Stand `ist` ({ grund, ebenen:[…], jagd, spuren }) angewendet wird? */
+
+  /* V9.26.4 jagd-ausland-1.0 (Silas 28.11.2026, im Ausland): Jagdposten und Vorlagen gelten überall, nicht nur in der Schweiz.
+   * Die Ebenen von swisstopo, BAFU und Kanton Graubünden gibt es nur in der Schweiz; im Ausland nimmt eine Vorlage stattdessen eine
+   * Auslandskarte (Mapy, sonst OpenTopoMap) und, wo es sie gibt, die OpenStreetMap-Routen (Waymarked Trails). */
+  KE.JAGD_AUSLAND = "jagd-ausland-1.0";
+  KE.NUR_CH = ["wander", "velo", "mtb", "wanderland", "skitouren", "schneeschuh", "hang30", "wrz", "jbg", "wsg_gr"];
+  KE.istNurCH = (k) => KE.NUR_CH.includes(k);
+  /** Grober Rahmen der Schweiz (mit Rand): nur für die Frage «schaut die Karte gerade in die Schweiz?», keine Grenze. */
+  KE.CH_RAHMEN = { west: 5.8, east: 10.7, south: 45.7, north: 47.9 };
+  KE.inSchweiz = (lon, lat) => Number.isFinite(lon) && Number.isFinite(lat) && lon >= KE.CH_RAHMEN.west && lon <= KE.CH_RAHMEN.east && lat >= KE.CH_RAHMEN.south && lat <= KE.CH_RAHMEN.north;
+  /** Region des Standes: ausdrücklich `region`, sonst die der Grundkarte. */
+  KE.regionVonStand = (ist) => (ist && (ist.region === "ch" || ist.region === "ausland") ? ist.region : KE.regionVon(ist && ist.grund));
+  const AUSLAND = {
+    skitour: { grund: ["mapy_win", "ot"], ebenen: [], info: "Winterkarte Ausland, meine Spuren" },
+    wandern: { grund: ["mapy_out", "ot"], ebenen: ["wmt_wander"], info: "Auslandskarte, Wanderwege (OSM), meine Spuren" },
+    rad: { grund: ["mapy_out", "ot"], ebenen: ["wmt_rad", "wmt_mtb"], info: "Auslandskarte, Radrouten, MTB-Routen (OSM)" },
+    jagd: { grund: ["mapy_out", "ot"], ebenen: [], info: "Auslandskarte, Jagdposten (Wildruhezonen und Jagdbanngebiete gibt es nur in der Schweiz)" },
+  };
+  /** Grundkarte einer Vorlage im Ausland: bleibt auf der gewählten Auslandskarte (ausser «Skitour»), sonst Mapy (nur mit Schlüssel `ist.mapy`), sonst OpenTopoMap. */
+  KE.grundFuerAusland = function (id, ist) {
+    const a = AUSLAND[id]; if (!a) return "ot";
+    const frei = (g) => !KE.istMapy(g) || !!(ist && ist.mapy);
+    const jetzt = ist && ist.grund;
+    if (id !== "skitour" && jetzt && KE.regionVon(jetzt) === "ausland" && frei(jetzt)) return jetzt;
+    return a.grund.find(frei) || "ot";
+  };
+  /** Grundkarte, Ebenen und Text der Vorlage `v` für den Stand `ist` (Schweiz oder Ausland). */
+  KE.vorlageSoll = function (v, ist) {
+    if (KE.regionVonStand(ist) !== "ausland" || !AUSLAND[v.id]) return { grund: v.grund, ebenen: v.ebenen.slice(), info: v.info, region: "ch" };
+    const a = AUSLAND[v.id];
+    return { grund: KE.grundFuerAusland(v.id, ist), ebenen: a.ebenen.slice(), info: a.info, region: "ausland" };
+  };
+  /** Was ändert sich, wenn die Vorlage `id` auf den Stand `ist` ({ grund, ebenen:[…], jagd, spuren, region?, mapy? }) angewendet wird? */
   KE.vorlagePlan = function (id, ist) {
     const v = KE.vorlage(id); if (!v) return null;
-    const jetzt = new Set((ist && ist.ebenen) || []), soll = new Set(v.ebenen);
+    const s = KE.vorlageSoll(v, ist);
+    const jetzt = new Set((ist && ist.ebenen) || []), soll = new Set(s.ebenen);
     return {
-      grund: v.grund,
-      an: v.ebenen.filter((k) => !jetzt.has(k)),
+      grund: s.grund,
+      an: s.ebenen.filter((k) => !jetzt.has(k)),
       aus: [...jetzt].filter((k) => !soll.has(k)),
-      jagd: !!v.jagd, spuren: v.spuren ? "heat" : "off", vorlage: v.id,
+      jagd: !!v.jagd, spuren: v.spuren ? "heat" : "off", vorlage: v.id, region: s.region, info: s.info,
     };
   };
   /** Stimmt der aktuelle Stand genau mit einer Vorlage überein (dann leuchtet ihre Kachel)? */
@@ -141,9 +175,39 @@
     if (!ist) return null;
     const jetzt = [...new Set(ist.ebenen || [])].sort().join(",");
     for (const v of KE.VORLAGEN) {
-      if (v.grund === ist.grund && v.ebenen.slice().sort().join(",") === jetzt && !!v.jagd === !!ist.jagd && (v.spuren ? ist.spuren === "heat" : ist.spuren !== "heat")) return v.id;
+      const s = KE.vorlageSoll(v, ist);
+      if (s.grund === ist.grund && s.ebenen.slice().sort().join(",") === jetzt && !!v.jagd === !!ist.jagd && (v.spuren ? ist.spuren === "heat" : ist.spuren !== "heat")) return v.id;
     }
     return null;
+  };
+
+  /* Punkte einblenden (Jagdposten …): Was soll die Karte tun, wenn im Ausschnitt keiner liegt? In der Schweiz springt sie wie bisher zur grössten
+   * Gruppe; im Ausland bleibt sie stehen (sonst landet man beim Einschalten der Jagdposten in der Schweiz) und nennt den Abstand zum nächsten. */
+  KE.abstandKm = function (a, b) {
+    const k = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+    return Math.hypot((a[0] - b[0]) * 111.32 * k, (a[1] - b[1]) * 110.57);
+  };
+  KE.grenzen = function (pts) {
+    if (!pts || !pts.length) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) { if (p.lon < x0) x0 = p.lon; if (p.lon > x1) x1 = p.lon; if (p.lat < y0) y0 = p.lat; if (p.lat > y1) y1 = p.lat; }
+    return [[x0, y0], [x1, y1]];
+  };
+  /** Gruppe um einen Mittelpunkt (alle Punkte im Umkreis in km). */
+  KE.gruppeUm = (pts, mitte, km) => pts.filter((p) => KE.abstandKm([p.lon, p.lat], mitte) < (km || 30));
+  KE.punktSprung = function (pts, bild, mitte) {
+    const n = pts ? pts.length : 0;
+    if (!n) return { art: "keine", anzahl: 0, ziel: null };
+    if (bild && pts.some((p) => p.lon >= bild.west && p.lon <= bild.east && p.lat >= bild.south && p.lat <= bild.north)) return { art: "im-bild", anzahl: n, ziel: null };
+    const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+    if (mitte && KE.inSchweiz(mitte[0], mitte[1])) {
+      const c = [med(pts.map((p) => p.lon)), med(pts.map((p) => p.lat))];      // wie bisher: grösste Gruppe, ohne Ausreisser weit weg
+      return { art: "springen", anzahl: n, ziel: KE.grenzen(KE.gruppeUm(pts, c, 30)) };
+    }
+    if (!mitte) return { art: "springen", anzahl: n, ziel: KE.grenzen(KE.gruppeUm(pts, [med(pts.map((p) => p.lon)), med(pts.map((p) => p.lat))], 30)) };
+    let best = pts[0], bd = Infinity;
+    for (const p of pts) { const d = KE.abstandKm([p.lon, p.lat], mitte); if (d < bd) { bd = d; best = p; } }
+    return { art: "hinweis", anzahl: n, km: Math.max(1, Math.round(bd)), ziel: KE.grenzen(KE.gruppeUm(pts, [best.lon, best.lat], 30)) };
   };
 
   /* Aktive Ebenen: Grundkarte, eingeschaltete Ebenen, Jagdposten, Spuren */

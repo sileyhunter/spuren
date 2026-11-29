@@ -50,8 +50,9 @@ ATTRAPPE = r"""
     setPaintProperty(id, k, v) { if (!layers.has(id)) throw new Error("Ebene fehlt: " + id); layers.get(id).paint[k] = v; log.push("paint " + id + " " + k + " " + v); }
     getPaintProperty(id, k) { const l = layers.get(id); return l ? l.paint[k] : undefined; }
     easeTo(o) { window.__karte.zuletzt = o; }
-    getBounds() { return { getWest: () => 5, getEast: () => 11, getSouth: () => 45, getNorth: () => 48 }; }
-    getCenter() { return { lng: 8.2, lat: 46.8 }; }
+    getBounds() { const b = (window.__karte && window.__karte.bild) || { west: 5, east: 11, south: 45, north: 48 }; return { getWest: () => b.west, getEast: () => b.east, getSouth: () => b.south, getNorth: () => b.north }; }
+    getCenter() { const m = window.__karte && window.__karte.mitte; return m ? { lng: m[0], lat: m[1] } : { lng: 8.2, lat: 46.8 }; }
+    fitBounds(b) { window.__karte.fit = b; }
     getZoom() { return 9; }
     getCanvas() { return this._c; }
     getContainer() { return document.getElementById("map"); }
@@ -176,6 +177,60 @@ def main():
             seite.screenshot(path=str(BILDER / f"{name}-3-quellen.png"))
             seite.click("#btn-layers")
 
+            # V9.26.4 jagd-ausland-1.0 (Silas 28.11.2026, im Ausland): Jagdposten und Vorlagen auch im Ausland
+            CZ = "window.__karte.mitte = [14.42, 50.08]; window.__karte.bild = { west: 14.0, east: 14.9, south: 49.8, north: 50.4 }; window.__karte.fit = null; document.getElementById('lay-msg').textContent = '';"
+            JAGD = '#lay-punkte [data-pt="jagd"]'
+            seite.click("#btn-layers")
+            seite.click('#lay-region [data-region="ch"]')
+            seite.click('#lay-base [data-base="nacht"]')      # Schweizer Standard als Ausgangslage
+            seite.click("#btn-layers")
+            K(CZ)
+            seite.click("#btn-layers")
+            pruefe(f"{name}: CZ: Blatt zeigt gleich die Auslandskarten", K("(() => { const v = [...document.querySelectorAll('#lay-base [data-base]')].filter((b) => !b.hidden); return v.length === 6 && v.every((b) => b.dataset.region === 'ausland'); })()"))
+            pruefe(f"{name}: CZ: Jagdposten stehen oben im Blatt, nicht unter «Weitere Ebenen»", K("!!document.querySelector('#layers #lay-punkte [data-pt=jagd]') && !document.querySelector('#lay-mehr [data-pt=jagd]') && document.querySelector('#lay-punkte [data-pt=jagd]').offsetParent !== null"))
+            pruefe(f"{name}: CZ: Jagdposten anfangs aus", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "false")
+            seite.click(JAGD)
+            pruefe(f"{name}: CZ: Jagdposten an", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "true")
+            pruefe(f"{name}: CZ: Karte springt nicht in die Schweiz", K("window.__karte.fit") is None)
+            msg = K("document.getElementById('lay-msg').textContent")
+            pruefe(f"{name}: CZ: Hinweis nennt den Abstand zum nächsten Jagdposten", "Keine Jagdposten in diesem Kartenausschnitt" in msg and "km" in msg, msg)
+            pruefe(f"{name}: CZ: «Hinspringen» da", K("!!document.querySelector('#lay-msg button')"))
+            seite.click("#lay-msg button")
+            fit = K("window.__karte.fit")
+            pruefe(f"{name}: CZ: «Hinspringen» fährt zu den Jagdposten", bool(fit) and abs(fit[0][0] - 8.29) < 0.2, str(fit))
+            # zurück in der Schweiz: Jagdposten ausser Sicht – die Karte springt wie bisher zur Gruppe
+            seite.click(JAGD)
+            K("window.__karte.mitte = [9.55, 47.25]; window.__karte.bild = { west: 9.5, east: 9.6, south: 47.2, north: 47.3 }; window.__karte.fit = null; document.getElementById('lay-msg').textContent = '';")
+            seite.click(JAGD)
+            fit = K("window.__karte.fit")
+            pruefe(f"{name}: CH: Jagdposten ausser Sicht – Karte springt wie bisher zur Gruppe", bool(fit) and abs(fit[0][0] - 8.29) < 0.3 and abs(fit[0][1] - 46.87) < 0.3, str(fit))
+            pruefe(f"{name}: CH: kein Hinweistext", "Keine Jagdposten" not in K("document.getElementById('lay-msg').textContent"))
+            # eigener Jagdposten in Tschechien (GPX-Import wie von der Fenix): im Bild, kein Hinweis, kein Sprung
+            seite.set_input_files("#gpx-in", files=[{"name": "tschechien.gpx", "mimeType": "application/gpx+xml", "buffer": b'<?xml version="1.0"?><gpx version="1.1" creator="t"><wpt lat="50.1" lon="14.4"><name>Hochsitz Tschechien (Test)</name></wpt></gpx>'}])
+            seite.wait_for_timeout(300)
+            pruefe(f"{name}: CZ: GPX-Import legt einen Punkt an", "1 Punkte" in K("document.getElementById('imp-msg').textContent"), K("document.getElementById('imp-msg').textContent"))
+            seite.click(JAGD)
+            K(CZ)
+            seite.click(JAGD)
+            pruefe(f"{name}: CZ: eigener Jagdposten im Bild – kein Sprung, kein Hinweis", K("window.__karte.fit") is None and K("document.getElementById('lay-msg').textContent") == "" and K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "true")
+            # Vorlagen im Ausland: Auslandskarte statt Landeskarte, keine Schweizer Ebenen
+            seite.click('#lay-vorlagen [data-vorlage="jagd"]')
+            seite.wait_for_timeout(400)
+            z = K("(() => { const L = window.__karte.layers; const v = (i) => L.get(i) && L.get(i).layout.visibility; return { ot: v('ot'), farbe: v('farbe'), wrz: v('wrz'), jbg: v('jbg') }; })()")
+            pruefe(f"{name}: CZ: Vorlage Jagd nimmt die Auslandskarte (ohne Schlüssel OpenTopoMap)", z.get("ot") == "visible" and z.get("farbe") == "none", str(z))
+            pruefe(f"{name}: CZ: Vorlage Jagd schaltet keine Schweizer Schutzgebiete ein", z.get("wrz") != "visible" and z.get("jbg") != "visible", str(z))
+            pruefe(f"{name}: CZ: Vorlage Jagd lässt Jagdposten an, Kachel leuchtet", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "true" and K("document.querySelector('#lay-vorlagen [data-vorlage=jagd]').getAttribute('aria-pressed')") == "true")
+            pruefe(f"{name}: CZ: Text der Vorlage nennt die Auslandskarte", "Auslandskarte" in K("document.getElementById('lay-msg').textContent"))
+            seite.click('#lay-vorlagen [data-vorlage="wandern"]')
+            seite.wait_for_timeout(400)
+            pruefe(f"{name}: CZ: Vorlage Wandern: Wanderwege (OSM), Auslandskarte bleibt", K("window.__karte.layers.get('wmt_wander').layout.visibility") == "visible" and K("window.__karte.layers.get('ot').layout.visibility") == "visible" and K("window.__karte.layers.get('wander').layout.visibility") != "visible")
+            seite.click('#lay-vorlagen [data-vorlage="rad"]')
+            seite.wait_for_timeout(400)
+            pruefe(f"{name}: CZ: Vorlage Rad: Radrouten und MTB (OSM)", K("window.__karte.layers.get('wmt_rad').layout.visibility") == "visible" and K("window.__karte.layers.get('wmt_mtb').layout.visibility") == "visible" and K("window.__karte.layers.get('wmt_wander').layout.visibility") == "none")
+            seite.screenshot(path=str(BILDER / f"{name}-3b-tschechien.png"))
+            K("window.__karte.mitte = null; window.__karte.bild = null; window.__karte.fit = null;")
+            seite.click("#btn-layers")
+
             # Meine Daten mit Reitern
             if w < 760:
                 pruefe(f"{name}: Blatt anfangs zu", K("document.getElementById('panel').classList.contains('closed')"))
@@ -276,6 +331,17 @@ def main():
         pruefe(f"{n}: andere Grundkarte blendet das Logo aus", K("document.getElementById('mapy-logo').hidden") is True and K("window.__karte.layers.get('mapy_win').layout.visibility") == "none")
         pruefe(f"{n}: Quellen und Lizenzen nennen Mapy", "Mapy.com" in K("document.getElementById('lay-quellen-liste').textContent"))
         pruefe(f"{n}: Schlüssel nur in Kachel-Anfragen an api.mapy.com", all(ERFUNDEN not in u or u.startswith("https://api.mapy.com/") for u in angefragt))
+        # V9.26.4 jagd-ausland-1.0: Karte in Tschechien, Vorlagen nehmen Mapy (nur mit Schlüssel)
+        seite.click('#lay-region [data-region="ch"]')
+        seite.click('#lay-base [data-base="nacht"]')      # Ausgangslage: Schweizer Standardkarte, die Karte schaut aber nach Tschechien
+        K("window.__karte.mitte = [14.42, 50.08]; window.__karte.bild = { west: 14.0, east: 14.9, south: 49.8, north: 50.4 }; window.__karte.fit = null;")
+        seite.click('#lay-vorlagen [data-vorlage="jagd"]')
+        seite.wait_for_timeout(400)
+        pruefe(f"{n}: CZ: Vorlage Jagd nimmt Mapy Outdoor samt Logo", K("window.__karte.layers.get('mapy_out').layout.visibility") == "visible" and K("window.__karte.layers.get('ot').layout.visibility") == "none" and K("!document.getElementById('mapy-logo').hidden"))
+        pruefe(f"{n}: CZ: Vorlage Jagd: Jagdposten an", K("document.querySelector('#lay-punkte [data-pt=jagd]').getAttribute('aria-pressed')") == "true")
+        seite.click('#lay-vorlagen [data-vorlage="skitour"]')
+        seite.wait_for_timeout(400)
+        pruefe(f"{n}: CZ: Vorlage Skitour nimmt Mapy Winter", K("window.__karte.layers.get('mapy_win').layout.visibility") == "visible" and K("window.__karte.layers.get('mapy_out').layout.visibility") == "none")
         ctx.close()
         br.close()
     srv.shutdown()
