@@ -33,5 +33,5 @@ test("laktat-eindeutig-1.0: IDs mit Zähler brauchen im Einspielen nichts Besond
 });
 
 test("laktat-eindeutig-1.0: Cache-Name erneuert", () => {
-  assert.match(sw, /const CACHE = "notebook-v9272-[a-z0-9-]+-\d{4}-\d{2}-\d{2}";/);
+  assert.match(sw, /const CACHE = "notebook-v\d+-[a-z0-9-]+-\d{4}-\d{2}-\d{2}";/);   // V9.28.0: nicht auf v9272 festgenagelt, jede spätere Version erneuert den Namen
 });

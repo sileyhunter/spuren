@@ -254,6 +254,27 @@ html, body { touch-action: manipulation; }
   background: var(--panel-glass, rgba(20,24,27,.92)); border: 1px solid var(--line); color: var(--muted); box-shadow: 0 2px 8px rgba(0,0,0,.4); font: 600 9.5px/1.05 var(--f-body, inherit); text-align: center; }
 .rund span { display: block; max-width: 48px; }
 .rund:hover { color: var(--fg); }
+/* V9.28.0 jagd-wind-1.0: Wind und Ringe */
+.wind-blatt { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--unten-l, 28px) + 6px); margin: 0 auto; max-width: 560px; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px var(--panel-shadow); }
+.wind-blatt[hidden], .wb-zust[hidden], .wb-aktion [hidden] { display: none; }
+.wb-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-kopf b { font: 700 17px var(--f-display); letter-spacing: .06em; text-transform: uppercase; flex: 1; white-space: nowrap; }
+.wb-mitte { display: flex; gap: 4px; }
+.wb-mitte button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+.wb-mitte button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.wb-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; }
+.wb-zust { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.wb-satz { margin: 0; font-size: 14px; min-height: 1.3em; }
+.wb-karten { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.wk { flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; font: 600 12px var(--f-body, inherit); scroll-snap-align: start; }
+.wk svg { width: 24px; height: 24px; }
+.wk b { font-weight: 700; font-size: 13px; }
+.wk small { color: var(--muted); font-weight: 600; font-size: 12px; }
+.wk.an { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.wk.an small { color: #fff; }
+.wk.schwach svg { opacity: .45; }
+.wind-label { background: rgba(255,255,255,.94); color: #111; font: 700 11px/1 var(--f-body, sans-serif); padding: 2px 5px; border-radius: 4px; pointer-events: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.map-wrap.punkt-modus .wind-blatt, .map-wrap.planning .wind-blatt { display: none; }
 .rund[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .layers > * { flex-shrink: 0; }
 .layers { max-height: max(260px, calc(100vh - 390px)); max-height: max(260px, calc(100dvh - 390px)); }
@@ -1096,6 +1117,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
           <button class="rund" id="btn-layers" type="button" aria-pressed="false" aria-expanded="false" aria-controls="layers" aria-label="Ebenen: Karten und Ebenen wählen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5" opacity=".55"/></svg><span>Ebenen</span></button>
           <button class="rund" id="btn-plan" type="button" aria-pressed="false" aria-label="Planen: Route planen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8 17c5-1 2-6 5-8 1.3-.9 2.6-1.4 3-2" stroke-dasharray="2.2 2.2"/></svg><span>Planen</span></button>
           <button class="rund" id="btn-daten" type="button" aria-pressed="false" aria-expanded="false" aria-controls="panel" aria-label="Meine Daten: Spuren, Punkte, Routen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c3-6 5 0 8-6s5 0 8-6"/><circle cx="4" cy="18" r="1.3"/><circle cx="20" cy="6" r="1.3"/></svg><span>Meine Daten</span></button>
+          <button class="rund" id="btn-wind" type="button" aria-pressed="false" aria-expanded="false" aria-controls="wind-blatt" aria-label="Wind: Ringe um deinen Standort und Wetter mit Windrichtung"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.5a2.5 2.5 0 1 0-2.4-3.2"/><path d="M3 12h15a2.5 2.5 0 1 1-2.4 3.2"/><path d="M3 16h6a2.2 2.2 0 1 1-2.1 2.9"/></svg><span>Wind</span></button>
         </div>
         <div class="layers" id="layers" hidden>
           <div class="lay-h">Vorlagen</div>
@@ -1164,6 +1186,24 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       <section class="planner rp" id="planner" hidden></section>
       <div class="legend" id="legend">Häufigkeit<div class="bar"></div><div class="ends"><span>1×</span><span id="legend-max">oft</span></div></div>
       <div class="status" id="heat-status" hidden></div>
+      <section class="wind-blatt" id="wind-blatt" role="dialog" aria-label="Wind und Wetter" hidden>
+        <div class="wb-kopf">
+          <b>Wind &amp; Wetter</b>
+          <div class="wb-mitte" id="wind-mitte" role="group" aria-label="Mittelpunkt der Ringe">
+            <button type="button" data-mitte="gps" aria-pressed="true">Mein Standort</button>
+            <button type="button" data-mitte="karte" aria-pressed="false">Kartenmitte</button>
+          </div>
+          <button class="wb-x" id="wind-zu" type="button" aria-label="Wind und Wetter schliessen">×</button>
+        </div>
+        <div class="wb-zust" id="wind-zust" hidden>
+          <p class="hint" id="wind-zust-text"></p>
+          <button class="btn primary" id="wind-ok" type="button">Wetter laden (zustimmen)</button>
+        </div>
+        <p class="wb-satz" id="wind-satz" role="status" aria-live="polite"></p>
+        <div class="wb-karten" id="wind-karten" role="group" aria-label="Stunden: Wind, Temperatur, Uhrzeit"></div>
+        <p class="hint wb-fuss" id="wind-fuss"></p>
+        <div class="row wb-aktion"><button class="btn" id="wind-neu" type="button">Neu laden</button><button class="btn" id="wind-widerruf" type="button" hidden>Zustimmung widerrufen</button></div>
+      </section>
       <div class="pt-band" id="pt-band" role="status" aria-live="polite" hidden><span>Tippe auf die Karte</span><button class="btn" type="button" id="pt-band-ab">Abbrechen</button></div>
     </div>
   </section>
@@ -1852,6 +1892,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v59-logik.js"></script>
 <script src="js/route.js"></script>
 <script src="js/karte-ebenen.js"></script>
+<script src="js/jagd-wind.js"></script>
 <script src="js/strecke-garmin.js"></script>
 <script src="js/planer-schlank.js"></script>
 <script src="js/routen-ui.js"></script>
@@ -2732,10 +2773,11 @@ function initMap() {
   // Teil 0b (K7): Massstab unten links unter der Legende, Quellenangabe unten rechts unter «Filter & Punkte» – nichts verdeckt sich
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   kartenUnten();
-  map.on("load", () => { mapReady = true; initPlanLayers(); rebuildTracks(true); const m = store.get("sf.mode", "heat"); if (m !== "heat") setMode(m); for (const k of Object.keys(ebenenOp)) opAnwenden(k); aktivNeu(); });
+  map.on("load", () => { mapReady = true; initPlanLayers(); initWindLayers(); rebuildTracks(true); const m = store.get("sf.mode", "heat"); if (m !== "heat") setMode(m); for (const k of Object.keys(ebenenOp)) opAnwenden(k); aktivNeu(); });
   map.on("error", (e) => { if (e?.error && !String(e.error.message || "").match(/tile|Failed to fetch|404|400|AJAXError/i)) console.warn(e.error); });
 
   initLayerPanel();
+  initWind();
   initKartenSuche();
   initPlanner();
   document.getElementById("mode-heat").addEventListener("click", () => setMode(mode === "heat" ? "off" : "heat"));
@@ -3517,6 +3559,130 @@ async function elevations(pts) {
     out.push(d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768);
   }
   return out;
+}
+/* ---------- V9.28.0 jagd-wind-1.0: Wind und Ringe (Rechnung in js/jagd-wind.js, Anleitung docs/anleitung/karte-routen.md) ----------
+   Knopf «Wind» → Blatt mit Stundenkarten (Wind in m/s, Pfeil = wohin der Wind weht, °C, Uhrzeit) und Ringe um den Standort (oder die Kartenmitte);
+   die gewählte Stunde steuert die rote Geruchsfahne. Open-Meteo erst nach Zustimmung, nur bei offenem Blatt, Koordinaten auf ca. 1 km gerundet. */
+let windPos = null, windDaten = null, windWahl = 0, windWatch = null, windLaedt = false, windFehlt = "", windPosMsg = "", windMarker = [];
+const windStand = () => Object.assign({ ok: false, mitte: "gps" }, store.get("sf.jagdwind", {}));
+const windSpeichern = (o) => store.set("sf.jagdwind", Object.assign(windStand(), o));
+const windOffen = () => !document.getElementById("wind-blatt").hidden;
+function initWindLayers() {
+  map.addSource("wind-ringe", { type: "geojson", data: EMPTY });
+  map.addSource("wind-fahne", { type: "geojson", data: EMPTY });
+  map.addLayer({ id: "wind-fahne-fl", type: "fill", source: "wind-fahne", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#ff5a4d", "fill-opacity": ["case", ["get", "schwach"], 0.12, 0.3] } }, "points");
+  map.addLayer({ id: "wind-fahne-li", type: "line", source: "wind-fahne", filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": "#ff5a4d", "line-width": 1.6, "line-opacity": 0.9 } }, "points");
+  map.addLayer({ id: "wind-ringe-rand", type: "line", source: "wind-ringe", paint: { "line-color": "#000", "line-width": 4.6, "line-opacity": 0.45 } }, "points");
+  map.addLayer({ id: "wind-ringe-li", type: "line", source: "wind-ringe", paint: { "line-color": "#ffffff", "line-width": 2.2 } }, "points");
+  map.addLayer({ id: "wind-mitte", type: "circle", source: "wind-fahne", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": "#ff7a1a", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } }, "points");
+}
+function windMitte() {
+  if (windStand().mitte === "gps" && windPos) return { lon: windPos[0], lat: windPos[1], quelle: "gps" };
+  const c = map.getCenter(); return { lon: c.lng, lat: c.lat, quelle: "karte" };
+}
+function windSatz() {
+  const el = document.getElementById("wind-satz"), st = windStand();
+  const s = windDaten && windDaten.stunden ? windDaten.stunden[Math.min(windWahl, windDaten.stunden.length - 1)] : null;
+  let w = "";
+  if (st.ok) {
+    if (windFehlt) w = windFehlt;
+    else if (windLaedt && !windDaten) w = "Wetter wird geladen …";
+    else if (s) w = JW.satz(s) + (s.regen !== null && s.regen >= 30 ? ` Regen ${Math.round(s.regen)} %.` : "");
+  }
+  el.textContent = [st.mitte === "gps" ? windPosMsg : "", w].filter(Boolean).join(" ");
+}
+function windKarten() {
+  const box = document.getElementById("wind-karten"), d = windDaten;
+  if (!windStand().ok || !d || !d.stunden) { box.innerHTML = ""; return; }
+  box.innerHTML = d.stunden.map((s, i) => {
+    const pfeil = s.ok && s.nach !== null
+      ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(s.nach)}deg)"><path d="M12 3l6.5 10H14v8h-4v-8H5.5z" fill="currentColor"/></svg>`
+      : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    return `<button type="button" class="wk${i === windWahl ? " an" : ""}${s.schwach ? " schwach" : ""}" data-i="${i}" aria-pressed="${i === windWahl}" aria-label="${esc(JW.uhr(s.t) + ": " + JW.satz(s) + " " + JW.temp(s.temp))}">${pfeil}<span>${esc(JW.wind(s.v))}</span><b>${esc(JW.temp(s.temp))}</b><small>${esc(JW.uhr(s.t))}</small></button>`;
+  }).join("");
+}
+function windLabels(liste) {
+  while (windMarker.length > liste.length) windMarker.pop().remove();
+  liste.forEach((l, i) => {
+    if (!windMarker[i]) { const el = document.createElement("div"); el.className = "wind-label"; windMarker[i] = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([l.lon, l.lat]).addTo(map); }
+    windMarker[i].setLngLat([l.lon, l.lat]);
+    const e = windMarker[i].getElement && windMarker[i].getElement(); if (e) e.textContent = l.text;
+  });
+}
+function windZeichnen() {
+  if (!map || !mapReady) return;
+  const rs = map.getSource("wind-ringe"), fs = map.getSource("wind-fahne"); if (!rs || !fs) return;
+  if (!windOffen()) { rs.setData(EMPTY); fs.setData(EMPTY); windLabels([]); return; }
+  const m = windMitte(), s = windDaten && windDaten.stunden ? windDaten.stunden[Math.min(windWahl, windDaten.stunden.length - 1)] : null;
+  const k = JW.karte(m.lon, m.lat, map.getZoom(), windStand().ok ? s : null);
+  rs.setData(k.ringe);
+  fs.setData({ type: "FeatureCollection", features: k.fahne.features.concat([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [m.lon, m.lat] } }]) });
+  windLabels(k.beschriftungen);
+}
+async function windLaden(erzwingen) {
+  if (!windStand().ok || !windOffen() || windLaedt) { windZustAnzeigen(); return; }
+  const m = windMitte(), jetzt = Math.floor(Date.now() / 1000);
+  if (!erzwingen && windDaten && !JW.neuLaden(windDaten, jetzt, m.lon, m.lat)) return;
+  windLaedt = true; windFehlt = ""; windSatz();
+  try {
+    const r = await fetch(JW.url(m.lon, m.lat));
+    if (!r.ok) throw new Error("Open-Meteo antwortet nicht (" + r.status + ").");
+    const stunden = JW.lesen(await r.json(), jetzt);
+    windDaten = { lon: JW.runden(m.lon), lat: JW.runden(m.lat), t: jetzt, stunden }; windWahl = Math.min(windWahl, stunden.length - 1);
+  } catch (e) { windFehlt = "Wetter nicht geladen: " + ((e && e.message) || e) + " Mit «Neu laden» noch einmal versuchen."; }
+  windLaedt = false; windKarten(); windZeichnen(); windSatz();
+}
+function windZustAnzeigen() {
+  const ok = windStand().ok;
+  document.getElementById("wind-zust").hidden = ok;
+  document.getElementById("wind-zust-text").textContent = JW.SATZ;
+  document.getElementById("wind-widerruf").hidden = !ok; document.getElementById("wind-neu").hidden = !ok;
+  document.getElementById("wind-fuss").textContent = ok ? JW.HINWEIS + " Der Pfeil zeigt, wohin der Wind weht. Quelle: Open-Meteo." : "";
+  document.querySelectorAll("#wind-mitte [data-mitte]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mitte === windStand().mitte)));
+}
+function windOrten() {
+  if (windWatch !== null) return;
+  if (!navigator.geolocation) { windPosMsg = "Standort auf diesem Gerät nicht verfügbar – Ringe um die Kartenmitte."; return; }
+  if (!windPos) windPosMsg = "Standort wird gesucht – bis dahin Ringe um die Kartenmitte.";
+  windWatch = navigator.geolocation.watchPosition((p) => {
+    windPos = [p.coords.longitude, p.coords.latitude]; windPosMsg = "";
+    windSatz(); windZeichnen(); windLaden(false);
+  }, (e) => {
+    windPosMsg = e && e.code === 1 ? "Standort nicht erlaubt – Ringe um die Kartenmitte. In den iPhone-Einstellungen für diese Seite erlauben." : "Standort nicht gefunden – Ringe um die Kartenmitte.";
+    windSatz(); windZeichnen();
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+function windOrtenAus() { if (windWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(windWatch); windWatch = null; }
+function windAuf(auf) {
+  const b = document.getElementById("wind-blatt"), k = document.getElementById("btn-wind");
+  b.hidden = !auf; k.setAttribute("aria-pressed", String(auf)); k.setAttribute("aria-expanded", String(auf));
+  if (auf) {
+    windZustAnzeigen(); if (windStand().mitte === "gps") windOrten();
+    windKarten(); windZeichnen(); windSatz(); windLaden(false);
+  } else { windOrtenAus(); windZeichnen(); }
+}
+function initWind() {
+  const $ = (id) => document.getElementById(id);
+  $("btn-wind").addEventListener("click", () => windAuf(!windOffen()));
+  $("wind-zu").addEventListener("click", () => windAuf(false));
+  $("wind-mitte").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mitte]"); if (!b) return;
+    windSpeichern({ mitte: b.dataset.mitte }); windZustAnzeigen();
+    if (b.dataset.mitte === "gps") windOrten(); else windOrtenAus();
+    windZeichnen(); windSatz(); windLaden(false);
+  });
+  $("wind-ok").addEventListener("click", () => { windSpeichern({ ok: true, am: new Date().toISOString() }); windZustAnzeigen(); windLaden(true); });
+  $("wind-neu").addEventListener("click", () => windLaden(true));
+  $("wind-widerruf").addEventListener("click", () => {
+    windSpeichern({ ok: false }); windDaten = null; windWahl = 0; windFehlt = "";
+    windZustAnzeigen(); windKarten(); windZeichnen(); windSatz();
+  });
+  $("wind-karten").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-i]"); if (!b) return;
+    windWahl = +b.dataset.i; windKarten(); windZeichnen(); windSatz();
+  });
+  map.on("move", () => { if (windOffen()) windZeichnen(); });
+  map.on("moveend", () => { if (windOffen() && windStand().mitte === "karte") windLaden(false); });
 }
 function initPlanLayers() {
   map.addSource("hl", { type: "geojson", data: EMPTY });

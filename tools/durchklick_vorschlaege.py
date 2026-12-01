@@ -30,7 +30,7 @@ Still, PNG = _dk.Still, _dk.PNG
 
 # Attrappe mit Zugriff auf die gezeichneten Daten und einer Treffer-Attrappe für queryRenderedFeatures
 ATTRAPPE = _dk.ATTRAPPE
-_alt_src = "getSource(id) { return sources.has(id) ? { setData() {}, getTile() {} } : undefined; }"
+_alt_src = "getSource(id) { return sources.has(id) ? { setData(d) { const k = window.__karte; k.daten = k.daten || {}; k.daten[id] = d; }, getTile() {} } : undefined; }"   # V9.28.0: Attrappe der Karte hält Quell-Daten selbst fest
 _neu_src = "getSource(id) { return sources.has(id) ? { setData(d) { window.__daten = window.__daten || {}; window.__daten[id] = d; }, getTile() {} } : undefined; }"
 _alt_q = "queryRenderedFeatures() { return []; }"
 _neu_q = "queryRenderedFeatures(box, o) { return window.__treffer ? window.__treffer(box, o) : []; }"

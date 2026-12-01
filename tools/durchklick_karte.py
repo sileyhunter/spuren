@@ -10,7 +10,9 @@ import json
 import pathlib
 import socketserver
 import sys
+import math
 import threading
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -44,7 +46,7 @@ ATTRAPPE = r"""
     removeLayer(id) { layers.delete(id); }
     addSource(id, s) { sources.set(id, s); }
     removeSource(id) { sources.delete(id); }
-    getSource(id) { return sources.has(id) ? { setData() {}, getTile() {} } : undefined; }
+    getSource(id) { return sources.has(id) ? { setData(d) { const k = window.__karte; k.daten = k.daten || {}; k.daten[id] = d; }, getTile() {} } : undefined; }
     setLayoutProperty(id, k, v) { if (!layers.has(id)) throw new Error("Ebene fehlt: " + id); layers.get(id).layout[k] = v; }
     getLayoutProperty(id, k) { const l = layers.get(id); return l ? l.layout[k] : undefined; }
     setPaintProperty(id, k, v) { if (!layers.has(id)) throw new Error("Ebene fehlt: " + id); layers.get(id).paint[k] = v; log.push("paint " + id + " " + k + " " + v); }
@@ -53,7 +55,7 @@ ATTRAPPE = r"""
     getBounds() { const b = (window.__karte && window.__karte.bild) || { west: 5, east: 11, south: 45, north: 48 }; return { getWest: () => b.west, getEast: () => b.east, getSouth: () => b.south, getNorth: () => b.north }; }
     getCenter() { const m = window.__karte && window.__karte.mitte; return m ? { lng: m[0], lat: m[1] } : { lng: 8.2, lat: 46.8 }; }
     fitBounds(b) { window.__karte.fit = b; }
-    getZoom() { return 9; }
+    getZoom() { return (window.__karte && window.__karte.zoom) || 9; }
     getCanvas() { return this._c; }
     getContainer() { return document.getElementById("map"); }
     queryRenderedFeatures() { return []; }
@@ -86,10 +88,25 @@ def main():
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     konsole = []
+    wind_req = []
+
+    def wetter_antwort():
+        """Erfundene Open-Meteo-Antwort: Stunde Nr. 2 ist die laufende; Wind aus WNW 2.0 m/s, dann Flaute, Windstille, fehlender Wert."""
+        basis = (int(time.time()) // 3600) * 3600 - 2 * 3600
+        n = 30
+        v = [3.0] * n; von = [200] * n
+        v[2], von[2] = 2.0, 292
+        v[3], von[3] = 2.0, 285
+        v[4], von[4] = 0.4, 250
+        v[5], von[5] = 0, 0
+        v[6] = None
+        return {"hourly": {"time": [basis + i * 3600 for i in range(n)], "temperature_2m": [-3.0 - 0.1 * i for i in range(n)],
+                           "precipitation_probability": [0] * n, "wind_speed_10m": v, "wind_direction_10m": von, "wind_gusts_10m": [4.0] * n}}
+
     with sync_playwright() as pw:
         br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"], headless=True)
         for name, w, h, farbe in (("handy-dunkel", 390, 844, "dark"), ("handy-hell", 390, 844, "light"), ("desktop", 1280, 800, "dark")):
-            ctx = br.new_context(viewport={"width": w, "height": h}, color_scheme=farbe, service_workers="block")
+            ctx = br.new_context(viewport={"width": w, "height": h}, color_scheme=farbe, service_workers="block", geolocation={"latitude": 47.0, "longitude": 9.0}, permissions=["geolocation"])
             seite = ctx.new_page()
             seite.on("console", lambda m: konsole.append(f"[{name}] {m.text}") if m.type == "error" else None)
             seite.on("pageerror", lambda e: konsole.append(f"[{name}] Seitenfehler: {e}"))
@@ -102,6 +119,9 @@ def main():
                     route.fulfill(status=200, content_type="text/css", body="")
                 elif "wmts.geo.admin.ch" in u:
                     route.fulfill(status=200, content_type="image/png", body=PNG)
+                elif "api.open-meteo.com" in u:
+                    wind_req.append(u)
+                    route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(wetter_antwort()))
                 elif "SearchServer" in u:
                     body = {"results": [{"attrs": {"label": "<b>Beispielort</b> (BE)", "origin": "gg25", "lon": 7.44, "lat": 46.95, "detail": "x"}}]}
                     route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(body))
@@ -119,7 +139,7 @@ def main():
             seite.evaluate("""() => { const b = document.querySelector('button[data-gruppe="karte"]'); if (b) b.click(); }""")
             seite.wait_for_timeout(300)
             K = lambda js: seite.evaluate(js)
-            pruefe(f"{name}: drei runde Knöpfe", K("document.querySelectorAll('.rund').length") == 3)
+            pruefe(f"{name}: vier runde Knöpfe (Ebenen, Planen, Meine Daten, Wind)", K("document.querySelectorAll('.rund').length") == 4)
             pruefe(f"{name}: alte Knöpfe weg", K("!document.getElementById('btn-routen') && !document.getElementById('mobile-filter') && !document.querySelector('.v7-outdoor')"))
             pruefe(f"{name}: Ortssuche da", K("!!document.getElementById('karte-suche')"))
             seite.screenshot(path=str(BILDER / f"{name}-1-karte.png"))
@@ -268,6 +288,78 @@ def main():
             pruefe(f"{name}: Suche und «Meine Daten» im Planer weg", K("getComputedStyle(document.getElementById('karte-suche-box')).display") == "none" and K("getComputedStyle(document.getElementById('btn-daten')).display") == "none")
             seite.screenshot(path=str(BILDER / f"{name}-7-planer.png"))
             seite.click("#btn-plan")
+
+            # V9.28.0 jagd-wind-1.0: Wind und Ringe (Standort der Attrappe ist erfunden: 47.0 / 9.0)
+            wind_req.clear()
+            F = lambda: K("(window.__karte.daten || {})['wind-fahne']") or {"features": []}
+            R = lambda: K("(window.__karte.daten || {})['wind-ringe']") or {"features": []}
+            polys = lambda: [f for f in F()["features"] if f["geometry"]["type"] == "Polygon"]
+            punkt = lambda: next((f["geometry"]["coordinates"] for f in F()["features"] if f["geometry"]["type"] == "Point"), None)
+            peil = lambda a, b: (math.degrees(math.atan2(math.sin(math.radians(b[0] - a[0])) * math.cos(math.radians(b[1])), math.cos(math.radians(a[1])) * math.sin(math.radians(b[1])) - math.sin(math.radians(a[1])) * math.cos(math.radians(b[1])) * math.cos(math.radians(b[0] - a[0])))) + 360) % 360
+            pruefe(f"{name}: Wind: Knopf da, Blatt anfangs zu", K("!!document.getElementById('btn-wind') && document.getElementById('wind-blatt').hidden"))
+            seite.click("#btn-wind")
+            seite.wait_for_timeout(500)
+            pruefe(f"{name}: Wind: Blatt offen, Knopf gedrückt", K("!document.getElementById('wind-blatt').hidden && document.getElementById('btn-wind').getAttribute('aria-pressed') === 'true'"))
+            pruefe(f"{name}: Wind: Zustimmung wird gefragt, nennt Open-Meteo und ca. 1 km", K("!document.getElementById('wind-zust').hidden") and "Open-Meteo" in K("document.getElementById('wind-zust-text').textContent") and "1 km" in K("document.getElementById('wind-zust-text').textContent"))
+            pruefe(f"{name}: Wind: vor der Zustimmung keine Anfrage", len(wind_req) == 0, str(wind_req))
+            pruefe(f"{name}: Wind: vier Ringe schon ohne Wetter", len(R()["features"]) == 4 and len(polys()) == 0)
+            m = punkt()
+            pruefe(f"{name}: Wind: Mittelpunkt = Standort", bool(m) and abs(m[0] - 9.0) < 1e-4 and abs(m[1] - 47.0) < 1e-4, str(m))
+            seite.click("#wind-ok")
+            seite.wait_for_timeout(600)
+            pruefe(f"{name}: Wind: genau eine Anfrage nach der Zustimmung", len(wind_req) == 1, str(wind_req))
+            pruefe(f"{name}: Wind: Anfrage nur an Open-Meteo, Koordinaten gerundet, ohne Schlüssel", bool(wind_req) and wind_req[0].startswith("https://api.open-meteo.com/v1/forecast?latitude=47&longitude=9&") and "wind_speed_unit=ms" in wind_req[0])
+            pruefe(f"{name}: Wind: Zustimmung gemerkt", K("Object.keys(localStorage).some((k) => k.endsWith('sf.jagdwind') && JSON.parse(localStorage.getItem(k)).ok === true)"))
+            pruefe(f"{name}: Wind: Zustimmungsfeld weg, 24 Stundenkarten", K("document.getElementById('wind-zust').hidden") and K("document.querySelectorAll('#wind-karten .wk').length") == 24)
+            pruefe(f"{name}: Wind: erste Karte gewählt, zeigt m/s und Uhrzeit", K("(() => { const k = document.querySelector('#wind-karten .wk'); return k.classList.contains('an') && /2\\.0 m\\/s/.test(k.textContent) && /\\d\\d:00/.test(k.textContent); })()"))
+            satz = K("document.getElementById('wind-satz').textContent")
+            pruefe(f"{name}: Wind: Satz nennt Richtung und Geruch", "Wind aus WNW (292°), 2.0 m/s" in satz and "Geruch zieht nach OSO" in satz, satz)
+            pf = polys()
+            ok_fahne = len(pf) == 1
+            if ok_fahne:
+                bogen = pf[0]["geometry"]["coordinates"][0][1:-1]
+                mitte = bogen[len(bogen) // 2]
+                ok_fahne = abs(peil([9.0, 47.0], mitte) - 112) < 6
+            pruefe(f"{name}: Wind: Geruchsfahne zeigt nach OSO (112°)", ok_fahne)
+            pruefe(f"{name}: Wind: Hinweis zur Genauigkeit sichtbar", "Hangwinde" in K("document.getElementById('wind-fuss').textContent"))
+            seite.screenshot(path=str(BILDER / f"{name}-8-wind.png"))
+            seite.click('#wind-karten .wk[data-i="1"]')
+            pruefe(f"{name}: Wind: andere Stunde gewählt, Satz folgt", K("document.querySelector('#wind-karten .wk.an').dataset.i") == "1" and "(285°)" in K("document.getElementById('wind-satz').textContent"))
+            seite.click('#wind-karten .wk[data-i="2"]')
+            pruefe(f"{name}: Wind: Flaute = Richtung unsicher, blasse Fahne", "Richtung unsicher" in K("document.getElementById('wind-satz').textContent") and len(polys()) == 1 and polys()[0]["properties"]["schwach"] is True)
+            seite.click('#wind-karten .wk[data-i="3"]')
+            pruefe(f"{name}: Wind: Windstille = keine Fahne", "Windstille" in K("document.getElementById('wind-satz').textContent") and len(polys()) == 0)
+            seite.click('#wind-karten .wk[data-i="4"]')
+            pruefe(f"{name}: Wind: fehlender Wert = unbekannt, keine Fahne", "fehlt" in K("document.getElementById('wind-satz').textContent") and len(polys()) == 0)
+            seite.click('#wind-karten .wk[data-i="0"]')
+            K("window.__karte.zoom = 16")
+            seite.click('#wind-karten .wk[data-i="0"]')
+            soll = K("JW.ringAbstaende(16, 47).schritt")
+            pruefe(f"{name}: Wind: Ringe folgen dem Zoom", R()["features"][0]["properties"]["m"] == soll and soll != K("JW.ringAbstaende(9, 47).schritt"), str(soll))
+            K("window.__karte.zoom = 9")
+            K("window.__karte.mitte = [8.5, 46.5]")
+            seite.click('#wind-mitte [data-mitte="karte"]')
+            seite.wait_for_timeout(500)
+            m = punkt()
+            pruefe(f"{name}: Wind: Kartenmitte als Mittelpunkt", bool(m) and abs(m[0] - 8.5) < 1e-4 and abs(m[1] - 46.5) < 1e-4, str(m))
+            pruefe(f"{name}: Wind: Kartenmitte weit weg lädt neu, gerundet", len(wind_req) == 2 and "latitude=46.5&longitude=8.5&" in wind_req[-1], str(wind_req))
+            seite.click('#wind-mitte [data-mitte="gps"]')
+            seite.wait_for_timeout(500)
+            m = punkt()
+            pruefe(f"{name}: Wind: zurück zum Standort", bool(m) and abs(m[0] - 9.0) < 1e-3 and abs(m[1] - 47.0) < 1e-3, str(m))
+            K("window.__karte.mitte = null")
+            seite.click("#wind-zu")
+            pruefe(f"{name}: Wind: Blatt zu, Ringe und Fahne weg", K("document.getElementById('wind-blatt').hidden") and len(R()["features"]) == 0 and len(F()["features"]) == 0)
+            anzahl = len(wind_req)
+            seite.click("#btn-wind")
+            seite.wait_for_timeout(400)
+            pruefe(f"{name}: Wind: wieder offen, Daten frisch genug, keine neue Anfrage", len(wind_req) == anzahl, str(len(wind_req)) + " statt " + str(anzahl))
+            seite.click("#wind-widerruf")
+            pruefe(f"{name}: Wind: Widerruf fragt wieder und leert die Karten", not K("document.getElementById('wind-zust').hidden") and K("document.querySelectorAll('#wind-karten .wk').length") == 0 and K("Object.keys(localStorage).some((k) => k.endsWith('sf.jagdwind') && JSON.parse(localStorage.getItem(k)).ok === false)"))
+            seite.click("#wind-zu"); seite.click("#btn-wind")
+            seite.wait_for_timeout(300)
+            pruefe(f"{name}: Wind: nach Widerruf wieder keine Anfrage", len(wind_req) == anzahl)
+            seite.click("#wind-zu")
             ctx.close()
         # V9.20.0 mapy-1.0: mit (erfundenem) Schlüssel – die Demo bekommt ihn nur in diesem Durchlauf, über eine umgeleitete Seite
         ERFUNDEN = "TESTSCHLUESSEL_erfunden-0123456789abcdef"
