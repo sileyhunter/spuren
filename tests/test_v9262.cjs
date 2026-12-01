@@ -11,8 +11,8 @@ test("laktat-aendern-1.0: jede Karte eines Vorschau-Eintrags, der nicht bestäti
 
 test("laktat-aendern-1.0: beim Ändern bleibt die ID, damit der Eintrag ersetzt wird (Seite, Eingang und Einspielen ersetzen gleiche ID)", () => {
   assert.match(ex, /function laktatDialog\(vor, idFix\)/);
-  assert.match(ex, /id: idFix \|\| `lp-\$\{ST\.a\.id\}-\$\{Math\.round\(t\)\}`/);
-  assert.match(ex, /Inbox\.upsert\("laktat_punkte"/);
+  assert.match(ex, /let lid = idFix;/);
+  assert.match(ex, /Inbox\.upsert\("laktat_punkte", \{ id: lid,/);
 });
 
 test("laktat-aendern-1.0: das gespeicherte Fenster (10/15/20 min) ist beim Ändern vorgewählt; das Zeitfeld bleibt h:mm:ss mit Lesung durch AN.zeitLesen", () => {

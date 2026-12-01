@@ -16,9 +16,9 @@ test("laktat-mehrere-1.0: das Formular wird beim Öffnen ins Bild geholt, nach d
 });
 
 test("laktat-mehrere-1.0: jede Messung bekommt ihre eigene ID aus Einheit und Zeit – eine zweite ersetzt die erste nicht", () => {
-  assert.match(ex, /id: idFix \|\| `lp-\$\{ST\.a\.id\}-\$\{Math\.round\(t\)\}`/);
+  assert.match(ex, /const basis = `lp-\$\{ST\.a\.id\}-\$\{Math\.round\(t\)\}`/);
 });
 
 test("laktat-mehrere-1.0: Cache-Name erneuert", () => {
-  assert.match(sw, /const CACHE = "notebook-v9271-[a-z0-9-]+-\d{4}-\d{2}-\d{2}";/);
+  assert.match(sw, /const CACHE = "notebook-v\d+-[a-z0-9-]+-\d{4}-\d{2}-\d{2}";/);
 });

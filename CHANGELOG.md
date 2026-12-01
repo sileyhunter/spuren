@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.27.2 · 01.12.2026 · Laktat: eine neue Messung ersetzt nie eine andere (laktat-eindeutig-1.0)
+Silas (1.12., Bildschirmfoto): «Jetzt habe ich eine weitere angegeben, aber den ersten Eintrag kann ich nicht sehen. Wo kann ich ihn anpassen?»
+- **Ursache:** Die ID einer Messung war nur «lp-<Einheit>-<Sekunde>». Eine zweite Messung zur selben Zeit hatte dieselbe ID und **überschrieb die erste**, auf der Seite, im Eingang und beim Einspielen («gleiche ID ersetzt»). Dazu erbte sie die Bestätigung der ersten (die Bestätigung hängt an der ID): Die Karte zeigte «bestätigt», obwohl für den neuen Wert nichts bestätigt war.
+- **Neu:** Eine neue Messung bekommt eine eigene ID, wenn die ID schon vorkommt (`…-2`, `…-3`); jede erscheint als eigene Karte, jede wird einzeln bestätigt. Nur «Zeit oder Wert ändern» behält die ID. Der Dialog weist auf eine Messung zur selben Zeit (± 1 min) hin («Sie bleibt, die neue kommt dazu»).
+- Bestätigte Karten sagen jetzt, wo man sie ändert: «Bestätigt: nur noch über den Chat änderbar.» (Die Bestätigung geht schon als eigene Datei in den Eingang und gehört dann zum nächsten Update.)
+- **Nicht geändert:** Daten und `eingang/`. Schon überschriebene Werte gehen so nicht von selbst zurück; sie müssen neu eingetragen werden.
+- Tests: neu `tests/test_v9272.cjs` (5); `tools/durchklick_laktat.py` +8 Schritte (gleiche Zeit gibt `-2` und `-3`, die erste bleibt unverändert); `tests/test_v9262.cjs` und `tests/test_v9271.cjs` an die neue ID-Zeile angepasst; `sw.js`-Cache erneuert.
+
 ## V9.27.1 · 01.12.2026 · Laktat: mehrere Messungen je Einheit gut erreichbar (laktat-mehrere-1.0)
 Silas (1.12., Bildschirmfoto einer Lauf-Einheit): «Ich kann nur einen Laktat-Check pro Einheit eingeben, ich messe je nach Einheit mehrere Male.»
 - **Befund:** Mehrere Messungen je Einheit gingen schon (jede Messung hat eine eigene ID aus Einheit und Zeit; im Prüflauf vier je Rad- und Laufeinheit, auch nach dem Bestätigen der ersten). Aber «Laktat hier» steht oben bei den Grafiken, das Formular öffnete sich unten unter der Intervallliste, **bis zu 1500 px unter dem Bildschirmrand** (iPhone, 844 px hoch). Es sah aus, als geschehe nichts. Bei Einheiten mit vielen Runden fiel das am stärksten auf.
