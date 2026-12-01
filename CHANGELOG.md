@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.27.1 · 01.12.2026 · Laktat: mehrere Messungen je Einheit gut erreichbar (laktat-mehrere-1.0)
+Silas (1.12., Bildschirmfoto einer Lauf-Einheit): «Ich kann nur einen Laktat-Check pro Einheit eingeben, ich messe je nach Einheit mehrere Male.»
+- **Befund:** Mehrere Messungen je Einheit gingen schon (jede Messung hat eine eigene ID aus Einheit und Zeit; im Prüflauf vier je Rad- und Laufeinheit, auch nach dem Bestätigen der ersten). Aber «Laktat hier» steht oben bei den Grafiken, das Formular öffnete sich unten unter der Intervallliste, **bis zu 1500 px unter dem Bildschirmrand** (iPhone, 844 px hoch). Es sah aus, als geschehe nichts. Bei Einheiten mit vielen Runden fiel das am stärksten auf.
+- **Neu:** Unter den Karten steht «Weitere Messung eintragen» (44 px, öffnet denselben Dialog). Nach dem Öffnen des Dialogs holt die Seite das Formular ins Bild, nach dem Speichern die Liste.
+- **Nicht geändert:** Daten, `eingang/`, Bestätigen, IDs; jede Messung wird einzeln bestätigt.
+- Tests: neu `tests/test_v9271.cjs` (4); `tools/durchklick_laktat.py` +9 Schritte (iPhone und Desktop: Formular im Bild, dritte und vierte Messung, vier verschiedene IDs); `sw.js`-Cache erneuert.
+
 ## V9.27.0 · 29.11.2026 · «Anpassen» richtet die Woche nach deinen Zeiten und Sportarten, jeder Druck zeigt einen anderen Plan, «Neu» setzt alles zurück (anpassen-grenzen-1.0)
 Silas (29.11., Bildschirmaufnahme, Woche 7.–13. Dez.): Am Samstag stand «nur Laufen, 2:00 h», trotzdem blieb der Rad-Stufentest dort, und «Anpassen» meldete «Es musste nichts verschoben werden». Dazu: «Wenn ich auf Anpassen drücke, ändert sich eigentlich nie etwas.» Auftrag: Project «Ironman Notebook», `claude/auftrag-anpassen-verfuegbarkeit.md`.
 - **Ursache:** Tests (Rad-/Lauf-Stufentest, CSS-Test) galten als ortsfest: der Planer verschob sie nie und prüfte sie nicht gegen die Sportarten des Tages. «Anpassen» änderte nur erkannte Verstösse und meldete sonst «nichts verschoben».

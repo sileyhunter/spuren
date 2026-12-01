@@ -3,6 +3,7 @@
  * Reihe: serien/<Name>.bin (Name aus serien_salz und ID, AES-GCM mit dem Seitenschlüssel, gzip), nur bei Bedarf geladen. Rechnen: js/analyse.js (AN).
  * Auswahl: waagrecht über die Grafiken ziehen (senkrecht scrollt die Seite), Tippen setzt den Cursor.
  * Eingaben (RPE, Intervall-Korrekturen, Laktatpunkte) bleiben verschlüsselt auf dem Gerät bis «Exportieren».
+ * V9.27.1 (laktat-mehrere-1.0): mehrere Laktat-Messungen je Einheit: «Weitere Messung eintragen» bei der Liste, das Formular wird ins Bild geholt.
  * V9.26.2 (laktat-aendern-1.0): «Zeit oder Wert ändern» in der Laktat-Karte (Vorschau-Einträge; gleiche ID ersetzt den Eintrag).
  * V9.26.1 (laktat-eingabe-1.0): Laktat-Zeit als h:mm:ss lesbar und eindeutig, Laktat-Liste ohne seitliches Wischen; der Abschnittsvergleich mit zwei Knöpfen entfällt (Entscheid Silas 26.11.). */
 (function () {
@@ -277,6 +278,7 @@
         + (warn.length ? `<br><span class="warn-t">${esc(warn.join(". "))}</span>` : "");
     };
     $("ex-lf").fe.onchange = zeigen; $("ex-lf").t.oninput = zeigen; zeigen();
+    $("ex-lak").scrollIntoView({ block: "start" });                              // V9.27.1 laktat-mehrere-1.0: das Formular steht unter der Intervallliste, ausserhalb des Bildes – hier ins Bild holen
     $("ex-lf").onsubmit = async (e) => {
       e.preventDefault(); const f = e.target, la = parseFloat(String(f.la.value).replace(",", ".")), r = AN.zeitLesen(f.t.value, tEnde);
       if (!isNum(la) || la <= 0 || la > 25) { f.la.focus(); return; }
@@ -288,7 +290,7 @@
           hr_max: st.hrmax != null ? Math.round(st.hrmax) : null, hr_anstieg: AN.pulsAnstieg(S, ab.i0, ab.i1), ...(ab.fenster_s ? { fenster_s: ab.fenster_s } : {}) },
         t_timer: Math.round(AN.idxAt(S, t) * S.dt),                                  // Zeit ohne Timer-Stopps (wie t_s der Kurzchecks)
         notiz: f.n.value.trim() || null, status: "vorschau", quelle: vor && vor.quelle ? vor.quelle : "von Hand im Explorer", ...(vor && vor.vorschau ? { vorschau: vor.vorschau } : {}) });
-      zeichne(); laktat();
+      zeichne(); laktat(); $("ex-lak").scrollIntoView({ block: "nearest" });
     };
   }
   /** V9.26.1: Laktat-Liste als Karten statt Tabelle – nichts verdeckt, nichts zum Wischen; «Bestätigen» steht in der Karte (Tippen am iPhone). */
@@ -304,7 +306,9 @@
         <dl class="ex-kv ex-lp-kv"><div><dt>Abschnitt</dt><dd>${hmsL(ab.von)}–${hmsL(ab.bis)}</dd></div><div><dt>${lauf ? "Pace" : "Ø Leistung"}</dt><dd>${lauf ? (isNum(ab.pace) ? pace(ab.pace) + " /km" : "–") : isNum(ab.w) ? f0(ab.w) + " W" : "–"}</dd></div><div><dt>Ø Puls</dt><dd>${isNum(ab.hr) ? f0(ab.hr) + " bpm" : "–"}</dd></div></dl>
         <p class="hint ex-lp-grund">Zuordnung: ${esc(ab.grund || "–")}</p>${kurz ? `<p class="verdict warn ex-lp-warn">Nur ${hmsL(ab.bis - ab.von)} vor der Messung aufgezeichnet, gewählt waren ${ab.fenster_s / 60} min. Stimmt die Zeit (${hmsL(p.t)})?</p>` : ""}${vorschau && !best.has(p.id) ? `<div class="row ex-lp-akt"><button class="btn" type="button" data-lpk="${esc(p.id)}">Zeit oder Wert ändern</button></div>` : ""}</div>`;
     }).join("")}</div>
+      <div class="row ex-lp-akt"><button class="btn" type="button" id="ex-lp-mehr">Weitere Messung eintragen</button></div>
       <p class="hint">Bleibt Vorschau: zählt weder für Schwellen noch für «Meine Entwicklung», bis du den Wert bestätigst (dann übernimmt ihn das nächste Update als Kurzcheck).</p>` : "";
+    const mehr = $("ex-lp-mehr"); if (mehr) mehr.onclick = () => laktatDialog();                              // V9.27.1: mehrere Messungen je Einheit, der Knopf steht bei der Liste
     $("ex-lak").querySelectorAll("[data-lpk]").forEach((b) => (b.onclick = () => { const p = P.find((x) => x.id === b.dataset.lpk); if (p) laktatDialog(p, p.id); }));   // V9.26.2 laktat-aendern-1.0
     $("ex-lak").querySelectorAll("[data-lpb]").forEach((b) => (b.onclick = () => { const p = P.find((x) => x.id === b.dataset.lpb); if (p) window.V59.punktBestaetigen(p, laktat); }));
   }
