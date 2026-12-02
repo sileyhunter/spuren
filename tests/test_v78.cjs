@@ -35,8 +35,8 @@ test("kalender-4.0: Wochen der Liste, Raster zwei Wochen oder Monat, Texte wie d
   assert.equal(V78.bereichText("2026-11-30"), "30. Nov. – 6. Dez.");
   assert.equal(V78.wochenTitel("Grundlage", { text: "Belastung 3" }), "Grundlage | Belastung 3");
   assert.equal(V78.wochenTitel(null, null), "Woche");
-  assert.equal(V78.zeile(112, { km: 47.64, tl: 101, vollstaendig: true }), "1:52 h · ≈ 47,6 km · TL ≈ 101");
-  assert.equal(V78.zeile(45, { km: 0, tl: 30, vollstaendig: false }), "45 min · TL ≈ mind. 30");
+  assert.equal(V78.zeile(112, { km: 47.64, tl: 101, vollstaendig: true }), "1:52:00 · ≈ 47,6 km · TL ≈ 101");
+  assert.equal(V78.zeile(45, { km: 0, tl: 30, vollstaendig: false }), "0:45:00 · TL ≈ mind. 30");
   assert.deepEqual(V78.leer({ min: 0, sport: [] }, false), { art: "kein", text: "Kein Training" });
   assert.deepEqual(V78.leer({ min: 165, sport: null }, false), { art: "ruhe", text: "Ruhetag" });
   assert.equal(V78.leer(null, true).art, "frei", "vergangene leere Tage: frei");

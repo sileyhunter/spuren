@@ -49,7 +49,7 @@
     const ohne = ytd.ohneMv + last.ohneMv;
     box.innerHTML = `<div class="goal-rows">${row("h", "Zeit", "h", 0)}${row("km", "Distanz", "km", 0)}${row("hm", "Höhenmeter", "m", 0)}</div>
       <details class="more"><summary>Ziele bearbeiten</summary><form class="v53-gform" id="v53-gform"><label>Ziel h<input name="h" inputmode="numeric" value="${own.h ? tgt.h : ""}" placeholder="${tgt.h}"></label><label>Ziel km<input name="km" inputmode="numeric" value="${own.km ? tgt.km : ""}" placeholder="${tgt.km}"></label><label>Ziel Hm<input name="hm" inputmode="numeric" value="${own.hm ? tgt.hm : ""}" placeholder="${tgt.hm}"></label></form>
-        <p class="hint">Nur auf diesem Gerät gespeichert. Leer lassen = Vorjahr ${Y - 1} aufgerundet (${C.fmt(last.h)} h, ${C.fmt(last.km)} km, ${C.fmt(last.hm)} m).</p></details>
+        <p class="hint">Nur auf diesem Gerät gespeichert. Leer lassen = Vorjahr ${Y - 1} aufgerundet (${window.ZEIT.std(last.h)}, ${C.fmt(last.km)} km, ${C.fmt(last.hm)} m).</p></details>
       <p class="hint">Zeit = ${zeitName} (Regel ${(C.D.versions && C.D.versions.zeit && C.D.versions.zeit.v) || "zeit-1.0"}) für ${Y} und für das Vorjahresziel ${Y - 1}, also derselbe Zeitbegriff.${ohne ? ` ${ohne} ${ohne === 1 ? "Einheit" : "Einheiten"} ohne Sekundenwerte zählen mit der Timer-Zeit.` : ` Alle Einheiten beider Jahre haben eine ${zeitName}.`} Strich = Soll bis heute (${Math.round(frac * 100)} % des Jahres).</p>`;
     $("v53-gform").onchange = (e) => {
       const f = e.currentTarget, a = store.get("sf.ziele", {});
@@ -114,7 +114,7 @@
         if (!o) { cells.push(`<button type="button" class="tb-tag frei" data-tbtag="${k}" aria-label="${C.dateCH(k)}: frei – Tag öffnen"><i></i></button>`); continue; }
         tot += o.s;
         const sp = Object.entries(o.sp).sort((a, b) => b[1] - a[1])[0][0], r = Math.min(14, 4 + Math.sqrt(o.s / 60) * 0.95);   // 30 min ≈ 9, 1 h ≈ 11, ab 2 h 14 px
-        const lab = `${C.dateCH(k)}: ${o.n} ${o.n === 1 ? "Aktivität" : "Aktivitäten"}, ${C.hmm(o.s)} h, meist ${(C.SPORTS[sp] || C.SPORTS.andere).label}`;
+        const lab = `${C.dateCH(k)}: ${o.n} ${o.n === 1 ? "Aktivität" : "Aktivitäten"}, ${C.hmm(o.s)}, meist ${(C.SPORTS[sp] || C.SPORTS.andere).label}`;
         cells.push(`<button type="button" class="tb-tag" data-tbtag="${k}" aria-label="${esc(lab)} – Tag öffnen" title="${esc(lab)}"><i class="on" style="--r:${r.toFixed(1)}px;--c:${(C.SPORTS[sp] || C.SPORTS.andere).color}"></i></button>`);
       }
       rows.push(`<div class="v53-wk"><span>${start.getDate()}.${start.getMonth() + 1}.</span>${cells.join("")}<b>${C.hmm(tot)}</b></div>`);
@@ -122,7 +122,7 @@
     const legende = `<div class="tb-legende" aria-label="Farben der Sportarten">${SP.filter((k) => !TB.sport || k === TB.sport).map((k) => `<span><i style="--c:${C.SPORTS[k].color}"></i>${esc(C.SPORTS[k].label)}</span>`).join("")}</div>`;
     const liste = A.filter((a) => a.date >= von && a.date <= C.iso(C.today)).sort((x, y) => (y.date + (y.start || "")).localeCompare(x.date + (x.start || "")));
     const zeile = (a) => { const d = new Date(a.date + "T12:00:00"), s = C.SPORTS[a.sport] || C.SPORTS.andere;
-      const z = [C.hmm(effS(C, a)) + " h", a.km ? C.fmt(a.km, 1) + " km" : "", a.hm ? C.fmt(a.hm) + " Hm" : "", isNum(a.tl2 ?? a.tss) ? "TL " + C.fmt(a.tl2 ?? a.tss) : ""].filter(Boolean).join(" · ");
+      const z = [C.hmm(effS(C, a)), a.km ? C.fmt(a.km, 1) + " km" : "", a.hm ? C.fmt(a.hm) + " Hm" : "", isNum(a.tl2 ?? a.tss) ? "TL " + C.fmt(a.tl2 ?? a.tss) : ""].filter(Boolean).join(" · ");
       return `<li><button type="button" class="tb-akt" data-ex="${esc(a.id)}" aria-label="${esc(a.name || s.label)}, ${C.dateCH(a.date)} – Aktivität öffnen">
         <span class="tb-d"><b>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</b>${a.start ? `<small>${esc(a.start)}</small>` : ""}</span>
         <i style="--c:${s.color}" aria-hidden="true"></i><span class="tb-n"><b>${esc(a.name || s.label)}</b><small>${esc(z)}</small></span></button></li>`; };
@@ -208,7 +208,7 @@
     const now = share(win(28, 0)), prev = share(win(56, 28));
     if (!now.s) { $("v53-zones").innerHTML = `<p class="hint">Keine Garmin-Pulszonen (${name}) in den letzten 4 Wochen.</p>`; return; }
     const top = now.p.indexOf(Math.max(...now.p));
-    $("v53-zones").innerHTML = `<p class="v53-lead"><b>${C.fmt(now.p[top])} %</b> der Zeit in Zone ${top + 1} (letzte 4 Wochen, ${C.hmm(now.s)} h)${prev.s ? `, ${now.p[top] - prev.p[top] >= 0 ? "+" : "−"}${C.fmt(Math.abs(now.p[top] - prev.p[top]))} Prozentpunkte gegenüber den 4 Wochen davor` : ""}.</p>
+    $("v53-zones").innerHTML = `<p class="v53-lead"><b>${C.fmt(now.p[top])} %</b> der Zeit in Zone ${top + 1} (letzte 4 Wochen, ${C.hmm(now.s)})${prev.s ? `, ${now.p[top] - prev.p[top] >= 0 ? "+" : "−"}${C.fmt(Math.abs(now.p[top] - prev.p[top]))} Prozentpunkte gegenüber den 4 Wochen davor` : ""}.</p>
       <div class="v53-zbars">${now.p.map((p, i) => `<div><span>Z${i + 1}</span><span class="trk"><i style="width:${p.toFixed(1)}%;background:var(--z${i + 1})"></i>${prev.s ? `<em style="left:${prev.p[i].toFixed(1)}%" title="4 Wochen davor: ${C.fmt(prev.p[i])} %"></em>` : ""}</span><b>${C.fmt(p)} %</b><small>${prev.s ? (p - prev.p[i] >= 0 ? "+" : "−") + C.fmt(Math.abs(p - prev.p[i])) : ""}</small></div>`).join("")}</div>
       <p class="hint">Zeit je Garmin-Pulszone, wie die Zonen damals auf der Uhr eingestellt waren (nur ${name}). Strich = Anteil in den 4 Wochen davor. Anteile gerundet.</p>`;
   }
@@ -229,7 +229,7 @@
       { label: "Protein g/kg", data: days.map((d) => (kgAt(d.date) ? +(d.protein / kgAt(d.date)).toFixed(2) : null)), backgroundColor: C.css("--accent"), borderRadius: 3, yAxisID: "y2" }] },
       options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 10 } }, y: { title: { display: true, text: "KH g/kg" } },
         y2: { position: "right", grid: { display: false }, min: 0, max: 3, title: { display: true, text: "Protein g/kg" } } },
-        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { afterBody: (it) => { const d = days[it[0].dataIndex], h = hours.get(d.date) || 0, b = band(h); return `Training ${C.fmt(h, 1)} h → KH-Richtwert ${b[0]}–${b[1]} g/kg; Protein-Richtwert 1,4–2,0 g/kg`; } } } } } });
+        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { afterBody: (it) => { const d = days[it[0].dataIndex], h = hours.get(d.date) || 0, b = band(h); return `Training ${window.ZEIT.std(h)} → KH-Richtwert ${b[0]}–${b[1]} g/kg; Protein-Richtwert 1,4–2,0 g/kg`; } } } } } });
     const p = days.map((d) => d.protein / (kgAt(d.date) || 75)), inP = p.filter((v) => v >= 1.4 && v <= 2.0).length;
     $("v53-pk-note").innerHTML = `${days.length} Tage mit Protokoll (Garmin, nur vollständige Tage). Protein im Richtbereich 1,4–2,0 g/kg an ${inP} von ${days.length} Tagen. Farbe der KH-Balken: grün im Richtbereich für den Trainingsumfang des Tages, orange darunter, blau darüber. Richtwerte: Thomas et al. 2016 (IOC/ACSM-Position) für Kohlenhydrate, Jäger et al. 2017 (ISSN) für Protein – Orientierung, keine Diätvorgabe.`;
   };

@@ -23,6 +23,7 @@
   if (root) root.V64 = V64;
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V64 = { VERSIONS: { vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
@@ -460,7 +461,7 @@
         }
       }
       const A = V64.LAUF_ABC[abc], j = ablauf.findIndex((x) => /^15 min einlaufen/.test(x));
-      const zeile = `${A.titel} (${A.dauer === Math.round(A.dauer) ? A.dauer + " min" : Math.floor(A.dauer) + ":30 min"}, ${A.uebungen.length} Übungen, je ${A.uebungen[0].saetze} Sätze)`;
+      const zeile = `${A.titel} (${ZEIT.min(A.dauer)}, ${A.uebungen.length} Übungen, je ${A.uebungen[0].saetze} Sätze)`;
       if (j >= 0) ablauf = ablauf.slice(0, j).concat([ablauf[j].replace(/^15 min/, "10 min"), zeile], ablauf.slice(j + 1));
       else ablauf = [zeile].concat(ablauf);
     }
@@ -625,7 +626,7 @@
       if (!g) {
         if (d <= V64.PAUSE_MIN) return d;
         aufbauGekappt = true;
-        hinweise.push(`${B[id].titel} am ${wtag(datum)}: ${V64.PAUSE_MIN} statt ${d} min locker – kein Lauf in den 30 Tagen davor, darum kurz und locker wieder beginnen (eigene Festlegung)`);
+        hinweise.push(`${B[id].titel} am ${wtag(datum)}: ${ZEIT.min(V64.PAUSE_MIN)} statt ${ZEIT.min(d)} locker – kein Lauf in den 30 Tagen davor, darum kurz und locker wieder beginnen (eigene Festlegung)`);
         return V64.PAUSE_MIN;
       }
       const kmVon = (m) => V64.kmSchaetzung(V64.einheit(id, o(m)), c.skalen), km = kmVon(d);
@@ -635,8 +636,8 @@
       const kmM = kmVon(m);
       aufbauGekappt = true;
       hinweise.push(kmM > g.km
-        ? `${B[id].titel} am ${wtag(datum)}: auch mit ${m} min (≈ ${kmT(kmM)} km) über deiner Aufbau-Grenze von ${kmT(g.km)} km – kürzer laufen oder auslassen`
-        : `${B[id].titel} am ${wtag(datum)}: ${m} statt ${d} min (≈ ${kmT(km)} km wären über deiner Aufbau-Grenze von ${kmT(g.km)} km)`);
+        ? `${B[id].titel} am ${wtag(datum)}: auch mit ${ZEIT.min(m)} (≈ ${kmT(kmM)} km) über deiner Aufbau-Grenze von ${kmT(g.km)} km – kürzer laufen oder auslassen`
+        : `${B[id].titel} am ${wtag(datum)}: ${ZEIT.min(m)} statt ${ZEIT.min(d)} (≈ ${kmT(km)} km wären über deiner Aufbau-Grenze von ${kmT(g.km)} km)`);
       return m;
     };
 
@@ -675,7 +676,7 @@
         tag(t).einheiten.push(V64.einheit(lockerId, o(d))); verteilt += d;
       }
       const uebrig = rest - verteilt;
-      if (uebrig >= 15) { gemeldet += r5(uebrig); wenig(`${SA === "rad" ? "Rad" : "Laufen"}: ${r5(uebrig)} min nicht verteilt (lockere Einheiten höchstens ${EZ.locker[1]} min, längste Einheit in dieser Phase höchstens ${LANG[SA]} min${aufbauGekappt ? "; Aufbau-Grenze" : ""})`); }
+      if (uebrig >= 15) { gemeldet += r5(uebrig); wenig(`${SA === "rad" ? "Rad" : "Laufen"}: ${ZEIT.min(r5(uebrig))} nicht verteilt (lockere Einheiten höchstens ${ZEIT.min(EZ.locker[1])}, längste Einheit in dieser Phase höchstens ${ZEIT.min(LANG[SA])}${aufbauGekappt ? "; Aufbau-Grenze" : ""})`); }
       if (erh) hinweise.push(SA === "rad" ? "Erholungswoche: eine Schlüsseleinheit (gekürzt), sonst locker" : "Erholungswoche: alle Läufe locker");
     } else {
     // Rad: Schlüssel (Do), lang (Sa), locker (Mi bei 3 Einheiten)
@@ -686,7 +687,7 @@
     radLang = r15(Math.min(radLang, LANG.rad));
     let rest = min.rad - radK.dauer - radL - radLang;
     if (rest >= 15 && radL) { const plus = Math.min(rest, 120 - radL); radL = r5(radL + plus); rest -= plus; }
-    if (rest >= 15) { gemeldet += r5(rest); wenig(`Rad: ${r5(rest)} min nicht verteilt (längste Ausfahrt in dieser Phase höchstens ${LANG.rad} min)`); }
+    if (rest >= 15) { gemeldet += r5(rest); wenig(`Rad: ${ZEIT.min(r5(rest))} nicht verteilt (längste Ausfahrt in dieser Phase höchstens ${ZEIT.min(LANG.rad)})`); }
     // Laufen: Schlüssel (Di; Erholungswoche: locker), lang (So), locker (Fr), Koppel (Sa, rennspezifisch, nicht in Erholungswochen)
     let laufK = erh ? V64.einheit("lauf_locker", o(Math.min(45, Math.max(30, r5(0.3 * min.lauf))))) : gewaehlt("lauf", M.schluessel.lauf, null);
     // V8.5 automatisch-1.0: eine harte Einheit an Land – der harte Lauf wird locker (gleiche Dauer), das Rad bleibt
@@ -705,7 +706,7 @@
     if (restL >= 10 && laufL) { const plus = Math.min(restL, 75 - laufL); laufL = r5(laufL + plus); }
     if (laufL) laufL = laufMax(add(woche, 4), "lauf_locker", laufL);
     restL = min.lauf - laufK.dauer - laufL - koppel - laufLang;
-    if (restL >= 10) { gemeldet += r5(restL); wenig(`Laufen: ${r5(restL)} min nicht verteilt (längster Lauf in dieser Phase höchstens ${LANG.lauf} min${aufbauGekappt ? "; Aufbau-Grenze" : ""})`); }
+    if (restL >= 10) { gemeldet += r5(restL); wenig(`Laufen: ${ZEIT.min(r5(restL))} nicht verteilt (längster Lauf in dieser Phase höchstens ${ZEIT.min(LANG.lauf)}${aufbauGekappt ? "; Aufbau-Grenze" : ""})`); }
     // Schwimmen: Kurs (Di), CSS (Do), locker (So)
     const sw = clamp(r5(min.schwimm / N.schwimm), 30, 75);
 
@@ -786,9 +787,9 @@
       for (const k of ["locker", "mittel", "hart"]) z[k] += e.minuten[k];
     }
     minuten.total = minuten.schwimm + minuten.rad + minuten.lauf;
-    if (minuten.total > H * 60 + 15) wenig(`Vorschlag ${hmin(minuten.total)} h statt ${hmin(H * 60)} h: die kürzesten sinnvollen Einheiten (Schlüssel, Rad 45 min, Laufen und Schwimmen 30 min) passen nicht in so wenig Zeit – eine lockere Einheit weglassen`);
+    if (minuten.total > H * 60 + 15) wenig(`Vorschlag ${hmin(minuten.total)} statt ${hmin(H * 60)}: die kürzesten sinnvollen Einheiten (Schlüssel, Rad 45 min, Laufen und Schwimmen 30 min) passen nicht in so wenig Zeit – eine lockere Einheit weglassen`);
     // V6.4.4 (Audit D5): Rest wird gemeldet, nie still verteilt – auch was durch die Rundung je Einheit übrig bleibt
-    else if (H * 60 - minuten.total - gemeldet > 5) wenig(`Vorschlag ${hmin(minuten.total)} h statt ${hmin(H * 60)} h: ${Math.round(H * 60 - minuten.total - gemeldet)} min${gemeldet ? " mehr" : ""} nicht verteilt (jede Einheit auf 5 bzw. 15 min gerundet)`);
+    else if (H * 60 - minuten.total - gemeldet > 5) wenig(`Vorschlag ${hmin(minuten.total)} statt ${hmin(H * 60)}: ${ZEIT.min(Math.round(H * 60 - minuten.total - gemeldet))}${gemeldet ? " mehr" : ""} nicht verteilt (jede Einheit auf 5 bzw. 15 min gerundet)`);
     const tid = V64.tid(z), pruefung = V64.pruefen(modell, tid, { erholung: erh, taper, rennwoche: !!R.length, gekappt: gekappt.length > 0 });
     return { v: V64.VERSIONS.woche, woche, modell, modellName: M.name, phase, erholung: erh, taper, stunden: H, tage, minuten, zonen: z, tid, pruefung, hinweise,
       intensitaet: I, gekappt, aufteilung: { schwimm: A.schwimm, rad: A.rad, lauf: A.lauf },
@@ -923,7 +924,7 @@
   /* ---------------- Vergleich mit Enduco (vergleich-1.1) ---------------- */
   V64.SPORTARTEN = ["schwimm", "rad", "lauf"];
   const SPN = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
-  const hmin = (m) => { const x = Math.round(m); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; };
+  const hmin = (m) => ZEIT.min(Math.round(m));
   /** Stufe einer vorgeschlagenen Einheit (intensitaet-1.1): VO2max = «alles», Tempo/Schwelle/CSS = «schwelle», Test = «test», sonst «locker». */
   //  vergleich-1.3: Einheiten aus der Bibliothek (Mein Plan) tragen ihre Stufe selbst (aus den Schritten bzw. laut Titel), sonst «offen».
   V64.stufeVon = (e) => (e && e.art === "test" ? "test" : e && e.art === "bibliothek" ? e.stufe || "offen" : (e && V64.STUFE_BAUSTEIN[e.id]) || "locker");
@@ -991,14 +992,14 @@
     const U = [], bisText = vorbei ? "" : ` (bis ${wt(planBis)} ${+planBis.slice(8)}.${+planBis.slice(5, 7)}.)`;
     if (!sicher) U.push({ art: "abdeckung", text: `Enduco-Plan nur teilweise bekannt: ${abdeckung.mitPlan} von ${abdeckung.n} absolvierten Einheiten hatten einen Eintrag (Kalender oder Workout auf der Uhr). Summen, harte Einheiten und freie Tage werden darum nicht verglichen.` });
     const dT = sE.total.min - sV.total.min;
-    if (sicher && Math.abs(dT) >= 30) U.push({ art: "stunden", text: `Stunden${bisText}: Enduco ${hmin(sE.total.min)} h, Vorschlag ${hmin(sV.total.min)} h – ${dT > 0 ? "Enduco" : "der Vorschlag"} ${hmin(Math.abs(dT))} h mehr. Der Vorschlag nimmt die Stunden aus dem Wochenstunden-Vorschlag (deine 8 Wochen davor und die Phase), Enduco die in Enduco eingestellten Stunden.` });
-    for (const sp of V64.SPORTARTEN) { const d = sE[sp].min - sV[sp].min; if (sicher && Math.abs(d) >= 30) U.push({ art: "sportart", text: `${SPN[sp]}${bisText}: Enduco ${hmin(sE[sp].min)} h (${sE[sp].n}×), Vorschlag ${hmin(sV[sp].min)} h (${sV[sp].n}×).` }); }
+    if (sicher && Math.abs(dT) >= 30) U.push({ art: "stunden", text: `Stunden${bisText}: Enduco ${hmin(sE.total.min)}, Vorschlag ${hmin(sV.total.min)} – ${dT > 0 ? "Enduco" : "der Vorschlag"} ${hmin(Math.abs(dT))} mehr. Der Vorschlag nimmt die Stunden aus dem Wochenstunden-Vorschlag (deine 8 Wochen davor und die Phase), Enduco die in Enduco eingestellten Stunden.` });
+    for (const sp of V64.SPORTARTEN) { const d = sE[sp].min - sV[sp].min; if (sicher && Math.abs(d) >= 30) U.push({ art: "sportart", text: `${SPN[sp]}${bisText}: Enduco ${hmin(sE[sp].min)} (${sE[sp].n}×), Vorschlag ${hmin(sV[sp].min)} (${sV[sp].n}×).` }); }
     if (sicher && stE.alles.length !== stV.alles.length) U.push({ art: "hart", text: `Harte Einheiten (über LT2, VO2max)${bisText}: Enduco ${stE.alles.length}${stE.alles.length ? ` – ${nennen(stE.alles)}` : ""}; Vorschlag ${stV.alles.length}${stV.alles.length ? ` – ${nennen(stV.alles)}` : ""}.` });
     if (sicher && stE.schwelle.length !== stV.schwelle.length) U.push({ art: "schwelle", text: `Tempo und Schwelle${bisText}: Enduco ${stE.schwelle.length}${stE.schwelle.length ? ` – ${nennen(stE.schwelle)}` : ""}; Vorschlag ${stV.schwelle.length}${stV.schwelle.length ? ` – ${nennen(stV.schwelle)}` : ""}.` });
     const swE = stE.alles.filter((x) => x.sport === "schwimm");
     if (swE.length && !stV.alles.some((x) => x.sport === "schwimm")) U.push({ art: "schwimmen", text: `Schwimmen: Enduco plant harte Serien (${nennen(swE)}), der Vorschlag höchstens CSS-Tempo.` });
     for (const sp of ["rad", "lauf"]) { const L = laengste[sp], g = sp === "rad" ? 30 : 10;
-      if (sicher && L.E && L.V && Math.abs(L.E.min - L.V.min) >= g) U.push({ art: "lang", text: `Längste ${sp === "rad" ? "Ausfahrt" : "Laufeinheit"}${bisText}: Enduco ${hmin(L.E.min)} h${sp === "lauf" && isNum(L.E.km) ? ` (${L.E.kmVollst ? "≈" : "mind. ≈"} ${L.E.km.toFixed(1).replace(".", ",")} km)` : ""}, Vorschlag ${hmin(L.V.min)} h.` }); }
+      if (sicher && L.E && L.V && Math.abs(L.E.min - L.V.min) >= g) U.push({ art: "lang", text: `Längste ${sp === "rad" ? "Ausfahrt" : "Laufeinheit"}${bisText}: Enduco ${hmin(L.E.min)}${sp === "lauf" && isNum(L.E.km) ? ` (${L.E.kmVollst ? "≈" : "mind. ≈"} ${L.E.km.toFixed(1).replace(".", ",")} km)` : ""}, Vorschlag ${hmin(L.V.min)}.` }); }
     const frei = (L) => { const n = []; for (let i = 0; i < 7; i++) { const d = add(mo, i); if (d <= planBis && !L.some((x) => x.date === d)) n.push(TAG[i]); } return n; };
     const fE = frei(E), fV = frei(V);
     if (sicher && fE.join() !== fV.join()) U.push({ art: "frei", text: `Freie Tage${bisText}: Enduco ${fE.length ? fE.join(", ") : "keiner"}; Vorschlag ${fV.length ? fV.join(", ") : "keiner"}.` });

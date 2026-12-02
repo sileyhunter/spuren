@@ -22,7 +22,7 @@
   const tagText = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
   const wt = (iso) => ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(iso + "T12:00:00").getDay()];
   const dkurz = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
-  const hm = (min) => { const m = Math.round(min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+  const hm = (min) => window.ZEIT.min(min);   // V9.29.0 zeitformat-1.0: h:mm:ss
   const komma = (x) => String(x).replace(".", ",");
   const spFarbe = (sp) => `var(--sp-${["rad", "lauf", "schwimm", "wandern", "ski"].includes(sp) ? sp : "andere"})`;
   const bereit = () => { C = UI() && UI().C; return !!(C && V64() && V66() && V6() && P() && P().kontextFuer); };
@@ -588,7 +588,7 @@
       const keinen = `${wort} Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit.`;
       const kopf = ds < heute() ? wort : B && B.zeilen.length ? `${wort} Woche neu geplant:${ml(B.zeilen)}` : keinen;
       const F = B && B.fehlt ? B.fehlt : null;
-      const fehlt = F ? `<span class="warn-t">Es fehlen ${esc(V92() ? V92().dauer(F.min) : F.min + " min")}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))}. ${imEnt ? "Mit ✓ fragt die Seite, ob an einem Tag mehr trainiert werden darf." : "Beim Schliessen fragt die Seite, ob an einem Tag mehr trainiert werden darf."}</span>` : "";
+      const fehlt = F ? `<span class="warn-t">Es fehlen ${esc(V92() ? V92().dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))}. ${imEnt ? "Mit ✓ fragt die Seite, ob an einem Tag mehr trainiert werden darf." : "Beim Schliessen fragt die Seite, ob an einem Tag mehr trainiert werden darf."}</span>` : "";
       const hinw = B && B.hinweise && B.hinweise.length ? `<span class="hint">${B.hinweise.slice(0, 2).map(esc).join(" · ")}</span>` : "";
       const zusatz = mehr ? `<span class="hint">Du hast ${esc(W.dauerText(mehr * 60))} mehr Zeit als geplant. Die Wochenlast bleibt, wie sie im Plan steht – mehr Training legst du mit «Training hinzufügen» dazu.</span>` : "";
       re = `<div class="tb-vf-re" role="status"><span>${kopf}</span>${fehlt}${hinw}${zusatz}<button type="button" class="btn klein" data-tbvfmehr>${W.icon("funken", 14)} Neu verteilen …</button></div>`;
@@ -733,7 +733,7 @@
       ${fuss("data-mpz", `<button type="button" class="btn" data-vfweg ${v ? "" : "disabled"}>Zurücksetzen</button><button type="button" class="btn primary gross" data-vfok>${W.icon("check", 18)} Speichern</button>`)}`;
     const ov = V59().blatt("mp-vf", html);
     const sl = ov.querySelector("[data-vfmin]"), out = ov.querySelector("[data-vfout]"), of = ov.querySelector("[data-vfoffen]");
-    const zeig = () => { out.textContent = of.checked ? "offen" : +sl.value === 0 ? "kein Training" : hm(+sl.value) + " h"; sl.disabled = of.checked; };
+    const zeig = () => { out.textContent = of.checked ? "offen" : +sl.value === 0 ? "kein Training" : hm(+sl.value); sl.disabled = of.checked; };
     sl.oninput = zeig; of.onchange = zeig; zeig();
     ov.querySelectorAll("[data-vfsp]").forEach((b) => (b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
     ov.querySelectorAll("[data-vfziel]").forEach((b) => (b.onclick = () => ov.querySelectorAll("[data-vfziel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))));
@@ -932,7 +932,7 @@
   const zwiftZeile = (x) => {
     const s = zwiftStand(x);
     return `<p class="mp-zwz" data-zwz="${esc(x.r.eintrag ? x.r.eintrag.external_id : "")}">${esc(x.e.titel)}${x.r.eintrag
-      ? ` · ${Math.round(x.r.dauer_s / 60)} min${s && s.art === "gesendet" ? ` · ✓ Gesendet ${esc(zwiftZeit(s.t))}` : s ? " · seit dem Senden geändert – nochmals senden" : ""}`
+      ? ` · ${window.ZEIT.hms(x.r.dauer_s)}${s && s.art === "gesendet" ? ` · ✓ Gesendet ${esc(zwiftZeit(s.t))}` : s ? " · seit dem Senden geändert – nochmals senden" : ""}`
       : ` · nicht möglich (${esc(x.r.fehler)})`}</p>`;
   };
   /** zwift-export-2.1: ohne Einrichtung nur das Einrichten (kein grauer Knopf); danach Zeile, zwei Knöpfe, Meldung; das Einrichten klappt zu. */
@@ -1156,7 +1156,7 @@
       <h3 class="abschnitt">Wiederholen</h3>
       <div class="row mp-vf-wahl" role="radiogroup" aria-label="Wiederholen"><button type="button" class="chip" role="radio" data-eaw="nie" aria-checked="true" aria-pressed="true">Nie</button><button type="button" class="chip" role="radio" data-eaw="woche" aria-checked="false" aria-pressed="false">Jede Woche</button></div>
       <label class="tb-feld" data-eabis hidden><span>bis (höchstens 16 Wochen)</span><input type="date" data-eabisd></label>
-      <label class="mp-dauer"><span>Dauer</span><input type="range" min="10" max="360" step="5" value="60" data-eadauer aria-label="Dauer in Minuten"><output data-eadout>1:00 h</output></label>
+      <label class="mp-dauer"><span>Dauer</span><input type="range" min="10" max="360" step="5" value="60" data-eadauer aria-label="Dauer in Minuten"><output data-eadout>1:00:00</output></label>
       <label class="mp-dauer"><span>RPE</span><input type="range" min="1" max="10" step="1" value="3" data-earpe aria-label="Anstrengung RPE 1 bis 10"><output data-earout>3 · moderat</output></label>
       <p class="hint">Anstrengung auf der Skala 1–10 (CR-10 nach Foster). Daraus die Zone für TL ≈ (${esc(V66().VERSIONS.eigen)}, eigene Festlegung): RPE 1–2 Z1, 3–4 Z2, 5–6 Z3, 7 knapp unter LT2, 8–10 VO2max; Schwimmen ab 7 CSS-Tempo. Andere ohne TL ≈.</p>
       <p class="warn-t" data-mpfehler hidden></p>
@@ -1504,7 +1504,7 @@
         <div class="kw-ausw-k"><div>${k.art ? `<span class="pl-tag${k.art.art === "erholung" ? " erh" : ""}">${esc(k.art.text)}</span>` : ""}<b>${esc(K.w.phase || "Woche")}</b>${K.w.bearbeitet ? `<small> · bearbeitet</small>` : ""}</div>
           <button type="button" class="btn rp-ib" data-kwakt aria-label="Woche bearbeiten">${W.icon("mehr", 20)}</button></div>
         ${gilt ? "" : `<p class="hint">Für diese Woche war kein eigener Plan gespeichert – gezeigt wird, was du absolviert hast.</p>`}
-        <div class="v7-k-zahlen"><div><b>${gilt ? hm(planS / 60) + " h" : "–"}</b><span>Mein Plan</span></div><div><b>${hm(istS / 60)} h</b><span>absolviert</span></div><div><b>${esc(tl)}</b><span>TL ${k.tlOffen ? "mind. " : "≈ "}Plan / Ist</span></div></div>
+        <div class="v7-k-zahlen"><div><b>${gilt ? hm(planS / 60) : "–"}</b><span>Mein Plan</span></div><div><b>${hm(istS / 60)}</b><span>absolviert</span></div><div><b>${esc(tl)}</b><span>TL ${k.tlOffen ? "mind. " : "≈ "}Plan / Ist</span></div></div>
         <div class="kw-st"><span>geplant</span>${stapel(planSp, maxS, true)}</div>
         <div class="kw-st"><span>absolviert</span>${stapel(istSp, maxS, false)}</div>
         <p class="kw-leg">${SP3.map((x) => `<i style="background:${spFarbe(x)}"></i>${x === "schwimm" ? "Schwimmen" : x === "rad" ? "Rad" : "Laufen"} ${hm(istSp[x] / 60)}<small>/${hm(planSp[x] / 60)}</small>`).join(" ")}</p>
@@ -1547,9 +1547,9 @@
     const sp = { schwimm: 0, rad: 0, lauf: 0 }; for (const t of K.w.tage) for (const e of t.einheiten) if (sp[e.sport] != null) sp[e.sport] += e.dauer;
     const html = `<h2 id="v59-ov-h" tabindex="-1">KW ${W.isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}</h2>
       <p class="sub">${esc(K.w.phase || "")}${k.art ? " · " + esc(k.art.text) : ""} · Modell «${esc(K.w.modellName || "")}»${K.w.bearbeitet ? " · bearbeitet" : ""}</p>
-      <div class="kv ek-kv"><div><b>${hm(k.planMin)} h</b><span>Mein Plan</span></div><div><b>${hm(k.istMin)} h</b><span>absolviert</span></div>
+      <div class="kv ek-kv"><div><b>${hm(k.planMin)}</b><span>Mein Plan</span></div><div><b>${hm(k.istMin)}</b><span>absolviert</span></div>
         <div><b>${k.planTl ? (k.tlOffen ? "mind. " : "") + k.planTl : "–"}</b><span>TL ≈ geplant</span></div><div><b>${Math.round(k.istTl) || "–"}</b><span>TL absolviert</span></div></div>
-      <p class="mp-sp">Schwimmen ${hm(sp.schwimm)} h · Rad ${hm(sp.rad)} h · Laufen ${hm(sp.lauf)} h</p>
+      <p class="mp-sp">Schwimmen ${hm(sp.schwimm)} · Rad ${hm(sp.rad)} · Laufen ${hm(sp.lauf)}</p>
       ${schl.length ? `<h3 class="abschnitt">Schlüsseleinheiten und Tests</h3><ul class="mo-ablauf">${schl.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
       <p class="hint">Wochenart aus der Saisonplanung (3:1-Rhythmus, ${esc(V66().VERSIONS.wochenblatt)}); TL ≈ aus deinem Zonenprofil (${esc(V66().VERSIONS.tl)}), absolviert = Trainingslast laut Garmin.</p>
       ${fuss("data-x", `<button type="button" class="btn primary gross" data-mpkal>${W.icon("kalender", 18)} Im Kalender öffnen</button>`)}`;

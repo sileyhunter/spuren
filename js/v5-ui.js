@@ -337,7 +337,7 @@
     const byId = new Map(g.punkte.map((p) => [p.id, p]));
     const pts = g.punkte.map((p) => `<li><button type="button" class="linkbtn" data-lzsel="${esc(p.id)}"${p.id === s.id ? ' aria-current="true"' : ""}>${esc(zeitTxt(p))} · ${xTxt(p.x, u)} · <b>${num(p.la, 1)} mmol/l</b>${p.hf != null ? ` · Puls ${num(p.hf)}` : ""}</button></li>`).join("");
     const paare = g.paare.map((q) => { const a = byId.get(q.von), b = byId.get(q.bis), sg = (v, d) => (v > 0 ? "+" : v < 0 ? "−" : "±") + num(Math.abs(v), d);
-      return `<li>${esc(zeitTxt(a))} → ${esc(zeitTxt(b))}${q.dt_min != null ? ` (${q.dt_min >= 0 ? "+" : "−"}${num(Math.abs(q.dt_min))} min)` : ""}: Laktat ${sg(q.dla, 1)} mmol/l${q.dhf != null ? `, Puls ${sg(q.dhf, 1)}` : ""}`
+      return `<li>${esc(zeitTxt(a))} → ${esc(zeitTxt(b))}${q.dt_min != null ? ` (${q.dt_min >= 0 ? "+" : "−"}${window.ZEIT.min(Math.abs(q.dt_min))})` : ""}: Laktat ${sg(q.dla, 1)} mmol/l${q.dhf != null ? `, Puls ${sg(q.dhf, 1)}` : ""}`
         + `${q.dx != null ? `, Leistung ${xTxt(a.x, u)} → ${xTxt(b.x, u)}` : ""} ${V.badge(q.urteil)}`
         + `<small class="hint" style="display:block">${q.urteil === "nicht vergleichbar" ? "Leistung unterscheidet sich um mehr als 5 %." : `Grenze ±${num(q.grenze, 2)} mmol/l (Messgenauigkeit beider Werte).`}</small></li>`; }).join("");
     return `<h3 class="mini-h">In dieser Einheit</h3><ul class="lz-einheit">${pts}</ul>${paare ? `<ul class="lz-paare">${paare}</ul>` : ""}`;
@@ -357,13 +357,13 @@
       const flags = FK().qualityFlags(s);
       const geraet = a ? `${esc(a.typ || "")}${a.indoor || /zwift|rolle|indoor/i.test(a.typ || "") ? " (Rolle, Leistung vom Trainer)" : " (draussen, eigener Leistungsmesser)"}` : null;
       box.innerHTML = `<div class="eyebrow">Ausgewählte Messung · Einzelwert im Training</div><div class="hero">${num(s.la, 1)} <small>mmol/l</small></div>
-        <div class="sub2">${s.dauer_s ? `nach ${C.mmss(s.dauer_s)} min ` : ""}${s.x != null ? `bei ${num(s.x)} ${u}` : ""} · ${esc(a ? a.name : "Aktivität")} · ${dch(s.datum)}</div>${V.badge(s.status)} ${V.prov("messung", "Laktat: eigene Messung")}
+        <div class="sub2">${s.dauer_s ? `nach ${window.ZEIT.hms(s.dauer_s)} ` : ""}${s.x != null ? `bei ${num(s.x)} ${u}` : ""} · ${esc(a ? a.name : "Aktivität")} · ${dch(s.datum)}</div>${V.badge(s.status)} ${V.prov("messung", "Laktat: eigene Messung")}
         <p class="hint">Kein Stufentest und kein standardisierter Test (z. B. 20 min): vergleichbar nur mit Messungen gleicher Blockdauer, Leistung und Abnahme.</p>
         ${kv([["Art", "Einzelmessung im Training"], ["Sportart", s.sport === "lauf" ? "Laufen" : "Rad"], ["Gerät", geraet], ["Ziel", s.soll != null ? `${num(s.soll)} ${u}` : null], ["Ist (Median im Block)", s.x != null ? `${num(s.x)} ${u} ${V.prov("fit")}` : null],
           ["NP im Block", s.np != null ? `${num(s.np)} W` : null], ["Puls Ø / max", s.hf != null ? `${num(s.hf)} / ${num(s.hf_max)} bpm` : null], ["Puls letzte 30 s", s.hf30 != null ? `${num(s.hf30)} bpm` : null],
-          ["Block", s.fenster ? `${s.fenster[0].slice(0, 5)}–${s.fenster[1].slice(0, 5)}` : s.ende ? `endet ${s.ende}` : null], ["Dauer", s.dauer_s ? C.mmss(s.dauer_s) + " min" : null],
-          ["Zeitpunkt in der Einheit", (() => { const z = FK().laktatZeit(s, a); return z.min == null ? null : z.art === "fahrzeit" ? `${C.mmss(s.t_s)} Fahrzeit bis zum Blockende${s.ende ? ` (${esc(s.ende)} Uhr)` : ""}` : `~${num(z.min)} min ab Start (aus der Uhrzeit)`; })()],
-          ["Pause für die Messung", s.pause_s != null ? (s.pause_s ? `${C.mmss(s.pause_s)} min bis zum Weiterfahren${s.pause_timer_s ? `, davon ${C.mmss(s.pause_timer_s)} Timer gestoppt` : ""}` : "keine (weitergefahren)") : null],
+          ["Block", s.fenster ? `${s.fenster[0].slice(0, 5)}–${s.fenster[1].slice(0, 5)}` : s.ende ? `endet ${s.ende}` : null], ["Dauer", s.dauer_s ? window.ZEIT.hms(s.dauer_s) : null],
+          ["Zeitpunkt in der Einheit", (() => { const z = FK().laktatZeit(s, a); return z.min == null ? null : z.art === "fahrzeit" ? `${window.ZEIT.hms(s.t_s)} Fahrzeit bis zum Blockende${s.ende ? ` (${esc(s.ende)} Uhr)` : ""}` : `~${window.ZEIT.min(z.min)} ab Start (aus der Uhrzeit)`; })()],
+          ["Pause für die Messung", s.pause_s != null ? (s.pause_s ? `${window.ZEIT.hms(s.pause_s)} bis zum Weiterfahren${s.pause_timer_s ? `, davon ${window.ZEIT.hms(s.pause_timer_s)} Timer gestoppt` : ""}` : "keine (weitergefahren)") : null],
           ["Vorbelastung (Arbeit vor dem Block)", s.kj_vor != null ? `${num(s.kj_vor)} kJ` : null], ["Abnahme", esc((s.regel && /Blut|Ende/i.test(s.regel) ? s.regel : (s.hinweise || []).find((h) => /Blut|Ende/i.test(h))) || "Zeitpunkt nicht erfasst")],
           ["Ruhezeit vor der Abnahme", "nicht erfasst"], ["Zuordnung", esc(s.zuordnung || "offen")], ["Quelle", esc(s.quelle)]])}
         ${einheitBox(s, u)}
@@ -389,7 +389,7 @@
       <div class="sub2">${esc(protName(t.protokoll))} · ${dch(t.datum)}</div>${V.badge(t.datenstatus)} ${V.prov("messung", "Laktat: Tabelle/Bericht")} ${p.x_fit != null ? V.prov("fit", "Leistung und Puls aus der FIT-Datei") : ""}
       ${kv([["Soll", `${num(p.x, u === "W" ? 0 : 2)} ${u}`], ["Ist (Median der Stufe)", p.x_fit != null ? `${num(p.x_fit, u === "W" ? 0 : 2)} ${u}` : "keine Sekundenwerte"],
         ["Puls", p.hf != null ? `${num(p.hf, 1)} bpm (${esc(p.hf_quelle || "")})` : null], ["Puls in der Tabelle", p.hf_tab != null ? `${p.hf_tab} bpm` : null],
-        ["Puls Ø / max der Stufe", m && m.hr != null ? `${num(m.hr, 1)} / ${num(m.hr_max)} bpm` : null], ["Stufenende", m && m.uhr ? m.uhr : null], ["Dauer gewertet", m && m.win_s ? C.mmss(m.win_s) + " min" : null],
+        ["Puls Ø / max der Stufe", m && m.hr != null ? `${num(m.hr, 1)} / ${num(m.hr_max)} bpm` : null], ["Stufenende", m && m.uhr ? m.uhr : null], ["Dauer gewertet", m && m.win_s ? window.ZEIT.hms(m.win_s) : null],
         ["Test endet", esc(t.ende || "")], ["Quelle", esc(p.quelle ? Object.entries(p.quelle).map(([k, v]) => `${k} ${v}`).join(", ") : "")]])}
       ${flags.length ? `<ul class="flags">${flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}`;
   }
@@ -737,7 +737,7 @@
         const vorlage = this.opt.protokoll && TEMPLATES[this.opt.protokoll] ? this.opt.protokoll : null;
         ov.innerHTML = `<div class="te-box" role="dialog" aria-modal="true" aria-label="Test starten"><div class="te-head"><h2 tabindex="-1">Test starten</h2><button class="btn" data-x>Schliessen</button></div>
           <p class="hint">Während des Tests brauchst du nur das Laktat. Leistung, Puls und Tempo kommen später aus der FIT-Datei. Alles wird sofort verschlüsselt auf diesem Gerät gespeichert, auch ohne Netz.</p>
-          <div class="te-templates">${Object.entries(TEMPLATES).map(([k, t]) => `<button class="te-tpl${vorlage === k ? " on" : ""}" data-t="${k}"><b>${esc(t.name)}</b><small>${t.n} ${t.n === 1 ? "Block" : "Stufen"} · ${t.stufe_s / 60} min · ab ${num(t.start, t.sport === "lauf" ? 1 : 0)} ${t.sport === "lauf" ? "km/h" : "W"}${t.schritt ? ` · +${num(t.schritt, t.sport === "lauf" ? 1 : 0)}` : ""}</small>${t.hinweis ? `<small>${esc(t.hinweis)}</small>` : ""}</button>`).join("")}</div>
+          <div class="te-templates">${Object.entries(TEMPLATES).map(([k, t]) => `<button class="te-tpl${vorlage === k ? " on" : ""}" data-t="${k}"><b>${esc(t.name)}</b><small>${t.n} ${t.n === 1 ? "Block" : "Stufen"} · ${window.ZEIT.hms(t.stufe_s)} · ab ${num(t.start, t.sport === "lauf" ? 1 : 0)} ${t.sport === "lauf" ? "km/h" : "W"}${t.schritt ? ` · +${num(t.schritt, t.sport === "lauf" ? 1 : 0)}` : ""}</small>${t.hinweis ? `<small>${esc(t.hinweis)}</small>` : ""}</button>`).join("")}</div>
           <form class="te-cfg inline" id="te-cfg" hidden><label>Start<input type="number" step="0.5" name="start"></label><label>Schritt<input type="number" step="0.5" name="schritt"></label><label>Stufe (min)<input type="number" step="0.5" name="min"></label><label>Stufen<input type="number" min="1" max="20" name="n"></label><button class="btn primary" type="submit">Test beginnen</button></form>
           ${drafts.length ? `<h3 class="mini-h">Entwürfe auf diesem Gerät</h3><div class="te-drafts">${drafts.map((d) => `<div class="te-draft"><span><b>${dch(d.datum)}</b> ${esc((TEMPLATES[d.protokoll] || {}).name || d.protokoll)} · ${(d.stufen || []).filter((s) => s.la != null).length} Laktatwerte${d.fit ? " · FIT" : ""}</span><span class="row"><button class="btn" data-o="${esc(d.id)}">Weiter</button><button class="btn" data-d="${esc(d.id)}">Löschen</button></span></div>`).join("")}</div>` : ""}</div>`;
         ov.querySelector("[data-x]").onclick = () => this.close();
@@ -753,7 +753,7 @@
       }
       const d = this.cur, u = d.sport === "lauf" ? "km/h" : "W";
       ov.innerHTML = `<div class="te-box" role="dialog" aria-modal="true" aria-label="Test erfassen"><div class="te-head"><h2 tabindex="-1">${esc((TEMPLATES[d.protokoll] || {}).name || "Test")} · ${dch(d.datum)}</h2><button class="btn" data-x>Fertig</button></div>
-        <p class="hint"><span id="te-saved">${d.geaendert ? "gespeichert" : ""}</span> · Stufen ${num(d.stufe_s / 60, 1)} min · Laktat in mmol/l</p>
+        <p class="hint"><span id="te-saved">${d.geaendert ? "gespeichert" : ""}</span> · Stufen ${window.ZEIT.hms(d.stufe_s)} · Laktat in mmol/l</p>
         <div class="te-stages">${d.stufen.map((s, i) => `<div class="te-stage ${s.status !== "ok" ? "flag" : ""}"><div class="te-lab"><b>Stufe ${s.nr}</b><span>${num(s.soll, u === "W" ? 0 : 1)} ${u}</span></div>
           <input class="te-la" type="number" inputmode="decimal" step="0.1" min="0" max="25" placeholder="mmol/l" aria-label="Laktat Stufe ${s.nr}" data-i="${i}" value="${s.la ?? ""}">
           <button class="btn" data-more="${i}" aria-expanded="false">Mehr</button>
@@ -849,7 +849,7 @@
       ${ind.erholung ? row("Erholung der Nacht", ind.erholung.wert != null ? `${ind.erholung.status} (${ind.erholung.wert} %)` : ind.erholung.grund, ind.erholung.status === "tief" ? "unter" : "") : ""}
       ${ind.atem && ind.atem.wert != null ? row("Atemfrequenz im Schlaf", `${num(ind.atem.wert, 1)} /min${ind.atem.status === "unbekannt" ? " · " + ind.atem.grund : ind.atem.diff != null ? ` (${ind.atem.diff >= 0 ? "+" : ""}${num(ind.atem.diff, 1)} gegen Ø 28 Nächte)` : ""}`, ind.atem.status) : ""}
       ${ind.haut && ind.haut.wert != null ? row("Hauttemperatur (Abweichung)", `${ind.haut.wert >= 0 ? "+" : ""}${num(ind.haut.wert, 1)} °C${ind.haut.status === "unbekannt" ? " · " + ind.haut.grund : ""}`, ind.haut.status) : ""}
-      ${row("Schlaf", ind.schlaf.wert != null ? `${ind.schlaf.status} (${num(ind.schlaf.wert, 1)} h)` : ind.schlaf.grund, ind.schlaf.status)}
+      ${row("Schlaf", ind.schlaf.wert != null ? `${ind.schlaf.status} (${window.ZEIT.std(ind.schlaf.wert)})` : ind.schlaf.grund, ind.schlaf.status)}
       ${row("Belastung 7 Tage", ind.last.status === "unbekannt" ? ind.last.grund : `${ind.last.status} (${ind.last.akut7} / Ø ${ind.last.chronisch7})`, ind.last.status)}
       ${row("Befinden", ind.befinden.status === "nicht angegeben" ? "nicht angegeben (Check-in oben)" : ind.befinden.status, ind.befinden.status)}${ind.krank ? row("Krankheitszeichen", ind.krank.zeichen.join(", "), "erhöht") : ""}
       <p class="hint">Vertrauen ${esc(r.vertrauen)} · Vorschlag: ${esc(r.empfehlung)} ${r.nachtdienst ? "· Nachtdienst berücksichtigt" : ""}</p>

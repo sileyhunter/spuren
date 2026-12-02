@@ -71,8 +71,8 @@ test("zusammen-1.0: Bewegungszeit vor Timer-Dauer", () => {
 
 test("zusammen-1.0: Vergleich geplant gegen absolviert in Worten", () => {
   assert.equal(V91.vergleich(e("p", "rad", 90), a("a", "rad", 92)).text, "Dauer wie geplant");
-  assert.equal(V91.vergleich(e("p", "rad", 90), a("a", "rad", 120)).text, "30 min länger als geplant");
-  assert.equal(V91.vergleich(e("p", "rad", 90), a("a", "rad", 60)).text, "30 min kürzer als geplant");
+  assert.equal(V91.vergleich(e("p", "rad", 90), a("a", "rad", 120)).text, "0:30:00 länger als geplant");
+  assert.equal(V91.vergleich(e("p", "rad", 90), a("a", "rad", 60)).text, "0:30:00 kürzer als geplant");
   assert.equal(V91.vergleich(e("p", "rad", null), a("a", "rad", 60)).text, "Dauer im Plan offen");
   assert.equal(V91.vergleich(null, a("a", "rad", 60)), null);
 });

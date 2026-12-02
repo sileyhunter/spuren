@@ -70,7 +70,7 @@
     let ov = $("ex"); if (!ov) { ov = document.createElement("div"); ov.id = "ex"; ov.className = "v5-overlay ex-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); document.body.appendChild(ov); }
     ov.hidden = false; document.body.classList.add("ex-offen"); if (window.V59 && window.V59.modalAuf) window.V59.modalAuf(ov);   // V6.4.4 (Audit D22)
     Object.assign(ST, { a, S: null, sel: null, cur: null, ints: null, vor: opt && opt.laktat ? opt.laktat : null });
-    ov.innerHTML = `<div class="te-box ex"><div class="te-head ex-head"><div><h2 id="ex-h" tabindex="-1">${esc(a.name)}</h2><div class="sub">${c.dateCH(a.date)} · ${esc((c.SPORTS[a.sport] || {}).label || a.sport)} · ${c.hmm(a.mv || a.dur)} h${isNum(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${c.hmm(a.dur)} h)` : ""}${a.km ? ` · ${c.fmt(a.km, 1)} km` : ""}</div>${lvHtml(c, a)}${window.V81UI && window.V81UI.passtZu ? window.V81UI.passtZu(a) : ""}</div>
+    ov.innerHTML = `<div class="te-box ex"><div class="te-head ex-head"><div><h2 id="ex-h" tabindex="-1">${esc(a.name)}</h2><div class="sub">${c.dateCH(a.date)} · ${esc((c.SPORTS[a.sport] || {}).label || a.sport)} · ${c.hmm(a.mv || a.dur)}${isNum(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${c.hmm(a.dur)})` : ""}${a.km ? ` · ${c.fmt(a.km, 1)} km` : ""}</div>${lvHtml(c, a)}${window.V81UI && window.V81UI.passtZu ? window.V81UI.passtZu(a) : ""}</div>
       <button class="btn icon" id="ex-close" aria-label="Schliessen">×</button></div><div id="ex-rpe"></div>${notizHtml(c, a)}<div id="ex-body"><p class="hint"><span class="spin" aria-hidden="true"></span> Sekundenwerte werden geladen …</p></div></div>`;
     $("ex-close").onclick = EX.close; ov.setAttribute("aria-labelledby", "ex-h"); $("ex-h").focus({ preventScroll: true });
     ov.onclick = (e) => { if (e.target === ov) EX.close(); };
@@ -273,7 +273,7 @@
       const { t, ab, st } = fenster(f, r.t), an = AN.pulsAnstieg(S, ab.i0, ab.i1), tt = AN.idxAt(S, t) * S.dt, warn = [];
       if (h) h.textContent = `${idFix ? "Laktat ändern: " : ""}Laktat bei ${hmsL(t)}`;
       if (t > tEnde + S.dt) warn.push(`Die Aufzeichnung endet schon bei ${hmsL(tEnde)}`);
-      else if (ab.fenster_s && t - ab.fenster_s < S.t[0] - 1) warn.push(`Vor der Messung sind nur ${hmsL(S.t[ab.i1] + S.dt - S.t[ab.i0])} aufgezeichnet, gewählt waren ${ab.fenster_s / 60} min. Stimmt die Zeit?`);
+      else if (ab.fenster_s && t - ab.fenster_s < S.t[0] - 1) warn.push(`Vor der Messung sind nur ${hmsL(S.t[ab.i1] + S.dt - S.t[ab.i0])} aufgezeichnet, gewählt waren ${window.ZEIT.hms(ab.fenster_s)}. Stimmt die Zeit?`);
       const gleich = laktatPunkte().filter((x) => x.id !== idFix && isNum(x.t) && Math.abs(x.t - t) < 60);
       if (gleich.length && !idFix) warn.push(`Zu dieser Zeit gibt es schon ${gleich.length === 1 ? "eine Messung" : gleich.length + " Messungen"} (${gleich.map((x) => f1(x.la).replace(".", ",") + " mmol/l").join(", ")}). Sie bleibt, die neue kommt dazu`);
       o.innerHTML = `Messung bei <b>${hmsL(t)}</b> seit Start${t - tt >= 30 ? ` (Timer-Zeit ohne Pausen ${hmsL(tt)})` : ""}.`
@@ -309,7 +309,7 @@
       const stat = best.has(p.id) ? UI().badge("bestätigt", "kommt mit dem nächsten Update") : vorschau && window.V59 && !C().IS_DEMO ? `${UI().badge("vorschau")} <button class="btn" type="button" data-lpb="${esc(p.id)}">Bestätigen</button>` : UI().badge(p.status || "vorschau");
       return `<div class="ex-lp"><div class="ex-lp-kopf"><b>${f1(p.la)} mmol/l</b><span>bei ${hmsL(p.t)}</span><span class="ex-lp-st">${stat}</span></div>
         <dl class="ex-kv ex-lp-kv"><div><dt>Abschnitt</dt><dd>${hmsL(ab.von)}–${hmsL(ab.bis)}</dd></div><div><dt>${lauf ? "Pace" : "Ø Leistung"}</dt><dd>${lauf ? (isNum(ab.pace) ? pace(ab.pace) + " /km" : "–") : isNum(ab.w) ? f0(ab.w) + " W" : "–"}</dd></div><div><dt>Ø Puls</dt><dd>${isNum(ab.hr) ? f0(ab.hr) + " bpm" : "–"}</dd></div></dl>
-        <p class="hint ex-lp-grund">Zuordnung: ${esc(ab.grund || "–")}</p>${kurz ? `<p class="verdict warn ex-lp-warn">Nur ${hmsL(ab.bis - ab.von)} vor der Messung aufgezeichnet, gewählt waren ${ab.fenster_s / 60} min. Stimmt die Zeit (${hmsL(p.t)})?</p>` : ""}${vorschau && !best.has(p.id) ? `<div class="row ex-lp-akt"><button class="btn" type="button" data-lpk="${esc(p.id)}">Zeit oder Wert ändern</button></div>` : `<p class="hint ex-lp-grund">Bestätigt: nur noch über den Chat änderbar.</p>`}</div>`;
+        <p class="hint ex-lp-grund">Zuordnung: ${esc(ab.grund || "–")}</p>${kurz ? `<p class="verdict warn ex-lp-warn">Nur ${hmsL(ab.bis - ab.von)} vor der Messung aufgezeichnet, gewählt waren ${window.ZEIT.hms(ab.fenster_s)}. Stimmt die Zeit (${hmsL(p.t)})?</p>` : ""}${vorschau && !best.has(p.id) ? `<div class="row ex-lp-akt"><button class="btn" type="button" data-lpk="${esc(p.id)}">Zeit oder Wert ändern</button></div>` : `<p class="hint ex-lp-grund">Bestätigt: nur noch über den Chat änderbar.</p>`}</div>`;
     }).join("")}</div>
       <div class="row ex-lp-akt"><button class="btn" type="button" id="ex-lp-mehr">Weitere Messung eintragen</button></div>
       <p class="hint">Bleibt Vorschau: zählt weder für Schwellen noch für «Meine Entwicklung», bis du den Wert bestätigst (dann übernimmt ihn das nächste Update als Kurzcheck).</p>` : "";
@@ -325,7 +325,7 @@
     const ist = (r) => (r.ziel === "leistung" ? `${f0(r.w)} W` : r.ziel === "tempo" ? `${pace(r.v ? 1000 / r.v : null)} /km` : r.ziel === "puls" ? `${f0(r.hr)} bpm` : isNum(r.w) ? `${f0(r.w)} W` : "–");
     const gleich = AN.gleicheEinheiten ? AN.gleicheEinheiten(c.D.activities, a) : [];
     return `<h3 class="mini-h">Geplant gegenüber absolviert: «${esc(W.name || "Workout")}»</h3>
-      <p class="hint">Plan ${W.plan_s ? c.hmm(W.plan_s) + " h" : W.plan_m ? meter(W.plan_m) + " (Dauer offen)" : "Dauer offen"} · absolviert ${c.hmm(W.ist_s)} h${isNum(W.im_ziel) ? ` · ${W.im_ziel} % der Intervallzeit im Zielbereich` : ""}. Quelle: ${esc(W.quelle)}.</p>
+      <p class="hint">Plan ${W.plan_s ? c.hmm(W.plan_s) : W.plan_m ? meter(W.plan_m) + " (Dauer offen)" : "Dauer offen"} · absolviert ${c.hmm(W.ist_s)}${isNum(W.im_ziel) ? ` · ${W.im_ziel} % der Intervallzeit im Zielbereich` : ""}. Quelle: ${esc(W.quelle)}.</p>
       <div class="tablewrap"><table class="t ex-pt"><tr><th>Schritt</th><th>Plan</th><th>Ist</th><th>Ziel</th><th>Ø Ist</th><th>im Ziel</th><th>Ø Puls</th></tr>${W.schritte.map((r) =>
         `<tr><td>${esc(r.typ)}</td><td>${r.plan_s ? hms(r.plan_s) : r.plan_m ? meter(r.plan_m) : "offen"}</td><td>${hms(r.ist_s)}</td><td>${fr(r)}</td><td>${ist(r)}</td><td>${isNum(r.im_ziel) ? r.im_ziel + " %" : "–"}</td><td>${f0(r.hr)}</td></tr>`).join("")}</table></div>
       ${W.schritte.some((r) => r.bezug) ? `<p class="hint">${esc(W.schritte.find((r) => r.bezug).bezug)}.</p>` : ""}

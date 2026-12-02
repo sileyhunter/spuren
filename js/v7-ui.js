@@ -17,7 +17,7 @@
   const bereit = () => { C = UI() && UI().C; return !!(C && V6() && V7()); };
   const heute = () => C.iso(C.today);
   const dt = (s) => V6().dauerText(Math.max(0, Math.round(s || 0)));
-  const std = (s) => { const m = Math.round((s || 0) / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`; };
+  const std = (s) => window.ZEIT.hms(s || 0);   // V9.29.0 zeitformat-1.0: h:mm:ss
   const vz = (n) => (n > 0 ? "+" : n < 0 ? "−" : "±");
   const dkurz = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
   const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen", kraft: "Kraft", mobility: "Mobility", andere: "Andere" };

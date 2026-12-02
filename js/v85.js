@@ -14,6 +14,7 @@
   else root.V85 = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const V85 = { VERSIONS: { automatisch: "automatisch-1.0" } };
   /** Eigene Festlegungen: ab so vielen Tagen «vorsichtig» oder krank in den 7 Tagen davor, ab diesem Trainingsstatus, unter so vielen Wochenstunden
    *  (Triathlon) höchstens eine harte Einheit an Land. */
@@ -164,13 +165,13 @@
       // Zeit
       if (sa) {
         G.push({ art: "zeit", titel: "Zeit", wirkung: "bleibt",
-          text: `${H != null ? `${komma(H, 1)} h` : "Stunden offen"} ${sa === "rad" ? "Rad" : "Laufen"}: ${vorlage === 2 ? "zwei Schlüsseleinheiten" : "eine Schlüsseleinheit"} – die zweite ab ${komma(V85.ZWEITER_H[sa], 1).replace(",0", "")} h (Vorlage).` });
+          text: `${H != null ? `${ZEIT.std(H)}` : "Stunden offen"} ${sa === "rad" ? "Rad" : "Laufen"}: ${vorlage === 2 ? "zwei Schlüsseleinheiten" : "eine Schlüsseleinheit"} – die zweite ab ${komma(V85.ZWEITER_H[sa], 1).replace(",0", "")} h (Vorlage).` });
       } else if (H != null && H < V85.GRENZEN.stunden) {
         caps.push({ n: 1, k: "wenig Zeit" });
         G.push({ art: "zeit", titel: "Zeit", wirkung: "weniger",
-          text: `${komma(H, 1)} h: mit so wenigen Einheiten wären zwei harte fast die Hälfte der Woche – eine harte Einheit an Land (eigene Festlegung, unter ${V85.GRENZEN.stunden} h).` });
+          text: `${ZEIT.std(H)}: mit so wenigen Einheiten wären zwei harte fast die Hälfte der Woche – eine harte Einheit an Land (eigene Festlegung, unter ${V85.GRENZEN.stunden} h).` });
       } else {
-        G.push({ art: "zeit", titel: "Zeit", wirkung: "bleibt", text: `${H != null ? `${komma(H, 1)} h` : "Stunden offen"}: Platz für zwei harte Einheiten an Land, der Rest bleibt locker.` });
+        G.push({ art: "zeit", titel: "Zeit", wirkung: "bleibt", text: `${H != null ? `${ZEIT.std(H)}` : "Stunden offen"}: Platz für zwei harte Einheiten an Land, der Rest bleibt locker.` });
       }
       // Verträglichkeit
       const d = R && R.vertraeglich && R.vertraeglich.dim ? R.vertraeglich.dim.harte : null;

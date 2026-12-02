@@ -13,6 +13,7 @@
   if (typeof module === "object" && module.exports) module.exports = RT; else root.RT = RT;
 })(typeof self !== "undefined" ? self : this, function (FK) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const RT = {};
   RT.VERSIONS = { route: "route-1.1", hoehe: "hoehe-1.0", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.1", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
@@ -111,7 +112,7 @@
     base.ruhig = { plus, mass, gleich, ruhiger };
     if (gleich && base.gleich) base.text = "Alle drei Routen führen hier über dieselben Wege.";
     if (gleich || !ruhiger || (q.gravel_m || 0) > (s.gravel_m || 0) + 50 || plus > tol) return base;
-    const diff = mass === "t" ? `${q.t >= s.t ? "+" : "−"}${Math.round(Math.abs(q.t - s.t) / 60)} min` : `${q.L >= s.L ? "+" : "−"}${(Math.abs(q.L - s.L) / 1000).toFixed(1)} km`;
+    const diff = mass === "t" ? `${q.t >= s.t ? "+" : "−"}${ZEIT.hms(Math.abs(q.t - s.t))}` : `${q.L >= s.L ? "+" : "−"}${(Math.abs(q.L - s.L) / 1000).toFixed(1)} km`;
     return { k: "ruhig", plus, mass, ruhig: base.ruhig, text: `Am ruhigsten gewählt: ${diff} (${plus >= 0 ? "+" : "−"}${Math.abs(plus).toFixed(0)} %${mass === "L" ? ", ohne Zeitprognose auf die Distanz" : ""}), Verkehrsstrassen ${Math.round(vk(q))} % statt ${Math.round(vk(s))} % bei der direktesten.` };
   };
   function waehle2(rows, tol) {
@@ -122,7 +123,7 @@
     const mass = isNum(s.t) && isNum(v.t) ? "t" : "L", a = s[mass], b = v[mass];
     const plus = a > 0 ? (100 * (b - a)) / a : 0;
     const gleich = Math.abs(v.L - s.L) < Math.max(30, s.L * 0.005) && Math.abs((v.haupt_pct || 0) - (s.haupt_pct || 0)) < 1;
-    const diff = mass === "t" ? `${b >= a ? "+" : "−"}${Math.round(Math.abs(b - a) / 60)} min` : `${b >= a ? "+" : "−"}${(Math.abs(b - a) / 1000).toFixed(1)} km`;
+    const diff = mass === "t" ? `${b >= a ? "+" : "−"}${ZEIT.hms(Math.abs(b - a))}` : `${b >= a ? "+" : "−"}${(Math.abs(b - a) / 1000).toFixed(1)} km`;
     if (gleich) return { k: "velo", gleich: true, plus: 0, text: "Beide Varianten führen über dieselben Wege." };
     const ohneZeit = mass === "L" ? " (ohne Zeitprognose: Toleranz ersatzweise auf die Distanz angewendet)" : "";
     if ((v.gravel_m || 0) > (s.gravel_m || 0) + 50) return { k: "schnell", plus, mass, text: `Die velofreundliche Variante hätte mehr Gravel (${((v.gravel_m || 0) / 1000).toFixed(1)} km) – darum die direkteste.` };

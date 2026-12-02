@@ -19,6 +19,7 @@
   if (root) root.V76 = V76;
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V76 = { VERSIONS: { kraft: "kraft-plan-1.2" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -29,7 +30,7 @@
   V76.LOCKER_MAX = 60;                                                    // Regel 2: lockere Einheit an Land am Krafttag höchstens 60 min
   V76.ABSTAND_H = 6;                                                      // Regel 2: Kraft mindestens 6 h nach einer harten Einheit
   /** «1:30 h» bzw. «45 min» */
-  V76.dauerText = (min) => (min >= 60 ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h` : `${min} min`);
+  V76.dauerText = (min) => ZEIT.min(min);   // V9.29.0 zeitformat-1.0: h:mm:ss
   const land = (e) => !!e && (e.sport === "rad" || e.sport === "lauf");
   const hart = (e) => !!e && (V66.hart ? V66.hart(e) : !!e.schluessel);
   const istTest = (e) => !!e && (e.art === "test" || !!e.test);

@@ -163,7 +163,7 @@
     if (!bereit() || imEnt()) return "";
     const B = M().bericht(); if (!B || B.entwurf) return "";
     const W = V6(), lst = B.zeilen.slice(0, 3), mehr = B.zeilen.length - lst.length;
-    const tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "", hm = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")} h`;
+    const tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "", hm = (m) => window.ZEIT.min(Math.round(m));
     const st = isNum(B.vorher.min) && isNum(B.nachher.min) ? `${hm(B.vorher.min)} → ${hm(B.nachher.min)}` : "";
     // V9.27 anpassen-grenzen-1.0: «Anpassen» nennt den Vorschlag (n von m); gibt es nur einen zulässigen Plan, sagt die Seite das statt «nichts verschoben»
     const wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null;

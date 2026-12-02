@@ -20,7 +20,7 @@
   const heuteISO = () => C.iso(C.today);
   const dkurz = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
   const dch = (iso) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
-  const hm = (min) => { const m = Math.round(min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+  const hm = (min) => window.ZEIT.min(min);   // V9.29.0 zeitformat-1.0: h:mm:ss
   const komma = (x) => String(x).replace(".", ",");
   const tagText = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
   const SPORT_WORT = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen", wandern: "Wandern", ski: "Ski", kraft: "Kraft", andere: "Training" };
@@ -326,7 +326,7 @@
   function wahlHTML(g) {
     if (!g || !(g.n.enduco + g.n.vorschlag + g.n.frei)) return "";
     const n = [g.n.enduco ? `Enduco an ${g.n.enduco} ${g.n.enduco === 1 ? "Tag" : "Tagen"}` : "", g.n.vorschlag ? `Vorschlag an ${g.n.vorschlag}` : "", g.n.frei ? `frei an ${g.n.frei}` : ""].filter(Boolean).join(", ");
-    return `<p class="vg-ist keep">Deine Wahl: ${esc(n)}.${g.fertig ? ` An ${g.fertig} abgeschlossenen ${g.fertig === 1 ? "Tag" : "Tagen"} mit Enduco oder Vorschlag lag das Training ${hm(g.abw_min)} h neben dem gewählten Plan (geplant ${hm(g.plan_min)} h, absolviert ${hm(g.ist_min)} h; je Sportart gezählt).` : g.n.enduco + g.n.vorschlag ? " Noch kein abgeschlossener Tag mit Enduco oder Vorschlag." : ""}${g.n.frei ? " Frei gewählte Tage werden nicht mit einem Plan verglichen." : ""}${g.ohneDauer ? ` ${g.ohneDauer} ${g.ohneDauer === 1 ? "Tag" : "Tage"} ohne bekannte Enduco-Dauer nicht gezählt.` : ""}</p>`;
+    return `<p class="vg-ist keep">Deine Wahl: ${esc(n)}.${g.fertig ? ` An ${g.fertig} abgeschlossenen ${g.fertig === 1 ? "Tag" : "Tagen"} mit Enduco oder Vorschlag lag das Training ${hm(g.abw_min)} neben dem gewählten Plan (geplant ${hm(g.plan_min)}, absolviert ${hm(g.ist_min)}; je Sportart gezählt).` : g.n.enduco + g.n.vorschlag ? " Noch kein abgeschlossener Tag mit Enduco oder Vorschlag." : ""}${g.n.frei ? " Frei gewählte Tage werden nicht mit einem Plan verglichen." : ""}${g.ohneDauer ? ` ${g.ohneDauer} ${g.ohneDauer === 1 ? "Tag" : "Tage"} ohne bekannte Enduco-Dauer nicht gezählt.` : ""}</p>`;
   }
   function vergleichHTML(VG, K) {
     const titel = `<h3 class="abschnitt">Vergleich mit Enduco</h3>`;
@@ -336,8 +336,8 @@
     const zelle = (x) => `${hm(x.min)}${x.n ? ` <small>(${x.n})</small>` : ""}${x.offen ? ` <small>+${x.offen} ohne Dauer</small>` : ""}`;
     const fenster = VG.vorbei ? "ganze Woche" : `bis ${wtag(VG.planBis)} ${dkurz(VG.planBis)} (so weit Enduco im Kalender steht)`;
     const uhr = VG.E.filter((x) => x.herkunft === "uhr").length;
-    const ist = VG.naeher ? `<p class="vg-ist keep">Absolviert bis ${esc(wtag(VG.naeher.bis))} ${esc(dkurz(VG.naeher.bis))}: ${hm(S.I.total.min)} h – ${VG.naeher.urteil === "ähnlich" ? "<b>etwa gleich nah</b> an beiden Plänen" : `<b>näher an ${VG.naeher.urteil === "Enduco" ? "Enduco" : "deinem Vorschlag"}</b>`} (Abweichung je Sportart zusammen: Enduco ${hm(VG.naeher.E)} h, Vorschlag ${hm(VG.naeher.V)} h${VG.naeher.ohne && VG.naeher.ohne.length ? `; ohne ${VG.naeher.ohne.map((sp) => SPORT_WORT[sp] || sp).join(" und ")}, weil dort die Enduco-Dauer nicht bekannt ist` : ""}).</p>`
-      : VG.abdeckung && !VG.sicher ? `<p class="vg-ist keep">Absolviert: ${hm(S.I ? S.I.total.min : 0)} h – kein Urteil, weil der Enduco-Plan nur teilweise bekannt ist.</p>` : "";
+    const ist = VG.naeher ? `<p class="vg-ist keep">Absolviert bis ${esc(wtag(VG.naeher.bis))} ${esc(dkurz(VG.naeher.bis))}: ${hm(S.I.total.min)} – ${VG.naeher.urteil === "ähnlich" ? "<b>etwa gleich nah</b> an beiden Plänen" : `<b>näher an ${VG.naeher.urteil === "Enduco" ? "Enduco" : "deinem Vorschlag"}</b>`} (Abweichung je Sportart zusammen: Enduco ${hm(VG.naeher.E)}, Vorschlag ${hm(VG.naeher.V)}${VG.naeher.ohne && VG.naeher.ohne.length ? `; ohne ${VG.naeher.ohne.map((sp) => SPORT_WORT[sp] || sp).join(" und ")}, weil dort die Enduco-Dauer nicht bekannt ist` : ""}).</p>`
+      : VG.abdeckung && !VG.sicher ? `<p class="vg-ist keep">Absolviert: ${hm(S.I ? S.I.total.min : 0)} – kein Urteil, weil der Enduco-Plan nur teilweise bekannt ist.</p>` : "";
     return `${titel}<p class="vg-fenster">Geplant, ${esc(fenster)}${uhr ? ` · ${uhr} Enduco-Einheit${uhr > 1 ? "en" : ""} nur von der Uhr (ausgeführt)` : ""}:</p>
       <table class="vg-t" data-keine-liste><thead><tr><th></th><th scope="col">Enduco</th><th scope="col">Vorschlag${K.w && K.w.bearbeitet ? " <small>bearbeitet</small>" : ""}</th></tr></thead><tbody>
         ${zeile("Schwimmen", zelle(S.E.schwimm), zelle(S.V.schwimm))}${zeile("Rad", zelle(S.E.rad), zelle(S.V.rad))}${zeile("Laufen", zelle(S.E.lauf), zelle(S.V.lauf))}
@@ -357,7 +357,7 @@
       const urteil = VG.naeher ? VG.naeher.urteil : null;
       if (urteil === "Enduco") nE++; else if (urteil === "Vorschlag") nV++; else if (urteil === "ähnlich") nG++;
       const info = VG.leer ? "keine Enduco-Daten" : !VG.sicher ? `Enduco nur teilweise bekannt (${VG.abdeckung.mitPlan} von ${VG.abdeckung.n} Einheiten)`
-        : `Enduco ${hm(S.E.total.min)} h · Vorschlag ${hm(S.V.total.min)} h · absolviert ${hm(iMin)} h · hart ${VG.stufen.E.alles.length}/${VG.stufen.V.alles.length}`;
+        : `Enduco ${hm(S.E.total.min)} · Vorschlag ${hm(S.V.total.min)} · absolviert ${hm(iMin)} · hart ${VG.stufen.E.alles.length}/${VG.stufen.V.alles.length}`;
       const gw = VG.gewaehlt, gwText = gw && (gw.n.enduco || gw.n.vorschlag) ? ` · gewählt: ${[gw.n.enduco ? `Enduco ${gw.n.enduco}` : "", gw.n.vorschlag ? `Vorschlag ${gw.n.vorschlag}` : ""].filter(Boolean).join(", ")}` : "";
       rows.push(`<li><button type="button" class="vg-w" data-vgw="${off}"><span class="vg-wk"><b>KW ${kw}</b> ${esc(dkurz(w.woche))}–${esc(dkurz(V.addDays(w.woche, 6)))}<small>${esc(info + gwText)}</small></span>${urteil ? `<span class="vg-urteil ${urteil === "Enduco" ? "e" : urteil === "Vorschlag" ? "v" : "g"}">${urteil === "ähnlich" ? "ähnlich" : `näher an ${urteil === "Enduco" ? "Enduco" : "Vorschlag"}`}</span>` : ""}</button></li>`);
     }
@@ -390,7 +390,7 @@
         : !t.einheiten.length ? `<span class="mo-frei">${esc(t.notiz || "frei")}</span>`
         : t.einheiten.map((e, ei) => `<button type="button" class="mo-e${e.art === "test" ? " test" : ""}" data-moe="${ti}:${ei}">
             <span class="mo-sp" style="--sp:${spFarbe(e.sport)}">${V6().sportIcon(e.sport, 16)}</span>
-            <span class="mo-et"><b>${esc(e.titel)}</b><small>${hm(e.dauer)} h${e.check ? " · mit Laktat-Check" : ""}${e.ersetzt ? " · statt " + esc(e.ersetzt) : ""}${e.gekappt ? " · statt " + esc(e.gekappt) : ""}${e.vorTest ? " · locker vor dem Test" : ""}</small></span>
+            <span class="mo-et"><b>${esc(e.titel)}</b><small>${hm(e.dauer)}${e.check ? " · mit Laktat-Check" : ""}${e.ersetzt ? " · statt " + esc(e.ersetzt) : ""}${e.gekappt ? " · statt " + esc(e.gekappt) : ""}${e.vorTest ? " · locker vor dem Test" : ""}</small></span>
             ${hauptKey(e) ? chip(hauptKey(e)) : ""}</button>`).join("");
       const eTag = VG.E.filter((x) => x.date === t.date), andere = plan.filter((p) => !["schwimm", "rad", "lauf"].includes(p.sport));
       const end = eTag.length || andere.length ? `<p class="mo-neben"><span class="mo-q">Enduco</span>${eTag.map((x) => `${esc(x.titel)}${isNum(x.min) ? " " + hm(x.min) : ""} ${stufeTag(x.stufe)}${x.herkunft === "uhr" ? " <small>(Uhr)</small>" : ""}`)
@@ -403,14 +403,14 @@
     }).join("");
     const tE = V.tid(E.z), pE = tE ? V.pruefen(w.modell, tE, { erholung: w.erholung, taper: w.taper, rennwoche: w.tage.some((t) => t.rennen) }) : null;
     const I = istTid(), tI = V.tid(I.z);
-    const offen = E.z.offen ? ` · ${Math.round(E.z.offen / 60)} min ohne Zielbereich` : "";
+    const offen = E.z.offen ? ` · ${window.ZEIT.hms(E.z.offen)} ohne Zielbereich` : "";
     const kw = V6().isoWoche(w.woche), WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     const konflikt = E.stufen.filter((x) => x.st && V.RANG[x.st.stufe] > V.RANG[w.intensitaet[x.p.sport]]).map((x) =>
       `<li>${esc(WT[new Date(x.p.date + "T12:00:00").getDay()])} ${esc(dkurz(x.p.date))} · ${esc(SPORT_WORT[x.p.sport])} «${esc(String(x.p.title || "Einheit").trim())}»: ${x.st.stufe === "alles" ? "harte Abschnitte" : "Tempo oder Schwelle"}${x.st.quelle === "titel" ? " (laut Titel)" : ""} – du hast «${esc(V.STUFE_TEXT[w.intensitaet[x.p.sport]])}» gewählt</li>`).join("");
     const eMin = VG.E.reduce((a, x) => a + (isNum(x.min) ? x.min : 0), 0), iMin = VG.I.reduce((a, x) => a + x.min, 0);
     box.innerHTML = `<div class="seg mo-seg" role="group" aria-label="Woche wählen"><button type="button" data-mow="-1" aria-pressed="${WOCHE === -1}">Letzte</button><button type="button" data-mow="0" aria-pressed="${WOCHE === 0}">Diese Woche</button><button type="button" data-mow="1" aria-pressed="${WOCHE === 1}">Nächste</button></div>
       <p class="mo-titel keep">KW ${kw} · ${esc(dkurz(w.woche))}–${esc(dkurz(V.addDays(w.woche, 6)))} · <b>${esc(w.modellName)}</b> · ${esc(w.phase)}${w.erholung ? " · Erholungswoche" : ""}${K.vorbei ? ` · <span class="mo-nach">nachgerechnet</span>` : ""}${w.bearbeitet ? ` · <span class="mo-nach">bearbeitet</span>` : ""}</p>
-      <div class="kv mo-kv"><div><b>${hm(w.minuten.total)} h</b><span>${w.bearbeitet ? "Vorschlag, bearbeitet" : "Vorschlag"}</span></div><div><b>${eMin ? hm(eMin) + " h" : "–"}</b><span>Enduco bekannt</span></div><div><b>${K.vorbei || iMin ? hm(iMin) + " h" : isNum(w.stunden) ? hm(w.stunden * 60) + " h" : "–"}</b><span>${K.vorbei || iMin ? "absolviert" : "laut Phase"}</span></div></div>
+      <div class="kv mo-kv"><div><b>${hm(w.minuten.total)}</b><span>${w.bearbeitet ? "Vorschlag, bearbeitet" : "Vorschlag"}</span></div><div><b>${eMin ? hm(eMin) : "–"}</b><span>Enduco bekannt</span></div><div><b>${K.vorbei || iMin ? hm(iMin) : isNum(w.stunden) ? hm(w.stunden * 60) : "–"}</b><span>${K.vorbei || iMin ? "absolviert" : "laut Phase"}</span></div></div>
       <ol class="mo-tage">${tage}</ol>
       <h3 class="abschnitt">Intensität Rad und Laufen</h3>
       <div class="mo-tid">${tidZeile(w.bearbeitet ? "Vorschlag, bearbeitet" : "Vorschlag", w.tid, w.pruefung.text)}
@@ -451,7 +451,7 @@
     } catch (err) { console.error(err); }
     const html = `<div class="ek-blatt-kopf"><span class="ek-sport gross" style="--sp:${spFarbe(e.sport)}">${W.sportIcon(e.sport, 28)}</span>
         <div><h2 id="v59-ov-h" tabindex="-1">${esc(e.titel)}</h2><p class="sub">${esc(tagText(t.date))} · ${e.quelle === "eigen" ? "eigene Einheit (Mein Plan)" : `Vorschlag «${esc(K.w.modellName)}»`}</p></div></div>
-      <div class="kv ek-kv"><div><b>${hm(e.dauer)} h</b><span>Dauer</span></div>${(e.sport === "rad" || e.sport === "lauf") && e.art !== "test" ? `<div><b>${ueber} min</b><span>über LT1</span></div>` : ""}${e.check ? `<div><b>Laktat</b><span>Kurzcheck</span></div>` : ""}</div>
+      <div class="kv ek-kv"><div><b>${hm(e.dauer)}</b><span>Dauer</span></div>${(e.sport === "rad" || e.sport === "lauf") && e.art !== "test" ? `<div><b>${window.ZEIT.min(ueber)}</b><span>über LT1</span></div>` : ""}${e.check ? `<div><b>Laktat</b><span>Kurzcheck</span></div>` : ""}</div>
       <h3 class="abschnitt">${W.icon("ablauf", 15)}Ablauf</h3>
       ${swim ? window.SWUI.html(swim) : `${e.art !== "test" ? W.profilSVG(profil(e), { gross: true, h: 96, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Intensität" }) : ""}
       <ul class="mo-ablauf">${e.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`}
@@ -518,7 +518,7 @@
       const hat = k && k.km > 0, d = e && isNum(e.dauer) ? e.dauer : p.dur_s;
       const urteil = !hat || !gr ? `<span class="ab-u offen">${!gr ? "kein Vergleich" : "Distanz offen"}</span>`
         : k.km > gr.km ? `<span class="ab-u ueber">über ${km1(gr.km)} km</span>` : k.vollst ? `<span class="ab-u ok">passt</span>` : `<span class="ab-u offen">bis hier passt</span>`;
-      return `<li><span class="ab-pl"><b>${esc(wt(p.date))} ${esc(dkurz(p.date))}</b> ${esc(String(p.title || "Lauf").trim())}<small>${isNum(d) ? hm(d / 60) + " h" : "Dauer offen"}${hat ? ` · ${k.vollst ? "≈" : "mind. ≈"} ${km1(k.km)} km` : ""}</small></span>${urteil}</li>`;
+      return `<li><span class="ab-pl"><b>${esc(wt(p.date))} ${esc(dkurz(p.date))}</b> ${esc(String(p.title || "Lauf").trim())}<small>${isNum(d) ? hm(d / 60) : "Dauer offen"}${hat ? ` · ${k.vollst ? "≈" : "mind. ≈"} ${km1(k.km)} km` : ""}</small></span>${urteil}</li>`;
     }).join("");
     // Sprünge der letzten 12 Wochen
     const sprLi = A.spruenge.map((r) => `<li><span class="ab-pl"><b>${esc(dkurz(r.date))} · ${km1(r.km)} km</b> +${Math.round(r.anteil * 100)} % gegenüber ${km1(r.ref.km)} km (${esc(dkurz(r.ref.date))})

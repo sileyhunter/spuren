@@ -231,8 +231,8 @@
     const rhrT = I.rhr.status === "unbekannt" ? tile("Ruhepuls, Ø 3 Tage", "fehlt", C.esc(I.rhr.grund), true)
       : tile("Ruhepuls, Ø 3 Tage", `${C.fmt(I.rhr.wert3, 0)} bpm`, `Referenz ${C.fmt(I.rhr.ref, 0)} bpm (${I.rhr.referenz}) · ${C.esc(I.rhr.status)}`);
     const sT = I.schlaf.status === "unbekannt"
-      ? tile(`Schlaf, ${nacht(day)}`, "fehlt", lastSleep ? `zuletzt erfasst: ${nacht(lastSleep.date)}, ${C.fmt(lastSleep.sleepH, 1)} h – zählt heute nicht` : "keine Schlafdaten", true)
-      : tile(`Schlaf, ${nacht(day)}`, `${C.fmt(I.schlaf.wert, 1)} h`, `${I.schlaf.score != null ? `Garmin-Schlafwert ${I.schlaf.score} von 100 · ` : ""}${C.esc(I.schlaf.status)}${I.schlaf.ref != null ? ` (Ø 28 Tage ${C.fmt(I.schlaf.ref, 1)} h)` : ""}`);
+      ? tile(`Schlaf, ${nacht(day)}`, "fehlt", lastSleep ? `zuletzt erfasst: ${nacht(lastSleep.date)}, ${window.ZEIT.std(lastSleep.sleepH)} – zählt heute nicht` : "keine Schlafdaten", true)
+      : tile(`Schlaf, ${nacht(day)}`, `${window.ZEIT.std(I.schlaf.wert)}`, `${I.schlaf.score != null ? `Garmin-Schlafwert ${I.schlaf.score} von 100 · ` : ""}${C.esc(I.schlaf.status)}${I.schlaf.ref != null ? ` (Ø 28 Tage ${window.ZEIT.std(I.schlaf.ref)})` : ""}`);
     // readiness-3.0: Erholung der Nacht (HRV und Ruhepuls dieser Nacht gegen die 60 Tage) als eigene Kachel
     const E = I.erholung, eT = !E ? "" : E.wert == null ? tile("Erholung der Nacht", "fehlt", C.esc(E.grund || "keine Werte"), true)
       : tile("Erholung der Nacht", `${E.wert} %`, `${C.esc(E.quelle || "")} gegen deine 60 Tage · ${C.esc(E.status)}${E.status === "tief" ? " (Warnzeichen)" : E.status === "mittel" ? " (für «bereit» ab 50 %)" : ""}`);
@@ -252,7 +252,7 @@
     const col = { gut: C.css("--good"), mittel: C.css("--warn"), tief: C.css("--bad"), unbekannt: C.css("--muted") };
     const ring = (v, color, label, sub, leer) => `<div class="rg${v == null ? " miss" : ""}">${C.ringSVG(v == null ? 0 : v / 100, v == null ? C.css("--muted") : color, v == null ? "–" : v + " %", v == null ? leer || "fehlt" : "", label)}<b class="${v == null ? "" : "rg-l"}" style="${v == null ? "" : `--rc:${color}`}">${label}</b><small>${sub}</small></div>`;
     const e = r.erholung, sE = e == null ? (r.hrv == null && r.rhr == null ? "keine Morgenwerte" : "zu wenig Referenz (unter 14 Tage)") : `${r.hrv != null ? `HRV ${C.fmt(r.hrv, 0)} ms` : "HRV fehlt"} · ${r.rhr != null ? `Ruhepuls ${C.fmt(r.rhr, 0)}` : "Ruhepuls fehlt"}<br>gegen deine 60 Tage${r.quelleE && /nur/.test(r.quelleE) ? ` (${C.esc(r.quelleE)})` : ""}`;
-    const sS = r.schlaf == null ? "Nacht fehlt – keine andere Nacht eingesetzt" : `Garmin-Schlafwert${r.sleepH != null ? ` · ${C.fmt(r.sleepH, 1)} h` : ""}`;
+    const sS = r.schlaf == null ? "Nacht fehlt – keine andere Nacht eingesetzt" : `Garmin-Schlafwert${r.sleepH != null ? ` · ${window.ZEIT.std(r.sleepH)}` : ""}`;
     // V6.4.4 (D6, D13): Tag noch nicht eingespielt → offen; «Fitness am Vortag», weil die Kennzahlen oben die Fitness von heute zeigen
     const teil = D.updated_lauf === "Tag-Update" && r.date === heute;   // V9.7 tag-update-1.0: der Tag läuft noch, gezählt sind die Einheiten bis zum letzten Update
     const sB = r.belastungOffen ? "noch offen – die Einheiten des Tages kommen mit dem nächsten Update" : r.belastung == null ? "zu wenig Daten für die Fitness"
@@ -266,7 +266,7 @@
       { label: "Belastung", data: T.map((x) => x.belastung), borderColor: C.css("--strain"), backgroundColor: C.css("--strain"), borderWidth: 2, pointRadius: RG.n > 14 ? 1.5 : 3, tension: 0.25, spanGaps: false }] },
       options: { animation: false, interaction: { mode: "index", intersect: false },
         scales: { y: { min: 0, max: 100, ticks: { stepSize: 25, callback: (v) => v + " %" } }, x: { ticks: { maxTicksLimit: innerWidth < 560 ? 5 : 8, maxRotation: 0 }, grid: { display: false } } },
-        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw == null ? "fehlt" : c.raw + " %"}`, afterBody: (it) => { const x = T[it[0].dataIndex]; return [`HRV ${x.hrv ?? "–"} ms · Ruhepuls ${x.rhr ?? "–"}`, `Schlaf ${x.sleepH != null ? C.fmt(x.sleepH, 1) + " h" : "–"} · Tageslast ${x.belastungOffen ? "noch offen" : C.fmt(x.tss, 0)}`]; } } } } } });
+        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw == null ? "fehlt" : c.raw + " %"}`, afterBody: (it) => { const x = T[it[0].dataIndex]; return [`HRV ${x.hrv ?? "–"} ms · Ruhepuls ${x.rhr ?? "–"}`, `Schlaf ${x.sleepH != null ? window.ZEIT.std(x.sleepH) : "–"} · Tageslast ${x.belastungOffen ? "noch offen" : C.fmt(x.tss, 0)}`]; } } } } } });
     const miss = T.filter((x) => x.erholung == null || x.schlaf == null).length;
     $("ringe-note").textContent = `Alle drei von 0 bis 100 %, mehr = mehr. Erholung: HRV und Ruhepuls dieses Morgens gegen deine eigenen 60 Tage davor (50 % = für dich typischer Morgen, 84 % = eine Standardabweichung besser). Schlaf: Garmin-Schlafwert der Nacht davor. Belastung: Trainingslast des Tages gegen deine Fitness am Vortag (50 % = Tageslast so gross wie die Fitness, 75 % = doppelt so gross); ein Tag, dessen Einheiten noch nicht eingespielt sind, bleibt offen. Lücken bleiben leer${miss ? ` (an ${miss} von ${T.length} Tagen fehlt mindestens ein Wert)` : ""}. Kein medizinisches Mass. Regel ${F.VERSIONS.ringe}.`;
     $("ringe-range").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(+b.dataset.n === RG.n)); b.onclick = () => { RG.n = +b.dataset.n; V.ringe(C); }; });
@@ -281,7 +281,7 @@
       scales: { x: { offset: true, ticks: { display: last, maxTicksLimit: innerWidth < 560 ? 5 : 8, maxRotation: 0 }, grid: { display: false } },   // gleiche Lage wie die Schlafbalken
         y: { ticks: { maxTicksLimit: 3 }, title: { display: true, text: unit, font: { size: 11 } }, afterFit: (sc) => { sc.width = 58; } } },
       plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { title: (it) => it[0].label, label: () => null,
-        afterBody: (it) => { const x = T[it[0].dataIndex]; return [`HRV ${x.hrv ?? "–"} ms${x.refLo ? ` (Referenz ${x.refLo}–${x.refHi})` : ""}`, `Ruhepuls ${x.rhr ?? "–"} bpm`, `Schlaf ${x.sleepH != null ? C.fmt(x.sleepH, 1) + " h" : "fehlt"}`, `Bereitschaft: ${x.status}`]; } } } } });
+        afterBody: (it) => { const x = T[it[0].dataIndex]; return [`HRV ${x.hrv ?? "–"} ms${x.refLo ? ` (Referenz ${x.refLo}–${x.refHi})` : ""}`, `Ruhepuls ${x.rhr ?? "–"} bpm`, `Schlaf ${x.sleepH != null ? window.ZEIT.std(x.sleepH) : "fehlt"}`, `Bereitschaft: ${x.status}`]; } } } } });
     C.chart(ids[0], { type: "line", data: { labels: labs, datasets: [
       { label: "HRV", data: T.map((x) => x.hrv), borderColor: C.css("--accent"), backgroundColor: C.css("--accent"), borderWidth: 1.75, pointRadius: 2.5, tension: 0, spanGaps: false },
       { label: "Referenz unten", data: T.map((x) => x.refLo), borderColor: "transparent", pointRadius: 0, fill: false },

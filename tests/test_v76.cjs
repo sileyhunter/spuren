@@ -31,8 +31,8 @@ test("kraft-plan-1.1: fester Termin an jedem Wochentag, Uhrzeit und Standard-Dau
   }
   assert.equal(V76.termin(E([]), MO), null, "ohne Einstellung kein Termin");
   assert.equal(V76.termin(E([kraftEintrag({ aktiv: false })]), MO), null, "ausgeschaltet");
-  assert.equal(V76.text(E([kraftEintrag({ wt: 2, uhrzeit: "07:30", dauer: 45 })]).kraft), "Dienstag 07:30 · 45 min");
-  assert.equal(V76.text(E([kraftEintrag({})]).kraft), "Mittwoch 18:00 · 1:30 h");
+  assert.equal(V76.text(E([kraftEintrag({ wt: 2, uhrzeit: "07:30", dauer: 45 })]).kraft), "Dienstag 07:30 · 0:45:00");
+  assert.equal(V76.text(E([kraftEintrag({})]).kraft), "Mittwoch 18:00 · 1:30:00");
 });
 
 test("kraft-plan-1.0: zählt nicht zu den Wochenstunden und hat keine TL ≈, geht nicht an Garmin", () => {
@@ -141,7 +141,7 @@ test("kraft-plan-1.1 (automatisch): nie vor einer harten Rad- oder Laufeinheit, 
   const t = { tage: [{ date: MO, einheiten: [{ sport: "lauf", art: "locker", dauer: 40 }] }, { date: V64.addDays(MO, 1), einheiten: [] }] };
   const u = { tage: [{ date: MO, einheiten: [{ sport: "lauf", art: "locker", dauer: 80 }] }, { date: V64.addDays(MO, 1), einheiten: [] }] };
   assert.ok(V76.bewerten(t, 0, 90, null) > V76.bewerten(u, 0, 90, null));
-  assert.equal(V76.text(E([auto({ tage: [1, 2, 3, 5, 6, 7] })]).kraft), "automatisch (Mo–Mi, Fr–So) 18:00 · 1:30 h");
+  assert.equal(V76.text(E([auto({ tage: [1, 2, 3, 5, 6, 7] })]).kraft), "automatisch (Mo–Mi, Fr–So) 18:00 · 1:30:00");
   // kein Training laut Verfügbarkeit: dort nie
   const verf = (d) => (V66.wtNr(d) !== 2 ? { min: 0, sport: [] } : null);
   assert.equal(kraftWoche(V76.einplanen(w0, E([auto({})]), { verf })), 1, "nur der Dienstag ist möglich");

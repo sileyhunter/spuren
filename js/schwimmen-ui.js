@@ -7,7 +7,7 @@
   const SW = () => window.SW, V6 = () => window.V6, V59 = () => window.V59, UI = () => window.V5UI;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const isNum = (x) => typeof x === "number" && isFinite(x);
-  const dauer = (s) => (isNum(s) ? (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.round((s % 3600) / 60)).padStart(2, "0")} h` : `${Math.max(1, Math.round(s / 60))} min`) : "");
+  const dauer = (s) => (isNum(s) ? window.ZEIT.hms(s) : "");   // V9.29.0 zeitformat-1.0: h:mm:ss
   const ZK = { z1: "zc-z1", z2: "zc-z2", z3: "zc-z3", css: "zc-z4", tech: "zc-z2", max: "zc-z5" };
   const ZN = { z1: "Z1 · locker", z2: "Z2 · Grundlage", z3: "Z3 · zügig", css: "CSS", tech: "Technik", max: "Test" };
   const store = { get(k) { try { return localStorage.getItem((window.SPUREN_DEMO ? "demo." : "") + k); } catch (e) { return null; } },

@@ -89,12 +89,12 @@
   /* ---------------- Blockbilanz ---------------- */
   function bloeckeHTML(B) {
     const L = B.bloecke.slice().reverse();
-    const st = (s) => [s.rad ? `Rad ${komma(s.rad)}` : "", s.lauf ? `Laufen ${komma(s.lauf)}` : "", s.schwimm ? `Schwimmen ${komma(s.schwimm)}` : ""].filter(Boolean).join(" · ");
+    const st = (s) => [s.rad ? `Rad ${window.ZEIT.std(s.rad)}` : "", s.lauf ? `Laufen ${window.ZEIT.std(s.lauf)}` : "", s.schwimm ? `Schwimmen ${window.ZEIT.std(s.schwimm)}` : ""].filter(Boolean).join(" · ");
     return `<ul class="v82-bloecke">${L.map((b) => `<li class="v82-block">
         <div class="v82-bk"><b>${esc(datum(b.von))}–${esc(datum(b.bis))}</b>${b.tests.length ? `<small>${esc(b.tests.join(", "))}</small>` : ""}</div>
-        <div class="kv"><div><b>${komma(b.stunden.proWoche)} h</b><span>pro Woche</span></div><div><b>${b.harte}</b><span>harte Einheiten</span></div>
+        <div class="kv"><div><b>${window.ZEIT.std(b.stunden.proWoche)}</b><span>pro Woche</span></div><div><b>${b.harte}</b><span>harte Einheiten</span></div>
           <div><b>${b.tid ? b.tid.join("/") : "–"}</b><span>locker/mittel/hart %</span></div><div><b>${isNum(b.ctl.ende) ? Math.round(b.ctl.ende) : "–"}</b><span>Fitness am Ende</span></div></div>
-        <p class="keep v82-satz">${esc(b.satz)}</p><p class="hint">${esc([st(b.stunden) ? st(b.stunden) + " h" : "", b.stunden.andere ? `andere ${komma(b.stunden.andere)} h` : "",
+        <p class="keep v82-satz">${esc(b.satz)}</p><p class="hint">${esc([st(b.stunden), b.stunden.andere ? `andere ${window.ZEIT.std(b.stunden.andere)}` : "",
           b.ampel ? `Ampel vorsichtig oder krank an ${b.ampel} Tagen` : ""].filter(Boolean).join(" · ") || "Keine Einheiten")}</p></li>`).join("")}</ul>
       <p class="hint">Blöcke zu vier Wochen, ${cache && cache.anker ? "so gelegt, dass sie mit den Erholungswochen deiner Saison enden" : "bis zur letzten abgeschlossenen Woche"}.
         Gegenüber dem Block davor: Fitness ab ±3 «steigt»/«sinkt», Erholung ab 1,5 bpm Ruhepuls oder 5 % HRV, Effizienz ab 2 % (eigene Festlegungen). Stunden ohne Krafttraining;

@@ -26,6 +26,7 @@
   if (root) root.V83 = V83;
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V83 = { VERSIONS: { coach: "tagescoach-1.1" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,7 +38,7 @@
   V83.wt = (iso) => WT[(new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7];
   const zahl = (x, n) => String(Math.round(x * 10 ** (n || 0)) / 10 ** (n || 0)).replace(".", ",");
   const vz = (x, n) => (x > 0 ? "+" : x < 0 ? "−" : "±") + zahl(Math.abs(x), n);
-  const dauerT = (m) => (m >= 60 ? `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")} h` : `${Math.round(m)} min`);
+  const dauerT = (m) => ZEIT.min(Math.round(m));
 
   /* ---------------- Festlegungen (eigene, tagescoach-1.0) ---------------- */
   // Einzelner Morgen deutlich daneben: HRV mindestens 10 % bzw. zweimal die tägliche Schwankung tiefer UND Ruhepuls mindestens 5 Schläge bzw. zweimal

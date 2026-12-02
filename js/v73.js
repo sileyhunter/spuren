@@ -13,6 +13,7 @@
   if (root) root.V73 = V73;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V73 = { VERSIONS: { schritte: "schritte-1.0", einheit: "einheit-2.0", rpe: "rpe-zonen-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const komma = (x) => String(x).replace(".", ",");
@@ -55,8 +56,7 @@
   };
 
   /* ---------------- Hilfen ---------------- */
-  const dauerKurz = (s) => (!isNum(s) ? "" : s < 60 ? `${Math.round(s)} s` : s >= 3600 ? `${Math.floor(Math.round(s / 60) / 60)}:${String(Math.round(s / 60) % 60).padStart(2, "0")} h`
-    : s % 60 === 0 || s >= 600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")} min`);
+  const dauerKurz = (s) => (!isNum(s) ? "" : ZEIT.hms(s >= 600 ? Math.round(s / 60) * 60 : s));      // V9.29.0 zeitformat-1.0: h:mm:ss (vorher «30 s», «5:30 min», «1:10 h»)
   V73.dauerKurz = dauerKurz;
   const istRuhe = (n) => n && n.typ === "s" && (n.key === "z1" || n.key === "pause");
   function gleich(a, b) {

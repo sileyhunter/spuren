@@ -92,7 +92,7 @@ test("«Lange Ausfahrt» unter drei Vierteln: sie heisst «Grundlage» in der L�
   const b = lauf(R, verfAus([0, 0, 0, 0, 0, 120, 0]));
   assert.deepEqual(tag(b, 5), ["rad_locker/120"], "55 %: als Grundlage");
   assert.ok(!b.verteilung.fehlt);
-  assert.ok(b.verteilung.meldungen.some((m) => /«Lange Ausfahrt» am Sa als «Grundlage» 120 statt 220 min/.test(m)), "Meldung: " + b.verteilung.meldungen.join(" | "));
+  assert.ok(b.verteilung.meldungen.some((m) => /«Lange Ausfahrt» am Sa als «Grundlage» 2:00:00 statt 3:40:00/.test(m)), "Meldung: " + b.verteilung.meldungen.join(" | "));
   const c = lauf(R, verfAus([0, 0, 0, 0, 0, 100, 0]));
   assert.deepEqual(tag(c, 5), [], "45 %: nicht still zu einer Grundlage");
   assert.ok(c.verteilung.fehlt && c.verteilung.fehlt.einheiten[0].vorlage === "rad_lang", "die Seite fragt");
@@ -116,7 +116,7 @@ test("ohne Eingriff bleibt die übliche Woche: CSS neben dem harten Rad am selbe
 test("V92.hinweise: 3. Einheit und Zusammenlegen gegenüber dem Stand ohne Vorschlag; Bekanntes zählt nicht", () => {
   const basis = { fehlt: 50, dritte: [{ date: d(3), n: 3 }], zusammen: [] };
   const info = { fehlt: 0, dritte: [{ date: d(2), n: 3 }, { date: d(3), n: 3 }], zusammen: [{ titel: "Schwimmen locker", date: d(2), von: 45, nach: 75 }] };
-  assert.deepEqual(V92.hinweise(info, basis), ["Mittwoch hätte dann 3 Einheiten", "«Schwimmen locker» wird am Mittwoch mit dem Schwimmen zusammengelegt (1 h 15)"]);
+  assert.deepEqual(V92.hinweise(info, basis), ["Mittwoch hätte dann 3 Einheiten", "«Schwimmen locker» wird am Mittwoch mit dem Schwimmen zusammengelegt (1:15:00)"]);
   assert.deepEqual(V92.hinweise({ fehlt: 0, dritte: [], zusammen: [] }, basis), []);
   assert.deepEqual(V92.hinweise(null, basis), []);
   assert.deepEqual(V92.mehrVon({ tage: [{ date: d(5), min: 200 }, { date: d(6), min: 150 }] }), { [d(5)]: 200, [d(6)]: 150 });

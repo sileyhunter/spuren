@@ -1895,6 +1895,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <div class="v5-overlay" id="v59-ov" hidden></div>
 
 <script src="js/kompat.js"></script>
+<script src="js/zeit.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="js/formkurve.js"></script>
@@ -2079,7 +2080,7 @@ const RACES = IS_DEMO ? [
 ];
 const dateCH = (s) => pd(s).toLocaleDateString("de-CH");
 const dLabel = (s) => pd(s).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" });
-const hmm = (sec) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return m === 60 ? `${h + 1}:00` : `${h}:${String(m).padStart(2, "0")}`; };
+const hmm = (sec) => ZEIT.hms(sec);   // V9.29.0 zeitformat-1.0: überall h:mm:ss
 const mmss = (s) => { const m = Math.floor(s / 60), r = Math.round(s % 60); return r === 60 ? `${m + 1}:00` : `${m}:${String(r).padStart(2, "0")}`; };
 const SKEY = window.SPUREN_DEMO ? "demo." : "";      // die Demo speichert getrennt von der echten Seite
 const store = {
@@ -4083,7 +4084,7 @@ function hrScatter(id, sys, pts, xTitle, isPace) {
     plugins: {
       legend: { position: "bottom", labels: { filter: (it, data) => !data.datasets[it.datasetIndex]._trend },
         onClick: (e, it, lg) => { const c = lg.chart, i = it.datasetIndex, v = !c.isDatasetVisible(i); c.setDatasetVisibility(i, v); c.setDatasetVisibility(i + sys.length, v); c.update(); } },
-      tooltip: { filter: (it) => !it.dataset._trend, callbacks: { label: (c) => { const r = c.raw; return `${r.n} · ${dateCH(r.d)}: ${isPace ? mmss(r.x) + " /km" : r.x + " W"}, ${r.y} bpm, ${hmm(r.t)} h`; } } },
+      tooltip: { filter: (it) => !it.dataset._trend, callbacks: { label: (c) => { const r = c.raw; return `${r.n} · ${dateCH(r.d)}: ${isPace ? mmss(r.x) + " /km" : r.x + " W"}, ${r.y} bpm, ${hmm(r.t)}`; } } },
     } } });
 }
 function hrRefTable(tid, kind, sys, ref, refLabel) {   // Puls an der Trendlinie bei einem festen Wert, je Jahr
@@ -4116,7 +4117,7 @@ const TABS = {
         const gw = window.V61 ? V61.garminTag(D.days, iso(today)) : {};      // V6.1: nur Werte von heute (Readiness, Body Battery) bzw. gestern (Stress)
         document.getElementById("today-kv").innerHTML = [["Form zu Tagesbeginn", pa.form != null ? (pa.form > 0 ? "+" + pa.form : pa.form < 0 ? "−" + Math.abs(pa.form) : "0") : null], ["Fitness", pa.fitness ?? null], ["Ermüdung", pa.ermuedung ?? null], ["Body Battery beim Aufwachen", gw.bodyBattery != null ? fmt(gw.bodyBattery) : null],
           ["Garmin-Readiness", gw.readiness != null ? fmt(gw.readiness) + (gw.wort ? ` <small>${gw.wort}</small>` : "") : null], ["Stress gestern Ø", gw.stressGestern != null ? fmt(gw.stressGestern) : null], ["HRV Ø 30 Tage", fmt(baseline(i).hrv)],
-          ["Schlaf Ø 7 Tage", s7.length ? fmt(s7.reduce((s, x) => s + x.sleepH, 0) / s7.length, 1) + " h" : null]]
+          ["Schlaf Ø 7 Tage", s7.length ? window.ZEIT.std(s7.reduce((s, x) => s + x.sleepH, 0) / s7.length) : null]]
           .filter(([, v]) => v != null).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
         if (window.V5UI) V5_READY.then(() => { V5UI.heute(); if (window.V59) { V59.checkin(); V59.heuteOben(); V59.gefuehlKarte(); } });
       }
@@ -4247,7 +4248,7 @@ const TABS = {
         }
         const ph = phasen.get(iso(w)), phv = ph && PH[ph] ? PH[ph] : null;
         const kwKnopf = window.V66UI ? ` data-kwmo="${iso(w)}" role="button" tabindex="0" aria-label="KW ${isoWeek(w)}: Wochenansicht öffnen"` : "";   // V6.6 kalender-2.0
-        html += `<div class="wk-band"${kwKnopf}><b>KW ${isoWeek(w)}</b>${phv ? `<span class="wk-ph"><i style="background:var(${phv[1]})"></i>${esc(phv[0])}</span>` : ""}<span class="wk-sum">${h ? hmm(h * 3600) + " h" : "–"}${hp ? ` / ${hmm(hp * 3600)} h` : ""}${tss ? ` · ${fmt(tss)} TL` : ""}</span>${kwKnopf ? W6.icon("weiter", 14) : ""}</div>` + tage;
+        html += `<div class="wk-band"${kwKnopf}><b>KW ${isoWeek(w)}</b>${phv ? `<span class="wk-ph"><i style="background:var(${phv[1]})"></i>${esc(phv[0])}</span>` : ""}<span class="wk-sum">${h ? hmm(h * 3600) : "–"}${hp ? ` / ${hmm(hp * 3600)}` : ""}${tss ? ` · ${fmt(tss)} TL` : ""}</span>${kwKnopf ? W6.icon("weiter", 14) : ""}</div>` + tage;
       }
       document.getElementById("cal").innerHTML = html;
       document.getElementById("cal").classList.toggle("v6", !!W6);
@@ -4276,9 +4277,9 @@ const TABS = {
         if (e.a) {
           const a = e.a, sp = ["rad", "lauf", "schwimm", "wandern", "ski"].includes(a.sport) ? a.sport : "andere";
           return `<div class="cd-akt">${W6 ? `<span class="ek-sport" style="--sp:var(--sp-${sp})">${W6.sportIcon(a.sport, 20)}</span>` : `<span class="dot" style="background:${e.c}"></span>`}
-            <div class="cd-t"><b>${esc(a.name)}</b><small>${fmt(a.km, 1)} km · ${fmt(a.hm)} hm · ${hmm(effS(a))} h${Number.isFinite(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${hmm(a.dur)})` : ""}${a.hr ? " · Ø " + a.hr + " bpm" : ""}${a.watt ? " · " + a.watt + " W" : ""} · TL ${fmt(a.tss)}${a._lt2vor ? " (LT2 des ersten Tests)" : ""}</small>
+            <div class="cd-t"><b>${esc(a.name)}</b><small>${fmt(a.km, 1)} km · ${fmt(a.hm)} hm · ${hmm(effS(a))}${Number.isFinite(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${hmm(a.dur)})` : ""}${a.hr ? " · Ø " + a.hr + " bpm" : ""}${a.watt ? " · " + a.watt + " W" : ""} · TL ${fmt(a.tss)}${a._lt2vor ? " (LT2 des ersten Tests)" : ""}</small>
             ${Z91 && Z91.von.get(a.id) ? `<small>Passt zu: ${esc(Z91.von.get(a.id).titel)} (Mein Plan)</small>` : ""}
-            ${a.wk ? `<small>Plan «${esc(a.wk.name || "")}»: ${a.wk.plan_s ? hmm(a.wk.plan_s) + " h" : a.wk.plan_m ? (a.wk.plan_m >= 2000 ? fmt(a.wk.plan_m / 1000, 1) + " km" : a.wk.plan_m + " m") : "Dauer offen"} geplant, ${hmm(a.wk.ist_s)} h absolviert${a.wk.im_ziel != null ? ` · <b class="cd-ziel">${a.wk.im_ziel} % im Ziel</b>` : ""}</small>` : ""}</div>
+            ${a.wk ? `<small>Plan «${esc(a.wk.name || "")}»: ${a.wk.plan_s ? hmm(a.wk.plan_s) : a.wk.plan_m ? (a.wk.plan_m >= 2000 ? fmt(a.wk.plan_m / 1000, 1) + " km" : a.wk.plan_m + " m") : "Dauer offen"} geplant, ${hmm(a.wk.ist_s)} absolviert${a.wk.im_ziel != null ? ` · <b class="cd-ziel">${a.wk.im_ziel} % im Ziel</b>` : ""}</small>` : ""}</div>
             <button class="btn ex-btn" data-ex="${esc(a.id)}">Analysieren</button></div>${window.V81UI ? V81UI.zeile(a) : ""}`;
         }
         if (e.p && H6 && W6) return H6.karteHTML("p:" + e.pi, true) + route(e);
@@ -4351,7 +4352,7 @@ const TABS = {
       document.getElementById("t-ref").innerHTML = `<tr><th>Referenz-Einheit und Handprüfung</th><th>Bewegungszeit</th><th>Handwert</th><th>Abweichung</th><th>Stufen erkannt</th></tr>` +
         (R ? R.einheiten.map((u) => {
           const a = P && P.a3.find((x) => x.id === u.id), s5 = st(u.id);
-          return `<tr><td class="wrap">${esc(u.name)}<small class="hint" style="display:block">${esc(u.warum || "")}. Geprüft: ${esc((u.hand || {}).wie || "")}</small></td><td>${a ? mmss(a.mv / 60) + " h" : "–"}</td><td>${a ? mmss(a.hand / 60) + " h" : "–"}</td>`
+          return `<tr><td class="wrap">${esc(u.name)}<small class="hint" style="display:block">${esc(u.warum || "")}. Geprüft: ${esc((u.hand || {}).wie || "")}</small></td><td>${a ? ZEIT.hms(a.mv) : "–"}</td><td>${a ? ZEIT.hms(a.hand) : "–"}</td>`
             + `<td class="${a && !a.ok ? "down" : ""}">${a ? (a.abw_pct >= 0 ? "+" : "") + fmt(a.abw_pct, 2) + " %" : "–"}</td>`
             + `<td>${s5 ? `${s5.n} von ${s5.soll_n}${s5.ok ? "" : " ⚠"}<small class="hint" style="display:block">Grenze ±${fmt(s5.toleranz, s5.toleranz < 1 ? 1 : 0)} ${s5.toleranz < 1 ? "km/h" : "W"}</small>` : "–"}</td></tr>`;
         }).join("") : "");
@@ -4418,7 +4419,7 @@ const TABS = {
       const ds = [];
       for (const [bas, al] of [["profil", ""], ["garmin", "55"]]) lab.forEach((l, j) => ds.push({ label: (l[0].toUpperCase() + l.slice(1)) + (bas === "garmin" ? " (Garmin-Zonen)" : ""), _bas: bas,
         data: W.map((r) => (r[bas][j] ? +r[bas][j].toFixed(2) : null)), backgroundColor: css(col[j]) + al, stack: "z", borderRadius: 2 }));
-      const tip = (c) => { const r = W[c.dataIndex][c.dataset._bas], t = r[0] + r[1] + r[2]; return `${c.dataset.label}: ${hmm(c.raw * 3600)} h (${Math.round((100 * c.raw) / t)} % von ${hmm(t * 3600)} h)`; };
+      const tip = (c) => { const r = W[c.dataIndex][c.dataset._bas], t = r[0] + r[1] + r[2]; return `${c.dataset.label}: ${hmm(c.raw * 3600)} (${Math.round((100 * c.raw) / t)} % von ${hmm(t * 3600)})`; };
       chart("c-zones", { type: "bar", data: { labels: weeks.map((w) => "KW " + isoWeek(w)), datasets: ds },
         options: { scales: { x: { stacked: true, ticks: { maxTicksLimit: innerWidth < 560 ? 6 : 12 } }, y: { stacked: true, beginAtZero: true, title: { display: true, text: "Pulszeit pro Woche (h)" } } },
           plugins: { legend: { position: "bottom", labels: { boxWidth: 12, filter: (it) => !/Garmin/.test(it.text) } }, tooltip: { callbacks: { label: tip } } } } });
@@ -4497,7 +4498,7 @@ const TABS = {
       const W = weeks.map((w) => D.activities.filter((a) => inWeek(a, w) && ks.includes(a.sport)));
       const tot = W.map((l) => l.reduce((s, a) => s + (val(a) || 0), 0));
       const mean4 = tot.map((_, i) => (i < 3 ? null : +((tot[i] + tot[i - 1] + tot[i - 2] + tot[i - 3]) / 4).toFixed(1)));
-      const fv = (v) => m === "h" ? hmm(v * 3600) + " h" : fmt(v) + " " + unit;
+      const fv = (v) => m === "h" ? hmm(v * 3600) : fmt(v) + " " + unit;
       const show = (i) => { const l = W[i], w = weeks[i], e = addDays(w, 6), cur = i === weeks.length - 1;
         const per = ks.map((k) => { const x = l.filter((a) => a.sport === k); return x.length ? `${SPORTS[k].label} ${fv(x.reduce((s, a) => s + (val(a) || 0), 0))} (${x.length})` : null; }).filter(Boolean);
         document.getElementById("vol-detail").textContent = `KW ${isoWeek(w)} (${w.getDate()}.${w.getMonth() + 1}.–${e.getDate()}.${e.getMonth() + 1}.)${cur ? ", laufende Woche" : ""}: ${fv(tot[i])} in ${l.length} ${l.length === 1 ? "Einheit" : "Einheiten"}${per.length ? " – " + per.join(", ") : ""}.${mean4[i] != null ? ` 4-Wochen-Mittel ${fv(mean4[i])}.` : ""}`; };
@@ -4554,13 +4555,13 @@ const TABS = {
       const withMv = L.filter((a) => a.mv != null).length, diffs = ["schwimm", "rad", "lauf", "ski", "wandern", "andere"]
         .map((k) => { const l = L.filter((a) => a.sport === k); return [k, sum(l, "dur") / 3600 - movH(l)]; }).filter(([, d]) => d >= 0.5).sort((a, b) => b[1] - a[1]);
       document.getElementById("y-zeit").textContent = (withMv ? `Bewegungszeit (Regel ${ZEIT_V}) = Timer-Zeit ohne Halte: Rad ab 2 min unter 2 km/h, Rolle jede Sekunde ohne Treten, Laufen ab 1 min unter 1 m/s, Wandern, Skitouren und seit zeit-1.1 auch Navigieren, Tracker, Jagen und andere Aktivitäten draussen mit GPS ab 3 min ohne Strecke und Höhe (Warten am selben Ort zählt nicht); geplante Pausen bleiben drin.`
-        + (diffs.length ? ` Grösster Unterschied: ${diffs.slice(0, 2).map(([k, d]) => `${SPORTS[k].label} ${fmt(d)} h`).join(", ")}.` : "")
+        + (diffs.length ? ` Grösster Unterschied: ${diffs.slice(0, 2).map(([k, d]) => `${SPORTS[k].label} ${window.ZEIT.std(d)}`).join(", ")}.` : "")
         + (withMv < L.length ? ` ${L.length - withMv} Einheiten ohne Sekundenwerte zählen mit der Timer-Zeit.` : "")
         + (ZEITBASIS === "bewegung" ? " Umfang, Wochenstunden und Jahresvergleich zählen seit 3.11.2026 die Bewegungszeit; die Trainingslast bleibt unverändert." : " Die Seite rechnet Umfang und Last weiter mit der Timer-Zeit, bis du die Umstellung freigibst.") : "");
       const dl = D.days.filter((d) => d.date >= from && d.date <= to);
       const mean = (k) => { const v = dl.map((d) => d[k]).filter((x) => x != null); return v.length ? { v: v.reduce((x, y) => x + y, 0) / v.length, n: v.length } : null; };
       const rhr = mean("rhr"), hrv = mean("hrv"), sl = mean("sleepH"), wl = weights().filter((w) => w.date >= from && w.date <= to);
-      document.getElementById("y-kv2").innerHTML = [["Ruhepuls Ø", rhr ? fmt(rhr.v) : "–"], ["HRV Ø", hrv ? fmt(hrv.v) + " ms" : "–"], ["Schlaf Ø", sl ? fmt(sl.v, 1) + " h" : "–"],
+      document.getElementById("y-kv2").innerHTML = [["Ruhepuls Ø", rhr ? fmt(rhr.v) : "–"], ["HRV Ø", hrv ? fmt(hrv.v) + " ms" : "–"], ["Schlaf Ø", sl ? window.ZEIT.std(sl.v) : "–"],
         ["Gewicht Ø", wl.length ? fmt(wl.reduce((x, w) => x + w.kg, 0) / wl.length, 1) + " kg" : "–"]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
       const first = D.days[0] && D.days[0].date;
       document.getElementById("y-note").textContent = first && first > from
@@ -4714,7 +4715,7 @@ function renderChecks() {
   const pvRows = pvc.map((p) => { const z = p.zeilen[0] || {}, k = p.kandidaten || [];
     if (p.quelle_art === "notiz") {          // V6.1 notizen-1.0: Messung aus der Garmin-Notiz – Werte laut Notiz, nicht aus FIT nachgerechnet
       const lauf = p.sport === "lauf", b = k[0] || {}, x = z.x == null ? "–" : lauf ? (z.pace_s ? mmss(z.pace_s) + "/km" : fmt(z.x, 1) + " km/h") : fmt(z.x) + " W";
-      return `<tr><td>${dateCH(p.datum)}</td><td>${esc(p.block || "")} · ${x}</td><td>${b.np ? b.np + " W" : "–"}</td><td>${z.hf ?? "–"} <small class="hint">laut Notiz</small></td><td>–</td><td>–</td><td><b>${fmt(z.la, 1)}</b> mmol/l</td><td><span class="badge next">Vorschau</span> aus der Garmin-Notiz, nicht aus FIT nachgerechnet${b.pause_s ? ` · Pause ${mmss(b.pause_s)} min` : ""}</td></tr>`;
+      return `<tr><td>${dateCH(p.datum)}</td><td>${esc(p.block || "")} · ${x}</td><td>${b.np ? b.np + " W" : "–"}</td><td>${z.hf ?? "–"} <small class="hint">laut Notiz</small></td><td>–</td><td>–</td><td><b>${fmt(z.la, 1)}</b> mmol/l</td><td><span class="badge next">Vorschau</span> aus der Garmin-Notiz, nicht aus FIT nachgerechnet${b.pause_s ? ` · Pause ${ZEIT.hms(b.pause_s)}` : ""}</td></tr>`;
     }
     return `<tr><td>${dateCH(p.datum)}</td><td>${fmt(z.x)} W <small class="hint" style="display:block">${k.length} mögliche Blöcke: ${k.map((b) => `${b.uhr} Uhr, Puls ${fmt(b.hr60)}`).join(" · ")}</small></td><td>–</td><td>${z.hf ?? "–"} <small class="hint">laut Chat</small></td><td>–</td><td>–</td><td><b>${fmt(z.la, 1)}</b> mmol/l</td><td><span class="badge next">Vorschau</span> ${p.block ? `Block bis ${esc(p.block)} Uhr (laut Erinnerung)` : "Block offen"}</td></tr>`; }).join("");
   t.innerHTML = `<tr><th>Datum</th><th>Block</th><th>NP</th><th>Puls Ø</th><th>Puls max</th><th>Pulsanstieg</th><th>Laktat</th><th>Notiz</th></tr>` + pvRows +
@@ -4767,7 +4768,7 @@ function renderSteps() {          // Testzentrum (Umsetzungsplan A5): Stufen aus
     const kv = [["Datum", dateCH(it.date)]];
     if (T) {
       kv.push(["Erkannt aus", T.erkennung === "zielleistung" ? "Zielleistung von Zwift" : isL(sp) ? "Tempo-Plateaus" : "Leistungs-Plateaus"]);
-      kv.push(["Stufen", `${T.n} · ab ${fmt(T.start, isL(sp) ? 1 : 0)} ${unitOf(sp)}, +${fmt(T.schritt, isL(sp) ? 1 : 0)} ${unitOf(sp)}, ${fmt(T.stufe_s / 60, 1)} min`]);
+      kv.push(["Stufen", `${T.n} · ab ${fmt(T.start, isL(sp) ? 1 : 0)} ${unitOf(sp)}, +${fmt(T.schritt, isL(sp) ? 1 : 0)} ${unitOf(sp)}, ${ZEIT.hms(T.stufe_s)}`]);
       const nx = T.ende && T.ende.naechste != null && T.ende.naechste > T.ende.letzte && T.ende.naechste_s ? `, ${fmt(T.ende.naechste)} ${unitOf(sp)} nur ${T.ende.naechste_s} s` : "";
       kv.push(["Ende", T.ende ? `nach ${fmt(T.ende.letzte, isL(sp) ? 1 : 0)} ${unitOf(sp)}${nx}` : "–"]);
     }

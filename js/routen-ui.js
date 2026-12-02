@@ -42,7 +42,7 @@
   const tz = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" });
   const tzd = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "short", day: "numeric", month: "numeric" });
   const clock = (u) => tz.format(new Date(u * 1000));
-  const dur = (s) => { if (!isNum(s)) return "–"; const h = Math.floor(s / 3600), m = Math.round((s - h * 3600) / 60); return m === 60 ? `${h + 1}:00` : `${h}:${String(m).padStart(2, "0")}`; };
+  const dur = (s) => (isNum(s) ? window.ZEIT.hms(s) : "–");   // V9.29.0 zeitformat-1.0
   const esc = (s) => C.esc(s);
   const sportDef = () => RT.SPORTS[ST.sport];
   const drawn = () => ST.sport === "skitour" || ST.manual;
@@ -1039,7 +1039,7 @@
       const lab = viaLabel(i, n), name = (ST.names && ST.names[i]) || (i === 0 ? "Start" : i === n - 1 && n > 1 ? "Ziel" : "Zwischenziel " + i);
       return `<li><span class="rp-pin sm${i === 0 ? " a" : i === n - 1 && n > 1 ? " b" : ""}" aria-hidden="true">${lab}</span>
         <button class="rp-vname" data-z="${i}" title="Auf der Karte zeigen">${esc(name)}<small>${p[1].toFixed(4)}, ${p[0].toFixed(4)}</small></button>
-        ${i > 0 && i < n - 1 ? `<label class="rp-pz">Pause <select data-pz="${i}" aria-label="Pause bei ${esc(name)}">${[0, 5, 10, 15, 20, 30, 45, 60, 90].map((m) => `<option value="${m}" ${((ST.pausen || [])[i] || 0) === m ? "selected" : ""}>${m ? m + " min" : "keine"}</option>`).join("")}</select></label>` : ""}
+        ${i > 0 && i < n - 1 ? `<label class="rp-pz">Pause <select data-pz="${i}" aria-label="Pause bei ${esc(name)}">${[0, 5, 10, 15, 20, 30, 45, 60, 90].map((m) => `<option value="${m}" ${((ST.pausen || [])[i] || 0) === m ? "selected" : ""}>${m ? window.ZEIT.min(m) : "keine"}</option>`).join("")}</select></label>` : ""}
         <span class="rp-vbtn"><button class="btn icon" data-up="${i}" aria-label="${esc(name)} nach oben" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn icon" data-dn="${i}" aria-label="${esc(name)} nach unten" ${i === n - 1 ? "disabled" : ""}>↓</button><button class="btn icon" data-del="${i}" aria-label="${esc(name)} entfernen">✕</button></span>
         ${i < n - 1 && !ST.manual ? legChip(i, n) : ""}</li>`;
     }).join("");
@@ -1119,12 +1119,12 @@
   }
   function pauseShare() {
     const pw = RT.pausenSumme(pausenList());
-    if (pw > 0) return { share: 0, wegpunkte: pw, text: `an Wegpunkten ${Math.round(pw / 60)} min` };     // keine Doppelzählung mit pauschal
+    if (pw > 0) return { share: 0, wegpunkte: pw, text: `an Wegpunkten ${window.ZEIT.hms(pw)}` };     // keine Doppelzählung mit pauschal
     const fam = sportDef().art === "rad" ? "rad" : ST.sport === "wandern" ? "wandern" : ST.sport === "skitour" ? "skitour" : "lauf";
     const pz = (kal().pausen || {})[fam];
     if (ST.pause === "auto") return pz && isNum(pz.median) ? { share: pz.median, text: `wie bisher (${fmt(pz.median * 100)} %, ${pz.n} Einheiten ≥ 90 min)` } : { share: 0, text: "keine Daten" };
     const min = +ST.pause || 0;
-    return { share: sim && sim.moving_s ? (min * 60) / sim.moving_s : 0, text: `${min} min` };
+    return { share: sim && sim.moving_s ? (min * 60) / sim.moving_s : 0, text: window.ZEIT.min(min) };
   }
   /** Welche Ansichten passen zur Route: ohne Wegnetz keine Belag/Zugang-Ansicht (Wegart nur mit Skitourenroute), Hangneigung
    *  bei Skitouren und im Winter zu Fuss. Alle Reiter umbrechen (V5.8), damit jeder ohne seitliches Wischen erreichbar ist. */
@@ -1180,7 +1180,7 @@
     else {
       const pz = pauseShare(), pw = pz.wegpunkte || 0, arr = ST.startUnix + sim.moving_s * (1 + pz.share) + pw;
       const band = sim.band || [sim.moving_s, sim.moving_s];
-      res = `<div class="rp-res"><div><span>Bewegungszeit</span><b>${dur(sim.moving_s)} h</b><small>${dur(band[0])}–${dur(band[1])} h</small></div>
+      res = `<div class="rp-res"><div><span>Bewegungszeit</span><b>${dur(sim.moving_s)}</b><small>${dur(band[0])}–${dur(band[1])}</small></div>
         <div><span>Ankunft</span><b>${clock(arr)}</b><small>${clock(ST.startUnix + band[0] * (1 + pz.share) + pw)}–${clock(ST.startUnix + band[1] * (1 + pz.share) + pw)}</small></div>
         <div><span>Ø ${def.art === "fuss" && ST.sport !== "wandern" ? "Pace" : "Tempo"}</span><b>${def.art === "fuss" && ST.sport !== "wandern" ? FK.pace(sim.moving_s / route.L * 1000) : fmt(route.L / sim.moving_s * 3.6, 1)}</b><small>${def.art === "fuss" && ST.sport !== "wandern" ? "min/km" : "km/h"}</small></div></div>
         <p class="hint">${esc(sim.info.modell)}${sim.info.korrektur ? " · " + esc(sim.info.korrektur.text) : ""} · Band: ${esc(sim.fehler.quelle)} ±${fmt(sim.fehler.rel * 100)} %${sim.wind && sim.wind.status === "Prognose" ? ", Wind aus Prognose" : ""}. ${sim.info.hinweise.map(esc).join(" ")}</p>${windHinweis(sim)}`;
@@ -1416,7 +1416,7 @@
     else if (U && U.fehler && !uRoute) umfTxt = `<p class="verdict unsure">Umfahrung nicht möglich: ${esc(U.fehler)}</p>`;
     else if (uRoute) {
       const Gu = RT.gravelAbschnitte(uRoute), dt = isNum(U.t) && isNum(U.t0) ? U.t - U.t0 : null;
-      umfTxt = `<div class="rp-umf"><b>${Gu.gravel_m < 1 ? "Umfahrung ohne Gravel" : `Umfahrung mit weniger Gravel (${km(Gu.gravel_m)} km)`}:</b> ${uRoute.L >= route.L ? "+" : "−"}${km(Math.abs(uRoute.L - route.L))} km${isNum(dt) ? `, ${Math.abs(dt) < 60 ? "Zeit ±0 (unter 1 min)" : `${dt >= 0 ? "+" : "−"}${Math.round(Math.abs(dt) / 60)} min`}` : ""}, ↑ ${fmt(uRoute.profile.up)} m
+      umfTxt = `<div class="rp-umf"><b>${Gu.gravel_m < 1 ? "Umfahrung ohne Gravel" : `Umfahrung mit weniger Gravel (${km(Gu.gravel_m)} km)`}:</b> ${uRoute.L >= route.L ? "+" : "−"}${km(Math.abs(uRoute.L - route.L))} km${isNum(dt) ? `, ${Math.abs(dt) < 60 ? "Zeit ±0 (unter 1 min)" : `${dt >= 0 ? "+" : "−"}${window.ZEIT.hms(Math.abs(dt))}`}` : ""}, ↑ ${fmt(uRoute.profile.up)} m
         <div class="row"><button class="btn primary" id="rp-g-take">Umfahrung übernehmen</button><button class="btn" id="rp-g-show">Auf der Karte zeigen</button></div>
         ${uRoute.snapMax > route.snapMax + 20 ? `<p class="hint">Ein Wegpunkt liegt selbst auf Gravel: Die Umfahrung beginnt bzw. endet ${fmt(uRoute.snapMax)} m daneben am nächsten erlaubten Weg.</p>` : ""}
         ${Gu.gravel_m >= 1 && U.info && U.info.amWegpunkt.length ? `<p class="hint">Rest-Gravel liegt direkt an einem Wegpunkt – nur vermeidbar, wenn du den Punkt verschiebst.</p>` : ""}</div>`;
@@ -1562,7 +1562,7 @@
     box.hidden = false;
     const pw = RT.pausenSumme(pausenList());
     box.innerHTML = `<label>Start <input type="datetime-local" id="rp-start" value="${localInput(ST.startUnix)}"></label>
-      <label title="Halte unterwegs: «wie bisher» = dein üblicher Stopp-Anteil aus früheren Touren; verschiebt Ankunft und Wetter entlang der Strecke">Stopps unterwegs <select id="rp-pause" ${pw ? "disabled" : ""}>${pw ? `<option>an Wegpunkten: ${Math.round(pw / 60)} min</option>` : `<option value="auto" ${ST.pause === "auto" ? "selected" : ""}>${esc(pauseShareText())}</option>${[0, 10, 15, 20, 30, 45, 60, 90].map((x) => `<option value="${x}" ${String(ST.pause) === String(x) ? "selected" : ""}>${x ? "+" + x + " min" : "keine"}</option>`).join("")}`}</select></label>`;
+      <label title="Halte unterwegs: «wie bisher» = dein üblicher Stopp-Anteil aus früheren Touren; verschiebt Ankunft und Wetter entlang der Strecke">Stopps unterwegs <select id="rp-pause" ${pw ? "disabled" : ""}>${pw ? `<option>an Wegpunkten: ${window.ZEIT.hms(pw)}</option>` : `<option value="auto" ${ST.pause === "auto" ? "selected" : ""}>${esc(pauseShareText())}</option>${[0, 10, 15, 20, 30, 45, 60, 90].map((x) => `<option value="${x}" ${String(ST.pause) === String(x) ? "selected" : ""}>${x ? "+" + window.ZEIT.min(x) : "keine"}</option>`).join("")}`}</select></label>`;
     $("rp-start").onchange = (e) => { const [dd, tt] = String(e.target.value).split("T"); if (dd && tt) { ST.startUnix = FK.zurichToUnix(dd, tt.slice(0, 5)); effortChanged(); maybeWeather(true); } };
     if (!pw) $("rp-pause").onchange = (e) => { ST.pause = e.target.value; renderInt(); renderKpis(); renderArr(); };
   }
@@ -1588,7 +1588,7 @@
       const pv = RT.pauseBefore(pl.filter((q) => q.i < i), v.d), t = tAt(v.d) * (1 + pz.share), lo = t * band[0] / sim.moving_s, hi = t * band[1] / sim.moving_s;
       const w = field ? field(v.d, ST.startUnix + tAt(v.d) + pv, P.head[Math.min(P.n - 1, Math.round(v.d / P.step))]) : null;
       const halt = ((ST.pausen || [])[i] || 0);
-      return `<li><span class="rp-pin sm${i === 0 ? " a" : i === route.vias.length - 1 ? " b" : ""}">${viaLabel(i, route.vias.length)}</span><span>km ${km(v.d)}</span><b>${clock(ST.startUnix + t + pv)}</b><small>${i ? clock(ST.startUnix + lo + pv) + "–" + clock(ST.startUnix + hi + pv) : tzd.format(new Date(ST.startUnix * 1000))}</small>${halt && i < route.vias.length - 1 && i > 0 ? `<small>Pause ${halt} min, weiter ${clock(ST.startUnix + t + pv + halt * 60)}</small>` : ""}${w ? `<small>${tempKurz(w)} · ${windKurz(w)}</small>` : ""}</li>`;
+      return `<li><span class="rp-pin sm${i === 0 ? " a" : i === route.vias.length - 1 ? " b" : ""}">${viaLabel(i, route.vias.length)}</span><span>km ${km(v.d)}</span><b>${clock(ST.startUnix + t + pv)}</b><small>${i ? clock(ST.startUnix + lo + pv) + "–" + clock(ST.startUnix + hi + pv) : tzd.format(new Date(ST.startUnix * 1000))}</small>${halt && i < route.vias.length - 1 && i > 0 ? `<small>Pause ${window.ZEIT.min(halt)}, weiter ${clock(ST.startUnix + t + pv + halt * 60)}</small>` : ""}${w ? `<small>${tempKurz(w)} · ${windKurz(w)}</small>` : ""}</li>`;
     }).join("")}</ol>${pz.share ? `<p class="hint">Inklusive Pausen ${esc(pz.text)}, gleichmässig verteilt.</p>` : pl.length ? `<p class="hint">Pausen an Wegpunkten verschieben die späteren Durchfahrtszeiten und das Wetter dort.</p>` : ""}`;
   }
   function renderWx() {
@@ -1854,7 +1854,7 @@
       ST.pausen = Array.from({ length: ST.vias.length }, (_, i) => (ST.pausen || [])[i] || 0);
       ST.pausen[+sel.dataset.pz] = +sel.value;
       recomputeSim(); buildPieces(); renderAll();
-      live(`Pause ${sel.value} min: spätere Durchfahrtszeiten und Wetter verschoben.`);
+      live(`Pause ${window.ZEIT.min(+sel.value)}: spätere Durchfahrtszeiten und Wetter verschoben.`);
     });
     $("rp-vias").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;

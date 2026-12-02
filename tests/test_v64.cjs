@@ -448,7 +448,7 @@ test("aufbau-1.1 (B8): nach einer Laufpause (kein Lauf in 30 Tagen) langer und l
 });
 test("aufbau-1.1 (B12): gekürzter Lauf mit der Schätzung nachgeprüft; liegt auch die Untergrenze darüber, ausdrücklich gemeldet", () => {
   const w = woche({ stunden: 9, laeufe: V64.laeufe([lauf("2026-11-10", 1)]), heute: "2026-11-15", skalen: SK });
-  assert.ok(w.hinweise.some((h) => /auch mit 20 min .* über deiner Aufbau-Grenze von 1,1 km – kürzer laufen oder auslassen/.test(h)), w.hinweise.join(" | "));
+  assert.ok(w.hinweise.some((h) => /auch mit 0:20:00 .* über deiner Aufbau-Grenze von 1,1 km – kürzer laufen oder auslassen/.test(h)), w.hinweise.join(" | "));
   for (let km10 = 60; km10 <= 160; km10 += 7) {                        // Renntempo-Schluss: nie über der Grenze, wenn über 20 min
     const g = km10 / 10, Lx = V64.laeufe([lauf("2026-11-01", g / 1.1 + 0.001)]);
     for (const stunden of [8, 12, 16]) {
@@ -460,7 +460,7 @@ test("aufbau-1.1 (B12): gekürzter Lauf mit der Schätzung nachgeprüft; liegt a
 });
 test("wochenplan-1.2 (B13/B14): zu wenig Zeit gemeldet; Erholungswoche nur eine Schlüsseleinheit; Taper-Text wie gerechnet", () => {
   const w2 = woche({ stunden: 2 });
-  assert.ok(w2.minuten.total > 2 * 60 && w2.hinweise.some((h) => /statt 2:00 h/.test(h)), w2.hinweise.join(" | "));
+  assert.ok(w2.minuten.total > 2 * 60 && w2.hinweise.some((h) => /statt 2:00:00/.test(h)), w2.hinweise.join(" | "));
   const e = woche({ stunden: 9, erholung: true });
   assert.equal(alle(e).filter((x) => /^schluessel/.test(x.art)).length, 1, "nur die Rad-Schlüsseleinheit");
   assert.ok(alle(e).some((x) => x.id === "schwimm_locker") && !alle(e).some((x) => x.id === "schwimm_css"));
@@ -519,7 +519,7 @@ test("Woche (Audit V6.4 B6): gemeinsamer Rad- und Lauf-Stufentest ohne Feld spor
 test("Woche nach Modell (Audit V6.4 D5): Rest aus der Rundung wird gemeldet, nichts doppelt", () => {
   const w = V64.woche({ woche: "2027-03-01", phase: "Aufbau", stunden: 11.5, modell: "polarisiert" });
   assert.equal(w.minuten.total, 680);
-  assert.ok(w.hinweise.some((t) => /11:20 h statt 11:30 h: 10 min nicht verteilt/.test(t)), w.hinweise.join(" | "));
+  assert.ok(w.hinweise.some((t) => /11:20:00 statt 11:30:00: 0:10:00 nicht verteilt/.test(t)), w.hinweise.join(" | "));
   const v = V64.woche({ woche: "2027-03-01", phase: "Aufbau", stunden: 15, modell: "polarisiert" });
   assert.equal(v.hinweise.filter((t) => /nicht verteilt/.test(t)).length, 1, "Rest Laufen schon gemeldet: kein zweiter Hinweis");
 });

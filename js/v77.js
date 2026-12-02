@@ -27,6 +27,7 @@
   if (root) root.V77 = V77;
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V77 = { VERSIONS: { aktivitaet: "aktivitaet-plan-1.0", zonenpruefung: "zonenpruefung-hf-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -46,7 +47,7 @@
   V77.TL_Z1 = 0.8;             // TL ≈ in Z1 (eigene Festlegung, ohne genaue Grundlage)
   V77.ANSTIEG_MAX = 5;         // zonenpruefung-hf-1.0: Pulsanstieg im Fenster höchstens 5 %
   V77.WOCHEN = 8;              // Hinweis erst nach drei gleichen Urteilen in acht Wochen
-  V77.dauerText = (min) => (min >= 60 ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")} h` : `${min} min`);
+  V77.dauerText = (min) => ZEIT.min(min);   // V9.29.0 zeitformat-1.0: h:mm:ss
   const istDatum = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
 
   /* ---------------- Eintrag prüfen und zusammenführen ---------------- */

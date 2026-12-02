@@ -11,7 +11,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = (v, d) => (isNum(v) ? Number(v).toLocaleString("de-CH", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) : "–");
   const km = (m) => num(m / 1000, m < 10000 ? 1 : 1);
-  const dur = (s) => { if (!isNum(s)) return "–"; const h = Math.floor(s / 3600), m = Math.round((s - h * 3600) / 60); return m === 60 ? `${h + 1}:00` : `${h}:${String(m).padStart(2, "0")}`; };
+  const dur = (s) => (isNum(s) ? window.ZEIT.hms(s) : "–");   // V9.29.0 zeitformat-1.0
   const tz = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" });
   const clock = (u) => (isNum(u) ? tz.format(new Date(u * 1000)) : "–");
   const dch = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "numeric" }) : "–");
@@ -363,7 +363,7 @@
   }
   function optsWo() {
     const list = einheiten();
-    const o = list.map((e) => { const p = e.p, r = ROUTBAR[p.sport]; return `<option value="${esc(e.key)}" ${e.key === TS.key ? "selected" : ""} ${r ? "" : "disabled"}>${e.datum ? dch(e.datum) + " · " : "neu von Enduco · "}${esc(p.title || p.name || "Training")} (${esc({ rad: "Rad", lauf: "Laufen", wandern: "Wandern", schwimm: "Schwimmen" }[p.sport] || p.sport)}${isNum(p.dur_s) ? ", " + dur(p.dur_s) + " h" : ""})${r ? "" : " – keine Route"}</option>`; });
+    const o = list.map((e) => { const p = e.p, r = ROUTBAR[p.sport]; return `<option value="${esc(e.key)}" ${e.key === TS.key ? "selected" : ""} ${r ? "" : "disabled"}>${e.datum ? dch(e.datum) + " · " : "neu von Enduco · "}${esc(p.title || p.name || "Training")} (${esc({ rad: "Rad", lauf: "Laufen", wandern: "Wandern", schwimm: "Schwimmen" }[p.sport] || p.sport)}${isNum(p.dur_s) ? ", " + dur(p.dur_s) : ""})${r ? "" : " – keine Route"}</option>`; });
     o.push(`<option value="m" ${TS.key === "m" ? "selected" : ""}>Eigene Angaben …</option>`);
     return o.join("");
   }
@@ -374,7 +374,7 @@
     const wert = (v) => (m === "pace" ? FK().pace(v) + " /km" : `${num(v)} ${unit}`);
     return `<div class="tr-wo"><b>${esc(wo.titel)}</b> <span class="badge info">${esc(wo.art_text)}</span> <span class="badge muted">${esc(wo.quelle)}</span>
       <p class="hint">${esc(st)}</p>
-      <p class="hint">Dauer ${dur(wo.dauer_s)} h (${esc(wo.dauer_quelle || "unbekannt")})${isNum(wo.haupt) ? ` · Grundwert ${wert(wo.haupt)}` : ""}${isNum(wo.intens) ? ` · intensiv ${wert(wo.intens)} (${dur(wo.intensiv_s)} h)` : ""} · Ziel ±${num(wo.tol * 100)} % Dauer${wo.zonen ? ` · Intensität nach «${esc(wo.zonen)}»` : ""}</p>
+      <p class="hint">Dauer ${dur(wo.dauer_s)} (${esc(wo.dauer_quelle || "unbekannt")})${isNum(wo.haupt) ? ` · Grundwert ${wert(wo.haupt)}` : ""}${isNum(wo.intens) ? ` · intensiv ${wert(wo.intens)} (${dur(wo.intensiv_s)})` : ""} · Ziel ±${num(wo.tol * 100)} % Dauer${wo.zonen ? ` · Intensität nach «${esc(wo.zonen)}»` : ""}</p>
       ${wo.hinweise.map((h) => `<p class="hint warn-t">${esc(h)}</p>`).join("")}
       ${wo.beschreibung ? `<details class="tr-desc"><summary>Beschreibung (Enduco)</summary><p class="hint">${esc(wo.beschreibung)}</p></details>` : ""}</div>`;
   }
@@ -515,7 +515,7 @@
     const sh = K.intervalle.length && K.int_wert < 1 ? TR().verschiebung(c.route, K.sim, x.plan, { fam: TR().FAMILIE[TS.sport], typ: TR().intervallTyp(x.wo, TR().FAMILIE[TS.sport]), rennrad: TS.sport === "rennrad", unterbr: K.unterbr }) : null;
     return `<div class="tr-card k-${k} ${TS.gewaehlt === k || TS.sel === k ? "on" : ""}${TS.sel === k ? " tr-markiert" : ""}">
       <div class="tr-card-h"><span class="tr-key k-${k}">${nm(k)}</span><b>${esc(titel(k, TS.sport))}</b> <span class="badge ${NOTE[e.note]}">${esc(e.text)}</span>${gleich ? ` <span class="badge muted">wie ${nm(gleich)}</span>` : ""}${c.umgekehrt_von ? ` <span class="badge info">Gegenrichtung wegen Wind</span>` : ""}</div>
-      <div class="tr-kpi"><div><span>Distanz</span><b>${km(K.L)} km</b></div><div><span>Zeit</span><b>${dur(K.T)} h</b><small>${dur(K.band[0])}–${dur(K.band[1])}</small></div>
+      <div class="tr-kpi"><div><span>Distanz</span><b>${km(K.L)} km</b></div><div><span>Zeit</span><b>${dur(K.T)}</b><small>${dur(K.band[0])}–${dur(K.band[1])}</small></div>
         <div><span>Höhe</span><b>${num(K.up)} m</b><small>↓ ${num(K.down)} m</small></div><div class="${dauerOk ? "" : "warn"}"><span>vs. Plan</span><b>${K.abw >= 0 ? "+" : "−"}${num(Math.abs(K.abw * 100))} %</b><small>Plan ${dur(x.wo.dauer_s)}</small></div></div>
       ${dauerOk ? "" : `<p class="hint warn-t">Weicht mehr als ±${num(x.wo.tol * 100)} % von der Plandauer ab – die Plandauer bleibt massgebend.${TS.routenart === "ziel" ? "" : " «Neu berechnen» sucht erneut."}</p>`}
       <ul class="tr-facts"><li><span>Belag</span>${belagText(K)}</li><li><span>Strassen</span>Hauptstrasse ${num(K.wege_pct.hauptstrasse)} %, Verbindungsstrasse ${num(K.wege_pct.strasse)} %, Radweg ${num(K.wege_pct.radweg)} %${TR().FAMILIE[TS.sport] !== "rad" ? `, Fuss-/Wanderweg ${num(K.wege_pct.fussweg + K.wege_pct.pfad)} %` : ""}</li>
@@ -573,7 +573,7 @@
     const r = TS.planerRoute, I = TS.planerIv || [], s = R().sim();
     const dauer = s && !s.unzureichend ? s.moving_s : null, plan = TS.wo.dauer_s, abw = dauer && plan ? (dauer - plan) / plan : null;
     return `<div class="rp-card tr-sel"><b>Im Planer: Vorschlag ${nm(TS.gewaehlt)}</b>
-      <p class="hint">Plan ${dur(plan)} h · Prognose im Planer ${dur(dauer)} h${isNum(abw) ? ` (${abw >= 0 ? "+" : "−"}${num(Math.abs(abw * 100))} %)` : ""}. Zwischenziele verschieben, ergänzen oder umkehren ist im Planer möglich; die Intervalle wandern mit.</p>
+      <p class="hint">Plan ${dur(plan)} · Prognose im Planer ${dur(dauer)}${isNum(abw) ? ` (${abw >= 0 ? "+" : "−"}${num(Math.abs(abw * 100))} %)` : ""}. Zwischenziele verschieben, ergänzen oder umkehren ist im Planer möglich; die Intervalle wandern mit.</p>
       ${isNum(abw) && Math.abs(abw) > TS.wo.tol ? `<p class="verdict warn">Die Route passt nicht mehr zur Plandauer (±${num(TS.wo.tol * 100)} %). <button class="btn" data-tr="neu">Route neu berechnen</button></p>` : ""}
       ${r && I.length ? `<ol class="tr-ivs">${I.map((v) => `<li class="${v.note}"><b>${v.nr}</b> km ${isNum(v.d0) ? km(v.d0) : "–"}–${isNum(v.d1) ? km(v.d1) : "–"} · <span class="badge ${NOTE[v.note]}">${v.note}</span>${v.gruende.length ? ` <small>${esc(v.gruende.join("; "))}</small>` : ""}</li>`).join("")}</ol>` : ""}
       <p class="hint">Export zu Garmin: unten im Planer «GPX in Dateien» (nur die Strecke, ohne Training), dann in der Dateien-App die Datei lange drücken → Teilen → Garmin Connect; oder in Garmin Connect im Browser unter Training → Strecken → Importieren. Oder die GPX-Datei im Chat schicken – ich lade sie als Strecke hoch, aber nur mit deinem Ja.</p>
@@ -739,7 +739,7 @@
   function vorschlaege() { return UI() && UI().merged ? UI().merged("trainingsrouten", "trainingsrouten") : D().trainingsrouten || []; }
   function kalender(ds) {
     const L = vorschlaege().filter((r) => r.datum === ds); if (!L.length) return "";
-    return L.map((r) => `<div class="tr-kal"><span class="dot" style="background:${FARBE[r.vorschlag] || "var(--tr-ohne)"}"></span> Trainingsroute ${esc(nm(r.vorschlag))} (${esc(r.titel || "")}): ${km(r.pred.L)} km, Prognose ${dur(r.pred.moving_s)} h${r._lokal ? " · nur auf diesem Gerät" : ""}
+    return L.map((r) => `<div class="tr-kal"><span class="dot" style="background:${FARBE[r.vorschlag] || "var(--tr-ohne)"}"></span> Trainingsroute ${esc(nm(r.vorschlag))} (${esc(r.titel || "")}): ${km(r.pred.L)} km, Prognose ${dur(r.pred.moving_s)}${r._lokal ? " · nur auf diesem Gerät" : ""}
       <button class="btn ex-btn" data-trv="${esc(r.id)}">Vorschlag vs. Ist</button><div class="tr-vgl" id="trv-${esc(r.id)}" hidden></div></div>`).join("");
   }
   function zeigeVergleich(id) {
@@ -753,11 +753,11 @@
     try { folge = a.poly && rec.geo ? TR().folgeAnteil(TR().polyDecode(rec.geo.ll, 5), TR().polyDecode(a.poly, 5)) : null; } catch (e) { folge = null; }
     const inp = route && R() ? R().inputFor(rec.sport, "watt", a.watt) : null;
     const V = TR().vergleich(rec, a, { route, inp, folge, kal_datum: (D().kalibrierung || {}).erstellt });
-    const f = (row, v) => (v == null ? "–" : row.einheit === "s" ? dur(v) + " h" : row.einheit === "m" ? (row.k === "distanz" ? km(v) + " km" : num(v) + " m") : row.einheit === "s/km" ? FK().pace(v) + " /km" : row.einheit === "km/h" ? num(v, 1) + " km/h" : num(v) + " " + row.einheit);
+    const f = (row, v) => (v == null ? "–" : row.einheit === "s" ? dur(v) : row.einheit === "m" ? (row.k === "distanz" ? km(v) + " km" : num(v) + " m") : row.einheit === "s/km" ? FK().pace(v) + " /km" : row.einheit === "km/h" ? num(v, 1) + " km/h" : num(v) + " " + row.einheit);
     const alle = vorschlaege().map((r) => { const x = TR().passendeAktivitaet(r, D().activities || []); return x ? TR().vergleich(r, x, { kal_datum: (D().kalibrierung || {}).erstellt }) : null; });
     const G = TR().modellGuete(alle);
     box.innerHTML = `<div class="tbl-wrap"><table class="t tr-vt"><tr><th></th><th>Plan</th><th>Prognose</th><th>Ist</th></tr>${V.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${f(r, r.plan)}</td><td>${f(r, r.prognose)}</td><td>${f(r, r.ist)}${r.ist2 ? ` (NP ${num(r.ist2)})` : ""}</td></tr>`).join("")}</table></div>
-      <p class="hint">Aktivität «${esc(a.name)}». Abweichung der Zeitprognose: <b>${isNum(V.fehler) ? (V.fehler >= 0 ? "+" : "−") + num(Math.abs(V.fehler * 100), 1) + " %" : "–"}</b>${V.bei_ist ? ` · bei deiner tatsächlichen Leistung (Ø ${num(V.bei_ist.watt)} W) hätte das Modell ${dur(V.bei_ist.moving_s)} h gesagt (${(V.bei_ist.fehler >= 0 ? "+" : "−") + num(Math.abs(V.bei_ist.fehler * 100), 1)} %)` : ""}.
+      <p class="hint">Aktivität «${esc(a.name)}». Abweichung der Zeitprognose: <b>${isNum(V.fehler) ? (V.fehler >= 0 ? "+" : "−") + num(Math.abs(V.fehler * 100), 1) + " %" : "–"}</b>${V.bei_ist ? ` · bei deiner tatsächlichen Leistung (Ø ${num(V.bei_ist.watt)} W) hätte das Modell ${dur(V.bei_ist.moving_s)} gesagt (${(V.bei_ist.fehler >= 0 ? "+" : "−") + num(Math.abs(V.bei_ist.fehler * 100), 1)} %)` : ""}.
       ${V.folge != null ? ` Strecke zu ${num(V.folge * 100)} % wie vorgeschlagen gefahren.` : ""}${V.intervalle && isNum(V.intervalle.im_ziel_pct) ? ` Workout-Schritte: ${num(V.intervalle.im_ziel_pct)} % der Zeit im Zielbereich (${esc(V.intervalle.quelle)}).` : ""}</p>
       <p class="hint">Wetter: Prognose ${rec.wetter && rec.wetter.status !== "keine" ? `${num(rec.wetter.temp_min)}–${num(rec.wetter.temp_max)} °C, ${isNum(rec.wetter.mittel_ms) ? `${rec.wetter.mittel_ms < 0 ? "Gegenwind" : "Rückenwind"} Ø ${num(Math.abs(rec.wetter.mittel_ms * 3.6))} km/h` : "Wind unbekannt"}, ${num(rec.wetter.regen_mm, 1)} mm` : "nicht geladen"}; Ist ${V.wetter.ist ? `${num(V.wetter.ist.temp)} °C, Wind ${num(V.wetter.ist.wind_kmh)} km/h aus ${esc(String(V.wetter.ist.aus || "").toUpperCase())} (${esc(V.wetter.ist.station || "Station")})` : "keine Daten"}.</p>
       ${V.hinweise.map((h) => `<p class="hint">${esc(h)}</p>`).join("")}

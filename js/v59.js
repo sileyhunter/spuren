@@ -454,7 +454,7 @@
     const kurz = isNum(ab.fenster_s) && isNum(ab.von) && isNum(ab.bis) && ab.bis - ab.von < ab.fenster_s * 0.9 && ab.von < 5 && isNum(p.t) && p.t - ab.fenster_s < 0;
     const ov = oeffne("best", `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Laktat bestätigen · ${esc(C.dateCH(p.datum))}</h2><button class="btn" data-x>Abbrechen</button></div>
       <p>${esc(a.name || "Einheit")}: <b>${C.fmt(p.la, 1)} mmol/l</b> bei ${hms(p.t)} · Abschnitt ${hms(ab.von)}–${hms(ab.bis)} · ${lauf ? (isNum(ab.pace) ? "Pace " + Math.floor(ab.pace / 60) + ":" + String(Math.round(ab.pace % 60)).padStart(2, "0") + " /km" : "Pace –") : !isNum(ab.w) && !["rad", "lauf"].includes(p.sport) ? "nach Puls" : `Ø ${isNum(ab.w) ? ab.w + " W" : "–"}${isNum(ab.np) ? ` · NP ${ab.np} W` : ""}`} · Puls Ø ${isNum(ab.hr) ? ab.hr : "–"}${isNum(ab.hr_max) ? ` · max ${ab.hr_max}` : ""}${isNum(ab.hr_anstieg) ? ` · Anstieg ${C.fmt(ab.hr_anstieg, 1)} %` : ""}</p>
-      ${kurz ? `<p class="verdict warn">Nur ${hms(ab.bis - ab.von)} vor der Messung aufgezeichnet, gewählt waren ${Math.round(ab.fenster_s / 60)} min. Stimmt die Zeit (${hms(p.t)})?</p>` : ""}
+      ${kurz ? `<p class="verdict warn">Nur ${hms(ab.bis - ab.von)} vor der Messung aufgezeichnet, gewählt waren ${hms(ab.fenster_s)}. Stimmt die Zeit (${hms(p.t)})?</p>` : ""}
       <p class="hint">Zuordnung: ${esc(ab.grund || "–")}. Bestätigst du, übernimmt das nächste Update den Wert als Kurzcheck (Quelle «aus Explorer»). Zonen ändern sich dadurch nicht.</p>
       <div class="row"><button class="btn primary" type="button" data-ok>Als Kurzcheck bestätigen</button><button class="btn" type="button" data-x>Abbrechen</button></div>`);
     ov.querySelector("[data-ok]").onclick = async () => {

@@ -698,7 +698,7 @@
       <ul class="v6-aktionen v73-zeilen">
         ${io ? `<li><button type="button" class="v6-zeile v73-zeile" data-v73o="indoor"><span><b>${e.drinnen ? "Zu Draussen ändern" : "Zu Indoor ändern"}</b><small>${e.drinnen ? (X.sport === "rad" ? "auf der Strasse statt auf der Rolle" : "draussen statt auf dem Laufband") : X.sport === "rad" ? "auf der Rolle statt auf der Strasse" : "auf dem Laufband statt draussen"}</small></span>${ic("weiter", 18)}</button></li>` : ""}
         ${zeile("dauer", "Trainingsdauer", V6().dauerText(e.dauer * 60), dauerSatz, !!(B && !B.fest))}
-        ${zeile("ein", "Warm-up-Dauer", `${einfahrenMin()} min`, iv ? "Locker bis zum ersten Intervall (5–40 min)" : "nur bei Einheiten mit Intervallen", iv)}
+        ${zeile("ein", "Warm-up-Dauer", window.ZEIT.min(einfahrenMin()), iv ? "Locker bis zum ersten Intervall (5–40 min)" : "nur bei Einheiten mit Intervallen", iv)}
         ${zeile("pausen", "Intervall-Intensität", `${isNum(e.pausen) ? e.pausen : 50} %`, iv ? "steuert die Pausenlänge zwischen den Intervallen" : "nur bei Einheiten mit Intervallen", iv)}
         <li><button type="button" class="v6-zeile v73-zeile v73-loeschen" data-v73o="weg"><span><b>Löschen</b><small>Einheit aus Mein Plan entfernen</small></span>${ic("loeschen", 18)}</button></li></ul>
       <p class="warn-t" data-v73f hidden></p>${fuss()}`);
@@ -717,7 +717,7 @@
   function reglerBlatt(k) {
     const e = X.e, B = V66().bereich(e.vorlage || e.id);
     const R = k === "dauer" ? { min: B.min, max: B.max, step: 5, wert: e.dauer, titel: "Trainingsdauer", fmt: (v) => V6().dauerText(v * 60) }
-      : k === "ein" ? { min: 5, max: 40, step: 5, wert: einfahrenMin(), titel: "Warm-up-Dauer", fmt: (v) => `${v} min` }
+      : k === "ein" ? { min: 5, max: 40, step: 5, wert: einfahrenMin(), titel: "Warm-up-Dauer", fmt: (v) => window.ZEIT.min(v) }
         : { min: 0, max: 100, step: 10, wert: isNum(e.pausen) ? e.pausen : 50, titel: "Intervall-Intensität", fmt: (v) => `${v} %` };
     R.wert = Math.max(R.min, Math.min(R.max, Math.round(R.wert / R.step) * R.step));
     const erkl = k === "pausen" ? "50 % = Pausen wie in der Vorlage. Höher = kürzere Pausen (bis halb so lang), tiefer = längere Pausen (bis 1,5-mal so lang). Die Intervalle selbst bleiben gleich (eigene Festlegung, einheit-anpassen-1.0)."

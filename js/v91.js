@@ -5,6 +5,7 @@
    Die Zuordnung ist nur eine Anzeige: sie ändert weder Mein Plan noch Garmin noch Enduco. */
 (function () {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const isNum = (x) => typeof x === "number" && Number.isFinite(x);
   const V91 = { VERSIONS: { zusammen: "zusammen-1.0", heute: "heute-einfach-1.0" } };
 
@@ -53,7 +54,7 @@
     const ist = Math.round(V91.minuten(a)), plan = isNum(e.dauer) ? Math.round(e.dauer) : null;
     if (plan == null) return { dauerPlan: null, dauerIst: ist, diffMin: null, text: "Dauer im Plan offen" };
     const diff = ist - plan, ab = Math.abs(diff);
-    const text = ab < 5 ? "Dauer wie geplant" : diff > 0 ? `${ab} min länger als geplant` : `${ab} min kürzer als geplant`;
+    const text = ab < 5 ? "Dauer wie geplant" : diff > 0 ? `${ZEIT.min(ab)} länger als geplant` : `${ZEIT.min(ab)} kürzer als geplant`;
     return { dauerPlan: plan, dauerIst: ist, diffMin: diff, text };
   };
 
@@ -69,11 +70,10 @@
     };
   };
 
-  /** «1 h 30» / «50 min» (Minuten). */
+  /** «1:30:00» / «0:50:00» (Minuten; V9.29.0 zeitformat-1.0, vorher «1 h 30» / «50 min»). */
   V91.dauerText = (min) => {
     if (!isNum(min) || min <= 0) return "";
-    const m = Math.round(min), h = Math.floor(m / 60), r = m % 60;
-    return h ? (r ? `${h} h ${String(r).padStart(2, "0")}` : `${h} h`) : `${m} min`;
+    return ZEIT.min(Math.round(min));
   };
   /** V9.9 heute-einfach-1.0 (Silas 23.11.: «möglichst einfach»): eine Antwort auf «Was mache ich heute?».
      o = { offen: [{titel, sport, dauer}], erledigt: n (geplant und erledigt), frei: [{sport, min}] (absolviert ohne Plan), rennen, ampel: {status, empfehlung, krank, schmerz}, wort: sport → Wort }

@@ -139,7 +139,7 @@ test("Abnahme 7: Grenzen – «nur Laufen» von Hand: nie Rad, Schwimmen oder Kr
   for (const d of T) { const v = K.verf(d), s = alle(plan(sim, d)); if (v && typeof v.min === "number") assert.ok(s <= v.min, `${d}: ${s} min ≤ ${v.min} (keine Toleranz)`); }
   // Festes (eigene Einheit) über der Zeit: bleibt, mit Meldung
   assert.equal(await U.aendern(W3, { art: "hinzufuegen", date: mi, einheit: { vorlage: "rad_locker", dauer: 180 } }), null); sim.S.neu();
-  assert.ok(E(sim, W3).verteilung.meldungen.some((m) => /^Mittwoch: \d+ min mehr geplant als verfügbar \(deine eigene/.test(m)), txt(E(sim, W3).verteilung.meldungen));
+  assert.ok(E(sim, W3).verteilung.meldungen.some((m) => /^Mittwoch: \d+:\d\d:\d\d mehr geplant als verfügbar \(deine eigene/.test(m)), txt(E(sim, W3).verteilung.meldungen));
   assert.ok(plan(sim, mi).some((e) => e.quelle === "eigen" && e.dauer === 180), "die eigene Einheit bleibt");
   // Ausgleichen hält die Grenzen: gestrichener Lauf kommt nie auf einen Tag ohne Laufen
   const lauf = T.map((d) => plan(sim, d).find((e) => e.sport === "lauf" && e.quelle !== "eigen")).find(Boolean);
@@ -280,7 +280,7 @@ test("Abnahme 14: Frage – Mo–Fr 0, Sa/So je 3 h: fehlende Zeit und Vorschlä
   assert.ok(L.length >= 1, "mindestens ein Vorschlag");
   for (const v of L) { assert.ok(v.plus <= D.fehlt.min, `kein Vorschlag grösser als das Fehlende (${v.plus} ≤ ${D.fehlt.min})`); for (const t of v.tage) assert.ok([sa, so].includes(t.date)); }
   const ja = L.find((v) => v.art === "tag") || L[0];
-  assert.match(V92.vorschlagText(ja), /^(Samstag|Sonntag)( und (Samstag|Sonntag))? (auf \d+ h( \d\d)? \(\+ |je \+ )/);
+  assert.match(V92.vorschlagText(ja), /^(Samstag|Sonntag)( und (Samstag|Sonntag))? (auf \d+:\d\d:\d\d \(\+ |je \+ )/);
   const vfVor = txt(sim.plan(sa).K.verf(ja.tage[0].date)), wocheVor = zeig(sim, W3);
   assert.equal(await U.frageJa(W3, ja), null); sim.S.neu();
   const v1 = sim.plan(sa).K.verf(ja.tage[0].date);
@@ -334,7 +334,7 @@ test("V92.diff: verschoben, gekürzt, entfallen, neu – Zuordnung über Kennung
   const D = V92.diff(vor, nach);
   assert.equal(D.verschoben.length, 1); assert.equal(D.verschoben[0].von, "2026-12-15"); assert.equal(D.verschoben[0].nach, "2026-12-17");
   assert.equal(D.gekuerzt.length, 1); assert.equal(D.weg[0].titel, "Schwimmkurs"); assert.equal(D.neu[0].titel, "Krafttraining"); assert.equal(D.leer, false);
-  assert.deepEqual(V92.zeilen(D), ["«VO2» Di → Do", "«Grundlage» am Mi 1 h statt 1 h 20", "«Schwimmkurs» (Di) entfällt", "«Krafttraining» neu am So"]);
+  assert.deepEqual(V92.zeilen(D), ["«VO2» Di → Do", "«Grundlage» am Mi 1:00:00 statt 1:20:00", "«Schwimmkurs» (Di) entfällt", "«Krafttraining» neu am So"]);
   assert.equal(V92.diff(vor, vor).leer, true);
   assert.equal(V92.zuordnung(vor, nach).get("b"), "x");
 });
@@ -356,8 +356,8 @@ test("V92.vorschlaege: kleinstes Mehr je Tag in 5-min-Schritten, nie grösser al
   const kand = [{ date: "2026-12-19", min: 180 }, { date: "2026-12-20", min: 180 }];
   const L = V92.vorschlaege(kand, 100, probe);
   assert.deepEqual(L.map((v) => [v.art, v.plus]), [["tag", 100], ["tag", 100], ["verteilt", 100]]);
-  assert.equal(V92.vorschlagText(L[0]), "Samstag auf 4 h 40 (+ 1 h 40)");
-  assert.equal(V92.vorschlagText(L[2]), "Samstag und Sonntag je + 50 min");
+  assert.equal(V92.vorschlagText(L[0]), "Samstag auf 4:40:00 (+ 1:40:00)");
+  assert.equal(V92.vorschlagText(L[2]), "Samstag und Sonntag je + 0:50:00");
   assert.equal(V92.vorschlaege(kand, 40, probe).length, 0, "reicht das Fehlende nirgends, gibt es keinen Vorschlag (nie mehr als das Fehlende)");
   assert.equal(V92.kandidaten([{ date: "2026-12-13", min: 60 }, { date: "2026-12-15", min: 0 }, { date: "2026-12-16", min: null }, { date: "2026-12-17", min: 60, fest: true },
     { date: "2026-12-18", min: 60 }], "2026-12-14").map((k) => k.date).join(), "2026-12-18");

@@ -55,7 +55,7 @@
     const plan = new Map();
     // V6.4.4 (D4/D14): wie der Vorschlag nur Schwimmen, Rad und Laufen; Dauer aus den Workout-Schritten wie überall (V6H.planDauer)
     for (const p of C.D.planned || []) { if (!p.date || !["schwimm", "rad", "lauf"].includes(p.sport)) continue; const mo = W.montag(p.date); plan.set(mo, (plan.get(mo) || 0) + ((window.V6H ? window.V6H.planDauer(p) : p.dur_s) || 0) / 3600); }
-    const hh = (x) => (isNum(x) && x > 0 ? (Math.round(x * 2) / 2).toString().replace(".", ",") + " h" : "–");
+    const hh = (x) => (isNum(x) && x > 0 ? window.ZEIT.std(x) : "–");
     const items = [];
     seg.forEach((s) => {
       const [name, farbe] = P.PHASE[s.phase] || [s.phase, "--muted"], n = s.wochen.length;
@@ -120,8 +120,8 @@
     const farbe = (s) => `var(--sp-${s === "andere" ? "andere" : s})`;
     const bars = D.map((r, i) => {
       let y = yb; const x = x0 + i * bw + 3, bwi = bw - 6, out = [];
-      for (const s of SP) { const v = r.ist[s]; if (v > 0.01) { const hh = (v / max) * (yb - y0); y -= hh; out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bwi.toFixed(1)}" height="${Math.max(1, hh - 1).toFixed(1)}" rx="2" style="fill:${farbe(s)}"><title>KW ${r.kw}: ${SP_WORT[s]} ${v.toFixed(1)} h absolviert</title></rect>`); } }
-      for (const s of SP) { const v = r.plan[s]; if (v > 0.01) { const hh = (v / max) * (yb - y0); y -= hh; out.push(`<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(bwi - 1.6).toFixed(1)}" height="${Math.max(1, hh - 2.6).toFixed(1)}" rx="2" style="fill:none;stroke:${farbe(s)};stroke-width:1.6"><title>KW ${r.kw}: ${SP_WORT[s]} ${v.toFixed(1)} h geplant</title></rect>`); } }
+      for (const s of SP) { const v = r.ist[s]; if (v > 0.01) { const hh = (v / max) * (yb - y0); y -= hh; out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bwi.toFixed(1)}" height="${Math.max(1, hh - 1).toFixed(1)}" rx="2" style="fill:${farbe(s)}"><title>KW ${r.kw}: ${SP_WORT[s]} ${window.ZEIT.std(v)} absolviert</title></rect>`); } }
+      for (const s of SP) { const v = r.plan[s]; if (v > 0.01) { const hh = (v / max) * (yb - y0); y -= hh; out.push(`<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(bwi - 1.6).toFixed(1)}" height="${Math.max(1, hh - 2.6).toFixed(1)}" rx="2" style="fill:none;stroke:${farbe(s)};stroke-width:1.6"><title>KW ${r.kw}: ${SP_WORT[s]} ${window.ZEIT.std(v)} geplant</title></rect>`); } }
       const ph = r.phase ? `<rect x="${(x0 + i * bw + 1).toFixed(1)}" y="${yb + 6}" width="${(bw - 2).toFixed(1)}" height="5" rx="2" style="fill:var(${(P.PHASE[r.phase] || [0, "--muted"])[1]})"><title>${esc(r.phase)}</title></rect>` : "";
       const lab = (D.length - 1 - i) % jede === 0 || r.jetzt ? `<text x="${(x0 + i * bw + bw / 2).toFixed(1)}" y="${yb + 26}" text-anchor="middle" class="pl-ax${r.jetzt ? " jetzt" : ""}">${r.jetzt ? "jetzt" : "KW " + r.kw}</text>` : "";
       return out.join("") + ph + lab;

@@ -24,7 +24,7 @@
       <button class="btn" type="button" id="lr-orient-btn" aria-expanded="${LR.orient}">${LR.orient ? "Ausblenden" : "Orientierung anzeigen"}</button></div>`;
     if (!LR.orient) return `<div class="lr-orient">${head}</div>`;
     if (o.status !== "orientierung") return `<div class="lr-orient">${head}<p>${esc(o.grund)}.</p></div>`;
-    return `<div class="lr-orient">${head}<div class="kv"><div><span>Watt (Ø), ${num(LR.h, 1)} h</span><b>${o.watt.lo}–${o.watt.hi} W</b><small>${esc(o.watt.quelle)}</small></div>
+    return `<div class="lr-orient">${head}<div class="kv"><div><span>Watt (Ø), ${window.ZEIT.std(LR.h)}</span><b>${o.watt.lo}–${o.watt.hi} W</b><small>${esc(o.watt.quelle)}</small></div>
       <div><span>Puls zu Beginn höchstens</span><b>${o.puls_start_max != null ? o.puls_start_max + " bpm" : "–"}</b><small>${o.puls_start_max != null ? "aus LT1-Puls und deiner Drift" : "LT1-Puls oder Drift fehlt"}</small></div>
       <div><span>typische Drift</span><b>${o.drift_bpm != null ? (o.drift_bpm > 0 ? "+" : o.drift_bpm < 0 ? "−" : "") + num(Math.abs(o.drift_bpm), 1) + " bpm" : "–"}</b><small>Entkopplung Median ${o.entkopplung_median != null ? num(o.entkopplung_median, 1) + " %" : "–"}</small></div></div>
       <h3 class="mini-h">So entsteht die Orientierung</h3><ul class="flags">${o.bedingungen.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -37,7 +37,7 @@
     if (!f.dataset.init) {
       f.dataset.init = 1;
       f.innerHTML = `<label>Zweck<select data-k="zweck">${Object.entries(F.ZWECK).map(([k, z]) => `<option value="${k}">${esc(z.name)}</option>`).join("")}</select></label>
-        <label>Dauer<select data-k="h">${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].map((h) => `<option value="${h}">${num(h, 1)} h</option>`).join("")}</select></label>
+        <label>Dauer<select data-k="h">${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].map((h) => `<option value="${h}">${window.ZEIT.std(h)}</option>`).join("")}</select></label>
         <label>System<select data-k="system">${Object.entries(SYS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>`;
       f.querySelectorAll("[data-k]").forEach((el) => { el.value = String(LR[el.dataset.k]); el.addEventListener("change", () => { LR[el.dataset.k] = el.dataset.k === "h" ? +el.value : el.value; LR.ist = null; V.langfahrt(); }); });
     }
@@ -59,18 +59,18 @@
       r.basis.length ? `Fueling protokolliert bei ${r.basis.length - noFuel} von ${r.basis.length} Fahrten.` : null,
     ].filter(Boolean);
     $("lr-out").innerHTML = `<div class="lr-grid">
-      <div class="lr-box"><div class="eyebrow">Watt-Sollband · ${esc(r.zweck_name)} · ${num(LR.h, 1)} h</div>
+      <div class="lr-box"><div class="eyebrow">Watt-Sollband · ${esc(r.zweck_name)} · ${window.ZEIT.std(LR.h)}</div>
         ${zb ? `<div class="hero">${zb.lo}–${zb.hi} <small>W</small></div>${V.prov("zonen", "aus deinem aktiven Zonenprofil")} <span class="badge">Z2 ${zb.z2[0]}–${zb.z2[1]} W</span>
           <p class="hint">Aus deinen Trainingszonen (${esc(zb.profil)}): bei 1 h oben in Z2, ab 5 h unten in Z2, dazwischen gleichmässig. Ø Watt, nicht NP.</p>
           ${LR.system !== "indoor" && /zwift|rolle/i.test(zb.geraet || "") ? `<p class="hint warn-t">Laut Zonenprofil gelten die Watt für die ${esc(zb.geraet)}. Draussen bleibt der Puls die Grenze${zb.puls_max ? ` (höchstens ${zb.puls_max} bpm)` : ""}, bis eine Vergleichsfahrt zeigt, wie dein Leistungsmesser draussen und die Rolle zueinander stehen – keine Umrechnung.</p>` : ""}
-          <p class="hint">Deine Fahrten (${esc(SYS[LR.system])}, ${num(r.fenster_h[0], 1)}–${num(r.fenster_h[1], 1)} h): ${r.watt ? `${r.watt.lo}–${r.watt.hi} W, Median ${r.watt.median} W (${esc(r.status)})` : "zu wenige passende Fahrten für ein beobachtetes Band"}.</p>`
+          <p class="hint">Deine Fahrten (${esc(SYS[LR.system])}, ${window.ZEIT.std(r.fenster_h[0])}–${window.ZEIT.std(r.fenster_h[1])}): ${r.watt ? `${r.watt.lo}–${r.watt.hi} W, Median ${r.watt.median} W (${esc(r.status)})` : "zu wenige passende Fahrten für ein beobachtetes Band"}.</p>`
         : r.watt ? `<div class="hero">${r.watt.lo}–${r.watt.hi} <small>W</small></div>${V.badge(r.status)} ${V.prov("abgeleitet", "aus beobachteten Fahrten abgeleitet")}<p class="hint">Median der Fahrten ${r.watt.median} W (Ø Watt, nicht NP)${mitZonen ? " · kein aktives Zonenprofil mit Watt-Zonen, darum aus deinen Fahrten" : " · Renn-Pacing aus deinen Fahrten, nicht aus den Trainingszonen"}</p>`
           : `<div class="hero muted">nicht bestimmbar</div>${V.badge("nicht bestimmbar")}`}</div>
       <div class="lr-box"><div class="eyebrow">Puls${zb && zb.puls_max ? " · Obergrenze" : " · Beobachtung"}</div>
         ${zb && zb.puls_max ? `<div class="hero">≤ ${zb.puls_max} <small>bpm</small></div><p class="hint">Oberes Ende Z2 Puls (${esc(zb.profil)}). Am Rad nach Watt steuern, Puls nur als Obergrenze.</p>` : ""}
         ${r.puls ? `${zb && zb.puls_max ? `<p class="hint">Beobachtet in deinen Fahrten: ${r.puls.lo}–${r.puls.hi} bpm · ` : `<div class="hero">${r.puls.lo}–${r.puls.hi} <small>bpm</small></div><p class="hint">`}erwartete Drift: ${r.puls.drift_bpm < 0 ? "−" : "+"}${num(Math.abs(r.puls.drift_bpm), 1)} bpm in der 2. Hälfte · Entkopplung Median ${num(r.puls.entkopplung_median, 1)} %</p>` : zb && zb.puls_max ? "" : `<div class="hero muted">–</div><p class="hint">ohne Evidenz kein Pulsband</p>`}</div>
       <div class="lr-box"><div class="eyebrow">Begründung</div><ul class="flags">${r.gruende.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>
-        <p class="hint">Evidenz: ${r.evidenz.dauer} Fahrten ${num(r.fenster_h[0], 1)}–${num(r.fenster_h[1], 1)} h · ${r.evidenz.mit_leistung} mit Leistung und Puls · ${r.evidenz.gleichmaessig} gleichmässig · ${r.evidenz.mit_drift} mit Drift · ${r.evidenz.entkopplung_ok} mit Entkopplung ≤ ${F.ZWECK[LR.zweck].maxDec} %</p></div>
+        <p class="hint">Evidenz: ${r.evidenz.dauer} Fahrten ${window.ZEIT.std(r.fenster_h[0])}–${window.ZEIT.std(r.fenster_h[1])} · ${r.evidenz.mit_leistung} mit Leistung und Puls · ${r.evidenz.gleichmaessig} gleichmässig · ${r.evidenz.mit_drift} mit Drift · ${r.evidenz.entkopplung_ok} mit Entkopplung ≤ ${F.ZWECK[LR.zweck].maxDec} %</p></div>
       <div class="lr-box"><div class="eyebrow">Risiken und Bedingungen</div><ul class="flags">${risks.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
       ${r.status === "nicht bestimmbar" ? orientHtml(r) : ""}`;
     const ob = $("lr-orient-btn"); if (ob) ob.onclick = () => { LR.orient = !LR.orient; V.langfahrt(); };
@@ -90,7 +90,7 @@
       plan ? { type: "line", label: "Dein Plan", data: [{ x: LR.h, y: plan.watt_lo }, { x: LR.h, y: plan.watt_hi }], borderColor: C().css("--accent-2"), borderWidth: 4, pointRadius: 0 } : null,
     ].filter(Boolean) }, options: { parsing: { xAxisKey: "x", yAxisKey: "y" }, onClick: (e, els, ch) => { const p = els.length && ch.data.datasets[els[0].datasetIndex].data[els[0].index]; if (p && p.id) { LR.ist = p.id; V.langfahrt(); } },
       scales: { x: { type: "linear", min: 1, max: 6, title: { display: true, text: "Bewegungszeit (h)" } }, y: { title: { display: true, text: "Ø Leistung (W)" } } },
-      plugins: { legend: { position: "bottom", labels: { filter: (i) => i.text !== "Band unten" && i.text !== "Zonen unten" } }, tooltip: { callbacks: { label: (c) => (c.raw.dec != null ? `${num(c.raw.x, 1)} h · ${c.raw.y} W · Entkopplung ${num(c.raw.dec, 1)} %` : `${num(c.raw.x, 1)} h · ${c.raw.y} W`) } } } } });
+      plugins: { legend: { position: "bottom", labels: { filter: (i) => i.text !== "Band unten" && i.text !== "Zonen unten" } }, tooltip: { callbacks: { label: (c) => (c.raw.dec != null ? `${window.ZEIT.std(c.raw.x)} · ${c.raw.y} W · Entkopplung ${num(c.raw.dec, 1)} %` : `${window.ZEIT.std(c.raw.x)} · ${c.raw.y} W`) } } } } });
     $("lr-chart-note").textContent = `${zOk ? "Fläche: Sollband aus deinen Zonen (Z2 nach Dauer). Gestrichelt: Band deiner Fahrten, nur" : "Band nur"} für Dauern mit mindestens 3 passenden Fahrten. Blaue Punkte: Entkopplung ≤ ${F.ZWECK[LR.zweck].maxDec} %, graue darüber. Tippe auf einen Punkt für Plan gegen Ist.${pts.evidenz ? "" : ""}`;
     // Plan (editierbares Szenario)
     const P = plan || { id: `lp-${LR.zweck}-${LR.h}-${LR.system}`, zweck: LR.zweck, stunden: LR.h, system: LR.system, watt_lo: soll ? soll.lo : "", watt_hi: soll ? soll.hi : "", puls_max: zb && zb.puls_max ? zb.puls_max : "", kh_g_h: "", notiz: "" };
@@ -104,7 +104,7 @@
     const cands = all.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
     const sel = LR.ist && C().ACT_BY_ID.get(LR.ist);
     const pi = sel ? F.planIst(plan ? { lo: plan.watt_lo, hi: plan.watt_hi } : soll, sel) : null;
-    $("lr-ist").innerHTML = `<h3 class="mini-h">Plan gegen Ist</h3><label class="row">Fahrt <select id="lr-sel"><option value="">wählen …</option>${cands.map((a) => `<option value="${esc(a.id)}" ${a.id === LR.ist ? "selected" : ""}>${dch(a.date)} · ${esc(a.name)} · ${num((a.mv || a.dur) / 3600, 1)} h</option>`).join("")}</select></label>
+    $("lr-ist").innerHTML = `<h3 class="mini-h">Plan gegen Ist</h3><label class="row">Fahrt <select id="lr-sel"><option value="">wählen …</option>${cands.map((a) => `<option value="${esc(a.id)}" ${a.id === LR.ist ? "selected" : ""}>${dch(a.date)} · ${esc(a.name)} · ${window.ZEIT.std((a.mv || a.dur) / 3600)}</option>`).join("")}</select></label>
       ${pi ? `<div class="kv"><div><span>Ø Watt</span><b>${num(pi.avg_w)}</b><small>${esc(pi.lage_avg)}</small></div><div><span>NP</span><b>${num(pi.np_w)}</b><small>${esc(pi.lage_np)}</small></div><div><span>Puls Ø</span><b>${num(pi.hr)}</b></div><div><span>Puls 1./2. Hälfte</span><b>${num(pi.h1)} / ${num(pi.h2)}</b></div><div><span>Entkopplung</span><b>${num(pi.entkopplung, 1)} %</b></div></div>${pi.hinweis ? `<p class="hint">${esc(pi.hinweis)}</p>` : ""}` : `<p class="hint">Wähle eine Fahrt, um sie mit dem Band zu vergleichen. Ø Watt und NP stehen getrennt.</p>`}`;
     $("lr-sel").onchange = (e) => { LR.ist = e.target.value || null; V.langfahrt(); };
     $("t-lr").innerHTML = `<tr><th>Datum</th><th class="l">Fahrt</th><th>h</th><th>Ø W</th><th>NP</th><th>Puls Ø</th><th>Puls 1./2.</th><th>Entkopplung</th><th>Wetter</th></tr>` + (r.basis.map((b) => `<tr><td>${dch(b.date)}</td><td class="wrap">${esc(b.name)}</td><td>${num(b.h, 1)}</td><td>${b.watt}</td><td>${num(b.np)}</td><td>${b.hr}</td><td>${num(b.h1)} / ${num(b.h2)}</td><td>${num(b.dec, 1)} %</td><td>${b.wx ? `${num(b.wx.temperature)} °C ${V.prov("wetter", (FK().wxQuality(b.wx, (C().ACT_BY_ID.get(b.id) || {}).coords && C().ACT_BY_ID.get(b.id).coords[0]) || {}).text || "Garmin-Wetter")}` : "–"}</td></tr>`).join("") || `<tr><td colspan="9">Keine passenden Fahrten.</td></tr>`);
@@ -123,9 +123,9 @@
     if (!BR.sel && live.length) { const d0 = live.find((x) => x.direkt) || live[0]; BR.sel = d0.bike + "|" + d0.run; }
     $("t-br").innerHTML = `<tr><th>Datum</th><th class="l">Rad</th><th>Wechsel</th><th class="l">Lauf</th><th class="l">Status</th><th></th></tr>` + (pairs.slice(0, 60).map((p) => {
       const b = A.get(p.bike), r = A.get(p.run), m = F.brickMetrics(b, r, p);
-      return `<tr class="${BR.sel === p.bike + "|" + p.run ? "on" : ""}${p.fenster === "lang" && !p.direkt ? " lang" : ""}"><td>${dch(b.date)}</td><td class="wrap">${esc(b.typ)} ${C().hmm(m.rad.dauer_s || 0)} h · ${m.rad.watt ? m.rad.watt + " W" : "ohne Watt"}${m.rad.np ? " · NP " + m.rad.np : ""}</td>
-        <td>${num(p.wechsel_min, 1)} min${p.genau ? "" : " <small>±1</small>"}${p.mehrsport ? " <small>Mehrsport</small>" : ""}${p.fenster === "lang" ? ` <span class="badge muted">lange Pause</span>` : ""}${p.hinweis ? `<br><small>${esc(p.hinweis)}</small>` : ""}</td>
-        <td class="wrap">${C().hmm(m.lauf.dauer_s || 0)} h · ${num(r.km, 1)} km${m.lauf.pace_0_5 ? " · 0–5 min " + FK().pace(m.lauf.pace_0_5) : ""}</td><td>${V.badge(p.status)}</td>
+      return `<tr class="${BR.sel === p.bike + "|" + p.run ? "on" : ""}${p.fenster === "lang" && !p.direkt ? " lang" : ""}"><td>${dch(b.date)}</td><td class="wrap">${esc(b.typ)} ${C().hmm(m.rad.dauer_s || 0)} · ${m.rad.watt ? m.rad.watt + " W" : "ohne Watt"}${m.rad.np ? " · NP " + m.rad.np : ""}</td>
+        <td>${window.ZEIT.min(p.wechsel_min)}${p.genau ? "" : " <small>±1</small>"}${p.mehrsport ? " <small>Mehrsport</small>" : ""}${p.fenster === "lang" ? ` <span class="badge muted">lange Pause</span>` : ""}${p.hinweis ? `<br><small>${esc(p.hinweis)}</small>` : ""}</td>
+        <td class="wrap">${C().hmm(m.lauf.dauer_s || 0)} · ${num(r.km, 1)} km${m.lauf.pace_0_5 ? " · 0–5 min " + FK().pace(m.lauf.pace_0_5) : ""}</td><td>${V.badge(p.status)}</td>
         <td class="acts"><button class="btn" data-s="${esc(p.bike)}|${esc(p.run)}">Ansehen</button>${p.status !== "bestätigt" ? `<button class="btn" data-c="${esc(p.bike)}|${esc(p.run)}">Koppeln</button>` : ""}${p.status !== "getrennt" ? `<button class="btn" data-t="${esc(p.bike)}|${esc(p.run)}">Trennen</button>` : ""}</td></tr>`;
     }).join("") || `<tr><td colspan="6">Keine Rad-Lauf-Folge mit höchstens ${BR.max} min Wechsel gefunden.</td></tr>`);
     const set = async (k, status) => { const [bike, run] = k.split("|"); await V.Inbox.upsert("koppel", { bike, run, status, datum: new Date().toISOString() }, (e) => e.bike + "|" + e.run); V.koppel(); };
@@ -146,9 +146,9 @@
       const b = A.get(p.bike), r = A.get(p.run), m = F.brickMetrics(b, r, p);
       const brickRuns = new Set(pairs.filter((x) => x.status !== "getrennt").map((x) => x.run));
       const sc = F.soloCompare(D.activities, r, brickRuns);
-      $("br-detail").innerHTML = `${p.fenster === "lang" && !p.direkt ? `<p class="verdict unsure">Wechsel ${num(m.wechsel_min, 1)} min: automatisch erkannter Kandidat mit langer Pause (über 35 min). Zählt erst als direkter Koppellauf, wenn du ihn mit «Koppeln» bestätigst.</p>` : ""}
-        <div class="kv"><div><span>Rad</span><b>${C().hmm(m.rad.dauer_s || 0)} h</b><small>${m.rad.watt ? `Ø ${m.rad.watt} W` : "ohne Watt"}${m.rad.np ? ` · NP ${m.rad.np} W` : " · kein NP"} · Puls ${num(m.rad.hr)}</small></div>
-        <div><span>Wechsel</span><b>${num(m.wechsel_min, 1)} min</b><small>${p.genau ? "aus Sekundenwerten" : "aus Startminute ±1 min"}</small></div>
+      $("br-detail").innerHTML = `${p.fenster === "lang" && !p.direkt ? `<p class="verdict unsure">Wechsel ${window.ZEIT.min(m.wechsel_min)}: automatisch erkannter Kandidat mit langer Pause (über 35 min). Zählt erst als direkter Koppellauf, wenn du ihn mit «Koppeln» bestätigst.</p>` : ""}
+        <div class="kv"><div><span>Rad</span><b>${C().hmm(m.rad.dauer_s || 0)}</b><small>${m.rad.watt ? `Ø ${m.rad.watt} W` : "ohne Watt"}${m.rad.np ? ` · NP ${m.rad.np} W` : " · kein NP"} · Puls ${num(m.rad.hr)}</small></div>
+        <div><span>Wechsel</span><b>${window.ZEIT.min(m.wechsel_min)}</b><small>${p.genau ? "aus Sekundenwerten" : "aus Startminute ±1 min"}</small></div>
         <div><span>Lauf 0–5 min</span><b>${FK().pace(m.lauf.pace_0_5)}</b><small>Puls ${num((m.lauf.splits[0] || {}).hr)}</small></div><div><span>Lauf 10–20 min</span><b>${FK().pace(m.lauf.pace_10_20)}</b><small>Pulsanstieg ${m.lauf.hr_anstieg != null ? "+" + num(m.lauf.hr_anstieg, 1) : "–"} bpm</small></div>
         <div><span>Drift Lauf</span><b>${m.lauf.drift != null ? num(m.lauf.drift, 1) + " %" : "–"}</b></div><div><span>Solo-Vergleich <small>explorativ</small></span><b>${sc.status === "vergleichbar" ? (sc.diff_s > 0 ? "+" : "") + sc.diff_s + " s/km" : "nicht vergleichbar"}</b><small>${sc.status === "vergleichbar" ? `gegen ${sc.n} ähnliche Solo-Läufe (0–5 min)` : esc(sc.grund)}</small></div></div>
         ${m.hinweise.length ? `<ul class="flags">${m.hinweise.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}<p class="hint">Solo-Vergleich ist explorativ, kein Kausalbeweis: Wetter, Gelände, Verpflegung und Ermüdung bleiben offen.</p>`;
@@ -172,7 +172,7 @@
               y: { reverse: !!opt.reverse, suggestedMin: rg ? rg[0] : undefined, suggestedMax: rg ? rg[1] : undefined, beginAtZero: false, ticks: { maxTicksLimit: 4, callback: fmtV }, title: { display: true, text: unit, font: { size: 11 } },
                 afterFit: (sc) => { sc.width = 66; } } },                     // gleiche Achsenbreite: die drei Grafiken stehen genau untereinander
             plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { title: (it) => it[0].label, label: (c) => { const s = sp[c.dataIndex];
-              return [`Pace ${FK().pace(s.pace)} /km`, `Puls ${s.hr != null ? num(s.hr) + " bpm" : "–"}`, hasCad ? `Schrittfrequenz ${s.cad != null ? s.cad + " /min" : "–"}` : null, `Daten: ${C().mmss ? C().mmss(s.s) : num(s.s) + " s"} min${s.m != null ? " · " + num(s.m / 1000, 2) + " km" : ""}`].filter(Boolean); } } } } } });
+              return [`Pace ${FK().pace(s.pace)} /km`, `Puls ${s.hr != null ? num(s.hr) + " bpm" : "–"}`, hasCad ? `Schrittfrequenz ${s.cad != null ? s.cad + " /min" : "–"}` : null, `Daten: ${window.ZEIT.hms(s.s)}${s.m != null ? " · " + num(s.m / 1000, 2) + " km" : ""}`].filter(Boolean); } } } } } });
       };
       mini("c-br-pace", "Pace", sp.map((s) => s.pace), "min/km", (v) => FK().pace(v), { reverse: true, pad: 5, color: C().css("--accent") });
       mini("c-br-hr", "Puls", sp.map((s) => (s.hr != null ? Math.round(s.hr * 10) / 10 : null)), "Puls bpm", (v) => num(v), { pad: 3, color: C().css("--lt2") });
@@ -188,7 +188,7 @@
       { label: "direkter Wechsel (bis 35 min oder bestätigt)", data: tr.map((o) => (o.direkt ? o.p : null)), borderColor: C().css("--accent"), backgroundColor: C().css("--accent"), showLine: false, pointRadius: 4 },
       { label: "lange Pause 35–45 min (nicht bestätigt)", data: tr.map((o) => (o.direkt ? null : o.p)), borderColor: C().css("--muted"), backgroundColor: "transparent", showLine: false, pointRadius: 4, pointBorderWidth: 1.5 }] },
       options: { scales: { y: { reverse: true, ticks: { callback: (v) => FK().pace(v), maxTicksLimit: 5 }, title: { display: true, text: "min/km · oben schneller" } }, x: { ticks: { maxTicksLimit: innerWidth < 560 ? 5 : 10 } } },
-        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${FK().pace(c.raw)} /km · Wechsel ${num(tr[c.dataIndex].w, 1)} min` } } } } });
+        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${FK().pace(c.raw)} /km · Wechsel ${window.ZEIT.min(tr[c.dataIndex].w)}` } } } } });
     $("br-trend-note").textContent = "Ohne Verbindungslinie, weil Bedingungen (Wetter, Gelände, Dauer) selten vergleichbar sind. Kein Fortschrittsnachweis.";
     $("br-note").textContent = `Automatische Kandidaten: Lauf beginnt 0–${BR.max} min nach dem Ende einer Radeinheit. Über 35 min Wechsel: «lange Pause», zählt erst nach Bestätigung als direkter Koppellauf. Mehrere Läufe oder Fahrten in Frage: Status «auswählen», nichts wird still gekoppelt.`;
   };
@@ -252,8 +252,8 @@
       const gq = istG(s) ? `<p class="hint">Quelle: ${esc(s.quelle || "Garmin")} · Zuordnung über die Uhrzeit der Einträge (zwischen ${esc((s.fenster || [])[0] || "–")} und ${esc((s.fenster || [])[1] || "–")}, nachträglich erfasst). Flüssigkeit und fehlende Nährwerte liefert Garmin bei diesen Einträgen nicht – sie bleiben unbekannt.</p>
         <ul class="flags">${(s.events || []).map((x) => `<li>${esc(x.uhrzeit || "")} (Minute ${x.t_min}): ${esc(x.produkt || "")} · ${esc(x.menge || "")} · ${x.kh_g != null ? num(x.kh_g) + " g KH" : "KH unbekannt"}${x.kcal != null ? ` · ${num(x.kcal)} kcal` : ""}</li>`).join("")}</ul>
         ${(s.unsicher || []).length ? `<p class="hint">Nicht mitgezählt (vor der angegebenen Uhrzeit erfasst, also geplant): ${esc(s.unsicher.map((x) => `${x.uhrzeit} ${x.produkt}`).join("; "))}</p>` : ""}` : "";
-      $("fu-sel").innerHTML = `<b>${dch(s.date)} · ${esc((A.get(s.activity_id) || {}).name || s.titel || "")}</b> · ${esc(t.status)} · aktive Dauer ${t.dauer_s ? C().hmm(t.dauer_s) + " h" : "unbekannt"}${t.unvollstaendig.length ? ` · <span class="down">${esc(t.unvollstaendig.join("; "))}</span>` : ""}${gq}
-        ${gi.length ? `<ul class="flags">${gi.map((g) => `<li>Minute ${g.t_min}: Beschwerde ${g.schwere}/5${g.notiz ? ` («${esc(g.notiz)}»)` : ""} · davor ${g.vorher_min} min: ${num(g.kh_g)} g KH, ${num(g.wasser_ml)} ml (${esc(g.produkte.join(", ") || "nichts")}) · ${esc(g.hinweis)}</li>`).join("")}</ul>` : ""}`;
+      $("fu-sel").innerHTML = `<b>${dch(s.date)} · ${esc((A.get(s.activity_id) || {}).name || s.titel || "")}</b> · ${esc(t.status)} · aktive Dauer ${t.dauer_s ? C().hmm(t.dauer_s) : "unbekannt"}${t.unvollstaendig.length ? ` · <span class="down">${esc(t.unvollstaendig.join("; "))}</span>` : ""}${gq}
+        ${gi.length ? `<ul class="flags">${gi.map((g) => `<li>Minute ${g.t_min}: Beschwerde ${g.schwere}/5${g.notiz ? ` («${esc(g.notiz)}»)` : ""} · davor ${window.ZEIT.min(g.vorher_min)}: ${num(g.kh_g)} g KH, ${num(g.wasser_ml)} ml (${esc(g.produkte.join(", ") || "nichts")}) · ${esc(g.hinweis)}</li>`).join("")}</ul>` : ""}`;
     } else { $("fu-sel").innerHTML = ""; C().chart("c-fu-time", { type: "bar", data: { labels: [], datasets: [] } }); }
     editor();
     produkte();
@@ -285,7 +285,7 @@
     const e = FU.cur, a = A.get(e.activity_id), t = F.fuelingTotals(e, e.dauer_s || (a ? a.mv || a.dur : null));
     if (a && !acts.includes(a)) acts.unshift(a);                    // V6.1: ältere Einheit (z. B. aus einer Notiz) bleibt wählbar
     box.innerHTML = `${e.aus_vorschau ? ausNotizHinweis(e) : ""}<form id="fu-form" class="fu-form">
-      <div class="row"><label>Einheit<select name="act"><option value="">ohne Aktivität</option>${acts.map((x) => `<option value="${esc(x.id)}" ${x.id === e.activity_id ? "selected" : ""}>${dch(x.date)} · ${esc(x.name)} · ${C().hmm(x.mv || x.dur)} h</option>`).join("")}</select></label>
+      <div class="row"><label>Einheit<select name="act"><option value="">ohne Aktivität</option>${acts.map((x) => `<option value="${esc(x.id)}" ${x.id === e.activity_id ? "selected" : ""}>${dch(x.date)} · ${esc(x.name)} · ${C().hmm(x.mv || x.dur)}</option>`).join("")}</select></label>
         <fieldset class="seg2"><legend>Status</legend><label><input type="radio" name="st" value="protokolliert" ${e.status === "protokolliert" ? "checked" : ""}> protokolliert</label><label><input type="radio" name="st" value="nicht protokolliert" ${e.status === "nicht protokolliert" ? "checked" : ""}> nicht protokolliert</label></fieldset>
         <label>Dauer (min, leer = aus der Einheit)<input type="number" name="dur" value="${e.dauer_s ? Math.round(e.dauer_s / 60) : ""}"></label></div>
       <div class="fu-quick">${prods().map((p, i) => `<button type="button" class="btn" data-p="${i}">+ ${esc(p.name)}</button>`).join("") || `<span class="hint">Noch keine Produkte: unten anlegen, dann mit einem Tipp erfassen.</span>`}</div>

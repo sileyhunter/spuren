@@ -17,6 +17,7 @@
   if (root) root.V74 = V74;
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
                                                                         // 1.2 (V8.3): Nachholen nur noch als Vorschlag (Tagescoach, js/v83.js), nie von selbst
   const isNum = (x) => typeof x === "number" && isFinite(x);
@@ -79,12 +80,12 @@
     // V7.7 aktivitaet-plan-1.0: Aktivität draussen bei «vorsichtig» höchstens zwei Drittel der Dauer (ab 90 min) und nur Z1
     if (e && !e.gesperrt && e.art === "draussen" && e.spec) {
       const gr = []; let d = e.dauer;
-      if (d > V74.LANG_AB) { const k = Math.max(60, Math.floor((d * V74.ANTEIL) / 15) * 15); if (k < d) { d = k; gr.push(`auf zwei Drittel gekürzt (${d} min)`); } }
+      if (d > V74.LANG_AB) { const k = Math.max(60, Math.floor((d * V74.ANTEIL) / 15) * 15); if (k < d) { d = k; gr.push(`auf zwei Drittel gekürzt (${ZEIT.min(d)})`); } }
       if (e.zone !== "z1") gr.push("nur Z1");
       if (!gr.length) return null;
       const n = V66.einheit(Object.assign({}, e.spec, { dauer: d, zone: "z1" }), ctx || {});
       if (!n) return null;
-      n.titel += " (Ampel)"; n.ablauf = [`Ampel: statt «${e.titel}» (${e.dauer} min)`].concat(n.ablauf || []); n.ampel = { von: kurz(e), grund: gr };
+      n.titel += " (Ampel)"; n.ablauf = [`Ampel: statt «${e.titel}» (${ZEIT.min(e.dauer)})`].concat(n.ablauf || []); n.ampel = { von: kurz(e), grund: gr };
       return n;
     }
     if (!e || e.gesperrt || !LOCKER[e.sport] || e.id === "schwimm_kurs") return null;      // Kraft, Mobility und der Schwimmkurs bleiben
@@ -100,7 +101,7 @@
     }
     if (e.art === "lang" || d > V74.LANG_AB) {
       const k = Math.max(5, Math.floor((d * V74.ANTEIL) / 5) * 5);
-      if (k < d) { d = k; gr.push(`auf zwei Drittel gekürzt (${d} min)`); if (!id) id = e.art === "bibliothek" ? LOCKER[e.sport] : e.id; }
+      if (k < d) { d = k; gr.push(`auf zwei Drittel gekürzt (${ZEIT.min(d)})`); if (!id) id = e.art === "bibliothek" ? LOCKER[e.sport] : e.id; }
     }
     if (!id) return null;
     const B = V66.bereich(id);
@@ -110,7 +111,7 @@
     const n = V66.einheit(spec, ctx || {});
     if (!n) return null;
     n.titel += " (Ampel)";                                              // auch auf der Uhr sichtbar: «IN · Rad locker (Ampel)»
-    n.ablauf = [`Ampel: statt «${e.titel}» (${e.dauer} min)`].concat(n.ablauf || []);
+    n.ablauf = [`Ampel: statt «${e.titel}» (${ZEIT.min(e.dauer)})`].concat(n.ablauf || []);
     n.ampel = { von: kurz(e), grund: gr };
     return n;
   };
@@ -223,7 +224,7 @@
     for (const t of tage) {
       const A = t.ampel; if (!A || A.trotzdem) continue;
       const wt = V74.wochentag(t.date).slice(0, 2);
-      for (const g of A.geaendert) hinweise.push(g.nach ? `Ampel ${wt}: «${g.nach.titel}» ${g.nach.dauer} min statt «${g.von.titel}» ${g.von.dauer} min` : `Ampel ${wt}: «${g.von.titel}» entfällt (Ruhetag)`);
+      for (const g of A.geaendert) hinweise.push(g.nach ? `Ampel ${wt}: «${g.nach.titel}» ${ZEIT.min(g.nach.dauer)} statt «${g.von.titel}» ${ZEIT.min(g.von.dauer)}` : `Ampel ${wt}: «${g.von.titel}» entfällt (Ruhetag)`);
       for (const x of A.nachholen) hinweise.push(`Ampel: «${x.titel}» – nachholen am ${V74.wochentag(x.nach)} möglich (Vorschlag des Coaches)`);
       for (const x of A.weg) hinweise.push(`Ampel: «${x.titel}» entfällt – ${x.grund}`);
     }

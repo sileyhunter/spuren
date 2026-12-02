@@ -6,6 +6,7 @@
   else root.FK = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
+  const ZEIT_ = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const FK = {};
   FK.VERSIONS = {
     cockpit: "cockpit-1.0", readiness: "readiness-3.0", ampel_pruefung: "ampel-pruefung-1.1", langfahrt: "langfahrt-2.0", koppel: "koppel-1.1",
@@ -383,7 +384,7 @@
     else {
       if (P.wochen < opt.minWochen) gruende.push(`erst ${P.wochen} ${P.wochen === 1 ? "Woche" : "Wochen"} mit gültigen Schwellen (mindestens ${opt.minWochen})`);
       if (P.n < opt.minEinheiten) gruende.push(`nur ${P.n} ${P.n === 1 ? "Einheit" : "Einheiten"} (mindestens ${opt.minEinheiten})`);
-      if (P.s / 3600 < opt.minStunden) gruende.push(`nur ${(P.s / 3600).toFixed(1)} h Pulszeit (mindestens ${opt.minStunden} h)`);
+      if (P.s / 3600 < opt.minStunden) gruende.push(`nur ${ZEIT_.hms(P.s)} Pulszeit (mindestens ${ZEIT_.std(opt.minStunden)})`);
       if (gruende.length) status = "unsicher";
     }
     if (G.n) gruende.push(`${G.n} ${G.n === 1 ? "Einheit" : "Einheiten"} nur mit Garmin-Pulszonen der Uhr: angezeigt, aber nicht beurteilt`);
@@ -393,7 +394,7 @@
     ctx.push(k.bereitschaft ? `Erholungsstand (heute: ${k.bereitschaft})` : "Erholungsstand");
     const sp = k.sportName ? k.sportName + "-" : "", r1 = (x) => String(Math.round(x * 10) / 10);
     ctx.push(isNum(k.einheitenProWoche) ? `Häufigkeit (Ø ${r1(k.einheitenProWoche)} ${sp}Einheiten pro Woche)` : "Häufigkeit");
-    ctx.push(isNum(k.stundenProWoche) ? `Belastung (Ø ${r1(k.stundenProWoche)} h ${k.sportName ? k.sportName + " " : ""}pro Woche)` : "Belastung");
+    ctx.push(isNum(k.stundenProWoche) ? `Belastung (Ø ${ZEIT_.std(k.stundenProWoche)} ${k.sportName ? k.sportName + " " : ""}pro Woche)` : "Belastung");
     const hypothese = "Einordnung als Hypothese, keine Vorgabe: Für Grundlagenblöcke auf der Langdistanz wird häufig ein grosser Anteil locker und wenig im mittleren Bereich beschrieben. " +
       "Ob das jetzt für dich passt, hängt ab von " + ctx.join(", ") + ".";
     let text;
@@ -401,7 +402,7 @@
     else text = `${A.pct[0]} % locker, ${A.pct[1]} % mittel, ${A.pct[2]} % hart – von ${fmtH(P.s)} Pulszeit in ${P.n} Einheiten (${P.wochen} Wochen).`;
     return { v: FK.VERSIONS.zonen, status, text, hypothese, gruende, anteile: A, kontext: ctx };
   };
-  const fmtH = (s) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`; };
+  const fmtH = (s) => ZEIT_.hms(s);   // V9.29.0 zeitformat-1.0: h:mm:ss
   FK.fmtH = fmtH;
   /**
    * Bereitschaft für einen Tag. days: [{date, hrv, rhr, sleepH, sleepScore}], befinden: [{date, muede, muskel, stress, krank:[…], nachtdienst}]
@@ -528,9 +529,9 @@
     else if (ind.erholung.status === "mittel") add(2, `Erholung der Nacht ${ind.erholung.wert} % – für «bereit» braucht es ${FK.ERHOLUNG.bereit} %`, "erholung-info");
     if (ind.atem.status === "erhöht") { weak++; add(5, `Atemfrequenz im Schlaf ${fmt1(ind.atem.wert)} /min, ${fmt1(ind.atem.diff)} über deinem Schnitt – mögliches Krankheitszeichen`, "atem"); }
     if (ind.haut.status === "erhöht") { weak++; add(5, `Hauttemperatur in der Nacht +${fmt1(ind.haut.wert)} °C über deinem Normalwert – mögliches Krankheitszeichen`, "haut"); }
-    if (ind.schlaf.status === "sehr kurz") { strong++; add(6, `Schlaf ${fmt1(ind.schlaf.wert)} h`, "schlaf"); }
+    if (ind.schlaf.status === "sehr kurz") { strong++; add(6, `Schlaf ${ZEIT_.std(ind.schlaf.wert)}`, "schlaf"); }
     // readiness-2.0 (an deinen Daten geprüft, ampel-pruefung-1.0): 5–6 h Schlaf zeigten keinen höheren Puls bei gleicher Leistung → nur Hinweis
-    else if (ind.schlaf.status === "kurz") add(1, `Schlaf ${fmt1(ind.schlaf.wert)} h${ind.schlaf.ref ? ` (sonst Ø ${fmt1(ind.schlaf.ref)} h)` : ""} – nur Hinweis`, "schlaf-info");
+    else if (ind.schlaf.status === "kurz") add(1, `Schlaf ${ZEIT_.std(ind.schlaf.wert)}${ind.schlaf.ref ? ` (sonst Ø ${ZEIT_.std(ind.schlaf.ref)})` : ""} – nur Hinweis`, "schlaf-info");
     if (ind.last.status === "hoch") { weak++; add(4, `Belastung hoch: 7 Tage ${ind.last.akut7} gegen Ø ${ind.last.chronisch7} je Woche`, "last"); }
     if (ind.befinden.status === "mittel") add(2, "Befinden mittel (deine Angabe)", "befinden");
     const objKnown = ["hrv", "rhr", "schlaf"].filter((k) => ind[k] && !["unbekannt", "nicht vergleichbar"].includes(ind[k].status));
@@ -547,7 +548,7 @@
       // V6.4.4 (D1): positive Gründe nur, wenn der Wert wirklich im Bereich liegt – nie «im Bereich» neben «unter Referenz»
       if (ind.hrv.wert7 && (ind.hrv.status === "im Bereich" || ind.hrv.status === "über Referenz")) add(1, `HRV 7 Tage Ø ${ind.hrv.wert7} ms ${ind.hrv.status === "über Referenz" ? "über" : "im Bereich"} deiner Referenz (${ind.hrv.refLo}–${ind.hrv.refHi} ms)`, "hrv+");
       if (ind.rhr.wert3 && ind.rhr.status === "im Bereich") add(1, `Ruhepuls Ø ${fmt1(ind.rhr.wert3)} bpm, Referenz ${fmt1(ind.rhr.ref)}`, "rhr+");
-      if (ind.schlaf.wert && ind.schlaf.status === "ausreichend") add(1, `Schlaf ${fmt1(ind.schlaf.wert)} h`, "schlaf+");
+      if (ind.schlaf.wert && ind.schlaf.status === "ausreichend") add(1, `Schlaf ${ZEIT_.std(ind.schlaf.wert)}`, "schlaf+");
       if (ind.erholung.status === "gut") add(1, `Erholung der Nacht ${ind.erholung.wert} %`, "erholung+");
     }
     reasons.sort((a, b) => b.w - a.w);
@@ -636,7 +637,7 @@
     const basis = good.map((a) => ({ id: a.id, date: a.date, name: a.name, h: +((a.mv || a.dur) / 3600).toFixed(2), watt: a.watt, np: a.np ?? null, hr: a.hr, dec: a.dr.dec, h1: a.dr.h1, h2: a.dr.h2, wx: a.wx || null }));
     const res = { v: FK.VERSIONS.langfahrt, zweck: opt.zweck, zweck_name: Z.name, stunden: h, system: opt.system, evidenz: ev, basis, fenster_h: [+loH.toFixed(2), +hiH.toFixed(2)] };
     if (good.length < opt.minN) {
-      if (!durOk.length) reasons.push(`keine Fahrt mit ${fmt1(loH)}–${fmt1(hiH)} h Bewegungszeit (${sysName(opt.system)}) in den letzten ${opt.monate} Monaten`);
+      if (!durOk.length) reasons.push(`keine Fahrt mit ${ZEIT_.std(loH)}–${ZEIT_.std(hiH)} Bewegungszeit (${sysName(opt.system)}) in den letzten ${opt.monate} Monaten`);
       else if (!withP.length) reasons.push(`${durOk.length} Fahrten dieser Dauer, aber ohne Leistung und Puls`);
       else if (!withDr.length) reasons.push(`${steady.length} gleichmässige Fahrten, aber ohne Sekundenwerte für die Drift`);
       else reasons.push(`nur ${good.length} von ${withDr.length} Fahrten mit Entkopplung ≤ ${Z.maxDec} % (mindestens ${opt.minN} nötig)`);
@@ -648,7 +649,7 @@
       if (hi > opt.lt1) { hi = opt.lt1; reasons.push(`oben begrenzt auf LT1 ${Math.round(opt.lt1)} W (Zwift-Test)`); }
       if (lo > hi) lo = hi;
     }
-    reasons.push(`${good.length} Fahrten ${fmt1(loH)}–${fmt1(hiH)} h, gleichmässig, Entkopplung ≤ ${Z.maxDec} %`);
+    reasons.push(`${good.length} Fahrten ${ZEIT_.std(loH)}–${ZEIT_.std(hiH)}, gleichmässig, Entkopplung ≤ ${Z.maxDec} %`);
     if (opt.system !== "indoor") reasons.push("Watt draussen mit deinem Leistungsmesser; nicht mit Zwift-Watt gleichsetzen");
     return Object.assign(res, {
       status: good.length >= 6 ? "bestimmbar" : "vorläufig",
@@ -692,10 +693,10 @@
     const res = { v: FK.VERSIONS.orientierung, validiert: false, stunden: h, system: opt.system, n: L.length, fenster_h: [+minH.toFixed(2), +maxH.toFixed(2)],
       basis: L.map((a) => ({ id: a.id, date: a.date, h: +((a.mv || a.dur) / 3600).toFixed(2), watt: a.watt, hr: a.hr, dec: a.dr && isNum(a.dr.dec) ? a.dr.dec : null })) };
     if (L.length < opt.minN) return Object.assign(res, { status: "keine Orientierung", watt: null, puls_start_max: null,
-      grund: `nur ${L.length} lange ${L.length === 1 ? "Fahrt" : "Fahrten"} mit ${fmt1(minH)}–${fmt1(maxH)} h, Leistung und Puls (${sysName(opt.system)}, mindestens ${opt.minN}); aus kürzeren Fahrten wird nicht hochgerechnet` });
+      grund: `nur ${L.length} lange ${L.length === 1 ? "Fahrt" : "Fahrten"} mit ${ZEIT_.std(minH)}–${ZEIT_.std(maxH)}, Leistung und Puls (${sysName(opt.system)}, mindestens ${opt.minN}); aus kürzeren Fahrten wird nicht hochgerechnet` });
     const W = L.map((a) => a.watt);
     let lo = quant(W, 0.25), hi = quant(W, 0.5);
-    const bed = [`${L.length} tatsächliche Fahrten ${fmt1(minH)}–${fmt1(maxH)} h (${sysName(opt.system)}), Band = 25.–50. Perzentil ihrer Ø Watt`];
+    const bed = [`${L.length} tatsächliche Fahrten ${ZEIT_.std(minH)}–${ZEIT_.std(maxH)} (${sysName(opt.system)}), Band = 25.–50. Perzentil ihrer Ø Watt`];
     if (opt.system === "indoor" && isNum(opt.lt1_w) && hi > opt.lt1_w) { hi = opt.lt1_w; lo = Math.min(lo, hi); bed.push(`oben auf LT1 ${Math.round(opt.lt1_w)} W begrenzt (Test auf der Rolle)`); }
     const dr = L.filter((a) => a.dr && isNum(a.dr.h1) && isNum(a.dr.h2));
     const drift = dr.length ? median(dr.map((a) => a.dr.h2 - a.dr.h1)) : null, dec = dr.length ? median(dr.filter((a) => isNum(a.dr.dec)).map((a) => a.dr.dec)) : null;

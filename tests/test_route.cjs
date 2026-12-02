@@ -312,9 +312,9 @@ test("Varianten 2.0: beide über das erlaubte Rennradprofil; velofreundlich bis 
   for (const v of RT.VARIANTEN.rennrad) for (const x of Object.values(v.params)) assert.ok(/^\d+(\.\d+)?$/.test(x), "Profil-Parameter nur als Zahlen");
   const row = (k, t, L, haupt, gravel) => ({ k, label: k === "velo" ? "Velofreundlich" : "Schnellste", t, L, haupt_pct: haupt, radweg_pct: k === "velo" ? 30 : 5, gravel_m: gravel || 0 });
   const w1 = RT.waehleVariante([row("schnell", 3600, 30000, 40), row("velo", 3900, 31000, 8)], 10);
-  assert.equal(w1.k, "velo"); assert.match(w1.text, /\+5 min \(\+8 %\), Hauptstrasse 8 % statt 40 %/);
+  assert.equal(w1.k, "velo"); assert.match(w1.text, /\+0:05:00 \(\+8 %\), Hauptstrasse 8 % statt 40 %/);
   const w2 = RT.waehleVariante([row("schnell", 3600, 30000, 40), row("velo", 4200, 34000, 8)], 10);
-  assert.equal(w2.k, "schnell"); assert.match(w2.text, /\+10 min \(\+17 %\) – mehr als deine Toleranz von 10 %/);
+  assert.equal(w2.k, "schnell"); assert.match(w2.text, /\+0:10:00 \(\+17 %\) – mehr als deine Toleranz von 10 %/);
   assert.equal(RT.waehleVariante([row("schnell", 3600, 30000, 40), row("velo", 4200, 34000, 8)], 20).k, "velo", "Toleranz einstellbar");
   assert.equal(RT.waehleVariante([row("schnell", 3600, 30000, 40, 0), row("velo", 3650, 30500, 8, 900)], 10).k, "schnell", "mehr Gravel → schnellste");
   assert.equal(RT.waehleVariante([row("schnell", null, 30000, 40), row("velo", null, 31500, 8)], 10).k, "velo", "ohne Zeit nach Länge (+5 %)");

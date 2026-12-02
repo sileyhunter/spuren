@@ -68,13 +68,13 @@ test("Magnet: beim Start an (ausser «Nur von Hand»); er braucht für Skitour d
 });
 
 test("Untere Leiste: km · ↑ · ↓ · Zeit", () => {
-  assert.equal(PS.zeit(7380), "2:03"); assert.equal(PS.zeit(3599.6), "1:00"); assert.equal(PS.zeit(0), "0:00"); assert.equal(PS.zeit(null), null); assert.equal(PS.zeit(-5), null);
+  assert.equal(PS.zeit(7380), "2:03:00"); assert.equal(PS.zeit(3599.6), "1:00:00"); assert.equal(PS.zeit(0), "0:00:00"); assert.equal(PS.zeit(null), null); assert.equal(PS.zeit(-5), null);
   const l = PS.leiste({ laenge_m: 12345, auf_m: 800.4, ab_m: 790.2, zeit_s: 7380 });
-  assert.equal(l.km, "12.3"); assert.match(l.auf, /^800$/); assert.match(l.ab, /^790$/); assert.equal(l.zeit, "2:03");
+  assert.equal(l.km, "12.3"); assert.match(l.auf, /^800$/); assert.match(l.ab, /^790$/); assert.equal(l.zeit, "2:03:00");
   assert.equal(PS.leiste({ laenge_m: 1480 }).km, "1.48", "unter 10 km zwei Stellen");
   assert.deepEqual(PS.leiste({ laenge_m: 1480 }), { km: "1.48", auf: "–", ab: "–", zeit: "–" }, "Fehlendes als Strich, nie erfunden");
   assert.equal(PS.leiste(null), null); assert.equal(PS.leiste({}), null);
-  assert.equal(PS.leisteText(PS.leiste({ laenge_m: 12345, auf_m: 800, ab_m: 790, zeit_s: 7380 })), "12.3 km · ↑ 800 m · ↓ 790 m · 2:03 h");
+  assert.equal(PS.leisteText(PS.leiste({ laenge_m: 12345, auf_m: 800, ab_m: 790, zeit_s: 7380 })), "12.3 km · ↑ 800 m · ↓ 790 m · 2:03:00");
 });
 
 test("Fertig: speichert unter «Sportart Datum», ein eigener Name bleibt; Meldung unterscheidet Linie und Entwurf", () => {

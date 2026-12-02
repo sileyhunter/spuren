@@ -9,6 +9,7 @@
   else root.PS = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : (typeof window !== "undefined" ? window : globalThis).ZEIT;   // V9.29.0 zeitformat-1.0
   const PS = { VERSION: "planer-schlank-1.0", VERSIONEN: { planer: "planer-schlank-1.0", sportleiste: "sportleiste-1.0", zustimmung: "zustimmung-buendel-1.0", magnet: "magnet-1.0", leiste: "planer-leiste-1.0", fertig: "fertig-1.0", blatt: "blatt-hoehe-1.0" } };
   const isNum = (v) => typeof v === "number" && isFinite(v);
 
@@ -78,13 +79,13 @@
 
   /* Untere Leiste: km · ↑ · ↓ · Zeit */
   const dez = (n, d) => Number(n).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d });
-  PS.zeit = (s) => { if (!isNum(s) || s < 0) return null; const h = Math.floor(s / 3600), m = Math.round((s - h * 3600) / 60); return m === 60 ? `${h + 1}:00` : `${h}:${String(m).padStart(2, "0")}`; };
+  PS.zeit = (s) => (!isNum(s) || s < 0 ? null : ZEIT.hms(s));   // V9.29.0 zeitformat-1.0: h:mm:ss
   PS.leiste = function (r) {
     if (!r || !isNum(r.laenge_m)) return null;
     const km = r.laenge_m / 1000;
     return { km: dez(km, km < 10 ? 2 : 1), auf: isNum(r.auf_m) ? dez(Math.round(r.auf_m), 0) : "–", ab: isNum(r.ab_m) ? dez(Math.round(r.ab_m), 0) : "–", zeit: PS.zeit(r.zeit_s) || "–" };
   };
-  PS.leisteText = (l) => (l ? `${l.km} km · ↑ ${l.auf} m · ↓ ${l.ab} m · ${l.zeit} h` : "");
+  PS.leisteText = (l) => (l ? `${l.km} km · ↑ ${l.auf} m · ↓ ${l.ab} m · ${l.zeit}` : "");
 
   /* Fertig: speichert sofort unter «Sportart Datum» (kein Namensdialog); ein eigener Name bleibt */
   PS.name = (eingabe, sportLabel, datumCH) => { const n = String(eingabe || "").trim(); return n || `${sportLabel} ${datumCH}`; };

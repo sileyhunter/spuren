@@ -171,7 +171,7 @@ test("laktat-hf-1.0: Fenster 10/15/20 min vor der Messung, Pulsanstieg wie beim 
   for (const m of [10, 15, 20]) {
     const F = AN.laktatFenster(S, ende, m);
     assert.equal(F.fenster_s, m * 60); near(S.t[F.i1] - S.t[F.i0], m * 60, 2, `${m} min`);
-    assert.match(F.grund, new RegExp(`${m} min vor der Messung`));
+    assert.match(F.grund, new RegExp(`0:${String(m).padStart(2, "0")}:00 vor der Messung`));
   }
   assert.equal(AN.laktatFenster(S, ende, 7).fenster_s, 600, "nur 10, 15 oder 20 min; sonst 10");
   const F = AN.laktatFenster(S, ende, 20), st = AN.stats(S, F.i0, F.i1);

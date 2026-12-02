@@ -15,6 +15,7 @@
   if (root) root.V92 = V92;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V92 = { VERSIONS: { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const TAG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
@@ -23,11 +24,8 @@
   V92.tag = (iso) => TAG[wtNr(iso) - 1];
   V92.kurz = (iso) => KURZ[wtNr(iso) - 1];
   const abstand = (a, b) => Math.abs(Math.round((Date.parse(a + "T12:00:00Z") - Date.parse(b + "T12:00:00Z")) / 864e5));
-  /** Dauer wie im Auftrag: «40 min», «1 h», «5 h 40». */
-  V92.dauer = function (min) {
-    const m = Math.round(min || 0); if (m < 60) return `${m} min`;
-    const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${String(r).padStart(2, "0")}` : `${h} h`;
-  };
+  /** Dauer als h:mm:ss (V9.29.0 zeitformat-1.0; vorher wie im Auftrag «40 min», «1 h», «5 h 40»). */
+  V92.dauer = function (min) { return ZEIT.min(Math.round(min || 0)); };   // V9.29.0 zeitformat-1.0: h:mm:ss (vorher «40 min», «1 h», «5 h 40»)
   /** Mehr-Zeit-Grenze, ab der zusätzlich «verteilt» angeboten wird (eigene Festlegung). */
   V92.GROSS = 60;
 

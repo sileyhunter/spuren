@@ -578,9 +578,9 @@ test("Zonen: genug Daten → Beschreibung mit Zeit, Nenner und Kontext; Summe 10
   assert.equal(S.profil.wochen, 4); assert.equal(S.profil.n, 12);
   const V = FK.zoneVerdict(S, { stundenProWoche: 9.6, einheitenProWoche: 5 });
   assert.equal(V.status, "beschreibung");
-  assert.equal(V.text, "77 % locker, 15 % mittel, 8 % hart – von 13:00 h Pulszeit in 12 Einheiten (4 Wochen).");
-  assert.match(V.hypothese, /Häufigkeit \(Ø 5 Einheiten pro Woche\), Belastung \(Ø 9.6 h pro Woche\)/);
-  assert.match(FK.zoneVerdict(S, { stundenProWoche: 9.6, einheitenProWoche: 5, sportName: "Rad" }).hypothese, /Ø 5 Rad-Einheiten pro Woche\), Belastung \(Ø 9.6 h Rad pro Woche/);
+  assert.equal(V.text, "77 % locker, 15 % mittel, 8 % hart – von 13:00:00 Pulszeit in 12 Einheiten (4 Wochen).");
+  assert.match(V.hypothese, /Häufigkeit \(Ø 5 Einheiten pro Woche\), Belastung \(Ø 9:36:00 pro Woche\)/);
+  assert.match(FK.zoneVerdict(S, { stundenProWoche: 9.6, einheitenProWoche: 5, sportName: "Rad" }).hypothese, /Ø 5 Rad-Einheiten pro Woche\), Belastung \(Ø 9:36:00 Rad pro Woche/);
   assert.deepEqual(FK.anteile([335, 335, 330]), { pct: [34, 34, 33], summe: 101, total_s: 1000 });
 });
 

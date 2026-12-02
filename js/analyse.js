@@ -8,6 +8,7 @@
   root.AN = AN;
 })(typeof window !== "undefined" ? window : globalThis, function (FK) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : (typeof window !== "undefined" ? window : globalThis).ZEIT;   // V9.29.0 zeitformat-1.0
   const AN = {};
   AN.VERSIONS = { explorer: "explorer-1.0", intervalle: "intervalle-1.0", plan: "plan-1.0", ermuedung: "ermuedung-1.0", rpe: "rpe-1.0", energie: "energie-1.0", saison: "saison-1.2", laktat_hf: "laktat-hf-1.0" };
   const isNum = (x) => typeof x === "number" && isFinite(x);
@@ -134,7 +135,7 @@
    *  für Einheiten nach Puls (Skitour, Wandern, Langlauf, Grundlage), wo es kein Intervall gibt. Beginnt die Aufzeichnung später, ab Start. */
   AN.laktatFenster = function (S, ts, min) {
     const m = [10, 15, 20].includes(min) ? min : 10, i1 = AN.idxAt(S, ts), i0 = AN.idxAt(S, Math.max(0, ts - m * 60));
-    return { i0, i1, fenster_s: m * 60, grund: `${m} min vor der Messung (Puls aus der Aufzeichnung, ${AN.VERSIONS.laktat_hf})` };
+    return { i0, i1, fenster_s: m * 60, grund: `${ZEIT.min(m)} vor der Messung (Puls aus der Aufzeichnung, ${AN.VERSIONS.laktat_hf})` };
   };
   /** Pulsanstieg im Abschnitt wie beim Kurzcheck: Ø Puls der 2. Hälfte gegenüber der 1. Hälfte in % (eine Nachkommastelle). */
   AN.pulsAnstieg = function (S, i0, i1) {

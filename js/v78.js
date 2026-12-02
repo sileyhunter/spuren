@@ -38,6 +38,7 @@
   if (root) root.V78 = V78;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V78 = { VERSIONS: { kalender: "kalender-4.3", status: "trainingsstatus-1.0", zyklus: "zyklus-1.0", prognose: "fitness-prognose-1.0", bearbeiten: "bearbeiten-1.1", tagesblatt: "tagesblatt-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const pd = (s) => new Date(s + "T12:00:00Z");
@@ -126,7 +127,7 @@
   /** Zeile «1:52 h · ≈ 47,6 km · TL ≈ 101» einer Einheit aus Dauer (min) und Schätzung (V66.schaetzung). */
   V78.zeile = function (min, S) {
     const T = [];
-    if (isNum(min)) T.push(min >= 60 ? `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, "0")} h` : `${Math.round(min)} min`);
+    if (isNum(min)) T.push(ZEIT.min(Math.round(min)));
     if (S && isNum(S.km) && S.km > 0) T.push(`≈ ${String(Math.round(S.km * 10) / 10).replace(".", ",")} km`);
     if (S && isNum(S.tl)) T.push(`TL ≈ ${S.vollstaendig === false ? "mind. " : ""}${S.tl}`);
     return T.join(" · ");

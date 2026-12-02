@@ -106,7 +106,7 @@ test("Verdrahtung JS: Höhe nach Inhalt, Einrasten über PS, Beobachter, keine f
 
 test("Verdrahtung: Service Worker, Demo, Durchklick", () => {
   const sw = lies("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v9281-blatt-hoehe-2026-12-02";/);
+  assert.match(sw, /const CACHE = "notebook-v9\d+-[a-z-]+-2026-12-\d\d";/);
   const demo = lies("demo.html");
   assert.ok(demo.includes("--rp-min: calc(280px + var(--sab))"), "Demo neu erzeugt (tools/make_demo.py)");
   const dk = lies("tools/durchklick_karte.py");

@@ -68,7 +68,7 @@
   function handZeit(d) {
     const v = d && d.v; if (!v) return "";
     if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return "kein Training";
-    return v.min == null ? "offen" : v.min >= 60 ? `${Math.floor(v.min / 60)}:${String(v.min % 60).padStart(2, "0")} h` : `${v.min} min`;
+    return v.min == null ? "offen" : window.ZEIT.min(v.min);
   }
 
   /* ---------------- Raster ---------------- */
@@ -196,7 +196,7 @@
       prof = pr ? W.profilSVG(Object.assign({}, pr, { balken: pr.balken.map((b) => Object.assign({}, b, { h: 0.35 + 0.65 * b.h })) }), { h: 28 }) : "";
     } catch (err) { prof = ""; }
     // V9.3 woche-look-1.0: Schloss und weisses Sportsymbol vor dem Titel, darunter Dauer, Distanz ≈ und TL ≈ mit Abstand; die Quelle steht im Tagesblatt
-    const dt = isNum(e.dauer) ? (e.dauer >= 60 ? `${Math.floor(e.dauer / 60)}:${String(Math.round(e.dauer % 60)).padStart(2, "0")} h` : `${Math.round(e.dauer)} min`) : "";
+    const dt = isNum(e.dauer) ? window.ZEIT.min(Math.round(e.dauer)) : "";
     const Z = window.V93 ? window.V93.zeile(dt, S && S.km, S && S.tl, { uhrzeit: e.uhrzeit }) : [V78().zeile(e.dauer, S)];
     const inhalt = `<span class="k4-et"><b>${e.gesperrt ? `<span class="mp-schloss">${W.icon("schloss", 13)}</span>` : ""}<span class="k4-ic" aria-hidden="true">${W.sportIcon(e.sport, 17)}</span>${esc(e.titel)}${erl ? ` <span class="k4-haken" title="erledigt">${W.icon("haken", 13)}</span>` : ""}</b>
         <small class="k4-ez">${Z.map((x) => `<span>${esc(x)}</span>`).join("")}<span class="k4-q">${esc(q)}</span></small></span>`;
@@ -240,7 +240,7 @@
       ${amp}${renn}${akt}${plan}${tests}${leer}</div>`;
   }
   function wocheHTML(mo) {
-    const W = V6(), w = woche(mo), k = w.kopf, hm = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")} h`;
+    const W = V6(), w = woche(mo), k = w.kopf, hm = (m) => window.ZEIT.min(Math.round(m));
     const titel = V78().wochenTitel(w.K && w.K.w ? w.K.w.phase : null, k ? k.art : null);
     const zahlen = k ? [w.gilt && k.planMin ? `Plan ${hm(k.planMin)}` : null, w.gilt && k.planTl ? `TL ≈ ${k.tlOffen ? "mind. " : ""}${k.planTl}` : null, k.istMin ? `absolviert ${hm(k.istMin)}` : null].filter(Boolean).join(" · ") : "";
     const tage = Array.from({ length: 7 }, (_, i) => tagHTML(w.tage.get(add(mo, i)), w)).join("");
@@ -457,7 +457,7 @@
   function fehltZeile(mo) {
     const E = P() && P().planEintrag ? P().planEintrag(mo) : null, F = E && E.verteilung && E.verteilung.fehlt;
     if (!F || !(F.min > 0)) return "";
-    return `<p class="k4-wkk-f warn-t">Es fehlen ${esc(window.V92 ? window.V92.dauer(F.min) : F.min + " min")}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))} – mit ✓ fragt die Seite.</p>`;
+    return `<p class="k4-wkk-f warn-t">Es fehlen ${esc(window.V92 ? window.V92.dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))} – mit ✓ fragt die Seite.</p>`;
   }
   /** ✨ (Vorlage «Anpassen oder Neu?», V9.27 anpassen-grenzen-1.0): «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan (der trainingsrelevanteste zuerst), und
    *  hält dabei deine Zeiten und Sportarten je Tag, gesperrte und vergangene Tage, eigene und verschobene Einheiten. «Neu» setzt die Woche ganz zurück: Sperren und deine
@@ -498,10 +498,10 @@
     if (B.wahl && B.wahl.von > 0) {
       meldung(B.wahl.einzig ? (B.zeilen.length ? `Das ist der einzige zulässige Wochenplan (${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}) – deine Zeiten, Sportarten und Sperren lassen keinen anderen zu.`
         : "Für diese Woche gibt es nur diesen einen zulässigen Plan – deine Zeiten, Sportarten und Sperren lassen keinen anderen zu.")
-        : `Vorschlag ${B.wahl.n} von ${B.wahl.von}: ${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}${B.fehlt ? ` · es fehlen ${window.V92 ? window.V92.dauer(B.fehlt.min) : `${B.fehlt.min} min`}` : ""}.`, !B.fehlt);
+        : `Vorschlag ${B.wahl.n} von ${B.wahl.von}: ${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}${B.fehlt ? ` · es fehlen ${window.V92 ? window.V92.dauer(B.fehlt.min) : window.ZEIT.min(B.fehlt.min)}` : ""}.`, !B.fehlt);
       return;
     }
-    meldung(B.leer ? "Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit." : `${was}: ${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}${B.fehlt ? ` · es fehlen ${window.V92 ? window.V92.dauer(B.fehlt.min) : `${B.fehlt.min} min`}` : ""}.`, !B.fehlt);
+    meldung(B.leer ? "Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit." : `${was}: ${B.zeilen.length} ${B.zeilen.length === 1 ? "Änderung" : "Änderungen"}${B.fehlt ? ` · es fehlen ${window.V92 ? window.V92.dauer(B.fehlt.min) : window.ZEIT.min(B.fehlt.min)}` : ""}.`, !B.fehlt);
   }
   /** Griff antippen (oder Tastatur): Tag derselben Woche wählen. */
   function verschiebenBlatt(ds, uid) {
@@ -557,7 +557,7 @@
 
   /* ---------------- Zyklus (V7.9 zyklus-1.0 und fitness-prognose-1.0, Vorlage «Zyklus»): Raster je Woche und vier Karten ---------------- */
   const ZS = { mo: null, offen: false, PR: null };
-  const hmT = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")} h`;
+  const hmT = (m) => window.ZEIT.min(Math.round(m));
   const ZAEHLT = (e) => ["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen";        // wie die Wochenköpfe (V7.7: draussen zählt mit)
   const ZNAME = (k) => { const V = window.V64, Z = V6().ZONEN || {}; return (V && V.ZNAME && V.ZNAME[k]) || (Z[k] ? `${Z[k].kurz} ${Z[k].name}`.trim() : String(k).toUpperCase()); };
   const ZFARBE = (k) => { const V = window.V64, Z = V6().ZONEN || {}, kk = (V && V.FARBE && V.FARBE[k]) || k; return Z[kk] ? `var(${Z[kk].css})` : "var(--muted)"; };

@@ -24,7 +24,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ic = (n, s) => (V6() ? V6().icon(n, s || 20) : "");
   const komma = (x, d) => String(Math.round(x * Math.pow(10, d == null ? 1 : d)) / Math.pow(10, d == null ? 1 : d)).replace(".", ",");
-  const hm = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`; };
+  const hm = (h) => window.ZEIT.std(h);   // V9.29.0 zeitformat-1.0: h:mm:ss
   const SPORT_NAME = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   const IM_SPORT = { schwimm: "im Schwimmen", rad: "auf dem Rad", lauf: "im Laufen" };
   const HM_NAME = { brett: "Brett (Kickboard)", pullbuoy: "Pullbuoy", flossen: "Flossen", paddles: "Paddles" };
@@ -119,12 +119,12 @@
     const v = V75().verlauf(X.Rneu, X.spitze); if (!v) return "";
     const kw = (mo) => `KW ${V6().isoWoche(mo)} (${tagKurz(mo)})`;
     const plus = v.plus_h > 0.01 ? `Ø +${hm(v.plus_h)} pro Woche${isNum(v.plus_pct) ? ` (≈ +${komma(v.plus_pct)} %)` : ""}` : "kaum Zuwachs";
-    let t = v.spitzeAb ? `Spitzenwoche (${komma(X.spitze)} h) ab ${kw(v.spitzeAb)}, bis dahin ${plus}.`
-      : `Bis zum Taper ≈ ${komma(v.ende)} h – die Spitzenwoche (${komma(X.spitze)} h) wird nicht erreicht; ${plus}.`;
+    let t = v.spitzeAb ? `Spitzenwoche (${window.ZEIT.std(X.spitze)}) ab ${kw(v.spitzeAb)}, bis dahin ${plus}.`
+      : `Bis zum Taper ≈ ${window.ZEIT.std(v.ende)} – die Spitzenwoche (${window.ZEIT.std(X.spitze)}) wird nicht erreicht; ${plus}.`;
     if (v.gedeckelt) t += ` In ${v.gedeckelt} ${v.gedeckelt === 1 ? "Woche" : "Wochen"} greift die Grenze: höchstens 10 % mehr als in der Woche davor.`;
     const neu = Math.round(X.ba.summe * 2) / 2, diese = X.ba0 ? Math.round(X.ba0.summe * 2) / 2 : null;
-    t += diese != null && Math.abs(diese - neu) >= 0.25 ? ` Diese Woche bleibt bei ${komma(diese)} h; ab ${kw(X.ab)} beginnt der Plan bei ${komma(neu)} h ${startWort(X.ba)}.`
-      : ` Start ${komma(neu)} h ${startWort(X.ba)}.`;
+    t += diese != null && Math.abs(diese - neu) >= 0.25 ? ` Diese Woche bleibt bei ${window.ZEIT.std(diese)}; ab ${kw(X.ab)} beginnt der Plan bei ${window.ZEIT.std(neu)} ${startWort(X.ba)}.`
+      : ` Start ${window.ZEIT.std(neu)} ${startWort(X.ba)}.`;
     return t + (wert === 100 ? " 100 % = gleichmässig bis zur Woche vor dem Taper." : "");
   }
   /** Kurve bis zum Hauptrennen: Linie = Trainingsumfang mit der gewählten Steigerung (Belastungswochen, ohne die Dellen der Erholungswochen; im Taper
@@ -336,7 +336,7 @@
     const lastText = sport === "rad" && C.D.config && /^last-2/.test(C.D.config.load_model || "") ? "mit deiner LT2 bzw. nach Puls, last-2.1" : "wie von Garmin geliefert";
     const t1 = `Die Fitness ist das 42-Tage-Mittel deiner Trainingslast ${esc(IM_SPORT[sport])} (Last ${esc(lastText)}), wie ${esc(window.FK ? window.FK.VERSIONS.pmc : "pmc")}, nur mit dieser Sportart, Stand Montag ${tagKurz(BA.mo)} `
       + `(bis zum Sonntag davor) – so ändert sich eine Woche unter der Woche nicht. Bei enduco heisst das «Base Fitnesslevel»; dort wird die Last etwas anders gerechnet.`;
-    const t2 = isNum(D.tl_h) ? `Last pro Stunde ${esc(IM_SPORT[sport])}: ${komma(D.tl_h)} (${komma(D.h)} h in den ${D.wochen} Wochen vor dem Montag).`
+    const t2 = isNum(D.tl_h) ? `Last pro Stunde ${esc(IM_SPORT[sport])}: ${komma(D.tl_h)} (${window.ZEIT.std(D.h)} in den ${D.wochen} Wochen vor dem Montag).`
       : `Für die Last pro Stunde fehlt Training ${esc(IM_SPORT[sport])} (weniger als 1 h in 52 Wochen): diese Sportart beginnt mit «jetzt» × Anteil.`;
     const ov = V59().blatt("pe", `<div class="blatt-titel"><span data-pefring>${ring(sport, wert0, true)}</span><h2 id="v59-ov-h" tabindex="-1">Basis-Fitness ${esc(SPORT_NAME[sport])}</h2>
         <p class="sub">Wie viel Training ${esc(IM_SPORT[sport])} dein Körper gewohnt ist.</p></div>
@@ -504,7 +504,7 @@
         <p class="pe-text" data-peks role="status" aria-live="polite"></p>
         <label class="pe-notiz"><span>Notiz für die Übungen</span><textarea data-pekn rows="3" maxlength="${V75().KRAFT.notiz}" placeholder="z. B. Kniebeugen, Kreuzheben, Rumpf">${esc(K.notiz || "")}</textarea></label></div>
       <p class="hint">${esc(D.VERSIONS.kraft)}: gilt ab der Woche vom ${ab}; die laufende Woche bleibt, wie sie ist (dort änderst du die Einheit auf ihrer Seite).
-        Standard 1:30 h. Das Krafttraining zählt nicht zu den Wochenstunden und nicht in TL ≈, Fitness und Form; seine Zeit fehlt am Tag für Schwimmen, Rad und Laufen.
+        Standard 1:30:00. Das Krafttraining zählt nicht zu den Wochenstunden und nicht in TL ≈, Fitness und Form; seine Zeit fehlt am Tag für Schwimmen, Rad und Laufen.
         Am Tag danach keine harte Rad- oder Laufeinheit, nicht am Tag eines Tests und am Vortag, nicht in Rennwochen; Erholungswoche und Taper zwei Drittel.</p>
       <p class="warn-t" data-pef hidden></p>${fuss(okKnopf())}`);
     const sw = ov.querySelector("[data-pek-an]"), felderEl = ov.querySelector("[data-pek-felder]"), dEl = ov.querySelector("[data-pekd]");

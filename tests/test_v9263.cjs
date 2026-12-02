@@ -35,7 +35,7 @@ test("Ursache 1: die umbenannte Grundlage merkt sich, für welche Einheit des Vo
   const { sim, tag, x } = await aufbau();
   const s = E(sim).tage[tag].einheiten.find((y) => y.uid === x.uid);
   assert.equal(s.statt, "rad_lang", "gespeichert: steht für die lange Ausfahrt des Vorschlags: " + JSON.stringify(s));
-  assert.match(E(sim).verteilung.meldungen.join(" | "), /als «Grundlage» 105 statt/);
+  assert.match(E(sim).verteilung.meldungen.join(" | "), /als «Grundlage» 1:45:00 statt/);
 });
 
 test("Löschen wirkt: die umbenannte Grundlage ist weg, keine lange Ausfahrt und keine andere Grundlage als Ersatz, sonst ändert sich nichts", async () => {

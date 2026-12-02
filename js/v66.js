@@ -37,6 +37,7 @@
   if (root) root.V66 = V66;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0" } };
@@ -254,7 +255,7 @@
     minuten.total = minuten.schwimm + minuten.rad + minuten.lauf;
     const tid = V64.tid(z), pruefung = Object.assign({}, V64.pruefen(w.modell, tid, { erholung: w.erholung, taper: w.taper,
       rennwoche: tage.some((t) => t.rennen), gekappt: !!(w.gekappt && w.gekappt.length) }));
-    if (z.offen) pruefung.text = `${pruefung.text ? pruefung.text + " " : ""}${Math.round(z.offen)} min aus der Bibliothek ohne bekannte Ziele nicht gezählt.`;
+    if (z.offen) pruefung.text = `${pruefung.text ? pruefung.text + " " : ""}${ZEIT.min(Math.round(z.offen))} aus der Bibliothek ohne bekannte Ziele nicht gezählt.`;
     return Object.assign(out, { minuten, zonen: z, tid, pruefung, vorschlag_minuten: w.minuten });
   };
   let zaehler = 0;
@@ -289,7 +290,7 @@
       if (!Number.isInteger(s.rpe) || s.rpe < 1 || s.rpe > 10) return "RPE 1–10";
     }
     if (EXTRA[s.vorlage] && EXTRA[s.vorlage].draussen && s.zone != null && !["z1", "z2"].includes(s.zone)) return "Intensität Z1 oder Z2";   // V7.7
-    if (s.quelle === "eigen" && (s.dauer < B.min || s.dauer > B.max)) return `Dauer ${B.min}–${B.max} min`;
+    if (s.quelle === "eigen" && (s.dauer < B.min || s.dauer > B.max)) return `Dauer ${ZEIT.min(B.min)}–${ZEIT.min(B.max)}`;
     return null;
   };
   /** Eine Änderung anwenden (rein, ohne Speichern). a.art: hinzufuegen {date, einheit}, entfernen {date, uid}, dauer {date, uid, dauer},
@@ -349,7 +350,7 @@
         if (L[i].gesperrt) { f = GESPERRT_E; break; }
         if (L[i].quelle === "bibliothek") { f = "Dauer wie im Enduco-Workout"; break; }
         const B = V66.bereich(L[i].vorlage); if (!B || B.fest) { f = "feste Dauer"; break; }
-        if (!isNum(a.dauer) || a.dauer < B.min || a.dauer > B.max) { f = `Dauer ${B.min}–${B.max} min`; break; }
+        if (!isNum(a.dauer) || a.dauer < B.min || a.dauer > B.max) { f = `Dauer ${ZEIT.min(B.min)}–${ZEIT.min(B.max)}`; break; }
         L[i] = Object.assign({}, L[i], { dauer: a.dauer, quelle: L[i].quelle === "vorschlag" ? "eigen" : L[i].quelle });
         break;
       }
@@ -516,7 +517,7 @@
   V66.vfText = function (v) {
     if (!v) return "nicht festgelegt";
     if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return "kein Training";
-    const z = v.min == null ? "Zeit offen" : `${Math.floor(v.min / 60)}:${String(v.min % 60).padStart(2, "0")} h`;
+    const z = v.min == null ? "Zeit offen" : ZEIT.min(v.min);
     return `${z} · ${v.sport ? v.sport.map((x) => SPW[x]).join(", ") : "alle Sportarten"}${v.kurs ? " (Schwimmkurs)" : ""}`;
   };
 
@@ -906,7 +907,7 @@
       if (t.fest || testTag.has(i) || !isFinite(kap(i)) || rest(i) >= 0) return;
       const eig = belegt[i].filter((e) => istEigen(e)), art = eig.length && eig.length === belegt[i].length ? (eig.length === 1 ? "deine eigene Einheit" : "deine eigenen Einheiten")
         : eig.length ? "deine eigenen und feste Einheiten" : "feste Einheiten";
-      P.hinweise.push(`${TAG_LANG[V66.wtNr(t.date) - 1]}: ${-rest(i)} min mehr geplant als verfügbar (${art})`);
+      P.hinweise.push(`${TAG_LANG[V66.wtNr(t.date) - 1]}: ${ZEIT.min(-rest(i))} mehr geplant als verfügbar (${art})`);
     });
     // verfuegbarkeit-1.1: eine lange Einheit, die an keinem deiner Tage für lange Einheiten Platz hatte, wird gemeldet (Empfehlung, nie still)
     for (let i = 0; i < T.length; i++) for (const e of belegt[i]) {
@@ -937,9 +938,9 @@
     if (!P) return [];
     const out = [];
     for (const x of P.verschoben) out.push(`«${x.titel}» von ${wtK(x.von)} auf ${wtK(x.nach)} verschoben (${x.grund || "Verfügbarkeit"})`);
-    for (const x of P.gekuerzt) if (!x.dicht) out.push(x.umbenannt ? `«${x.titel}» am ${wtK(x.date)} als «${x.umbenannt}» ${x.nach} statt ${x.von} min (für eine lange Einheit zu kurz – tagesregel-1.0)`
-      : `«${x.titel}» am ${wtK(x.date)} ${x.nach} statt ${x.von} min (Verfügbarkeit)`);
-    for (const x of P.zusammen || []) out.push(`«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${x.nach} statt ${x.von} min (nie zweimal Schwimmen am Tag)`);
+    for (const x of P.gekuerzt) if (!x.dicht) out.push(x.umbenannt ? `«${x.titel}» am ${wtK(x.date)} als «${x.umbenannt}» ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (für eine lange Einheit zu kurz – tagesregel-1.0)`
+      : `«${x.titel}» am ${wtK(x.date)} ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (Verfügbarkeit)`);
+    for (const x of P.zusammen || []) out.push(`«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (nie zweimal Schwimmen am Tag)`);
     for (const x of P.weg) out.push(x.test ? `«${x.titel}» (${wtK(x.date)}) entfällt in dieser Woche: ${x.grund} – den Termin im Testkalender in eine passende Woche legen`
       : `«${x.titel}» (${wtK(x.date)}) entfällt: ${x.grund}`);
     for (const x of P.dicht || []) out.push(V66.zielText("dicht", x));          // V9.5 zeit-intensitaet-1.0
@@ -1242,7 +1243,7 @@
   const ZUSATZ = { rad: "rad_locker", schwimm: "schwimm_locker", lauf: "lauf_locker" };
   const SPW_Z = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   const zaehltZ = (e) => !!e && (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen");
-  const dauerT = (m) => { m = Math.round(m || 0); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${String(r).padStart(2, "0")}` : `${h} h`; };
+  const dauerT = (m) => ZEIT.min(Math.round(m || 0));
   /** Abschnitte einer lockeren Einheit mit Anteilen Tempo: Einfahren (Z1) wie die Vorlage, 15 min (Laufen 10 min) Z2, z3/10 Blöcke à 10 min Z3 mit
    *  5 min Z2 dazwischen, Rest Z2 (mindestens 10 min). → neue Abschnitte oder null (passt nicht). */
   V66.dichtTeile = function (teile, z3, sport) {
@@ -1537,7 +1538,7 @@
     out.tl = Math.round(tl); out.vollstaendig = offen === 0;
     if (e.sport !== "rad" && !(e.sport === "schwimm" && !B.schwimm)) out.km = Math.round(km * 10) / 10;
     if (kmOffen && out.km != null && e.sport === "schwimm") out.kmMin = true;     // Distanz ohne Übungen u. ä. (mindestens)
-    if (!out.vollstaendig) out.grund = `${Math.round(offen)} min ohne Bezugswert (mind.)`;
+    if (!out.vollstaendig) out.grund = `${ZEIT.min(Math.round(offen))} ohne Bezugswert (mind.)`;
     return out;
   };
 
