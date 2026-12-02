@@ -77,7 +77,7 @@
         items.push(`<li class="pl-ziel${r.prio === "A" ? " a" : ""}"><span class="pl-flagge">${W.icon("flagge", 18)}</span><b>${esc(r.short || r.name)}</b><span class="pl-prio">${esc(r.prio)}</span><small>${esc(dch(r.date))}</small></li>`);
     });
     box.innerHTML = `<ol class="pl-zeit">${items.join("")}</ol>
-      <p class="hint">Phasen rückwärts ab ${esc(S.haupt.name)} (${esc(S.regel)}): ${esc(S.annahmen)}. Vorschlag zur Orientierung – massgebend bleibt der Plan in Enduco. Stunden wie der Vorschlag nur Schwimmen, Rad und Laufen: «absolviert» = Bewegungszeit, «geplant» = Garmin-Kalender (Dauer aus den Workout-Schritten, sonst laut Kalender).</p>`;
+      <p class="hint">Phasen rückwärts ab ${esc(S.haupt.name)} (${esc(S.regel)}): ${esc(S.annahmen)}. Vorschlag zur Orientierung – Mein Plan führt, Enduco steht als Referenz daneben. Wochenstunden überall gleich gezählt: nur Schwimmen, Rad und Laufen; «absolviert» = Bewegungszeit, «geplant» = Mein Plan (Krafttraining und andere Sportarten stehen in eigenen Zeilen).</p>`;
     // V6.6 wochenblatt-1.0: jede KW antippen → Wochenblatt (Wochenart, Stunden, TL ≈, Schlüsseleinheiten)
     box.querySelectorAll("[data-kwblatt]").forEach((li) => { li.onclick = () => window.V66UI.wochenblatt(li.dataset.kwblatt);
       li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.V66UI.wochenblatt(li.dataset.kwblatt); } }; });

@@ -64,9 +64,12 @@ test("planvergleich-1.0: Woche mit Soll und Ist – Summen, je Sportart, Abweich
   assert.equal(w.abgeschlossen, true); assert.equal(w.status, "ok");
   assert.equal(w.soll.s, 7800); assert.equal(w.soll.ohneDauer, 1);
   assert.equal(w.ist.netto, 11100); assert.equal(w.ist.brutto, 3600 + 2400 + 6000); assert.equal(w.ist.pausen, 300 + 600); assert.equal(w.ist.bruttoFehlt, 1);
-  assert.equal(w.diff_s, 3300); assert.equal(w.diff_pct, 42);
+  // V9.30.0 stunden-eine-zaehlweise-1.0: Wochenstunden = Schwimmen + Rad + Laufen; Wandern (andere) steht für sich und zählt nicht in die Abweichung
+  assert.equal(w.soll.stunden, 7800); assert.equal(w.ist.stunden, 5700);
+  assert.equal(w.diff_s, -2100); assert.equal(w.diff_pct, -27);
   assert.deepEqual(w.je.rad, { soll: 3600, ist: 3300, diff_s: -300, diff_pct: -8 });
   assert.equal(w.je.schwimm.ist, 0); assert.equal(w.je.andere.ist, 5400); assert.equal(w.je.andere.diff_pct, null);
+  assert.equal(w.abdeckung.anteil, 1);
   // Zonen nur Rad und Laufen; Ist nicht hochgerechnet, Rest «ohne Zonen»
   assert.deepEqual(w.zonen.soll, [600, 4800, 600, 0, 0]);
   assert.deepEqual(w.zonen.ist, [500, 2500, 200, 0, 0]);
@@ -153,4 +156,27 @@ test("V7-CSS und -JS ohne feste Farben", () => {
   const css = lies("css/v6.css"), v7 = css.slice(css.indexOf("V7 navigation-7.0"));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(v7), "V7-CSS nur mit Variablen");
   for (const f of ["js/v7.js", "js/v7-ui.js"]) assert.ok(!/#[0-9a-fA-F]{6}\b/.test(lies(f).replace(/\/\/.*$/gm, "")), f + " ohne feste Farben");
+});
+
+test("planvergleich-2.0 (V9.30.0): Mein Plan führt, Enduco nur als Referenz; Prozent nur bei gleichem Umfang, sonst «n. v.»", () => {
+  const mo = "2026-11-09", heute = "2026-11-20";
+  const mein = [{ date: "2026-11-09", sport: "rad", dauer_s: 3600, herkunft: "mein" }, { date: "2026-11-10", sport: "lauf", dauer_s: 1800, herkunft: "mein" },
+    { date: "2026-11-11", sport: "kraft", dauer_s: 1800, herkunft: "mein" }];
+  const enduco = [{ date: "2026-11-09", sport: "rad", dauer_s: 5400, herkunft: "kalender", ref: true }];
+  const ist = [{ date: "2026-11-09", sport: "rad", netto_s: 3600 }, { date: "2026-11-10", sport: "lauf", netto_s: 2700 }, { date: "2026-11-11", sport: "kraft", netto_s: 2400 }];
+  const w = V7.woche(mein.concat(enduco), ist, { mo, heute });
+  assert.equal(w.soll.quelle, "mein"); assert.equal(w.status, "ok");
+  assert.equal(w.soll.stunden, 5400, "Kraft zählt nicht in die Wochenstunden"); assert.equal(w.ist.stunden, 6300);
+  assert.equal(w.ref.s, 5400, "Enduco als Referenz"); assert.equal(w.ref.n, 1); assert.equal(w.soll.n, 3, "Enduco zählt nicht ins Soll");
+  assert.equal(w.diff_pct, 17);
+  // Enduco-Soll aus einem einzigen Eintrag gegenüber vielen absolvierten Einheiten (der «+548 %»-Fehler): kein Prozent, Status «teil»
+  const ein = [{ date: "2026-11-09", sport: "rad", dauer_s: 5460, herkunft: "kalender" }];
+  const viel = ["2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14"].map((d) => ({ date: d, sport: "lauf", netto_s: 6000 }));
+  const f = V7.woche(ein, viel.concat([{ date: "2026-11-09", sport: "rad", netto_s: 5400 }]), { mo, heute });
+  assert.equal(f.status, "teil"); assert.equal(f.diff_pct, null); assert.ok(f.abdeckung.anteil < 0.6);
+  assert.equal(V7.verlauf([f]).n, 0, "unvollständige Woche fliesst nicht in den Verlauf");
+  // laufende Woche: kein Prozent
+  assert.equal(V7.woche(mein, ist, { mo, heute: "2026-11-11" }).diff_pct, null);
+  // Mein Plan ohne Schwimmen/Rad/Laufen (nur Kraft) → Soll Mein Plan zählt nicht
+  assert.equal(V7.woche([{ date: mo, sport: "kraft", dauer_s: 1800, herkunft: "mein" }], [], { mo, heute }).soll.stunden, 0);
 });

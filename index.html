@@ -1317,7 +1317,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   <section class="view" id="view-plan-stunden" role="region" aria-label="Wochenstunden" hidden>
     <div class="dash">
       <div class="card w12">
-        <div class="card-head"><div><h2>Wochenstunden-Vorschlag</h2><div class="sub">Phasen, Erholung, Taper und Wochenstunden: Vorschlag gegenüber absolviert – Entscheidungshilfe, Enduco bleibt massgebend</div></div></div>
+        <div class="card-head"><div><h2>Wochenstunden-Vorschlag</h2><div class="sub">Phasen, Erholung, Taper und Wochenstunden: Vorschlag gegenüber absolviert – Mein Plan führt, Enduco steht als Referenz daneben</div></div></div>
         <div id="v56-saison"></div>
       </div>
     </div>
@@ -4844,11 +4844,25 @@ function testplanSeite() {
 function testsWithStatus() {                  // Laktat-Tests über D.lactate, CSS-Tests über eingetragene CSS-Tests (V59L, ±4 Tage); dazu Vorschläge (V6.2)
   return V59L.testsMitStatus([...(D.tests || []), ...testplanSeite().vorschlaege], D.lactate, cssTests()).sort((a, b) => a.date.localeCompare(b.date));
 }
+/** V9.30.0 testabgleich-1.0: Testkalender gegen Tageseinstellungen (V64UI.verfuegbarkeit) und Wochenplan (Mein Plan); liefert je Test V62.abgleich. */
+function testAbgleich(tests) {
+  if (!window.V62 || !V62.abgleich) return [];
+  try {
+    const planTests = (mo) => (window.V7UI && V7UI.meinPlanWoche ? V7UI.meinPlanWoche(mo) : []).filter((x) => x && x.e && x.e.test).map((x) => ({ date: x.date, kind: x.e.test, sport: x.sport }));
+    return V62.abgleich(tests, { heute: iso(today), verf: window.V64UI && V64UI.verfuegbarkeit ? V64UI.verfuegbarkeit() : null, sperren: tpSperren(), rennen: window.V6 ? V6.rennenPrio((D.config && D.config.races) || RACES) : [], planTests });
+  } catch (e) { console.error(e); return []; }
+}
 function drawTests() {                         // Testkalender (seit V6.0.2 unter Plan)
   const el = document.getElementById("t-tests"); if (!el) return;
-  const tests = testsWithStatus(), next = tests.find((t) => !t.done && pd(t.date) >= today);
-  el.innerHTML = `<tr><th>Datum</th><th>Test</th><th>Warum</th><th>Status</th></tr>` + tests.map((t) =>
-    `<tr><td>${dateCH(t.date)}</td><td>${testName(t)}</td><td style="white-space:normal">${esc(t.note || "")}${t.regel ? ` <small class="hint">(${esc(t.regel)})</small>` : ""}</td><td>${t.done ? `<span class="badge ok">erledigt</span>` : t === next ? `<span class="badge next">als Nächstes</span>` : pd(t.date) < today ? `<span class="badge">verpasst</span>` : t.status === "geplant" ? `<span class="badge info">geplant</span>` : `<span class="badge">Vorschlag</span>`}</td></tr>`).join("");
+  const tests = testsWithStatus(), next = tests.find((t) => !t.done && pd(t.date) >= today), ab = testAbgleich(tests);
+  const wtD = (d) => `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][pd(d).getDay()]} ${dateCH(d)}`;
+  el.innerHTML = `<tr><th>Datum</th><th>Test</th><th>Warum</th><th>Status</th></tr>` + tests.map((t, i) => {
+    const a = ab[i] || {};
+    // V9.30.0 testabgleich-1.0: eine Quelle – Widerspruch zu den Tageseinstellungen, Termin im Wochenplan, Ersatz-Vorschlag (nichts wird ohne dein Ja geändert)
+    const zus = a.kollision ? `<br><small class="hint warn-t">Tag passt nicht: ${esc(a.kollision)}.${a.plan ? ` Im Wochenplan: ${esc(wtD(a.plan))}.` : ""}${a.ersatz && a.ersatz !== a.plan ? ` Vorschlag: ${esc(wtD(a.ersatz))}.` : ""}</small>`
+      : a.plan ? `<br><small class="hint">Im Wochenplan: ${esc(wtD(a.plan))}.</small>` : a.verpasst && a.ersatz ? `<br><small class="hint">Ersatztermin-Vorschlag: ${esc(wtD(a.ersatz))} – eingeplant wird nur mit deinem Ja.</small>` : "";
+    return `<tr><td>${dateCH(t.date)}</td><td>${testName(t)}</td><td style="white-space:normal">${esc(t.note || "")}${t.regel ? ` <small class="hint">(${esc(t.regel)})</small>` : ""}${zus}</td><td>${t.done ? `<span class="badge ok">erledigt</span>` : t === next ? `<span class="badge next">als Nächstes</span>` : pd(t.date) < today ? `<span class="badge">verpasst</span>` : t.status === "geplant" ? `<span class="badge info">geplant</span>` : `<span class="badge">Vorschlag</span>`}</td></tr>`;
+  }).join("");
   tpExtra();
 }
 /** V6.2: Regelverstösse bei eingetragenen Terminen (nie still geändert) und Abwesenheiten, in denen keine Tests geplant werden. */

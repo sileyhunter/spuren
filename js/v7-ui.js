@@ -161,8 +161,8 @@
       karte("laktat", "ampel", "Laktat und Schwellen", L && L.out.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>
         <div class="v7-lt"><span></span><small>LT1</small><small>LT2</small>${L.out.map((x) => `<span>${esc(x.lab)}</span><b>${esc(x.lt1)}<small> ${esc(x.unit)}</small></b><b>${esc(x.lt2)}<small> ${esc(x.unit)}</small></b>`).join("")}</div>
         <span class="v7-k-fuss">Stufentests, Einzelmessungen, Kurven und Zonen</span>` : `<p class="v7-k-leer">Noch kein bestätigtes Zonenprofil – Tests und Kurven ansehen.</p>`),
-      karte("planvergleich", "plan", "Planvergleich", lw ? `<span class="v7-k-unter">KW ${W.isoWoche(lw.mo)} · Enduco geplant gegenüber absolviert</span>
-        <div class="v7-k-zahlen"><div><b>${std(lw.soll.s)}</b><span>geplant</span></div><div><b>${std(lw.ist.netto)}</b><span>absolviert</span></div><div><b>${lw.diff_pct != null ? vz(lw.diff_pct) + Math.abs(lw.diff_pct) + " %" : "–"}</b><span>Abweichung</span></div></div>`
+      karte("planvergleich", "plan", "Planvergleich", lw ? `<span class="v7-k-unter">KW ${W.isoWoche(lw.mo)} · ${lw.soll.quelle === "mein" ? "Mein Plan" : "Enduco geplant"} gegenüber absolviert</span>
+        <div class="v7-k-zahlen"><div><b>${std(lw.soll.stunden)}</b><span>geplant</span></div><div><b>${std(lw.ist.stunden)}</b><span>absolviert</span></div><div><b>${lw.diff_pct != null ? vz(lw.diff_pct) + Math.abs(lw.diff_pct) + " %" : "n. v."}</b><span>Abweichung</span></div></div>`
         : `<span class="v7-k-unter">Enduco geplant gegenüber absolviert</span><p class="v7-k-text">${pv && pv.wochen.some((w) => w.soll.n) ? "Noch keine abgeschlossene Woche mit vollständigem Enduco-Plan im Garmin-Kalender – die bisherigen Wochen sind als unvollständig sichtbar." : "Noch keine Woche mit Enduco-Plan im Garmin-Kalender."}</p>`),
     ].join("");
     const weitere = [["reaktionen", "status", "Deine Reaktionen", "Erholung nach harten Einheiten, was du bisher verträgst, Blockbilanz"],
@@ -183,6 +183,20 @@
   function sollWoche(mo) {
     const D = C.D, bis = V7().addDays(mo, 6), out = [];
     const PL = (D.planned || []).filter((p) => p && p.date >= mo && p.date <= bis && !eigenGarmin(p));
+    // V9.30.0 planvergleich-2.0 (Silas 2.12.: Mein Plan führt): gilt für die Woche ein eigener Plan, ist das Soll Mein Plan; Enduco steht nur als Referenz daneben
+    const mein = M.planGilt(mo) ? M.meinPlanWoche(mo) : [];
+    if (mein.some((x) => V6().zaehltStunden(x))) {
+      for (const x of mein) {
+        let pr = null; try { pr = x.e ? M.profil(x.e) : null; } catch (err) { console.error(err); }
+        const z = pr && pr.balken.length && (x.sport === "rad" || x.sport === "lauf") ? V7().balkenZonen(pr.balken) : null;
+        out.push({ date: x.date, sport: x.sport, dauer_s: isNum(x.dur_s) && x.dur_s > 0 ? x.dur_s : null, zonen: z, herkunft: "mein", titel: x.titel });
+      }
+      for (const p of PL) {
+        let e = null; try { e = H() && H().profilVon ? H().profilVon(p) : null; } catch (err) { console.error(err); }
+        out.push({ date: p.date, sport: p.sport, dauer_s: e && isNum(e.dauer) ? e.dauer : isNum(p.dur_s) ? p.dur_s : null, zonen: null, herkunft: "kalender", ref: true, titel: p.title });
+      }
+      return out;
+    }
     for (const p of PL) {
       let e = null; try { e = H() && H().profilVon ? H().profilVon(p) : null; } catch (err) { console.error(err); }
       const d = e && isNum(e.dauer) ? e.dauer : isNum(p.dur_s) ? p.dur_s : null;
@@ -247,8 +261,8 @@
     const abg = L.filter((w) => w.abgeschlossen && w.soll.n > 0);
     if (!pvWoche || !L.some((w) => w.mo === pvWoche)) pvWoche = (abg.length ? abg[abg.length - 1] : L[L.length - 1]).mo;
     const w = L.find((x) => x.mo === pvWoche), i = L.indexOf(w), modus = lsGet("sf.pv.zonen", "5");
-    const STAT = { ok: "abgeschlossen", laufend: "laufende Woche", "nur-uhr": "unvollständig · nur Uhr-Workouts", teil: "unvollständig · Kalender lückenhaft", "ohne-plan": "kein Enduco-Plan" };
-    const maxS = Math.max(w.soll.s, w.ist.netto, 1), maxSp = Math.max(1, ...["schwimm", "rad", "lauf"].map((k) => Math.max(w.je[k].soll, w.je[k].ist)));
+    const STAT = { ok: "abgeschlossen", laufend: "laufende Woche", "nur-uhr": "unvollständig · nur Uhr-Workouts", teil: "unvollständig · Kalender lückenhaft", "ohne-plan": "kein Plan" };
+    const maxS = Math.max(w.soll.stunden, w.ist.stunden, 1), maxSp = Math.max(1, ...["schwimm", "rad", "lauf"].map((k) => Math.max(w.je[k].soll, w.je[k].ist)));
     const zS = modus === "3" ? w.zonen.soll3 : w.zonen.soll, zI = modus === "3" ? w.zonen.ist3 : w.zonen.ist;
     const vars = modus === "3" ? DREI.map((x) => x[1]) : ZVAR, namen = modus === "3" ? DREI.map((x) => x[0]) : ZW;
     const pS = V7().prozent(zS), pI = V7().prozent(zI);
@@ -257,17 +271,20 @@
     if (w.zonen.sollOffen > 0) nz.push(`${dt(w.zonen.sollOffen)} geplant ohne Zielbereich`);
     if (w.zonen.sollOhneZonen > 0) nz.push(`${dt(w.zonen.sollOhneZonen)} geplant ohne Schritte (nur Plandauer von der Uhr)`);
     if (w.zonen.istOhneZonen > 0) nz.push(`${dt(w.zonen.istOhneZonen)} absolviert ohne Puls oder ohne Zonenprofil`);
-    const vl = R.verlauf, maxV = Math.max(1, ...L.map((x) => Math.max(x.soll.s, x.ist.netto)));
-    const verlauf = L.map((x) => `<button type="button" class="v7-vl-w${x.mo === w.mo ? " akt" : ""}${x.status !== "ok" ? " blass" : ""}" data-pvw="${x.mo}" aria-label="KW ${W.isoWoche(x.mo)}: geplant ${std(x.soll.s)}, absolviert ${std(x.ist.netto)}">
-        <span class="v7-vl-s"><i class="soll" style="height:${((100 * x.soll.s) / maxV).toFixed(1)}%"></i><i style="height:${((100 * x.ist.netto) / maxV).toFixed(1)}%"></i></span><small>${W.isoWoche(x.mo)}</small></button>`).join("");
+    const vl = R.verlauf, maxV = Math.max(1, ...L.map((x) => Math.max(x.soll.stunden, x.ist.stunden)));
+    const verlauf = L.map((x) => `<button type="button" class="v7-vl-w${x.mo === w.mo ? " akt" : ""}${x.status !== "ok" ? " blass" : ""}" data-pvw="${x.mo}" aria-label="KW ${W.isoWoche(x.mo)}: geplant ${std(x.soll.stunden)}, absolviert ${std(x.ist.stunden)}">
+        <span class="v7-vl-s"><i class="soll" style="height:${((100 * x.soll.stunden) / maxV).toFixed(1)}%"></i><i style="height:${((100 * x.ist.stunden) / maxV).toFixed(1)}%"></i></span><small>${W.isoWoche(x.mo)}</small></button>`).join("");
     box.innerHTML = `
       <div class="card v7-pv-kopf">
         <div class="v7-pv-nav"><button type="button" class="btn rp-ib" data-pvn="-1" ${i > 0 ? "" : "disabled"} aria-label="Woche davor">${W.icon("zurueck", 18)}</button>
           <div><h2>KW ${W.isoWoche(w.mo)} · ${dkurz(w.mo)}–${dkurz(w.so)}</h2><span class="v7-pill${w.status === "ok" ? "" : " warn"}">${esc(STAT[w.status])}</span></div>
           <button type="button" class="btn rp-ib" data-pvn="1" ${i < L.length - 1 ? "" : "disabled"} aria-label="Woche danach">${W.icon("weiter", 18)}</button></div>
-        <div class="v7-k-zahlen"><div><b>${std(w.soll.s)}</b><span>Enduco geplant</span></div><div><b>${std(w.ist.netto)}</b><span>Garmin absolviert</span></div>
-          <div><b>${w.diff_pct != null ? `${vz(w.diff_s)}${std(Math.abs(w.diff_s))}` : "–"}</b><span>${w.diff_pct != null ? `${vz(w.diff_pct)}${Math.abs(w.diff_pct)} %` : "Abweichung"}</span></div></div>
-        ${balkenPaar(w.soll.s, w.ist.netto, maxS, "var(--accent)")}
+        <div class="v7-k-zahlen"><div><b>${std(w.soll.stunden)}</b><span>${w.soll.quelle === "mein" ? "Mein Plan" : "Enduco geplant"}</span></div><div><b>${std(w.ist.stunden)}</b><span>Garmin absolviert</span></div>
+          <div><b>${w.diff_pct != null ? `${vz(w.diff_s)}${std(Math.abs(w.diff_s))}` : "n. v."}</b><span>${w.diff_pct != null ? `${vz(w.diff_pct)}${Math.abs(w.diff_pct)} %` : "Abweichung"}</span></div></div>
+        ${balkenPaar(w.soll.stunden, w.ist.stunden, maxS, "var(--accent)")}
+        <p class="hint">Wochenstunden = Schwimmen, Rad, Laufen (Bewegungszeit); Krafttraining und andere Sportarten stehen für sich${w.ist.je.andere > 0 || w.soll.je.andere > 0 ? "" : ""}.</p>
+        ${w.diff_pct == null && w.soll.n ? `<p class="hint warn-t">Kein Prozent: ${w.status === "laufend" ? "die Woche läuft noch" : w.abdeckung && w.abdeckung.anteil < 0.6 ? `der Plan deckt nur ${w.abdeckung.mit} von ${w.abdeckung.n} absolvierten Einheiten ab – Soll und Ist stammen nicht aus gleichem Umfang` : "der Plan der Woche ist unvollständig"}.</p>` : ""}
+        ${w.soll.quelle === "mein" && w.ref.n ? `<p class="hint">Enduco zur Referenz: ${std(w.ref.s)} in ${w.ref.n} ${w.ref.n === 1 ? "Eintrag" : "Einträgen"} – zählt nicht ins Soll.</p>` : ""}
       </div>
       <div class="card"><h2 class="v7-h2">Je Sportart</h2>
         ${["schwimm", "rad", "lauf"].map((k) => `<div class="v7-sp"><span class="v7-sp-k"><span class="ek-sport" style="--sp:${spVar(k)}">${W.sportIcon(k, 16)}</span>${SPW[k]}<small>${w.je[k].diff_pct != null ? `${vz(w.je[k].diff_s)}${std(Math.abs(w.je[k].diff_s))} (${vz(w.je[k].diff_pct)}${Math.abs(w.je[k].diff_pct)} %)` : w.je[k].ist > 0 ? "nicht geplant" : ""}</small></span>
@@ -284,7 +301,7 @@
         <p class="hint">Geplant: Zielbereiche der Workout-Schritte in deinem Zonenprofil (Leistung bzw. Tempo). Absolviert: Zeit nach Puls in deinen Pulszonen. Unterschiedliche Messgrössen – vergleiche vor allem die Anteile.</p>
       </div>
       <div class="card"><h2 class="v7-h2">Zeit</h2>
-        <div class="v7-k-zahlen"><div><b>${std(w.ist.netto)}</b><span>Netto (Bewegung)</span></div><div><b>${std(w.ist.brutto)}</b><span>Brutto (gesamt)</span></div><div><b>${std(w.ist.pausen)}</b><span>Pausen</span></div></div>
+        <div class="v7-k-zahlen"><div><b>${std(w.ist.netto)}</b><span>Netto, alle Sportarten</span></div><div><b>${std(w.ist.brutto)}</b><span>Brutto (gesamt)</span></div><div><b>${std(w.ist.pausen)}</b><span>Pausen</span></div></div>
         ${nz.length ? `<h3 class="abschnitt">Nicht zuordenbar</h3><ul class="v7-nz">${nz.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="hint">Alle Zeit zugeordnet.</p>`}
         ${w.ist.bruttoFehlt ? `<p class="hint">${w.ist.bruttoFehlt} Aktivität${w.ist.bruttoFehlt === 1 ? "" : "en"} ohne Gesamtzeit: Brutto = Netto.</p>` : ""}
       </div>

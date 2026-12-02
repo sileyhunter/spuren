@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.30.0 · 02.12.2026 · Eine Stundenzählweise, Planvergleich mit Mein Plan, Testkalender gegen Tageseinstellungen (stunden-eine-zaehlweise-1.0, planvergleich-2.0, testabgleich-1.0)
+Silas (2.12.): «548 % was heisst das?»; Heute, Plan und Analyse zeigten verschiedene Wochenstunden; der Rad-Stufentest stand im Testkalender am Samstag («nur Laufen» eingestellt), im Wochenplan am Mittwoch. Etappe B2 des Auftrags «Bereinigung» (`claude/auftrag-bereinigung-02-12.md`).
+- **Eine Zählweise:** Wochenstunden = Schwimmen + Rad + Laufen, Bewegungszeit (sonst Timer-Dauer). Kraft und andere Sportarten stehen in eigenen Zeilen. Heute (`V6.woche` mit `zaehlt`/`sek`), Plan (`V6.SP3`, `V6.stundenSek`) und Analyse (`V7.woche` → `soll.stunden`, `ist.stunden`) rechnen über dieselben Funktionen. Das feste «0 min» in der Wochenleiste ist durch `dauerText(0)` ersetzt.
+- **Erklärung «+548 %»:** Das war ein Aufbaufehler, keine Aussage über das Training. «Enduco geplant» war nur ein einziger Eintrag der Woche, verglichen mit allem Gemachten der Woche in allen Sportarten; (Ist − Soll) ÷ Soll ergab dann ein Vielfaches. Die Zahlen der echten Woche stehen bewusst nicht hier (Datenschutz).
+- **Planvergleich (planvergleich-2.0):** Soll = Mein Plan, sobald für die Woche ein eigener Plan gilt; Enduco steht nur als Referenzzeile («zählt nicht ins Soll»). Prozent nur, wenn die Woche abgeschlossen ist und Soll und Ist aus gleichem Umfang stammen (gleiche Abdeckung wie `V64.vergleich`: mindestens 60 % der absolvierten Schwimm-, Rad- und Laufeinheiten haben einen Soll-Eintrag derselben Sportart am selben Tag); sonst «n. v.» mit Begründung. Solche Wochen fliessen nicht in den Verlauf.
+- **Untertitel:** «Enduco bleibt massgebend» (Wochenstunden-Seite, `index.html`, `js/v6-plan.js`) → «Mein Plan führt, Enduco steht als Referenz daneben».
+- **Testkalender gegen Wochenplan (testabgleich-1.0, `V62.abgleich`):** Die Tageseinstellungen sind die harte Grenze. Fällt ein eingetragener Test auf einen Tag, an dem seine Sportart nicht eingestellt ist, kein Training oder zu wenig Zeit gilt, zeigt der Testkalender den Widerspruch, den Termin im Wochenplan und einen Ersatzvorschlag. Verpasste Tests (bis 28 Tage zurück) bekommen einen Ersatztermin-Vorschlag. **Nichts wird still verschoben oder ohne Silas' Ja eingeplant**; die Einträge in `D.tests` bleiben unverändert.
+- Tests: neu `tests/test_v9300.cjs` (7, erfundene Daten); `test_v7` angepasst (Wochenstunden, Mein Plan, Abdeckung, «n. v.»). Alle Testdateien, Durchklicks und Leck-Prüfung grün.
+- **Nicht geprüft:** echtes iPhone; Prüfliste `docs/offen-nach-v55.md` Nr. 218.
+
 ## V9.29.0 · 02.12.2026 · Zeiten überall als h:mm:ss (zeitformat-1.0)
 Silas (2.12. 22:46): «zeit einheiten überall gleich bitte, wenn möglich am besten h:min:sek». Etappe B1 des Auftrags «Bereinigung» (`claude/auftrag-bereinigung-02-12.md`).
 - **Neu:** `js/zeit.js` (`ZEIT.hms` Sekunden, `ZEIT.min` Minuten, `ZEIT.std` Stunden, `ZEIT.diff` mit Vorzeichen): `1:32:00`, `0:56:30`, `0:00:30`. Fehlt der Wert: «–». Lädt direkt nach `kompat.js`, liegt im Service Worker (Cache `notebook-v9290-zeitformat-2026-12-02`).

@@ -302,7 +302,8 @@
     const MP0 = window.V7UI ? window.V7UI.meinPlanWoche(mo).map((x) => ({ date: x.date, sport: x.sport, dur_s: x.dur_s })) : [];   // V7: Mein Plan statt Garmin-Kalender
     // V7.6.1 (Silas' Wunsch vom 17.11.2026): Krafttraining ist ein Zusatz – nicht in Trainings und Dauer, eigene Zeile darunter; in der Tagesleiste bleibt es
     const istK = (a) => (W.sportVon ? W.sportVon(a) : a.sport) === "kraft", MP = MP0.filter((p) => p.sport !== "kraft");
-    const w = W.woche(D.activities.filter((a) => !istK(a)), MP, day, (p) => p.dur_s), wk = W.woche(D.activities.filter(istK), MP0.filter((p) => p.sport === "kraft"), day, (p) => p.dur_s);
+    const w = W.woche(D.activities.filter((a) => !istK(a)), MP, day, (p) => p.dur_s, { zaehlt: W.zaehltStunden, sek: W.stundenSek }),   // V9.30.0: Dauer = Schwimmen + Rad + Laufen, Bewegungszeit – wie Plan und Analyse
+       wk = W.woche(D.activities.filter(istK), MP0.filter((p) => p.sport === "kraft"), day, (p) => p.dur_s);
     const wl = W.woche(D.activities, MP0, day, (p) => p.dur_s);
     const WORT = { ist: "erledigt", plan: "geplant", verpasst: "geplant, keine Aktivität dieser Sportart erfasst" };
     const tage = wl.tage.map((t) => {
@@ -314,7 +315,7 @@
     box.innerHTML = `<div class="wl" role="group" aria-label="Diese Woche, Tag antippen für die Einheiten">${tage}</div>
       <div class="wl-fort">
         <div><span>Trainings</span><b>${w.n_ist} <small>/ ${w.n_woche}</small></b><i style="--p:${bar(w.n_ist, w.n_woche)}%"></i></div>
-        <div><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : "0 min")} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b><i style="--p:${bar(w.s_ist, w.s_woche)}%"></i></div></div>
+        <div><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : W.dauerText(0))} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b><i style="--p:${bar(w.s_ist, w.s_woche)}%"></i></div></div>
       ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}</p>` : ""}`;
     // V9.3.3 W2c (wie Enduco «Du bist in Woche …»): Phase der Woche unter dem Titel; die Erklärung der Zeichen steht im Wissen, nicht mehr hier
     const sub = document.querySelector("#woche-card .card-head [data-wl-sub]");

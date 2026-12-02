@@ -1902,3 +1902,4 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .mp-zwa span { margin: 0; font-size: 14px; }
 .mp-zw summary { cursor: pointer; font-weight: 600; margin: 10px 0; }
 
+.warn-t { color: var(--warn-text); }

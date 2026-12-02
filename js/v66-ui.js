@@ -1483,7 +1483,7 @@
         <span class="wl-wt">${t.wt}</span><span class="wl-d">${+t.iso.slice(8)}</span>
         <span class="wl-sp">${t.zeichen.slice(0, 3).map((z) => `<i class="${z.art}" style="--sp:${spFarbe(z.sport)}">${W.sportIcon(z.sport, 14)}</i>`).join("")}${t.zeichen.length > 3 ? `<small>+${t.zeichen.length - 3}</small>` : ""}</span></button>`).join("");
     // Wochenauswertung
-    const SP3 = ["schwimm", "rad", "lauf"], sek = (x) => (isNum(x.mv) ? x.mv : x.dur || 0);
+    const SP3 = W.SP3, sek = (x) => W.stundenSek(x);   // V9.30.0: eine Zählweise (V6.stundenSek)
     const planSp = { schwimm: 0, rad: 0, lauf: 0 }, istSp = { schwimm: 0, rad: 0, lauf: 0 };
     for (const p of MP) if (planSp[p.sport] != null) planSp[p.sport] += p.dur_s;
     for (const a of ist) if (istSp[a.sport] != null) istSp[a.sport] += sek(a);

@@ -15,7 +15,7 @@
   if (root) root.V62 = V62;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const V62 = { VERSIONS: { testplan: "testplan-1.0" } };
+  const V62 = { VERSIONS: { testplan: "testplan-1.0", abgleich: "testabgleich-1.0" } };
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
   const tage = (a, b) => Math.round((T(b) - T(a)) / 864e5);
@@ -178,6 +178,56 @@
     vorschlaege.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
     }
     return { vorschlaege, konflikte, regel: V62.VERSIONS.testplan };
+  };
+  /* ======================= V9.30.0 testabgleich-1.0: Testkalender gegen Tageseinstellungen und Wochenplan (eine Quelle) =======================
+     Die Tageseinstellungen sind eine harte Grenze (Silas 29.11.). Eingetragene Termine werden nie still verschoben: die Seite zeigt den Widerspruch,
+     den Termin im Wochenplan und einen Ersatztermin-Vorschlag. Verpasste Tests (bis 28 Tage zurück) bekommen ebenfalls nur einen Vorschlag –
+     eingeplant wird nichts ohne Silas' Ja. Rein, ohne DOM.
+     ctx: { heute, verf(date) → {min, sport}|null, sperren, rennen, planTests(mo) → [{date, kind, sport}] (Tests im Wochenplan) }.
+     Ergebnis je Test (gleiche Reihenfolge): { kollision: Text|null, plan: Datum|null (Wochenplan-Termin, wenn er vom Testkalender abweicht),
+     verpasst: Bool, ersatz: Datum|null }. */
+  const SPN = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
+  const BRAUCHT = { rad: 75, lauf: 60, schwimm: 45 };
+  /** Warum passt der Test an diesem Tag nicht zu den Tageseinstellungen? Text oder null. */
+  V62.testGrund = function (t, d, verf) {
+    const v = typeof verf === "function" ? verf(d) : null;
+    if (!v) return null;
+    const sp = V62.testSporten(t);
+    if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return "an diesem Tag ist kein Training eingestellt";
+    if (Array.isArray(v.sport) && sp.some((x) => !v.sport.includes(x))) return `nur ${v.sport.map((x) => SPN[x] || x).join(" und ")} eingestellt`;
+    const noetig = t.kind === "check" ? 0 : Math.max(0, ...sp.map((x) => BRAUCHT[x] || 0));
+    if (v.min != null && isFinite(v.min) && v.min < noetig) return `nur ${v.min} min Zeit eingestellt (der Test braucht ${noetig} min)`;
+    return null;
+  };
+  V62.abgleich = function (tests, ctx) {
+    const heute = ctx.heute, R = V62.REGEL, verf = ctx.verf || null;
+    const nah = (t, d) => {
+      const [vor, nach] = t.kind === "css" ? [R.css.vor_rennen_t, R.css.nach_rennen_t] : t.kind === "check" ? [R.check.vor_rennen_t, R.check.nach_rennen_t] : [R.stufen.vor_rennen_t, R.stufen.nach_rennen_t];
+      return !!rennenNah(d, ctx.rennen, vor, nach);
+    };
+    const planTests = (mo) => { try { return (ctx.planTests ? ctx.planTests(mo) : []) || []; } catch (e) { return []; } };
+    const frei = (t, d) => !V62.testGrund(t, d, verf) && !sperre(d, ctx.sperren) && !nah(t, d) && !planTests(montagVon(d)).some((x) => x.date === d);
+    const ersatzAb = (t, von) => { for (let k = 0; k <= 21; k++) { const d = add(von, k); if (d > heute && frei(t, d)) return d; } return null; };
+    const ersatzNah = (t, wunsch) => {                    // freier Tag am nächsten beim Wunschtag (±6 Tage, frühestens morgen), sonst der nächste freie ab morgen
+      const a = [];
+      for (let k = -6; k <= 6; k++) { const d = add(wunsch, k); if (d > heute && frei(t, d)) a.push({ d, k: Math.abs(k) }); }
+      a.sort((x, y) => x.k - y.k || x.d.localeCompare(y.d));
+      return a.length ? a[0].d : ersatzAb(t, add(heute, 1));
+    };
+    return (tests || []).map((t) => {
+      const aus = { kollision: null, plan: null, verpasst: false, ersatz: null };
+      if (!t || !t.date || t.done) return aus;
+      const sp = V62.testSporten(t);
+      if (t.date < heute) {
+        if (tage(t.date, heute) <= 28) { aus.verpasst = true; aus.ersatz = ersatzAb(t, add(heute, 1)); }
+        return aus;
+      }
+      const im = planTests(montagVon(t.date)).find((x) => x.kind === t.kind && (!x.sport || sp.includes(x.sport)));
+      if (im && im.date !== t.date) aus.plan = im.date;
+      aus.kollision = V62.testGrund(t, t.date, verf);
+      if (aus.kollision) aus.ersatz = aus.plan && !V62.testGrund(t, aus.plan, verf) ? aus.plan : ersatzNah(t, t.date);
+      return aus;
+    });
   };
   V62.NAME = NAME;
 

@@ -223,21 +223,29 @@
   /** V7.6 kraft-plan-1.0: Sportart einer Aktivität für den Abgleich mit Mein Plan – Garmin-Krafttraining (Typ «Krafttraining»/«Strength») = «kraft». */
   V6.KRAFT_TYP = /^(krafttraining|strength|strength_training)$/i;
   V6.sportVon = (a) => (a && a.sport === "andere" && (V6.KRAFT_TYP.test(String(a.typ || "").replace(/\u200b/g, "")) || /^kraft\s*training$/i.test(String(a.name || "").replace(/\u200b/g, ""))) ? "kraft" : (a && a.sport) || "andere");
-  V6.woche = function (acts, planned, heuteISO, planDauer) {
+  /** V9.30.0 stunden-eine-zaehlweise-1.0: «Wochenstunden» = Schwimmen + Rad + Laufen, Bewegungszeit (sonst Timer-Dauer); Kraft und andere Sportarten stehen in
+   *  eigenen Zeilen. Heute, Plan (Mein Plan gegen absolviert) und Analyse (Planvergleich) rechnen alle über diese zwei Funktionen. */
+  V6.SP3 = ["schwimm", "rad", "lauf"];
+  V6.zaehltStunden = (x) => !!x && V6.SP3.includes(x.sport);
+  V6.stundenSek = (a) => (a ? (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0) : 0);
+  /** opt (optional): { zaehlt(x), sek(a) } – nur diese Einheiten (Aktivitäten und Plan) zählen in die Dauer; ohne opt wie bisher (alles, Timer-Dauer zuerst). */
+  V6.woche = function (acts, planned, heuteISO, planDauer, opt) {
     // Je Tag: Geplantes gilt als erledigt, wenn am selben Tag eine Aktivität derselben Sportart erfasst ist (jede Aktivität zählt einmal).
     // Fortschritt: erledigt / (erledigt + noch offen + verpasst) – so stimmt er auch, wenn für vergangene Tage nichts geplant war.
     const m = V6.montag(heuteISO), tage = [], dauer = (p) => (planDauer ? planDauer(p) : p.dur_s) || 0;
     let n_ist = 0, s_ist = 0, n_offen = 0, s_offen = 0, n_verpasst = 0, s_verpasst = 0;
     for (let i = 0; i < 7; i++) {
       const iso = addDays(m, i), ist = (acts || []).filter((a) => a.date === iso), plan = (planned || []).filter((p) => p.date === iso);
-      n_ist += ist.length; s_ist += ist.reduce((s, a) => s + (a.dur || a.mv || 0), 0);
+      n_ist += ist.length;
+      s_ist += ist.filter((a) => !opt || !opt.zaehlt || opt.zaehlt(a)).reduce((s, a) => s + (opt && opt.sek ? opt.sek(a) : (a.dur || a.mv || 0)), 0);
       const frei = ist.map((a) => V6.sportVon(a)), zeichen = [];
       for (const p of plan) {
         const sp = p.sport || "andere", k = frei.indexOf(sp);
         if (k >= 0) { frei.splice(k, 1); zeichen.push({ sport: sp, art: "ist" }); continue; }
         const art = iso < heuteISO ? "verpasst" : "plan";
         zeichen.push({ sport: sp, art });
-        if (art === "plan") { n_offen++; s_offen += dauer(p); } else { n_verpasst++; s_verpasst += dauer(p); }
+        const zd = !opt || !opt.zaehlt || opt.zaehlt(p) ? dauer(p) : 0;
+        if (art === "plan") { n_offen++; s_offen += zd; } else { n_verpasst++; s_verpasst += zd; }
       }
       for (const sp of frei) zeichen.push({ sport: sp, art: "ist" });
       tage.push({ iso, wt: "MDMDFSS"[i], heute: iso === heuteISO, vorbei: iso < heuteISO, zeichen });

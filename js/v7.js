@@ -15,7 +15,7 @@
   if (root) root.V7 = V7;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const V7 = { VERSIONS: { navigation: "navigation-7.0", planvergleich: "planvergleich-1.0", teile: "profil-teile-1.0", kalender: "kalender-3.0", heute: "heute-7.0", analyse: "analyse-start-1.0" } };
+  const V7 = { VERSIONS: { navigation: "navigation-7.0", planvergleich: "planvergleich-2.0", teile: "profil-teile-1.0", kalender: "kalender-3.0", heute: "heute-7.0", analyse: "analyse-start-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -96,12 +96,15 @@
     const S = (soll || []).filter(inW), I = (ist || []).filter(inW);
     const sp = (k) => (V7.SPORT3.includes(k) ? k : "andere");
     const leerSp = () => ({ schwimm: 0, rad: 0, lauf: 0, andere: 0 });
+    const SR = S.filter((x) => !x.ref);          // V9.30.0: «ref» = Enduco als Referenz neben Mein Plan, zählt nicht ins Soll
     const r = { v: V7.VERSIONS.planvergleich, mo, so, abgeschlossen: so < heute, laufend: mo <= heute && heute <= so,
-      soll: { s: 0, je: leerSp(), n: S.length, ohneDauer: 0, herkunft: { kalender: 0, uhr: 0 } },
+      soll: { s: 0, je: leerSp(), n: SR.length, ohneDauer: 0, herkunft: { kalender: 0, uhr: 0, mein: 0 } },
+      ref: { s: 0, n: S.length - SR.length },
       ist: { netto: 0, brutto: 0, pausen: 0, je: leerSp(), n: I.length, bruttoFehlt: 0 },
       zonen: { soll: [0, 0, 0, 0, 0], sollOffen: 0, sollOhneZonen: 0, ist: [0, 0, 0, 0, 0], istOhneZonen: 0 } };
     for (const x of S) {
-      r.soll.herkunft[x.herkunft === "uhr" ? "uhr" : "kalender"]++;
+      if (x.ref) { if (isNum(x.dauer_s)) r.ref.s += x.dauer_s; continue; }
+      r.soll.herkunft[x.herkunft === "uhr" ? "uhr" : x.herkunft === "mein" ? "mein" : "kalender"]++;
       if (!isNum(x.dauer_s)) { r.soll.ohneDauer++; continue; }
       r.soll.s += x.dauer_s; r.soll.je[sp(x.sport)] += x.dauer_s;
       if (x.sport === "rad" || x.sport === "lauf") {
@@ -122,26 +125,42 @@
         } else r.zonen.istOhneZonen += n;
       }
     }
-    r.diff_s = r.ist.netto - r.soll.s;
-    r.diff_pct = r.soll.s > 0 ? Math.round((100 * r.diff_s) / r.soll.s) : null;
+    // V9.30.0 stunden-eine-zaehlweise-1.0: Wochenstunden = Schwimmen + Rad + Laufen (Kraft und andere Sportarten stehen für sich); Vergleich nur dieser Stunden
+    const drei = (o) => o.schwimm + o.rad + o.lauf;
+    r.soll.stunden = drei(r.soll.je); r.ist.stunden = drei(r.ist.je);
+    r.soll.quelle = r.soll.herkunft.mein > 0 ? "mein" : "enduco";
+    r.diff_s = r.ist.stunden - r.soll.stunden;
     r.je = {};
     for (const k of ["schwimm", "rad", "lauf", "andere"]) {
       const a = r.soll.je[k], b = r.ist.je[k];
-      r.je[k] = { soll: a, ist: b, diff_s: b - a, diff_pct: a > 0 ? Math.round((100 * (b - a)) / a) : null };
+      r.je[k] = { soll: a, ist: b, diff_s: b - a, diff_pct: null };
     }
     r.zonen.soll3 = V7.drei(r.zonen.soll); r.zonen.ist3 = V7.drei(r.zonen.ist);
     // Urteil nur bei vollständigem Soll: aus dem Kalender, keine Enduco-Workouts auf der Uhr, die dort fehlten (dann war der Kalender lückenhaft),
     // und nicht vor «vollAb» (erste Woche, ab der alle Enduco-Einheiten in den Garmin-Kalender kamen)
-    r.status = !S.length ? "ohne-plan" : r.soll.herkunft.kalender === 0 ? "nur-uhr" : r.laufend ? "laufend"
+    // Mein Plan ist die ganze Woche (auch freie Tage): kein Kalender, der lückenhaft sein kann
+    r.status = !SR.length ? "ohne-plan" : r.soll.quelle === "mein" ? (r.laufend ? "laufend" : "ok")
+      : r.soll.herkunft.kalender === 0 ? "nur-uhr" : r.laufend ? "laufend"
       : r.soll.herkunft.uhr > 0 || (opt.vollAb && mo < opt.vollAb) ? "teil" : "ok";
+    // Abdeckung (wie V64.vergleich): Anteil der absolvierten Einheiten in Schwimmen, Rad, Laufen mit Soll-Eintrag derselben Sportart am selben Tag;
+    // unter 60 % stammt das Soll nicht aus dem gleichen Umfang wie das Ist (Enduco-Export fehlt) – dann kein Urteil und kein Prozent
+    const I3 = I.filter((a) => V7.SPORT3.includes(a.sport) && isNum(a.netto_s) && a.netto_s > 0);
+    const mit = I3.filter((a) => SR.some((x) => x.date === a.date && x.sport === a.sport)).length;
+    r.abdeckung = I3.length ? { n: I3.length, mit, anteil: mit / I3.length } : null;
+    if (r.soll.quelle === "enduco" && r.status === "ok" && r.abdeckung && r.abdeckung.anteil < 0.6) r.status = "teil";
+    // Prozent nur für abgeschlossene Wochen mit vollständigem Soll aus gleichem Umfang; sonst «n. v.» (null)
+    r.urteil = r.status === "ok";
+    const pct = (b, a) => (r.urteil && a > 0 ? Math.round((100 * (b - a)) / a) : null);
+    r.diff_pct = pct(r.ist.stunden, r.soll.stunden);
+    for (const k of ["schwimm", "rad", "lauf", "andere"]) r.je[k].diff_pct = pct(r.ist.je[k], r.soll.je[k]);
     return r;
   };
 
   /** Mehrere Wochen (älteste zuerst) mit Mittelwerten über abgeschlossene Wochen mit Kalender-Plan. */
   V7.verlauf = function (wochen) {
-    const ok = (wochen || []).filter((w) => w.status === "ok" && w.abgeschlossen && w.soll.s > 0);
+    const ok = (wochen || []).filter((w) => w.status === "ok" && w.abgeschlossen && w.soll.stunden > 0);
     const sum = (f) => ok.reduce((s, w) => s + f(w), 0);
-    const soll = sum((w) => w.soll.s), ist = sum((w) => w.ist.netto);
+    const soll = sum((w) => w.soll.stunden), ist = sum((w) => w.ist.stunden);
     return { n: ok.length, soll_s: soll, ist_s: ist, diff_s: ist - soll, diff_pct: soll > 0 ? Math.round((100 * (ist - soll)) / soll) : null,
       treffer: ok.filter((w) => Math.abs(w.diff_pct) <= 10).length };
   };
