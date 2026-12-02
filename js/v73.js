@@ -14,7 +14,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V73 = { VERSIONS: { schritte: "schritte-1.0", einheit: "einheit-2.0", rpe: "rpe-zonen-1.0" } };
+  const V73 = { VERSIONS: { schritte: "schritte-1.0", einheit: "einheit-2.0", rpe: "rpe-zonen-1.0", wasmache: "lauf-was-mache-ich-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const komma = (x) => String(x).replace(".", ",");
 
@@ -182,7 +182,7 @@
       if (n.typ === "b") { annotBlock(n); return; }
       if (n.key === "abc") {                                              // lauf-abc-1.0: eigener Schritt mit den Übungen (Namen wie in Enduco, Texte eigen)
         const A = V64.LAUF_ABC && V64.LAUF_ABC[e.abc] || null;
-        n.art = "abc"; n.text = A ? A.titel : "Lauf-ABC"; n.uebungen = A ? A.uebungen.map((u) => Object.assign({}, u)) : []; return;
+        n.art = "abc"; n.text = A ? A.titel : "Lauf-ABC"; n.gruppe = A ? e.abc : null; n.uebungen = A ? A.uebungen.map((u) => Object.assign({}, u)) : []; return;
       }
       if (n.ramp) { n.art = n.ramp; n.text = tx(e.sport)[n.ramp === "ein" ? "ramp_ein" : "ramp_aus"]; return; }        // rampen-1.0: Rampe vorn bzw. hinten
       let art;
@@ -371,6 +371,34 @@
   /** Hilfsmittel eines Baums (nötig), ohne doppelte. */
   V73.hilfsmittel = function (baum) { const h = new Set(); walk(baum, (s) => (s.hilfsmittel || []).forEach((x) => h.add(x))); return [...h]; };
   /** Coach-Karte: der Ablauf der Vorlage in Sätzen (eigene Worte aus V64/V66), sonst aus den Blöcken. */
+  /* ---------------- «Was mache ich?» (lauf-was-mache-ich-1.0, V9.32.0) ----------------
+     Drei bis fünf Zeilen mit der Reihenfolge und den Zielwerten einer Einheit (Silas 2.12.: heute beim Lauf nicht gewusst, was zu tun ist). Aus dem Baum:
+     Einlaufen/Einfahren zusammengefasst, Lauf-ABC, jede Serie «n × …», Dauerabschnitte, Auslaufen. ziel(s) liefert den Zielwert eines Schritts in der gewählten
+     Metrik (oder null). Höchstens fünf Zeilen: bei mehr werden die mittleren in einer Zeile zusammengezogen. */
+  const KURZ_WORT = { z1: "locker", z2: "Grundlage", z3: "zügig", z3o: "knapp unter der Schwelle", vo2: "hart", css: "CSS-Tempo", renntempo: "Renntempo", fatmax: "FatMax", pause: "Pause", test: "Test" };
+  V73.wasMache = function (baum, sport, ziel) {
+    const verb = (art) => (sport === "rad" ? { ein: "einfahren", aus: "ausfahren" } : { ein: "einlaufen", aus: "auslaufen" })[art];
+    const dk = V73.dauerKurz, zt = (s) => { try { return (ziel && s ? ziel(s) : null) || null; } catch (e) { return null; } };
+    const wort = (s) => (s.art === "erholung" ? (s.key === "pause" ? "Pause" : sport === "lauf" ? "locker traben" : "locker") : s.art === "test" ? "Test" : KURZ_WORT[s.key] || V64.ZNAME[s.key] || s.key);
+    const schritt = (s) => `${isNum(s.s) ? dk(s.s) + " " : ""}${wort(s)}${zt(s) ? ` · ${zt(s)}` : ""}`;
+    const zeilen = [];
+    const L = baum || [];
+    for (let i = 0; i < L.length; i++) {
+      const n = L[i];
+      if (n.typ === "b") {
+        const innen = n.schritte.filter((c) => c.typ === "s");
+        zeilen.push(innen.length === n.schritte.length && innen.length ? `${n.wdh} × ${innen.map((c) => `${isNum(c.s) ? dk(c.s) + " " : ""}${wort(c)}${c.art !== "erholung" && zt(c) ? ` (${zt(c)})` : ""}`).join(" / ")}` : `${n.wdh} × ${n.name}`);
+      } else if (n.typ === "abschnitt") zeilen.push(`${n.name}: ${n.kinder.length} Übungen`);
+      else if (n.art === "abc") zeilen.push(`${n.text} · ${isNum(n.s) ? dk(n.s) + " · " : ""}${(n.uebungen || []).length} Übungen`);
+      else if (n.art === "ein" || n.art === "aus") {
+        let j = i, summe = 0, best = n; while (j < L.length && L[j].typ === "s" && L[j].art === n.art) { summe += L[j].s || 0; if (!L[j].ramp && (L[j].s || 0) > (best.s || 0)) best = L[j]; j++; }
+        zeilen.push(`${summe ? dk(summe) + " " : ""}${verb(n.art)}${zt(best) ? ` · ${zt(best)}` : " · locker"}`); i = j - 1;
+      } else zeilen.push(schritt(n));
+    }
+    if (zeilen.length > 5) { const mitte = zeilen.slice(1, zeilen.length - 1), halb = mitte.slice(0, mitte.length - 2).join(" · "); return [zeilen[0], halb, mitte[mitte.length - 2], mitte[mitte.length - 1], zeilen[zeilen.length - 1]].filter(Boolean).slice(0, 5); }
+    return zeilen;
+  };
+
   V73.coach = function (e, baum) {
     const satz = (x) => { const s = String(x || "").trim(); if (!s) return ""; const t = s[0].toUpperCase() + s.slice(1); return /[.!?]$/.test(t) ? t : t + "."; };
     if (e && Array.isArray(e.ablauf) && e.ablauf.length && !/^Ablauf wie im Enduco/.test(e.ablauf[0])) return e.ablauf.map(satz).filter(Boolean).join(" ");

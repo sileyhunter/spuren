@@ -229,13 +229,15 @@
     if (!X) { sc.innerHTML = `<div class="v73-inhalt"><p class="ek-ohne">Diese Einheit gibt es nicht mehr (verschoben oder entfernt).</p></div>`; SEITE.querySelector(".v73-haupt").innerHTML = ""; return; }
     BL = [];
     const offen = new Set([...sc.querySelectorAll("details[data-v73ab]")].filter((d) => !d.open).map((d) => d.dataset.v73ab));
+    const abcOffen = !!sc.querySelector("details[data-v73abc][open]");
     let aa = ""; try { aa = X.art === "plan" && window.V74UI ? window.V74UI.einheitBanner(X.ds, X.e, X.t) : ""; } catch (err) { console.error(err); }   // V7.4 ampel-plan-1.0
     const kraft = X.art === "plan" && X.sport === "kraft" && !!V76();      // V7.6 kraft-plan-1.0: ohne Ablauf, Schritte und Zonen
     const drau = X.art === "plan" && X.e && X.e.art === "draussen" && !!window.V77UI;   // V7.7 aktivitaet-plan-1.0: eigener Abschnitt (js/v77-ui.js)
     const bk = bildKey(X.sport, X.e);
     sc.innerHTML = drau ? kopf(bk) + `<div class="v73-inhalt"><div class="v73-chips"><span class="v73-chip still">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</span>${X.e.uhrzeit ? `<span class="v73-chip still">${ic("uhr", 16)}${esc(X.e.uhrzeit)}</span>` : ""}</div>${aa}${window.V77UI.abschnitt(X)}${verpflegung()}</div>`
-      : kopf(bk) + `<div class="v73-inhalt">${chips()}${aa}${kacheln()}${kennzahlen()}${kraft ? kraftAbschnitt() + verpflegung() + coach() : fokus() + equipment() + verpflegung() + ablauf() + schritte() + coach() + zonen()}${extra()}${fussnote()}</div>`;
+      : kopf(bk) + `<div class="v73-inhalt">${chips()}${aa}${kacheln()}${kennzahlen()}${kraft ? kraftAbschnitt() + verpflegung() + coach() : wasMache() + fokus() + equipment() + verpflegung() + ablauf() + schritte() + coach() + zonen()}${extra()}${fussnote()}</div>`;
     sc.querySelectorAll("details[data-v73ab]").forEach((d) => { if (offen.has(d.dataset.v73ab)) d.open = false; });
+    if (abcOffen) sc.querySelectorAll("details[data-v73abc]").forEach((d) => { d.open = true; });
     sc.scrollTop = oben;
     SEITE.querySelector(".v73-mini b").textContent = X.titel;
     SEITE.querySelector(".v73-haupt").innerHTML = X.art === "plan" && !X.vorbei && !kraft && !drau ? `<button type="button" class="btn primary v73-export" data-v73="export">Export ${ic("play", 18)}</button>` : "";
@@ -341,6 +343,13 @@
     }
     return { p: { balken, breite_s: t, dauer_s: t }, zeit };
   }
+  /** «Was mache ich?» (lauf-was-mache-ich-1.0): bei jeder Lauf-Einheit drei bis fünf Zeilen mit Reihenfolge und Zielwerten, ganz oben. */
+  function wasMache() {
+    if (X.sport !== "lauf" || !X.baum.length || !V73().wasMache) return "";
+    let L = []; try { L = V73().wasMache(X.baum, X.sport, (s) => (zielVon(s) || {}).text || null); } catch (err) { console.error(err); }
+    if (!L.length) return "";
+    return `<section class="v73-was" aria-label="Was mache ich?"><h2 class="abschnitt">${ic("ablauf", 15)}Was mache ich?</h2><ol>${L.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></section>`;
+  }
   function ablauf() {
     if (!X.baum.length) return "";
     const W = V6(), { p, zeit } = profil(), total = p.breite_s || 0;
@@ -374,11 +383,13 @@
   function rpeTeilen(t) { const m = /^(.*?)[,\s]*RPE\s*([\d–-]+)(?:\/10)?\s*$/.exec(String(t || "")); return m ? { rpe: `RPE ${m[2]}`, wort: m[1].trim() } : { rpe: t, wort: "" }; }
   function schrittHTML(s) {
     const D = V73(), k = v6Key(s), f = farbe(k), sw = X.sport === "schwimm";
-    if (s.art === "abc") {                                               // lauf-abc-1.0: Übungen mit Sätzen und eigener Kurzbeschreibung
+    if (s.art === "abc") {                                               // lauf-abc-1.0 / lauf-uebungen-1.0: aufklappbarer Abschnitt, je Übung Dosierung und Info-Knopf (wie die Technikübungen beim Schwimmen)
+      const LUx = window.LU, anz = (s.uebungen || []).length;
+      const zeilen = (s.uebungen || []).map((u) => `<li><div class="v73-abc-u"><b>${esc(u.name)}</b><span>${u.saetze}&nbsp;×&nbsp;${esc(u.wert)}</span><small>${esc(u.text)}</small></div>${LUx && LUx.uebung(u.id) ? `<button type="button" class="v73-i" data-v73lu="${esc(u.id)}" aria-label="Übung erklären: ${esc(u.name)}">${ic("info", 16)}</button>` : ""}</li>`).join("");
       return `<li class="v73-s v73-abc" style="--zc:${f}"><span class="v73-s-ic" title="Lauf-ABC">${ic("technik", 20)}</span>
-        <div class="v73-s-m"><div class="v73-s-z"><b>${esc(D.dauerKurz(s.s))}</b></div><span class="v73-s-t">${esc(s.text)}</span>
-        <ol class="v73-abc-l">${(s.uebungen || []).map((u) => `<li><b>${esc(u.name)}</b> · ${u.saetze}&nbsp;×&nbsp;${esc(u.wert)}<small>${esc(u.text)}</small></li>`).join("")}</ol>
-        <small>Namen und Sätze wie in Enduco, die Beschreibung in eigenen Worten – im Zweifel wie im Enduco-Video.</small></div>
+        <div class="v73-s-m"><details class="v73-abc-d" data-v73abc><summary><span class="v73-abc-k"><b>${esc(s.text)}</b><small>${esc(D.dauerKurz(s.s))} · ${anz} Übungen</small></span>${ic("runter", 16)}</summary>
+        ${LUx && LUx.GRUPPE[s.gruppe] ? `<p class="v73-ab-text">${esc(LUx.GRUPPE[s.gruppe])}</p>` : ""}<ol class="v73-abc-l">${zeilen}</ol>
+        <small>Antippen des Info-Knopfs erklärt die Übung. Beschreibung in eigenen Worten.</small></details></div>
         <span class="v73-s-r">${chip(s)}</span></li>`;
     }
     let z = zielVon(s), wort = "";
@@ -569,6 +580,7 @@
     sc.querySelectorAll("[data-v73b]").forEach((b) => (b.onclick = () => blockBlatt(BL[+b.dataset.v73b])));
     sc.querySelectorAll("[data-v73z]").forEach((b) => (b.onclick = () => zoneBlatt(b.dataset.v73z)));
     sc.querySelectorAll("[data-v73u]").forEach((b) => (b.onclick = () => SWUI() && SWUI().uebungBlatt(b.dataset.v73u, () => V59().schliessen())));
+    sc.querySelectorAll("[data-v73lu]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (window.LUUI) window.LUUI.uebungBlatt(b.dataset.v73lu, () => V59().schliessen()); }));
   }
   let LETZT = null;
   function aktion(a) {

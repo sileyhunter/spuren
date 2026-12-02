@@ -136,3 +136,6 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
 - **Einschränkung Nacht-Update:** Die Aufgabenbeschreibung des geplanten Nacht-Updates erlaubt heute nur die Aktionen von `garmin_senden.py plan`. Die Strecken führt es erst aus, wenn Silas die Aufgabe
   ausdrücklich erweitert hat; bis dahin führt sie Claude im Chat auf Zuruf aus («schick die Strecken»). Der erste echte Upload braucht Silas' Ja im Chat.
 - Tests: `tests/test_v9140.cjs` (Seite: GPX-Prüfung, Auftrag, Stand, Verdrahtung, kein automatischer Weg), `tests/test_tools.py` (Abschnitt V9.14: Prüfung, Einspielen, Plan, Eintragen, Befehlszeile).
+
+## Lauf-ABC auf der Uhr (V9.32.0, lauf-abc-uhr-1.0)
+Harte Läufe mit Lauf-ABC senden das ABC als **ein Schritt je Übung** (Typ Einlaufen, ohne Ziel, Text «Name Sätze×Wert · Merksatz», höchstens 100 Zeichen, Zeit gleichmässig verteilt); die Notiz in Garmin Connect nennt es in einer Zeile. Gebaut in `V66.garminWorkout` (`js/v66.js`), Texte aus `V64.LAUF_ABC` (`merk`, `uhr`). Die Fassung (Prüfsumme) ändert sich dadurch; schon gesendete Läufe gelten bis zum Neusenden als «geändert» (nichts wird automatisch ersetzt).

@@ -617,8 +617,11 @@ test("lauf-abc-1.0 (V8.4.1): Lauf-ABC nach dem Einlaufen jedes harten Laufs, gle
   // Garmin: Lauf-ABC als Einlauf-Schritt ohne Ziel, mit den Übungen im Text
   const SKH = { lauf_pace: sk.lauf_pace, lauf_hf: [{ z: "Z1", von: 97, bis: 123 }, { z: "Z2", von: 123, bis: 139 }, { z: "Z3", von: 139, bis: 153 }, { z: "Z4", von: 153, bis: 167 }, { z: "Z5", von: 167, bis: 183 }] };
   const g = V66.garminWorkout(V66.einheit({ uid: "q", vorlage: "lauf_vo2", dauer: 50, quelle: "eigen" }), SKH, { uid: "q" });
-  const st = g.workout.workoutSegments[0].workoutSteps.find((x) => /^Lauf-ABC/.test(x.description || ""));
-  assert.ok(st, "Schritt Lauf-ABC"); assert.equal(st.stepType.stepTypeKey, "warmup"); assert.equal(st.targetType.workoutTargetTypeKey, "no.target"); assert.equal(st.endConditionValue, 450);
+  // seit V9.32.0 (lauf-abc-uhr-1.0) ein Schritt je Übung mit Name, Dosierung und Merksatz; zusammen weiter 7:30 min, Einlauf-Schritte ohne Ziel
+  const stL = g.workout.workoutSegments[0].workoutSteps.filter((x) => V64.LAUF_ABC.B.uebungen.some((u) => (x.description || "").startsWith(u.uhr || u.name)));
+  assert.equal(stL.length, V64.LAUF_ABC.B.uebungen.length, "ein Schritt je Übung");
+  for (const st of stL) { assert.equal(st.stepType.stepTypeKey, "warmup"); assert.equal(st.targetType.workoutTargetTypeKey, "no.target"); }
+  assert.equal(stL.reduce((a, x) => a + x.endConditionValue, 0), 450);
   assert.equal(g.ohneZiel, 0);
 });
 

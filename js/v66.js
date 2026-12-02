@@ -1888,7 +1888,7 @@
       const z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, e.sport, skalen) : V66.garminZiel(x.key, e.sport, skalen);
       if (!ramp && !z && x.key !== "z1" && x.key !== "pause" && x.key !== "abc" && metrik !== "rpe") ohneZiel++;
       if (z && z.offen) offen = true;
-      const text = ramp ? ramp.text.slice(0, 100) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik);   // lauf-abc-1.0: Übungen im Text, ohne Ziel
+      const text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
       const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text,
         endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: x.s };
       if (!z) st.targetType = KEIN_ZIEL;
@@ -1900,7 +1900,14 @@
     };
     const typVon = (x, erste, letzte) => x.key === "pause" ? "recovery" : x.key === "abc" ? "warmup" : (x.key === "z1" || x.key === "z2") && erste && flachN > 1 ? "warmup"
       : x.key === "z1" && letzte && flachN > 1 ? "cooldown" : x.key === "z1" ? "recovery" : "interval";
-    const steps = folge.map((x) => {
+    const abcSchritte = new Set();                                       // lauf-abc-uhr-1.0 (V9.32.0): das Lauf-ABC als ein Schritt je Übung (Name, Dosierung, Merksatz), die Zeit gleichmässig verteilt
+    const steps = folge.flatMap((x) => {
+      const A = !x.wdh && x.key === "abc" && isNum(x.s) && V64.LAUF_ABC ? V64.LAUF_ABC[e.abc] : null;
+      if (A && A.uebungen.length) {
+        const k = A.uebungen.length, je = Math.floor(x.s / k); pos++;
+        return A.uebungen.map((u, i) => { const st = schritt(Object.assign({}, x, { s: i === k - 1 ? x.s - je * (k - 1) : je, abcU: u }), "warmup"); abcSchritte.add(st); return st; });
+      }
+      return [((x) => {
       if (!x.wdh) { const st = schritt(x, x.ramp === "ein" ? "warmup" : x.ramp === "aus" ? "cooldown" : typVon(x, pos === 0, pos === flachN - 1)); pos++; return st; }
       const g = { type: "RepeatGroupDTO", stepOrder: ++nr, stepType: { stepTypeId: 6, stepTypeKey: "repeat" }, numberOfIterations: x.wdh,
         endCondition: { conditionTypeId: 7, conditionTypeKey: "iterations" }, endConditionValue: x.wdh, smartRepeat: false, workoutSteps: [] };
@@ -1908,6 +1915,7 @@
       g.workoutSteps = x.teile.map((y) => schritt(y, y.key === "pause" || y.key === "z1" ? "recovery" : "interval"));
       pos += x.teile.length;
       return g;
+      })(x)];
     });
     if (n > V66.GARMIN_MAX_SCHRITTE) return { fehler: `zu viele Schritte (${n}, Garmin höchstens ${V66.GARMIN_MAX_SCHRITTE})` };
     const kern = { workoutName: name, sportType: sport, workoutSegments: [{ segmentOrder: 1, sportType: sport, workoutSteps: steps }] };
@@ -1919,7 +1927,12 @@
     const dau = (s) => (s >= 120 ? `${Math.round(s / 60)} min` : `${s} s`);
     const zeile = (st) => `${dau(st.endConditionValue)} ${st.description || ""}`.trim();
     const zeilen = [];
+    let abcZeile = false;
     for (const st of steps) {
+      if (abcSchritte.has(st)) {                                         // das Lauf-ABC steht in der Notiz als eine Zeile
+        if (!abcZeile) { abcZeile = true; zeilen.push(`${dau(steps.filter((q) => abcSchritte.has(q)).reduce((u, q) => u + q.endConditionValue, 0))} ${V64.abcText(e.abc)}`); }
+        continue;
+      }
       if (st.workoutSteps) { zeilen.push(`${st.numberOfIterations}×`); for (const y of st.workoutSteps) zeilen.push(`  ${zeile(y)}`); } else zeilen.push(zeile(st));
     }
     let notiz = [mt, e.zweck || ""].filter(Boolean).join(" ").slice(0, 300), abgeschnitten = false;

@@ -401,18 +401,18 @@
      um den Rest kürzer (mindestens 5 min), damit die Einheit so lang bleibt wie geplant. */
   V64.LAUF_ABC = {
     A: { titel: "Lauf-ABC · Beweglichkeit", kurz: "Beweglichkeit", dauer: 6, uebungen: [
-      { name: "Wachschütteln", saetze: 2, wert: "15 s", text: "Locker auf der Stelle federn, Arme und Beine ausschütteln." },
-      { name: "Unterer Rücken", uhr: "Rücken", saetze: 2, wert: "20 s halten", text: "Knie leicht gebeugt, den Oberkörper nach vorne hängen lassen; Rücken und Nacken locker." },
-      { name: "Fussgelenksarbeit", uhr: "Fussgelenke", saetze: 2, wert: "15 s", text: "Kleine schnelle Schritte über den Vorfuss abrollen, die Ferse kommt kaum vom Boden." },
-      { name: "Hühnerscheuchen", saetze: 2, wert: "10 Wdh.", text: "Vorgebeugt die Arme locker hin und her schwingen – Schultern und oberen Rücken lösen." },
-      { name: "Hüftgelenksrotation", uhr: "Hüftrotation", saetze: 2, wert: "10 Wdh.", text: "Auf einem Bein stehen, das Knie anheben, im Hüftgelenk nach aussen öffnen und zurückführen; Seite wechseln." }] },
+      { id: "wachschuetteln", merk: "locker federn", name: "Wachschütteln", saetze: 2, wert: "15 s", text: "Locker auf der Stelle federn, Arme und Beine ausschütteln." },
+      { id: "unterer_ruecken", merk: "Knie weich, hängen lassen", name: "Unterer Rücken", uhr: "Rücken", saetze: 2, wert: "20 s halten", text: "Knie leicht gebeugt, den Oberkörper nach vorne hängen lassen; Rücken und Nacken locker." },
+      { id: "fussgelenke", merk: "Vorfuss, Boden heiss", name: "Fussgelenksarbeit", uhr: "Fussgelenke", saetze: 2, wert: "15 s", text: "Kleine schnelle Schritte über den Vorfuss abrollen, die Ferse kommt kaum vom Boden." },
+      { id: "huehnerscheuchen", merk: "Arme pendeln", name: "Hühnerscheuchen", saetze: 2, wert: "10 Wdh.", text: "Vorgebeugt die Arme locker hin und her schwingen – Schultern und oberen Rücken lösen." },
+      { id: "huefte_rotation", merk: "Knie auf, Bogen zurück", name: "Hüftgelenksrotation", uhr: "Hüftrotation", saetze: 2, wert: "10 Wdh.", text: "Auf einem Bein stehen, das Knie anheben, im Hüftgelenk nach aussen öffnen und zurückführen; Seite wechseln." }] },
     B: { titel: "Lauf-ABC · Koordination", kurz: "Koordination", dauer: 7.5, uebungen: [
-      { name: "Wachschütteln", saetze: 2, wert: "15 s", text: "Locker auf der Stelle federn, Arme und Beine ausschütteln." },
-      { name: "Wechselschritte zur Seite", uhr: "Wechselschritte", saetze: 2, wert: "30 s (15 s je Seite)", text: "Seitwärts laufen, das hintere Bein kreuzt abwechselnd vor und hinter dem vorderen, die Hüfte dreht mit." },
-      { name: "Seitgalopp", saetze: 2, wert: "30 s (15 s je Seite)", text: "Seitwärts galoppieren, die Füsse kommen kurz zusammen, die Arme schwingen über den Kopf mit." },
-      { name: "Hohe Knie", saetze: 2, wert: "20 s", text: "Kurze schnelle Schritte, die Knie bis etwa Hüfthöhe, aufrecht bleiben." },
-      { name: "A-Skip", saetze: 2, wert: "20 s", text: "Hüpfend vorwärts, abwechselnd ein Knie hoch, der Fuss setzt unter dem Körper auf, die Arme gegengleich." },
-      { name: "Glut Kicks", saetze: 2, wert: "20 s", text: "Anfersen: die Ferse kommt locker Richtung Gesäss, kurze schnelle Bodenkontakte." }] },
+      { id: "wachschuetteln", merk: "locker federn", name: "Wachschütteln", saetze: 2, wert: "15 s", text: "Locker auf der Stelle federn, Arme und Beine ausschütteln." },
+      { id: "wechselschritte", merk: "kreuzen, Hüfte dreht", name: "Wechselschritte zur Seite", uhr: "Wechselschritte", saetze: 2, wert: "30 s (15 s je Seite)", text: "Seitwärts laufen, das hintere Bein kreuzt abwechselnd vor und hinter dem vorderen, die Hüfte dreht mit." },
+      { id: "seitgalopp", merk: "Füsse treffen sich", name: "Seitgalopp", saetze: 2, wert: "30 s (15 s je Seite)", text: "Seitwärts galoppieren, die Füsse kommen kurz zusammen, die Arme schwingen über den Kopf mit." },
+      { id: "hohe_knie", merk: "Knie hoch, aufrecht", name: "Hohe Knie", saetze: 2, wert: "20 s", text: "Kurze schnelle Schritte, die Knie bis etwa Hüfthöhe, aufrecht bleiben." },
+      { id: "a_skip", merk: "Fuss unter den Körper", name: "A-Skip", saetze: 2, wert: "20 s", text: "Hüpfend vorwärts, abwechselnd ein Knie hoch, der Fuss setzt unter dem Körper auf, die Arme gegengleich." },
+      { id: "glut_kicks", merk: "Ferse zum Po, Knie unten", name: "Glut Kicks", saetze: 2, wert: "20 s", text: "Anfersen: die Ferse kommt locker Richtung Gesäss, kurze schnelle Bodenkontakte." }] },
   };
   /** Welche Lauf-ABC zu einem Baustein gehört: harte Läufe (Schlüssel) ja, VO2max mit Koordination (B), sonst Beweglichkeit (A); Tests und lockere Läufe nie. */
   V64.abcVon = function (id) {
@@ -429,6 +429,13 @@
     const L = rest[rest.length - 1], zusatz = A.dauer - weg;
     if (zusatz > 0 && L && L[0] === "z1" && rest.length > 1) L[1] -= Math.min(zusatz, Math.max(0, L[1] - 5));
     return ein.filter((t) => t[1] > 0).concat([["abc", A.dauer]], rest.filter((t) => t[1] > 0));
+  };
+  /** Schritttext einer Übung für die Uhr (lauf-abc-uhr-1.0, V9.32.0): Name (Kurzname), Dosierung, Merksatz – höchstens 100 Zeichen, nie mitten im Wort abgeschnitten. */
+  V64.abcSchrittText = function (u) {
+    if (!u) return "Lauf-ABC";
+    const t = `${u.uhr || u.name} ${u.saetze}×${u.wert}${u.merk ? ` · ${u.merk}` : ""}`;
+    if (t.length <= 100) return t;
+    const k = t.slice(0, 100), i = k.lastIndexOf(" "); return i > 20 ? k.slice(0, i) : k;
   };
   /** Kurztext für die Uhr (höchstens 100 Zeichen, nie mitten im Wort abgeschnitten). */
   V64.abcText = function (v) {
