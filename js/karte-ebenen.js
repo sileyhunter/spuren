@@ -108,7 +108,9 @@
     for (const [k, v] of Object.entries(o)) { const n = KE.klemme(v); if (n != null && /^[a-z0-9_]{1,24}$/.test(k)) out[k] = n; }
     return out;
   };
-  KE.opWert = (op, key) => (op && op[key] != null ? op[key] : KE.opStandard(key));
+  /* V9.36.0 (B8): die Grundkarte «Nacht» hat keinen Deckkraft-Regler (er hellte nur den schwarzen Grund auf); Regler gibt es für Überlagerungen. */
+  KE.OHNE_REGLER = ["nacht"];
+  KE.opWert = (op, key) => (KE.OHNE_REGLER.includes(key) ? 100 : op && op[key] != null ? op[key] : KE.opStandard(key));
   /** Neuer Stand; entspricht der Wert dem Standard, fällt der Eintrag weg (nur Abweichungen werden gespeichert). */
   KE.opSetzen = function (op, key, wert) {
     const neu = Object.assign({}, KE.opLesen(op)), n = KE.klemme(wert);
@@ -214,7 +216,7 @@
   KE.aktiveEbenen = function (st) {
     const s = st || {}, op = KE.opLesen(s.op), rows = [];
     const g = KE.grund(s.grund) || KE.grund("nacht");
-    rows.push({ key: g.id, art: "grund", label: g.label, op: KE.opWert(op, g.id), aus: false });
+    rows.push({ key: g.id, art: "grund", label: g.label, op: KE.OHNE_REGLER.includes(g.id) ? null : KE.opWert(op, g.id), aus: false });
     for (const k of s.ebenen || []) rows.push({ key: k, art: "ebene", label: (s.namen && s.namen[k]) || KE.NAMEN[k] || k, op: KE.opWert(op, k), aus: true });
     if (s.jagd) rows.push({ key: "jagd", art: "punkte", label: "Jagdposten", op: null, aus: true });
     if (s.spuren === "heat" || s.spuren === "sport") rows.push({ key: "spuren", art: "spuren", label: s.spuren === "heat" ? "Meine Spuren" : "Spuren nach Sport", op: null, aus: true });

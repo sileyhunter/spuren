@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.36.0 · 03.12.2026 · Karte, technische Teile (Etappe B8: karte-cache-1.0)
+Die Gestaltung der Karte (weniger Knöpfe, Komoot/Strava-Aufbau) wartet auf Silas (`auftrag-karte-komoot-strava.md`, Etappe K0); hier nur, was ohne Rückfrage geht.
+- **Heatmap nicht bei jedem Öffnen neu rechnen:** Das Ergebnis (`tracks`) bleibt im Arbeitsspeicher (die letzten vier Filterstände) und wird im Gerät gespeichert, **mit dem Seitenschlüssel verschlüsselt** (IndexedDB «sf-heat», nie Klartext, nie im Repository). Beim Öffnen gilt: gleiche Aktivitäten wie zuletzt (Unterschrift aus ID, Punktzahl, Anfang und Ende jeder Spur) → gespeicherte Heatmap, sonst neu rechnen. Sehr grosse Heatmaps (über 1,5 Mio. Punkte) werden nicht gespeichert. Ändert sich die Rechnung, wird `KC.ALGO` erhöht.
+- **Kartenausschnitt merken:** Mitte, Zoom, Drehung und Neigung bleiben im Gerät (`sf.ansicht`, höchstens 60 Tage); beim Öffnen wird der Ausschnitt hergestellt, das Kerngebiet nur noch eingepasst, wenn nichts gemerkt ist. Planer und Suche, die den Ausschnitt selbst setzen, überschreiben ihn wie bisher.
+- **Grundkarte «Nacht»:** kein Deckkraft-Regler mehr in «Aktive Ebenen» (er hellte nur den schwarzen Grund auf); ein früher gespeicherter Wert wirkt nicht mehr. Überlagerungen und die übrigen Grundkarten behalten ihren Regler.
+- Tests: `tests/test_v9360.cjs` (6), `tools/durchklick_karte_cache.py` (13 Schritte: erstes Öffnen rechnet, Neuladen holt die Heatmap aus dem Gerät, Ausschnitt hergestellt). Cache `notebook-v9360-karte-technik-…`, Demo neu erzeugt.
+- **Nur am iPhone prüfbar:** wie schnell die Karte beim zweiten Öffnen steht, ob der gemerkte Ausschnitt stimmt, ob die Nacht-Karte ohne Regler passt.
+
 ## V9.35.0 · 03.12.2026 · Kleinigkeiten aus dem Prüfbericht (Etappe B7)
 - **Jagd im Kalender:** Eine Garmin-Aktivität «Jagd» unter 5 min (versehentlich gestartet) steht nicht mehr im Kalender; auf der Karte und in den Daten bleibt sie (`V78.versteckt`).
 - **Phasenliste:** Die laufende Phase ohne bekannten Beginn (Grundlage) heisst «noch 1 Woche» statt «1 Woche»: es ist der Rest, nicht die ganze Phase.
