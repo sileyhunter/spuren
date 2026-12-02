@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.34.0 · 03.12.2026 · Enduco aufräumen: Trockenlauf und Entscheid (Etappe B6) – nur Anleitung, nichts geändert
+Silas (2.12.): Enduco-Einheiten dürfen in Garmin Connect gelöscht werden, sobald die Seite sie übernommen hat; doppelt exportierte ebenso; künftige Enduco-Termine sollen aus dem Garmin-Kalender; Namen nur mit Inhalt.
+- **Trockenlauf** (Garmin nur gelesen, Liste mit Titeln und Terminen im Chat und im Projekt unter `claude/stand-bereinigung-b6.md`): Gelöscht oder geändert wurde nichts. «Übernommen» heisst: Volltext und Schritte in `enduco_bib`, Commit auf `main`. Austragen und löschen nur Einheiten mit Termin ab morgen, löschen nur solche ohne Termin heute oder früher; doppelt = gleicher Titel, gleiche Schritte, gleiche Dauer, die später hinzugekommene geht; höchstens 10 je Lauf; jede Löschung zurücklesen; nie «IN · »-Einträge, nie Anbieter ausser Enduco.
+- **Wartet auf Silas' Ja:** (1) echter Lauf, (2) neue Aufgabentexte (damit entfällt die Regel «nie Enduco-Workouts löschen» in `garmin.md` und den Aufgaben), (3) Namenstabelle alt → neu (D6). Bis dahin gilt `garmin.md` unverändert.
+- **Entscheid Claude (trainingstechnisch/Arbeitsweise):** Enduco wird nicht mehr täglich importiert; nur bei Neuem (neuer Titel, Lauf-ABC, Technik- oder Schwimmübungen, geänderter Aufbau) gibt Silas Bescheid. Vorher «So plant enduco» (Etappe 7 in `auftrag-v9.md`) fertig lesen. enduco bleibt bis April 2027 bezahlt und Rückfall. Die Seitennotiz «Enduco: seit 14 Tagen nichts Neues» ist noch nicht gebaut (Nr. 222).
+
 ## V9.33.0 · 03.12.2026 · Sekundenwerte im Tag-Update, Laktat aus freier Garmin-Notiz (tag-update-1.1, notiz-messblock-1.0)
 Silas (2.12.): Die Zwift-Fahrt wurde von Zwift erst später an Garmin übertragen und fehlte im Tag-Update um 21 Uhr; die Sekundenwerte kamen erst nachts, ohne sie lässt sich kein Laktat eintragen; aus der Notiz der Fahrt entstand keine Laktat-Vorschau. Etappe B5 des Auftrags «Bereinigung». **Nur Werkzeuge und Anleitung, die Seite ist unverändert.**
 - **Zwift-Verspätung (Befund):** kein Fehler der Seite – die Einheit lag zu den Läufen um 13 bis 21 Uhr noch nicht bei Garmin. Ein Lauf nach dem späten Sync hätte sie geholt (Vorschlag unten, 22:15).
