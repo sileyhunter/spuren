@@ -98,8 +98,8 @@ test("Verdrahtung: Skript-Reihenfolge, Service Worker, Demo", () => {
   assert.ok(tag("planer-schlank.js") > tag("strecke-garmin.js") && tag("planer-schlank.js") < tag("routen-ui.js") && tag("planer-schlank.js") > 0);
   const sw = R("sw.js"); assert.match(sw, /"js\/planer-schlank\.js"/); assert.match(sw, /const CACHE = "notebook-v9\d+-/);   // V9.15.1: Name wird bei jeder Änderung angehoben, hier nur das Muster
   assert.match(R("demo.html"), /<script src="js\/planer-schlank\.js">/, "Demo neu erzeugt (tools/make_demo.py)");
-  assert.match(h, /\.planner\.rp\[data-sheet="min"\] \{ height: 200px; \}/);
-  assert.match(R("js/routen-ui.js"), /ziel = \{ min: 200, half:/, "gleiche Mindesthöhe in CSS und Kartenpolsterung");
+  assert.match(h, /\.planner\.rp\[data-sheet="min"\] \{ --rp-min: [^}]*height: var\(--rp-min\); \}/);   // V9.28.1: das kleine Blatt ist so hoch wie sein Inhalt (vorher fest 200 px)
+  assert.match(R("js/routen-ui.js"), /z = messeMin\(H\), ziel = z && z\[ST\.sheet\]/, "gleiche Mindesthöhe in CSS und Kartenpolsterung: beide aus der Messung (V9.28.1)");
 });
 test("Verdrahtung: alle bisherigen Kennungen des Planers bleiben, jede genau einmal", () => {
   const ui = R("js/routen-ui.js"), sk = ui.slice(ui.indexOf("function skeleton()"), ui.indexOf("function init(ctx)"));

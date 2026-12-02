@@ -68,6 +68,47 @@ ATTRAPPE = r"""
 """
 
 
+# V9.28.1 blatt-hoehe-1.0: alle sichtbaren, nicht verdeckten Bedienelemente unter 44 px (Breite oder Höhe)
+KLEIN_JS = r"""
+() => {
+  const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch]';
+  const out = [];
+  for (const el of document.querySelectorAll(sel)) {
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.05) continue;
+    if (el.closest('[hidden]') || el.closest('[inert]')) continue;
+    if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
+    const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    const t = document.elementFromPoint(cx, cy);
+    if (!t || !(el === t || el.contains(t) || t.contains(el))) continue;
+    if (r.width < 43.5 || r.height < 43.5) out.push((el.getAttribute('aria-label') || el.textContent || el.id || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 30) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+  }
+  return out;
+}
+"""
+
+# V9.28.1: was im kleinen Planer-Blatt nicht ganz im sichtbaren Teil liegt (Sportleiste, Hinweiszeile samt Magnet, Frage, Meldung) und welche Fussknöpfe unter dem Home-Balken (home px) liegen
+SICHT_JS = r"""
+(home) => {
+  const el = document.getElementById('planner'), sc = document.getElementById('rp-scroll'), sr = sc.getBoundingClientRect(), probleme = [];
+  for (const k of sc.children) {
+    if (!k.matches('.rp-top, .rp-sports, .rp-line, .rp-consent, .rp-status')) continue;
+    const r = k.getBoundingClientRect(); if (r.height < 1) continue;
+    for (const b of [k, ...k.querySelectorAll('button, p, span')]) {
+      const q = b.getBoundingClientRect(); if (q.height < 1) continue;
+      if (q.top < sr.top - 0.5 || q.bottom > sr.bottom + 0.5) probleme.push((b.id || b.className || b.tagName) + ' ' + Math.round(q.top) + '–' + Math.round(q.bottom) + ' liegt nicht in ' + Math.round(sr.top) + '–' + Math.round(sr.bottom));
+    }
+  }
+  for (const b of document.querySelectorAll('#rp-bar .rp-btns button, #rp-mini')) {
+    const q = b.getBoundingClientRect(); if (q.height < 1) continue;
+    if (q.bottom > innerHeight - home + 0.5) probleme.push((b.id || b.tagName) + ' unten ' + Math.round(q.bottom) + ' > ' + (innerHeight - home));
+  }
+  const pr = el.getBoundingClientRect(), H = el.parentElement.clientHeight;
+  return { probleme, hoehe: Math.round(pr.height), karte: H, oben: Math.round(pr.top), sheet: el.dataset.sheet };
+}
+"""
+
+
 class Still(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
@@ -360,6 +401,70 @@ def main():
             seite.wait_for_timeout(300)
             pruefe(f"{name}: Wind: nach Widerruf wieder keine Anfrage", len(wind_req) == anzahl)
             seite.click("#wind-zu")
+
+            # V9.28.1 blatt-hoehe-1.0 (K1, K5): Sichtbarkeit und Tippflächen. Nur Handy; der Home-Balken wird mit 34 px nachgestellt (--sab).
+            if w <= 760:
+                HOME = 34
+                seite.add_style_tag(content=f":root {{ --sab: {HOME}px !important; }}")
+                seite.wait_for_timeout(200)
+                klein = lambda: K(KLEIN_JS)
+                pruefe(f"{name}: Tippflächen: Startbild ≥ 44 px", klein() == [], str(klein()))
+                seite.click("#btn-layers"); seite.wait_for_timeout(400)
+                pruefe(f"{name}: Tippflächen: Ebenen ≥ 44 px (Vorlagen, Schweiz/Ausland, ✕)", K("!document.getElementById('layers').hidden") and klein() == [], str(klein()))
+                seite.click("#btn-layers"); seite.wait_for_timeout(300)
+                seite.click("#btn-daten"); seite.wait_for_timeout(400)
+                for reiter in ("spuren", "punkte", "routen"):
+                    seite.click(f"#dt-{reiter}"); seite.wait_for_timeout(300)
+                    pruefe(f"{name}: Tippflächen: Meine Daten, Reiter {reiter} ≥ 44 px", klein() == [], str(klein()))
+                seite.click("#dt-spuren"); seite.wait_for_timeout(200)
+                pruefe(f"{name}: Tippflächen: Darstellung (Heatmap, Nach Sport, 3D) ≥ 44 px breit und hoch", K("['mode-heat', 'mode-sport', 'btn-3d'].every((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; })"))
+                seite.click("#panel-close"); seite.wait_for_timeout(300)
+                seite.click("#btn-wind"); seite.wait_for_timeout(400)
+                pruefe(f"{name}: Tippflächen: Wind-Blatt ≥ 44 px (Standort, Kartenmitte, ×)", K("!document.getElementById('wind-blatt').hidden") and klein() == [], str(klein()))
+                seite.click("#wind-zu"); seite.wait_for_timeout(300)
+
+                # Planer, kleines Blatt: alles Wichtige ganz sichtbar, Fuss über dem Home-Balken, Höhe folgt dem Inhalt
+                seite.click("#btn-plan"); seite.wait_for_timeout(600)
+                a = K(f"({SICHT_JS})({HOME})")
+                pruefe(f"{name}: Planer klein: Blatt ist «min»", a["sheet"] == "min", str(a))
+                pruefe(f"{name}: Planer klein: Sportleiste, Hinweiszeile, Magnet ganz sichtbar, Fuss über dem Home-Balken", a["probleme"] == [], str(a["probleme"]))
+                pruefe(f"{name}: Planer klein: höher als früher fest 200 px, aber höchstens halbhoch", 200 < a["hoehe"] <= round(a["karte"] * 0.54) + 1, str(a))
+                pruefe(f"{name}: Planer klein: alle Tippflächen ≥ 44 px (Sportarten, ✕, Magnet, ↶, Details, ⋯, Fertig, Griff)", klein() == [], str(klein()))
+                pruefe(f"{name}: Planer klein: Griff mindestens 44 px hoch", K("document.getElementById('rp-grip').getBoundingClientRect().height") >= 43.5)
+                seite.screenshot(path=str(BILDER / f"{name}-9-planer-klein.png"))
+                # «Laufen ▾» klappt die Unterarten auf: das Blatt wächst mit, nichts wird abgeschnitten; zurück auf Skitour: so hoch wie vorher
+                seite.click('#rp-sport2 [data-g="laufen"]'); seite.wait_for_timeout(600)
+                b = K(f"({SICHT_JS})({HOME})")
+                pruefe(f"{name}: Planer klein: Laufen ▾ klappt auf, Blatt wächst mit, alles sichtbar", K("!document.getElementById('rp-sports').hidden") and b["hoehe"] > a["hoehe"] + 20 and b["probleme"] == [] and b["sheet"] == "min", str(b))
+                pruefe(f"{name}: Planer klein: Unterarten ≥ 44 px", klein() == [], str(klein()))
+                seite.click('#rp-sport2 [data-g="skitour"]'); seite.wait_for_timeout(600)
+                c = K(f"({SICHT_JS})({HOME})")
+                pruefe(f"{name}: Planer klein: zurück auf Skitour, wieder so hoch wie vorher", abs(c["hoehe"] - a["hoehe"]) <= 1 and c["probleme"] == [], str(c))
+
+                # Griff ziehen: rastet auf die nächstgelegene der drei Höhen ein
+                def ziehen(dy):
+                    g = seite.locator("#rp-grip").bounding_box()
+                    x, y = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
+                    seite.mouse.move(x, y); seite.mouse.down(); seite.mouse.move(x, y + dy / 2); seite.mouse.move(x, y + dy); seite.mouse.up()
+                    seite.wait_for_timeout(700)
+                    return K("document.getElementById('planner').dataset.sheet")
+                Hk, hmin = a["karte"], a["hoehe"]
+                half, full = round(Hk * 0.54), Hk - 6
+                pruefe(f"{name}: Griff: kurz hochziehen (20 px) bleibt klein", ziehen(-20) == "min")
+                pruefe(f"{name}: Griff: bis etwa halb hochziehen → halb", ziehen(-(half - hmin)) == "half")
+                pruefe(f"{name}: Griff: bis fast ganz hochziehen → ganz", ziehen(-(full - half) + 10) == "full")
+                pruefe(f"{name}: Griff: ganz nach unten ziehen → klein, nie niedriger als der Inhalt", ziehen(Hk - 80) == "min" and abs(K("document.getElementById('planner').getBoundingClientRect().height") - hmin) <= 1)
+                seite.click("#rp-grip"); seite.wait_for_timeout(500)
+                pruefe(f"{name}: Griff: Tippen schaltet klein → halb", K("document.getElementById('planner').dataset.sheet") == "half")
+                d = K(f"({SICHT_JS})({HOME})")
+                pruefe(f"{name}: Planer halb: Fuss über dem Home-Balken, alle Tippflächen ≥ 44 px", d["probleme"] == [] and klein() == [], str(d["probleme"]) + str(klein()))
+                seite.click("#rp-grip"); seite.wait_for_timeout(500); seite.click("#rp-grip"); seite.wait_for_timeout(500)
+                pruefe(f"{name}: Griff: nach ganz kommt wieder klein", K("document.getElementById('planner').dataset.sheet") == "min")
+                seite.click("#rp-det-btn"); seite.wait_for_timeout(600)
+                pruefe(f"{name}: Planer Details: Blatt wächst, alle Tippflächen ≥ 44 px", K("document.getElementById('planner').dataset.sheet") in ("half", "full") and klein() == [], str(klein()))
+                seite.screenshot(path=str(BILDER / f"{name}-10-planer-details.png"))
+                seite.click("#pl-close"); seite.wait_for_timeout(300)
+                pruefe(f"{name}: Planer zu", K("document.getElementById('planner').hidden"))
             ctx.close()
         # V9.20.0 mapy-1.0: mit (erfundenem) Schlüssel – die Demo bekommt ihn nur in diesem Durchlauf, über eine umgeleitete Seite
         ERFUNDEN = "TESTSCHLUESSEL_erfunden-0123456789abcdef"

@@ -173,7 +173,7 @@ test("Verdrahtung: Skript, Knopf, Blatt, Quellen, Zustimmung, Service Worker", (
   assert.ok(h.includes("sf.jagdwind"), "eigene Zustimmung und Wahl im Speicher");
   assert.ok(h.includes("JW.SATZ"), "Zustimmungstext aus dem Modul");
   const sw = lies("sw.js");
-  assert.ok(sw.includes('"js/jagd-wind.js"') && /notebook-v9280-/.test(sw));
+  assert.ok(sw.includes('"js/jagd-wind.js"') && /const CACHE = "notebook-v9\d+-/.test(sw));   // V9.28.1: der Name wird bei jeder Änderung angehoben, hier nur das Muster
 });
 
 test("Verdrahtung: kein Aufruf an Open-Meteo ohne Zustimmung", () => {

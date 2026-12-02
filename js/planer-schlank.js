@@ -9,7 +9,7 @@
   else root.PS = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  const PS = { VERSION: "planer-schlank-1.0", VERSIONEN: { planer: "planer-schlank-1.0", sportleiste: "sportleiste-1.0", zustimmung: "zustimmung-buendel-1.0", magnet: "magnet-1.0", leiste: "planer-leiste-1.0", fertig: "fertig-1.0" } };
+  const PS = { VERSION: "planer-schlank-1.0", VERSIONEN: { planer: "planer-schlank-1.0", sportleiste: "sportleiste-1.0", zustimmung: "zustimmung-buendel-1.0", magnet: "magnet-1.0", leiste: "planer-leiste-1.0", fertig: "fertig-1.0", blatt: "blatt-hoehe-1.0" } };
   const isNum = (v) => typeof v === "number" && isFinite(v);
 
   /* Sportleiste: vier Knöpfe, Laufen und Rad klappen auf */
@@ -99,5 +99,25 @@
 
   /* Höhe: Ohne «Details» passt sich der Planer dem Inhalt an, mit «Details» gelten die drei Blatthöhen wie bisher */
   PS.SHEET_KOMPAKT = "kompakt";
+
+  /* V9.28.1 blatt-hoehe-1.0 (K1 im Prüfbericht vom 1.12.2026): Das kleine Blatt war fest 200 px hoch – Hinweiszeile und «Magnet» wurden abgeschnitten
+   * (mit Home-Balken blieben 49 von 140 px sichtbar). Jetzt ist es so hoch wie sein Inhalt: Griff + Sportleiste + Hinweiszeile (und was gerade
+   * Wichtiges darunter steht: Wegwahl-Frage, Statusmeldung) + Fuss samt Home-Balken. Gemessen wird in js/routen-ui.js (messeMin), gerechnet hier. */
+  PS.BLATT = { halb: 0.54, ganz: 6, kleinsteMin: 120, ersatzMin: 200 };
+  /** Die drei Blatthöhen in px bei Kartenhöhe H. `inhalt` = gemessene Höhe von Griff + Wichtigem + Fuss (fehlt sie, gilt der Ersatzwert 200 px).
+   *  Das kleine Blatt wird nie höher als das halbe und nie niedriger als 120 px; das ganze lässt oben 6 px frei (wie bisher). */
+  PS.blattHoehen = function (H, inhalt) {
+    if (!isNum(H) || H <= 0) return null;
+    const half = Math.round(H * PS.BLATT.halb), full = Math.round(H - PS.BLATT.ganz);
+    const roh = isNum(inhalt) && inhalt > 0 ? Math.ceil(inhalt) : PS.BLATT.ersatzMin;
+    return { min: Math.max(PS.BLATT.kleinsteMin, Math.min(roh, half)), half, full };
+  };
+  /** Beim Loslassen rastet das Blatt auf die nächstgelegene der drei Höhen ein (bei Gleichstand die kleinere). */
+  PS.naechsteStufe = function (hgt, z) {
+    if (!z || !isNum(hgt)) return "half";
+    let best = "min";
+    for (const s of ["half", "full"]) if (Math.abs(z[s] - hgt) < Math.abs(z[best] - hgt)) best = s;
+    return best;
+  };
   return PS;
 });

@@ -227,7 +227,22 @@
     renderSports(); renderOpts(); renderDienste(); renderVias(); renderAll();
     if (map) { if (map.loaded()) layers(); else map.once("load", layers); }
     window.addEventListener("resize", () => { if (route) drawChart(); applySheet(); });
+    beobachteInhalt();
   }
+  /** V9.28.1: Erscheint eine Frage oder Meldung, klappt die Sportart auf oder ändert sich der Fuss, misst das Blatt neu (kein Dauerlauf:
+   *  nur wenn sich das Mass wirklich ändert, und die Höhe des Blatts selbst ändert keines der beobachteten Stücke). */
+  function beobachteInhalt() {
+    if (!window.ResizeObserver) return;
+    const sc = $("rp-scroll"), fuss = $("rp-bar"); if (!sc || !fuss) return;
+    const ro = new ResizeObserver(() => {
+      if (!isOpen || innerWidth > 760) return;
+      const vorher = minH; messeMin(wrapH());
+      if (minH !== vorher) { applySheet(); nachSheet(); }
+    });
+    for (const k of sc.children) if (k.matches(WICHTIG_KLEIN)) ro.observe(k);
+    ro.observe(fuss);
+  }
+  const wrapH = () => { const el = $("planner"), w = el && el.parentElement; return w ? w.clientHeight : innerHeight; };
   function defaultStart() {
     const now = Date.now() / 1000, p = FK.zurichParts(now);
     if (p.hh >= 6 && p.hh < 18) return Math.ceil(now / 3600) * 3600;
@@ -1764,6 +1779,25 @@
   let sheetT = 0;
   function nachSheet() { clearTimeout(sheetT); sheetT = setTimeout(applySheet, 300); }
   function setSheet(s) { ST.sheet = s; applySheet(); nachSheet(); }
+  /** V9.28.1 (K1): Das kleine Blatt ist so hoch wie sein Inhalt statt fest 200 px: Griff + was oben ganz sichtbar sein muss (Sportleiste, Hinweiszeile
+   *  mit Magnet, wenn gerade da die Wegwahl-Frage und die Statusmeldung) + Fuss samt Home-Balken. Gerechnet wird in PS.blattHoehen (rein, getestet). */
+  const WICHTIG_KLEIN = ".rp-top, .rp-sports, .rp-line, .rp-consent, .rp-status";
+  let minH = 0;
+  function inhaltHoehe() {
+    const el = $("planner"), sc = $("rp-scroll"), fuss = $("rp-bar"), grip = $("rp-grip");
+    if (!el || !sc || !fuss || !grip || el.hidden) return 0;
+    const oben = sc.getBoundingClientRect().top - sc.scrollTop;               // Oberkante des Inhalts, auch wenn das Blatt gerade gescrollt ist
+    let bis = 0;
+    for (const k of sc.children) { if (!k.matches(WICHTIG_KLEIN)) continue; const r = k.getBoundingClientRect(); if (r.height > 0) bis = Math.max(bis, r.bottom - oben); }
+    if (!bis) return 0;
+    return (el.offsetHeight - el.clientHeight) + grip.getBoundingClientRect().height + bis + 8 + fuss.getBoundingClientRect().height;
+  }
+  /** misst neu, schreibt das Mass als --rp-min ins Blatt und gibt die drei Höhen zurück */
+  function messeMin(H) {
+    const el = $("planner"), z = PS.blattHoehen(H, inhaltHoehe());
+    if (z && el && z.min !== minH) { minH = z.min; el.style.setProperty("--rp-min", z.min + "px"); }
+    return z;
+  }
   function applySheet() {
     const el = $("planner"); if (!el) return;
     const mobile = innerWidth <= 760;
@@ -1773,8 +1807,8 @@
     if (wrap) wrap.classList.toggle("blatt-voll", !!(active() && mobile && ST.sheet === "full"));     // K7: ganz offen = Karte verdeckt
     if (!active()) { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); if (wrap) wrap.style.removeProperty("--rp-h"); return; }
     if (mobile) {
-      // Zielhöhe statt der gerade animierten Höhe (gleiche Werte wie im CSS: min 200 px, halb 54 %, ganz 100 % − 6 px)
-      const H = wrap ? wrap.clientHeight : innerHeight, ziel = { min: 200, half: Math.round(H * 0.54), full: H - 6 }[ST.sheet];
+      // Zielhöhe statt der gerade animierten Höhe (gleiche Werte wie im CSS: klein nach Inhalt (--rp-min), halb 54 %, ganz 100 % − 6 px)
+      const H = wrap ? wrap.clientHeight : innerHeight, z = messeMin(H), ziel = z && z[ST.sheet];
       const hgt = (!el.classList.contains("dragging") && ziel) || el.getBoundingClientRect().height || 0;
       if (wrap) wrap.style.setProperty("--rp-h", Math.round(hgt) + "px");
       map.setPadding({ top: 0, left: 0, right: 0, bottom: Math.min(hgt, innerHeight * 0.6) });
@@ -1784,7 +1818,7 @@
     const g = $("rp-grip"), el = $("planner");
     let y0 = null, h0 = 0, moved = false;
     g.addEventListener("pointerdown", (e) => { y0 = e.clientY; h0 = el.getBoundingClientRect().height; moved = false; try { g.setPointerCapture(e.pointerId); } catch (x) { /* */ } el.classList.add("dragging"); });
-    g.addEventListener("pointermove", (e) => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true; el.style.height = Math.max(96, Math.min(el.parentElement.clientHeight - 20, h0 - dy)) + "px"; });
+    g.addEventListener("pointermove", (e) => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true; el.style.height = Math.max(minH || 96, Math.min(el.parentElement.clientHeight - 20, h0 - dy)) + "px"; });
     const end = () => {
       if (y0 == null) return;
       el.classList.remove("dragging");
@@ -1792,8 +1826,7 @@
       el.style.height = "";
       y0 = null;
       if (!moved) { setSheet(SHEETS[(SHEETS.indexOf(ST.sheet) + 1) % 3]); return; }
-      const frac = hgt / H;
-      setSheet(frac < 0.3 ? "min" : frac < 0.72 ? "half" : "full");
+      setSheet(PS.naechsteStufe(hgt, messeMin(H)));          // V9.28.1: nächstgelegene Höhe statt fester Anteile (das kleine Blatt richtet sich nach dem Inhalt)
       setTimeout(() => { drawChart(); applySheet(); }, 260);
     };
     g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);

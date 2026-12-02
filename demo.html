@@ -22,6 +22,7 @@ try { if (localStorage.getItem((/demo\.html$/.test(location.pathname) ? "demo." 
 /* Layout (V5): helle Arbeitsfläche, dünne Linien (1–1,5 px), Kopfzeile mit Tabs,
    Karte vollflächig mit Filterleiste links, übrige Tabs als 12-Spalten-Kachelraster. */
 :root {
+  --sab: env(safe-area-inset-bottom, 0px);     /* V9.28.1: Home-Balken unten – eine Stelle, damit der Durchklick ihn mit 34 px nachstellen kann */
   /* V5: helle, ruhige Fläche; Petrol als Akzent, Koralle als Zweitakzent (Konzept V4/V5) */
   --bg: #f4f7f9; --surface: #ffffff; --surface-2: #f1f5f8; --line: #dde5eb; --line-2: #c9d4dd;
   --fg: #1f3347; --muted: #627488; --accent: #148a7e; --accent-fg: #ffffff; --accent-2: #d9694a;
@@ -568,17 +569,17 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 /* V9.15.0 planer-schlank-1.0: Sportleiste oben, Leiste mit km · ↑ · ↓ · Zeit und Knöpfen unten, alles Bisherige unter «Details» */
 .rp-top { display: flex; align-items: center; gap: 8px; }
 .rp-sport2 { display: flex; gap: 6px; flex: 1; min-width: 0; }
-.rp-sport2 .rp-g { flex: 1 1 0; min-width: 0; min-height: 42px; padding: 0 6px; justify-content: center; white-space: nowrap; font-weight: 500; }
+.rp-sport2 .rp-g { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; justify-content: center; white-space: nowrap; font-weight: 500; }
 .rp-sports[hidden], .rp-details[hidden], .rp-menu[hidden] { display: none; }
 .rp-line { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .rp-line .hint { margin: 0; flex: 1; min-width: 0; }
-.rp-magnet { min-height: 38px; flex: none; }
+.rp-magnet { min-height: 44px; flex: none; }
 .rp-magnet.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .rp-details { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
 .rp-details > * { flex-shrink: 0; }
 .rp-namerow { gap: 8px; }
 .rp-namerow input { flex: 1 1 160px; min-width: 0; }
-.rp-fuss { flex: none; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+.rp-fuss { flex: none; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px calc(10px + var(--sab)); background: var(--surface); border-top: 1px solid var(--line); }
 .rp-fuss .rp-mini { font-size: 14px; }
 .rp-btns { display: flex; align-items: center; gap: 8px; }
 .rp-btns .btn { min-height: 44px; }
@@ -591,7 +592,7 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-dienste .rp-card .row { gap: 6px; }
 .rp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .rp-head h2 { margin: 0 0 2px; font: 600 20px/1.2 var(--f-body); }
-.rp-x { min-width: 40px; justify-content: center; }
+.rp-x { min-width: 44px; justify-content: center; }
 .rp-hbtn { display: flex; gap: 6px; flex: none; margin-left: auto; }
 .rp-head { flex-wrap: wrap; } .rp-title { flex: 1 1 150px; min-width: 150px; }   /* V6.6: Knöpfe rutschen bei Platzmangel unter den Titel */
 .rp-hbtn .rp-ib { min-width: 42px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; }
@@ -801,17 +802,28 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 @media (max-width: 760px) {
   .planner.rp { top: auto; left: 0; right: 0; bottom: 0; width: auto; border-left: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
     box-shadow: 0 -8px 26px var(--panel-shadow); transition: height .25s ease; height: 54%; }
-  .planner.rp[data-sheet="min"] { height: 200px; }     /* Höhen auch in applySheet (js/routen-ui.js) für die Kartenpolsterung */
+  .planner.rp[data-sheet="min"] { --rp-min: calc(280px + var(--sab)); height: var(--rp-min); }     /* V9.28.1: so hoch wie der Inhalt – der Wert hier gilt nur, bis js/routen-ui.js (messeMin) misst und --rp-min am Blatt setzt; gleiche Höhe in applySheet für die Kartenpolsterung */
   .planner.rp[data-sheet="half"] { height: 54%; }
   .planner.rp[data-sheet="full"] { height: calc(100% - 6px); }
   .planner.rp.dragging { transition: none; }
-  .rp-grip { display: flex; justify-content: center; align-items: center; height: 26px; flex: none; cursor: grab; touch-action: none; }
+  .rp-grip { display: flex; justify-content: center; align-items: center; height: 44px; flex: none; cursor: grab; touch-action: none; }     /* V9.28.1: Tippfläche 44 px (vorher 26) */
   .rp-grip span { width: 46px; height: 5px; border-radius: 3px; background: var(--line-2); }
   .rp-scroll { padding-top: 2px; }
   .rp-head h2 { font-size: 18px; }
   .rp-kpis b { font-size: 17px; }
   .map-wrap.planning .maplibregl-ctrl-bottom-right, .map-wrap.planning .maplibregl-ctrl-bottom-left { bottom: var(--rp-h, 0px); }
   .rp-chart { height: 170px; }
+}
+/* V9.28.1 blatt-hoehe-1.0 (K5 im Prüfbericht vom 1.12.2026): alle Tippflächen der Karte mindestens 44 px – Ebenen, Meine Daten, Wind-Blatt */
+@media (max-width: 760px), (pointer: coarse) {
+  .seg button { min-height: 44px; }
+  .seg #btn-3d { min-width: 44px; }
+  .daten-tabs button { min-height: 44px; }
+  .vorl { min-height: 44px; }
+  .la-row { grid-template-columns: minmax(0, 1fr) 84px 38px 44px; min-height: 44px; }
+  .la-x { min-width: 44px; min-height: 44px; }
+  .wb-mitte button { min-height: 44px; padding: 5px 12px; }
+  .wb-x { width: 44px; height: 44px; }
 }
 
 /* ===================== V5.8: Ringe Erholung, Schlaf, Belastung (ringe-1.0) ===================== */
