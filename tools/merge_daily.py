@@ -1062,9 +1062,17 @@ def main(data_path, new_path, fit_path=None):
 
     if fit_path:                               # Protokoll für die Abnahme A2 (14 Nächte ohne fehlende Datei)
         log = D.setdefault("fit_log", [])
-        log.append({"nacht": dt.datetime.now(ZRH).strftime("%Y-%m-%d"), "neu": added, "fit": fit_used, "fehlt": fit_missing})
+        if N.get("lauf") == "tag":             # V9.33.0 tag-update-1.1: Sekundenwerte von heute im Tag-Update – nie als «Nacht» zählen (js/v75.js datenBis, Abnahme A2)
+            log.append({"tag": dt.datetime.now(ZRH).strftime("%Y-%m-%d %H:%M"), "neu": added, "fit": fit_used, "fehlt": fit_missing})
+            tage = [x for x in log if "tag" in x]
+            for x in tage[:-30]:
+                log.remove(x)
+        else:
+            log.append({"nacht": dt.datetime.now(ZRH).strftime("%Y-%m-%d"), "neu": added, "fit": fit_used, "fehlt": fit_missing})
+            nachte = [x for x in log if "nacht" in x]
+            for x in nachte[:-60]:
+                log.remove(x)
         print(f"FIT-Sekundenwerte: {fit_used} ausgewertet, {len(fit_missing)} fehlen")
-        del log[:-60]
     last.alle(D)                               # V5.9.1: tl2 je Aktivität (Rad NP gegen LT2), tss bleibt unverändert
     # «Daten vom …» = letzter Abruf aus Garmin: Einspielen ohne Garmin-Daten (nur config, Laktat, Eingaben) lässt den Stand stehen
     if fit_path or any(N.get(k) for k in GARMIN_KEYS) or not D.get("updated"):

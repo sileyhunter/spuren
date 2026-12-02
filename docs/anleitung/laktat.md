@@ -127,4 +127,10 @@ vor einem Rennen, in der Woche danach und im Taper. Eingetragene Termine (`tests
 nie still geändert. Abwesenheiten («keine Tests») trägt Silas auf der Seite ein (Notiz `tp-sperren`, verschlüsselt über «Direkt speichern»);
 nie Reisedaten in Doku, Code oder Tests schreiben. Nach Garmin wird nichts geschrieben.
 
+## Freie Messblöcke in der Garmin-Notiz (V9.33.0, notiz-messblock-1.0)
+Der Parser `tools/notizen.py` liest neben dem Abschnitt «Laktat …:» mit Zeilen «Min m: x,x mmol/l | …» auch freie Blöcke: Kopfzeile «Laktat n nach/bei ca. [min] m [min] (…): x,x mmol/l», darunter Zeilen
+«– 10 min vor der Messung (min 36–46): Ø 222 W, Ø Puls 153 bpm». Das **kürzeste** Fenster gilt für Ø Leistung bzw. Tempo und Ø Puls, die übrigen stehen als Hinweis; die Zeile unter dem Block
+(«Gesamter Hauptblock …») zählt nicht. Vorschau und Regeln wie bisher («ln-<Aktivität>-<Minute>», übernommen erst nach Silas' Bestätigung). **Das freie Format wird nur gelesen, wenn `config.notiz_messblock_ab`
+gesetzt ist** (Datum, ab dem Aktivitäten ausgewertet werden; gesetzt nur auf Silas' Ja im Chat, dann beim Einspielen). Grund: Die Notiz der Zwift-Fahrt vom 2.12.2026 hatte dieses Format; der Parser erkannte es nicht,
+darum entstand keine Vorschau – und Silas wollte die Werte selbst eintragen.
 

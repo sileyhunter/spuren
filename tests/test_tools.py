@@ -2100,5 +2100,44 @@ check("V9.26 Zwift nachts: der Auftrag mit Zwift-Eintrag wird geprüft (gültig;
       and GS.pruefen(_bad(lambda z: z["eintrag"].update(foo=1))) and GS.pruefen(_bad(lambda z: z["eintrag"].update(name="Test")))
       and GS.pruefen(_bad(lambda z: z["eintrag"].update(type="Run"))) and GS.pruefen(_bad(lambda z: z.update(extra=1))), str(GS.pruefen(_ok_o)))
 
+# ---------- V9.33.0 (Etappe B5): freie Laktat-Messblöcke aus der Garmin-Notiz (notiz-messblock-1.0) und FIT im Tag-Update (tag-update-1.1) – erfundene Werte ----------
+_FREI = """IN · Grundlage, erfundenes Ziel
+
+Laktat 1 nach ca. 40 min (ca. 10:15, Stopp, Messergebnis nach ca. 2 min): 1,5 mmol/l
+– 10 min vor der Messung (min 29–39): Ø 195 W, Ø Puls 141 bpm
+– 20 min vor der Messung (min 19–39): Ø 196 W, Ø Puls 140 bpm
+
+Laktat 2 bei ca. min 80, direkt vor dem Cool-down (ca. 11:01, Messergebnis nach 1:10 min): 1,6 mmol/l
+– 10 min vor der Messung (min 70–80): Ø 197 W, Ø Puls 142 bpm
+
+Gesamter Hauptblock (min 10–80): Ø 196 W, Ø Puls 141 bpm."""
+check("Notiz frei: ohne Freigabe (frei=False) wird das freie Format nicht gelesen (wie bisher)", NZ.lesen(_FREI)["laktat"] == [])
+_rf = NZ.lesen(_FREI, frei=True)["laktat"]
+check("Notiz frei: zwei Messungen mit Minute, Wert, kürzestem Fenster, Ø Leistung und Ø Puls",
+      [(e["t_min"], e["la"], e["w"], e["hr"], e["von_s"], e["bis_s"]) for e in _rf] == [(40, 1.5, 195, 141, 1740, 2340), (80, 1.6, 197, 142, 4200, 4800)], str(_rf))
+check("Notiz frei: Klammertext der Messung und das längere Fenster stehen wörtlich als Hinweis; die Gesamtzeile unter dem Block zählt nicht",
+      "Messung laut Notiz: (ca. 10:15, Stopp, Messergebnis nach ca. 2 min)" in _rf[0]["hinweise"] and any(h.startswith("Fenster laut Notiz: 20 min vor der Messung") for h in _rf[0]["hinweise"])
+      and len(_rf) == 2 and "Messung laut Notiz: direkt vor dem Cool-down (ca. 11:01, Messergebnis nach 1:10 min)" in _rf[1]["hinweise"], str([e["hinweise"] for e in _rf]))
+_t33 = tempfile.mkdtemp()
+def _d33(ab):
+    return {"activities": [{"id": "g610", "gid": "g610", "sport": "rad", "typ": "Zwift", "name": "Rolle", "date": "2026-12-02", "start": "18:00", "km": 40, "hm": 0, "dur": 5400, "mv": 5400}],
+            "days": [], "config": ({"notiz_messblock_ab": ab} if ab else {}), "lactate": [], "fueling": [], "audit": [], "garmin_notizen": {"g610": {"text": _FREI}}}
+_a33 = {k: NZ.ableiten(_d33(k)) for k in (None, "2026-12-02", "2026-12-03")}
+_dd = _d33("2026-12-02"); NZ.ableiten(_dd)
+check("Notizen frei → Laktat: erst mit config.notiz_messblock_ab (Datum der Aktivität oder früher) entstehen zwei Vorschauen, sonst keine",
+      _a33[None][0] == 0 and _a33["2026-12-03"][0] == 0 and _a33["2026-12-02"][0] == 2 and {p["id"] for p in _dd["laktat_vorschau"]} == {"ln-g610-40", "ln-g610-80"}
+      and _dd["laktat_vorschau"][0]["kandidaten"][0]["x"] == 195 and _dd["laktat_vorschau"][0]["kandidaten"][0]["t_s"] == 2340 and _dd["laktat_vorschau"][0]["status"] == "vorschau", str(_a33))
+# FIT im Tag-Update: Protokoll unter «tag», nie als «nacht»
+_p33 = os.path.join(_t33, "d.json"); _f33 = os.path.join(_t33, "fit.jsonl"); open(_f33, "w").write("")
+json.dump({"activities": [], "days": [], "config": {}, "fit_log": [{"nacht": "2026-12-01", "neu": 1, "fit": 1, "fehlt": []}], "audit": []}, open(_p33, "w"))
+json.dump({"lauf": "tag", "activities": [], "days": []}, open(os.path.join(_t33, "n.json"), "w"))
+merge_daily.main(_p33, os.path.join(_t33, "n.json"), _f33)
+_l33 = json.load(open(_p33))["fit_log"]
+check("Tag-Update mit FIT: Protokoll mit Schlüssel «tag» (nie «nacht»), die Nächte bleiben", len(_l33) == 2 and "nacht" in _l33[0] and "tag" in _l33[1] and "nacht" not in _l33[1], str(_l33))
+for _i in range(35):
+    merge_daily.main(_p33, os.path.join(_t33, "n.json"), _f33)
+_l33 = json.load(open(_p33))["fit_log"]
+check("Tag-Update mit FIT: höchstens 30 Tag-Einträge, die Nacht-Einträge werden nicht verdrängt", sum("tag" in x for x in _l33) == 30 and sum("nacht" in x for x in _l33) == 1, str(len(_l33)))
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

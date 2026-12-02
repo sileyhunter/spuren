@@ -194,10 +194,11 @@ Enduco-Workouts werden nie geändert. Jeder Abruf, der fehlschlägt, wird weggel
    kurz informieren. Klappt alles: keine Nachricht.
 Das Nacht-Update danach ersetzt dieselben Tage, Workouts und `workouts_neu` (nichts doppelt).
 
-## Tag-Update (V9.7, tag-update-1.0, Silas 22.11.2026: Belastung tagsüber aktuell; täglich 13, 15, 17, 19 und 21 Uhr; lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
+## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich 13, 15, 17, 19 und 21 Uhr; lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
 Zweck: die Ringe (Erholung, Schlaf, Belastung) und das Widget tagsüber aktuell halten. Bis V9.6 stand die Belastung bis zum Nacht-Update auf «offen».
-Das Tag-Update spielt die Einheiten von heute **ohne FIT-Sekundenwerte** ein (Dauer, Distanz, Höhenmeter, Puls, Leistung, Zonen, daraus die Last); das
-Nacht-Update danach ergänzt dieselben Einheiten (gleiche Garmin-ID, nichts doppelt) mit FIT, Wetter und Ernährung. **Nach Garmin wird nur im Schritt «Heute senden»
+Das Tag-Update spielt die Einheiten von heute ein (Dauer, Distanz, Höhenmeter, Puls, Leistung, Zonen, daraus die Last). **Seit V9.33.0 (tag-update-1.1, Etappe B5, Zwift-Fahrten kommen oft erst später bei Garmin an)
+auch die FIT-Sekundenwerte** der Einheiten von heute (Rad, Rad indoor/Zwift, Lauf; Schritt 2b), damit der Explorer sofort Sekundenreihen hat und «Laktat eintragen» geht; das
+Nacht-Update danach ergänzt dieselben Einheiten (gleiche Garmin-ID, nichts doppelt) mit Wetter, Ernährung und Schwimmen. **Nach Garmin wird nur im Schritt «Heute senden»
 (Schritt 1b und 3b, V9.24.4, von Silas am 25.11.2026 freigegeben) geschrieben**, sonst nichts; auch nicht der Schritt «Ampel» (der gehört zum Morgen-Update). Von den Eingaben
 vom Handy wird einzig der Auftrag «heute» von heute übernommen; `eingang/` bleibt unberührt (Morgen- und Nacht-Update räumen auf).
 Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
@@ -208,17 +209,23 @@ Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
    nichts aus dem Eingang. Dieselbe Eingabe spielt das Nacht-Update später nochmals ein: der erledigte Auftrag bleibt, nichts wird doppelt gesendet.
 2. Über die Garmin-Verbindung, Zuordnung der Felder wie im Nacht-Update:
    - `get_activities_by_date` von heute bis heute (alle Seiten); je Einheit `get_activity` (Leistung, NP, Höhenmeter, Dauer, `description` als `notiz`, `workout_rpe`,
-     `workout_feel`) und `get_activity_hr_in_timezones` (Zeit in Zone 1–5). Keine FIT-Daten, kein Wetter, keine Ernährung.
+     `workout_feel`) und `get_activity_hr_in_timezones` (Zeit in Zone 1–5). Kein Wetter, keine Ernährung.
+2b. **Sekundenwerte von heute (V9.33.0, tag-update-1.1):** für jede Einheit von heute mit Sportart Rad (auch Rolle/Zwift) oder Lauf, die in `data.json` noch kein Feld `mv` oder `t0` hat
+   (höchstens 4 je Lauf, neueste zuerst): wie im Nacht-Update «FIT-Sekundenwerte je neue Aktivität» (a: `get_activity_fit_data(include_records=true)`, b: `get_activity_fit_messages(…)`,
+   c: `python3 -I tools/fit_nacht.py <id> <pfad_a> <pfad_b> >> work/fit.jsonl`; schlägt ein Abruf fehl: `fit_nacht.py <id> fehlt`, kein Abbruch). Schwimmen und andere Sportarten bleiben beim Nacht-Update.
    - Tageswerte wie im Morgen-Update: `get_sleep_summary_range` gestern bis heute, `get_morning_training_readiness(heute)`, `get_user_summary(heute)` (nur `bodyBattery`,
      `bbSleep`), `get_sleep_data(heute)` als Datei → `python3 -I tools/wellness.py nacht <pfad>`.
-3. `work/new.json` mit `"lauf": "tag"` und nur diesen Feldern schreiben, dann `python3 -I tools/merge_daily.py data.json work/new.json` (ohne fit.jsonl). Die Seite zeigt
+3. `work/new.json` mit `"lauf": "tag"` und nur diesen Feldern schreiben, dann `python3 -I tools/merge_daily.py data.json work/new.json work/fit.jsonl` (ohne dritte Datei, wenn 2b nichts ergab). Das Protokoll `fit_log` führt
+   den Lauf unter dem Schlüssel `tag` (höchstens 30), nie als «nacht». Die Seite zeigt
    «Stand hh:mm (Tag-Update)», die Belastung als «Bisher heute» (der Tag läuft noch) statt «offen».
 3b. **Heute senden:** `python3 -I tools/garmin_senden.py plan data.json --heute > work/garmin_plan.json`. Stehen dort `aktionen`, genau diese ausführen wie im Abschnitt
    «An Garmin senden» in `garmin.md` (hochladen mit Rücklese, einplanen, austragen; nie etwas anderes, nie ein anderer Tag als heute, nie Enduco), das Ergebnis je `nr` in
    `work/garmin_ergebnis.json`, dann `python3 -I tools/garmin_senden.py eintragen data.json work/garmin_plan.json work/garmin_ergebnis.json`. Keine Aktionen: nichts tun.
    Ein Fehler beim Senden bricht das Tag-Update nicht ab (der Auftrag steht dann auf «fehler», die Seite zeigt es; das nächste Update versucht es nicht von selbst nochmals –
    Silas sendet neu oder sagt es im Chat).
-4. `SPUREN_PW=… node tools/crypt.mjs encrypt data.json data.enc.json`. Commit «Tag-Update JJJJ-MM-TT hh:mm» mit **nur** `data.enc.json`, auf `main` pushen. Scheitert der Push:
+4. `SPUREN_PW=… node tools/crypt.mjs encrypt data.json data.enc.json`. **Entstanden in 2b Sekundenreihen** (`work/serien/`): `SPUREN_PW=… node tools/serien_crypt.mjs --nacht`, dann
+   `SPUREN_PW=… node tools/serien_pruefen.mjs --nacht --git`; bei «PRÜFUNG REIHEN: bestanden» `git add data.enc.json serien/`, sonst wie im Nacht-Update `git checkout -- serien/ && git clean -fdq -- serien/` und
+   nur `data.enc.json` (Zusatz « (Reihen nicht übernommen)»). Commit «Tag-Update JJJJ-MM-TT hh:mm» mit `data.enc.json` (und `serien/`), sonst nichts, auf `main` pushen. Scheitert der Push:
    einmal `git pull --rebase`, erneut pushen; bei einem Konflikt in `data.enc.json` wie beim Morgen-Update (`git rebase --abort`, `git reset --hard origin/main`, Schritte 1, 1b (mit der
    schon geschriebenen `work/eingang_heute.json`, ohne nochmals zu lesen), 3 und 4 mit dem schon geschriebenen `work/new.json` wiederholen). **Wurde in 3b schon gesendet:** nichts
    nochmals an Garmin schicken, sondern `python3 -I tools/garmin_senden.py eintragen data.json work/garmin_plan.json work/garmin_ergebnis.json` mit den schon vorhandenen

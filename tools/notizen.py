@@ -39,6 +39,9 @@ KOPF_LAKTAT = re.compile(r"^\s*Laktat(?:\s*\(([^)]*)\))?\s*:\s*(.*)$", re.I)
 KOPF_FUEL = re.compile(r"^\s*(?:Verpflegung|Fueling|Train your Gut|Ernährung|Ernaehrung)(?:\s*/\s*[^:()\n]+?)?(?:\s*\(([^)]*)\))?\s*:\s*(.*)$", re.I)
 BULLET = re.compile(r"^\s*(?:[-•*–]\s+)")
 LA_ZEILE = re.compile(r"^(?:ca\.\s*)?Min(?:ute)?\.?\s*" + ZAHL + r"\s*:\s*" + ZAHL + r"\s*mmol\s*/\s*l\b(.*)$", re.I)
+# V9.33.0 (notiz-messblock-1.0): freie Messblöcke wie «Laktat 1 nach ca. 47 min (…): 1,1 mmol/l» mit Zeilen «– 10 min vor der Messung (min 36–46): Ø 222 W, Ø Puls 153 bpm»
+LA_KOPF2 = re.compile(r"^\s*Laktat\s*\d*\s*(?:nach|bei)\s*(?:ca\.\s*|~\s*)?(?:min\.?\s*)?" + ZAHL + r"\s*(?:min\b\.?)?\s*(.*?)\s*:\s*" + ZAHL + r"\s*mmol\s*/\s*l\b(.*)$", re.I)
+FENSTER2 = re.compile(r"\(\s*(?:min\.?\s*)?(\d+(?::\d{2}){0,2})\s*[–-]\s*(\d+(?::\d{2}){0,2})\s*\)", re.I)
 FENSTER = re.compile(r"\(\s*(\d+(?::\d{2}){0,2})\s*[–-]\s*(\d+(?::\d{2}){0,2})\s*\)")
 W_RE = re.compile(r"Ø\s*" + ZAHL + r"\s*W\b")
 NP_RE = re.compile(r"\bNP\s*" + ZAHL + r"\s*W\b")
@@ -87,15 +90,25 @@ def _gid(k):
 
 
 # ---------------------------------------------------------------- Lesen
-def lesen(text):
-    """Notiz → {"laktat": [...], "fueling": {...} | None, "hinweise": [...]} – nur Gelesenes, nichts ergänzt."""
+def lesen(text, frei=False):
+    """Notiz → {"laktat": [...], "fueling": {...} | None, "hinweise": [...]} – nur Gelesenes, nichts ergänzt.
+    frei=True (notiz-messblock-1.0): zusätzlich freie Messblöcke «Laktat n nach/bei … min (…): x,x mmol/l» mit Fensterzeilen darunter."""
     out = {"laktat": [], "fueling": None, "hinweise": []}
-    teil, kopf, la_bem, fu = None, None, [], None
+    teil, kopf, la_bem, fu, mess = None, None, [], None, None
     for roh in (text or "").replace("\r\n", "\n").split("\n"):
         zeile = roh.strip()
         if not zeile:
             teil = None
             continue
+        if frei:
+            m = LA_KOPF2.match(zeile)
+            if m:
+                teil, mess = "messung", _messblock_kopf(m, roh)
+                out["laktat"].append(mess)
+                continue
+            if teil == "messung":
+                _messblock_zeile(BULLET.sub("", zeile), mess)
+                continue
         m = KOPF_LAKTAT.match(zeile)
         if m:
             teil, kopf = "laktat", (m.group(1) or "").strip()
@@ -121,6 +134,48 @@ def lesen(text):
     elif fu and fu["bemerkungen"]:
         out["hinweise"].append("Verpflegung: Abschnitt ohne lesbare KH-Angaben")
     return out
+
+
+def _messblock_kopf(m, roh):
+    """Kopfzeile eines freien Messblocks → Messung wie aus «Min m: x mmol/l | …» (Fenster, Leistung und Puls folgen aus den Zeilen darunter)."""
+    t_min, la, rest = _zahl(m.group(1)), _zahl(m.group(3)), m.group(2).strip(" ,;")
+    e = {"t_min": _ganz(t_min), "la": la, "w": None, "np": None, "hr": None, "pace_s": None, "kmh": None, "von_s": None, "bis_s": None,
+         "pause_s": None, "zeile": roh.strip(), "hinweise": [], "_fenster": []}
+    if rest:
+        e["hinweise"].append(f"Messung laut Notiz: {rest}")
+    nach = m.group(4).strip(" |,;")
+    if nach:
+        e["hinweise"].append(f"Notiz: {nach}")
+    return e
+
+
+def _messblock_zeile(z, e):
+    """Zeile unter einem freien Messblock: Fenster «(min 36–46)» mit Ø Leistung bzw. Tempo und Ø Puls. Das kürzeste Fenster gilt, die anderen stehen als Hinweis."""
+    f = FENSTER2.search(z)
+    if not f:
+        if z:
+            e["hinweise"].append(f"Notiz: {z}")
+        return
+    w = {"von_s": _zeit_s(f.group(1)), "bis_s": _zeit_s(f.group(2)), "w": None, "np": None, "hr": None, "pace_s": None, "kmh": None, "text": z}
+    for rx, key in ((W_RE, "w"), (NP_RE, "np")):
+        x = rx.search(z)
+        if x:
+            w[key] = _ganz(_zahl(x.group(1)))
+    x = HF_RE.search(z)
+    if x:
+        w["hr"] = int(x.group(1))
+    x = PACE_RE.search(z)
+    if x:
+        w["pace_s"] = int(x.group(1)) * 60 + int(x.group(2))
+    x = KMH_RE.search(z)
+    if x:
+        w["kmh"] = _zahl(x.group(1))
+    e["_fenster"].append(w)
+    wahl = min(e["_fenster"], key=lambda q: q["bis_s"] - q["von_s"])
+    for k in ("von_s", "bis_s", "w", "np", "hr", "pace_s", "kmh"):
+        e[k] = wahl[k]
+    e["hinweise"] = [h for h in e["hinweise"] if not h.startswith("Fenster laut Notiz: ")]
+    e["hinweise"] += [f"Fenster laut Notiz: {q['text']}" for q in e["_fenster"] if q is not wahl]
 
 
 def _laktat_zeile(z, roh, kopf, out, bem):
@@ -434,7 +489,10 @@ def ableiten(D):
         if not notiz:
             continue
         ref, refs = gid, _refs(a)
-        r = lesen(notiz)
+        ab = (D.get("config") or {}).get("notiz_messblock_ab")                  # notiz-messblock-1.0: freie Messblöcke erst ab diesem Datum (nur auf Silas' Ja gesetzt)
+        r = lesen(notiz, frei=bool(ab and a.get("date") and str(a["date"]) >= str(ab)))
+        for e in r["laktat"]:
+            e.pop("_fenster", None)
         hinweise += [{"date": a.get("date"), "activity_id": ref, "text": h} for h in r["hinweise"]]
         for e in r["laktat"]:
             neu = _laktat_vorschau(a, e, ref)
