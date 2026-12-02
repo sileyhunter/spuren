@@ -11,9 +11,9 @@
   FK.VERSIONS = {
     cockpit: "cockpit-1.0", readiness: "readiness-3.0", ampel_pruefung: "ampel-pruefung-1.1", langfahrt: "langfahrt-2.0", koppel: "koppel-1.1",
     fueling: "fueling-1.0", eta: "eta-1.0", cda: "cda-1.0", fit: "fit-js-1.0", wetter: "wetter-1.0",
-    pmc: "pmc-2.1", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
+    pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
-    ringe: "ringe-1.1", laktat_drift: "laktat-drift-1.0",
+    ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -211,7 +211,7 @@
     return f;
   };
 
-  /* ---------------- Readiness (readiness-2.2 = 2.1 mit der Last ohne Krafttraining; V6.3 readiness-2.0, bis V6.2 readiness-1.0) ---------------- */
+  /* ---------------- Readiness (readiness-2.2 = 2.1 mit der Last ohne Krafttraining, seit V9.31.0 mit Kraft als Last (kraft-last-1.0); V6.3 readiness-2.0, bis V6.2 readiness-1.0) ---------------- */
   const HRV_OK = (v) => isNum(v) && v >= 10 && v <= 250;
   const RHR_OK = (v) => isNum(v) && v >= 25 && v <= 120;
   /** V7.6.1 (pmc-2.1, readiness-2.2, ringe-1.1; Silas' Wunsch vom 17.11.2026): Krafttraining aus Garmin (Typ «Krafttraining»/«Strength») ist ein Zusatz und
@@ -219,8 +219,62 @@
   FK.KRAFT_TYP = /^(krafttraining|strength|strength_training|kraft)$/i;
   FK.istKraft = (a) => !!a && (a.sport === "kraft" || (a.sport === "andere" && (FK.KRAFT_TYP.test(String(a.typ || "").replace(/\u200b/g, ""))
     || /^kraft\s*training$/i.test(String(a.name || "").replace(/\u200b/g, "")))));
-  FK.zaehlt = (a) => !!a && !FK.istKraft(a);
-  /** Tageslast (TSS-Summe) je Datum, ohne Krafttraining (readiness-2.2). */
+  /** V9.31.0 kraft-last-1.0 (Silas 2.12.: «Kraft soll auch als Last wirken, vor allem merke ich danach jeweils meine Muskeln ein paar Tage»; ersetzt den Entscheid vom 17.11.):
+   *  Krafttraining zählt in Fitness, Ermüdung, Form, Ampel-Last und Ringe. Last = Dauer (h) × 10 × RPE – bei RPE 5 und 1:00 h also 50, etwa eine lockere Radeinheit
+   *  derselben Dauer (Entscheid Claude: IF 0,7 → TL ≈ 49). RPE: Eintrag «Nach dem Training» von der Seite, sonst die Uhr (Garmin workout_rpe), sonst Standard 5.
+   *  Die Wochenstunden zählen Kraft weiterhin nicht (eigene Zeile, V6.zaehltStunden). FK.zaehlt = «zählt als Last»; FK.zaehltSport = «ist eine Sporteinheit
+   *  für Auswertungen je Sportart» (ohne Kraft: Anstieg, Verpflegung, Reaktionen). */
+  FK.zaehlt = (a) => !!a;
+  FK.zaehltSport = (a) => !!a && !FK.istKraft(a);
+  FK.KRAFT_RPE_STANDARD = 5;
+  FK.KRAFT_TL_JE_RPE_STUNDE = 10;
+  /** RPE einer Krafteinheit: { rpe, quelle: "seite" | "uhr" | "standard" }. D = Daten (D.rpe «Nach dem Training», D.garmin_selbst). */
+  FK.kraftRpe = function (a, D) {
+    const ok = (v) => isNum(v) && v >= 1 && v <= 10;
+    const e = a && D && Array.isArray(D.rpe) ? D.rpe.find((r) => r && (String(r.id) === String(a.id) || String(r.act) === String(a.id))) : null;
+    if (e && ok(e.rpe)) return { rpe: e.rpe, quelle: "seite" };
+    const g = a && a.gid && D && D.garmin_selbst ? D.garmin_selbst[a.gid] : null;
+    if (g && ok(g.rpe_g)) return { rpe: g.rpe_g, quelle: "uhr" };
+    return { rpe: FK.KRAFT_RPE_STANDARD, quelle: "standard" };
+  };
+  /** Last (TL) einer Krafteinheit: ganze Zahl; Dauer = Timer-Dauer (wie bei tss), sonst Bewegungszeit. */
+  FK.kraftLast = (a, rpe) => {
+    const s = a && isNum(a.dur) ? a.dur : a && isNum(a.mv) ? a.mv : 0;
+    return Math.round((s / 3600) * FK.KRAFT_TL_JE_RPE_STUNDE * (isNum(rpe) ? rpe : FK.KRAFT_RPE_STANDARD));
+  };
+  /** Setzt bei allen Krafteinheiten tss = tl2 = Last aus dem RPE (tss0 = dasselbe, damit der Last-Vergleich nicht von Garmins Wert abhängt); der gelieferte Wert
+   *  bleibt in tssGarmin. Mehrfach aufrufbar (rechnet immer neu). → Anzahl der Krafteinheiten */
+  FK.kraftAnwenden = function (D) {
+    let n = 0;
+    for (const a of (D && D.activities) || []) {
+      if (!FK.istKraft(a)) continue;
+      if (a.tssGarmin === undefined) a.tssGarmin = isNum(a.tss) ? a.tss : null;
+      const r = FK.kraftRpe(a, D), tl = FK.kraftLast(a, r.rpe);
+      a.tss = tl; a.tl2 = tl; a.tss0 = tl; a.kraftRpe = r.rpe; a.kraftRpeQuelle = r.quelle;
+      n++;
+    }
+    return n;
+  };
+  /** Beine nach Kraft (Entscheid Claude): Standard 48 h («Beine belastet»); Oberkörper allein nur 24 h – erkannt am Namen (Oberkörper, Arme, Brust, Schulter,
+   *  Rücken, Upper) ohne Bein/Ganzkörper/Lower/Squat; garantiert ist das nicht, darum der Standard 48 h (Frage an Silas, wie er seine Einheiten benennt). */
+  FK.kraftStunden = (a) => {
+    const n = String((a && (a.name || a.titel)) || "").replace(/\u200b/g, "");
+    return /(oberk(ö|oe)rper|arme?\b|brust|schulter|r(ü|ue)cken|upper)/i.test(n) && !/(bein|ganzk(ö|oe)rper|lower|squat|kniebeuge|full)/i.test(n) ? 24 : 48;
+  };
+  /** Beine nach Kraft belastet bis (Uhrzeit in Ortszeit, Zeichenkette «YYYY-MM-DD HH:MM») – nur, wenn das Fenster zu jetzt (Datum + «HH:MM») noch läuft. */
+  FK.beineBelastet = function (acts, datum, hhmm) {
+    const T = (d, h) => Date.parse(`${d}T${h || "12:00"}:00Z`), jetzt = T(datum, hhmm || "12:00");
+    let best = null;
+    for (const a of acts || []) {
+      if (!a || !a.date || !FK.istKraft(a)) continue;
+      const start = T(a.date, a.start || "12:00"), ende = start + (isNum(a.dur) ? a.dur : 3600) * 1000, bis = ende + FK.kraftStunden(a) * 3600 * 1000;
+      if (start <= jetzt && jetzt < bis && (!best || bis > best.bis)) best = { bis, a, stunden: FK.kraftStunden(a) };
+    }
+    if (!best) return null;
+    const d = new Date(best.bis).toISOString();
+    return { bis: `${d.slice(0, 10)} ${d.slice(11, 16)}`, datum: d.slice(0, 10), zeit: d.slice(11, 16), stunden: best.stunden, kraft: best.a.date };
+  };
+  /** Tageslast (TSS-Summe) je Datum, mit Krafttraining (pmc-2.2). */
   FK.dailyLoad = function (acts) { const m = new Map(); for (const a of acts || []) if (a.date && FK.zaehlt(a)) m.set(a.date, (m.get(a.date) || 0) + (a.tss || 0)); return m; };
 
   /* ---------------- Fitness, Ermüdung, Form (pmc-2.0) ----------------
@@ -281,7 +335,7 @@
   FK.ringeVerlauf = function (days, acts, bisISO, n, opt) {
     n = n || 7; const aktBis = opt && opt.aktBis ? opt.aktBis : null;
     const byDate = new Map((days || []).map((d) => [d.date, d]));
-    const loads = new Map(); for (const a of acts || []) if (a && a.date && FK.zaehlt(a)) loads.set(a.date, (loads.get(a.date) || 0) + (isNum(a.tss) ? a.tss : 0));   // ringe-1.1: ohne Krafttraining
+    const loads = new Map(); for (const a of acts || []) if (a && a.date && FK.zaehlt(a)) loads.set(a.date, (loads.get(a.date) || 0) + (isNum(a.tss) ? a.tss : 0));   // ringe-1.2: mit Krafttraining (kraft-last-1.0)
     const dates = [...loads.keys(), ...(days || []).map((d) => d.date)].sort();
     const von = FK.addDays(bisISO, -(n - 1));
     const P = dates.length ? FK.pmc(loads, dates[0] < von ? dates[0] : von, bisISO) : [];

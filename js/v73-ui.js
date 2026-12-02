@@ -474,7 +474,7 @@
   function kraftZahlen() {
     const r = rpeKraft(), kv = [[V6().dauerText(X.e.dauer * 60), "Dauer"], [X.e.uhrzeit || "–", "Uhrzeit"], [r && isNum(r.srpe) ? String(r.srpe) : "–", "sRPE"]];
     return `<div class="v73-kv">${kv.map(([w, l]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join("")}</div>
-      <p class="hint">${esc(V76().VERSIONS.kraft)}: Krafttraining zählt nicht zu den Wochenstunden und nicht in TL ≈, Fitness und Form, belegt aber seine Zeit am Tag${X.e.kraft_auto ? "; den Tag hat die Seite gewählt (nicht vor einer harten Rad- oder Laufeinheit)" : ""}. sRPE = RPE × Minuten als eigene Zahl.</p>`;
+      <p class="hint">${esc(V76().VERSIONS.kraft)}: Krafttraining zählt nicht zu den Wochenstunden, wirkt aber als Last in TL ≈, Fitness und Form (Dauer × 10 × RPE, Standard RPE 5) und belegt seine Zeit am Tag; danach sind die Beine 48 Stunden belastet${X.e.kraft_auto ? "; den Tag hat die Seite gewählt (nicht vor einer harten Rad- oder Laufeinheit)" : ""}. sRPE = RPE × Minuten als eigene Zahl.</p>`;
   }
   /** Übungen (Notiz aus den Planeinstellungen), RPE nach der Einheit, «Nur diese Woche» und der Termin. */
   function kraftAbschnitt() {

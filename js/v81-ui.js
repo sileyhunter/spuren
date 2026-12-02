@@ -39,7 +39,7 @@
    *  «Vorschlag der Seite wäre: …» (der Wochenvorschlag ohne deine Änderungen), sonst nichts. Nur Anzeige. */
   N.passtZu = function (a) {
     try {
-      if (!bereit() || !a || !window.V91 || (window.FK && FK().zaehlt && !FK().zaehlt(a))) return "";
+      if (!bereit() || !a || !window.V91 || (window.FK && FK().zaehltSport && !FK().zaehltSport(a))) return "";
       const G = geplant(a);
       if (G) {
         const Vg = window.V91.vergleich(G.e, a), AB = G.tl != null ? V81().abweichung(G.tl, a) : null;

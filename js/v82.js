@@ -261,6 +261,7 @@
     for (const a of (D && D.activities) || []) {
       if (!a || !a.date || a.date < von || a.date > bis || (FK && FK.zaehlt && !FK.zaehlt(a))) continue;
       const mo = montag(a.date), w = W.get(mo) || leereWoche(mo);
+      if (FK && FK.istKraft && FK.istKraft(a)) { if (isNum(a.tss)) w.tl += a.tss; W.set(mo, w); continue; }   // kraft-last-1.0: Kraft zählt in der Wochenlast, nicht bei harten Einheiten, langen und Stunden
       const k = V82.art(a, zonen, stichtag);
       if (intensiv(k)) w.harte++;
       if (k === "lang") w.lang++;
@@ -412,8 +413,9 @@
     const st = { schwimm: 0, rad: 0, lauf: 0, andere: 0 }; let harte = 0, langN = 0, tl = 0; const z = [0, 0, 0];
     for (const a of acts) {
       st[["schwimm", "rad", "lauf"].includes(a.sport) ? a.sport : "andere"] += sekVon(a) / 3600;
-      const k = V82.art(a, zonen, ctx.stichtag); if (intensiv(k)) harte++; if (k === "lang") langN++;
       if (isNum(a.tss)) tl += a.tss;
+      if (FK && FK.istKraft && FK.istKraft(a)) continue;                       // kraft-last-1.0: Kraft zählt in der Last, nicht bei harten Einheiten und langen
+      const k = V82.art(a, zonen, ctx.stichtag); if (intensiv(k)) harte++; if (k === "lang") langN++;
       if (["rad", "lauf"].includes(a.sport)) { const q = dreiZonen(a, zonen, ctx.stichtag); if (q) q.z.forEach((v, j) => (z[j] += v)); }
     }
     const zs = z[0] + z[1] + z[2], tid = zs > 0 ? z.map((v) => Math.round((100 * v) / zs)) : null;

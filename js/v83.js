@@ -161,7 +161,9 @@
       if (z.gesperrt || z.rennen || z.vorbei || z.einheiten.some(istTest) || z.einheiten.some((x) => x.art === "draussen")) continue;
       const n = T[j + 1], v = T[j - 1];
       if (n && (n.rennen || n.einheiten.some(istTest))) continue;                                   // nicht am Tag vor einem Test oder Rennen
-      if (land(U) && v && v.einheiten.some((x) => x.sport === "kraft")) continue;                     // nicht am Tag nach dem Krafttraining
+      // kraft-last-1.0: 48 h «Beine belastet» – Folgetag und übernächster Tag (ausser die Kraft lag vor 12:00; Oberkörper allein nur der Folgetag)
+      const kraftBeine = (y, tage) => !!y && y.einheiten.some((x) => x.sport === "kraft" && (tage === 1 || ((typeof FK === "undefined" || !FK || !FK.kraftStunden || FK.kraftStunden(x) >= 48) && !(x.uhrzeit && x.uhrzeit < "12:00"))));
+      if (land(U) && (kraftBeine(v, 1) || kraftBeine(T[j - 2], 2))) continue;                           // nicht in den 48 h nach dem Krafttraining
       const X = z.einheiten.find((x) => x.sport === U.sport && x.id === LOCKER[U.sport] && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
@@ -232,7 +234,7 @@
 
   /* ---------------- tagescoach-1.1: nachholen, verlängern, Schmerzen ---------------- */
   /** Ausgefallene Schlüsseleinheit U (gestern) an einem der nächsten Tage an Stelle einer lockeren derselben Sportart (auch nächste Woche): wie beim Tauschen
-   *  keine harte Einheit an Land daneben, nicht vor Test oder Rennen, nicht nach dem Krafttraining, keine harte derselben Sportart innert 2 Tagen, Zeit laut
+   *  keine harte Einheit an Land daneben, nicht vor Test oder Rennen, nicht in den 48 h nach dem Krafttraining, keine harte derselben Sportart innert 2 Tagen, Zeit laut
    *  Verfügbarkeit. → Option oder null */
   function nachholen(T, U0, tU, heute) {
     const U = imPlan(tU, U0);

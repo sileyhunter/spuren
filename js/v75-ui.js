@@ -232,7 +232,7 @@
           ${zeile(`data-pe="kraft"`, ic("kalender", 22), "Termin", K.aktiv ? (D ? D.text(K) : "jede Woche") : "kein Krafttraining eingeplant", "")}
           ${K.aktiv ? zeile(`data-pe="kraft"`, ic("notiz", 22), "Übungen", K.notiz ? K.notiz : "noch keine Notiz – für dich, die Seite plant keine Übungen", "") : ""}
           ${AUS.map((a) => zeile(`data-pe="kraftwoche" data-mo="${a.mo}"`, ic("ausnahme", 22), `Woche vom ${tagLang(a.mo)}`, `nur diese Woche: ${ausText(a)}`, "")).join("")}</ul>
-        <p class="hint">${esc(D ? D.VERSIONS.kraft : "kraft-plan")}: zählt nicht zu den Wochenstunden Schwimmen, Rad, Laufen und nicht in TL ≈, Fitness und Form, belegt aber seine Zeit am Tag.
+        <p class="hint">${esc(D ? D.VERSIONS.kraft : "kraft-plan")}: zählt nicht zu den Wochenstunden Schwimmen, Rad, Laufen, wirkt aber als Last in TL ≈, Fitness und Form und belegt seine Zeit am Tag; danach sind die Beine 48 Stunden belastet (keine harte Rad- oder Laufeinheit).
           Am Tag danach steht keine harte Rad- oder Laufeinheit; nicht am Tag eines Tests und nicht am Vortag, nicht in Rennwochen; in Erholungswochen und im Taper kürzer.
           Nach Garmin geht es nicht. Eine einzelne Woche verschiebst oder lässt du auf der Seite der Einheit aus.</p>`;
     } else {
@@ -504,7 +504,7 @@
         <p class="pe-text" data-peks role="status" aria-live="polite"></p>
         <label class="pe-notiz"><span>Notiz für die Übungen</span><textarea data-pekn rows="3" maxlength="${V75().KRAFT.notiz}" placeholder="z. B. Kniebeugen, Kreuzheben, Rumpf">${esc(K.notiz || "")}</textarea></label></div>
       <p class="hint">${esc(D.VERSIONS.kraft)}: gilt ab der Woche vom ${ab}; die laufende Woche bleibt, wie sie ist (dort änderst du die Einheit auf ihrer Seite).
-        Standard 1:30:00. Das Krafttraining zählt nicht zu den Wochenstunden und nicht in TL ≈, Fitness und Form; seine Zeit fehlt am Tag für Schwimmen, Rad und Laufen.
+        Standard 1:30:00. Das Krafttraining zählt nicht zu den Wochenstunden, wirkt aber als Last in TL ≈, Fitness und Form; seine Zeit fehlt am Tag für Schwimmen, Rad und Laufen, und danach sind die Beine 48 Stunden belastet.
         Am Tag danach keine harte Rad- oder Laufeinheit, nicht am Tag eines Tests und am Vortag, nicht in Rennwochen; Erholungswoche und Taper zwei Drittel.</p>
       <p class="warn-t" data-pef hidden></p>${fuss(okKnopf())}`);
     const sw = ov.querySelector("[data-pek-an]"), felderEl = ov.querySelector("[data-pek-felder]"), dEl = ov.querySelector("[data-pekd]");

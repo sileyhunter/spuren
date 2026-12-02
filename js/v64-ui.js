@@ -105,7 +105,9 @@
     const mitKraft = (roh) => {
       const D76 = window.V76;
       if (!D76 || !E75) return { roh, v: verteilt(roh) };
-      const o = { verf: vorbei ? null : verf, haupt: S && S.haupt ? S.haupt.date : null, ctxE };
+      // kraft-last-1.0 «abgelöst»: die erste in dieser Woche gemachte Krafteinheit (bis heute) ersetzt die geplante
+      const FKm = window.FK, bisH = V.addDays(mo, 6), kg = FKm && FKm.istKraft ? (C.D.activities || []).filter((a) => a && a.date >= mo && a.date <= bisH && a.date <= h && FKm.istKraft(a)).map((a) => a.date).sort()[0] : null;
+      const o = { verf: vorbei ? null : verf, haupt: S && S.haupt ? S.haupt.date : null, ctxE, kraftGemacht: kg || null };
       if (vorbei) { const r = D76.einplanen(roh, E75, o); return { roh: r, v: r }; }
       const vw = verteilt(roh), kP = D76.einplanen(vw, E75, o), d = kP.kraft && kP.kraft.status === "geplant" ? kP.kraft.date : null;
       const r = D76.einplanen(roh, E75, Object.assign({}, o, d ? { tag: d } : {}));

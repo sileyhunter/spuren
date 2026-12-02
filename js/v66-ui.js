@@ -184,7 +184,7 @@
     const vorschlag = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || { einheiten: [] }).einheiten;
     const roh = (d) => ((K.w0roh || K.w0 || K.w).tage.find((t) => t.date === d) || { einheiten: [] }).einheiten;
     // V9.2 umplanen-1.0: heute ist fest, sobald heute schon trainiert wurde (eine Aktivität von heute); Regel 2 des Krafttrainings nach dem Verteilen; TL ≈ für «fehlt»
-    const BZ = bezug(K), h = heute(), heuteFest = (C.D.activities || []).some((x) => x && x.date === h && (!window.FK || !window.FK.zaehlt || window.FK.zaehlt(x)));
+    const BZ = bezug(K), h = heute(), heuteFest = (C.D.activities || []).some((x) => x && x.date === h && (!window.FK || !window.FK.zaehltSport || window.FK.zaehltSport(x)));   // kraft-last-1.0: Kraft allein macht den Tag nicht fest
     const abstimmen = window.V76 && window.V76.abstimmen && K.w0roh && K.w0roh.kraft ? (tage) => { const w = window.V76.abstimmen({ kraft: K.w0roh.kraft, tage, hinweise: [] }, { ctxE: K.ctxE }); return w && w.tage ? w.tage : tage; } : null;
     return { heute: h, montag: mo, vorschlag, roh, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
       vorher: K.vorher || null, vorherDatum: K.vorherDatum || null,                     // V9.2.1 umplanen-1.1: Sonntag davor bindet den Montag
@@ -640,6 +640,7 @@
    *  der Sportart (basis-1.1: 8 abgeschlossene Wochen bis zum Montag dieser Woche). Nur Schwimmen, Rad, Laufen und Aktivitäten draussen (pmc-2.1: kein
    *  Krafttraining). → { tl (null = keine Schätzung), aus: "tl" | "stunde" | null } */
   function lastGeplant(e, BZ) {
+    if (e && e.sport === "kraft" && window.FK && window.FK.kraftLast) return { tl: window.FK.kraftLast({ dur: (e.dauer || 0) * 60 }, window.FK.KRAFT_RPE_STANDARD), aus: "kraft" };   // kraft-last-1.0: Dauer × 10 × RPE 5
     if (!e || (!["rad", "lauf", "schwimm"].includes(e.sport) && e.art !== "draussen")) return { tl: 0, aus: null };
     const S = V66().schaetzung(e, BZ); if (isNum(S.tl)) return { tl: S.tl, aus: "tl" };
     let D = null; try { D = window.V75UI && window.V75UI.basisDaten ? window.V75UI.basisDaten(montag(heute())) : null; } catch (err) { D = null; }
@@ -657,11 +658,11 @@
     const KM = new Map(), K = (d) => { const mo = montag(d); if (!KM.has(mo)) KM.set(mo, kontext(mo)); return KM.get(mo); };
     const ohne = new Set(), stunde = new Set();                         // ohne Schätzung: nicht gezählt; V7.9: ohne TL ≈ mit der Last pro Stunde der Sportart
     const lastAm = (d) => {
-      const ist = (C.D.activities || []).filter((a) => a && a.date === d && (!window.FK || window.FK.zaehlt(a)));   // pmc-2.1: Krafttraining zählt nicht
+      const ist = (C.D.activities || []).filter((a) => a && a.date === d && (!window.FK || window.FK.zaehlt(a)));   // pmc-2.2: Krafttraining zählt als Last
       if (ist.length) return ist.reduce((s2, a) => s2 + (isNum(a.tss) ? a.tss : 0), 0);
       const k = K(d), t = k && k.w.tage.find((x) => x.date === d); if (!t) return 0; if (t.rennen) return null;
       let sum = 0;
-      for (const e of t.einheiten) { if (!["rad", "lauf", "schwimm"].includes(e.sport) && e.art !== "draussen") continue; const x = lastGeplant(e, bezug(k)); if (isNum(x.tl)) { sum += x.tl; if (x.aus === "stunde") stunde.add(e.titel); } else ohne.add(e.titel); }   // V7.7: Aktivitäten draussen zählen
+      for (const e of t.einheiten) { if (!["rad", "lauf", "schwimm", "kraft"].includes(e.sport) && e.art !== "draussen") continue; const x = lastGeplant(e, bezug(k)); if (isNum(x.tl)) { sum += x.tl; if (x.aus === "stunde") stunde.add(e.titel); } else ohne.add(e.titel); }   // V7.7: Aktivitäten draussen zählen
       return sum;
     };
     const r = V66().formPrognose({ ctl: st.ctl, atl: st.atl }, h, ds, lastAm);

@@ -109,9 +109,11 @@ test("Gefühl gegen Morgenwerte: erst ab 20 Morgen; der passende Wert wird erkan
   assert.equal(K.bester, "hrv", JSON.stringify(K.werte));
   const h = K.werte.find((w) => w.k === "hrv");
   assert.ok(h.rho > 0.7 && h.erwartet && h.brauchbar, JSON.stringify(h));
-  // V8.1 (Befund 14): Krafttraining zählt nicht in die Last des Vortags (wie pmc-2.1) – zusätzliche Kraft-Einheiten ändern nichts
+  // V8.1 (Befund 14): Krafttraining zählte nicht in die Last des Vortags (pmc-2.1); seit V9.31.0 (pmc-2.2, kraft-last-1.0) zählt es als Last – zusätzliche Kraft-Einheiten ändern die Last des Vortags
   const mitKraft = acts.concat(days.map((d, i) => ({ date: d.date, sport: "andere", typ: "strength_training", tss: (i * 37) % 120 })));
-  assert.deepEqual(L.gefuehlKalibrierung(bef, days, mitKraft).werte.find((w) => w.k === "last"), K.werte.find((w) => w.k === "last"));
+  const lastK = L.gefuehlKalibrierung(bef, days, mitKraft).werte.find((w) => w.k === "last"), lastO = K.werte.find((w) => w.k === "last");
+  assert.equal(lastK.k, "last"); assert.equal(lastK.n, lastO.n);
+  assert.notEqual(lastK.rho, lastO.rho, "Kraft verändert die Last des Vortags");
 });
 
 /* ---------------- morgen-1.0 ---------------- */

@@ -429,7 +429,7 @@ test("Zusammenwirken über acht Wochen (Kraft, lange Tage, Krankheit, Lücken, S
   for (const d of [tag(W(3), 1), tag(W(3), 2)]) { const x = sim.log.get(d); assert.equal(x.ampel.status, "krank"); assert.ok(x.einheiten.every((e) => e.gesperrt), kurz(x.einheiten)); }
   // gesperrte lange Einheit trotz «vorsichtig» unverändert
   if (gesperrt) { const x = sim.log.get(gesperrt.d), e = x.einheiten.find((y) => y.uid === gesperrt.uid); assert.ok(e && e.dauer === gesperrt.dauer && e.titel === gesperrt.titel, kurz(x.einheiten)); }
-  // Kraft-Regel 1: am Tag nach dem Krafttraining keine harte Rad- oder Laufeinheit (Mein Plan); Krafttraining zählt nicht in die Last
+  // Kraft-Regel 1: am Tag nach dem Krafttraining keine harte Rad- oder Laufeinheit (Mein Plan); seit V9.31.0 zählt Krafttraining als Last
   let kraftTage = 0;
   for (const [d, x] of sim.log) {
     if (d < W(1)) continue;
@@ -438,7 +438,8 @@ test("Zusammenwirken über acht Wochen (Kraft, lange Tage, Krankheit, Lücken, S
       const n = sim.log.get(addDays(d, 1));
       if (n) assert.ok(!n.plan.some((e) => (e.sport === "rad" || e.sport === "lauf") && e.stufe === "hart" && !e.gesperrt), `${addDays(d, 1)} nach Kraft: ${kurz(n.plan)}`);
     }
-    for (const a of x.absolviert) if (a.sport === "kraft") assert.equal(sim.win.FK.zaehlt(sim.D.activities.find((y) => y.id === a.id)), false);
+    // kraft-last-1.0 (V9.31.0): Krafttraining zählt als Last (FK.zaehlt), nicht als Sporteinheit (FK.zaehltSport)
+    for (const a of x.absolviert) if (a.sport === "kraft") { const act = sim.D.activities.find((y) => y.id === a.id); assert.equal(sim.win.FK.zaehlt(act), true); assert.equal(sim.win.FK.zaehltSport(act), false); }
   }
   assert.ok(kraftTage >= 5, `Krafttraining an ${kraftTage} Tagen`);
   // Dienstag der zweiten Woche ohne Zeit: nichts geplant
@@ -453,7 +454,7 @@ test("Zusammenwirken über acht Wochen (Kraft, lange Tage, Krankheit, Lücken, S
   }
 });
 
-test("Woche im Kalender: Bewegungszeit und TL ohne Krafttraining wie die Wochenauswertung (V8.0)", () => {
+test("Woche im Kalender: Bewegungszeit ohne, TL mit Krafttraining wie die Wochenauswertung (V8.0, V9.31.0)", () => {
   const sim = simulator({ start: START });
   sim.S.tag(tag(START, 2));
   sim.aktivitaet(tag(START, 1), "rad", 60, 60, { mv: 3300 });               // 60 min Timer, 55 min Bewegung
@@ -461,7 +462,7 @@ test("Woche im Kalender: Bewegungszeit und TL ohne Krafttraining wie die Wochena
   sim.S.neu();
   const K = sim.S.kontext(START), k = sim.win.V66UI.wochenKopf(START, K);
   assert.equal(Math.round(k.istMin), 55, "Bewegungszeit, nur Schwimmen, Rad, Laufen");
-  assert.equal(Math.round(k.istTl), 60, "TL ohne Krafttraining (pmc-2.1)");
+  assert.equal(Math.round(k.istTl), 90, "TL mit Krafttraining (pmc-2.2, kraft-last-1.0): Rad 60 + Kraft 30");
 });
 
 test("Harte Einheiten an Land nie an zwei Tagen hintereinander (verfuegbarkeit-1.2, kraft-plan-1.2; Silas' Frage vom 18.11.2026)", async (t) => {

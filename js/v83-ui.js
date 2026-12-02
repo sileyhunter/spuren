@@ -45,7 +45,7 @@
     if (!bereit()) return null;
     const h = heute(), KW = new Map();
     const K = (mo) => { if (!KW.has(mo)) { let k = null; try { k = P().kontextFuer(mo); } catch (e) { console.error(e); } KW.set(mo, k); } return KW.get(mo); };
-    const zaehlt = (a) => !FK() || !FK().zaehlt || FK().zaehlt(a);
+    const zaehlt = (a) => !FK() || !FK().zaehltSport || FK().zaehltSport(a);   // kraft-last-1.0: Plan gegen Ist je Sporteinheit, ohne Kraft
     const tage = [], akt = [];
     const laeufe = V64().laeufe ? V64().laeufe(C.D.activities) : [];
     for (let i = -1; i <= 6; i++) {

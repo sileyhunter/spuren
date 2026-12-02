@@ -126,12 +126,23 @@
       ${U ? karten.map((k) => k.erledigt ? U.einheitKarte(k.e, day, true).replace('class="card ek-karte v7-ek klein"', 'class="card ek-karte v7-ek klein v7-erl"') : U.einheitKarte(k.e, day) + (window.VPUI ? window.VPUI.zeile(day, k.e) : "")).join("") : ""}
       ${leer ? `<div class="card ek-leer"><p>${X && X.t.gesperrt ? "Heute ist gesperrt – kein Training geplant." : X && X.t.ampel && X.t.ampel.status === "krank" && !X.t.ampel.trotzdem ? "Heute Ruhetag (Krankheitszeichen)." : "Für heute ist nichts geplant."}</p>
         ${X && !X.t.gesperrt ? `<button type="button" class="btn" data-v7add>${V6().icon("plus", 16)} Training planen</button>` : ""}</div>` : ""}
+      ${beineHinweis(day)}
       ${testHinweis(day)}`;
     binden(box);
     if (U) U.binden(box);
     if (window.V74UI) { window.V74UI.binden(box); window.V74UI.pruefen(); }     // V7.4: Entscheid von heute speichern, wenn er sich geändert hat
     const add = box.querySelector("[data-v7add]");
     if (add) add.onclick = () => { if (window.V66UI && window.V66UI.hinzufuegen) window.V66UI.hinzufuegen(day, () => V59().schliessen()); };
+  }
+  /** V9.31.0 kraft-last-1.0: nach einer Krafteinheit sind die Beine 48 h belastet (Oberkörper allein 24 h) – ein Satz, solange das Fenster läuft; der Planer und der Coach beachten es. */
+  function beineHinweis(day) {
+    try {
+      const F = window.FK; if (!F || !F.beineBelastet) return "";
+      const n = new Date(), hhmm = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+      const b = F.beineBelastet(C.D.activities, day, hhmm); if (!b) return "";
+      const wt = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(`${b.datum}T12:00:00`).getDay()];
+      return `<p class="hint ek-beine">Beine nach Kraft belastet bis ${wt} ${esc(b.zeit)} – keine harte Rad- oder Laufeinheit.</p>`;
+    } catch (e) { console.error(e); return ""; }
   }
   /** V6.2 testplan-1.0: Test heute oder morgen (eingetragen oder Vorschlag nach Regel) – nur Hinweis, nichts wird nach Garmin geschrieben. */
   function testHinweis(day) {

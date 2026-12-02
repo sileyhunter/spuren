@@ -2396,6 +2396,7 @@ if (LAST_AKTIV) for (const a of D.activities) {
   if (Number.isFinite(a.tl2)) a.tss = a.tl2;
   if (LAST_REF.length && a.sport === "rad" && a.np && a.indoor && a.date < LAST_REF[0].ab) a._lt2vor = true;      // vor dem ersten Test: gekennzeichnet
 }
+FK.kraftAnwenden(D);                   // V9.31.0 kraft-last-1.0: Krafttraining zählt als Last (Dauer × 10 × RPE; RPE von der Seite, sonst Uhr, sonst 5), tss = tl2
 function lastDraussenText() {         // last-2.1: Rad draussen gegen eigene LT2, sonst nach Puls
   const r = window.V59L ? V59L.lastRef(D.config, iso(today), "draussen").r : null, lt = ((D.config || {}).lthr || {});
   return r ? `draussen ${r.lt2_w} W vom ${dateCH(r.ab)}` : `draussen nach Puls (Schwellenpuls Rad ${lt.rad || lt.default || "–"})`;
@@ -3924,10 +3925,10 @@ function recovery(i) {                                                          
   return Math.max(1, Math.min(99, Math.round(((d.hrv / b.hrv - 0.8) / 0.4) * 55 + ((b.rhr / d.rhr - 0.9) / 0.2) * 20 + sl * 25)));
 }
 const _pmc = {};
-function pmc(key = "tss") {           // Fitness (42 Tage), Ermüdung (7 Tage), Form = Fitness − Ermüdung desselben Tages (FK.pmc, pmc-2.1: ohne Krafttraining)
+function pmc(key = "tss") {           // Fitness (42 Tage), Ermüdung (7 Tage), Form = Fitness − Ermüdung desselben Tages (FK.pmc, pmc-2.2: Krafttraining zählt als Last)
   if (_pmc[key]) return _pmc[key];
   if (!D.activities.length) return (_pmc[key] = []);
-  const byDay = new Map(); D.activities.forEach((a) => { if (FK.zaehlt(a)) byDay.set(a.date, (byDay.get(a.date) || 0) + (a[key] || 0)); });   // pmc-2.1: ohne Krafttraining
+  const byDay = new Map(); D.activities.forEach((a) => { if (FK.zaehlt(a)) byDay.set(a.date, (byDay.get(a.date) || 0) + (a[key] || 0)); });   // pmc-2.2: Krafttraining zählt als Last (kraft-last-1.0)
   return (_pmc[key] = FK.pmc(byDay, D.activities[0].date, iso(today)));
 }
 function pmcStand() {                 // letzte erfasste Einheit: macht sichtbar, ob das heutige Training schon drin ist
@@ -3940,7 +3941,7 @@ const MODEL_ROWS = () => {
   const dv = (k) => { const v = (D.versions || {})[k]; return v ? (typeof v === "string" ? v : v.v) : null; };
   return [
     ["Trainingslast", LAST_AKTIV ? dv("last") : "Garmin (wie geliefert)", LAST_AKTIV ? "Rad: NP gegen die LT2 aus einem Rad-Stufentest auf demselben System (Rolle bzw. draussen; je Datum der letzte Test davor, vorher der erste, gekennzeichnet; nie FTP, keine Umrechnung zwischen Leistungsmessern); draussen ohne eigene LT2 nach Puls; übrige Sportarten wie geliefert" : "Rad mit der in Garmin eingestellten FTP; Vorschlag mit LT2 in «Wochenlast je Sportart»", "tools/last.py, index.html lastWoche()"],
-    ["Fitness, Ermüdung, Form", FK.VERSIONS.pmc, "Tageslast exponentiell geglättet (42 bzw. 7 Tage); Form = Fitness − Ermüdung desselben Tages; Vortageswert als «Form zu Tagesbeginn»; Krafttraining zählt nicht (pmc-2.1)", "js/formkurve.js FK.pmc"],
+    ["Fitness, Ermüdung, Form", FK.VERSIONS.pmc, "Tageslast exponentiell geglättet (42 bzw. 7 Tage); Form = Fitness − Ermüdung desselben Tages; Vortageswert als «Form zu Tagesbeginn»; Krafttraining zählt als Last: Dauer × 10 × RPE, Standard RPE 5 (pmc-2.2, kraft-last-1.0)", "js/formkurve.js FK.pmc"],
     ["Intensitätsverteilung", FK.VERSIONS.zonen, "je Sportart; Pulsgrenzen aus dem Zonenprofil, das am Tag der Einheit galt; ohne Profil nur Garmin-Zonen, nicht beurteilt; Mindestdaten sonst «Beurteilung unsicher»", "js/formkurve.js FK.zoneVerdict"],
     ["Koppellauf", FK.VERSIONS.koppel, "Kandidat bei 0–45 min Wechsel; über 35 min «lange Pause», zählt erst nach Bestätigung", "js/formkurve.js FK.findBricks"],
     ["Meine Entwicklung", FK.VERSIONS.entwicklung || null, "Belegkennzahlen aus vergleichbaren, gleichmässigen Blöcken je Gerätesystem; Guards für n, Protokoll, Drift, Hitze", "js/formkurve.js FK.entwicklung, tools/entwicklung.py"],
@@ -4227,7 +4228,7 @@ const TABS = {
         const MP = window.V7UI ? V7UI.meinPlanWoche(iso(w)) : [];          // V7 kalender-3.0: Mein Plan statt Garmin-Kalender
         for (let i = 0; i < 7; i++) {
           const d = addDays(w, i), ds = iso(d), ev = calEvents(ds);
-          // V8.0: wie der Wochenkopf der Liste (V66UI.wochenKopf): Stunden nur Schwimmen, Rad, Laufen als Bewegungszeit, TL ohne Krafttraining (pmc-2.1)
+          // V8.0: wie der Wochenkopf der Liste (V66UI.wochenKopf): Stunden nur Schwimmen, Rad, Laufen als Bewegungszeit, TL mit Krafttraining (pmc-2.2)
           ev.forEach((e) => { if (e.a) { if (["rad", "lauf", "schwimm"].includes(e.a.sport)) h += effS(e.a) / 3600; if (!window.FK || FK.zaehlt(e.a)) tss += e.a.tss || 0; } });
           const cls = ["day", d.getMonth() !== m.getMonth() ? "out" : "", ds === t0 ? "today" : "", ds === this.sel ? "sel" : ""].join(" ");
           if (!W6) { tage += `<div class="${cls}" data-d="${ds}"><span class="dn">${d.getDate()}</span>` + ev.slice(0, 4).map((e) => `<div class="ev ${e.cls}" style="${e.c ? "--c:" + e.c : ""}">${esc(e.text)}</div>`).join("") + `</div>`; continue; }
@@ -4441,7 +4442,7 @@ const TABS = {
     lastWoche() {                     // V5.9.1 last-2.0: Wochenlast je Sportart in Farbe; Vergleich Garmin-FTP → LT2 (bis zum Okay nur Vorschlag)
       const n = +document.getElementById("last-range").value || 12, weeks = lastWeeks(n), ks = ["schwimm", "rad", "lauf", "wandern", "ski", "andere"];
       const adopted = LAST_AKTIV, hatRef = LAST_REF.length > 0, tl = (a) => a.tss || 0;
-      const W = weeks.map((w) => D.activities.filter((a) => inWeek(a, w) && FK.zaehlt(a))), tot = W.map((l) => Math.round(l.reduce((s, a) => s + tl(a), 0)));   // pmc-2.1: ohne Krafttraining
+      const W = weeks.map((w) => D.activities.filter((a) => inWeek(a, w) && FK.zaehlt(a))), tot = W.map((l) => Math.round(l.reduce((s, a) => s + tl(a), 0)));   // pmc-2.2: Krafttraining zählt als Last (kraft-last-1.0)
       const vg = V59L.lastVergleich(D.activities.filter(FK.zaehlt), weeks.map(iso)), neuT = vg.map((r) => Math.round(Object.values(r).reduce((s, x) => s + x[1], 0)));
       const altT = vg.map((r) => Math.round(Object.values(r).reduce((s, x) => s + x[0], 0)));
       document.getElementById("last-sub").textContent = `Letzte ${n} Wochen · Trainingslast, wie sie in Fitness und Ermüdung eingeht; alle Sportarten ausser Krafttraining (${FK.VERSIONS.pmc}) · Rad ${adopted ? "mit deiner LT2 (Rolle) bzw. " + (LAST_DRAUSSEN.length ? "eigener LT2" : "nach Puls") + " (draussen)" : "mit der Garmin-FTP"}`;

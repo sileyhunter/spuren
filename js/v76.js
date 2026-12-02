@@ -71,11 +71,14 @@
   /** Bewertung eines möglichen Krafttags i (eigene Gewichte, kraft-plan-1.1): Tag danach mit harter Einheit an Land −100, mit langer −10; am Tag selbst
    *  lange Einheit an Land −50, harte −5, lockere an Land bis 60 min +10, länger −20; passt das Krafttraining laut Verfügbarkeit nicht mehr in den Tag:
    *  −30 und −5 je 15 min darüber (höchstens −80). w am besten schon nach der Verfügbarkeit verteilt (so steht jede Einheit an ihrem Tag). */
-  V76.bewerten = function (w, i, dauer, verf) {
-    const t = w.tage[i], n = w.tage[i + 1], am = (x) => (x.einheiten || []).filter((e) => bleibt(verf, x.date, e) && e.sport !== "kraft");
+  /** V9.31.0 kraft-last-1.0: «Beine belastet» 48 h – auch am übernächsten Tag keine harte Einheit an Land, ausser die Kraft liegt vor 12:00 (uhr = «HH:MM»). */
+  V76.beineZweiTage = (uhr) => !(uhr && String(uhr) < "12:00");
+  V76.bewerten = function (w, i, dauer, verf, uhr) {
+    const t = w.tage[i], n = w.tage[i + 1], n2 = V76.beineZweiTage(uhr) ? w.tage[i + 2] : null, am = (x) => (x.einheiten || []).filter((e) => bleibt(verf, x.date, e) && e.sport !== "kraft");
     let s = 0;
     if (n && am(n).some((e) => hart(e) && land(e))) s -= 100;
     else if (n && am(n).some((e) => e.art === "lang" && land(e))) s -= 10;
+    if (n2 && am(n2).some((e) => hart(e) && land(e))) s -= 60;
     const E = am(t), lockerMin = E.filter((e) => land(e) && !hart(e) && e.art !== "lang").reduce((x, e) => x + (e.dauer || 0), 0);
     if (E.some((e) => e.art === "lang" && land(e))) s -= 50;
     if (E.some((e) => hart(e) && land(e))) s -= 5;
@@ -89,8 +92,9 @@
   V76.passt = function (w, verf) {
     if (!w || !w.kraft || w.kraft.status !== "geplant" || !Array.isArray(w.tage)) return true;
     const i = w.tage.findIndex((x) => x.date === w.kraft.date); if (i < 0) return false;
-    const n = w.tage[i + 1], v = verf ? verf(w.tage[i].date) : null;
+    const n = w.tage[i + 1], n2 = V76.beineZweiTage(w.kraft.uhrzeit) ? w.tage[i + 2] : null, v = verf ? verf(w.tage[i].date) : null;
     if (n && (n.einheiten || []).some((e) => hart(e) && land(e))) return false;
+    if (n2 && (n2.einheiten || []).some((e) => hart(e) && land(e))) return false;       // kraft-last-1.0: 48 h Beine belastet
     return !(v && isNum(v.min) && tagMin(w.tage[i].einheiten || []) > v.min);
   };
   /**
@@ -109,6 +113,13 @@
     const hinweise = (w.hinweise || []).slice(), info = Object.assign({ status: "geplant" }, t);
     const fertig = (status, grund, tage) => Object.assign({}, w, tage ? { tage } : {}, { kraft: Object.assign(info, { status, grund: grund || null }), hinweise });
     if (t.aus) { hinweise.push("Krafttraining in dieser Woche ausgelassen (Planeinstellungen)"); return fertig("aus", "ausgelassen"); }
+    // V9.31.0 kraft-last-1.0 «abgelöst» (Silas, Antwort 5 vom 2.12.): ist in der Woche schon eine Krafteinheit gemacht (opt.kraftGemacht = Datum), entfällt die geplante;
+    // ein fester Termin am selben Tag wie die gemachte Einheit bleibt (er ist erfüllt)
+    if (opt.kraftGemacht && (t.auto || opt.kraftGemacht !== t.date)) {
+      const dm = `${+String(opt.kraftGemacht).slice(8)}.${+String(opt.kraftGemacht).slice(5, 7)}.`;
+      hinweise.push(`Krafttraining abgelöst durch Kraft vom ${dm}`);
+      return fertig("weg", `abgelöst durch Kraft vom ${dm}`);
+    }
     // Regel 5: keine Kraft in Rennwochen (A und B)
     if (w.tage.some((x) => x.rennen)) { hinweise.push("Rennwoche: kein Krafttraining (kraft-plan-1.1)"); return fertig("weg", "Rennwoche"); }
     let dauer = t.dauer, fenster = null;
@@ -129,8 +140,8 @@
       if (i < 0) return w;
     } else if (t.auto) {
       // kraft-plan-1.2: opt.nurPassend = nur Tage, an denen nichts umziehen muss (wie V76.passt: Zeit reicht, am Tag danach keine harte Einheit an Land)
-      const passtAm = (k) => { const n = w.tage[k + 1], v = opt.verf ? opt.verf(w.tage[k].date) : null;
-        return !(n && (n.einheiten || []).some((e) => hart(e) && land(e))) && !(v && isNum(v.min) && tagMin(w.tage[k].einheiten || []) + dauer > v.min); };
+      const passtAm = (k) => { const n = w.tage[k + 1], n2 = V76.beineZweiTage(t.uhrzeit) ? w.tage[k + 2] : null, v = opt.verf ? opt.verf(w.tage[k].date) : null;
+        return !(n && (n.einheiten || []).some((e) => hart(e) && land(e))) && !(n2 && (n2.einheiten || []).some((e) => hart(e) && land(e))) && !(v && isNum(v.min) && tagMin(w.tage[k].einheiten || []) + dauer > v.min); };
       // V9.2 grenzen-1.0: die Zeit eines Tages ist eine harte Obergrenze – das Krafttraining (mit dem, was dort fest steht) muss hineinpassen; an einem
       // von Hand gesetzten Tag mit gewählten Sportarten setzt die Seite kein Krafttraining (es wäre eine andere Sportart als die gewählten)
       const fixMin = (k) => (w.tage[k].einheiten || []).filter((e) => istTest(e) || e.id === "schwimm_kurs" || e.art === "draussen" || e.id === "aktivierung" || e.gesperrt).reduce((x, e) => x + (e.dauer || 0), 0);
@@ -140,7 +151,7 @@
       const K = w.tage.map((x, k) => k).filter((k) => t.tage.includes(wtNr(w.tage[k].date)) && moeglich(k) && !keinTraining(opt.verf ? opt.verf(w.tage[k].date) : null)
         && grenzeOk(k) && (!opt.nurPassend || passtAm(k)));
       let best = -Infinity;
-      for (const k of K) { const s = V76.bewerten(w, k, dauer, opt.verf); if (s > best) { best = s; i = k; } }
+      for (const k of K) { const s = V76.bewerten(w, k, dauer, opt.verf, t.uhrzeit); if (s > best) { best = s; i = k; } }
       if (i < 0) { hinweise.push("Krafttraining: in dieser Woche kein möglicher Tag (Tests, Verfügbarkeit – Zeit oder gewählte Sportarten – oder Taper) – fällt aus"); return fertig("weg", "kein Tag"); }
     } else {
       const k0 = w.tage.findIndex((x) => x.date === t.date);

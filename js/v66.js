@@ -637,8 +637,14 @@
     const aktLang = (j) => !!B(j) && B(j).some((x) => x.art === "draussen" && (x.dauer || 0) >= 120);
     const aktTag = (j) => j >= 0 && j < T.length && belegt[j].some((x) => x.art === "draussen");
     const kraftAm = (j) => !!B(j) && B(j).some((x) => x.sport === "kraft");
-    const nachKraft = (e, i) => hart(e) && land(e) && (kraftAm(i - 1) || aktLang(i - 1) || aktLang(i + 1));
-    const schonGrund = (i) => (kraftAm(i - 1) ? "Tag nach dem Krafttraining" : "neben einer langen Aktivität draussen");
+    // V9.31.0 kraft-last-1.0 (Silas 2.12.: nach Kraft sind die Muskeln mehrere Tage spürbar): nach einer Krafteinheit gelten 48 h «Beine belastet» – der Folgetag und der
+    // übernächste Tag, ausser die Kraft lag vor 12:00 (dann endet das Fenster am übernächsten Vormittag und der Tag ist frei); Oberkörper allein (FK.kraftStunden) nur der Folgetag
+    const kStd = (x) => (typeof FK !== "undefined" && FK && FK.kraftStunden ? FK.kraftStunden(x) : 48);
+    const kraftBeine = (j, i) => { const L = B(j); return !!L && L.some((x) => x.sport === "kraft" && (i - j === 1 || (i - j === 2 && kStd(x) >= 48 && !(x.uhrzeit && x.uhrzeit < "12:00")))); };
+    const kraftNah = (i) => kraftBeine(i - 1, i) || kraftBeine(i - 2, i);
+    const KRAFT_GRUND = "Beine nach dem Krafttraining belastet (48 h)";
+    const nachKraft = (e, i) => hart(e) && land(e) && (kraftNah(i) || aktLang(i - 1) || aktLang(i + 1));
+    const schonGrund = (i) => (kraftNah(i) ? KRAFT_GRUND : "neben einer langen Aktivität draussen");
     const wt = (i) => V66.wtNr(T[i].date), langOk = (e, i) => { const L = e.art === "lang" ? langTage(opt, e.sport) : null; return !L || L.includes(wt(i)); };
     // verfuegbarkeit-1.1: eine lange Einheit verlässt ihren Tag für einen gewählten nur, wenn dort die Sportart geht und Zeit ist – sonst bleibt sie
     const langFrei = (p) => T.some((t, j) => !t.fest && j !== p.von && langOk(p.e, j) && erlaubt(j, p.e.sport) && rest(j) >= p.e.dauer
@@ -780,7 +786,7 @@
           l.statt = p.e.statt || p.e.id;                                        // V9.26.3: steht für die harte Einheit des Vorschlags
           VON.set(l, p.von); belegt[p.von].push(l);
           const g = schonGrund(p.von);
-          P.hinweise.push(g === "Tag nach dem Krafttraining" ? `«${p.e.titel}» am ${wtK(T[p.von].date)}: am Tag nach dem Krafttraining locker statt hart (kraft-plan-1.1)`
+          P.hinweise.push(g === KRAFT_GRUND ? `«${p.e.titel}» am ${wtK(T[p.von].date)}: Beine nach dem Krafttraining 48 h belastet – locker statt hart (kraft-last-1.0)`
             : `«${p.e.titel}» am ${wtK(T[p.von].date)}: neben einer langen Aktivität draussen locker statt hart (aktivitaet-plan-1.0)`);
           if (k) { if (erlaubt(p.von, "lauf") && rest(p.von) >= k.dauer) belegt[p.von].push(k); else P.weg.push({ titel: k.titel, date: T[p.von].date, grund: "gehört zur langen Ausfahrt", id: k.id, dauer: k.dauer, sport: k.sport, tl: tlVon(k) }); }
           continue;
@@ -844,7 +850,7 @@
     }
     // V9.5 zeit-intensitaet-1.0 (Verdichten, Silas' Punkt 3): bleibt nach Verschieben und Kürzen Last übrig, dieselbe Last (TL ± 10 %) in weniger Zeit
     // mit Anteilen Tempo (Z3, unter LT2) – nur lockere und lange Rad- und Laufeinheiten des Vorschlags, höchstens V66.ZIEL.maxDicht je Woche (mit denen an
-    // festen Tagen), nie am Tag einer harten Einheit an Land oder daneben, nicht am Tag nach dem Krafttraining oder neben einer langen Aktivität draussen.
+    // festen Tagen), nie am Tag einer harten Einheit an Land oder daneben, nicht in den 48 h nach dem Krafttraining (Beine belastet, kraft-last-1.0) oder neben einer langen Aktivität draussen.
     // Nicht mit opt.ziel.aus (Erholungs-, Taper-, Rennwoche, «Neu berechnen») und nicht bei Ampel «vorsichtig» (opt.ziel.vorsichtig). Zuerst die grösste Lücke.
     P.dicht = [];
     const Zd = opt.ziel;
@@ -852,7 +858,7 @@
       const Z = V66.ZIEL, tlZ = (e) => { try { const x = Zd.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
       const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && land(e);
       const ruhig = (j) => !T[j].fest && !testTag.has(j) && !belegt[j].some(istTest) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
-        && !kraftAm(j - 1) && !aktLang(j - 1) && !aktLang(j + 1);
+        && !kraftNah(j) && !aktLang(j - 1) && !aktLang(j + 1);
       // die kleinste Menge Tempo (in Blöcken), mit der die Last wieder bei tl0 ± 10 % liegt
       const finden = (e, d, tl0) => {
         for (let z3 = Z.block; z3 <= V66.dichtMax(e.sport, d); z3 += Z.block) {
