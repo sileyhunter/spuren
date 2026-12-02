@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.35.0 · 03.12.2026 · Kleinigkeiten aus dem Prüfbericht (Etappe B7)
+- **Jagd im Kalender:** Eine Garmin-Aktivität «Jagd» unter 5 min (versehentlich gestartet) steht nicht mehr im Kalender; auf der Karte und in den Daten bleibt sie (`V78.versteckt`).
+- **Phasenliste:** Die laufende Phase ohne bekannten Beginn (Grundlage) heisst «noch 1 Woche» statt «1 Woche»: es ist der Rest, nicht die ganze Phase.
+- **Laktat-Kurzcheck:** Gibt es um den Stichtag keine passende Grundlagenfahrt, wandert der Vorschlag an die nächste passende Fahrt (bis 10 Tage danach), nicht mehr auf einen Tag ohne Fahrt. Bleibt ein Vorschlag, den Silas annehmen oder lassen kann.
+- **Hinweis «Eingaben nur auf diesem Gerät»:** Im Code nicht reproduzierbar: ein leeres Profil zählt 0 (Test). Der Hinweis erscheint nur mit echten lokalen Einträgen ohne «Direkt speichern». Falls er in einem frischen Profil wieder auftaucht: Bildschirmfoto an den Chat, dann sehe ich, welche Einträge es sind.
+- **Rad indoor nach Watt klassieren:** Nicht in dieser Etappe. Die Verteilung rechnet aus dem Puls-Histogramm je Aktivität (`hh`); ein Watt-Histogramm gibt es in den Daten nicht, es müsste nachträglich für alle Aktivitäten aus den Sekundenreihen berechnet werden (`tools/kennzahlen.py`, Rückfüllung). Eigene Etappe, Nr. 223.
+- **Bleibt wie vereinbart:** Alte Laktat-Vorschau nur auf Silas' Auftrag; Spitzenwoche 16 h und Thailand warten auf Silas.
+- Tests: `tests/test_v9350.cjs` (6). Cache `notebook-v9350-kleinigkeiten-…`, Demo neu erzeugt.
+
 ## V9.34.0 · 03.12.2026 · Enduco aufräumen: Trockenlauf und Entscheid (Etappe B6) – nur Anleitung, nichts geändert
 Silas (2.12.): Enduco-Einheiten dürfen in Garmin Connect gelöscht werden, sobald die Seite sie übernommen hat; doppelt exportierte ebenso; künftige Enduco-Termine sollen aus dem Garmin-Kalender; Namen nur mit Inhalt.
 - **Trockenlauf** (Garmin nur gelesen, Liste mit Titeln und Terminen im Chat und im Projekt unter `claude/stand-bereinigung-b6.md`): Gelöscht oder geändert wurde nichts. «Übernommen» heisst: Volltext und Schritte in `enduco_bib`, Commit auf `main`. Austragen und löschen nur Einheiten mit Termin ab morgen, löschen nur solche ohne Termin heute oder früher; doppelt = gleicher Titel, gleiche Schritte, gleiche Dauer, die später hinzugekommene geht; höchstens 10 je Lauf; jede Löschung zurücklesen; nie «IN · »-Einträge, nie Anbieter ausser Enduco.

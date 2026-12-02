@@ -70,7 +70,7 @@
       }).join("");
       items.push(`<li class="pl-ph${s.aktiv ? " aktiv" : ""}${s.bis < h ? " vorbei" : ""}" style="--ph:var(${farbe})">
         <button type="button" class="pl-ph-k" aria-expanded="false"><span class="pl-punkt" aria-hidden="true"></span>
-          <span class="pl-ph-t"><b>${esc(name)}</b><small>${esc(dch(s.von))} – ${esc(dch(s.bis))} · ${n} ${n === 1 ? "Woche" : "Wochen"}${wiText}</small></span>
+          <span class="pl-ph-t"><b>${esc(name)}</b><small>${esc(dch(s.von))} – ${esc(dch(s.bis))} · ${s.aktiv && !wiText ? "noch " : ""}${n} ${n === 1 ? "Woche" : "Wochen"}${wiText}</small></span>
           ${s.aktiv ? `<span class="pl-jetzt">jetzt</span>` : ""}${W.icon("runter", 18)}</button>
         <ul class="pl-wochen" hidden>${wochen}</ul></li>`);
       for (const r of R) if (r.date >= s.von && r.date <= s.bis)

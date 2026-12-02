@@ -26,7 +26,7 @@
     css: { min_w: 6, max_w: 8, ziel_w: 7, vor_rennen_t: 7, nach_rennen_t: 3 },
     rad: { min_t: 49 },                     // 8 Wochen; Erholungswochen kommen alle 4 Wochen, darum 1 Woche Spielraum
     lauf: { min_t: 56, max_t: 84 },         // 8–12 Wochen
-    check: { abstand_t: 14, fenster_t: 3, vorlauf_t: 56, stufentest_t: 4, vor_rennen_t: 3, nach_rennen_t: 2 },
+    check: { abstand_t: 14, fenster_t: 3, naechste_t: 10, vorlauf_t: 56, stufentest_t: 4, vor_rennen_t: 3, nach_rennen_t: 2 },
     stufen: { vor_rennen_t: 14, nach_rennen_t: 7, frueh_t: 2 },
   };
   const NAME = { css: "CSS-Test", rad: "Rad-Stufentest", lauf: "Lauf-Stufentest", check: "Laktat-Kurzcheck" };
@@ -166,8 +166,10 @@
       if (st) { due = add(st, R.check.abstand_t); continue; }
       const f = checkFix.find((x) => Math.abs(tage(x, due)) <= 7);
       if (f) { due = add(f, R.check.abstand_t); continue; }
-      const p = (ctx.planned || []).filter((x) => V62.grundlage(x) && Math.abs(tage(x.date, due)) <= R.check.fenster_t && x.date >= heute && okCheck(x.date))
-        .sort((a, b) => Math.abs(tage(a.date, due)) - Math.abs(tage(b.date, due)))[0];
+      const passend = (ctx.planned || []).filter((x) => V62.grundlage(x) && x.date >= heute && okCheck(x.date));
+      // V9.35.0 (B7): nicht auf einen Tag ohne passende Fahrt, sondern an die nächste passende Grundlagenfahrt (bis naechste_t Tage nach dem Stichtag) hängen
+      const p = passend.filter((x) => Math.abs(tage(x.date, due)) <= R.check.fenster_t).sort((a, b) => Math.abs(tage(a.date, due)) - Math.abs(tage(b.date, due)))[0]
+        || passend.filter((x) => x.date > due && tage(due, x.date) <= R.check.naechste_t).sort((a, b) => a.date.localeCompare(b.date))[0];
       let d = p ? p.date : null;
       for (let k = 0; !d && k <= R.check.fenster_t; k++) if (okCheck(add(due, k))) d = add(due, k);
       if (!d) { due = add(due, R.check.abstand_t); continue; }

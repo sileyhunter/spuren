@@ -45,6 +45,9 @@
   const iso = (d) => d.toISOString().slice(0, 10);
   const add = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
   V78.montag = (s) => add(s, -((pd(s).getUTCDay() + 6) % 7));
+  /** V9.35.0 (B7): Garmin-Aktivität «Jagd» unter 5 min (versehentlich gestartet): im Kalender nicht gezeigt; auf der Karte und in den Daten bleibt sie. */
+  V78.JAGD_KURZ_S = 300;
+  V78.versteckt = (a) => !!a && a.sport === "andere" && /hunting|jagd/i.test(String(a.typ || "") + " " + String(a.name || "")) && isNum(a.dur) && a.dur < V78.JAGD_KURZ_S;
   /** bearbeiten-1.1: Montag der Woche, mit der Bearbeiten beginnt – die gewünschte (frühestens die laufende); folgt in der laufenden nach heute kein Tag
    *  mehr (Sonntag: zu verschieben gibt es dort nichts, den heutigen Tag ändert das Tagesblatt), die Woche danach. wunsch = Tag oder Montag. */
   V78.bearbeitenAb = function (wunsch, heute) {

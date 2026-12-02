@@ -30,7 +30,7 @@
     const tage = new Map();
     for (let i = 0; i < 7; i++) {
       const ds = add(mo, i), t = K ? K.w.tage.find((x) => x.date === ds) : null;
-      const plan = gilt && t && !t.rennen ? t.einheiten : [], akt = ist.filter((a) => a.date === ds);
+      const plan = gilt && t && !t.rennen ? t.einheiten : [], akt = ist.filter((a) => a.date === ds && !V78().versteckt(a));
       // V9.1 zusammen-1.0: eine passende absolvierte Aktivität ersetzt die geplante Einheit (ein Eintrag mit Haken); nicht zugeordnete Pläne bleiben sichtbar
       const Z = window.V91 ? window.V91.zuordnen(plan, akt, { sportVon: V6().sportVon }) : null;
       let erl;
