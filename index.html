@@ -102,6 +102,8 @@ input[type=number], input[type=date], input[type=text], input[type=search], sele
 .seg { display: flex; flex-wrap: wrap; background: rgba(20,24,27,.92); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.4); width: max-content; max-width: 100%; }
 .seg button { border: 0; background: none; padding: 6px 10px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
 .seg button:hover { color: var(--fg); }
+#heat-look button { min-width: 64px; }      /* heatmap-look-1.0: Tippfläche ≥ 44 px auch bei dem kurzen Wort «Klar» */
+#heat-look-wrap[hidden] { display: none; }
 .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .mapy-logo { display: inline-flex; align-items: center; background: rgba(255,255,255,.92); border-radius: 6px; padding: 3px 6px; margin: 0 0 4px 10px !important; line-height: 0; }
 .mapy-logo[hidden] { display: none; }
@@ -1221,6 +1223,13 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button id="mode-sport" aria-pressed="false">Nach Sport</button>
             <button id="btn-3d" aria-pressed="false">3D</button>
           </div>
+          <div id="heat-look-wrap">
+            <div class="lay-h">Farben der Heatmap</div>
+            <div class="seg" id="heat-look" role="group" aria-label="Farben der Heatmap">
+              <button type="button" data-look="klar" aria-pressed="true">Klar</button>
+              <button type="button" data-look="feuer" aria-pressed="false">Feuer</button>
+            </div>
+          </div>
           <div class="lay-h">Grundkarte</div>
           <div class="seg lay-region" id="lay-region" role="group" aria-label="Region der Grundkarte">
             <button type="button" data-region="ch" aria-pressed="true">Schweiz</button>
@@ -2018,6 +2027,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/karte-ebenen.js"></script>
 <script src="js/karte-cache.js"></script>
 <script src="js/karte-filter.js"></script>
+<script src="js/karte-heat.js"></script>
 <script src="js/jagd-wind.js"></script>
 <script src="js/strecke-garmin.js"></script>
 <script src="js/planer-schlank.js"></script>
@@ -2937,7 +2947,8 @@ const pointCats = new Set(Object.keys(POINT_CATS));
 if (!store.get("sf.jagd", false)) pointCats.delete("jagd");      // Jagdposten nur auf Wunsch (Karten & Ebenen)
 const WMTS = (layer, ext) => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
 const SWISSTOPO = '© <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>';
-const HEAT_RAMP = ["interpolate", ["linear"], ["get", "h"], 0, "#5e0b18", 0.2, "#9a1a1c", 0.4, "#d8401c", 0.6, "#f78a1d", 0.8, "#fcd34d", 1, "#fffdf0"];
+/* heatmap-look-1.0 (V9.43.0, K4): alle Farben und Linienbreiten der Heatmap stehen in js/karte-heat.js (KH); hier nur der gewählte Look */
+let heatLook = KH.lesen(store.get("sf.heat.look", KH.STANDARD));
 const SPORT_COLOR = ["match", ["get", "sport"], ...Object.entries(KARTE_FARBE).flatMap(([k, c]) => [k, c]), KARTE_FARBE.andere];
 const EMPTY = { type: "FeatureCollection", features: [] };
 /* V9.20.0 mapy-1.0: Mapy-Schlüssel aus der entschlüsselten Konfiguration (config.mapy_key); nie im Code. Ohne Schlüssel keine Mapy-Karte, keine Anfrage an Mapy. */
@@ -2997,13 +3008,8 @@ function initMap() {
         { id: "velo", type: "raster", source: "velo", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
         { id: "mtb", type: "raster", source: "mtb", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
         ...KE.ebenenLayer(),
-        { id: "heat-glow", type: "line", source: "tracks", layout: { ...lineLayout, "line-sort-key": ["get", "h"] },
-          paint: { "line-color": HEAT_RAMP, "line-opacity": ["interpolate", ["linear"], ["get", "h"], 0, 0.12, 1, 0.5],
-            "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 6, 2, 10, 5, 14, 12, 17, 22],
-            "line-blur": ["interpolate", ["exponential", 1.4], ["zoom"], 6, 2, 10, 5, 14, 12, 17, 22] } },
-        { id: "heat-core", type: "line", source: "tracks", layout: { ...lineLayout, "line-sort-key": ["get", "h"] },
-          paint: { "line-color": HEAT_RAMP, "line-opacity": ["interpolate", ["linear"], ["get", "h"], 0, 0.6, 0.3, 0.85, 1, 1],
-            "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 6, 0.6, 10, 1.2, 14, 2.4, 17, 4] } },
+        { id: "heat-glow", type: "line", source: "tracks", layout: { ...lineLayout, "line-sort-key": ["get", "h"] }, paint: KH.paint(heatLook, KH.hellerGrund(base)).glow },
+        { id: "heat-core", type: "line", source: "tracks", layout: { ...lineLayout, "line-sort-key": ["get", "h"] }, paint: KH.paint(heatLook, KH.hellerGrund(base)).core },
         { id: "sport-line", type: "line", source: "tracks", layout: { ...lineLayout, visibility: "none" },
           paint: { "line-color": SPORT_COLOR, "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 12, 2, 16, 3.5] } },
         { id: "routes", type: "line", source: "routes", layout: lineLayout, paint: { "line-color": "#7cc4ff", "line-width": 3, "line-dasharray": [2, 1.6] } },
@@ -3029,6 +3035,8 @@ function initMap() {
   initWind();
   initKartenSuche();
   initPlanner();
+  document.querySelectorAll("#heat-look [data-look]").forEach((b) => b.addEventListener("click", () => heatLookSetzen(b.dataset.look)));
+  heatLookAnwenden();
   document.getElementById("mode-heat").addEventListener("click", () => setMode(mode === "heat" ? "off" : "heat"));
   document.getElementById("mode-sport").addEventListener("click", () => setMode(mode === "sport" ? "off" : "sport"));
   document.getElementById("btn-3d").addEventListener("click", (e) => {
@@ -3083,16 +3091,23 @@ function initMap() {
 /* V9.13.0 karte-einfach-1.0: Grundkarten Schweiz (swisstopo) und Ausland; Deckkraft je Ebene (deckkraft-1.0, nur Abweichungen gespeichert) */
 let ebenenOp = KE.opLesen(store.get("sf.ebenen.op", {}));
 /* heatmap-regler-1.0 (V9.41.0, aus der Sicherung vom 25.11.): Deckkraft der Heatmap (Faktor auf die Deckkraft-Kurve; 100 % = unverändert) */
-const HEAT_OP = {
-  "heat-glow": ["interpolate", ["linear"], ["get", "h"], 0, 0.12, 1, 0.5],
-  "heat-core": ["interpolate", ["linear"], ["get", "h"], 0, 0.6, 0.3, 0.85, 1, 1],
-};
 function heatDeckkraft() {
   if (!map) return;
   const f = KE.opWert(ebenenOp, "heat") / 100;
-  for (const [id, ex] of Object.entries(HEAT_OP)) if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", f >= 1 ? ex : ["*", f, ex]);
+  for (const id of ["heat-glow", "heat-core"]) if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", KH.deckkraft(heatLook, id, f));
   if (map.getLayer("sport-line")) map.setPaintProperty("sport-line", "line-opacity", 0.55 * f);
 }
+/* heatmap-look-1.0: Farben, Breiten und Legende nach Look und Grundkarte (helle Karten bekommen die dunklere Rampe) */
+function heatLookAnwenden() {
+  const hell = KH.hellerGrund(base);
+  document.querySelectorAll("#heat-look [data-look]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.look === heatLook)));
+  const bar = document.querySelector("#legend .bar"); if (bar) bar.style.background = KH.verlauf(heatLook, hell);
+  if (!mapReady || !map || !map.getLayer("heat-core")) return;      // vor dem Laden des Kartenstils nur Knöpfe und Legende
+  const p = KH.paint(heatLook, hell);
+  for (const [id, a] of [["heat-glow", p.glow], ["heat-core", p.core]]) for (const [k, v] of Object.entries(a)) map.setPaintProperty(id, k, v);
+  heatDeckkraft();
+}
+function heatLookSetzen(look) { heatLook = KH.lesen(look); store.set("sf.heat.look", heatLook); heatLookAnwenden(); }
 function opAnwenden(key) {
   if (!map) return;
   if (key === "heat") { heatDeckkraft(); return; }
@@ -3134,7 +3149,7 @@ async function setBase(b) {
   map.setLayoutProperty("weltDunkel", "visibility", b === "nacht" ? "visible" : "none");
   map.setLayoutProperty("weltHell", "visibility", b !== "nacht" && KE.regionVon(b) === "ch" ? "visible" : "none");   // im Ausland deckt die Grundkarte die Welt allein ab
   document.querySelectorAll("#lay-base [data-base]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.base === b)));
-  regionZeigen(KE.regionVon(b)); opAnwenden(b); mapyLogo(b); aktivNeu();
+  regionZeigen(KE.regionVon(b)); opAnwenden(b); mapyLogo(b); heatLookAnwenden(); aktivNeu();
   return true;
 }
 /* Teil 0b (K7): Höhe der Kartenknöpfe unten (links Massstab, rechts Quellenangabe) als CSS-Variablen --unten-l/--unten-r an der Karte:
@@ -3167,6 +3182,7 @@ function setMode(m) {
   mode = m;
   for (const [id, v] of [["mode-heat", "heat"], ["mode-sport", "sport"]]) document.getElementById(id).setAttribute("aria-pressed", String(m === v));
   document.getElementById("legend").hidden = m !== "heat";
+  document.getElementById("heat-look-wrap").hidden = m !== "heat";
   store.set("sf.mode", m);
   if (!map) return;
   map.setLayoutProperty("heat-glow", "visibility", m === "heat" ? "visible" : "none");
