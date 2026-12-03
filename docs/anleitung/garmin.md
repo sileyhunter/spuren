@@ -87,7 +87,7 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
     danach `delete_workout(workout_id)` und mit `confirm=true` → `{"nr", "ok": true}`.
   - Fehlschlag eines Aufrufs: `{"nr", "ok": false, "fehler": "<kurz>"}`, weiter mit der nächsten Aktion.
 - Nie: Enduco-Workouts ändern; löschen nur im Ablauf «Enduco aufräumen» (V9.37.0, `updates.md`, `bibliothek.py aufraeumen`; von Hand in einer Sitzung mit Silas' Ja,
-  am 3.12.2026 einmal erlaubt; in den geplanten Aufgaben erst nach seiner ausdrücklichen Freigabe), Kalendereinträge ohne eigenen Vermerk austragen (ausser dort die Einträge einer gelöschten Doppelkopie), Bibliotheks-Workouts löschen (ausser dort), Zonen oder die CSS
+  am 3.12.2026 von Silas erlaubt, auch nächtlich im Nacht-Update: «aufräumen ja»), Kalendereinträge ohne eigenen Vermerk austragen (ausser dort die Einträge einer gelöschten Doppelkopie), Bibliotheks-Workouts löschen (ausser dort), Zonen oder die CSS
   nach Garmin schreiben, etwas senden, das nicht in `work/garmin_plan.json` steht. Das Morgen-Update sendet nur im Schritt «Ampel» (Entscheid A7 vom
   16.11.2026, seit V7.4): bei «vorsichtig» oder Krankheitszeichen die eigene harte Einheit des Tages durch ihre lockere Fassung ersetzen (seit V9.8 bei «vorsichtig» erst nach
   «Akzeptieren» auf der Seite; Krankheitszeichen wie bisher von selbst).

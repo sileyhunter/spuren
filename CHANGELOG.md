@@ -1,5 +1,8 @@
 # Änderungen
 
+## V9.38.1 · 03.12.2026 · Enduco nächtlich aufräumen freigegeben (nur Anleitung und geplante Aufgabe)
+Silas am 3.12.2026: «aufräumen ja». Die geplante Aufgabe «Nacht-Update» hat den Schritt 9 «Enduco aufräumen»: nach dem Push höchstens 10 Löschungen je Nacht, nur was `tools/bibliothek.py aufraeumen` im Plan nennt (Enduco, gesichert, nie ausgeführt, nie eingeplant, Doppelte zuerst), Rücklese, danach `geloescht` und Commit. Kein Code geändert.
+
 ## V9.38.0 · 03.12.2026 · Namen alt → neu (garmin-senden-1.3, erkennung-eigen-1.0)
 Silas am 3.12.2026: «namensanpassung ja» (Tabelle D6 aus Etappe B6).
 - **Garmin-Namen nur noch der Inhalt:** ohne «IN · » und ohne Sportart. Lauf locker und Schwimmen locker → «Locker»; Langer Lauf und Lange Ausfahrt → «Lang» (mit Zusatz: «Lang, Schluss im Renntempo», «Lang mit Renntempo»); Koppellauf → «Koppel»; Traillauf → «Trail»; Rad- und Lauf-Stufentest → «Stufentest»; Schwimmkurs → «Kurs»; Krafttraining → «Kraft». Alle übrigen Titel bleiben (z. B. «VO2max 30/30», «FatMax Intervalle»), Zusätze wie « (Ampel)» auch.

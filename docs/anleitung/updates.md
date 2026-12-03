@@ -116,8 +116,8 @@
    vom Handy während des Updates), einmal `git pull --rebase` und erneut pushen; die neuen Dateien spielt das nächste Update ein.
 
    **Enduco aufräumen (V9.37.0, enduco-aufraeumen-1.0; Zweck: Garmin-Bibliothek schlank halten, der Inhalt bleibt als Vorlage in `enduco_bib`).**
-   **Stand 3.12.2026: nicht freigegeben für den automatischen Lauf.** Silas hat am 3.12.2026 («du kannst enduco aufräumen») einen Lauf von Hand erlaubt (gemacht, 10 Doppelkopien);
-   die geplante Aufgabe «Nacht-Update» enthält diesen Schritt nicht und wird ihn erst bekommen, wenn Silas ausdrücklich zustimmt. Bis dahin nur von Hand in einer Sitzung mit seinem Ja.
+   **Freigabe (Silas, 3.12.2026, im Chat: «aufräumen ja»):** zuerst ein Lauf von Hand (gemacht, 10 Doppelkopien), dann ausdrücklich auch das nächtliche Aufräumen im Nacht-Update
+   (Schritt 9 der geplanten Aufgabe). Höchstens 10 Löschungen je Nacht, nur was `bibliothek.py aufraeumen` im Plan nennt.
    Ablauf, immer **nach** dem erfolgreichen Push, damit nur gelöscht wird, was auf `main` steht:
    1. `get_workouts` (Datei, Pfad merken) und `get_scheduled_workouts(morgen, morgen + 180 Tage)` (Datei) abrufen; schlägt eines fehl: nichts löschen.
    2. `SPUREN_PW=… node tools/crypt.mjs decrypt data.enc.json work/main.json` (der Stand von `main`, nicht die Arbeitsdatei), dann
