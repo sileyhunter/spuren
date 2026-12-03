@@ -68,6 +68,11 @@
   hintereinander – beim Verteilen −100 je Seite (Wasser derselben Sportart −20), danach wird eine von zwei benachbarten harten Einheiten auf einen Tag ohne harte oder lange
   Einheit an Land daneben verschoben (Grund «nicht zwei harte Tage hintereinander»); geht das nicht, meldet es die Woche. kraft-plan-1.2: braucht der automatische Krafttag
   ein Neuverteilen, das zwei harte Tage hintereinander ergäbe, nimmt die Seite einen Tag, an dem das Krafttraining ohne Verschieben passt.
+  **tausch-1.0 (V9.40.0, Silas am 3.12.2026: «plane dies so, dass es Sinn macht»):** findet das Verschieben einer einzelnen harten Einheit keinen Tag (Kurstag, Tag nur für eine Sportart,
+  lange Einheiten am Wochenende), tauschen zwei Einheiten derselben Sportart an Land ihre Tage – Schlüsseleinheit gegen eine lockere, auch zwei Tausche zugleich (Rad und Laufen); jeder neue Tag
+  gilt wie beim Verschieben (`passtNach`), gewählt wird der Tausch mit den wenigsten harten Tagen nebeneinander, dann dem besten Wochenwert, dann weniger Tauschen; wird es nicht besser, bleibt es
+  und die Woche meldet es wie bisher. Nur Vorschlags-Einheiten (nie eigene, Tests, lange, feste oder gesperrte Tage) und nur Tage nach `opt.heute` (heute und früher bleibt, wie es war – Training
+  und Garmin-Auftrag stehen dort schon). Meldung je Verschiebung «getauscht – nicht zwei harte Tage hintereinander», `protokoll.tausch`. Regel ändern = `V66.VERSIONS.tausch`, Wissen (Kapitel «modelle»), `tests/test_v9400.cjs`.
   **Übernommen am 17.11.2026 aus Silas' Enduco-Einstellungen (Bildschirmfotos) und seiner Nachricht:** Mo kein Training, Di nur Schwimmen (Schwimmkurs bis Dezember), Mi–Fr 2:45 h,
   Sa und So 5:00 h; lange Ausfahrt Sa/So, langer Lauf Do (wie Enduco); Krafttraining automatisch ohne Do. **Seit 17.11.2026 (V7.6.2, Silas: «offene Punkte bereinigen»):** Di 2:45 h
   mit allen Sportarten und «An Kurstagen nur Schwimmen» (kurs-1.0; letzter Kurstag am 18.11.2026 von Silas genannt und eingetragen, nur verschlüsselt; danach gilt der

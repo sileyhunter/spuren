@@ -183,6 +183,6 @@ test("Oberfläche: Vorlagen-Blatt mit Suche, Detail mit Aufbau und «Einplanen»
   assert.match(ui, /function vorlageDetail\(/); assert.match(ui, /V65\(\)\.aufbau\(e, \{ zone:/); assert.match(ui, /V65\(\)\.vorlagen\(/);
   assert.match(ui, /bibliothek: \(e\) => bibEintrag\(e\.wid\)/);
   assert.match(R("css/v6.css"), /\.mp-aufbau/);
-  assert.match(R("sw.js"), /notebook-v9390-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(39|[4-9]\d)\d-/);
   assert.match(V66.VERSIONS.vorlagen, /^enduco-vorlagen-1\.0$/);
 });

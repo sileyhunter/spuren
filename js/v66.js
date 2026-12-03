@@ -40,7 +40,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -582,7 +582,7 @@
    */
   V66.verteilen = function (tage, verf, opt) {
     opt = opt || {};
-    const P = { verschoben: [], gekuerzt: [], weg: [], hinweise: [], zweiHart: [], zusammen: [], dritte: [] };
+    const P = { verschoben: [], gekuerzt: [], weg: [], hinweise: [], zweiHart: [], zusammen: [], dritte: [], tausch: [] };
     const T = (tage || []).map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).slice() }));
     if (!verf) return { tage: T, protokoll: P, geaendert: false };
     const V = T.map((t) => verf(t.date));
@@ -803,6 +803,64 @@
     // verfuegbarkeit-1.2: zwei harte Einheiten an Land an Tagen hintereinander – eine davon (zuerst die, die schon verschoben wurde) auf den besten Tag ohne
     // harte Einheit an Land daneben und ohne lange Einheit an Land am selben Tag; geht das für keine der beiden, bleibt es und wird gemeldet
     const hartNebenan = (j, ohne) => [j - 1, j + 1].some((k) => !!B(k) && B(k).some((x) => x !== ohne && hartLand(x)));
+    // V9.40.0 tausch-1.0 (Silas am 3.12.2026: «plane dies so, dass es Sinn macht»): findet das Verschieben einer einzelnen Einheit keinen Tag, tauschen zwei Einheiten
+    // derselben Sportart an Land ihre Tage – auch zwei Tausche zugleich (Rad-Schlüssel gegen lockeres Rad, Lauf-Schlüssel gegen lockeren Lauf). Nur Einheiten des Vorschlags
+    // (nicht eigene, feste, Tests, lange mit Koppel); jeder Tag danach gilt wie beim Verschieben (Sportart, Zeit, Tagesregel, Kraft, Aktivität draussen, Tests, lange Einheit am
+    // selben Tag). Genommen wird der Tausch mit den wenigsten harten Tagen hintereinander, dann mit dem besten Wochenwert, dann mit weniger Tauschen; wird es nicht besser, bleibt es.
+    const harteNachbarn = () => { let n = 0; for (let i = VOR.length ? -1 : 0; i + 1 < T.length; i++) if (B(i).some(hartLand) && B(i + 1).some(hartLand)) n++; return n; };
+    const wochenWert = () => { let g = 0; T.forEach((t, i) => { if (t.fest) return; for (const e of belegt[i].slice()) { if (!VON.has(e)) continue; belegt[i].splice(belegt[i].indexOf(e), 1); g += scoreBasis({ e, von: VON.get(e) }, i); belegt[i].push(e); } }); return g; };
+    // Nur Tage nach heute (opt.heute): was heute oder früher in der laufenden Woche steht, ist gemacht oder schon an die Uhr gesendet – der Tausch ändert es nie rückwirkend
+    const tauschbar = (e, i) => !T[i].fest && (!opt.heute || T[i].date > opt.heute) && VON.has(e) && land(e) && e.art !== "lang" && e.art !== "koppel" && !istTest(e) && !istEigen(e) && !istOrtsfest(e);
+    const passtNach = (e, j) => {                                       // gilt der Tag j für e, wenn e schon dort liegt (e wird für die Prüfung kurz herausgenommen)
+      const Lj = belegt[j], k = Lj.indexOf(e); Lj.splice(k, 1);
+      const ok = !T[j].fest && erlaubt(j, e.sport) && !aktTag(j) && !nachKraft(e, j) && !regelGrund(j, e)
+        && !(hart(e) && (hartNebenan(j, e) || Lj.some((x) => hartLand(x) || (x.art === "lang" && land(x))) || [j - 1, j, j + 1].some((m) => nb(m).some((x) => x !== e && landTest(x)))));
+      Lj.splice(k, 0, e); return ok;
+    };
+    const tauschen = () => {
+      const K = []; T.forEach((t, i) => belegt[i].forEach((e) => { if (tauschbar(e, i)) K.push({ e, i }); }));
+      const S = []; for (let m = 0; m < K.length; m++) for (let n = m + 1; n < K.length; n++) if (K[m].i !== K[n].i && K[m].e.sport === K[n].e.sport) S.push([K[m], K[n]]);
+      const vorher = harteNachbarn(), restV = T.map((t, i) => rest(i));
+      const lege = (L) => {
+        for (const [x, y] of L) { belegt[x.i].splice(belegt[x.i].indexOf(x.e), 1); belegt[y.i].splice(belegt[y.i].indexOf(y.e), 1); }
+        for (const [x, y] of L) { belegt[y.i].push(x.e); belegt[x.i].push(y.e); }
+      };
+      const zurueck = (L) => {
+        for (const [x, y] of L) { belegt[y.i].splice(belegt[y.i].indexOf(x.e), 1); belegt[x.i].splice(belegt[x.i].indexOf(y.e), 1); }
+        for (const [x, y] of L) { belegt[x.i].push(x.e); belegt[y.i].push(y.e); }
+      };
+      const gueltig = (L) => {
+        const tage = new Set(); L.forEach(([x, y]) => { tage.add(x.i); tage.add(y.i); });
+        if ([...tage].some((j) => rest(j) < Math.min(0, restV[j]))) return false;
+        return L.every(([x, y]) => passtNach(x.e, y.i) && passtNach(y.e, x.i));
+      };
+      let best = null;
+      const pruefe = (L) => {
+        lege(L);
+        try {
+          if (!gueltig(L)) return;
+          const n = harteNachbarn(); if (n >= vorher) return;
+          const w = wochenWert();
+          if (!best || n < best.n || (n === best.n && (w > best.w || (w === best.w && L.length < best.L.length)))) best = { L, n, w };
+        } finally { zurueck(L); }
+      };
+      for (const s of S) pruefe([s]);
+      for (let m = 0; m < S.length; m++) for (let n = m + 1; n < S.length; n++) {
+        const a = S[m], b = S[n];
+        if (a[0].e === b[0].e || a[0].e === b[1].e || a[1].e === b[0].e || a[1].e === b[1].e || a[0].i === b[0].i && a[1].i === b[1].i) continue;
+        pruefe([a, b]);
+      }
+      if (!best) return false;
+      lege(best.L);
+      const grund = "getauscht – nicht zwei harte Tage hintereinander";
+      const verlegen = (e, j) => {
+        const r = WEG.get(e);
+        if (r) { if (j === VON.get(e)) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(e); } else { r.nach = T[j].date; r.grund = grund; } }
+        else if (j !== VON.get(e)) { const n = { titel: e.titel, von: T[VON.get(e)].date, nach: T[j].date, grund }; P.verschoben.push(n); WEG.set(e, n); }
+      };
+      for (const [x, y] of best.L) { verlegen(x.e, y.i); verlegen(y.e, x.i); P.tausch.push({ a: x.e.titel, b: y.e.titel, tage: [T[x.i].date, T[y.i].date] }); }
+      return true;
+    };
     for (let runde = 0; runde < 4; runde++) {
       let paar = null;
       for (let i = VOR.length ? -1 : 0; i + 1 < T.length && !paar; i++) {
@@ -824,6 +882,7 @@
         belegt[i].push(e);
       }
       if (!best) {
+        if (tauschen()) continue;                                         // V9.40.0 tausch-1.0: zwei Einheiten derselben Sportart tauschen den Tag
         const [[i, a], [, b]] = paar;
         P.hinweise.push(`Harte Einheiten an zwei Tagen hintereinander: «${a.titel}» (${wtK(datum(i))}${i === -1 ? ", Woche davor" : ""}) und «${b.titel}» (${wtK(datum(i + 1))}) – kein anderer Tag passte (Zeit, Sportart oder lange Einheit)`);
         P.zweiHart.push({ von: datum(i), bis: datum(i + 1), a: a.titel, b: b.titel });
@@ -977,7 +1036,7 @@
       || V66.vortagBindet(ctx && ctx.vorher));
     if (!mitVerf && !zwingt) return w;
     const r = V66.verteilen(w.tage.map((t) => Object.assign({}, t, { fest: false })), mitVerf ? verf : () => null, { o: bausteinO(w, ctx), lang: ctx && ctx.lang, ctxE: ctx && ctx.ctxE,
-      vorher: ctx && ctx.vorher, vorherDatum: ctx && ctx.vorherDatum, ziel: ctx && ctx.ziel && mitVerf ? ctx.ziel : null });          // V9.5: Verdichten
+      vorher: ctx && ctx.vorher, vorherDatum: ctx && ctx.vorherDatum, heute: ctx && ctx.heute, ziel: ctx && ctx.ziel && mitVerf ? ctx.ziel : null });          // V9.5: Verdichten; V9.40.0: heute für den Tausch
     if (!r.geaendert) return w;
     const out = Object.assign({}, w, { tage: r.tage.map((t) => { const c = Object.assign({}, t); delete c.fest; return c; }),
       verteilung: Object.assign({ v: V66.VERSIONS.verfuegbarkeit }, r.protokoll), hinweise: (w.hinweise || []).concat(V66.verteilText(r.protokoll)) });

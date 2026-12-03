@@ -100,7 +100,7 @@
       return !!(A && (A.offen || !A.trotzdem) && (A.status === "vorsichtig" || A.status === "krank")); } catch (err) { return false; } })();
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
       aus: vorbei ? "vergangen" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : null } : null;
-    const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum,
+    const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
       ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel }) : w);
     const mitKraft = (roh) => {
       const D76 = window.V76;

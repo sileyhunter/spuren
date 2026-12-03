@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.40.0 · 03.12.2026 · Harte Tage nicht hintereinander: Tausch (tausch-1.0)
+Silas am 3.12.2026: Rad-VO2max und Lauf-VO2max lagen an zwei Tagen hintereinander («macht es Sinn?»), danach «plane dies so, dass es Sinn macht». Ursache: ein Kurstag (nur Schwimmen), ein Tag nur für Laufen und die langen Einheiten am Wochenende liessen für beide Schlüsseleinheiten nur Mi und Do übrig; der Planer verschob bisher immer nur eine Einheit, ein Tausch war nicht möglich. Die Seite hatte es gemeldet («kein anderer Tag passte»).
+- **Tausch (`V66.verteilen`):** findet das Verschieben einer einzelnen harten Einheit keinen Tag, tauschen zwei Einheiten derselben Sportart an Land ihre Tage – Schlüsseleinheit gegen eine lockere, auch zwei Tausche zugleich (Rad und Laufen). Jeder neue Tag gilt wie beim Verschieben (erlaubte Sportart, Zeit, Tagesregel höchstens 2 Einheiten, nie zwei harte am Tag, Kraft 48 h, Aktivität draussen, Tests, keine harte neben einer langen Einheit am selben Tag). Genommen wird der Tausch mit den wenigsten harten Tagen nebeneinander, dann mit dem besten Wochenwert, dann mit weniger Tauschen; wird es nicht besser, bleibt alles wie bisher und die Woche meldet es weiter.
+- **Nur Vorschlags-Einheiten und nur Tage nach heute:** eigene Einheiten, Tests, lange Einheiten, feste und gesperrte Tage bleiben; heute und früher fasst der Tausch nie an (`opt.heute`, neu auch von `V66.wocheVerteilt`/`V64UI.kontextFuer` übergeben) – die laufende Woche wird nicht rückwirkend umgebaut. Mit den echten Daten geprüft: die laufende Woche und alle kommenden Wochen bleiben unverändert, nur wenn man «heute» auf den Dienstag stellt, schlägt die Seite den Tausch vor (Ergebnis nur im Chat).
+- **Meldung:** jede Verschiebung trägt den Grund «getauscht – nicht zwei harte Tage hintereinander»; `protokoll.tausch` listet die Paare.
+- Wissen (Kapitel «modelle») und `WS.REGELN` nachgeführt, Version `V66.VERSIONS.tausch` = `tausch-1.0`.
+- Tests: `tests/test_v9400.cjs` (9, erfundene Daten; scheitern am alten Planer), `tests/test_v9190.cjs` (Cache-Namen bis v94xx). Cache `notebook-v9400-tausch-2026-12-03`.
+
 ## V9.39.0 · 03.12.2026 · Vorlagen aus Enduco (enduco-vorlagen-1.0)
 Silas am 3.12.2026: Lauf-ABC, Schwimmübungen, Zonen und Dauer der gespeicherten Enduco-Workouts sollen als Vorlagen in Mein Plan dienen.
 - **Plan → Training planen → «Vorlagen aus Enduco»:** gleiche Workouts nur einmal («2× gespeichert»), Suche in Titel, Text und Aufbau (auch nach Übungen), Detail mit lesbarem Aufbau: Dauer und Ziel je Schritt (W, min/km, bpm, Kadenz) mit Zone nur dort, wo der ganze Bereich in einer Zone des Profils liegt, beim Schwimmen Strecke, Übung, Stil, Hilfsmittel und Pausen; «Einplanen» wie bisher. Der Enduco-Volltext wird nicht gezeigt.
