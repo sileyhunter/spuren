@@ -121,9 +121,40 @@ test("Heatmap-Farben: auf der Landeskarte s/w (hell) gilt die dunklere Rampe, au
   assert.notDeepEqual(JSON.stringify(hell.core), JSON.stringify(dunkel.core));
 });
 
+test("V9.44.1: Kartentypen als Gitter mit den Überschriften «Schweiz» und «Ausland» – alle sichtbar, nichts hinter dem Rand versteckt", () => {
+  const b = blatt();
+  assert.match(b, /class="ebk-reihe ebk-gitter" id="lay-base"/);
+  const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-h">Sport-Karten</div>'));
+  assert.match(reihe, /<div class="lay-h2" data-region="ch">Schweiz<\/div>/);
+  assert.match(reihe, /<details class="ebk-ausland" id="lay-ausland">\s*<summary class="lay-h2" data-region="ausland">Ausland/);      // V9.44.2: zugeklappt, höchstens 10 Bedienelemente ohne Blättern
+  assert.ok(reihe.indexOf('data-region="ch">Schweiz') < reihe.indexOf('data-base="grau"'), "Schweiz steht vor den Schweizer Karten");
+  assert.ok(reihe.indexOf('data-region="ausland">Ausland') < reihe.indexOf('data-base="ot"'), "Ausland steht vor den Auslandskarten");
+  assert.ok(reihe.indexOf('data-base="luft"') < reihe.indexOf('data-region="ausland">Ausland'), "Schweizer Karten stehen vor «Ausland»");
+  const innen = reihe.slice(reihe.indexOf('id="lay-ausland"'));
+  assert.deepEqual([...innen.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]), ["ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win"], "alle sechs Auslandskarten im aufklappbaren Block");
+  assert.doesNotMatch(reihe.slice(0, reihe.indexOf('id="lay-ausland"')), /data-region="ausland" aria-pressed/, "ausserhalb des Blocks keine Auslandskarte");
+  const css = HTML.slice(HTML.indexOf("/* V9.44.0 ebenen-kacheln-1.0 (K3)"), HTML.indexOf(".lay-mehr summary, .lay-quellen summary {"));
+  assert.match(css, /\.ebk-reihe\.ebk-gitter \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(62px, 1fr\)\); overflow: visible/);
+  // regionZeigen scrollt nichts mehr, sondern hebt die Region hervor
+  const i0 = HTML.indexOf("function regionZeigen(r) {"), f = HTML.slice(i0, HTML.indexOf("/* V9.20.0 mapy-1.0", i0));
+  assert.match(f, /reihe\.dataset\.region = r/);
+  assert.match(f, /getElementById\("lay-ausland"\)[^;]*; if \(a && r === "ausland"\) a\.open = true/, "schaut die Karte ins Ausland, klappt «Ausland» von selbst auf");
+  assert.doesNotMatch(f, /scrollLeft/);
+});
+
+test("V9.44.2: Wind-Fenster – «Kartenmitte» ist die Mitte des Bereichs über dem Fenster, nicht die Mitte der ganzen Karte (wind-mitte-frei-1.0)", () => {
+  const i0 = HTML.indexOf("function windMitte() {"), f = HTML.slice(i0, HTML.indexOf("function windSatz()", i0));
+  assert.match(f, /wind-mitte-frei-1\.0/);
+  assert.match(f, /map\.unproject\(\[cr\.width \/ 2, frei \/ 2\]\)/, "Bildpunkt: waagrecht Mitte, senkrecht Mitte des freien Bereichs");
+  assert.match(f, /frei = br\.top - cr\.top/, "frei = Oberkante des Fensters");
+  assert.match(f, /typeof map\.unproject === "function"/, "ohne unproject bleibt es die Kartenmitte");
+  assert.match(f, /mitte === "gps" && windPos/, "Mein Standort bleibt unverändert");
+  assert.match(HTML, /new ResizeObserver\(\(\) => \{ if \(windOffen\(\) && windStand\(\)\.mitte === "karte"\) windZeichnen\(\); \}\)\.observe\(\$\("wind-blatt"\)\)/, "wird das Fenster höher oder niedriger, wandert der Mittelpunkt mit");
+});
+
 test("Service Worker: neuer Speichername und alle Module in der Hülle", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v9440-ebenen-kacheln-/);
+  assert.match(sw, /const CACHE = "notebook-v944[0-2]-(ebenen-kacheln|ebenen-gitter|wind-mitte)-/);
   for (const f of ["js/karte-ebenen.js", "js/karte-heat.js", "js/karte-filter.js"]) assert.ok(sw.includes(`"${f}"`), "fehlt in sw.js: " + f);
 });
 

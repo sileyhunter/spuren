@@ -58,6 +58,7 @@ ATTRAPPE = r"""
     getZoom() { return (window.__karte && window.__karte.zoom) || 9; }
     getCanvas() { return this._c; }
     getContainer() { return document.getElementById("map"); }
+    unproject(p) { window.__karte.unproj = p; return this.getCenter(); }      // V9.44.2: merkt sich den angefragten Bildpunkt (Mittelpunkt der Windringe), liefert die Kartenmitte
     queryRenderedFeatures() { return []; }
     isStyleLoaded() { return true; }
     loaded() { return true; }
@@ -83,6 +84,11 @@ def wind_klick(seite):
     """V9.41.0 (K1): der Wind-Knopf liegt im Ebenen-Blatt. Erst Ebenen öffnen (falls zu), dann Wind antippen; das Ebenen-Blatt geht dabei zu, wenn Wind aufgeht."""
     ebenen_auf(seite)
     seite.click("#btn-wind")
+
+
+def ausland_auf(seite):
+    """V9.44.2: «Ausland» im Kartentyp ist zugeklappt; für die Schritte mit Auslandskarten aufklappen."""
+    seite.evaluate("() => { const d = document.getElementById('lay-ausland'); if (d) d.open = true; }")
 
 
 KLEIN_JS = r"""
@@ -210,7 +216,7 @@ def main():
             ZAEHL_BLATT = "(() => { const p = document.getElementById('layers'); p.scrollTop = 0; const r = p.getBoundingClientRect(); return [...p.querySelectorAll('button, input, select, summary')].filter((e) => { if (e.closest('[hidden]') || e.closest('details:not([open]) > :not(summary)')) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 && b.left >= r.left - 1 && b.right <= r.right + 1; }).map((e) => (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 18)); })()"
             ol = K(ZAEHL_BLATT)
             pruefe(f"{name}: Ebenen-Blatt: höchstens 10 Bedienelemente ohne Blättern (Zähler)", len(ol) <= 10, f"{len(ol)}: {ol}")
-            pruefe(f"{name}: Kartentyp: eine Reihe mit elf Kacheln, jede mit Länderkürzel; Start = Landeskarte s/w", K("(() => { const k = [...document.querySelectorAll('#lay-base .ebk[data-base]')]; return k.length === 11 && k.every((b) => b.querySelector('.kp').dataset.land) && document.querySelector('#lay-base [data-base=grau]').getAttribute('aria-pressed') === 'true' && document.querySelector('#lay-base [data-base=nacht]').getAttribute('aria-pressed') === 'false'; })()"))
+            pruefe(f"{name}: Kartentyp: elf Kacheln unter «Schweiz» und «Ausland», alle sichtbar ohne Wischen, jede mit Länderkürzel; Start = Landeskarte s/w", K("(() => { const k = [...document.querySelectorAll('#lay-base .ebk[data-base]')], r = document.getElementById('lay-base'); return r.scrollWidth <= r.clientWidth + 2 && r.querySelectorAll('.lay-h2').length === 2 && k.length === 11 && k.every((b) => b.querySelector('.kp').dataset.land) && document.querySelector('#lay-base [data-base=grau]').getAttribute('aria-pressed') === 'true' && document.querySelector('#lay-base [data-base=nacht]').getAttribute('aria-pressed') === 'false'; })()"))
             pruefe(f"{name}: Startkarte: schwarz-weisse Landeskarte sichtbar, Nacht aus, Fläche statt Weltkarte darunter", K("(() => { const L = window.__karte.layers; const v = (i) => L.get(i).layout.visibility; return v('grau') !== 'none' && v('nacht') === 'none' && v('weltHell') !== 'none' && v('weltDunkel') === 'none' && L.get('weltHell').type === 'background'; })()"))
             pruefe(f"{name}: kein CARTO mehr: keine Kachelquelle, keine Adresse, keine Nennung", K("(() => { const s = JSON.stringify([...window.__karte.sources.values()]); return !/carto/i.test(s) && !window.__karte.sources.has('weltDunkel') && !window.__karte.sources.has('weltHell'); })()") and "CARTO" not in K("document.getElementById('lay-quellen-liste').textContent"))
             pruefe(f"{name}: Nacht-Karte bleibt erreichbar: dunkle Fläche darunter", (seite.click('#lay-base [data-base="nacht"]') or True) and K("(() => { const L = window.__karte.layers; return L.get('nacht').layout.visibility === 'visible' && L.get('weltDunkel').layout.visibility === 'visible' && L.get('weltHell').layout.visibility === 'none' && L.get('grau').layout.visibility === 'none'; })()"))
@@ -270,18 +276,21 @@ def main():
             seite.click('#lay-aktiv [data-aus="velo"]')
             pruefe(f"{name}: ✕ schaltet Veloland aus", K("window.__karte.layers.get('velo').layout.visibility") == "none")
             # Ausland
-            pruefe(f"{name}: Ausland: sechs Auslandskacheln (inkl. Mapy) in derselben Reihe", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ausland').length") == 6)
+            pruefe(f"{name}: Ausland: sechs Auslandskacheln (inkl. Mapy) unter «Ausland»", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ausland').length") == 6)
             # V9.20.0 mapy-1.0: ohne Schlüssel schaltet Mapy nicht um, es gibt keine Mapy-Quelle und kein Logo
+            ausland_auf(seite)
             seite.click('#lay-base [data-base="mapy_out"]')
             pruefe(f"{name}: Mapy ohne Schlüssel schaltet nicht um", K("document.querySelector('#lay-base [data-base=\"mapy_out\"]').getAttribute('aria-pressed')") == "false" and "Schlüssel" in K("document.getElementById('lay-msg').textContent"))
             pruefe(f"{name}: ohne Schlüssel keine Mapy-Quelle, kein Logo", K("!window.__karte.sources.has('mapy_out') && !window.__karte.layers.has('mapy_out') && !document.getElementById('mapy-logo')"))
+            ausland_auf(seite)
             seite.click('#lay-base [data-base="ot"]')
             seite.wait_for_timeout(200)
             pruefe(f"{name}: OpenTopoMap sichtbar, Welt darunter aus", K("(() => { const L = window.__karte.layers; return L.get('ot').layout.visibility === 'visible' && L.get('weltHell').layout.visibility === 'none' && L.get('weltDunkel').layout.visibility === 'none' && L.get('farbe').layout.visibility === 'none'; })()"))
             pruefe(f"{name}: OpenTopoMap-Quelle im Stil", K("window.__karte.sources.get('ot').tiles.length") == 3)
+            ausland_auf(seite)
             seite.click('#lay-base [data-base="bmat"]')
             pruefe(f"{name}: basemap.at sichtbar", K("window.__karte.layers.get('bmat').layout.visibility") == "visible")
-            pruefe(f"{name}: Schweiz: fünf Schweizer Kacheln in derselben Reihe", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ch').length") == 5)
+            pruefe(f"{name}: Schweiz: fünf Schweizer Kacheln unter «Schweiz»", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ch').length") == 5)
             # Weitere Ebenen und Quellen
             seite.click("#lay-mehr summary")
             seite.click('[data-ov="wmt_rad"]')
@@ -299,7 +308,7 @@ def main():
             seite.click("#btn-layers")
             K(CZ)
             seite.click("#btn-layers")
-            pruefe(f"{name}: CZ: Blatt zeigt gleich die Auslandskarten (Reihe scrollt zur ersten Auslandskachel)", K("(() => { const r = document.getElementById('lay-base'), e = r.querySelector('[data-region=ausland]'), a = r.getBoundingClientRect(), b = e.getBoundingClientRect(); return r.scrollLeft > 0 && b.left >= a.left - 2 && b.right <= a.right + 2; })()"))
+            pruefe(f"{name}: CZ: Blatt hebt «Ausland» hervor, alle Auslandskarten sind sichtbar (kein Wischen nötig)", K("(() => { const r = document.getElementById('lay-base'), h = r.querySelector('.lay-h2[data-region=ausland]'), t = [...r.querySelectorAll('[data-region=ausland].ebk')]; return r.dataset.region === 'ausland' && getComputedStyle(h).display !== 'none' && t.length === 6 && t.every((e) => { const q = e.getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.right <= r.getBoundingClientRect().right + 2; }) && r.scrollWidth <= r.clientWidth + 2; })()"))
             pruefe(f"{name}: CZ: Jagdposten stehen oben im Blatt, nicht unter «Weitere Ebenen»", K("!!document.querySelector('#layers #lay-punkte [data-pt=jagd]') && !document.querySelector('#lay-mehr [data-pt=jagd]') && document.querySelector('#lay-punkte [data-pt=jagd]').offsetParent !== null"))
             pruefe(f"{name}: CZ: Jagdposten anfangs aus", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "false")
             seite.click(JAGD)
@@ -481,6 +490,7 @@ def main():
             m = punkt()
             pruefe(f"{name}: Wind: Kartenmitte als Mittelpunkt", bool(m) and abs(m[0] - 8.5) < 1e-4 and abs(m[1] - 46.5) < 1e-4, str(m))
             pruefe(f"{name}: Wind: Kartenmitte weit weg lädt neu, gerundet", len(wind_req) == 2 and "latitude=46.5&longitude=8.5&" in wind_req[-1], str(wind_req))
+            pruefe(f"{name}: Wind: «Kartenmitte» liegt im freien Bereich über dem Wind-Fenster (V9.44.2), nicht darunter", K("(() => { const u = window.__karte.unproj, k = document.getElementById('map').getBoundingClientRect(), b = document.getElementById('wind-blatt').getBoundingClientRect(); return !!u && Math.abs(u[0] - k.width / 2) < 2 && u[1] < b.top - k.top - 40 && u[1] > 0; })()"), str(K("window.__karte.unproj")))
             seite.click('#wind-mitte [data-mitte="gps"]')
             seite.wait_for_timeout(500)
             m = punkt()
@@ -631,16 +641,19 @@ def main():
         pruefe(f"{n}: Kachel-Adresse mit Schlüssel", K("window.__karte.sources.get('mapy_out').tiles[0]") == f"https://api.mapy.com/v1/maptiles/outdoor/256/{{z}}/{{x}}/{{y}}?apikey={ERFUNDEN}")
         pruefe(f"{n}: Winterkarte = Kartenart winter", "/maptiles/winter/256/" in K("window.__karte.sources.get('mapy_win').tiles[0]"))
         pruefe(f"{n}: vor dem Antippen kein Logo sichtbar", K("(() => { const e = document.getElementById('mapy-logo'); return !e || e.hidden; })()"))
+        ausland_auf(seite)
         seite.click('#lay-base [data-base="mapy_out"]')
         seite.wait_for_timeout(250)
         pruefe(f"{n}: Mapy Outdoor sichtbar, Welt darunter aus", K("(() => { const L = window.__karte.layers; return L.get('mapy_out').layout.visibility === 'visible' && L.get('weltHell').layout.visibility === 'none' && L.get('weltDunkel').layout.visibility === 'none' && L.get('nacht').layout.visibility === 'none'; })()"))
         pruefe(f"{n}: Logo sichtbar, führt zu Mapy", K("(() => { const e = document.getElementById('mapy-logo'); return !!e && !e.hidden && e.href.startsWith('https://mapy.com') && !!e.querySelector('img'); })()"))
         pruefe(f"{n}: Quellenhinweis in der Quelle", "Seznam" in K("window.__karte.sources.get('mapy_out').attribution"))
         pruefe(f"{n}: Knopf gedrückt, Aktive Ebenen nennt Mapy", K("document.querySelector('#lay-base [data-base=\"mapy_out\"]').getAttribute('aria-pressed')") == "true" and "Mapy Outdoor" in K("document.getElementById('lay-aktiv').textContent"))
+        ausland_auf(seite)
         seite.click('#lay-base [data-base="mapy_win"]')
         seite.wait_for_timeout(200)
         pruefe(f"{n}: Winter an, Outdoor aus, Logo bleibt", K("(() => { const L = window.__karte.layers; return L.get('mapy_win').layout.visibility === 'visible' && L.get('mapy_out').layout.visibility === 'none' && !document.getElementById('mapy-logo').hidden; })()"))
         seite.screenshot(path=str(BILDER / "mapy-1-winter.png"))
+        ausland_auf(seite)
         seite.click('#lay-base [data-base="ot"]')
         seite.wait_for_timeout(200)
         pruefe(f"{n}: andere Grundkarte blendet das Logo aus", K("document.getElementById('mapy-logo').hidden") is True and K("window.__karte.layers.get('mapy_win').layout.visibility") == "none")

@@ -373,6 +373,18 @@ aside.panel.closed { display: none; }
 .la-row .la-leer { display: block; }
 /* V9.44.0 ebenen-kacheln-1.0 (K3): Ebenen-Blatt aus Kacheln mit eigenen kleinen Vorschaubildern (nur CSS, keine Fremdanfragen) */
 .ebk-reihe { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.ebk-reihe.ebk-gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); overflow: visible; scroll-snap-type: none; }      /* V9.44.1: alle Kartentypen auf einen Blick, nichts versteckt hinter dem Rand */
+.ebk-gitter .ebk { flex: none; min-width: 0; }
+.ebk-ausland { grid-column: 1 / -1; }
+.ebk-ausland > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; margin: 0; list-style: none; }
+.ebk-ausland > summary::-webkit-details-marker { display: none; }
+.ebk-ausland > summary::before { content: "▸"; font-size: 12px; transition: transform .15s; }
+.ebk-ausland[open] > summary::before { transform: rotate(90deg); }
+.ebk-ausland > summary span { font-weight: 500; letter-spacing: .02em; text-transform: none; }
+.ebk-reihe.ebk-innen { margin: 0 -2px; padding-top: 2px; }
+.ebk-gitter .lay-h2 { grid-column: 1 / -1; font: 600 11px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 2px 0 -2px; }
+.ebk-gitter .lay-h2:first-child { margin-top: 0; }
+#lay-base[data-region="ch"] .lay-h2[data-region="ch"], #lay-base[data-region="ausland"] .ebk-ausland > .lay-h2 { color: var(--fg); }      /* die Region, in die die Karte schaut */
 .ebk { flex: 0 0 74px; min-height: 76px; border-radius: 13px; background: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 3px; border: 2px solid transparent; border-radius: 13px; background: none; color: var(--muted); font: inherit; cursor: pointer; scroll-snap-align: start; }
 .ebk .kp { position: relative; display: block; height: 40px; border-radius: 9px; border: 1px solid var(--line); overflow: hidden; background-color: #2a3036; }
 .ebk .kn { display: block; font-size: 11px; line-height: 1.15; text-align: center; min-height: 26px; color: inherit; hyphens: manual; overflow-wrap: normal; }
@@ -1245,21 +1257,27 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       <div class="map-ctrl">
         <div class="layers" id="layers" hidden>
           <div class="lay-h">Kartentyp</div>
-          <div class="ebk-reihe" id="lay-base" role="group" aria-label="Kartentyp">
+          <div class="ebk-reihe ebk-gitter" id="lay-base" role="group" aria-label="Kartentyp">
+            <div class="lay-h2" data-region="ch">Schweiz</div>
             <button class="ebk" type="button" data-base="grau" data-region="ch" aria-pressed="true"><span class="kp kp-grau" data-land="CH" aria-hidden="true"></span><span class="kn">Landes&shy;karte s/w</span></button>
             <button class="ebk" type="button" data-base="farbe" data-region="ch" aria-pressed="false"><span class="kp kp-farbe" data-land="CH" aria-hidden="true"></span><span class="kn">Landes&shy;karte</span></button>
             <button class="ebk" type="button" data-base="nacht" data-region="ch" aria-pressed="false"><span class="kp kp-nacht" data-land="CH" aria-hidden="true"></span><span class="kn">Nacht</span></button>
             <button class="ebk" type="button" data-base="winter" data-region="ch" aria-pressed="false"><span class="kp kp-winter" data-land="CH" aria-hidden="true"></span><span class="kn">Winter&shy;karte</span></button>
             <button class="ebk" type="button" data-base="luft" data-region="ch" aria-pressed="false"><span class="kp kp-luft" data-land="CH" aria-hidden="true"></span><span class="kn">Luftbild</span></button>
-            <button class="ebk" type="button" data-base="ot" data-region="ausland" aria-pressed="false"><span class="kp kp-ot" data-land="EU" aria-hidden="true"></span><span class="kn">OpenTopo&shy;Map</span></button>
-            <button class="ebk" type="button" data-base="ignplan" data-region="ausland" aria-pressed="false"><span class="kp kp-ign" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Plan</span></button>
-            <button class="ebk" type="button" data-base="igntopo" data-region="ausland" aria-pressed="false"><span class="kp kp-igntopo" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Topo</span></button>
-            <button class="ebk" type="button" data-base="bmat" data-region="ausland" aria-pressed="false"><span class="kp kp-bmat" data-land="AT" aria-hidden="true"></span><span class="kn">basemap.at</span></button>
-            <button class="ebk" type="button" data-base="mapy_out" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyo" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Outdoor</span></button>
-            <button class="ebk" type="button" data-base="mapy_win" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyw" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Winter</span></button>
+            <details class="ebk-ausland" id="lay-ausland">
+              <summary class="lay-h2" data-region="ausland">Ausland <span aria-hidden="true">· 6 Karten</span></summary>
+              <div class="ebk-reihe ebk-gitter ebk-innen">
+              <button class="ebk" type="button" data-base="ot" data-region="ausland" aria-pressed="false"><span class="kp kp-ot" data-land="EU" aria-hidden="true"></span><span class="kn">OpenTopo&shy;Map</span></button>
+              <button class="ebk" type="button" data-base="ignplan" data-region="ausland" aria-pressed="false"><span class="kp kp-ign" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Plan</span></button>
+              <button class="ebk" type="button" data-base="igntopo" data-region="ausland" aria-pressed="false"><span class="kp kp-igntopo" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Topo</span></button>
+              <button class="ebk" type="button" data-base="bmat" data-region="ausland" aria-pressed="false"><span class="kp kp-bmat" data-land="AT" aria-hidden="true"></span><span class="kn">basemap.at</span></button>
+              <button class="ebk" type="button" data-base="mapy_out" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyo" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Outdoor</span></button>
+              <button class="ebk" type="button" data-base="mapy_win" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyw" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Winter</span></button>
+              </div>
+            </details>
           </div>
           <div class="lay-h">Sport-Karten</div>
-          <div class="ebk-reihe" id="lay-vorlagen" role="group" aria-label="Sport-Karten">
+          <div class="ebk-reihe ebk-gitter" id="lay-vorlagen" role="group" aria-label="Sport-Karten">
             <button class="ebk vorl" type="button" data-vorlage="keine" aria-pressed="true"><span class="kp kp-keine" aria-hidden="true"></span><span class="kn">Keine</span></button>
             <button class="ebk vorl" type="button" data-vorlage="skitour" aria-pressed="false"><span class="kp kp-skitour" aria-hidden="true"></span><span class="kn">Skitour</span></button>
             <button class="ebk vorl" type="button" data-vorlage="wandern" aria-pressed="false"><span class="kp kp-wandern" aria-hidden="true"></span><span class="kn">Wandern</span></button>
@@ -1267,51 +1285,51 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button class="ebk vorl" type="button" data-vorlage="jagd" aria-pressed="false"><span class="kp kp-jagd" aria-hidden="true"></span><span class="kn">Jagd</span></button>
           </div>
           <div class="lay-h">Meine Spuren</div>
-          <div class="ebk-reihe" role="group" aria-label="Spuren">
+          <div class="ebk-reihe ebk-gitter" role="group" aria-label="Spuren">
             <button class="ebk" type="button" id="mode-heat" aria-pressed="true"><span class="kp kp-heat" aria-hidden="true"></span><span class="kn">Heatmap</span></button>
             <button class="ebk" type="button" id="mode-sport" aria-pressed="false"><span class="kp kp-sport" aria-hidden="true"></span><span class="kn">Nach Sport</span></button>
           </div>
           <div id="heat-look-wrap">
             <div class="lay-h">Farben der Heatmap</div>
-            <div class="ebk-reihe" id="heat-look" role="group" aria-label="Farben der Heatmap">
+            <div class="ebk-reihe ebk-gitter" id="heat-look" role="group" aria-label="Farben der Heatmap">
               <button class="ebk" type="button" data-look="klar" aria-pressed="true"><span class="kp" aria-hidden="true"></span><span class="kn">Klar</span></button>
               <button class="ebk" type="button" data-look="feuer" aria-pressed="false"><span class="kp" aria-hidden="true"></span><span class="kn">Feuer</span></button>
             </div>
           </div>
           <div class="lay-h">Ebenen</div>
-          <div class="ebk-reihe" id="lay-punkte" role="group" aria-label="Wind und Jagdposten">
+          <div class="ebk-reihe ebk-gitter" id="lay-punkte" role="group" aria-label="Wind und Jagdposten">
             <button class="ebk" type="button" id="btn-wind" aria-pressed="false" aria-expanded="false" aria-controls="wind-blatt" aria-label="Wind: Ringe um deinen Standort und Wetter mit Windrichtung"><span class="kp kp-wind" aria-hidden="true"></span><span class="kn">Wind</span></button>
             <button class="ebk" type="button" data-pt="jagd" aria-pressed="false"><span class="kp kp-punkt" aria-hidden="true"></span><span class="kn">Jagd&shy;posten</span></button>
           </div>
           <details class="lay-mehr" id="lay-mehr">
             <summary>Weitere Ebenen</summary>
             <div class="lay-h">Sommer</div>
-            <div class="ebk-reihe">
+            <div class="ebk-reihe ebk-gitter">
               <button class="ebk" type="button" data-ov="wander" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e8b923;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Wander&shy;wege</span></button>
               <button class="ebk" type="button" data-ov="velo" aria-pressed="false"><span class="kp kp-linie" style="--c1:#d6453d;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Veloland</span></button>
               <button class="ebk" type="button" data-ov="mtb" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e07b24;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">MTB-Land</span></button>
               <button class="ebk" type="button" data-ov="wanderland" aria-pressed="false"><span class="kp kp-linie" style="--c1:#4f9d5d;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Wander&shy;land</span></button>
             </div>
             <div class="lay-h">Winter</div>
-            <div class="ebk-reihe">
+            <div class="ebk-reihe ebk-gitter">
               <button class="ebk" type="button" data-ov="skitouren" aria-pressed="false"><span class="kp kp-linie" style="--c1:#8a3fb5;--c2:#e6eef6" aria-hidden="true"></span><span class="kn">Skitouren</span></button>
               <button class="ebk" type="button" data-ov="schneeschuh" aria-pressed="false"><span class="kp kp-linie" style="--c1:#d6407f;--c2:#e6eef6" aria-hidden="true"></span><span class="kn">Schneeschuh&shy;routen</span></button>
             </div>
             <div class="lay-h">Wild &amp; Jagd (Schweiz)</div>
-            <div class="ebk-reihe">
+            <div class="ebk-reihe ebk-gitter">
               <button class="ebk" type="button" data-ov="wrz" aria-pressed="false"><span class="kp kp-schraffur" style="--c1:#d6453d;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Wildruhe&shy;zonen</span></button>
               <button class="ebk" type="button" data-ov="jbg" aria-pressed="false"><span class="kp kp-schraffur" style="--c1:#8a3fb5;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Eidg. Jagdbann&shy;gebiete</span></button>
               <button class="ebk" type="button" data-ov="wsg_gr" aria-pressed="false"><span class="kp kp-schraffur" style="--c1:#3a7bd5;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Wildschutz&shy;gebiete GR</span></button>
             </div>
             <div class="lay-h">Ausland (OpenStreetMap)</div>
-            <div class="ebk-reihe">
+            <div class="ebk-reihe ebk-gitter">
               <button class="ebk" type="button" data-ov="wmt_wander" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e8b923;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">Wander&shy;wege</span></button>
               <button class="ebk" type="button" data-ov="wmt_rad" aria-pressed="false"><span class="kp kp-linie" style="--c1:#3a7bd5;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">Rad&shy;routen</span></button>
               <button class="ebk" type="button" data-ov="wmt_mtb" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e07b24;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">MTB-&shy;Routen</span></button>
             </div>
           </details>
           <div class="lay-h">Gelände</div>
-          <div class="ebk-reihe" role="group" aria-label="Gelände">
+          <div class="ebk-reihe ebk-gitter" role="group" aria-label="Gelände">
             <button class="ebk" type="button" data-ov="hang30" aria-pressed="false"><span class="kp kp-hang" aria-hidden="true"></span><span class="kn">Hang&shy;neigung ab 30°</span></button>
             <button class="ebk" type="button" id="btn-3d" aria-pressed="false"><span class="kp kp-3d" aria-hidden="true"></span><span class="kn">3D</span></button>
           </div>
@@ -3149,10 +3167,9 @@ function opAnwenden(key) {
   if (WMS_EXTRA[key] && wmsS[key] && wmsS[key].mode === "overlay") { document.querySelector("#view-karte .map-wrap").style.setProperty("--wms-op", String(v)); return; }
   if (map.getLayer(key)) map.setPaintProperty(key, "raster-opacity", v);
 }
-function regionZeigen(r) {      // V9.44.0 ebenen-kacheln-1.0: alle Kartentypen stehen in einer Reihe; die Region, in die die Karte schaut, bestimmt nur, wohin die Reihe scrollt
-  const reihe = document.getElementById("lay-base"); if (!reihe) return;
-  const erste = reihe.querySelector(`[data-base][data-region="${r}"]`);
-  reihe.scrollLeft = erste && !document.getElementById("layers").hidden ? Math.max(0, erste.offsetLeft - reihe.offsetLeft - 4) : 0;
+function regionZeigen(r) {      // V9.44.1: Schweiz und Ausland stehen untereinander; die Region, in die die Karte schaut, wird hervorgehoben. V9.44.2: «Ausland» ist zugeklappt (höchstens 10 Bedienelemente ohne Blättern) und klappt von selbst auf, wenn die Karte ins Ausland schaut
+  const reihe = document.getElementById("lay-base"); if (reihe) reihe.dataset.region = r;
+  const a = document.getElementById("lay-ausland"); if (a && r === "ausland") a.open = true;
 }
 /* V9.20.0 mapy-1.0: Logo und Quellenhinweis gehören bei Mapy-Karten in die Karte (Bedingung von Mapy) */
 function mapyLogo(b) {
@@ -3918,7 +3935,17 @@ function initWindLayers() {
 }
 function windMitte() {
   if (windStand().mitte === "gps" && windPos) return { lon: windPos[0], lat: windPos[1], quelle: "gps" };
-  const c = map.getCenter(); return { lon: c.lng, lat: c.lat, quelle: "karte" };
+  /* V9.44.2 wind-mitte-frei-1.0: «Kartenmitte» ist die Mitte des Kartenbereichs, den das Wind-Fenster nicht verdeckt (über dem Fenster), nicht die Mitte der ganzen Karte;
+     sonst läge der Mittelpunkt der Ringe unter dem Fenster. Ohne offenes Fenster oder ohne unproject (Attrappe) bleibt es die Mitte der Karte. */
+  const c = map.getCenter(); let lon = c.lng, lat = c.lat;
+  try {
+    const b = document.getElementById("wind-blatt"), cont = map.getContainer ? map.getContainer() : null;
+    if (b && !b.hidden && cont && typeof map.unproject === "function") {
+      const cr = cont.getBoundingClientRect(), br = b.getBoundingClientRect(), frei = br.top - cr.top;
+      if (cr.height > 0 && frei > 80 && frei < cr.height) { const u = map.unproject([cr.width / 2, frei / 2]); if (u && Number.isFinite(u.lng) && Number.isFinite(u.lat)) { lon = u.lng; lat = u.lat; } }
+    }
+  } catch (e) { /* bleibt die Kartenmitte */ }
+  return { lon, lat, quelle: "karte" };
 }
 function windSatz() {
   const el = document.getElementById("wind-satz"), st = windStand();
@@ -4023,6 +4050,7 @@ function initWind() {
   });
   map.on("move", () => { if (windOffen()) windZeichnen(); });
   map.on("moveend", () => { if (windOffen() && windStand().mitte === "karte") windLaden(false); });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (windOffen() && windStand().mitte === "karte") windZeichnen(); }).observe($("wind-blatt"));      // wind-mitte-frei-1.0: wird das Fenster höher oder niedriger, wandert der Mittelpunkt mit
 }
 function initPlanLayers() {
   map.addSource("hl", { type: "geojson", data: EMPTY });
