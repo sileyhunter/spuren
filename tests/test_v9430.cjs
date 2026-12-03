@@ -100,7 +100,7 @@ test("Seite: Heatmap holt Farben und Breiten nur aus KH; der alte Look «Feuer»
   for (const l of ["heat-glow", "heat-core", "sport-line"]) assert.ok(HTML.includes('id: "' + l + '"'), l + " bleibt");
   assert.ok(HTML.includes('id="heat-look"') && HTML.includes('data-look="klar"') && HTML.includes('data-look="feuer"'));
   assert.ok(HTML.includes('id="heat-look-wrap"'));
-  assert.ok(HTML.indexOf('id="heat-look"') > HTML.indexOf('id="mode-heat"') && HTML.indexOf('id="heat-look"') < HTML.indexOf('id="lay-region"'), "unter der Darstellung der Spuren");
+  assert.ok(HTML.indexOf('id="heat-look"') > HTML.indexOf('id="mode-heat"') && HTML.indexOf('id="heat-look"') < HTML.indexOf('id="lay-punkte"'), "unter den Spuren-Kacheln");
   assert.ok(HTML.includes('store.get("sf.heat.look", KH.STANDARD)') && HTML.includes('store.set("sf.heat.look", heatLook)'), "Wahl wird gemerkt");
 });
 
@@ -115,7 +115,7 @@ test("Seite: Look folgt der Grundkarte und wirkt auf die Legende; Auswahl nur be
 
 test("Dienst: Skript im Offline-Speicher, Speichername V9.43.0", () => {
   assert.ok(R("sw.js").includes('"js/karte-heat.js"'));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9430-heat-look-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94\d+-/);
 });
 
 test("Bedienflächen: die neuen Knöpfe sind Teil von .seg (≥ 44 px) und gross genug", () => {

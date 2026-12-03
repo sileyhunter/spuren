@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, "..");
 
 test("Versionen", () => {
   assert.equal(KE.VERSION, "karte-einfach-1.0");
-  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "heatmap-regler-1.0", "karte-einfach-1.0", "karte-start-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
+  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-kacheln-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "grundkarten-sw-1.0", "heatmap-regler-1.0", "karte-einfach-1.0", "karte-start-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
 });
 
 test("Grundkarten: fünf Schweizer + vier Ausland ohne Schlüssel, alle mit Quelle", () => {
@@ -137,7 +137,7 @@ test("Einbindung in index.html: Skript, drei Knöpfe, Reiter; nichts Altes verlo
   const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert.ok(h.includes('<script src="js/karte-ebenen.js"></script>'));
   assert.ok(h.indexOf('<script src="js/karte-ebenen.js">') < h.indexOf('<script src="js/routen-ui.js">'));
-  for (const id of ["btn-layers", "btn-plan", "btn-sport", "karte-suche", "lay-vorlagen", "lay-region", "lay-base", "lay-aktiv", "lay-mehr", "lay-quellen", "daten-tabs", "dp-spuren", "dp-punkte", "dp-routen"]) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ["btn-layers", "btn-plan", "btn-sport", "karte-suche", "lay-vorlagen", "lay-base", "lay-aktiv", "lay-mehr", "lay-quellen", "daten-tabs", "dp-spuren", "dp-punkte", "dp-routen"]) assert.ok(h.includes(`id="${id}"`), id);
   // alle bisherigen Ebenen und Grundkarten sind weiter schaltbar
   for (const k of ["wander", "velo", "mtb", "wanderland", "skitouren", "schneeschuh", "hang30", "wrz", "jbg", "wsg_gr"]) assert.ok(h.includes(`data-ov="${k}"`), k);
   for (const k of ["nacht", "farbe", "winter", "grau", "luft", "ot", "ignplan", "igntopo", "bmat"]) assert.ok(h.includes(`data-base="${k}"`), k);

@@ -135,7 +135,7 @@ test("Verdrahtung in index.html: Jagdposten oben im Ebenen-Blatt, Region, Hinwei
   assert.equal((h.match(/data-pt="jagd"/g) || []).length, 1, "ein Schalter «Jagdposten» im Ebenen-Blatt");
   const mehr = h.slice(h.indexOf('<details class="lay-mehr"'), h.indexOf("</details>", h.indexOf('<details class="lay-mehr"')));
   assert.ok(!/data-pt="jagd"/.test(mehr), "nicht mehr unter «Weitere Ebenen»");
-  assert.match(h, /<div class="chips" id="lay-punkte">\s*<button class="chip" data-pt="jagd"/);
+  assert.match(h, /id="lay-punkte"[^>]*>[\s\S]*?data-pt="jagd"/, "Jagdposten stehen in der Reihe «Ebenen» (ab V9.44.0 als Kachel)");
   assert.match(h, /Wild &amp; Jagd \(Schweiz\)/, "Schweizer Ebenen sind als solche beschriftet");
   assert.match(h, /KE\.punktSprung\(/, "Springen entscheidet die geprüfte Logik");
   assert.match(h, /function regionJetzt\(\)/);

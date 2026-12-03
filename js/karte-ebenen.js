@@ -18,7 +18,7 @@
     { id: "nacht", label: "Nacht", region: "ch", quelle: "swisstopo" },
     { id: "farbe", label: "Landeskarte", region: "ch", quelle: "swisstopo" },
     { id: "winter", label: "Winterkarte", region: "ch", quelle: "swisstopo" },
-    { id: "grau", label: "Grau", region: "ch", quelle: "swisstopo" },
+    { id: "grau", label: "Landeskarte s/w", region: "ch", quelle: "swisstopo" },
     { id: "luft", label: "Luftbild", region: "ch", quelle: "swisstopo" },
     { id: "ot", label: "OpenTopoMap", region: "ausland", quelle: "opentopomap", max: 17,
       tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png", "https://b.tile.opentopomap.org/{z}/{x}/{y}.png", "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
@@ -234,7 +234,6 @@
   KE.QUELLEN = [
     { id: "swisstopo", name: "swisstopo", wofuer: "Landeskarte, Winterkarte, Luftbild, Wanderwege, Veloland, MTB-Land, Skitouren, Schneeschuhrouten, Hangneigung", lizenz: "Quellenangabe «© swisstopo» in der Karte", url: "https://www.swisstopo.admin.ch", hinweis: "Dienste von geo.admin.ch; ein Teil der Ebenen wird beim ersten Einschalten geprüft" },
     { id: "bafu", name: "BAFU und Kanton Graubünden", wofuer: "Wildruhezonen, Jagdbanngebiete, Wildschutzgebiete GR", lizenz: "Quelle: Bundesamt für Umwelt bzw. Amt für Jagd und Fischerei GR", url: "https://map.geo.admin.ch", hinweis: "Zur Orientierung; massgebend sind die amtlichen Karten und Verordnungen" },
-    { id: "carto", name: "OpenStreetMap / CARTO", wofuer: "Weltkarte unter der Landeskarte (Nacht, Hell)", lizenz: "© OpenStreetMap-Mitwirkende (ODbL), © CARTO", url: "https://carto.com/attributions", hinweis: "" },
     { id: "opentopomap", name: "OpenTopoMap", wofuer: "Grundkarte Ausland (Gelände, Höhenlinien)", lizenz: "CC-BY-SA; Daten © OpenStreetMap-Mitwirkende, SRTM", url: "https://opentopomap.org", hinweis: "Freier Dienst, nur mässige Nutzung; am iPhone nicht geprüft" },
     { id: "ign", name: "IGN (Géoplateforme)", wofuer: "Grundkarte Frankreich: IGN Plan und IGN Topo", lizenz: "Quelle «IGN»; Nutzungsbedingungen von geoservices.ign.fr", url: "https://geoservices.ign.fr", hinweis: "Nicht verifiziert: Ebenennamen und Zugang ohne Schlüssel am iPhone prüfen (IGN Topo besonders)" },
     { id: "basemapat", name: "basemap.at", wofuer: "Grundkarte Österreich", lizenz: "CC BY 4.0, «Grundkarte: basemap.at»", url: "https://basemap.at", hinweis: "Am iPhone nicht geprüft" },
@@ -255,6 +254,6 @@
   KE.tab = (raw) => (KE.TABS.some((t) => t.id === raw) ? raw : "spuren");
 
   /* Versionskennungen (für den Vorher-Nachher-Abgleich) */
-  KE.VERSIONEN = { karte: "karte-einfach-1.0", vorlagen: "ebenen-vorlagen-1.0", deckkraft: "deckkraft-1.0", auslandkarten: "grundkarten-ausland-1.0", daten: "meine-daten-1.0", suche: "kartensuche-1.0", heatRegler: "heatmap-regler-1.0", start: "karte-start-1.0" };
+  KE.VERSIONEN = { karte: "karte-einfach-1.0", vorlagen: "ebenen-vorlagen-1.0", deckkraft: "deckkraft-1.0", auslandkarten: "grundkarten-ausland-1.0", daten: "meine-daten-1.0", suche: "kartensuche-1.0", heatRegler: "heatmap-regler-1.0", start: "karte-start-1.0", kacheln: "ebenen-kacheln-1.0", grundkarten: "grundkarten-sw-1.0" };
   return KE;
 });

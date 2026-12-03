@@ -1,0 +1,135 @@
+/* V9.44.0 (K3: Ebenen-Blatt aus Kacheln, ebenen-kacheln-1.0; Grundkarten: Landeskarte s/w als Start, kein CARTO, grundkarten-sw-1.0) – ohne Browser, erfundene Werte */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const KE = require("../js/karte-ebenen.js");
+const KH = require("../js/karte-heat.js");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const HTML = R("index.html");
+const blatt = () => HTML.slice(HTML.indexOf('<div class="layers" id="layers" hidden>'), HTML.indexOf('<div class="unten" id="unten"'));
+
+test("Kennungen im Modul", () => {
+  assert.equal(KE.VERSIONEN.kacheln, "ebenen-kacheln-1.0");
+  assert.equal(KE.VERSIONEN.grundkarten, "grundkarten-sw-1.0");
+});
+
+test("Grundkarte: «grau» heisst Landeskarte s/w und ist die Startkarte; Nacht bleibt erreichbar", () => {
+  const g = KE.GRUND.find((x) => x.id === "grau");
+  assert.equal(g.label, "Landeskarte s/w");
+  assert.equal(g.region, "ch");
+  assert.ok(KE.GRUND.some((x) => x.id === "nacht"), "Nacht bleibt in der Liste");
+  assert.match(HTML, /base = "grau"/);
+  assert.doesNotMatch(HTML, /let map = null, mapReady = false, mode = "heat", addMode = false, base = "nacht"/);
+});
+
+test("Kein CARTO mehr: keine Kachel-Adresse, keine Quelle, kein Layer mit Welt-Kacheln", () => {
+  assert.doesNotMatch(HTML, /basemaps\.cartocdn\.com|cartocdn|carto\.com\/attributions/i);
+  assert.ok(!KE.QUELLEN.some((q) => q.id === "carto"), "keine CARTO-Quelle mehr");
+  assert.match(HTML, /\{ id: "weltDunkel", type: "background"/);
+  assert.match(HTML, /\{ id: "weltHell", type: "background"/);
+  assert.doesNotMatch(HTML, /id: "weltDunkel", type: "raster"/);
+  const alle = JSON.stringify(KE.QUELLEN);
+  assert.doesNotMatch(alle, /carto/i);
+});
+
+test("Nacht ist die Landeskarte s/w, abgedunkelt (keine eigene Kachelquelle)", () => {
+  assert.match(HTML, /\{ id: "nacht", type: "raster", source: "grau"/);
+  assert.match(HTML, /\{ id: "grau", type: "raster", source: "grau" \}/);
+});
+
+test("Kartentyp-Kacheln: alle Typen in einer Reihe, je ein Vorschaubild und ein Name, nichts ging verloren", () => {
+  const b = blatt();
+  const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-h">Sport-Karten</div>'));
+  const ids = [...reihe.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["grau", "farbe", "nacht", "winter", "luft", "ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win"]);
+  assert.equal([...reihe.matchAll(/class="kp kp-/g)].length, ids.length, "ein Vorschaubild je Kartentyp");
+  assert.equal([...reihe.matchAll(/class="kn"/g)].length, ids.length, "ein Name je Kartentyp");
+  for (const g of KE.GRUND) assert.ok(ids.includes(g.id), "fehlt als Kachel: " + g.id);
+  assert.doesNotMatch(b, /id="lay-region"/, "kein Umschalter Schweiz/Ausland mehr");
+});
+
+test("Sport-Karten: Keine · Skitour · Wandern · Rad · Jagd, «Keine» zuerst und gewählt", () => {
+  const b = blatt();
+  const reihe = b.slice(b.indexOf('id="lay-vorlagen"'), b.indexOf('<div class="lay-h">Meine Spuren</div>'));
+  const ids = [...reihe.matchAll(/data-vorlage="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["keine", "skitour", "wandern", "rad", "jagd"]);
+  assert.match(reihe, /data-vorlage="keine" aria-pressed="true"/);
+  assert.match(HTML, /if \(id === "keine"\)/);
+});
+
+test("Reihenfolge im Blatt: Kartentyp, Sport-Karten, Meine Spuren, Farben, Ebenen, Weitere Ebenen, Gelände, Deckkraft, Quellen", () => {
+  const b = blatt();
+  const pos = ["Kartentyp</div>", "Sport-Karten</div>", "Meine Spuren</div>", "Farben der Heatmap</div>", 'id="lay-punkte"', 'id="lay-mehr"', "Gelände</div>", "Deckkraft</div>", 'id="lay-quellen"']
+    .map((s) => b.indexOf(s));
+  pos.forEach((p, i) => assert.ok(p >= 0, "fehlt Nr. " + i));
+  for (let i = 1; i < pos.length; i++) assert.ok(pos[i] > pos[i - 1], "Reihenfolge bei Nr. " + i);
+});
+
+test("Weitere Ebenen bleiben alle erreichbar (aufklappbar) – 14 Ebenen plus Wind, Jagdposten und 3D", () => {
+  const b = blatt();
+  const mehr = b.slice(b.indexOf('id="lay-mehr"'), b.indexOf('<div class="lay-h">Gelände</div>'));
+  const ov = [...mehr.matchAll(/data-ov="([a-z0-9_]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ov, ["wander", "velo", "mtb", "wanderland", "skitouren", "schneeschuh", "wrz", "jbg", "wsg_gr", "wmt_wander", "wmt_rad", "wmt_mtb"]);
+  assert.match(b, /data-ov="hang30"/);
+  assert.match(b, /id="btn-3d"/);
+  assert.match(b, /id="btn-wind"/);
+  assert.match(b, /data-pt="jagd"/);
+  assert.match(b, /id="mode-heat"/);
+  assert.match(b, /id="mode-sport"/);
+});
+
+test("Zahl am Ebenen-Knopf: Ebenen ohne Kartentyp und Spuren, Jagdposten zählt mit", () => {
+  assert.match(HTML, /id="ebenen-zahl"/);
+  assert.match(HTML, /st\.ebenen\.length \+ \(st\.jagd \? 1 : 0\)/);
+});
+
+test("Tippflächen und Lesbarkeit: Kacheln mindestens 44 px, Namen mit weichen Trennstrichen statt Umbruch mitten im Wort", () => {
+  const css = HTML.slice(HTML.indexOf("/* V9.44.0 ebenen-kacheln-1.0 (K3)"), HTML.indexOf(".lay-mehr summary, .lay-quellen summary {"));
+  assert.match(css, /\.ebk \{[^}]*flex: 0 0 74px/);
+  assert.match(css, /\.ebk \{[^}]*min-height: 76px/);
+  assert.match(css, /\.ebk-reihe \{[^}]*overflow-x: auto/);
+  assert.match(css, /hyphens: manual/);
+  assert.match(css, /\.ebk\[aria-pressed="true"\] \{[^}]*border-color: var\(--accent\)[^}]*background: none/);
+  assert.match(blatt(), /Landes&shy;karte s\/w/);
+  // Der Name im Fehlertext und in der Liste «Aktive Ebenen» enthält keine weichen Trennstriche
+  assert.match(HTML, /replace\(\/\\u00ad\/g, ""\)/);
+});
+
+test("Vorschaubilder sind eigene CSS-Bilder: keine Fremdanfrage, keine Marken", () => {
+  const css = HTML.slice(HTML.indexOf("/* V9.44.0 ebenen-kacheln-1.0 (K3)"), HTML.indexOf(".lay-mehr summary, .lay-quellen summary {"));
+  assert.doesNotMatch(css, /url\(/i, "keine Bilddateien und keine Adressen");
+  assert.doesNotMatch(css, /https?:\/\//i);
+  assert.match(css, /\.kp \{/);
+  for (const k of ["kp-grau", "kp-farbe", "kp-nacht", "kp-winter", "kp-luft", "kp-ot", "kp-keine", "kp-skitour", "kp-wandern", "kp-rad", "kp-jagd", "kp-heat", "kp-sport", "kp-wind", "kp-punkt", "kp-hang", "kp-3d", "kp-linie", "kp-schraffur"]) assert.ok(css.includes(k), "Vorschau fehlt: " + k);
+  assert.doesNotMatch(blatt(), /strava|komoot/i);
+});
+
+test("Klassenname «ebk»: kein Zusammenstoss mit den Heute-Kacheln (.kachel in css/v6.css)", () => {
+  const b = blatt();
+  assert.doesNotMatch(b, /class="kachel/);
+  assert.doesNotMatch(b, /class="kacheln/);
+  assert.match(R("css/v6.css"), /\.kachel \{ display: flex;/);
+});
+
+test("Heatmap-Farben: auf der Landeskarte s/w (hell) gilt die dunklere Rampe, auf Nacht und Luftbild die helle", () => {
+  assert.equal(KH.hellerGrund("grau"), true);
+  assert.equal(KH.hellerGrund("nacht"), false);
+  assert.equal(KH.hellerGrund("luft"), false);
+  const hell = KH.paint("klar", KH.hellerGrund("grau"));
+  const dunkel = KH.paint("klar", KH.hellerGrund("nacht"));
+  assert.notDeepEqual(JSON.stringify(hell.core), JSON.stringify(dunkel.core));
+});
+
+test("Service Worker: neuer Speichername und alle Module in der Hülle", () => {
+  const sw = R("sw.js");
+  assert.match(sw, /const CACHE = "notebook-v9440-ebenen-kacheln-/);
+  for (const f of ["js/karte-ebenen.js", "js/karte-heat.js", "js/karte-filter.js"]) assert.ok(sw.includes(`"${f}"`), "fehlt in sw.js: " + f);
+});
+
+test("Dokumentation: CHANGELOG, Prüfliste und Dateiübersicht kennen V9.44.0", () => {
+  assert.match(R("CHANGELOG.md"), /V9\.44\.0/);
+  assert.match(R("docs/offen-nach-v55.md"), /V9\.44\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.44\.0/);
+  assert.match(R("CLAUDE.md"), /tests\/test_v9440\.cjs/);
+});

@@ -204,8 +204,29 @@ def main():
             # Ebenen-Blatt
             seite.click("#btn-layers")
             pruefe(f"{name}: Ebenen-Blatt offen", K("!document.getElementById('layers').hidden"))
-            pruefe(f"{name}: vier Vorlagen", K("document.querySelectorAll('#lay-vorlagen [data-vorlage]').length") == 4)
-            pruefe(f"{name}: Aktive Ebenen zeigt Grundkarte", "Nacht" in K("document.getElementById('lay-aktiv').textContent"))
+            pruefe(f"{name}: fünf Sport-Karten (Keine und vier Vorlagen)", K("document.querySelectorAll('#lay-vorlagen [data-vorlage]').length") == 5)
+            pruefe(f"{name}: Aktive Ebenen zeigt Grundkarte (Start: Landeskarte s/w)", "Landeskarte s/w" in K("document.getElementById('lay-aktiv').textContent"))
+            # V9.44.0 ebenen-kacheln-1.0 / grundkarten-sw-1.0 (K3): Kacheln, Startkarte schwarz-weiss, kein CARTO mehr
+            ZAEHL_BLATT = "(() => { const p = document.getElementById('layers'); p.scrollTop = 0; const r = p.getBoundingClientRect(); return [...p.querySelectorAll('button, input, select, summary')].filter((e) => { if (e.closest('[hidden]') || e.closest('details:not([open]) > :not(summary)')) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 && b.left >= r.left - 1 && b.right <= r.right + 1; }).map((e) => (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 18)); })()"
+            ol = K(ZAEHL_BLATT)
+            pruefe(f"{name}: Ebenen-Blatt: höchstens 10 Bedienelemente ohne Blättern (Zähler)", len(ol) <= 10, f"{len(ol)}: {ol}")
+            pruefe(f"{name}: Kartentyp: eine Reihe mit elf Kacheln, jede mit Länderkürzel; Start = Landeskarte s/w", K("(() => { const k = [...document.querySelectorAll('#lay-base .ebk[data-base]')]; return k.length === 11 && k.every((b) => b.querySelector('.kp').dataset.land) && document.querySelector('#lay-base [data-base=grau]').getAttribute('aria-pressed') === 'true' && document.querySelector('#lay-base [data-base=nacht]').getAttribute('aria-pressed') === 'false'; })()"))
+            pruefe(f"{name}: Startkarte: schwarz-weisse Landeskarte sichtbar, Nacht aus, Fläche statt Weltkarte darunter", K("(() => { const L = window.__karte.layers; const v = (i) => L.get(i).layout.visibility; return v('grau') !== 'none' && v('nacht') === 'none' && v('weltHell') !== 'none' && v('weltDunkel') === 'none' && L.get('weltHell').type === 'background'; })()"))
+            pruefe(f"{name}: kein CARTO mehr: keine Kachelquelle, keine Adresse, keine Nennung", K("(() => { const s = JSON.stringify([...window.__karte.sources.values()]); return !/carto/i.test(s) && !window.__karte.sources.has('weltDunkel') && !window.__karte.sources.has('weltHell'); })()") and "CARTO" not in K("document.getElementById('lay-quellen-liste').textContent"))
+            pruefe(f"{name}: Nacht-Karte bleibt erreichbar: dunkle Fläche darunter", (seite.click('#lay-base [data-base="nacht"]') or True) and K("(() => { const L = window.__karte.layers; return L.get('nacht').layout.visibility === 'visible' && L.get('weltDunkel').layout.visibility === 'visible' && L.get('weltHell').layout.visibility === 'none' && L.get('grau').layout.visibility === 'none'; })()"))
+            seite.click('#lay-base [data-base="grau"]')
+            pruefe(f"{name}: Sport-Karten: fünf Kacheln (Keine, Skitour, Wandern, Rad, Jagd), «Keine» leuchtet am Anfang", K("(() => { const k = [...document.querySelectorAll('#lay-vorlagen .ebk')]; return k.map((b) => b.dataset.vorlage).join() === 'keine,skitour,wandern,rad,jagd' && k[0].getAttribute('aria-pressed') === 'true'; })()"))
+            pruefe(f"{name}: Zahl am Ebenen-Knopf anfangs leer", K("document.getElementById('ebenen-zahl').hidden"))
+            seite.click('#lay-vorlagen [data-vorlage="skitour"]')
+            seite.wait_for_timeout(500)
+            pruefe(f"{name}: Skitour in einem Tipp: «Keine» leuchtet nicht mehr, Zahl am Ebenen-Knopf zählt die Zusatzebenen", K("document.querySelector('#lay-vorlagen [data-vorlage=keine]').getAttribute('aria-pressed')") == "false" and not K("document.getElementById('ebenen-zahl').hidden") and int(K("document.getElementById('ebenen-zahl').textContent")) >= 1, K("document.getElementById('ebenen-zahl').textContent"))
+            seite.click('#lay-vorlagen [data-vorlage="keine"]')
+            seite.wait_for_timeout(500)
+            pruefe(f"{name}: «Keine» schaltet alle Zusatzebenen aus; Kartentyp und Spuren bleiben", K("(() => { const L = window.__karte.layers; return ['skitouren', 'hang30', 'wrz'].every((i) => !L.get(i) || L.get(i).layout.visibility === 'none') && document.getElementById('ebenen-zahl').hidden && document.querySelector('#lay-vorlagen [data-vorlage=keine]').getAttribute('aria-pressed') === 'true' && L.get('winter').layout.visibility === 'visible' && document.getElementById('mode-heat').getAttribute('aria-pressed') === 'true'; })()"))
+            seite.click('#lay-base [data-base="grau"]')
+            pruefe(f"{name}: Meine Spuren: Heatmap und Nach Sport als Kacheln; Gelände: Hangneigung und 3D als Kacheln", K("['mode-heat', 'mode-sport', 'btn-3d'].every((i) => document.getElementById(i).classList.contains('ebk')) && !!document.querySelector('#layers [data-ov=hang30].ebk') && !!document.querySelector('#layers #lay-punkte #btn-wind.ebk') && !!document.querySelector('#layers #lay-punkte [data-pt=jagd].ebk')"))
+            pruefe(f"{name}: alle bisherigen Ebenen bleiben schaltbar (14 Zusatzebenen, 11 Kartentypen)", K("['wander','velo','mtb','wanderland','skitouren','schneeschuh','hang30','wrz','jbg','wsg_gr','wmt_wander','wmt_rad','wmt_mtb'].every((k) => !!document.querySelector('#layers [data-ov=' + k + ']'))"))
+            pruefe(f"{name}: Heatmap-Farben: Vorschau der Kacheln folgt dem Look (Verlauf aus KH)", K("[...document.querySelectorAll('#heat-look .kp')].every((e) => e.style.backgroundImage.includes('linear-gradient'))"))
             # V9.43.0 heatmap-look-1.0 (K4): Look «Klar» (Standard) / «Feuer», Rampe folgt der Grundkarte, Legende folgt dem Look
             P = lambda lay, k: K(f"JSON.stringify(window.__karte.layers.get('{lay}').paint['{k}'])")
             pruefe(f"{name}: Heatmap-Look: Auswahl «Klar | Feuer» sichtbar, «Klar» ist an", K("!document.getElementById('heat-look-wrap').hidden") and K("document.querySelector('#heat-look [data-look=klar]').getAttribute('aria-pressed')") == "true")
@@ -249,8 +270,7 @@ def main():
             seite.click('#lay-aktiv [data-aus="velo"]')
             pruefe(f"{name}: ✕ schaltet Veloland aus", K("window.__karte.layers.get('velo').layout.visibility") == "none")
             # Ausland
-            seite.click('#lay-region [data-region="ausland"]')
-            pruefe(f"{name}: Ausland zeigt sechs Grundkarten (inkl. Mapy)", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => !b.hidden).length") == 6)
+            pruefe(f"{name}: Ausland: sechs Auslandskacheln (inkl. Mapy) in derselben Reihe", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ausland').length") == 6)
             # V9.20.0 mapy-1.0: ohne Schlüssel schaltet Mapy nicht um, es gibt keine Mapy-Quelle und kein Logo
             seite.click('#lay-base [data-base="mapy_out"]')
             pruefe(f"{name}: Mapy ohne Schlüssel schaltet nicht um", K("document.querySelector('#lay-base [data-base=\"mapy_out\"]').getAttribute('aria-pressed')") == "false" and "Schlüssel" in K("document.getElementById('lay-msg').textContent"))
@@ -261,8 +281,7 @@ def main():
             pruefe(f"{name}: OpenTopoMap-Quelle im Stil", K("window.__karte.sources.get('ot').tiles.length") == 3)
             seite.click('#lay-base [data-base="bmat"]')
             pruefe(f"{name}: basemap.at sichtbar", K("window.__karte.layers.get('bmat').layout.visibility") == "visible")
-            seite.click('#lay-region [data-region="ch"]')
-            pruefe(f"{name}: Schweiz zeigt fünf Grundkarten", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => !b.hidden).length") == 5)
+            pruefe(f"{name}: Schweiz: fünf Schweizer Kacheln in derselben Reihe", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ch').length") == 5)
             # Weitere Ebenen und Quellen
             seite.click("#lay-mehr summary")
             seite.click('[data-ov="wmt_rad"]')
@@ -276,12 +295,11 @@ def main():
             CZ = "window.__karte.mitte = [14.42, 50.08]; window.__karte.bild = { west: 14.0, east: 14.9, south: 49.8, north: 50.4 }; window.__karte.fit = null; document.getElementById('lay-msg').textContent = '';"
             JAGD = '#lay-punkte [data-pt="jagd"]'
             seite.click("#btn-layers")
-            seite.click('#lay-region [data-region="ch"]')
             seite.click('#lay-base [data-base="nacht"]')      # Schweizer Standard als Ausgangslage
             seite.click("#btn-layers")
             K(CZ)
             seite.click("#btn-layers")
-            pruefe(f"{name}: CZ: Blatt zeigt gleich die Auslandskarten", K("(() => { const v = [...document.querySelectorAll('#lay-base [data-base]')].filter((b) => !b.hidden); return v.length === 6 && v.every((b) => b.dataset.region === 'ausland'); })()"))
+            pruefe(f"{name}: CZ: Blatt zeigt gleich die Auslandskarten (Reihe scrollt zur ersten Auslandskachel)", K("(() => { const r = document.getElementById('lay-base'), e = r.querySelector('[data-region=ausland]'), a = r.getBoundingClientRect(), b = e.getBoundingClientRect(); return r.scrollLeft > 0 && b.left >= a.left - 2 && b.right <= a.right + 2; })()"))
             pruefe(f"{name}: CZ: Jagdposten stehen oben im Blatt, nicht unter «Weitere Ebenen»", K("!!document.querySelector('#layers #lay-punkte [data-pt=jagd]') && !document.querySelector('#lay-mehr [data-pt=jagd]') && document.querySelector('#lay-punkte [data-pt=jagd]').offsetParent !== null"))
             pruefe(f"{name}: CZ: Jagdposten anfangs aus", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "false")
             seite.click(JAGD)
@@ -609,7 +627,6 @@ def main():
         K = lambda js: seite.evaluate(js)
         n = "mapy-mit-schluessel"
         seite.click("#btn-layers")
-        seite.click('#lay-region [data-region="ausland"]')
         pruefe(f"{n}: Mapy-Quellen und -Schichten sind im Stil", K("['mapy_out', 'mapy_win'].every((i) => window.__karte.sources.has(i) && window.__karte.layers.has(i))"))
         pruefe(f"{n}: Kachel-Adresse mit Schlüssel", K("window.__karte.sources.get('mapy_out').tiles[0]") == f"https://api.mapy.com/v1/maptiles/outdoor/256/{{z}}/{{x}}/{{y}}?apikey={ERFUNDEN}")
         pruefe(f"{n}: Winterkarte = Kartenart winter", "/maptiles/winter/256/" in K("window.__karte.sources.get('mapy_win').tiles[0]"))
@@ -630,7 +647,6 @@ def main():
         pruefe(f"{n}: Quellen und Lizenzen nennen Mapy", "Mapy.com" in K("document.getElementById('lay-quellen-liste').textContent"))
         pruefe(f"{n}: Schlüssel nur in Kachel-Anfragen an api.mapy.com", all(ERFUNDEN not in u or u.startswith("https://api.mapy.com/") for u in angefragt))
         # V9.26.4 jagd-ausland-1.0: Karte in Tschechien, Vorlagen nehmen Mapy (nur mit Schlüssel)
-        seite.click('#lay-region [data-region="ch"]')
         seite.click('#lay-base [data-base="nacht"]')      # Ausgangslage: Schweizer Standardkarte, die Karte schaut aber nach Tschechien
         K("window.__karte.mitte = [14.42, 50.08]; window.__karte.bild = { west: 14.0, east: 14.9, south: 49.8, north: 50.4 }; window.__karte.fit = null;")
         seite.click('#lay-vorlagen [data-vorlage="jagd"]')
