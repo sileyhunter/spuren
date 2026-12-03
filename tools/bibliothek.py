@@ -201,6 +201,9 @@ def einspielen(D, N, tag=None):
         _zaehlen(z, beobachten(D, {"wid": w.get("wid"), "titel": w.get("titel"), "sport": w.get("sport"), "erstellt": w.get("erstellt"),
                                    "geaendert": w.get("geaendert"), "text": w.get("desc_voll"), "steps": w.get("steps"), "dauer_s": w.get("dauer_s"),
                                    "distanz_m": w.get("distanz_m"), "pool_m": w.get("pool_m")}, tag, quelle="workout"))
+        W = bib(D)["workouts"].get(str(w.get("wid")))
+        if W and W.get("sport") == "schwimm" and W["versionen"] and W["versionen"][-1].get("steps") and not W["versionen"][-1].get("pool_m"):
+            W["pool_versuche"] = W.get("pool_versuche", 0) + 1       # nach drei Versuchen ohne Bahnlänge nicht weiter nachholen
     if z:
         bib(D)["stand"] = tag or heute()
         version_eintragen(D)
@@ -233,9 +236,12 @@ def einspielen_liste(D, L, tag=None):
 
 
 def offen(D, n=10):
-    """Workouts, deren neueste Version noch keine Schritte hat (neueste zuerst), ohne die nach 3 Versuchen nicht abrufbaren."""
+    """Workouts, deren neueste Version noch keine Schritte hat (neueste zuerst), ohne die nach 3 Versuchen nicht abrufbaren.
+    V9.39.0: auch Schwimm-Workouts mit Schritten, aber ohne Bahnlänge (nötig, um sie aus den Schritten wieder hochzuladen), höchstens dreimal."""
     W = [w for w in bib(D)["workouts"].values()
-         if w["versionen"] and not w["versionen"][-1].get("steps") and w.get("versuche", 0) < VERSUCHE_MAX]
+         if w["versionen"] and ((not w["versionen"][-1].get("steps") and w.get("versuche", 0) < VERSUCHE_MAX)
+                                or (w.get("sport") == "schwimm" and w["versionen"][-1].get("steps") and not w["versionen"][-1].get("pool_m")
+                                    and w.get("pool_versuche", 0) < VERSUCHE_MAX))]
     W.sort(key=lambda w: w.get("erstellt") or "", reverse=True)
     return {"wids": [int(w["wid"]) for w in W[:n]], "offen": len(W), "fertig": not W}
 

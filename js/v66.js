@@ -1957,6 +1957,98 @@
     const besch = notiz.slice(0, 440) + tag(fassung);
     return { workout: Object.assign({ workoutName: name, description: besch }, { sportType: sport, workoutSegments: kern.workoutSegments }), fassung, schritte: n, ohneZiel, offen };
   };
+  /* ----- Enduco-Vorlagen (V9.39.0, enduco-vorlagen-1.0) ----- */
+  V66.VERSIONS.vorlagen = "enduco-vorlagen-1.0";
+  const BIB_TYP = { warmup: 1, cooldown: 2, interval: 3, recovery: 4, rest: 5, other: 7 };
+  const BIB_ENDE = { time: 2, distance: 3, "fixed.rest": 8 };
+  const BIB_STIL = { free: FREE, backstroke: { strokeTypeId: 2, strokeTypeKey: "backstroke" }, breaststroke: { strokeTypeId: 3, strokeTypeKey: "breaststroke" } };
+  const BIB_PUNKT = (x) => (isNum(x) ? Math.round(x * 10000) / 10000 : null);
+  /** Zone aus der Skala der Seite zu einem Zielbereich: der ganze Bereich liegt in der Zone (3 % Spielraum), sonst null (kein Raten).
+   *  sport rad: Watt; lauf: Tempo in m/s (die Skala steht in s/km, «von» = langsamer Rand); art «puls»: bpm. skalen = Skalen der Seite (rad_w, lauf_pace, rad_hf, lauf_hf). */
+  V66.zoneVon = function (sport, art, lo, hi, skalen) {
+    if (!isNum(lo) || !isNum(hi) || !skalen) return null;
+    const puls = art === "puls", pace = !puls && sport === "lauf";
+    const L = puls ? skalen[sport === "rad" ? "rad_hf" : "lauf_hf"] : sport === "rad" ? skalen.rad_w : skalen.lauf_pace;
+    if (!Array.isArray(L) || (pace && !(lo > 0 && hi > 0))) return null;
+    const tol = 0.03 * Math.abs((lo + hi) / 2);
+    const z = L.filter((x) => x && /^Z\d$/.test(x.z)).find((x) => {
+      let a, b;
+      if (pace) { a = isNum(x.von) && x.von > 0 ? 1000 / x.von : 0; b = isNum(x.bis) && x.bis > 0 ? 1000 / x.bis : Infinity; }
+      else { a = isNum(x.von) ? x.von : -Infinity; b = isNum(x.bis) ? x.bis : Infinity; }
+      return Math.min(lo, hi) >= Math.min(a, b) - tol && Math.max(lo, hi) <= Math.max(a, b) + tol;
+    });
+    return z ? z.z : null;
+  };
+  /** Gespeicherte Schritte eines Enduco-Workouts (bib-1.1, vereinfachte Form von get_workout_by_id) → Garmin-Workout zum Hochladen.
+   *  e: { titel, sport, steps, pool_m } (Eintrag von V65.eintraege). Ziele werden zu den Zielen, die die Seite selbst sendet (Watt = power.between,
+   *  Tempo = pace.zone in m/s, Puls in bpm); Kadenz (Rad) und CSS-Abstand, Stil, Hilfsmittel, Pausen und Texte der Schritte wie in Enduco.
+   *  Der Text des Workouts ist eigen. → { workout, fassung, schritte } oder { fehler }. opt: { date, uid }. */
+  V66.garminAusBibliothek = function (e, opt) {
+    const o = opt || {}, sport = e && e.sport;
+    if (!e || !GSPORT[sport]) return { fehler: "nur Rad, Laufen und Schwimmen" };
+    if (!Array.isArray(e.steps) || !e.steps.length) return { fehler: "ohne gespeicherte Schritte" };
+    const schwimm = sport === "schwimm";
+    if (schwimm && e.pool_m !== 25 && e.pool_m !== 50) return { fehler: "Schwimmen ohne bekannte Bahnlänge" };
+    let nr = 0, n = 0, fehler = null;
+    const fehl = (t) => { if (!fehler) fehler = t; return null; };
+    const ziel = (s) => {
+      if (!s.target_type) return null;
+      const a = BIB_PUNKT(s.target_value_low), b = BIB_PUNKT(s.target_value_high);
+      if (!isNum(a) || !isNum(b)) return fehl("Ziel ohne Werte");
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      if (s.target_type === "heart.rate.zone") return lo >= 40 && hi <= 230 ? { t: { workoutTargetTypeId: 4, workoutTargetTypeKey: "heart.rate.zone" }, lo: Math.round(lo), hi: Math.round(hi) } : fehl("Puls-Ziel ohne bpm");
+      if (s.target_type === "power.zone" && sport === "rad") return { t: { workoutTargetTypeId: 6, workoutTargetTypeKey: "power.between" }, lo: Math.round(lo), hi: Math.round(hi) };
+      if (s.target_type === "speed.zone" && sport === "lauf") return { t: { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }, lo: r4(lo), hi: r4(hi) };
+      return fehl(`Ziel «${s.target_type}» nicht unterstützt`);
+    };
+    const schritt = (s, inGruppe) => {
+      if (!s || typeof s !== "object") return fehl("Schritt ungültig");
+      n++;
+      if (s.type === "repeat") {
+        const k = isNum(s.repeat_count) ? s.repeat_count : s.end_condition_value;
+        if (k === 1 && Array.isArray(s.steps)) { n--; return s.steps.map((y) => schritt(y, inGruppe)).flat(); }       // Enduco schickt manchmal «1×»: das ist nur der Inhalt, ohne Gruppe
+        if (inGruppe) return fehl("Wiederholung in einer Wiederholung");
+        const g = { type: "RepeatGroupDTO", stepOrder: ++nr, stepType: { stepTypeId: 6, stepTypeKey: "repeat" }, numberOfIterations: k,
+          endCondition: { conditionTypeId: 7, conditionTypeKey: "iterations" }, endConditionValue: k, smartRepeat: false, workoutSteps: [] };
+        if (schwimm) g.skipLastRestStep = false;
+        if (!Number.isInteger(k) || k < 2 || k > 50 || !Array.isArray(s.steps) || !s.steps.length || s.steps.length > 8) return fehl("Wiederholung ungültig");
+        g.workoutSteps = s.steps.map((y) => schritt(y, true)).flat();
+        return g;
+      }
+      const typ = BIB_TYP[s.type], ende = BIB_ENDE[s.end_condition];
+      if (!typ) return fehl(`Schrittart «${s.type}» nicht unterstützt`);
+      if (!ende) return fehl(`Abschluss «${s.end_condition}» nicht unterstützt`);
+      if (!isNum(s.end_condition_value) || s.end_condition_value <= 0) return fehl("Schritt ohne Dauer oder Strecke");
+      const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: typ, stepTypeKey: s.type }, description: String(s.description || "").slice(0, 100),
+        endCondition: { conditionTypeId: ende, conditionTypeKey: s.end_condition }, endConditionValue: s.end_condition_value };
+      if (s.end_condition === "distance") st.preferredEndConditionUnit = METER;
+      const z = ziel(s);
+      if (z) Object.assign(st, { targetType: z.t, targetValueOne: z.lo, targetValueTwo: z.hi }); else st.targetType = KEIN_ZIEL;
+      if (s.secondary_target_type === "cadence" && sport === "rad") {
+        const a = BIB_PUNKT(s.secondary_target_value_low), b = BIB_PUNKT(s.secondary_target_value_high);
+        if (isNum(a) && isNum(b)) Object.assign(st, { secondaryTargetType: { workoutTargetTypeId: 3, workoutTargetTypeKey: "cadence" }, secondaryTargetValueOne: Math.min(a, b), secondaryTargetValueTwo: Math.max(a, b) });
+      } else if (s.secondary_target_type === "swim.css.offset" && schwimm) {
+        const a = BIB_PUNKT(s.secondary_target_value_low);
+        if (isNum(a)) Object.assign(st, { secondaryTargetType: { workoutTargetTypeId: 17, workoutTargetTypeKey: "swim.css.offset" }, secondaryTargetValueOne: a });
+      } else if (s.secondary_target_type) fehl(`Nebenziel «${s.secondary_target_type}» nicht unterstützt`);
+      if (schwimm && s.end_condition !== "fixed.rest") {
+        st.strokeType = BIB_STIL[s.stroke_type || "free"] || fehl(`Stil «${s.stroke_type}» nicht unterstützt`);
+        const g = s.equipment_type && s.equipment_type !== "none" ? Object.values(V66.GARMIN_GERAET).find((x) => x.key === s.equipment_type) : null;
+        if (s.equipment_type && s.equipment_type !== "none" && !g) fehl(`Hilfsmittel «${s.equipment_type}» nicht unterstützt`);
+        if (g) st.equipmentType = { equipmentTypeId: g.id, equipmentTypeKey: g.key };
+      }
+      return st;
+    };
+    const steps = e.steps.map((s) => schritt(s, false)).flat();
+    if (fehler) return { fehler };
+    if (n > V66.GARMIN_MAX_SCHRITTE) return { fehler: `zu viele Schritte (${n}, Garmin höchstens ${V66.GARMIN_MAX_SCHRITTE})` };
+    const name = V66.garminName({ titel: e.titel });
+    const kern = Object.assign({ workoutName: name, sportType: GSPORT[sport] }, schwimm ? { poolLength: e.pool_m, poolLengthUnit: METER } : {},
+      { workoutSegments: [{ segmentOrder: 1, sportType: GSPORT[sport], workoutSteps: steps }] });
+    const fassung = V66.fassung(JSON.stringify(kern));
+    const besch = `Ironman Notebook · Mein Plan${o.date ? " · " + o.date : ""}. Vorlage aus der Enduco-Bibliothek: Aufbau und Ziele wie dort.`.slice(0, 300) + ` [IN ${o.uid || "-"} ${fassung}]`;
+    return { workout: Object.assign({ workoutName: name, description: besch }, kern), fassung, schritte: n };
+  };
   /** Auftrag «An Garmin senden» für einen Tag (Eingabe garmin_senden): modus «senden» (nächstes Nacht-Update), «auto» (am Vortag ab 23 Uhr)
    *  oder «aus». einheiten = Einheiten von Mein Plan an diesem Tag (mit uid). → Eintrag mit Momentaufnahme je Einheit.
    *  opt.teil (V7.3): nur eine Auswahl der Einheiten des Tages; was danach in Garmin ist, sind genau die Einheiten des Auftrags.
@@ -1972,8 +2064,15 @@
       const g = V66.garminWorkout(a, skalen, { date, uid: e.uid, schwimm: sw });
       return g.fehler ? {} : { ampel: { titel: a.titel, fassung: g.fassung, workout: g.workout } };
     };
+    // V9.39.0 enduco-vorlagen-1.0: ist das Enduco-Workout in Garmin nicht mehr da, lädt das Nacht-Update stattdessen diese Kopie aus den gespeicherten Schritten hoch
+    const bibFuer = opt && typeof opt.bibliothek === "function" ? opt.bibliothek : null;
+    const ersatz = (e) => {
+      let b = null; try { b = bibFuer ? bibFuer(e) : null; } catch (err) { b = null; }
+      const g = b ? V66.garminAusBibliothek(b, { date, uid: e.uid }) : null;
+      return g && !g.fehler ? { ersatz: { fassung: g.fassung, workout: g.workout } } : {};
+    };
     for (const e of einheiten || []) {
-      if (e.art === "bibliothek") { if (isNum(e.wid)) E.push(Object.assign({ uid: e.uid, quelle: "bibliothek", titel: e.titel, sport: e.sport, wid: e.wid, fassung: "bib-" + e.wid }, locker(e))); else ohne.push({ uid: e.uid, titel: e.titel, grund: "Workout fehlt" }); continue; }
+      if (e.art === "bibliothek") { if (isNum(e.wid)) E.push(Object.assign({ uid: e.uid, quelle: "bibliothek", titel: e.titel, sport: e.sport, wid: e.wid, fassung: "bib-" + e.wid }, ersatz(e), locker(e))); else ohne.push({ uid: e.uid, titel: e.titel, grund: "Workout fehlt" }); continue; }
       const g = V66.garminWorkout(e, skalen, { date, uid: e.uid, schwimm: sw });
       if (g.fehler) { ohne.push({ uid: e.uid, titel: e.titel, grund: g.fehler }); continue; }
       // V9.26.0 zwift-nacht-1.0: Rad-Einheiten tragen den fertigen Eintrag für Intervals.icu (und damit Zwift) mit; das Nacht-Update sendet ihn (tools/zwift_senden.py)
@@ -1992,7 +2091,7 @@
     if (!p) return false;
     if (V64.istEigen(p.title || p.titel)) return true;                                             // Altlast «IN · »
     if (V64.istEigenText(p.desc_voll) || V64.istEigenText(p.desc)) return true;                    // V9.38.0: Kennung in der Beschreibung
-    if (isNum(+p.wid) && (gesendet || []).some((g) => g && !g.entfernt && g.quelle !== "bibliothek" && +g.workout_id === +p.wid)) return true;   // gespeicherte Workout-ID
+    if (isNum(+p.wid) && (gesendet || []).some((g) => g && !g.entfernt && (g.quelle !== "bibliothek" || g.ersatz) && +g.workout_id === +p.wid)) return true;   // gespeicherte Workout-ID
     return (gesendet || []).some((g) => g && g.quelle === "bibliothek" && !g.vorhanden && !g.entfernt && g.date === p.date && isNum(+p.wid) && +g.wid === +p.wid);
   };
   /** Stand einer Einheit in Garmin: «gesendet» (gleiche Fassung), «geaendert» (andere Fassung gesendet), «wartet» (Auftrag offen), null.

@@ -69,7 +69,7 @@
      b) Notizen: `python3 -I tools/notizen.py offen data.json` nennt höchstens 20 Garmin-IDs ohne abgerufene Notiz bzw. (V8.1) aus den letzten 90 Tagen ohne
         abgerufene Selbsteinschätzung; je ID `get_activity` → `"notizen_garmin": {"<ID>": <description oder null>}` und
         `"selbst_garmin": {"<ID>": {"workout_rpe": <Wert oder null>, "workout_feel": <Wert oder null>}}`.
-     c) Enduco-Bibliothek (V6.5): `python3 -I tools/bibliothek.py offen data.json` nennt unter `wids` höchstens 10 Workouts ohne Schritte;
+     c) Enduco-Bibliothek (V6.5): `python3 -I tools/bibliothek.py offen data.json` nennt unter `wids` höchstens 10 Workouts ohne Schritte (seit V9.39.0 auch Schwimm-Workouts mit Schritten, aber ohne Bahnlänge `pool_m`, höchstens dreimal je Workout: nötig für die Kopie aus den Schritten);
         je ID `get_workout_by_id(<ID>)` (vereinfachte Form) → `"enduco_schritte": [{"wid", "titel" = name, "sport", "erstellt" = created_date,
         "geaendert" = updated_date, "desc_voll" = description, "steps" = segments[0].steps unverändert (alle Felder), "dauer_s" =
         estimated_duration_seconds, "distanz_m" = estimated_distance_meters, "pool_m" = pool_length}]` (fehlende Felder weglassen).

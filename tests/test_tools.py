@@ -2210,5 +2210,141 @@ check("Garmin senden (1.3): Name ohne «IN · » ist gültig, wenn die Kennung �
       and "Kennung" not in (_GS38.workout_pruefen(dict(_w38, workoutName="IN · Locker", description="nur Text")) or "")
       and "Name" in (_GS38.workout_pruefen(dict(_w38, workoutName="  ")) or ""), str(_f38))
 
+# ---------- V9.39.0 enduco-vorlagen-1.0: Kopie eines Enduco-Workouts aus den gespeicherten Schritten (erfundene Werte) ----------
+import garmin_senden as _GS39  # noqa: E402
+_RAD39 = {"sportTypeId": 2, "sportTypeKey": "cycling"}
+_SW39 = {"sportTypeId": 4, "sportTypeKey": "swimming"}
+
+
+def _sd(typ, tid, cond, cid, wert, **extra):
+    d = {"type": "ExecutableStepDTO", "stepOrder": 0, "stepType": {"stepTypeId": tid, "stepTypeKey": typ}, "description": "",
+         "endCondition": {"conditionTypeId": cid, "conditionTypeKey": cond}, "endConditionValue": wert,
+         "targetType": {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target"}}
+    d.update(extra)
+    return d
+
+
+def _nummer(steps):
+    n = [0]
+
+    def lauf(L):
+        for x in L:
+            n[0] += 1
+            x["stepOrder"] = n[0]
+            if x.get("workoutSteps"):
+                lauf(x["workoutSteps"])
+    lauf(steps)
+    return steps
+
+
+def _rad39():
+    kad = {"secondaryTargetType": {"workoutTargetTypeId": 3, "workoutTargetTypeKey": "cadence"}, "secondaryTargetValueOne": 90.0, "secondaryTargetValueTwo": 110.0}
+    leist = {"targetType": {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "power.between"}, "targetValueOne": 250, "targetValueTwo": 300}
+    steps = _nummer([_sd("warmup", 1, "time", 2, 600, **dict(leist, targetValueOne=100, targetValueTwo=180)),
+                     {"type": "RepeatGroupDTO", "stepOrder": 0, "stepType": {"stepTypeId": 6, "stepTypeKey": "repeat"}, "numberOfIterations": 3,
+                      "endCondition": {"conditionTypeId": 7, "conditionTypeKey": "iterations"}, "endConditionValue": 3, "smartRepeat": False,
+                      "workoutSteps": [_sd("interval", 3, "time", 2, 240, **dict(leist, **kad)), _sd("rest", 5, "time", 2, 120, **dict(leist, targetValueOne=100, targetValueTwo=180))]},
+                     _sd("cooldown", 2, "time", 2, 300, **dict(leist, targetValueOne=100, targetValueTwo=180))])
+    return {"workoutName": "Test-Intervalle", "description": "Ironman Notebook. [IN u-1 0123abcd]", "sportType": _RAD39,
+            "workoutSegments": [{"segmentOrder": 1, "sportType": _RAD39, "workoutSteps": steps}]}
+
+
+def _schw39():
+    css = {"secondaryTargetType": {"workoutTargetTypeId": 17, "workoutTargetTypeKey": "swim.css.offset"}, "secondaryTargetValueOne": 0.2}
+    dist = lambda t, tid, m, **k: _sd(t, tid, "distance", 3, m, preferredEndConditionUnit=METER39, strokeType={"strokeTypeId": 6, "strokeTypeKey": "free"}, **k)  # noqa: E731
+    steps = _nummer([dist("warmup", 1, 100, **css),
+                     {"type": "RepeatGroupDTO", "stepOrder": 0, "stepType": {"stepTypeId": 6, "stepTypeKey": "repeat"}, "numberOfIterations": 2,
+                      "endCondition": {"conditionTypeId": 7, "conditionTypeKey": "iterations"}, "endConditionValue": 2, "smartRepeat": False, "skipLastRestStep": False,
+                      "workoutSteps": [dict(dist("other", 7, 50, **css), equipmentType={"equipmentTypeId": 1, "equipmentTypeKey": "fins"}, description="Übung A | Endurance"),
+                                       _sd("rest", 5, "fixed.rest", 8, 10)]},
+                     dist("cooldown", 2, 50, **css)])
+    return {"workoutName": "Test-Schwimmen", "description": "Ironman Notebook. [IN u-2 0123abcd]", "sportType": _SW39, "poolLength": 25, "poolLengthUnit": METER39,
+            "workoutSegments": [{"segmentOrder": 1, "sportType": _SW39, "workoutSteps": steps}]}
+
+
+METER39 = {"unitId": 1, "unitKey": "meter", "factor": 100.0}
+_r39, _s39 = _rad39(), _schw39()
+_p = lambda w: _GS39.bib_workout_pruefen(w)  # noqa: E731
+check("Kopie aus der Bibliothek: Rad (Watt, Kadenz, Pause als Zeit mit Ziel) und Schwimmen (Strecke, Hilfsmittel, CSS-Abstand, Pause fixed.rest) sind gültig",
+      _p(_r39) is None and _p(_s39) is None, f"{_p(_r39)} / {_p(_s39)}")
+import copy as _cp39  # noqa: E402
+
+
+def _aend(w, f):
+    x = _cp39.deepcopy(w)
+    f(x)
+    return _p(x)
+
+
+_rs = lambda x: x["workoutSegments"][0]["workoutSteps"]  # noqa: E731
+_pz = {"workoutTargetTypeId": 2, "workoutTargetTypeKey": "power.zone"}
+_f = {
+    "kennung": _aend(_r39, lambda x: x.update(description="nur Text")),
+    "feld": _aend(_r39, lambda x: x.update(foo=1)),
+    "zone": _aend(_r39, lambda x: _rs(x)[0].update(targetType=_pz)),
+    "kadenz": _aend(_r39, lambda x: _rs(x)[1]["workoutSteps"][0].update(secondaryTargetValueTwo=400.0)),
+    "stil_rad": _aend(_r39, lambda x: _rs(x)[0].update(strokeType={"strokeTypeId": 6, "strokeTypeKey": "free"})),
+    "strecke": _aend(_s39, lambda x: _rs(x)[0].update(endConditionValue=30)),
+    "stil": _aend(_s39, lambda x: _rs(x)[0].update(strokeType={"strokeTypeId": 9, "strokeTypeKey": "x"})),
+    "geraet": _aend(_s39, lambda x: _rs(x)[1]["workoutSteps"][0].update(equipmentType={"equipmentTypeId": 9, "equipmentTypeKey": "x"})),
+    "pool": _aend(_s39, lambda x: x.update(poolLength=33)),
+    "pool_rad": _aend(_r39, lambda x: x.update(poolLength=25)),
+}
+check("Kopie aus der Bibliothek: strenge Prüfung – Kennung fehlt, unbekanntes Feld, Ziel power.zone, Kadenz ausser Bereich, Stil beim Rad, Strecke nicht in 25 m, Stil/Hilfsmittel unbekannt, Bahnlänge falsch",
+      all(v for v in _f.values()) and "Kennung" in _f["kennung"] and "unbekannten" in _f["feld"] and _f["zone"] == "Ziel ungültig" and "Kadenz" in _f["kadenz"]
+      and "nur beim Schwimmen" in _f["stil_rad"] and "Abschluss" in _f["strecke"] and "Stil" in _f["stil"] and "Hilfsmittel" in _f["geraet"]
+      and "Bahnlänge" in _f["pool"] and "Bahnlänge" in _f["pool_rad"], str(_f))
+_bu = {"uid": "u-9", "quelle": "bibliothek", "titel": "Test", "sport": "rad", "wid": 4711, "fassung": "bib-4711", "ersatz": {"fassung": "0123abcd", "workout": _r39}}
+_ba = {"id": "gs-2026-03-05", "date": "2026-03-05", "modus": "senden", "erstellt": "2026-03-04T10:00:00+01:00", "einheiten": [_bu], "ohne": []}
+check("Auftrag: Bibliothek darf eine Kopie («ersatz») tragen; ungültige Kopie oder unbekannte Felder werden abgelehnt, ohne Kopie wie bisher",
+      GS.pruefen(_ba) is None and GS.pruefen(dict(_ba, einheiten=[{k: v for k, v in _bu.items() if k != "ersatz"}])) is None
+      and "Kopie" in (GS.pruefen(dict(_ba, einheiten=[dict(_bu, ersatz={"fassung": "x", "workout": dict(_r39, description="kein Tag")})])) or "")
+      and "Ersatz" in (GS.pruefen(dict(_ba, einheiten=[dict(_bu, ersatz={"fassung": "x", "workout": _r39, "mehr": 1})])) or ""), str(GS.pruefen(_ba)))
+_P39 = GS.plan({"garmin_auftraege": [dict(_ba, status="offen")], "plan_garmin": []}, _jz("2026-03-04T23:10"))
+_a39 = _P39["aktionen"][0] if _P39["aktionen"] else {}
+check("Plan: Aktion «einplanen» für die Bibliothek trägt die Kopie mit (Ersatz), ohne Kopie keine",
+      _a39.get("art") == "einplanen" and _a39.get("wid") == 4711 and _a39.get("ersatz", {}).get("workout") == _r39
+      and "ersatz" not in GS.plan({"garmin_auftraege": [dict(_ba, status="offen", einheiten=[{k: v for k, v in _bu.items() if k != "ersatz"}])], "plan_garmin": []}, _jz("2026-03-04T23:10"))["aktionen"][0], str(_a39)[:200])
+_t39 = tempfile.mkdtemp()
+json.dump({"garmin_auftraege": [dict(_ba, status="offen")], "plan_garmin": []}, open(os.path.join(_t39, "d.json"), "w"))
+_x1 = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "garmin_senden.py"), "plan", os.path.join(_t39, "d.json"), "--jetzt", "2026-03-04T23:10"], capture_output=True, text=True)
+open(os.path.join(_t39, "p.json"), "w").write(_x1.stdout)
+_ist = _cp39.deepcopy(_r39)
+json.dump(_ist, open(os.path.join(_t39, "r.json"), "w"))
+_x2 = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "garmin_senden.py"), "rueck", os.path.join(_t39, "p.json"), "1", os.path.join(_t39, "r.json")], capture_output=True, text=True)
+_ist["workoutSegments"][0]["workoutSteps"][0]["endConditionValue"] = 900
+json.dump(_ist, open(os.path.join(_t39, "r2.json"), "w"))
+_x2b = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "garmin_senden.py"), "rueck", os.path.join(_t39, "p.json"), "1", os.path.join(_t39, "r2.json")], capture_output=True, text=True)
+json.dump({"garmin_ergebnis": [{"nr": 1, "ok": True, "workout_id": 7001, "scheduled_id": 9001, "vorhanden": False, "ersatz": True}]}, open(os.path.join(_t39, "e.json"), "w"))
+_x3 = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "garmin_senden.py"), "eintragen", os.path.join(_t39, "d.json"), os.path.join(_t39, "p.json"), os.path.join(_t39, "e.json")], capture_output=True, text=True)
+_d39 = json.load(open(os.path.join(_t39, "d.json")))
+_g39 = _d39["plan_garmin"][0] if _d39.get("plan_garmin") else {}
+check("Kopie: Rücklese «gleich» bzw. «abweichend», Eintragen vermerkt die neue Workout-ID, den Namen und «ersatz» (nicht «vorhanden»); wid bleibt",
+      _x1.returncode == 0 and _x2.returncode == 0 and "RÜCKLESEN: gleich" in _x2.stdout and _x2b.returncode == 1 and "abweichend" in _x2b.stdout
+      and _x3.returncode == 0 and _g39.get("workout_id") == 7001 and _g39.get("wid") == 4711 and _g39.get("ersatz") is True and _g39.get("vorhanden") is False
+      and _g39.get("name") == "Test-Intervalle" and _d39["garmin_auftraege"][0]["status"] == "erledigt", _x1.stderr + _x2.stdout + _x3.stdout + str(_g39))
+_P39b = GS.plan({"garmin_auftraege": [dict(_ba, status="offen", einheiten=[])], "plan_garmin": [dict(_g39, entfernt=None)]}, _jz("2026-03-04T23:10"))
+_P39c = GS.plan({"garmin_auftraege": [dict(_ba, status="offen", einheiten=[])], "plan_garmin": [dict(_g39, ersatz=None, workout_id=None, scheduled_id=9001)]}, _jz("2026-03-04T23:10"))
+_aus = [a for a in _P39b["aktionen"] if a["art"] == "austragen"]
+check("Austragen: eine eigene Kopie wird gelöscht (loeschen), ein eingeplantes Enduco-Workout nie",
+      _aus and _aus[0]["loeschen"] is True and _aus[0]["workout_id"] == 7001 and not any(a.get("loeschen") for a in _P39c["aktionen"] if a["art"] == "austragen"), str(_P39b["aktionen"])[:300])
+# Schwimm-Workouts mit Schritten, aber ohne Bahnlänge, werden höchstens dreimal nachgeholt
+_ow = _bw("501", "Schwimmen A", "2026-06-01", "x", sport="schwimm")
+_ow2 = _bw("502", "Schwimmen B", "2026-06-02", "y", sport="schwimm")
+_ow2["versionen"][0]["pool_m"] = 25
+_ow3 = _bw("503", "Schwimmen C", "2026-06-03", "z", sport="schwimm")
+_ow3["pool_versuche"] = 3
+_ow4 = _bw("504", "Lauf", "2026-06-04", "w")
+check("Bibliothek: «offen» holt Schwimm-Workouts ohne Bahnlänge nach (nicht mit Bahnlänge, nicht nach drei Versuchen, nicht Lauf/Rad)",
+      _BI.offen(_bd([_ow, _ow2, _ow3, _ow4]))["wids"] == [501], str(_BI.offen(_bd([_ow, _ow2, _ow3, _ow4]))))
+_dn = _bd([_ow])
+_BI.einspielen(_dn, {"enduco_schritte": [{"wid": 501, "titel": "Schwimmen A", "sport": "swimming", "steps": [{"type": "interval"}]}]}, "2026-12-04")
+_BI.einspielen(_dn, {"enduco_schritte": [{"wid": 501, "titel": "Schwimmen A", "sport": "swimming", "steps": [{"type": "interval"}]}]}, "2026-12-05")
+_wn = _dn["enduco_bib"]["workouts"]["501"]
+check("Bibliothek: ohne Bahnlänge im Nachholen zählt «pool_versuche»; mit Bahnlänge wird sie ergänzt und das Workout ist nicht mehr offen",
+      _wn.get("pool_versuche") == 2 and _BI.offen(_dn)["wids"] == [501], str(_wn))
+_BI.einspielen(_dn, {"enduco_schritte": [{"wid": 501, "titel": "Schwimmen A", "sport": "swimming", "steps": [{"type": "interval"}], "pool_m": 25.0}]}, "2026-12-06")
+check("Bibliothek: Bahnlänge nachgetragen → nicht mehr offen", _wn["versionen"][-1].get("pool_m") == 25.0 and _BI.offen(_dn)["wids"] == [], str(_wn))
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

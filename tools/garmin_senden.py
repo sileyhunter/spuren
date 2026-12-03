@@ -209,6 +209,137 @@ def workout_pruefen(w):
     return None
 
 
+BIB_SCHRITT_FELDER = {"type", "stepOrder", "stepType", "description", "endCondition", "endConditionValue", "preferredEndConditionUnit", "targetType",
+                      "targetValueOne", "targetValueTwo", "secondaryTargetType", "secondaryTargetValueOne", "secondaryTargetValueTwo", "strokeType", "equipmentType"}
+KADENZ = {"workoutTargetTypeId": 3, "workoutTargetTypeKey": "cadence"}
+LEISTUNG = {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "power.between"}
+TEMPO = {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone"}
+
+
+def bib_workout_pruefen(w):
+    """V9.39.0 enduco-vorlagen-1.0: Kopie eines Enduco-Workouts aus den gespeicherten Schritten (V66.garminAusBibliothek) → Fehlertext oder None.
+    Wie workout_pruefen eine feste Liste bekannter Felder und Werte, aber mit den Formen, die Enduco-Workouts haben: Zeit- oder Strecken-Schritte,
+    Pausen (Rad/Lauf: Zeit mit Ziel; Schwimmen: fixed.rest), Kadenz-Nebenziel beim Rad, Strecken zu 25 m, Wiederholungen mit bis zu 8 Schritten."""
+    if not isinstance(w, dict) or set(w) - {"workoutName", "description", "sportType", "workoutSegments", "poolLength", "poolLengthUnit"}:
+        return "Workout mit unbekannten Feldern"
+    name = w.get("workoutName")
+    if not isinstance(name, str) or not name.strip() or len(name) > 80:
+        return "Name leer oder zu lang"
+    d = w.get("description", "")
+    if not isinstance(d, str) or len(d) > 600 or not KENNUNG.search(d):
+        return "Beschreibung zu lang oder Kennung «[IN uid Fassung]» fehlt"
+    st = w.get("sportType") or {}
+    if not isinstance(st, dict) or SPORTARTEN.get(st.get("sportTypeId")) != st.get("sportTypeKey"):
+        return "nur Rad, Laufen und Schwimmen"
+    schwimm, rad = st["sportTypeKey"] == "swimming", st["sportTypeKey"] == "cycling"
+    if schwimm:
+        if w.get("poolLength") not in BECKEN or isinstance(w.get("poolLength"), bool) or w.get("poolLengthUnit") != METER:
+            return "Schwimmen ohne Bahnlänge 25 oder 50 m"
+    elif "poolLength" in w or "poolLengthUnit" in w:
+        return "Bahnlänge nur beim Schwimmen"
+    segs = w.get("workoutSegments")
+    if not isinstance(segs, list) or len(segs) != 1 or not isinstance(segs[0], dict) or set(segs[0]) - {"segmentOrder", "sportType", "workoutSteps"} \
+            or segs[0].get("segmentOrder") != 1 or segs[0].get("sportType") != st:
+        return "genau ein Abschnitt erwartet"
+    z = {"n": 0, "order": 0, "s": 0, "m": 0}
+
+    def ziel(x):
+        tt, lo, hi = x.get("targetType") or {}, x.get("targetValueOne"), x.get("targetValueTwo")
+        if tt == KEIN_ZIEL:
+            return None if lo is None and hi is None else "Ohne Ziel, aber mit Werten"
+        if schwimm:
+            return "beim Schwimmen nur ohne Hauptziel"
+        if tt == PULS:
+            return None if _num(lo) and _num(hi) and 40 <= lo <= hi <= 230 else "Puls ausserhalb 40–230"
+        if tt == LEISTUNG and rad:
+            return None if _num(lo) and _num(hi) and 30 <= lo <= hi <= 1500 else "Leistung ausserhalb 30–1500 W"
+        if tt == TEMPO and not rad:
+            return None if _num(lo) and _num(hi) and 0.5 <= lo <= hi <= 10 else "Tempo ausserhalb 0,5–10 m/s"
+        return "Ziel ungültig"
+
+    def schritt(x, in_gruppe, faktor):
+        if not isinstance(x, dict):
+            return "Schritt ungültig"
+        z["n"] += 1
+        z["order"] += 1
+        if x.get("stepOrder") != z["order"]:
+            return "Reihenfolge der Schritte stimmt nicht"
+        if x.get("type") == "RepeatGroupDTO":
+            if in_gruppe:
+                return "Wiederholung in einer Wiederholung"
+            if set(x) - {"type", "stepOrder", "stepType", "numberOfIterations", "endCondition", "endConditionValue", "smartRepeat", "workoutSteps"} \
+                    - ({"skipLastRestStep"} if schwimm else set()):
+                return "Wiederholung mit unbekannten Feldern"
+            k = x.get("numberOfIterations")
+            if x.get("stepType") != {"stepTypeId": 6, "stepTypeKey": "repeat"} or not isinstance(k, int) or isinstance(k, bool) or not 2 <= k <= 50 \
+                    or x.get("endCondition") != {"conditionTypeId": 7, "conditionTypeKey": "iterations"} or x.get("endConditionValue") != k \
+                    or x.get("smartRepeat") is not False or x.get("skipLastRestStep", False) is not False:
+                return "Wiederholung ungültig"
+            kinder = x.get("workoutSteps")
+            if not isinstance(kinder, list) or not 1 <= len(kinder) <= 8:
+                return "Wiederholung ohne Schritte"
+            for y in kinder:
+                f = schritt(y, True, faktor * k)
+                if f:
+                    return f
+            return None
+        if x.get("type") != "ExecutableStepDTO" or set(x) - BIB_SCHRITT_FELDER:
+            return "Schritt mit unbekannten Feldern"
+        if not isinstance(x.get("description", ""), str) or len(x.get("description", "")) > 100:
+            return "Text eines Schritts zu lang"
+        t, e, v = x.get("stepType") or {}, x.get("endCondition") or {}, x.get("endConditionValue")
+        if SCHRITT_TYP_SCHWIMM.get(t.get("stepTypeId")) != t.get("stepTypeKey") or t.get("stepTypeKey") == "repeat":
+            return "Schrittart ungültig"
+        if not _num(v):
+            return "Schritt ohne Wert"
+        if e == {"conditionTypeId": 2, "conditionTypeKey": "time"} and not schwimm and 1 <= v <= 36000:
+            z["s"] += v * faktor
+        elif e == {"conditionTypeId": 3, "conditionTypeKey": "distance"} and schwimm and 25 <= v <= 2000 and abs(v / 25 - round(v / 25)) < 1e-9 \
+                and x.get("preferredEndConditionUnit") == METER:
+            z["m"] += v * faktor
+        elif e == {"conditionTypeId": 8, "conditionTypeKey": "fixed.rest"} and schwimm and 5 <= v <= 600:
+            z["s"] += v * faktor
+        else:
+            return "Abschluss des Schritts ungültig"
+        pause = e.get("conditionTypeKey") == "fixed.rest"
+        if "preferredEndConditionUnit" in x and e.get("conditionTypeKey") != "distance":
+            return "Einheit ohne Strecke"
+        if pause and set(x) & {"secondaryTargetType", "strokeType", "equipmentType"}:
+            return "Pause mit Nebenziel, Stil oder Hilfsmittel"
+        if schwimm and not pause:
+            if x.get("strokeType") not in STILE:
+                return "Stil ungültig"
+            if "equipmentType" in x:
+                g = x["equipmentType"] or {}
+                if GERAET.get(g.get("equipmentTypeId")) != g.get("equipmentTypeKey") or g.get("equipmentTypeKey") is None:
+                    return "Hilfsmittel ungültig"
+        elif set(x) & {"strokeType", "equipmentType"}:
+            return "Stil und Hilfsmittel nur beim Schwimmen"
+        if "secondaryTargetType" in x or "secondaryTargetValueOne" in x or "secondaryTargetValueTwo" in x:
+            a, b, c = x.get("secondaryTargetType"), x.get("secondaryTargetValueOne"), x.get("secondaryTargetValueTwo")
+            if schwimm:
+                if a != CSS_OFFSET or not _num(b) or not -0.5 <= b <= 1.5 or c is not None:
+                    return "Nebenziel CSS ungültig"
+            elif not (rad and a == KADENZ and _num(b) and _num(c) and 20 <= b <= c <= 200):
+                return "Nebenziel Kadenz ungültig"
+        return ziel(x)
+
+    steps = segs[0].get("workoutSteps")
+    if not isinstance(steps, list) or not steps:
+        return "ohne Schritte"
+    for x in steps:
+        f = schritt(x, False, 1)
+        if f:
+            return f
+    if z["n"] > MAX_SCHRITTE:
+        return f"zu viele Schritte ({z['n']})"
+    if z["s"] > 12 * 3600:
+        return "länger als 12 h"
+    if z["m"] > 10000:
+        return "mehr als 10 km"
+    return None
+
+
 ZWIFT_FELDER = {"category", "start_date_local", "type", "indoor", "name", "external_id", "description"}
 
 
@@ -283,6 +414,13 @@ def pruefen(a):
         if u["quelle"] == "bibliothek":
             if not isinstance(u.get("wid"), int) or isinstance(u.get("wid"), bool) or u["wid"] <= 0 or "workout" in u:
                 return "Bibliothek ohne Workout-ID"
+            ers = u.get("ersatz")                                    # V9.39.0 enduco-vorlagen-1.0: Kopie, falls das Enduco-Workout in Garmin nicht mehr da ist
+            if ers is not None:
+                if not isinstance(ers, dict) or set(ers) - {"fassung", "workout"} or not isinstance(ers.get("fassung"), str) or not 1 <= len(ers["fassung"]) <= 40:
+                    return f"{u.get('titel') or u['uid']}: Ersatz ungültig"
+                f = bib_workout_pruefen(ers.get("workout"))
+                if f:
+                    return f"{u.get('titel') or u['uid']} (Kopie): {f}"
             continue
         f = workout_pruefen(u.get("workout"))
         if f:
@@ -340,7 +478,7 @@ def plan(D, jetzt, nur_heute=False):
     def austragen(g, auftrag, grund, nach=None):
         # nach = Nummer der Aktion, die vorher klappen muss (neue Fassung zuerst senden, dann die alte austragen: scheitert das Senden, bleibt die alte)
         neu(art="austragen", auftrag=auftrag, date=g["date"], uid=g["uid"], titel=g.get("titel"), scheduled_id=g.get("scheduled_id"),
-            workout_id=g.get("workout_id"), loeschen=g.get("quelle") != "bibliothek" and bool(g.get("workout_id")),
+            workout_id=g.get("workout_id"), loeschen=(g.get("quelle") != "bibliothek" or bool(g.get("ersatz"))) and bool(g.get("workout_id")),
             vorhanden=bool(g.get("vorhanden")), grund=grund, **({"nach": nach} if nach else {}))
 
     erledigt = set()
@@ -382,7 +520,7 @@ def plan(D, jetzt, nur_heute=False):
             if not (r and r.get("fassung") == u.get("fassung")):
                 if u.get("quelle") == "bibliothek":
                     k = neu(art="einplanen", auftrag=a["id"], date=ds, uid=u["uid"], titel=u.get("titel"), quelle="bibliothek", sport=u.get("sport"),
-                            wid=u["wid"], fassung=u.get("fassung"))
+                            wid=u["wid"], fassung=u.get("fassung"), **({"ersatz": u["ersatz"]} if u.get("ersatz") else {}))
                 else:
                     k = neu(art="hochladen", auftrag=a["id"], date=ds, uid=u["uid"], titel=u.get("titel"), quelle=u.get("quelle"), sport=u.get("sport"),
                             fassung=u.get("fassung"), workout=u.get("workout"))
@@ -569,7 +707,7 @@ def eintragen(D, P, ergebnis, jetzt=None):
         else:
             # ohne Kalender-ID (Garmin-Liste noch nicht nachgeführt): eingeplant ist es trotzdem; beim Austragen wird die ID gesucht
             g = {"uid": x["uid"], "date": x["date"], "quelle": x.get("quelle"), "titel": x.get("titel"), "sport": x.get("sport"),
-                 "fassung": x.get("fassung"), "workout_id": r.get("workout_id") if x["art"] == "hochladen" else x.get("wid"),
+                 "fassung": x.get("fassung"), "workout_id": r.get("workout_id") if (x["art"] == "hochladen" or r.get("ersatz")) else x.get("wid"),
                  "scheduled_id": r.get("scheduled_id"), "gesendet": jetzt, "auftrag": x["auftrag"], "v": V}
             if x["art"] == "hochladen" and isinstance(x.get("workout"), dict) and x["workout"].get("workoutName"):
                 g["name"] = x["workout"]["workoutName"]        # V9.38.0: Garmin-Name (nur Inhalt), damit ausgeführte Einheiten als eigene erkannt werden
@@ -578,6 +716,11 @@ def eintragen(D, P, ergebnis, jetzt=None):
             if x["art"] == "einplanen":
                 g["wid"] = x.get("wid")
                 g["vorhanden"] = bool(r.get("vorhanden"))
+                if r.get("ersatz") and isinstance(x.get("ersatz"), dict):      # V9.39.0: das Enduco-Workout war weg, die Kopie aus den Schritten wurde hochgeladen
+                    g["ersatz"] = True
+                    g["vorhanden"] = False
+                    if isinstance(x["ersatz"].get("workout"), dict) and x["ersatz"]["workout"].get("workoutName"):
+                        g["name"] = x["ersatz"]["workout"]["workoutName"]
             G.append(g)
             audit.append({"zeit": jetzt, "was": ("Garmin: lockere Fassung (Ampel)" if x.get("ampel") else "Garmin: gesendet") if x["art"] == "hochladen" else "Garmin: eingeplant",
                           "id": x["uid"], "date": x["date"]})
@@ -620,10 +763,11 @@ def main(argv):
     if len(argv) == 5 and argv[1] == "rueck":
         P = json.load(open(argv[2], encoding="utf-8"))
         x = next((a for a in P.get("aktionen") or [] if a["nr"] == int(argv[3])), None)
-        if not x or x["art"] != "hochladen":
-            print("RÜCKLESEN: keine Aktion «hochladen» mit dieser Nummer")
+        soll = x.get("workout") if x and x["art"] == "hochladen" else (x.get("ersatz") or {}).get("workout") if x and x["art"] == "einplanen" else None
+        if not soll:
+            print("RÜCKLESEN: keine Aktion «hochladen» (oder «einplanen» mit Ersatz) mit dieser Nummer")
             return 2
-        ab = rueck(x["workout"], json.load(open(argv[4], encoding="utf-8")))
+        ab = rueck(soll, json.load(open(argv[4], encoding="utf-8")))
         print("RÜCKLESEN: gleich" if not ab else "RÜCKLESEN: abweichend – " + "; ".join(ab[:8]))
         return 0 if not ab else 1
     if len(argv) == 5 and argv[1] == "eintragen":

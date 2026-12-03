@@ -72,7 +72,10 @@
     const r = V66().zwiftEintrag(e, ds, skalen(), { ftp: +cfg.ftp });
     return r && r.eintrag ? { eintrag: r.eintrag, fassung: r.fassung } : null;
   };
-  const swOpt = (ds, K) => ({ schwimm: (e) => schwimmEinheit(e, ds, K), zwift: (e) => zwiftFuer(e, ds) });
+  let BIB_C = null, BIB_L = null;                                    // V9.39.0 enduco-vorlagen-1.0: Einträge der Bibliothek, einmal je Stand
+  const bibListe = () => { const B = C.D.enduco_bib; if (!B || !V65()) return []; if (BIB_C !== B) { BIB_C = B; BIB_L = V65().eintraege(B, []); } return BIB_L; };
+  const bibEintrag = (wid) => bibListe().find((x) => String(x.wid) === String(wid)) || null;
+  const swOpt = (ds, K) => ({ schwimm: (e) => schwimmEinheit(e, ds, K), zwift: (e) => zwiftFuer(e, ds), bibliothek: (e) => bibEintrag(e.wid) });
   /** V7.4 ampel-plan-1.0: lockere Fassung je Einheit (V74.locker) – der Auftrag trägt sie mit, damit das Morgen-Update bei «vorsichtig» ersetzen kann. */
   const ampelOpt = (ds, K) => ({ ampel: (e) => (window.V74 ? window.V74.locker(e, (K || kontext(montag(ds)) || {}).ctxE || {}) : null) });
   M.schwimmEinheit = (e, ds, K) => (bereit() ? schwimmEinheit(e, ds, K) : null);
@@ -1303,7 +1306,7 @@
     const html = `<h2 id="v59-ov-h" tabindex="-1">${esc(spName(sp))}</h2><p class="sub">${esc(tagText(ds))} · Intensität wählen</p>
       <ul class="mp-wahl mp-stufen">${S.map((st) => `<li${st.unter ? ' class="mp-unter"' : ""}><button type="button" class="mp-zeile mp-stufe" data-mpst="${st.k}">
         <span class="mp-st-kachel" style="--zc:${zf(st.zone)}" aria-hidden="true"></span><span class="mp-vt"><b>${esc(st.name)}</b><small>${esc(st.text)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}
-        ${bib ? `<li><button type="button" class="mp-zeile" data-mpbibl><span class="mp-st-kachel bib" aria-hidden="true"></span><span class="mp-vt"><b>Aus deiner Enduco-Bibliothek</b><small>Ein Workout, das du in Enduco gespeichert hast.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}</ul>
+        ${bib ? `<li><button type="button" class="mp-zeile" data-mpbibl><span class="mp-st-kachel bib" aria-hidden="true"></span><span class="mp-vt"><b>Vorlagen aus Enduco</b><small>Aufbau, Zonen und Übungen deiner gespeicherten Workouts.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}</ul>
       ${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-neu", html);
     ov.querySelector("[data-mpz]").onclick = () => M.hinzufuegen(ds, zurueck);
@@ -1368,30 +1371,47 @@
       nachAenderung(ds);                                              // V9.1.1 kalender-direkt-1.0
     };
   }
+  /** V9.39.0 enduco-vorlagen-1.0: Vorlagen aus den gespeicherten Enduco-Workouts (gleiche Workouts nur einmal), mit lesbarem Aufbau; Einplanen wie bisher. */
   function bibBlatt(ds, sp, zurueck) {
     const W = V6(), basis = sp.replace("_drinnen", "");
-    const E = V65() ? V65().eintraege(C.D.enduco_bib, C.D.activities || []).filter((e) => e.sport === basis && isNum(e.dauer_s) && e.dauer_s >= 300) : [];
-    const html = `<h2 id="v59-ov-h" tabindex="-1">Aus der Bibliothek</h2><p class="sub">${esc(tagText(ds))} · ${E.length} Workouts mit Dauer</p>
-      <input type="search" class="mp-suche" data-mpq placeholder="Titel oder Text suchen" aria-label="Bibliothek durchsuchen">
+    const E = (V65() ? V65().vorlagen(bibListe().filter((e) => e.sport === basis && isNum(e.dauer_s) && e.dauer_s >= 300)) : []).map((e) => Object.assign({}, e, { _q: `${e.titel} ${e.text || ""} ${V65().aufbau(e).zeilen.map((z) => z.text).join(" ")}`.toLowerCase() }));
+    const html = `<h2 id="v59-ov-h" tabindex="-1">Vorlagen aus Enduco</h2><p class="sub">${esc(tagText(ds))} · ${E.length} Vorlagen mit Aufbau</p>
+      <input type="search" class="mp-suche" data-mpq placeholder="Titel oder Übung suchen" aria-label="Vorlagen durchsuchen">
       <ul class="mp-wahl" data-mpbl></ul>
-      <p class="hint">Eingeplant wird nur in «Mein Plan»; das Workout in Enduco und Garmin bleibt unverändert.</p>
-      <p class="warn-t" data-mpfehler hidden></p>
+      <p class="hint">Eingeplant wird nur in «Mein Plan»; das Workout in Enduco und Garmin bleibt unverändert. Ist es in Garmin nicht mehr da, lädt das Nacht-Update eine Kopie aus den gespeicherten Schritten hoch.</p>
       ${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-neu", html);
     const liste = (q) => {
       const n = String(q || "").toLowerCase();
-      const L = E.filter((e) => !n || `${e.titel} ${e.text || ""}`.toLowerCase().includes(n)).slice(0, 40);
-      ov.querySelector("[data-mpbl]").innerHTML = L.map((e) => `<li><button type="button" class="mp-zeile" data-mpw="${esc(e.wid)}"><span class="mp-vt"><b>${esc(e.titel)}</b><small>${esc(W.dauerText(e.dauer_s))}</small></span>${W.icon("plus", 18)}</button></li>`).join("")
+      const L = E.filter((e) => !n || e._q.includes(n)).slice(0, 60);
+      ov.querySelector("[data-mpbl]").innerHTML = L.map((e) => `<li><button type="button" class="mp-zeile" data-mpw="${esc(e.wid)}"><span class="mp-vt"><b>${esc(e.titel)}</b><small>${esc(W.dauerText(e.dauer_s))}${e.anzahl > 1 ? ` · ${e.anzahl}× gespeichert` : ""}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")
         || `<li class="mp-leer">Nichts gefunden.</li>`;
-      ov.querySelectorAll("[data-mpw]").forEach((b) => (b.onclick = async () => {
-        const e = E.find((x) => String(x.wid) === b.dataset.mpw); if (!e) return;
-        const f = await aendern(montag(ds), { art: "hinzufuegen", date: ds, einheit: { quelle: "bibliothek", wid: +e.wid, sport: basis, titel: e.titel, dauer: Math.max(5, Math.round(e.dauer_s / 60)) } });
-        if (f) { const p = ov.querySelector("[data-mpfehler]"); p.textContent = f; p.hidden = false; return; }
-        nachAenderung(ds);                                            // V9.1.1 kalender-direkt-1.0
-      }));
+      ov.querySelectorAll("[data-mpw]").forEach((b) => (b.onclick = () => vorlageDetail(ds, sp, zurueck, E.find((x) => String(x.wid) === b.dataset.mpw))));
     };
     ov.querySelector("[data-mpq]").oninput = (ev) => liste(ev.target.value); liste("");
     ov.querySelector("[data-mpz]").onclick = () => stufenBlatt(ds, sp, zurueck);
+  }
+  /** Eine Vorlage: Aufbau (Dauer, Zone und Ziel je Schritt, Übungen, Hilfsmittel) und «Einplanen». */
+  function vorlageDetail(ds, sp, zurueck, e) {
+    if (!e) return;
+    const W = V6(), basis = sp.replace("_drinnen", ""), sk = skalen();
+    const A = V65().aufbau(e, { zone: (art, lo, hi) => V66().zoneVon(basis, art, lo, hi, sk) });
+    const sum = [W.dauerText(e.dauer_s), A.meter ? `${A.meter} m` : null, e.pool_m ? `${e.pool_m}-m-Becken` : null].filter(Boolean).join(" · ");
+    const html = `<h2 id="v59-ov-h" tabindex="-1">${esc(e.titel)}</h2><p class="sub">${esc(spName(sp))} · ${esc(sum)}</p>
+      <ul class="mp-aufbau">${A.zeilen.map((z) => `<li class="${z.wdh ? "w" : ""}${z.ebene ? " e1" : ""}${z.pause ? " p" : ""}">${esc(z.text)}</li>`).join("")}</ul>
+      ${A.uebungen.length ? `<h3 class="abschnitt">Übungen</h3><p class="ek-text">${esc(A.uebungen.join(", "))}</p>` : ""}
+      ${A.hilfsmittel.length ? `<p class="hint">Hilfsmittel: ${esc(A.hilfsmittel.join(", "))}</p>` : ""}
+      ${e.geloescht ? `<p class="hint">Das Enduco-Workout ist in Garmin nicht mehr da. Beim Senden lädt das Nacht-Update eine Kopie aus diesen Schritten hoch.</p>` : ""}
+      <p class="warn-t" data-mpfehler hidden></p>
+      <div class="row"><button type="button" class="btn primary" data-mpok>Einplanen</button></div>
+      ${fuss("data-mpz")}`;
+    const ov = V59().blatt("mp-neu", html);
+    ov.querySelector("[data-mpz]").onclick = () => bibBlatt(ds, sp, zurueck);
+    ov.querySelector("[data-mpok]").onclick = async () => {
+      const f = await aendern(montag(ds), { art: "hinzufuegen", date: ds, einheit: { quelle: "bibliothek", wid: +e.wid, sport: basis, titel: e.titel, dauer: Math.max(5, Math.round(e.dauer_s / 60)) } });
+      if (f) { const p = ov.querySelector("[data-mpfehler]"); p.textContent = f; p.hidden = false; return; }
+      nachAenderung(ds);                                              // V9.1.1 kalender-direkt-1.0
+    };
   }
 
   /* ---------- Wochenaktionen ---------- */

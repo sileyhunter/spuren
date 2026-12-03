@@ -1,7 +1,7 @@
 ## Training planen und bearbeiten wie Enduco (V9.4, planen-fluss-1.0, Etappe W3)
 - «Training planen» (vorher «Training hinzufügen»; Tagesblatt, Heute) als Blätter mit ‹: **Sportart** (weisse Symbole) → **Intensität** (`V94.STUFEN`: Grundlage = grundlage, lang,
   technik, aktivierung, kraft, mobility · Tempo/Schwelle = tempo, schwelle, renntempo, koppel · VO2max · Test; nur Stufen mit Vorlagen; eine anaerobe Stufe gibt es nicht, weil keine
-  Vorlage anaerob ist; hat eine Sportart nur eine Stufe, z. B. Kraft, fällt der Schritt weg; die Enduco-Bibliothek ist eine Zeile hier) → **Workout** (Name, Dauerbereich, Profil;
+  Vorlage anaerob ist; hat eine Sportart nur eine Stufe, z. B. Kraft, fällt der Schritt weg; die Enduco-Bibliothek ist eine Zeile hier, seit V9.39.0 «Vorlagen aus Enduco» mit Aufbau, siehe `garmin.md`) → **Workout** (Name, Dauerbereich, Profil;
   «Über» mit dem Satz der Stufe) → **Trainingsdauer** (Uhr, Titel, Kacheln Training Load und Distanz, grosses Profil mit Minutenachse `V94.achse`, grosse Dauer, Regler; «Speichern»
   grau, bis der Regler bewegt wurde, dann weiss – speichern geht auch ohne Bewegen; Ablauf eingeklappt). Gespeichert wird wie bisher (`V66.aendern` «hinzufuegen», W1 plant um).
 - «Training bearbeiten» (vorher «Workout bearbeiten», Einheit-Seite → Optionen): «Zu Indoor ändern» bzw. «Zu Draussen ändern» (Rad und Laufen, nicht Tests und Bibliothek; Blatt wie

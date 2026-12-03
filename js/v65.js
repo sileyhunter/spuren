@@ -43,7 +43,7 @@
       const tx = V65.text(B, v);
       return { wid: w.wid, titel: (w.titel || "").trim(), sport: w.sport || "andere", erstellt: erst, termine, datum, datumArt: termine.length ? "Termin" : "exportiert",
         dauer_s: isNum(v.dauer_s) ? v.dauer_s : null, distanz_m: isNum(v.distanz_m) ? v.distanz_m : null, pool_m: isNum(v.pool_m) ? v.pool_m : null,
-        steps: v.steps || null, versionen: (w.versionen || []).length, text: tx.text, textVoll: tx.voll, textGeerbt: tx.geerbt, gelaufen, v };
+        steps: v.steps || null, kern_h: v.kern_h || null, geloescht: w.geloescht || null, versionen: (w.versionen || []).length, text: tx.text, textVoll: tx.voll, textGeerbt: tx.geerbt, gelaufen, v };
     }).sort((a, b) => String(b.datum || "").localeCompare(String(a.datum || "")) || String(b.wid).localeCompare(String(a.wid)));
   };
 
@@ -101,6 +101,84 @@
       .sort((a, b) => (a.art === b.art ? b.workouts - a.workouts || a.name.localeCompare(b.name) : a.art === "Übung" ? -1 : 1));
   };
   V65.HILFSMITTEL = { fins: "Flossen", paddles: "Paddles", pull_buoy: "Pull-Buoy", kickboard: "Brett", snorkel: "Schnorchel" };
+
+  /* ---------------- Vorlagen (enduco-vorlagen-1.0, V9.39.0) ---------------- */
+  /** Gleiche Workouts zusammenfassen: gleiche Sportart, gleicher Titel und gleicher Aufbau (kern_h; ohne Aufbau: gleiche Dauer) = eine Vorlage, die neueste.
+   *  Nur Workouts mit gespeicherten Schritten; → [{ …Eintrag, anzahl, zuletzt }] neueste zuerst. */
+  V65.vorlagen = function (E) {
+    const M = new Map();
+    for (const e of E || []) {
+      if (!e || !V65.SPORTARTEN.includes(e.sport) || !Array.isArray(e.steps) || !e.steps.length) continue;
+      const k = [e.sport, V65.norm(e.titel), e.kern_h || e.dauer_s || ""].join("|"), v = M.get(k);
+      if (!v) M.set(k, Object.assign({}, e, { anzahl: 1, zuletzt: e.datum || null }));
+      else {
+        const n = v.anzahl + 1, z = (e.datum || "") > (v.zuletzt || "") ? e.datum : v.zuletzt;
+        // Vertreter: eines, das in Garmin noch da ist (nicht «geloescht»), sonst das neueste
+        if (!!v.geloescht !== !!e.geloescht ? !e.geloescht : (e.datum || "") > (v.datum || "")) Object.assign(v, { geloescht: null }, e);
+        v.anzahl = n; v.zuletzt = z;
+      }
+    }
+    return [...M.values()].sort((a, b) => String(b.zuletzt || "").localeCompare(String(a.zuletzt || "")) || String(a.titel).localeCompare(String(b.titel)));
+  };
+  V65.dauerKurz = function (s) {
+    if (!isNum(s) || s < 0) return "";
+    s = Math.round(s);
+    if (s < 120) return `${s} s`;
+    if (s % 60 === 0) return s >= 7200 ? `${Math.floor(s / 3600)} h ${String((s % 3600) / 60).padStart(2, "0")} min` : `${s / 60} min`;
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`;
+  };
+  const mmss = (s) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+  const ART_WORT = { rad: { warmup: "Einfahren", cooldown: "Ausfahren" }, lauf: { warmup: "Einlaufen", cooldown: "Auslaufen" } };
+  const ART_ALLG = { warmup: "Aufwärmen", cooldown: "Ausklingen", interval: "Belastung", recovery: "Erholung", rest: "Erholung", other: "Übung" };
+  /** Ziel eines Rad-/Lauf-Schritts als Text: «Z4 · 300–350 W · Kadenz 90–120» bzw. «Z2 · 5:10–5:40/km», «Puls 120–135». opt.zone(art, lo, hi) → «Z3» oder null. */
+  V65.zielText = function (sport, s, opt) {
+    const lo = isNum(s.target_value_low) ? s.target_value_low : null, hi = isNum(s.target_value_high) ? s.target_value_high : null, zone = opt && opt.zone;
+    if (!s.target_type || lo == null || hi == null) return null;
+    const a = Math.min(lo, hi), b = Math.max(lo, hi);
+    let art, text;
+    if (s.target_type === "heart.rate.zone") { art = "puls"; text = `Puls ${Math.round(a)}–${Math.round(b)}`; }
+    else if (s.target_type === "power.zone") { art = "watt"; text = `${Math.round(a)}–${Math.round(b)} W`; }
+    else if (s.target_type === "speed.zone" && a > 0) { art = "tempo"; text = `${mmss(1000 / b)}–${mmss(1000 / a)}/km`; }
+    else return null;
+    let z = null; try { z = zone ? zone(art, a, b) : null; } catch (e) { z = null; }
+    const kad = s.secondary_target_type === "cadence" && isNum(s.secondary_target_value_low) && isNum(s.secondary_target_value_high)
+      ? ` · Kadenz ${Math.round(Math.min(s.secondary_target_value_low, s.secondary_target_value_high))}–${Math.round(Math.max(s.secondary_target_value_low, s.secondary_target_value_high))}` : "";
+    return `${z ? z + " · " : ""}${text}${kad}`;
+  };
+  V65.STIL = { free: "Kraul", breaststroke: "Brust", backstroke: "Rücken" };
+  /** Aufbau einer Vorlage lesbar: Zeilen (ebene 0 oder 1 in Wiederholungen), Summen und die Übungen (Schwimmen). e: Eintrag mit steps.
+   *  opt.zone(art, lo, hi) → Zone der Seite für das Ziel (optional). Nichts wird geraten: ohne Dauer oder Strecke steht nur der Name. */
+  V65.aufbau = function (e, opt) {
+    const sport = e && e.sport, zeilen = [], uebungen = new Set(), hilf = new Set();
+    let dauer = 0, meter = 0;
+    const schritt = (s, ebene, mal) => {
+      if (!s || typeof s !== "object") return;
+      if (s.type === "repeat" && Array.isArray(s.steps)) {
+        const k = isNum(s.repeat_count) ? s.repeat_count : isNum(s.end_condition_value) ? s.end_condition_value : 1;
+        if (k > 1) zeilen.push({ ebene, text: `${k}×`, wdh: true });
+        for (const y of s.steps) schritt(y, k > 1 ? ebene + 1 : ebene, mal * k);
+        return;
+      }
+      const w = isNum(s.end_condition_value) ? s.end_condition_value : null;
+      if (sport === "schwimm") {
+        if (s.end_condition === "fixed.rest" || s.type === "rest" && s.end_condition !== "distance") { if (w != null) zeilen.push({ ebene, text: `Pause ${Math.round(w)} s`, pause: true }); if (w != null) dauer += w * mal; return; }
+        const p = V65.schrittText(s.description), name = p ? p.name : (s.description || "").trim();
+        const geraet = s.equipment_type && s.equipment_type !== "none" ? V65.HILFSMITTEL[s.equipment_type] || s.equipment_type : null;
+        if (geraet) hilf.add(geraet);
+        const stil = s.stroke_type && s.stroke_type !== "free" ? V65.STIL[s.stroke_type] || s.stroke_type : null;
+        if (s.end_condition === "distance" && w != null) meter += w * mal;
+        if (s.type === "other" && name) uebungen.add(name);
+        const art = s.type === "warmup" ? "Einschwimmen" : s.type === "cooldown" ? "Ausschwimmen" : s.type === "rest" ? "Locker" : null;
+        zeilen.push({ ebene, text: [w != null && s.end_condition === "distance" ? `${w} m` : null, art && !name ? art : null, name || null, p && p.bereich || null, stil, geraet].filter(Boolean).join(" · ") || ART_ALLG[s.type] || "Schritt", uebung: s.type === "other" });
+        return;
+      }
+      if (s.end_condition === "time" && w != null) dauer += w * mal;
+      const wort = (ART_WORT[sport] || {})[s.type] || ART_ALLG[s.type] || "Schritt", ziel = V65.zielText(sport, s, opt);
+      zeilen.push({ ebene, text: [s.end_condition === "time" && w != null ? V65.dauerKurz(w) : null, wort, ziel].filter(Boolean).join(" · ") });
+    };
+    for (const s of (e && e.steps) || []) schritt(s, 0, 1);
+    return { zeilen, dauer_s: sport === "schwimm" ? null : dauer || null, meter: meter || null, uebungen: [...uebungen], hilfsmittel: [...hilf].sort() };
+  };
 
   /* ---------------- Über die Monate (monate-1.0) ---------------- */
   /** E: Einträge; stufeVon(e) → Stufe. → [{ monat, n, h: {rad, lauf, schwimm}, ohneDauer, stufen: {alles, schwelle, locker, offen} }] (aufsteigend). */

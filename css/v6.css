@@ -687,6 +687,11 @@ section.view:has(> nav.unter) * { scroll-margin-top: 66px; }
 .mp-nach select { min-height: 44px; }
 .mp-schaetz, .mp-sp { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
 .mp-suche { width: 100%; min-height: 44px; margin: 6px 0; }
+.mp-aufbau { list-style: none; margin: 8px 0; padding: 0; font-size: 0.92rem; line-height: 1.35; }
+.mp-aufbau li { padding: 3px 0; }
+.mp-aufbau li.w { font-weight: 600; margin-top: 6px; }
+.mp-aufbau li.e1 { padding-left: 16px; border-left: 2px solid var(--line, rgba(128,128,128,.35)); margin-left: 4px; }
+.mp-aufbau li.p { opacity: .75; }
 .mp-frage { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
 .mp-prof { margin: 6px 0; }
 .mp-kv { margin: 6px 0 2px; }

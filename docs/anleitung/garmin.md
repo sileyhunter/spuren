@@ -64,6 +64,15 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
   Export-Blatt. Die CSS nie nach Garmin schreiben. Die Schwimm-Einheit kommt immer aus `V66UI.schwimmEinheit` (dieselbe wie auf der Einheit-Seite,
   `opt.schwimm`), sonst gleiche Fassung nicht möglich. Bibliothek nur als `wid` (Enduco-Workout, wird nur eingeplant). Tests, Schwimmkurs,
   Kraft, Mobility: nicht gesendet, mit Grund.
+- **V9.39.0 enduco-vorlagen-1.0 (Vorlagen aus Enduco, Silas 3.12.2026: «Vorlagen aus Enduco»):** Plan → Training planen → Rad/Laufen/Schwimmen → «Vorlagen aus Enduco»: gleiche Workouts (Sportart, Titel, Aufbau)
+  nur einmal, Suche in Titel, Text und Aufbau, Detail mit lesbarem Aufbau (`V65.aufbau`: Dauer, Zone der Seite nur wenn der ganze Bereich in einer Zone liegt (`V66.zoneVon`), Ziel in W, min/km oder bpm,
+  Kadenz; Schwimmen Strecke, Übung, Stil, Hilfsmittel, Pausen) und «Einplanen» (Einheit `quelle: bibliothek`, `wid` des Vertreters, der in Garmin noch da ist). Der Enduco-Volltext wird dort nicht gezeigt
+  («Namen wie dort, Texte eigen»). **Kopie aus den Schritten:** der Auftrag trägt je Bibliotheks-Einheit `ersatz` = {fassung, workout} (`V66.garminAusBibliothek` aus `enduco_bib`-Schritten: Watt als power.between,
+  Tempo als pace.zone in m/s, Puls bpm, Kadenz, CSS-Abstand, Stil, Hilfsmittel, Pausen fixed.rest, Text der Schritte wie Enduco; «1×» wird Inhalt; Workout-Text eigen mit Kennung). Geprüft von
+  `garmin_senden.py bib_workout_pruefen` (feste Liste bekannter Felder). Nicht umbaubar (ohne `ersatz`, nur `wid`): Schritt ohne Dauer, unbekannte Ziele oder Hilfsmittel, Schwimmen ohne Bahnlänge,
+  Wiederholung in Wiederholung, mehr als 50 Schritte. Am 3.12.2026 an den gespeicherten Workouts mit Schritten geprüft: 122 von 131 umbaubar (2 ohne Dauer; 7 Schwimm-Workouts ohne Bahnlänge werden
+  über `bibliothek.py offen` nachgeholt, höchstens dreimal je Workout). Rücklese im Nacht-Update ist die Absicherung (Name, Schritte, Ziele, Nebenziele, Stil, Hilfsmittel). Brust: strokeTypeId 3 wie
+  in der Kennzahlen-Tabelle der Schwimm-Workouts; rad/lauf-Ziele werden wie bei den eigenen Workouts gesendet (nicht wie Enduco `power.zone` bzw. `speed.zone`).
 - **V9.24.4 heute-senden-1.0 («Heute senden», Silas 25.11.2026, Entscheid: Tag-Update darf senden):** Auf der Einheit-Seite → Export → Garmin steht für die Einheiten von **heute**
   (bis 22:30 Ortszeit, `V66UI.garminHeute`) der Knopf «Heute senden» (Auftrag «gs-<heute>», Modus «heute»; Auswahl wie bei «Senden» ohne die Wahl Nacht-Update/Vortag; «Aus Garmin
   austragen» geht auch). Das nächste Update sendet ihn: Tag-Update 13, 15, 17, 19, 21 Uhr (Schritt 1b/3b, `garmin_senden.py heute_filtern` und `plan --heute`, nur diese Aufträge),
@@ -82,6 +91,11 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
     `{"nr", "ok": false, "fehler": "<Zeile RÜCKLESEN …>"}`.
   - `einplanen` (Bibliothek): `get_scheduled_workouts(date, date)`; steht `wid` dort schon → `{"nr", "ok": true, "scheduled_id": <dessen ID>,
     "vorhanden": true}` ohne einzuplanen; sonst `schedule_workout(wid, date)` und die neue `scheduled_workout_id` wie oben → `"vorhanden": false`.
+    **Mit `ersatz` in der Aktion (V9.39.0, enduco-vorlagen-1.0):** ist das Enduco-Workout in Garmin nicht mehr da (`get_workout_by_id(wid)` meldet «nicht gefunden»;
+    `schedule_workout(wid, date)` also nicht möglich), `upload_workout(ersatz.workout)` unverändert → neue `workout_id`, dann Rücklese, Einplanen und Prüfen
+    wie bei `hochladen` (`rueck` nimmt hier `ersatz.workout`); Ergebnis `{"nr", "ok": true, "workout_id", "scheduled_id", "ersatz": true}`. Bei «abweichend» die Kopie löschen
+    (`delete_workout(workout_id)`, mit `confirm=true`) und `{"ok": false, "fehler": "<Zeile RÜCKLESEN …>"}`. Ohne `ersatz` und ohne Workout: `{"ok": false, "fehler": "Workout nicht mehr in Garmin"}`.
+    Die eigene Kopie ist ein eigenes Workout (Kennung in der Beschreibung): `austragen` löscht sie später mit (`loeschen`), ein eingeplantes Enduco-Workout nie.
   - `austragen`: mit `nach`, dessen Aktion nicht «ok» war → `{"nr", "ok": false, "fehler": "übersprungen"}`. Sonst, wenn nicht `vorhanden`:
     `unschedule_workout(scheduled_id)` (fehlt sie: in `get_scheduled_workouts(date, date)` den Eintrag mit `workout_id` suchen); mit `loeschen`
     danach `delete_workout(workout_id)` und mit `confirm=true` → `{"nr", "ok": true}`.

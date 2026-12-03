@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.39.0 · 03.12.2026 · Vorlagen aus Enduco (enduco-vorlagen-1.0)
+Silas am 3.12.2026: Lauf-ABC, Schwimmübungen, Zonen und Dauer der gespeicherten Enduco-Workouts sollen als Vorlagen in Mein Plan dienen.
+- **Plan → Training planen → «Vorlagen aus Enduco»:** gleiche Workouts nur einmal («2× gespeichert»), Suche in Titel, Text und Aufbau (auch nach Übungen), Detail mit lesbarem Aufbau: Dauer und Ziel je Schritt (W, min/km, bpm, Kadenz) mit Zone nur dort, wo der ganze Bereich in einer Zone des Profils liegt, beim Schwimmen Strecke, Übung, Stil, Hilfsmittel und Pausen; «Einplanen» wie bisher. Der Enduco-Volltext wird nicht gezeigt.
+- **Auch nach dem Aufräumen einplanbar:** der Auftrag trägt die Kopie aus den gespeicherten Schritten mit (`ersatz`). Ist das Enduco-Workout in Garmin weg, lädt das Nacht-Update die Kopie hoch (Rücklese wie bei eigenen Workouts, Kennung, eigener Text); sonst wird das Enduco-Workout wie bisher eingeplant. Die Kopie wird später mit ausgetragen und gelöscht, ein Enduco-Workout nie.
+- Prüfung beim Senden: `bib_workout_pruefen` (feste Liste bekannter Felder und Werte). An den 131 gespeicherten Workouts mit Schritten (lokal, echte Daten) sind 122 umbaubar; 2 ohne Dauer, 7 Schwimm-Workouts ohne Bahnlänge (werden nachgeholt, `bibliothek.py offen` höchstens dreimal je Workout).
+- Tests: `tests/test_v9390.cjs` (12), 8 in `tests/test_tools.py`, Durchklick `tools/durchklick_vorlagen.py` (Chrome, Demo). Cache `notebook-v9390-vorlagen-2026-12-03`.
+
 ## V9.38.1 · 03.12.2026 · Enduco nächtlich aufräumen freigegeben (nur Anleitung und geplante Aufgabe)
 Silas am 3.12.2026: «aufräumen ja». Die geplante Aufgabe «Nacht-Update» hat den Schritt 9 «Enduco aufräumen»: nach dem Push höchstens 10 Löschungen je Nacht, nur was `tools/bibliothek.py aufraeumen` im Plan nennt (Enduco, gesichert, nie ausgeführt, nie eingeplant, Doppelte zuerst), Rücklese, danach `geloescht` und Commit. Kein Code geändert.
 
