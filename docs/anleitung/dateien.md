@@ -243,6 +243,7 @@
   `js/v64-ui.js` (Plan: «Woche nach Modell» mit «Vergleich mit Enduco», «Vorschlag und Enduco über die Wochen», «Aufbau-Check», «Trainingsmodell»
   mit Intensität je Sportart; Ansicht «Wissen» unter Plan), `tests/test_v64.cjs`; Saison saison-1.2 in `js/analyse.js` (`AN.saison`,
   `AN.saisonStunden`, `AN.saisonVorgaben`)
+- **V9.37.0 (Enduco aufräumen, enduco-aufraeumen-1.0):** `tools/bibliothek.py` mit `aufraeumen` (Plan, nur rechnen) und `geloescht` (Vermerk; der Eintrag mit Text und Schritten bleibt als Vorlage); Tests in `tests/test_tools.py`.
 - **V6.5 (Etappe 5 Enduco-Bibliothek und Archiv):** `tools/bibliothek.py` (bib-1.1: jedes Enduco-Workout aus Garmin bleibt in `enduco_bib`,
   mit Volltext, Schritten, Schwimmübungen, Terminen und Versionen; Startbestand aus der Garmin-Workout-Liste am 13.11.2026), `tools/archiv.mjs`
   (archiv-1.0: privates Archiv `sileyhunter/spuren-archiv`, Abschnitt «Archiv»), `tests/test_archiv.cjs`; `js/v65.js` (ohne DOM: Liste bibliothek-1.0,

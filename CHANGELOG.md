@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.37.0 · 03.12.2026 · Enduco aufräumen, erster echter Lauf (Etappe B6, enduco-aufraeumen-1.0)
+Silas am 3.12.2026: «du kannst enduco aufräumen» – gelöscht wird, was auf der Seite schon gleich gesichert ist; der Inhalt (Text, Schritte mit Zonen, Dauer, Übungen) bleibt in `enduco_bib` als Vorlage.
+- **Erster Lauf von Hand:** zehn Doppelkopien in Garmin Connect gelöscht (je das ältere Gegenstück bleibt), jede Löschung zurückgelesen; Bibliothek 375 → 365. Die Einträge in `enduco_bib` bleiben mit Text und Schritten, dazu der Vermerk `geloescht` (Datum).
+- **`tools/bibliothek.py aufraeumen`** rechnet den Plan (nur lesen), **`geloescht`** vermerkt. Schutz: nur Enduco, nie «IN · », nur «übernommen» (Text und Schritte auf `main`), nie ein Workout mit Termin heute oder früher, nie eines mit Eintrag ab morgen (ausser einer Doppelkopie, deren älteres Gegenstück am selben Tag auch eingeplant ist), nie eine ID, die ausserhalb der Bibliothek in den Daten steht; höchstens 10 je Lauf, Doppelte zuerst. Die zwei Einträge für den 4.12. bleiben als aktueller Plan.
+- **Nacht-Update:** neuer Schritt «Enduco aufräumen» nach dem Push (`updates.md`), `garmin.md`-Regel entsprechend ersetzt.
+- Tests: 9 neue Prüfungen in `tests/test_tools.py` (erfundene Daten).
+- **Noch offen:** «So plant enduco» / Vorlagen-Ansicht auf der Seite (Etappe 7 in `auftrag-v9.md`); Namenstabelle D6 wartet auf Silas' Ja.
+
 ## V9.36.0 · 03.12.2026 · Karte, technische Teile (Etappe B8: karte-cache-1.0)
 Die Gestaltung der Karte (weniger Knöpfe, Komoot/Strava-Aufbau) wartet auf Silas (`auftrag-karte-komoot-strava.md`, Etappe K0); hier nur, was ohne Rückfrage geht.
 - **Heatmap nicht bei jedem Öffnen neu rechnen:** Das Ergebnis (`tracks`) bleibt im Arbeitsspeicher (die letzten vier Filterstände) und wird im Gerät gespeichert, **mit dem Seitenschlüssel verschlüsselt** (IndexedDB «sf-heat», nie Klartext, nie im Repository). Beim Öffnen gilt: gleiche Aktivitäten wie zuletzt (Unterschrift aus ID, Punktzahl, Anfang und Ende jeder Spur) → gespeicherte Heatmap, sonst neu rechnen. Sehr grosse Heatmaps (über 1,5 Mio. Punkte) werden nicht gespeichert. Ändert sich die Rechnung, wird `KC.ALGO` erhöht.

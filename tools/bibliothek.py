@@ -18,6 +18,9 @@ Regeln:
 Aufrufe:
   python3 -I tools/bibliothek.py liste data.json <get_workouts-Antwort.json>   # Liste einspielen (Datei so, wie Garmin sie liefert)
   python3 -I tools/bibliothek.py offen data.json [n]                          # Workouts ohne Schritte (neueste zuerst, Standard 10)
+  python3 -I tools/bibliothek.py aufraeumen data_repo.json <get_workouts.json> <get_scheduled_workouts.json> [n]
+                                                                              # Plan «Enduco aufräumen» (V9.37.0, enduco-aufraeumen-1.0), nur berechnen
+  python3 -I tools/bibliothek.py geloescht data.json <wid> [<wid> …]          # gelöschte Workouts in der Bibliothek vermerken (bleiben als Vorlage)
   python3 -I tools/bibliothek.py stand data.json                              # Übersicht ohne Inhalte
 """
 import datetime as dt
@@ -237,6 +240,124 @@ def offen(D, n=10):
     return {"wids": [int(w["wid"]) for w in W[:n]], "offen": len(W), "fertig": not W}
 
 
+AUFRAEUMEN_MAX = 10
+
+
+def uebernommen(B, w):
+    """Ein Enduco-Workout gilt als übernommen, wenn die neueste Version Volltext und Schritte in der Bibliothek hat (enduco-aufraeumen-1.0)."""
+    if not w or not w.get("versionen"):
+        return False
+    v = w["versionen"][-1]
+    return bool(v.get("steps")) and bool(v.get("text_h")) and v["text_h"] in B.get("texte", {})
+
+
+def _verwendet(D):
+    """Alle Zahlen und Texte der Daten ausserhalb der Bibliothek (Plan, Garmin-Vermerke …): eine Workout-ID, die dort vorkommt, wird von der Seite gebraucht."""
+    gefunden = set()
+    def lauf(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                lauf(v)
+        elif isinstance(o, list):
+            for v in o:
+                lauf(v)
+        elif isinstance(o, (int, str)) and not isinstance(o, bool):
+            gefunden.add(str(o))
+    for k, v in D.items():
+        if k != "enduco_bib":
+            lauf(v)
+    return gefunden
+
+
+def aufraeumen(D, liste, kalender, tag=None, n=AUFRAEUMEN_MAX):
+    """Plan «Enduco aufräumen» (V9.37.0, enduco-aufraeumen-1.0; Silas 3.12.2026: «du kannst enduco aufräumen»). Nur rechnen, nichts schreiben.
+    D: Daten des **Repository-Stands** (nach dem Push des Updates, damit nichts gelöscht wird, was nur im Arbeitsordner steht).
+    liste: Antwort von get_workouts; kalender: Antwort von get_scheduled_workouts ab morgen.
+    Regeln: nur Anbieter «Enduco», nie «IN · »; nur übernommene Workouts; nie eines mit Termin heute oder früher; ein Workout mit Kalendereintrag
+    ab morgen ist ein aktueller Plan und bleibt, ausser es ist eine Doppelkopie, deren älteres Gegenstück am selben Tag ebenfalls eingeplant ist
+    (dann wird nur die Kopie ausgetragen und gelöscht); Doppelte (gleicher Titel und gleiche Schritte): das ältere bleibt; höchstens n je Lauf,
+    zuerst die Doppelten, dann die übrigen gesicherten Workouts ohne Termin. Eine Workout-ID, die ausserhalb der Bibliothek in den Daten steht
+    (Plan der Seite, Vermerke «An Garmin senden»), bleibt immer."""
+    B = bib(D)
+    tag = tag or heute()
+    L = liste.get("workouts") if isinstance(liste, dict) else liste
+    if not isinstance(L, list):
+        raise ValueError("keine Workout-Liste")
+    sch = (kalender.get("scheduled_workouts") if isinstance(kalender, dict) else kalender) or []
+    enduco = {str(w.get("id")): w for w in L
+              if str(w.get("provider") or "").lower() == "enduco" and not str(w.get("name") or "").lstrip().startswith("IN ·")}
+    kandidat, verwendet = {}, _verwendet(D)
+    for wid, w in enduco.items():
+        e = B["workouts"].get(wid)
+        if not uebernommen(B, e) or e.get("geloescht") or wid in verwendet:
+            continue                                   # nicht gesichert, schon gelöscht oder von der Seite eingeplant/vermerkt
+        if any(t <= tag for t in e.get("termine", [])):
+            continue                                   # war ausgeführt oder eingeplant, bleibt
+        kandidat[wid] = e
+    # Tage ab morgen je Workout: Kalender und Termine der Bibliothek zusammen; Einträge der Kalenderantwort bleiben für das Austragen erhalten
+    tage, eintraege, bleibt = {}, {}, set()
+    for x in sch:
+        wid, d = str(x.get("workout_id")), str(x.get("date") or "")
+        if wid not in enduco:
+            continue
+        if d <= tag:
+            bleibt.add(wid)
+        else:
+            tage.setdefault(wid, set()).add(d)
+            eintraege.setdefault(wid, []).append(x)
+    for wid, e in B["workouts"].items():
+        tage.setdefault(wid, set()).update(t for t in e.get("termine", []) if t > tag)
+    # Doppelte: gleicher Titel und gleiche Schritte, das ältere bleibt (auch wenn es nicht Kandidat ist)
+    gruppen = {}
+    for wid, e in B["workouts"].items():
+        if wid not in enduco or not e.get("versionen") or not e["versionen"][-1].get("kern_h"):
+            continue
+        gruppen.setdefault((e.get("titel"), e["versionen"][-1]["kern_h"]), []).append((e.get("erstellt") or "", wid))
+    doppelt, aelter = set(), {}
+    for g in gruppen.values():
+        g.sort()
+        for i, (_, wid) in enumerate(g):
+            if i:
+                doppelt.add(wid)
+                aelter[wid] = [o for _, o in g[:i]]
+    # Eingeplante Workouts bleiben als Plan; nur eine Doppelkopie, deren älteres Gegenstück an jedem dieser Tage ebenfalls eingeplant ist, darf gehen
+    geplant_bleibt = []
+    for wid in list(kandidat):
+        if not tage.get(wid):
+            continue
+        if not (wid in doppelt and all(any(d in tage.get(o, set()) for o in aelter[wid]) for d in tage[wid])):
+            geplant_bleibt.append({"workout_id": int(wid), "titel": kandidat[wid].get("titel"), "tage": sorted(tage[wid])})
+            kandidat.pop(wid)
+    ab_morgen = {wid: eintraege.get(wid, []) for wid in kandidat if tage.get(wid)}
+    plan, gesehen = [], set()
+    def aufnehmen(wid, grund):
+        if wid in gesehen or wid in bleibt or wid not in kandidat or len(plan) >= n:
+            return
+        gesehen.add(wid)
+        e = kandidat[wid]
+        plan.append({"workout_id": int(wid), "titel": e.get("titel"), "sport": e.get("sport"), "grund": grund,
+                     "austragen": [{"scheduled_workout_id": x.get("scheduled_workout_id"), "date": x.get("date")} for x in sorted(ab_morgen.get(wid, []), key=lambda z: z.get("date") or "")]})
+    for wid in sorted(doppelt & set(kandidat), key=lambda w: kandidat[w].get("erstellt") or ""):
+        aufnehmen(wid, "doppelt (gleicher Titel und gleiche Schritte), das ältere bleibt")
+    for wid in sorted(kandidat, key=lambda w: kandidat[w].get("erstellt") or ""):
+        aufnehmen(wid, "in der Bibliothek gesichert, nie ausgeführt")
+    return {"plan": plan, "kandidaten": len(kandidat), "nicht_uebernommen": len([w for w in enduco if not uebernommen(B, B["workouts"].get(w))]),
+            "geplant_bleibt": geplant_bleibt, "max": n, "stand": tag}
+
+
+def geloescht(D, wids, tag=None):
+    """Gelöschte Garmin-Workouts in der Bibliothek vermerken; der Eintrag bleibt als Vorlage erhalten (nie löschen)."""
+    B = bib(D)
+    tag = tag or heute()
+    z = 0
+    for wid in wids:
+        e = B["workouts"].get(str(wid))
+        if e and not e.get("geloescht"):
+            e["geloescht"] = tag
+            z += 1
+    return z
+
+
 def stand(D):
     B = bib(D)
     W = list(B["workouts"].values())
@@ -251,7 +372,7 @@ def stand(D):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3 or sys.argv[1] not in ("liste", "offen", "stand"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("liste", "offen", "stand", "aufraeumen", "geloescht"):
         print(__doc__)
         sys.exit(2)
     pfad = sys.argv[2]
@@ -262,6 +383,15 @@ if __name__ == "__main__":
         json.dump(D, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         os.replace(tmp, pfad)
         print(f"Bibliothek: {json.dumps(z, ensure_ascii=False)} | {json.dumps(stand(D), ensure_ascii=False)}")
+    elif sys.argv[1] == "aufraeumen":
+        print(json.dumps(aufraeumen(D, json.load(open(sys.argv[3], encoding="utf-8")), json.load(open(sys.argv[4], encoding="utf-8")),
+                                    n=int(sys.argv[5]) if len(sys.argv) > 5 else AUFRAEUMEN_MAX), ensure_ascii=False))
+    elif sys.argv[1] == "geloescht":
+        z = geloescht(D, sys.argv[3:])
+        tmp = pfad + ".tmp"
+        json.dump(D, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, pfad)
+        print(f"Bibliothek: {z} Workouts als gelöscht vermerkt")
     elif sys.argv[1] == "offen":
         print(json.dumps(offen(D, int(sys.argv[3]) if len(sys.argv) > 3 else 10)))
     else:

@@ -115,6 +115,22 @@
    Nie `data.json` oder etwas aus `work/` committen. Commit «Nacht-Update JJJJ-MM-TT», auf `main` pushen. Scheitert der Push (neue Eingaben
    vom Handy während des Updates), einmal `git pull --rebase` und erneut pushen; die neuen Dateien spielt das nächste Update ein.
 
+   **Enduco aufräumen (V9.37.0, enduco-aufraeumen-1.0; von Silas am 3.12.2026 freigegeben: «du kannst enduco aufräumen»; Zweck: Garmin-Bibliothek
+   schlank halten, der Inhalt bleibt als Vorlage in `enduco_bib`).** Erst **nach** dem erfolgreichen Push, damit nur gelöscht wird, was auf `main` steht:
+   1. `get_workouts` (Datei, Pfad merken) und `get_scheduled_workouts(morgen, morgen + 180 Tage)` (Datei) abrufen; schlägt eines fehl: nichts löschen.
+   2. `SPUREN_PW=… node tools/crypt.mjs decrypt data.enc.json work/main.json` (der Stand von `main`, nicht die Arbeitsdatei), dann
+      `python3 -I tools/bibliothek.py aufraeumen work/main.json <get_workouts> <get_scheduled_workouts>`. Die Ausgabe ist der Plan (`plan`, höchstens 10).
+      Nur Enduco, nie «IN · », nur «übernommen» (Volltext und Schritte stehen auf `main`), nie ein Workout mit Termin heute oder früher, nie eines mit
+      Eintrag ab morgen (ausser einer Doppelkopie, deren älteres Gegenstück am selben Tag ebenfalls eingeplant ist), nie eine ID, die ausserhalb von
+      `enduco_bib` in den Daten steht. Doppelte (gleicher Titel, gleiche Schritte) zuerst, das ältere bleibt.
+   3. Je Plan-Eintrag: `austragen` mit `unschedule_workout(scheduled_workout_id)`; dann alle IDs des Plans mit `delete_workouts(confirm=false)` ansehen
+      (Anbieter muss überall «Enduco» sein, sonst abbrechen) und mit `confirm=true` löschen.
+   4. Zurücklesen: erneut `get_workouts`; jede gelöschte ID muss fehlen, jedes ältere Gegenstück noch da sein. Stimmt etwas nicht: Silas melden.
+   5. `git pull --rebase`, `data.enc.json` neu entschlüsseln (`work/data.json`), `python3 -I tools/bibliothek.py geloescht work/data.json <IDs>`, verschlüsseln,
+      Commit «Enduco aufräumen JJJJ-MM-TT» (nur `data.enc.json`), pushen. Der Bibliothekseintrag bleibt mit Text und Schritten erhalten, nur `geloescht` kommt dazu.
+   Höchstens ein Lauf je Nacht, höchstens 10 Löschungen. Sind `offen` (Workouts ohne Schritte) noch nicht fertig, trotzdem aufräumen: es trifft nur,
+   was schon gesichert ist. Meldung an Silas nur bei einem Fehler; sonst keine.
+
 ### Format `work/new.json`
 ```json
 {

@@ -2139,5 +2139,60 @@ for _i in range(35):
 _l33 = json.load(open(_p33))["fit_log"]
 check("Tag-Update mit FIT: höchstens 30 Tag-Einträge, die Nacht-Einträge werden nicht verdrängt", sum("tag" in x for x in _l33) == 30 and sum("nacht" in x for x in _l33) == 1, str(len(_l33)))
 
+# --- V9.37.0 Enduco aufräumen (enduco-aufraeumen-1.0), nur erfundene Daten -------------------------------------------------------------
+import bibliothek as _BI  # noqa: E402
+
+
+def _bw(wid, titel, erstellt, kern, termine=(), steps=True, text=True, sport="lauf"):
+    v = {"ab": erstellt, "gesehen": "2026-12-01", "kern_h": kern}
+    if steps:
+        v["steps"] = [{"type": "interval"}]
+    if text:
+        v["text_h"] = "t" + wid
+    return {"wid": wid, "titel": titel, "sport": sport, "erstellt": erstellt, "versionen": [v], "termine": list(termine)}
+
+
+def _bd(ws, plan_garmin=None):
+    B = {"v": "1", "workouts": {w["wid"]: w for w in ws}, "texte": {"t" + w["wid"]: "Text " + w["wid"] for w in ws}}
+    return {"enduco_bib": B, "plan_garmin": plan_garmin or []}
+
+
+def _liste(*eintraege):
+    return {"workouts": [{"id": int(i), "name": n, "provider": p} for i, n, p in eintraege]}
+
+
+_T = "2026-12-03"
+_ws = [_bw("101", "Fatmax", "2026-06-01", "a"), _bw("102", "Fatmax", "2026-06-02", "a"), _bw("103", "Fatmax", "2026-06-03", "a"),
+       _bw("104", "Sprint", "2026-06-04", "b", termine=["2026-11-20"]), _bw("105", "Kraft", "2026-06-05", "c"),
+       _bw("106", "Lang", "2026-06-06", "d", steps=False), _bw("107", "Lang", "2026-06-07", "e", text=False),
+       _bw("108", "Tempo", "2026-06-08", "f"), _bw("109", "Tempo", "2026-06-09", "g", termine=["2026-12-04"]),
+       _bw("110", "Neu", "2026-06-10", "h")]
+_L = _liste(*[(w["wid"], w["titel"], "Enduco") for w in _ws], ("111", "IN · Locker", "Enduco"), ("112", "Fatmax", "TrainingPeaks"))
+_r = _BI.aufraeumen(_bd(_ws, [{"wid": 110}]), _L, {"scheduled_workouts": []}, _T)
+_ids = [p["workout_id"] for p in _r["plan"]]
+check("Aufräumen: Doppelte zuerst (102 und 103, die älteste 101 erst danach als gesichertes Workout)", _ids[:3] == [102, 103, 101], _ids)
+check("Aufräumen: nie mit Termin heute oder früher (104), nie ohne Schritte oder Volltext (106, 107)",
+      not ({104, 106, 107} & set(_ids)), _ids)
+check("Aufräumen: Workout mit Kalendereintrag ab morgen bleibt als Plan (109); von der Seite verwendete ID bleibt (110)",
+      109 not in _ids and 110 not in _ids and {"workout_id": 109, "titel": "Tempo", "tage": ["2026-12-04"]} in _r["geplant_bleibt"], _r)
+check("Aufräumen: nie «IN · », nie ein anderer Anbieter (111, 112)", not ({111, 112} & set(_ids)), _ids)
+check("Aufräumen: sonst gesicherte, nie ausgeführte Workouts (105, 108) kommen nach den Doppelten", _ids[3:] == [105, 108], _ids)
+check("Aufräumen: höchstens n je Lauf", len(_BI.aufraeumen(_bd(_ws), _L, {}, _T, n=2)["plan"]) == 2)
+_k = [_bw("201", "Fatmax", "2026-06-01", "a"), _bw("202", "Fatmax", "2026-06-02", "a")]
+_rk = _BI.aufraeumen(_bd(_k), _liste(("201", "Fatmax", "Enduco"), ("202", "Fatmax", "Enduco")),
+                     {"scheduled_workouts": [{"date": "2026-12-05", "scheduled_workout_id": 7, "workout_id": 202}]}, _T)
+check("Aufräumen: Doppelkopie mit Eintrag, älteres Gegenstück nicht eingeplant → bleibt (sonst fehlt die Einheit)",
+      202 not in [p["workout_id"] for p in _rk["plan"]] and [g["workout_id"] for g in _rk["geplant_bleibt"]] == [202], _rk)
+_rk = _BI.aufraeumen(_bd(_k), _liste(("201", "Fatmax", "Enduco"), ("202", "Fatmax", "Enduco")),
+                     {"scheduled_workouts": [{"date": "2026-12-05", "scheduled_workout_id": 6, "workout_id": 201},
+                                             {"date": "2026-12-05", "scheduled_workout_id": 7, "workout_id": 202}]}, _T)
+check("Aufräumen: Doppelkopie mit eingeplantem älterem Gegenstück am selben Tag → nur die Kopie wird ausgetragen und gelöscht (das ältere bleibt als Plan)",
+      [p["workout_id"] for p in _rk["plan"]] == [202] and _rk["plan"][0]["austragen"] == [{"scheduled_workout_id": 7, "date": "2026-12-05"}]
+      and [g["workout_id"] for g in _rk["geplant_bleibt"]] == [201], _rk)
+_dd = _bd(_ws)
+check("Aufräumen: «gelöscht» vermerken – Eintrag und Schritte bleiben als Vorlage, zweiter Aufruf zählt nicht doppelt",
+      _BI.geloescht(_dd, [102, 103], _T) == 2 and _BI.geloescht(_dd, [102], _T) == 0 and _dd["enduco_bib"]["workouts"]["102"]["versionen"][-1].get("steps")
+      and 102 not in [p["workout_id"] for p in _BI.aufraeumen(_dd, _L, {}, _T)["plan"]])
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)
