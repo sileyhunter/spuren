@@ -243,6 +243,7 @@
   `js/v64-ui.js` (Plan: «Woche nach Modell» mit «Vergleich mit Enduco», «Vorschlag und Enduco über die Wochen», «Aufbau-Check», «Trainingsmodell»
   mit Intensität je Sportart; Ansicht «Wissen» unter Plan), `tests/test_v64.cjs`; Saison saison-1.2 in `js/analyse.js` (`AN.saison`,
   `AN.saisonStunden`, `AN.saisonVorgaben`)
+- **V9.38.0 (Namen alt → neu, garmin-senden-1.3, erkennung-eigen-1.0):** `js/v66.js` (`GARMIN_NAMEN`, `garminName`, `eigenGarmin` mit Kennung und Workout-ID), `js/v64.js` (`KENNUNG`, `istEigenText`, `enducoAusUhr` mit gesendeten Namen), `tools/garmin_senden.py` (Kennung statt «IN · », `name` in `plan_garmin`); Tests `tests/test_v9380.cjs`.
 - **V9.37.0 (Enduco aufräumen, enduco-aufraeumen-1.0):** `tools/bibliothek.py` mit `aufraeumen` (Plan, nur rechnen) und `geloescht` (Vermerk; der Eintrag mit Text und Schritten bleibt als Vorlage); Tests in `tests/test_tools.py`.
 - **V6.5 (Etappe 5 Enduco-Bibliothek und Archiv):** `tools/bibliothek.py` (bib-1.1: jedes Enduco-Workout aus Garmin bleibt in `enduco_bib`,
   mit Volltext, Schritten, Schwimmübungen, Terminen und Versionen; Startbestand aus der Garmin-Workout-Liste am 13.11.2026), `tools/archiv.mjs`

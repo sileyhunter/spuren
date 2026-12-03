@@ -210,7 +210,7 @@ test("garmin-senden-1.0: Rad-Workout – Wiederholungen als Gruppe, Reihenfolge,
   const g = V66.garminWorkout(e, SK, { date: "2026-11-20" });
   assert.ok(!g.fehler, g.fehler);
   const W = g.workout, S = W.workoutSegments[0].workoutSteps;
-  assert.match(W.workoutName, /^IN · /); assert.deepEqual(W.sportType, { sportTypeId: 2, sportTypeKey: "cycling" });
+  assert.equal(W.workoutName, "VO2max 30/15"); assert.match(W.description, /\[IN \S+ [0-9a-f]+\]$/); assert.deepEqual(W.sportType, { sportTypeId: 2, sportTypeKey: "cycling" });
   assert.ok(S.some((s) => s.type === "RepeatGroupDTO" && s.numberOfIterations === 13 && s.endConditionValue === 13 && s.endCondition.conditionTypeId === 7));
   const F = flach(S);
   assert.deepEqual(F.map((s) => s.stepOrder), F.map((_, i) => i + 1), "Reihenfolge über alle Schritte, Gruppe vor ihren Schritten");

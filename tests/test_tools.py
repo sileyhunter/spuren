@@ -1228,7 +1228,8 @@ _falsch = {
     "Tag vor dem Erstellen": _mit(lambda a: a.update(date="2026-03-01", id="gs-2026-03-01")),
     "mehr als eine Woche voraus": _mit(lambda a: a.update(date="2026-03-12", id="gs-2026-03-12")),
     "unbekanntes Feld": _mit(lambda a: a["einheiten"][0]["workout"].update(owner="x")),
-    "Name ohne IN": _mit(lambda a: a["einheiten"][0]["workout"].update(workoutName="Fremd")),
+    "Name leer": _mit(lambda a: a["einheiten"][0]["workout"].update(workoutName="  ")),
+    "Kennung fehlt": _mit(lambda a: a["einheiten"][0]["workout"].update(workoutName="Fremd", description="ohne Kennung")),
     "Rad als Schwimmen ohne Bahnlänge": _mit(lambda a: a["einheiten"][0]["workout"].update(sportType={"sportTypeId": 4, "sportTypeKey": "swimming"})),
     "Bahnlänge am Rad": _mit(lambda a: a["einheiten"][0]["workout"].update(poolLength=25, poolLengthUnit={"unitId": 1, "unitKey": "meter", "factor": 100.0})),
     "Puls zu hoch": _mit(lambda a: a["einheiten"][0]["workout"]["workoutSegments"][0]["workoutSteps"][1].update(
@@ -1493,6 +1494,7 @@ _dc = json.load(open(os.path.join(_tc, "d.json")))
 check("Garmin senden (Aufrufe): plan → rueck «gleich» → eintragen; data.json mit Vermerk, Auftrag erledigt, keine Restdatei",
       _r1.returncode == 0 and json.loads(_r1.stdout)["aktionen"][0]["art"] == "hochladen" and _r2.returncode == 0 and "RÜCKLESEN: gleich" in _r2.stdout
       and _r3.returncode == 0 and _dc["plan_garmin"][0]["workout_id"] == 6001 and _dc["garmin_auftraege"][0]["status"] == "erledigt"
+      and _dc["plan_garmin"][0].get("name") == json.loads(_r1.stdout)["aktionen"][0]["workout"]["workoutName"]
       and sorted(os.listdir(_tc)) == ["d.json", "e.json", "p.json", "r.json"], _r1.stderr + _r2.stdout + _r2.stderr + _r3.stdout + _r3.stderr)
 _ts = tempfile.mkdtemp()
 json.dump({"garmin_auftraege": [dict(_GA["sw_schwimm_locker_50_110"], status="offen")], "plan_garmin": []}, open(os.path.join(_ts, "d.json"), "w"))
@@ -1503,7 +1505,7 @@ json.dump(_wie_garmin(json.loads(_s1.stdout)["aktionen"][0]["workout"]), open(os
 _s2 = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "garmin_senden.py"), "rueck", os.path.join(_ts, "p.json"), "1", os.path.join(_ts, "r.json")],
                      capture_output=True, text=True)
 check("Garmin senden (1.1, Aufrufe): Schwimm-Auftrag → hochladen, Rücklese wie Garmin speichert «gleich»",
-      _s1.returncode == 0 and json.loads(_s1.stdout)["aktionen"][0]["art"] == "hochladen" and json.loads(_s1.stdout)["v"] == "garmin-senden-1.2"
+      _s1.returncode == 0 and json.loads(_s1.stdout)["aktionen"][0]["art"] == "hochladen" and json.loads(_s1.stdout)["v"] == "garmin-senden-1.3"
       and _s2.returncode == 0 and "RÜCKLESEN: gleich" in _s2.stdout, _s1.stderr + _s2.stdout + _s2.stderr)
 _DB2 = {"plan_garmin": [{"quelle": "bibliothek", "wid": 1000000009, "date": "2026-03-05", "vorhanden": False}]}
 bibliothek.einspielen(_DB2, {"planned": [{"date": "2026-03-05", "title": "Beispiel Lauf", "sport": "lauf", "dur_s": 2400, "wid": 1000000009, "quelle": "Enduco über Garmin"}]}, "2026-03-04")
@@ -1567,13 +1569,13 @@ _ra = subprocess.run(["node", "-e", _js_aa], cwd=ROOT, capture_output=True, text
 _AA = json.loads(_ra.stdout or "{}")
 _au = _AA.get("auftrag") or {"einheiten": []}
 check("Ampel (garmin-senden): Auftrag mit lockerer Fassung besteht die Prüfung; lockere Einheit ohne zweite Fassung; Bibliothek mit lockerer eigener",
-      GS.pruefen(_au) is None and _au["einheiten"][0].get("ampel", {}).get("workout", {}).get("workoutName", "").startswith("IN · Lauf locker")
+      GS.pruefen(_au) is None and _au["einheiten"][0].get("ampel", {}).get("workout", {}).get("workoutName", "") == "Locker (Ampel)"
       and not _au["einheiten"][1].get("ampel") and _au["einheiten"][2]["quelle"] == "bibliothek" and _au["einheiten"][2].get("ampel"), _ra.stderr + str(GS.pruefen(_au)))
 _au2 = copy.deepcopy(_au)
-_au2["einheiten"][0]["ampel"]["workout"]["workoutName"] = "Fremd"
+_au2["einheiten"][0]["ampel"]["workout"].update(workoutName="Fremd", description="ohne Kennung")
 _au3 = copy.deepcopy(_au)
 _au3["einheiten"][0]["ampel"]["fassung"] = ""
-check("Ampel (garmin-senden): lockere Fassung ohne «IN · » oder ohne Fassung wird abgelehnt",
+check("Ampel (garmin-senden): lockere Fassung ohne Kennung (und ohne «IN · ») oder ohne Fassung wird abgelehnt",
       "(locker)" in (GS.pruefen(_au2) or "") and "lockere Fassung ungültig" in (GS.pruefen(_au3) or ""), str([GS.pruefen(_au2), GS.pruefen(_au3)]))
 _ae = _AA.get("eintrag") or {}
 check("Ampel: Eintrag in Python gleich geprüft wie auf der Seite (V74.pruefen)", merge_daily.ampel_pruefen(_ae) is None and _AA.get("js_pruefen") is None, str(merge_daily.ampel_pruefen(_ae)))
@@ -2193,6 +2195,20 @@ _dd = _bd(_ws)
 check("Aufräumen: «gelöscht» vermerken – Eintrag und Schritte bleiben als Vorlage, zweiter Aufruf zählt nicht doppelt",
       _BI.geloescht(_dd, [102, 103], _T) == 2 and _BI.geloescht(_dd, [102], _T) == 0 and _dd["enduco_bib"]["workouts"]["102"]["versionen"][-1].get("steps")
       and 102 not in [p["workout_id"] for p in _BI.aufraeumen(_dd, _L, {}, _T)["plan"]])
+
+# --- V9.38.0 Namen alt → neu (garmin-senden-1.3): Name ohne «IN · » gilt mit Kennung in der Beschreibung ----------------------------------
+import garmin_senden as _GS38  # noqa: E402
+_w38 = {"workoutName": "Locker", "description": "Ironman Notebook · Mein Plan. [IN u-1 0123456789abcdef]", "sportType": {"sportTypeId": 2, "sportTypeKey": "cycling"},
+        "workoutSegments": [{"segmentOrder": 1, "sportType": {"sportTypeId": 2, "sportTypeKey": "cycling"}, "workoutSteps": [
+            {"type": "ExecutableStepDTO", "stepOrder": 1, "stepType": {"stepTypeId": 3, "stepTypeKey": "interval"}, "description": "Z2",
+             "endCondition": {"conditionTypeId": 2, "conditionTypeKey": "time"}, "endConditionValue": 1800.0, "targetType": {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target"}}]}]}
+_f38 = _GS38.workout_pruefen(_w38)
+check("Garmin senden (1.3): Name ohne «IN · » ist gültig, wenn die Kennung «[IN uid Fassung]» am Ende der Beschreibung steht; ohne sie nicht; «IN · » bleibt gültig",
+      (_f38 is None or "Kennung" not in _f38 and "Name" not in _f38)
+      and "Kennung" in (_GS38.workout_pruefen(dict(_w38, description="nur Text")) or "")
+      and "Kennung" in (_GS38.workout_pruefen(dict(_w38, description="[IN u-1 0123abcd] danach")) or "")
+      and "Kennung" not in (_GS38.workout_pruefen(dict(_w38, workoutName="IN · Locker", description="nur Text")) or "")
+      and "Name" in (_GS38.workout_pruefen(dict(_w38, workoutName="  ")) or ""), str(_f38))
 
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

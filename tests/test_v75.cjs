@@ -299,7 +299,7 @@ test("schwimmeinheit-1.2: Anfänger-Modus – nur einfache Übungen mit längere
 });
 
 test("garmin-senden-1.2: Stil je Schritt wie in der Einheit – Rücken backstroke, Brust breaststroke (wie Enduco), sonst free; ganzes Einschwimmen warmup", () => {
-  assert.equal(V66.VERSIONS.garmin, "garmin-senden-1.2");
+  assert.equal(V66.VERSIONS.garmin, "garmin-senden-1.3");
   const flach = (L) => L.flatMap((s) => (s.type === "RepeatGroupDTO" ? flach(s.workoutSteps) : [s]));
   for (const [st, key, id, wort] of [[["ruecken"], "backstroke", 2, "Rücken"], [["brust"], "breaststroke", 3, "Brust"]]) {
     const S = SW.einheit("locker", { min: 45, pool: 50, ref_s: 150, woche: 4, stile: st }), g = V66.garminSchwimm(S, "rpe");

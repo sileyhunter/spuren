@@ -267,7 +267,7 @@ test("garmin-senden-1.1: was beim Schwimmen nicht gesendet wird; Auftrag mit Sch
   assert.match(V66.garminWorkout(sw, SK, {}).fehler, /nicht berechenbar/, "ohne Schwimm-Einheit nichts geraten");
   const A = V66.garminAuftrag("2026-11-20", [sw, kurs], SK, "senden", "2026-11-17T20:00:00Z", swOpt(25, null));
   assert.deepEqual(A.einheiten.map((x) => x.uid), ["s"]); assert.equal(A.einheiten[0].workout.sportType.sportTypeKey, "swimming");
-  assert.deepEqual(A.ohne.map((x) => [x.uid, /Schwimmkurs/.test(x.grund)]), [["k", true]]); assert.equal(A.v, "garmin-senden-1.2");
+  assert.deepEqual(A.ohne.map((x) => [x.uid, /Schwimmkurs/.test(x.grund)]), [["k", true]]); assert.equal(A.v, "garmin-senden-1.3");
 });
 
 test("garmin-senden-1.1: Rad und Laufen nach Puls (eigener Bereich in bpm) oder RPE (ohne Ziel); gleiche Lage wie die Einheit-Seite", () => {

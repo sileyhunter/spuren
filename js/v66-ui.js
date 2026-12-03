@@ -1063,7 +1063,7 @@
       ${GA.modus === "aus" ? `<p class="hint mp-auto">Automatisch senden abgestellt (Planeinstellungen → Allgemein → Garmin senden).</p>`
         : GA.modus === "alle" ? `<label class="mp-auto"><input type="checkbox" data-mpgsauto ${a && a.modus === "aus" && (A.lokal || a.status === "offen") ? "" : "checked"} ${sendbar.length ? "" : "disabled"}> Automatisch (alle Tage) – am Vortag ab ${esc(GA.ab)} Uhr</label>`
         : `<label class="mp-auto"><input type="checkbox" data-mpgsauto ${auto ? "checked" : ""} ${sendbar.length || auto ? "" : "disabled"}> Am Vortag um ${esc(GA.ab)} Uhr automatisch senden</label>`}
-      <p class="hint">${esc(V66().VERSIONS.garmin)}: Rad, Laufen und Schwimmen als Workout (Name «IN · ») mit Zielen in der Metrik der Einheit – Leistung bzw. Tempo, Puls oder RPE; Schwimmen mit Bahnen, Übungen und Pausen am Beckenrand. Bibliotheks-Workouts nur eingeplant; aufs Gerät kommen sie beim Synchronisieren (Fenix, Edge nur Rad). Gesendet wird im Nacht-Update; geänderte Einheiten werden ersetzt, Enduco bleibt unberührt.</p>`;
+      <p class="hint">${esc(V66().VERSIONS.garmin)}: Rad, Laufen und Schwimmen als Workout (Name = Inhalt, z. B. «Locker» oder «VO2max 30/15»; erkennbar an der Kennung «[IN …]» am Ende der Beschreibung) mit Zielen in der Metrik der Einheit – Leistung bzw. Tempo, Puls oder RPE; Schwimmen mit Bahnen, Übungen und Pausen am Beckenrand. Bibliotheks-Workouts nur eingeplant; aufs Gerät kommen sie beim Synchronisieren (Fenix, Edge nur Rad). Gesendet wird im Nacht-Update; geänderte Einheiten werden ersetzt, Enduco bleibt unberührt.</p>`;
   }
   /** Knöpfe des Abschnitts binden; zurueck() öffnet das Tagesblatt wieder (nach einer Änderung oder aus einem Unterblatt). */
   M.binden = function (ov, ds, zurueck) {

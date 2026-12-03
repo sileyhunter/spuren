@@ -1,4 +1,4 @@
-"""garmin-senden-1.2 (V6.6, Etappe 6.7, Entscheid E3 von Silas am 13.11.2026; 1.1 = V7.3 Etappe 2; 1.2 = V7.5.1; dazu heute-senden-1.0 = V9.24.4 «Heute senden»): Einheiten aus «Mein Plan» an Garmin senden.
+"""garmin-senden-1.3 (V9.38.0: Name = nur Inhalt, Kennung statt «IN · »; 1.2 = V7.5.1; V6.6, Etappe 6.7, Entscheid E3 von Silas am 13.11.2026; 1.1 = V7.3 Etappe 2; 1.2 = V7.5.1; dazu heute-senden-1.0 = V9.24.4 «Heute senden»): Einheiten aus «Mein Plan» an Garmin senden.
 
 Die Seite legt je Tag einen Auftrag an (Eingabe garmin_senden → merge_daily.py → garmin_auftraege), mit einer Momentaufnahme je Einheit:
 fertiges Garmin-Workout (Format von upload_workout, Name «IN · …») bzw. bei der Bibliothek nur die Workout-ID (Enduco-Workout, wird nur
@@ -31,8 +31,9 @@ import re
 import sys
 import zoneinfo
 
-V = "garmin-senden-1.2"
-PREFIX = "IN · "
+V = "garmin-senden-1.3"
+PREFIX = "IN · "                                    # Altlast und Zwift (Intervals.icu); Garmin-Namen sind seit V9.38.0 nur der Inhalt
+KENNUNG = re.compile(r"\[IN \S+ [0-9a-f]+\]\s*$")      # garmin-senden-1.3: Kennung am Ende der Beschreibung «[IN uid Fassung]»
 TZ = zoneinfo.ZoneInfo("Europe/Zurich")
 AB_UHR = dt.time(23, 0)                   # automatisch frühestens um 23:00 am Vortag (Silas, E3); seit V9.6 Standard von «Senden ab»
 GARMIN_MODI = ("aus", "haekchen", "alle")  # V9.6 garmin-auto-1.0: Planeinstellung pe-garmin
@@ -80,10 +81,12 @@ def workout_pruefen(w):
     if not isinstance(w, dict) or set(w) - felder - {"poolLength", "poolLengthUnit"}:
         return "Workout mit unbekannten Feldern"
     name = w.get("workoutName")
-    if not isinstance(name, str) or not name.startswith(PREFIX) or len(name) > 80:
-        return "Name ohne «IN · » oder zu lang"
+    if not isinstance(name, str) or not name.strip() or len(name) > 80:
+        return "Name leer oder zu lang"
     if not isinstance(w.get("description", ""), str) or len(w.get("description", "")) > 600:
         return "Beschreibung zu lang"
+    if not name.startswith(PREFIX) and not KENNUNG.search(w.get("description", "")):
+        return "Kennung «[IN uid Fassung]» in der Beschreibung fehlt"      # ohne «IN · » erkennt die Seite ihre Workouts an dieser Kennung
     st = w.get("sportType") or {}
     if not isinstance(st, dict) or SPORTARTEN.get(st.get("sportTypeId")) != st.get("sportTypeKey"):
         return "nur Rad, Laufen und Schwimmen"
@@ -568,6 +571,8 @@ def eintragen(D, P, ergebnis, jetzt=None):
             g = {"uid": x["uid"], "date": x["date"], "quelle": x.get("quelle"), "titel": x.get("titel"), "sport": x.get("sport"),
                  "fassung": x.get("fassung"), "workout_id": r.get("workout_id") if x["art"] == "hochladen" else x.get("wid"),
                  "scheduled_id": r.get("scheduled_id"), "gesendet": jetzt, "auftrag": x["auftrag"], "v": V}
+            if x["art"] == "hochladen" and isinstance(x.get("workout"), dict) and x["workout"].get("workoutName"):
+                g["name"] = x["workout"]["workoutName"]        # V9.38.0: Garmin-Name (nur Inhalt), damit ausgeführte Einheiten als eigene erkannt werden
             if x.get("ampel"):                                  # V7.4: lockere Fassung vom Morgen-Update (A7) – nie zurück auf die harte
                 g["ampel"] = True
             if x["art"] == "einplanen":

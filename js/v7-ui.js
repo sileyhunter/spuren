@@ -204,7 +204,7 @@
       out.push({ date: p.date, sport: p.sport, dauer_s: d, zonen: z, herkunft: "kalender", titel: p.title });
     }
     try {
-      for (const u of V64().enducoAusUhr((D.activities || []).filter((a) => a && a.date >= mo && a.date <= bis), PL))
+      for (const u of V64().enducoAusUhr((D.activities || []).filter((a) => a && a.date >= mo && a.date <= bis), PL, D.plan_garmin))
         out.push({ date: u.date, sport: u.sport, dauer_s: u.dauer_s, zonen: null, herkunft: "uhr", titel: u.titel });
     } catch (err) { console.error(err); }
     return out;

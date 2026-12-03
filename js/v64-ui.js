@@ -262,7 +262,7 @@
       if (p.sport !== "rad" && p.sport !== "lauf") continue;
       if (e && e.pr && e.pr.balken.length) { const t = V64().tidAusBalken(e.pr.balken); for (const k in z) z[k] += t[k]; mit++; } else ohne++;
     }
-    const uhr = V64().enducoAusUhr((C.D.activities || []).filter((a) => a && a.date >= mo && a.date <= bis), P);
+    const uhr = V64().enducoAusUhr((C.D.activities || []).filter((a) => a && a.date >= mo && a.date <= bis), P, C.D.plan_garmin);
     return { P, stunden: s / 3600, z, mit, ohne, stufen, liste: liste.concat(uhr) };
   }
   /** V6.5 planwahl-1.0: deine Wahl je Tag (Daten, darüber die noch nicht eingespielten Eingaben auf diesem Gerät). */

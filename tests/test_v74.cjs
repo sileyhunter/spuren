@@ -240,7 +240,7 @@ test("garmin-senden mit Ampel: der Auftrag trägt zu harten Einheiten die locker
   const a = V66.garminAuftrag(DI, L, SK, "senden", "2026-11-16T20:00:00Z", { ampel: (e) => V74.locker(e, {}) });
   const vo2 = a.einheiten.find((u) => u.uid === L[0].uid), rad = a.einheiten.find((u) => u.uid === L[2].uid);
   assert.ok(vo2.ampel, "Lauf-Schlüssel mit lockerer Fassung");
-  assert.match(vo2.ampel.titel, /Lauf locker.*\(Ampel\)/); assert.match(vo2.ampel.workout.workoutName, /^IN · Lauf locker/);
+  assert.match(vo2.ampel.titel, /Lauf locker.*\(Ampel\)/); assert.equal(vo2.ampel.workout.workoutName, "Locker (Ampel)");
   assert.notEqual(vo2.ampel.fassung, vo2.fassung);
   assert.ok(!vo2.ampel.workout.workoutSegments[0].workoutSteps.some((s) => s.type === "RepeatGroupDTO"), "ohne Intervalle");
   assert.equal(rad.ampel, undefined, "lockere Einheit braucht keine zweite Fassung");

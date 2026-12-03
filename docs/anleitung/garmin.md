@@ -49,7 +49,7 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
   Tag von morgen bis eine Woche voraus mit sendbaren Einheiten ein Auftrag «auto», erneuert nur bei geänderter Fassung; ein Tag mit «aus» und ein Auftrag «senden» bleiben;
   Tagesblatt «Automatisch (alle Tage)» mit Häkchen zum Abstellen. Grenze: Aufträge entstehen im Browser – ohne geöffnete Seite bleibt der zuletzt angelegte Stand.
 - Auftrag je Tag (`garmin_auftraege`, ID «gs-<Datum>»): modus «senden» (nächstes Nacht-Update), «auto» (Nacht-Update am Vortag ab «Senden ab», Standard 23:00), «aus».
-  Er trägt eine Momentaufnahme je Einheit (`V66.garminAuftrag`): Rad und Laufen als fertiges Workout (`V66.garminWorkout`: Name «IN · …»,
+  Er trägt eine Momentaufnahme je Einheit (`V66.garminAuftrag`): Rad und Laufen als fertiges Workout (`V66.garminWorkout`: Name = nur der Inhalt (Tabelle D6, `V66.garminName`; bis V9.37 «IN · …»), Kennung «[IN uid Fassung]» am Ende der Beschreibung,
   Ziele in der Metrik der Einheit (`V66.metrikVon`): power.between in Watt bzw. pace.zone in m/s langsam → schnell, 1.1 Puls als heart.rate.zone
   mit eigenem Bereich in bpm (ID 4, ohne zoneNumber; `V66.garminPuls`, Renntempo = oberes Drittel von Z2, eigene Festlegung) oder RPE ohne Ziel
   mit RPE im Text; aus dem aktiven Zonenprofil, Z1 und Pausen ohne Ziel, Z5 nach oben +15 % bzw. Puls +10 % (eigene Festlegung), Wiederholungen
@@ -104,8 +104,9 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
 - V7.3 «Export» einer Einheit (Einheit-Seite): der Auftrag des Tages trägt `teil: true` und enthält nur die gewählten Einheiten – diese und alle, die
   schon in Garmin oder im offenen Auftrag sind (`V66UI.einheitSenden`); was danach in Garmin ist, sind genau die Einheiten des Auftrags (wie bisher).
   Nach einer Änderung bleibt die Auswahl; ohne `teil` gilt der ganze Tag. `pruefen` lehnt ein `teil` ab, das nicht ja/nein ist.
-- Eigene Einträge im Garmin-Kalender («IN · …», eingeplante Bibliothek ohne `vorhanden`) sind nie Enduco: `V66.eigenGarmin` (vergleich-1.4),
+- Eigene Einträge im Garmin-Kalender (Kennung «[IN uid Fassung]» in der Beschreibung, gespeicherte Workout-ID in `plan_garmin`, Altlast Name «IN · …», eingeplante Bibliothek ohne `vorhanden`) sind nie Enduco: `V66.eigenGarmin` (vergleich-1.4, erkennung-eigen-1.0 seit V9.38.0),
   `V64.enducoAusUhr`, `tools/bibliothek.py` (bib-1.1, kein Enduco-Termin).
+- **Namen alt → neu (V9.38.0, garmin-senden-1.3, Silas am 3.12.2026: «namensanpassung ja»):** Neue und ersetzte Garmin-Workouts heissen nur noch wie ihr Inhalt («Locker», «Lang», «Lang mit Renntempo», «Koppel», «Trail», «Stufentest», «Kurs», «Kraft»; alle übrigen Titel unverändert, Zusätze wie « (Ampel)» bleiben; Tabelle `V66.GARMIN_NAMEN`). Bereits in Garmin liegende «IN · »-Workouts werden nicht umbenannt; sie bleiben als Altlast erkannt und werden beim nächsten Ersetzen durch die neue Fassung ersetzt. `workout_pruefen` verlangt statt des Namensanfangs die Kennung am Ende der Beschreibung (oder den alten Namensanfang). `plan_garmin` speichert zusätzlich `name` (für ausgeführte Einheiten, von denen nur der Name bekannt ist). Zwift (Intervals.icu) trägt «IN · » weiter (`external_id` «in-…»). `tools/workouts.py` (Test-Dateien zum Prüfen von Hand) behält «IN · ».
 - Die Seite zeigt je Einheit «in Garmin», «in Garmin, geändert» oder «wird gesendet» (`V66.garminStand`), je Tag den Auftrag (offen, gesendet,
   verpasst, Fehler mit Grund, abgelehnt). Rücklese geprüft am ersten echten Senden; bis dahin nie behaupten, das Format sei an Silas' Geräten geprüft.
   **Test-Upload 17.11.2026 (mit Silas' Okay):** ein Schwimm-Workout mit erfundenen Werten (50-m-Becken, Übungen «other», Brett, Pullbuoy, CSS-Abstand,

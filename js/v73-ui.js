@@ -805,14 +805,14 @@
     const V = V66(), m = V.metrikVon(e);
     if (e.sport === "schwimm") {
       let w = null; try { w = V.garminWorkout(e, X.sk, Object.assign({ date: ds, uid: e.uid }, U66().swOpt(ds, X.K))); } catch (err) { console.error(err); }
-      if (!w || w.fehler) return [`als Workout «IN · ${e.titel}»`, ""];
-      const css = X.css, satz = `als Workout «IN · ${e.titel}»: ${w.meter} m im ${w.workout.poolLength}-m-Becken mit Übungen${w.workout.poolLength === 50 ? " («½ L … Bahn locker beenden»)" : ""} und Pausen am Beckenrand`;
+      if (!w || w.fehler) return [`als Workout «${V66().garminName(e)}»`, ""];
+      const css = X.css, satz = `als Workout «${V66().garminName(e)}»: ${w.meter} m im ${w.workout.poolLength}-m-Becken mit Übungen${w.workout.poolLength === 50 ? " («½ L … Bahn locker beenden»)" : ""} und Pausen am Beckenrand`;
       if (w.css) return [`${satz}; Tempo-Ziele aus deinem CSS-Test (${mmss(css)}/100 m), dazu das Tempo im Text`,
         `Die Uhr rechnet die Tempo-Ziele mit ihrer eigenen CSS. Die Seite kann sie nicht lesen und schreibt sie nie nach Garmin – trag auf der Uhr bzw. in Garmin Connect dieselbe CSS ein (${mmss(css)}/100 m).`];
       return [`${satz}; ${m === "rpe" && isNum(css) ? "nach Anstrengung (RPE), wie gewählt" : "noch ohne CSS-Test: nach Anstrengung (RPE) im Text der Schritte"}`, ""];
     }
     const ziel = { leistung: "Leistung aus deinem Zonenprofil", pace: "Tempo aus deinem Zonenprofil", puls: "Puls aus deinem Zonenprofil (eigener Bereich in bpm)", rpe: "ohne Ziele, mit RPE im Text" }[m];
-    return [`als Workout «IN · ${e.titel}» – ${m === "rpe" ? ziel : "Ziele nach " + ziel}`, ""];
+    return [`als Workout «${V66().garminName(e)}» – ${m === "rpe" ? ziel : "Ziele nach " + ziel}`, ""];
   }
   function exportBlatt() {
     if (X.art !== "plan" || X.vorbei) return;

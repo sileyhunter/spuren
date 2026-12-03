@@ -1561,8 +1561,20 @@
      1.2 (V7.5.1, Planeinstellungen): Stil je Schritt wie in der Schwimm-Einheit (schwimmeinheit-1.2): Kraul «free», Rücken «backstroke», Brust
      «breaststroke» (wie Enduco für Brust: strokeTypeId 3 aus einem Enduco-Workout gelesen); das ganze Einschwimmen ist «warmup».
      Nicht gesendet (mit Grund): Schwimmkurs, Tests, Kraft, Mobility. Bibliothek = Enduco-Workout, wird nur eingeplant. */
-  V66.VERSIONS.garmin = "garmin-senden-1.2";
-  V66.GARMIN_PREFIX = V64.EIGEN_PREFIX;
+  V66.VERSIONS.garmin = "garmin-senden-1.3";
+  V66.GARMIN_PREFIX = V64.EIGEN_PREFIX;   // Altlast; Zwift (Intervals.icu) trägt ihn weiter, Garmin seit garmin-senden-1.3 nicht mehr
+  /** garmin-senden-1.3 (V9.38.0, Namen alt → neu, Silas 3.12.2026): Name in Garmin = nur der Inhalt, ohne «IN · » und ohne Sportart (die zeigt das Symbol).
+   *  Erkannt wird die Einheit an der Kennung in der Beschreibung und an der gespeicherten Workout-ID (V64.KENNUNG, V66.eigenGarmin). */
+  V66.GARMIN_NAMEN = {
+    "Lauf locker": "Locker", "Schwimmen locker": "Locker", "Langer Lauf": "Lang", "Langer Lauf, Schluss im Renntempo": "Lang, Schluss im Renntempo",
+    "Lange Ausfahrt": "Lang", "Lange Ausfahrt mit Renntempo": "Lang mit Renntempo", "Koppellauf": "Koppel", "Traillauf": "Trail",
+    "Lauf-Stufentest": "Stufentest", "Rad-Stufentest": "Stufentest", "Schwimmkurs": "Kurs", "Krafttraining": "Kraft",
+  };
+  V66.garminName = function (e) {
+    const t = String((e && e.titel) || "Training").trim() || "Training", N = V66.GARMIN_NAMEN;
+    const k = Object.keys(N).filter((x) => t === x || t.startsWith(x + " (")).sort((a, b) => b.length - a.length)[0];   // «Lauf locker (Ampel)» → «Locker (Ampel)»
+    return (k ? N[k] + t.slice(k.length) : t).slice(0, 60);
+  };
   V66.GARMIN_OFFEN = V64.Z5_OBEN;      // 1,15, seit V9.24.0 gemeinsam mit der Einheit-Seite (js/v64.js)
   V66.GARMIN_OFFEN_PULS = 1.1;
   V66.GARMIN_MAX_SCHRITTE = 50;
@@ -1863,7 +1875,7 @@
     const o = opt || {}, grund = V66.garminGrund(e);
     if (grund) return { fehler: grund };
     if (e.art === "bibliothek") return { fehler: "Bibliothek: nur einplanen" };
-    const metrik = V66.metrikVon(e), sport = GSPORT[e.sport], name = (V66.GARMIN_PREFIX + String(e.titel || "Training")).slice(0, 60);
+    const metrik = V66.metrikVon(e), sport = GSPORT[e.sport], name = V66.garminName(e);
     const tag = (f) => ` [IN ${o.uid || e.uid || "-"} ${f}]`;
     if (e.sport === "schwimm") {
       let S = null; try { S = typeof o.schwimm === "function" ? o.schwimm(e) : null; } catch (err) { S = null; }
@@ -1974,11 +1986,13 @@
     if (opt && opt.teil) out.teil = true;
     return out;
   };
-  /** Eintrag im Garmin-Kalender (planned), den Silas selbst gesendet hat: Name «IN · » oder eine eingeplante Bibliotheks-Einheit mit Vermerk
+  /** Eintrag im Garmin-Kalender (planned), den Silas selbst gesendet hat: Kennung «[IN uid Fassung]» in der Beschreibung, gespeicherte Workout-ID, Altlast Name «IN · » oder eine eingeplante Bibliotheks-Einheit mit Vermerk
    *  (nicht schon vorher von Enduco eingeplant). Solche Einträge sind nie Enduco (vergleich-1.4, bib-1.1). */
   V66.eigenGarmin = function (p, gesendet) {
     if (!p) return false;
-    if (V64.istEigen(p.title || p.titel)) return true;
+    if (V64.istEigen(p.title || p.titel)) return true;                                             // Altlast «IN · »
+    if (V64.istEigenText(p.desc_voll) || V64.istEigenText(p.desc)) return true;                    // V9.38.0: Kennung in der Beschreibung
+    if (isNum(+p.wid) && (gesendet || []).some((g) => g && !g.entfernt && g.quelle !== "bibliothek" && +g.workout_id === +p.wid)) return true;   // gespeicherte Workout-ID
     return (gesendet || []).some((g) => g && g.quelle === "bibliothek" && !g.vorhanden && !g.entfernt && g.date === p.date && isNum(+p.wid) && +g.wid === +p.wid);
   };
   /** Stand einer Einheit in Garmin: «gesendet» (gleiche Fassung), «geaendert» (andere Fassung gesendet), «wartet» (Auftrag offen), null.

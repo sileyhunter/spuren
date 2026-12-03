@@ -942,14 +942,20 @@
    *  wurde nur verschoben – es zählt nicht doppelt. Dauer = geplante Zeit des Workouts; geht ein Schritt nach Strecke oder «bis Taste», ist sie
    *  unbekannt (null, «ohne Dauer») – nie die gelaufene Zeit als Plan. */
   /** vergleich-1.4: eigene Workouts aus Mein Plan (garmin-senden-1.0, Name beginnt mit «IN · ») sind nie Enduco. */
-  V64.EIGEN_PREFIX = "IN · ";
+  V64.EIGEN_PREFIX = "IN · ";                       // Altlast: bis V9.37 trugen alle Workouts der Seite diesen Namensanfang (und Zwift/Intervals.icu bis heute)
   V64.istEigen = (name) => String(name || "").startsWith(V64.EIGEN_PREFIX);
-  V64.enducoAusUhr = function (acts, kalender) {
+  /** erkennung-eigen-1.0 (V9.38.0, Namen alt → neu D6): Seit V9.38.0 heissen Garmin-Workouts der Seite nur noch wie ihr Inhalt («Locker», «Lang»).
+   *  Eigen erkennt die Seite an der Kennung am Ende der Beschreibung «[IN uid Fassung]», an der gespeicherten Workout-ID (plan_garmin) und,
+   *  für ausgeführte Einheiten (nur der Name bekannt), an Tag, Sportart und Name einer gesendeten Einheit; «IN · » bleibt als Altlast erkannt. */
+  V64.KENNUNG = /\[IN \S+ [0-9a-f]+\]\s*$/;
+  V64.istEigenText = (text) => V64.KENNUNG.test(String(text || ""));
+  V64.enducoAusUhr = function (acts, kalender, gesendet) {
     const norm = (x) => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
     const K = new Set((kalender || []).map((p) => `${p.date}|${p.sport}`)), out = [];
+    const eigenN = new Set((gesendet || []).filter((g) => g && !g.entfernt && g.name).map((g) => `${g.date}|${g.sport}|${norm(g.name)}`));
     const gelaufen = (d, sp, n) => (acts || []).some((b) => b && b.date === d && b.sport === sp && b.wk && norm(b.wk.name) === n);
     for (const a of acts || []) {
-      const wk = a && a.wk; if (!wk || !SPN[a.sport] || !wk.name || V64.istEigen(wk.name) || K.has(`${a.date}|${a.sport}`) || /stufentest|kurzcheck|laktat|\btest\b/i.test(wk.name)) continue;
+      const wk = a && a.wk; if (!wk || !SPN[a.sport] || !wk.name || V64.istEigen(wk.name) || eigenN.has(`${a.date}|${a.sport}|${norm(wk.name)}`) || K.has(`${a.date}|${a.sport}`) || /stufentest|kurzcheck|laktat|\btest\b/i.test(wk.name)) continue;
       const n = norm(wk.name);
       if ((kalender || []).some((p) => p && p.sport === a.sport && norm(p.title || p.titel) === n && p.date !== a.date
         && Math.abs(T(p.date) - T(a.date)) <= 2 * 864e5 && !gelaufen(p.date, p.sport, n))) continue;   // verschoben, steht schon im Kalender

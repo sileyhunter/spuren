@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.38.0 · 03.12.2026 · Namen alt → neu (garmin-senden-1.3, erkennung-eigen-1.0)
+Silas am 3.12.2026: «namensanpassung ja» (Tabelle D6 aus Etappe B6).
+- **Garmin-Namen nur noch der Inhalt:** ohne «IN · » und ohne Sportart. Lauf locker und Schwimmen locker → «Locker»; Langer Lauf und Lange Ausfahrt → «Lang» (mit Zusatz: «Lang, Schluss im Renntempo», «Lang mit Renntempo»); Koppellauf → «Koppel»; Traillauf → «Trail»; Rad- und Lauf-Stufentest → «Stufentest»; Schwimmkurs → «Kurs»; Krafttraining → «Kraft». Alle übrigen Titel bleiben (z. B. «VO2max 30/30», «FatMax Intervalle»), Zusätze wie « (Ampel)» auch.
+- **Erkennung eigener Einträge** (nie Enduco): Kennung «[IN uid Fassung]» am Ende der Beschreibung, gespeicherte Workout-ID in `plan_garmin`, für ausgeführte Einheiten (nur der Name bekannt) Tag, Sportart und der neu gespeicherte `name`; «IN · » bleibt als Altlast erkannt. Bereits in Garmin liegende «IN · »-Workouts werden nicht umbenannt.
+- **Prüfung beim Senden** (`garmin_senden.py`): verlangt die Kennung statt des Namensanfangs. Zwift (Intervals.icu) behält «IN · ».
+- Texte der Seite angepasst («Wissen», Hinweis bei «An Garmin senden», Einheit-Seite).
+- Tests: `tests/test_v9380.cjs` (5) und 1 in `tests/test_tools.py`; bestehende Tests auf die neuen Namen umgestellt. Cache `notebook-v9380-namen-2026-12-03`.
+- **Nur am iPhone prüfbar:** nach dem nächsten Senden erscheint in Garmin Connect z. B. «Locker» statt «IN · Lauf locker»; die Seite zählt die Einheit weiter als eigene, nicht als Enduco.
+
 ## V9.37.0 · 03.12.2026 · Enduco aufräumen, erster echter Lauf (Etappe B6, enduco-aufraeumen-1.0)
 Silas am 3.12.2026: «du kannst enduco aufräumen» – gelöscht wird, was auf der Seite schon gleich gesichert ist; der Inhalt (Text, Schritte mit Zonen, Dauer, Übungen) bleibt in `enduco_bib` als Vorlage.
 - **Erster Lauf von Hand:** zehn Doppelkopien in Garmin Connect gelöscht (je das ältere Gegenstück bleibt), jede Löschung zurückgelesen; Bibliothek 375 → 365. Die Einträge in `enduco_bib` bleiben mit Text und Schritten, dazu der Vermerk `geloescht` (Datum).
