@@ -21,7 +21,7 @@ test("Version und Kartenarten: Outdoor und Winter, beide Ausland, beide mit Quel
 test("Alte Zusagen bleiben: Schweizer und freie Auslandskarten unverändert, nichts ohne Schlüssel mit Schlüssel", () => {
   assert.deepEqual(KE.grundIds(), ["nacht", "farbe", "winter", "grau", "luft", "ot", "ignplan", "igntopo", "bmat"]);
   assert.equal(Object.keys(KE.rasterQuellen()).length, 7);
-  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "karte-einfach-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
+  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "heatmap-regler-1.0", "karte-einfach-1.0", "karte-start-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
 });
 
 test("Schlüssel: nur gültige Zeichen und Länge, aus config.mapy_key; sonst null", () => {

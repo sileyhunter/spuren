@@ -257,6 +257,7 @@ def main():
             seite.click("#rp-magnet")
             seite.wait_for_timeout(600)
             pruefe(f"{name}: Magnet aus", K("document.getElementById('rp-magnet').getAttribute('aria-pressed')") == "false" and K("window.RTUI.state().manual") is True)
+            pruefe(f"{name}: Schalter heisst «Gerade Linie», wenn «… folgen» aus ist (V9.41.0, wegen-folgen-1.0)", K("document.getElementById('rp-magnet').textContent.trim()") == "Gerade Linie")
             nach = len([g for g in gesendet if g == "brouter"])
             pruefe(f"{name}: Magnet aus fragt keinen Dienst", nach == vor, f"{vor} → {nach}")
             pruefe(f"{name}: von Hand gekennzeichnet, nicht als Weg", "von Hand" in K("document.getElementById('rp-status').textContent + document.getElementById('rp-mini').textContent + document.getElementById('rp-sub').textContent"))
@@ -264,6 +265,7 @@ def main():
             seite.click("#rp-magnet")
             seite.wait_for_timeout(600)
             pruefe(f"{name}: Magnet wieder an", K("window.RTUI.state().manual") is False)
+            pruefe(f"{name}: Schalter heisst wieder «… folgen» (je Sportart)", K("document.getElementById('rp-magnet').textContent.trim()") in ("Skirouten folgen", "Wanderwegen folgen", "Wegen folgen", "Strassen folgen", "Trails folgen"))
 
             # Nur von Hand: widerruft alle drei, Magnet aus, bleibend
             seite.click("#rp-det-btn"); seite.wait_for_timeout(300)

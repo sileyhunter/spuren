@@ -132,7 +132,7 @@
         <div class="chips rp-sports" id="rp-sports" role="radiogroup" aria-label="Genauere Sportart" hidden></div>
         <div class="rp-line">
           <p class="hint" id="rp-sub"></p>
-          <button class="btn rp-magnet" id="rp-magnet" aria-pressed="true" title="Linie rastet auf Wege bzw. Skitourenrouten ein; aus = gerade Linie von Hand">Magnet</button>
+          <button class="btn rp-magnet" id="rp-magnet" aria-pressed="true" title="Linie rastet auf Wege bzw. Skitourenrouten ein; aus = gerade Linie von Hand">Wegen folgen</button>
         </div>
         <div class="rp-consent" id="rp-consent" hidden></div>
         <div class="rp-train" id="rp-train" hidden></div>
@@ -1012,7 +1012,9 @@
     const b = $("rp-magnet"); if (!b) return;
     b.setAttribute("aria-pressed", String(!ST.manual));
     b.classList.toggle("on", !ST.manual);
-    b.title = ST.manual ? "Magnet aus: gerade Linie von Hand zwischen deinen Punkten (nicht geprüft). Antippen schaltet den Magneten ein." : ST.sport === "skitour" ? "Magnet an: die Linie folgt den Skitourenrouten, wo es welche gibt. Antippen = gerade Linie von Hand." : "Magnet an: die Linie rastet auf erlaubte Wege ein. Antippen = gerade Linie von Hand.";
+    const t = PS.folgenText(ST.sport);          // wegen-folgen-1.0: Beschriftung je Sportart
+    b.textContent = ST.manual ? "Gerade Linie" : t;          // aus: der Schalter nennt, was jetzt gilt; antippen = «… folgen»
+    b.title = ST.manual ? "Gerade Linie von Hand zwischen deinen Punkten (nicht geprüft). Antippen: " + t + "." : ST.sport === "skitour" ? t + ": die Linie folgt den Skitourenrouten, wo es welche gibt. Antippen = gerade Linie von Hand." : t + ": die Linie rastet auf erlaubte Wege ein. Antippen = gerade Linie von Hand.";
   }
   const gemerkt = () => S.get("sport2_gruppe", {});
   /** Sportart wechseln (Leiste, Unterleiste): merkt sie für nächstes Mal und je Gruppe. */
@@ -1733,7 +1735,7 @@
     } else ST.manual = true;
     renderMagnet(); renderDienste();
     if (ST.vias.length >= 2) reroute(false); else renderAll();
-    live(ST.manual ? "Magnet aus: gerade Linie von Hand, nicht geprüft." : "Magnet an.");
+    live(ST.manual ? "Gerade Linie von Hand, nicht geprüft. " + PS.folgenText(ST.sport) + " ist aus." : PS.folgenText(ST.sport) + " an.");
   }
   /** Details: die drei Einwilligungen einzeln ansehen und widerrufen. */
   function renderDienste() {
@@ -2124,7 +2126,7 @@
     legs.forEach((leg, i) => { const key = [ep, eng.engine, JSON.stringify(eng.params), vias[i].join(","), vias[i + 1].join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|"); CACHE.set(key, Promise.resolve(leg)); });
   }
   window.RTUI = { init, open, close, active, mapClick, loadSaved, planRoute, state: () => ST, route: () => route, sim: () => sim, climbs: () => climbs, pieces: () => pieces, farbe,
-    setCursor: (d) => setCursor(d, "api"), selectCat, selectClimb, setSheet, map: () => map,
+    setCursor: (d) => setCursor(d, "api"), selectCat, selectClimb, setSheet, setSport, map: () => map,
     loadTraining, primeLegs, inputFor, bfetch: () => BF, endpoint: () => S.get("endpoint", RT.ENDPOINT), profilId: (sport, neu) => profilId(sport, S.get("endpoint", RT.ENDPOINT), neu),
     profilFehler: () => PROF.fehler || null, consent, setConsent: (o) => S.set("consent", Object.assign(consent(), o)), fitCoords, redraw: () => { drawChart(); renderInfo(); }, recompute: () => effortChanged(), store: S };
 })();

@@ -96,7 +96,7 @@
     wmt_wander: "Wanderwege (OSM)", wmt_rad: "Radrouten (OSM)", wmt_mtb: "MTB-Routen (OSM)",
   };
   /* Standard-Deckkraft in % (so, wie die Ebenen vor V9.13.0 gezeichnet wurden) */
-  KE.OP_STANDARD = { wander: 90, velo: 90, mtb: 90, skitouren: 85, schneeschuh: 85, hang30: 85, wrz: 85, jbg: 85, wanderland: 85, wsg_gr: 75, wmt_wander: 85, wmt_rad: 85, wmt_mtb: 85 };
+  KE.OP_STANDARD = { heat: 100, wander: 90, velo: 90, mtb: 90, skitouren: 85, schneeschuh: 85, hang30: 85, wrz: 85, jbg: 85, wanderland: 85, wsg_gr: 75, wmt_wander: 85, wmt_rad: 85, wmt_mtb: 85 };
   KE.opStandard = (key) => (KE.grund(key) ? 100 : KE.OP_STANDARD[key] != null ? KE.OP_STANDARD[key] : 85);
   KE.klemme = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; };
   /** Gespeicherte Deckkraft lesen: nur Schlüssel mit Zahl 0–100 bleiben, alles andere fällt weg. */
@@ -219,7 +219,8 @@
     rows.push({ key: g.id, art: "grund", label: g.label, op: KE.OHNE_REGLER.includes(g.id) ? null : KE.opWert(op, g.id), aus: false });
     for (const k of s.ebenen || []) rows.push({ key: k, art: "ebene", label: (s.namen && s.namen[k]) || KE.NAMEN[k] || k, op: KE.opWert(op, k), aus: true });
     if (s.jagd) rows.push({ key: "jagd", art: "punkte", label: "Jagdposten", op: null, aus: true });
-    if (s.spuren === "heat" || s.spuren === "sport") rows.push({ key: "spuren", art: "spuren", label: s.spuren === "heat" ? "Meine Spuren" : "Spuren nach Sport", op: null, aus: true });
+    // heatmap-regler-1.0 (V9.41.0, aus der Sicherung vom 25.11.): auch die Heatmap hat einen Deckkraft-Regler (Schlüssel «heat»); das ✕ schaltet sie aus
+    if (s.spuren === "heat" || s.spuren === "sport") rows.push({ key: "heat", art: "spuren", label: s.spuren === "heat" ? "Meine Spuren" : "Spuren nach Sport", op: KE.opWert(op, "heat"), aus: true });
     return rows;
   };
   KE.aktivHtml = function (rows, esc) {
@@ -243,11 +244,17 @@
   ];
   KE.quellenHtml = (esc) => { const e = esc || ((x) => String(x)); return KE.QUELLEN.map((q) => `<li><b>${e(q.name)}</b>: ${e(q.wofuer)}.<br><small>${e(q.lizenz)}${q.hinweis ? " · " + e(q.hinweis) : ""} · <a href="${e(q.url)}" target="_blank" rel="noopener">${e(q.url.replace(/^https?:\/\//, ""))}</a></small></li>`).join(""); };
 
+  /** Zeile zur Heatmap: wie viele Aktivitäten gerade gezeigt werden (heatmap-regler-1.0; Wortlaut aus der Sicherung vom 25.11.). */
+  KE.heatZeile = function (n, gesamt) {
+    const a = Math.max(0, Math.round(Number(n) || 0)), g = Math.max(a, Math.round(Number(gesamt) || 0));
+    return a >= g ? "Alle " + g + " Aktivitäten. Einheiten ohne GPS (Rolle, Hallenbad) haben keine Spur." : a + " von " + g + " Aktivitäten (Filter aktiv). Einheiten ohne GPS (Rolle, Hallenbad) haben keine Spur.";
+  };
+
   /* Reiter im Blatt «Meine Daten» */
   KE.TABS = [{ id: "spuren", label: "Spuren" }, { id: "punkte", label: "Punkte" }, { id: "routen", label: "Routen" }];
   KE.tab = (raw) => (KE.TABS.some((t) => t.id === raw) ? raw : "spuren");
 
   /* Versionskennungen (für den Vorher-Nachher-Abgleich) */
-  KE.VERSIONEN = { karte: "karte-einfach-1.0", vorlagen: "ebenen-vorlagen-1.0", deckkraft: "deckkraft-1.0", auslandkarten: "grundkarten-ausland-1.0", daten: "meine-daten-1.0", suche: "kartensuche-1.0" };
+  KE.VERSIONEN = { karte: "karte-einfach-1.0", vorlagen: "ebenen-vorlagen-1.0", deckkraft: "deckkraft-1.0", auslandkarten: "grundkarten-ausland-1.0", daten: "meine-daten-1.0", suche: "kartensuche-1.0", heatRegler: "heatmap-regler-1.0", start: "karte-start-1.0" };
   return KE;
 });

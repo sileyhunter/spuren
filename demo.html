@@ -203,7 +203,7 @@ form.inline input, form.inline select { width: 132px; }
   .status { left: 10px; transform: none; bottom: calc(var(--unten-l, 28px) + 76px); }
   .map-wrap .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show { box-sizing: border-box; max-width: calc(100vw - 190px); }
   /* Planer ganz offen: die Karte ist ganz verdeckt – Kartenknöpfe und Marker ausblenden statt darunter liegen lassen */
-  .map-wrap.planning.blatt-voll .map-ctrl, .map-wrap.planning.blatt-voll .maplibregl-control-container, .map-wrap.planning.blatt-voll .maplibregl-marker { visibility: hidden; }
+  .map-wrap.planning.blatt-voll .map-ctrl, .map-wrap.planning.blatt-voll > .rund-leiste, .map-wrap.planning.blatt-voll .maplibregl-control-container, .map-wrap.planning.blatt-voll .maplibregl-marker { visibility: hidden; }
   .countdowns, .stand { display: none; }
   .brand { padding-block: 12px 2px; }
   .tabbar { flex: 1 1 100%; margin-left: -4px; }
@@ -277,6 +277,85 @@ html, body { touch-action: manipulation; }
 .wind-label { background: rgba(255,255,255,.94); color: #111; font: 700 11px/1 var(--f-body, sans-serif); padding: 2px 5px; border-radius: 4px; pointer-events: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .map-wrap.punkt-modus .wind-blatt, .map-wrap.planning .wind-blatt { display: none; }
 .rund[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+/* V9.41.0 karte-start-1.0: Startbild mit fünf Bedienelementen: Suche oben links; Ebenen, Meine Daten und Planen (Hauptknopf) als Spalte rechts; darunter Standort
+   (der Kompass kommt nur bei gedrehter Karte dazu). Zoom ± entfällt. Alle Knöpfe der Bibliothek mindestens 44 px. */
+.map-wrap > .rund-leiste { position: absolute; top: 10px; right: 10px; z-index: 3; flex-direction: column; align-items: center; }
+.map-wrap .maplibregl-ctrl-top-right { top: 214px; }
+.map-wrap .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.map-ctrl { max-width: calc(100% - 84px); }
+.rund.haupt { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rund.haupt:hover { color: #fff; }
+.rund.haupt[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.map-wrap.punkt-modus > .rund-leiste { display: none; }
+.map-wrap.planning .maplibregl-ctrl-top-right { top: 146px; }
+@media (min-width: 761px) { .map-wrap.planning > .rund-leiste { right: 450px; } }
+/* V9.42.0 karte-blatt-1.0 (K2): unten steht das Blatt «Sport | Suche»; Chips (Gespeichert, Zeitraum, Länge, Höhe) kommen mit dem Griff;
+   das Blatt #panel (Filter bzw. Gespeichert) öffnet darüber. Kein Rundknopf «Meine Daten», keine Seitenspalte mehr. */
+#view-karte { grid-template-columns: minmax(0, 1fr); }      /* section.view ist schon position:absolute = Bezugspunkt für Blatt und Griff */
+.unten { position: absolute; left: 0; bottom: 0; z-index: 5; box-sizing: border-box; width: min(100%, 520px); padding: 14px 10px max(10px, env(safe-area-inset-bottom, 0px));
+  background: var(--surface); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.4); }
+.unten-griff { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); width: 88px; height: 44px; padding: 0; cursor: pointer; touch-action: none;
+  background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; }
+.unten-griff span { display: block; width: 36px; height: 5px; margin: -12px auto 0; border-radius: 3px; background: var(--muted); opacity: .8; }
+.unten.panel-offen .unten-griff, .unten.blatt-offen .unten-griff { visibility: hidden; }
+.unten-zeile { display: flex; gap: 8px; align-items: center; }
+.unten-zeile .karte-suche { flex: 1 1 auto; width: auto; min-width: 0; }
+.unten-zeile .karte-suche input { min-height: 44px; }
+.verlauf-kopf { display: flex; justify-content: space-between; align-items: center; }
+.verlauf-kopf .verlauf-weg { min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.unten .suche-liste { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; z-index: 8; }
+.unten-sport { min-height: 44px; flex: none; border-radius: 999px; padding: 0 16px; white-space: nowrap; font-size: 15px; }
+.unten-sport[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.unten-chips { margin-top: 8px; }
+.unten-chips .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+.unten-chips .chip, #f-quick .chip { min-height: 44px; padding: 0 13px; font-size: 15px; white-space: nowrap; flex: none; }
+.unten-chips .chips { gap: 6px; }
+.unten-chips .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+#f-quick .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.unten-kenn { margin: 8px 2px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.map-wrap .maplibregl-ctrl-bottom-left, .map-wrap .maplibregl-ctrl-bottom-right { bottom: var(--balken-h, 0px); }
+aside.panel { position: absolute; left: 0; right: auto; width: min(100%, 520px); bottom: var(--bar-h, 0px); max-height: calc(100% - var(--bar-h, 0px) - 70px); z-index: 6;
+  border-right: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.5); padding-bottom: 28px; }
+aside.panel.closed { display: none; }
+@media (max-width: 760px) { aside.panel { width: auto; right: 0; } }
+.panel-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -14px; margin: -14px -16px 0; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); z-index: 2; border-radius: 14px 14px 0 0; }
+.panel-head b { font: 700 16px var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.panel-head .btn { min-height: 44px; }
+#panel[data-ansicht="filter"] #daten-tabs { display: none; }
+.fb-wert { margin-left: 8px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fg); }
+.histo { position: relative; height: 112px; margin-top: 4px; }
+.histo-balken { position: absolute; left: 14px; right: 14px; top: 0; bottom: 30px; display: flex; align-items: flex-end; gap: 2px; }
+.histo-balken i { flex: 1 1 0; min-width: 0; background: var(--accent); border-radius: 2px 2px 0 0; opacity: .9; }
+.histo-balken i.aus { background: var(--line-2, var(--line)); opacity: .8; }
+.histo-spur { position: absolute; left: 14px; right: 14px; bottom: 20px; height: 4px; border-radius: 2px; background: var(--line-2, var(--line)); }
+.histo-spur b { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+.histo-r { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.histo-r::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.histo-r::-moz-range-track { height: 4px; background: transparent; }
+.histo-r::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 30px; height: 30px; margin-top: -13px; border-radius: 50%; background: var(--fg); border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.5); cursor: pointer; }
+.histo-r::-moz-range-thumb { pointer-events: auto; width: 24px; height: 24px; border-radius: 50%; background: var(--fg); border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.5); cursor: pointer; }
+.histo-skala { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding: 0 14px; margin-top: -2px; }
+.mehr-filter { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.mehr-filter summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-weight: 600; }
+.mehr-inhalt { display: flex; flex-direction: column; gap: 14px; padding: 0 12px 12px; }
+.filter-fuss { position: sticky; bottom: -28px; margin: 0 -16px -28px; padding: 10px 16px max(12px, env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 2; }
+.filter-fuss .btn { min-height: 44px; }
+.filter-fuss b { font-variant-numeric: tabular-nums; }
+.blatt-modal { position: absolute; left: 0; bottom: var(--bar-h, 0px); z-index: 7; box-sizing: border-box; width: min(100%, 520px); max-height: calc(100% - var(--bar-h, 0px) - 70px); overflow-y: auto;
+  padding: 10px 16px 18px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.5); }
+.blatt-modal[hidden] { display: none; }
+.blatt-kopf { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.blatt-kopf b { font: 700 16px var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.blatt-kopf .btn { min-height: 44px; }
+.sport-liste { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.sport-eintrag { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 4px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font-size: 16px; cursor: pointer; text-align: left; }
+.sport-eintrag .se-name { flex: 1 1 auto; }
+.sport-eintrag .se-n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sport-eintrag .se-haken { width: 22px; text-align: center; color: var(--accent-text, var(--accent)); font-weight: 700; }
+.sport-eintrag[aria-pressed="true"] .se-name { font-weight: 700; }
+.karte-toast { position: absolute; left: 10px; bottom: calc(var(--balken-h, 0px) + 10px); z-index: 7; max-width: min(calc(100% - 20px), 420px); padding: 10px 14px; border-radius: 12px; background: var(--fg); color: var(--bg); font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.karte-toast[hidden] { display: none; }
+.map-wrap.punkt-modus #unten, .map-wrap.punkt-modus #sport-blatt { display: none; }
 .layers > * { flex-shrink: 0; }
 .layers { max-height: max(260px, calc(100vh - 390px)); max-height: max(260px, calc(100dvh - 390px)); }
 .lay-vorl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -299,8 +378,6 @@ html, body { touch-action: manipulation; }
 .daten-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .daten-pane { display: flex; flex-direction: column; gap: 14px; }
 .daten-pane[hidden] { display: none; }
-#view-karte.daten-zu { grid-template-columns: minmax(0, 1fr); }
-#view-karte.daten-zu aside.panel { display: none; }
 @media (max-width: 760px) { .daten-tabs { top: 38px; } }
 .planner { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); margin: 0 auto; max-width: 560px; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px var(--panel-shadow); }
 .pl-head { display: flex; align-items: center; gap: 10px; }
@@ -793,7 +870,7 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .rp-save { flex-wrap: wrap; } .rp-save input { flex: 1 1 100%; }   /* V6.6: GPX teilen und GPX in Dateien */
 .rp-gs { margin: 6px 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface-2); font-size: 14px; } .rp-gs p { margin: 0 0 8px; } .rp-gs .row { display: flex; gap: 8px; flex-wrap: wrap; }   /* V9.14.0: Strecke an Garmin senden */
 .rp-garmin { margin: 4px 0 8px; font-size: 13px; } .rp-garmin summary { cursor: pointer; color: var(--accent-text, var(--accent)); } .rp-garmin ol { margin: 6px 0; padding-left: 20px; }
-.map-wrap.planning .legend, .map-wrap.planning #heat-status, .map-wrap.planning .karte-suche, .map-wrap.planning #btn-daten { display: none !important; }
+.map-wrap.planning .legend, .map-wrap.planning #heat-status, .map-wrap.planning #unten, .map-wrap.planning #sport-blatt, .map-wrap.planning #karte-toast { display: none !important; }
 #view-karte.planning { grid-template-columns: minmax(0, 1fr); }
 #view-karte.planning aside.panel { display: none; }
 @media (min-width: 761px) {
@@ -1037,56 +1114,62 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <main>
   <!-- ================= KARTE ================= -->
   <section class="view" id="view-karte" role="region" aria-label="Karte">
-    <aside class="panel" id="panel">
-      <div class="panel-head"><b>Meine Daten</b><button class="btn primary" id="panel-close">Karte zeigen</button></div>
-      <div class="daten-tabs" role="tablist" aria-label="Meine Daten" id="daten-tabs">
-        <button type="button" role="tab" id="dt-spuren" data-dtab="spuren" aria-selected="true" aria-controls="dp-spuren">Spuren</button>
+    <aside class="panel" id="panel" data-ansicht="filter">
+      <div class="panel-head"><b id="panel-titel">Filter</b><button class="btn primary" id="panel-close" type="button">Fertig</button></div>
+      <div class="daten-tabs" role="tablist" aria-label="Gespeichert" id="daten-tabs">
+        <button type="button" role="tab" id="dt-spuren" data-dtab="spuren" aria-selected="true" aria-controls="dp-spuren" hidden>Filter</button>
         <button type="button" role="tab" id="dt-punkte" data-dtab="punkte" aria-selected="false" aria-controls="dp-punkte">Punkte</button>
         <button type="button" role="tab" id="dt-routen" data-dtab="routen" aria-selected="false" aria-controls="dp-routen">Routen</button>
       </div>
       <div class="daten-pane" id="dp-spuren" role="tabpanel" aria-labelledby="dt-spuren">
-      <div>
-        <h3>Darstellung</h3>
-        <div class="seg" role="group" aria-label="Spuren">
-          <button id="mode-heat" aria-pressed="true">Heatmap</button>
-          <button id="mode-sport" aria-pressed="false">Nach Sport</button>
-          <button id="btn-3d" aria-pressed="false">3D</button>
+      <div id="fb-zeit">
+        <h3>Zeitraum <span class="fb-wert" id="fb-zeit-text"></span></h3>
+        <div class="chips" id="f-quick">
+          <button class="chip" type="button" data-q="jahr" aria-pressed="false">Dieses Jahr</button>
+          <button class="chip" type="button" data-q="12m" aria-pressed="false">12 Monate</button>
+          <button class="chip" type="button" data-q="alles" aria-pressed="true">Alles</button>
         </div>
       </div>
-      <div>
-        <h3>Auswahl</h3>
-        <div class="sum" id="sum"></div>
-      </div>
+      <div class="fb-histo" id="fb-laenge"></div>
+      <div class="fb-histo" id="fb-hoehe"></div>
       <div>
         <h3>Sportart</h3>
         <div class="chips" id="f-sport"></div>
       </div>
-      <div>
-        <h3>Zeitraum</h3>
-        <div class="row" style="margin-bottom:8px" id="f-quick">
-          <button class="btn" data-q="jahr">Dieses Jahr</button>
-          <button class="btn" data-q="12m">12 Monate</button>
-          <button class="btn" data-q="saison">Saison Apr–Okt</button>
-          <button class="btn" data-q="alles">Alles</button>
-          <select id="f-year" aria-label="Jahr wählen" style="width:auto"><option value="">Jahr …</option></select>
+      <details class="mehr-filter" id="mehr-filter">
+        <summary>Mehr Filter</summary>
+        <div class="mehr-inhalt">
+          <div>
+            <h3>Zeitraum genauer</h3>
+            <div class="row" style="margin-bottom:8px">
+              <button class="btn" type="button" data-q="saison" aria-pressed="false">Saison Apr–Okt</button>
+              <select id="f-year" aria-label="Jahr wählen" style="width:auto"><option value="">Jahr …</option></select>
+            </div>
+            <div class="range"><label for="f-von">Von / bis</label><input class="flt" type="date" id="f-von"><input class="flt" type="date" id="f-bis" aria-label="Bis"></div>
+          </div>
+          <div>
+            <h3>Werte min / max</h3>
+            <div class="range"><label for="f-dur-min">Dauer h</label><input class="flt" type="number" id="f-dur-min" min="0" step="0.5" placeholder="min"><input class="flt" type="number" id="f-dur-max" min="0" step="0.5" placeholder="max" aria-label="Dauer max"></div>
+            <div class="range"><label for="f-hr-min">Ø-Puls</label><input class="flt" type="number" id="f-hr-min" min="0" placeholder="min"><input class="flt" type="number" id="f-hr-max" min="0" placeholder="max" aria-label="Puls max"></div>
+            <div class="range"><label for="f-w-min">Ø-Watt</label><input class="flt" type="number" id="f-w-min" min="0" placeholder="min"><input class="flt" type="number" id="f-w-max" min="0" placeholder="max" aria-label="Watt max"></div>
+            <div class="range"><label for="f-typ">Typ</label><select class="flt span2" id="f-typ"></select></div>
+            <div class="range"><label for="f-name">Name</label><input class="flt span2" type="text" id="f-name" placeholder="z. B. Pass, Intervalle"></div>
+          </div>
+          <div>
+            <h3>Wochentag</h3>
+            <div class="chips" id="f-wd"></div>
+          </div>
         </div>
-        <div class="range"><label for="f-von">Von / bis</label><input class="flt" type="date" id="f-von"><input class="flt" type="date" id="f-bis" aria-label="Bis"></div>
-      </div>
+      </details>
       <div>
-        <h3>Werte min / max</h3>
-        <div class="range"><label for="f-dist-min">Distanz km</label><input class="flt" type="number" id="f-dist-min" min="0" placeholder="min"><input class="flt" type="number" id="f-dist-max" min="0" placeholder="max" aria-label="Distanz max"></div>
-        <div class="range"><label for="f-hm-min">Höhenmeter</label><input class="flt" type="number" id="f-hm-min" min="0" step="50" placeholder="min"><input class="flt" type="number" id="f-hm-max" min="0" step="50" placeholder="max" aria-label="Höhenmeter max"></div>
-        <div class="range"><label for="f-dur-min">Dauer h</label><input class="flt" type="number" id="f-dur-min" min="0" step="0.5" placeholder="min"><input class="flt" type="number" id="f-dur-max" min="0" step="0.5" placeholder="max" aria-label="Dauer max"></div>
-        <div class="range"><label for="f-hr-min">Ø-Puls</label><input class="flt" type="number" id="f-hr-min" min="0" placeholder="min"><input class="flt" type="number" id="f-hr-max" min="0" placeholder="max" aria-label="Puls max"></div>
-        <div class="range"><label for="f-w-min">Ø-Watt</label><input class="flt" type="number" id="f-w-min" min="0" placeholder="min"><input class="flt" type="number" id="f-w-max" min="0" placeholder="max" aria-label="Watt max"></div>
-        <div class="range"><label for="f-typ">Typ</label><select class="flt span2" id="f-typ"></select></div>
-        <div class="range"><label for="f-name">Name</label><input class="flt span2" type="text" id="f-name" placeholder="z. B. Pass, Intervalle"></div>
+        <h3>Auswahl</h3>
+        <div class="sum" id="sum"></div>
+        <p class="hint" id="heat-zeile"></p>
       </div>
-      <div>
-        <h3>Wochentag</h3>
-        <div class="chips" id="f-wd"></div>
+      <div id="fb-bus" hidden>
+        <input class="flt" type="number" id="f-dist-min" min="0" aria-label="Länge min"><input class="flt" type="number" id="f-dist-max" min="0" aria-label="Länge max">
+        <input class="flt" type="number" id="f-hm-min" min="0" step="50" aria-label="Höhe min"><input class="flt" type="number" id="f-hm-max" min="0" step="50" aria-label="Höhe max">
       </div>
-      <div class="row"><button class="btn" id="f-reset">Filter zurücksetzen</button></div>
 
       <div>
         <h3 id="hits-title">Aktivitäten an dieser Stelle</h3>
@@ -1095,6 +1178,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         <button class="btn" id="hits-weg" type="button" hidden style="margin-top:8px">Auswahl aufheben</button>
       </div>
 
+      <div class="filter-fuss"><button class="btn" id="f-reset" type="button">Zurücksetzen</button><b id="f-live" role="status" aria-live="polite"></b></div>
       </div>
       <div class="daten-pane" id="dp-punkte" role="tabpanel" aria-labelledby="dt-punkte" hidden>
       <div>
@@ -1121,16 +1205,6 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     <div class="map-wrap">
       <div id="map"></div>
       <div class="map-ctrl">
-        <div class="karte-suche" id="karte-suche-box">
-          <input type="search" id="karte-suche" placeholder="Ort suchen" aria-label="Ort suchen" autocomplete="off" autocapitalize="off" enterkeyhint="search" maxlength="80">
-          <ul class="suche-liste" id="karte-suche-liste" role="listbox" aria-label="Suchtreffer" hidden></ul>
-        </div>
-        <div class="rund-leiste" role="group" aria-label="Karte">
-          <button class="rund" id="btn-layers" type="button" aria-pressed="false" aria-expanded="false" aria-controls="layers" aria-label="Ebenen: Karten und Ebenen wählen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5" opacity=".55"/></svg><span>Ebenen</span></button>
-          <button class="rund" id="btn-plan" type="button" aria-pressed="false" aria-label="Planen: Route planen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8 17c5-1 2-6 5-8 1.3-.9 2.6-1.4 3-2" stroke-dasharray="2.2 2.2"/></svg><span>Planen</span></button>
-          <button class="rund" id="btn-daten" type="button" aria-pressed="false" aria-expanded="false" aria-controls="panel" aria-label="Meine Daten: Spuren, Punkte, Routen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c3-6 5 0 8-6s5 0 8-6"/><circle cx="4" cy="18" r="1.3"/><circle cx="20" cy="6" r="1.3"/></svg><span>Meine Daten</span></button>
-          <button class="rund" id="btn-wind" type="button" aria-pressed="false" aria-expanded="false" aria-controls="wind-blatt" aria-label="Wind: Ringe um deinen Standort und Wetter mit Windrichtung"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.5a2.5 2.5 0 1 0-2.4-3.2"/><path d="M3 12h15a2.5 2.5 0 1 1-2.4 3.2"/><path d="M3 16h6a2.2 2.2 0 1 1-2.1 2.9"/></svg><span>Wind</span></button>
-        </div>
         <div class="layers" id="layers" hidden>
           <div class="lay-h">Vorlagen</div>
           <div class="lay-vorl" id="lay-vorlagen" role="group" aria-label="Vorlagen">
@@ -1138,6 +1212,14 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button class="vorl" type="button" data-vorlage="wandern" aria-pressed="false">Wandern</button>
             <button class="vorl" type="button" data-vorlage="rad" aria-pressed="false">Rad</button>
             <button class="vorl" type="button" data-vorlage="jagd" aria-pressed="false">Jagd</button>
+          </div>
+          <div class="lay-h">Wind</div>
+          <div class="chips"><button class="chip" id="btn-wind" type="button" aria-pressed="false" aria-expanded="false" aria-controls="wind-blatt" aria-label="Wind: Ringe um deinen Standort und Wetter mit Windrichtung">Wind und Ringe um den Standort</button></div>
+          <div class="lay-h">Darstellung der Spuren</div>
+          <div class="seg" role="group" aria-label="Spuren">
+            <button id="mode-heat" aria-pressed="true">Heatmap</button>
+            <button id="mode-sport" aria-pressed="false">Nach Sport</button>
+            <button id="btn-3d" aria-pressed="false">3D</button>
           </div>
           <div class="lay-h">Grundkarte</div>
           <div class="seg lay-region" id="lay-region" role="group" aria-label="Region der Grundkarte">
@@ -1194,6 +1276,35 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
           <p class="hint" id="lay-msg">Karten: swisstopo und Kanton Graubünden. Wildruhezonen und Schutzgebiete bitte respektieren.</p>
           <details class="lay-quellen" id="lay-quellen"><summary>Quellen und Lizenzen</summary><ul id="lay-quellen-liste"></ul></details>
         </div>
+      </div>
+      <div class="unten" id="unten" data-stufe="zu" role="region" aria-label="Aktivitäten: Sport, Suche, Filter, Gespeichert">
+        <button class="unten-griff" id="unten-griff" type="button" aria-expanded="false" aria-controls="unten-chips" aria-label="Filter und Gespeichert zeigen"><span aria-hidden="true"></span></button>
+        <div class="unten-zeile">
+          <button class="btn unten-sport" id="btn-sport" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sport-blatt" aria-pressed="false"><span id="btn-sport-text">Sport</span><span aria-hidden="true"> ▾</span></button>
+          <div class="karte-suche" id="karte-suche-box">
+            <input type="search" id="karte-suche" placeholder="Ort suchen" aria-label="Ort suchen" autocomplete="off" autocapitalize="off" enterkeyhint="search" maxlength="80">
+            <ul class="suche-liste" id="karte-suche-liste" role="listbox" aria-label="Suchtreffer" hidden></ul>
+          </div>
+        </div>
+        <div class="unten-chips" id="unten-chips" hidden>
+          <div class="chips" role="group" aria-label="Gespeichert und Filter">
+            <button class="chip" id="chip-gesp" type="button" aria-expanded="false" aria-controls="panel">Gespeichert</button>
+            <button class="chip" id="chip-zeit" type="button" aria-pressed="false" aria-controls="panel">Zeitraum</button>
+            <button class="chip" id="chip-laenge" type="button" aria-pressed="false" aria-controls="panel">Länge</button>
+            <button class="chip" id="chip-hoehe" type="button" aria-pressed="false" aria-controls="panel">Höhe</button>
+          </div>
+          <p class="unten-kenn" id="kenn" role="status"></p>
+        </div>
+      </div>
+      <div class="blatt-modal" id="sport-blatt" role="dialog" aria-label="Sportart der Heatmap wählen" hidden>
+        <div class="blatt-kopf"><b>Sportart</b><button class="btn" id="sport-zu" type="button">Schliessen</button></div>
+        <p class="hint">Nur Sportarten mit GPS-Spur. Einheiten ohne GPS (Rolle, Hallenbad) haben keine Spur.</p>
+        <ul class="sport-liste" id="sport-liste"></ul>
+      </div>
+      <div class="karte-toast" id="karte-toast" role="status" aria-live="polite" hidden></div>
+      <div class="rund-leiste" role="group" aria-label="Karte">
+          <button class="rund" id="btn-layers" type="button" aria-pressed="false" aria-expanded="false" aria-controls="layers" aria-label="Ebenen: Karten und Ebenen wählen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5" opacity=".55"/></svg><span>Ebenen</span></button>
+          <button class="rund haupt" id="btn-plan" type="button" aria-pressed="false" aria-label="Planen: Route planen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8 17c5-1 2-6 5-8 1.3-.9 2.6-1.4 3-2" stroke-dasharray="2.2 2.2"/></svg><span>Planen</span></button>
       </div>
       <section class="planner rp" id="planner" hidden></section>
       <div class="legend" id="legend">Häufigkeit<div class="bar"></div><div class="ends"><span>1×</span><span id="legend-max">oft</span></div></div>
@@ -1906,6 +2017,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/route.js"></script>
 <script src="js/karte-ebenen.js"></script>
 <script src="js/karte-cache.js"></script>
+<script src="js/karte-filter.js"></script>
 <script src="js/jagd-wind.js"></script>
 <script src="js/strecke-garmin.js"></script>
 <script src="js/planer-schlank.js"></script>
@@ -2536,8 +2648,68 @@ function renderSummary(list) {
   const nw = list.filter((a) => a.watt).length;
   document.getElementById("sum").innerHTML = `<div><b>${fmt(list.length)}</b><span>Aktivitäten</span></div><div><b>${fmt(km)}</b><span>km</span></div><div><b>${fmt(hm)}</b><span>Höhenmeter</span></div><div><b>${fmt(h)}</b><span>Stunden</span></div>` +
     `<div><b>${fmt(wavg(list, "hr"))}</b><span>Ø Puls</span></div><div title="${nw} Einheiten mit Leistungsmesser"><b>${fmt(wavg(list, "watt"))}</b><span>Ø Watt${nw && nw < list.length ? ` · ${fmt(nw)} mit Messer` : ""}</span></div>`;
+  const kenn = document.getElementById("kenn"); if (kenn) kenn.textContent = KF.kennzeile(list.length, km, h * 3600);      // karte-blatt-1.0: eine Zeile unter den Chips (h:mm:ss)
+  const live = document.getElementById("f-live"); if (live) live.textContent = KF.zaehlText(list.length);
 }
 const scheduleRebuild = debounce(() => rebuildTracks(false), 220);
+function heatStand(list) {      // heatmap-regler-1.0: wie viele Aktivitäten mit GPS gerade gezeigt werden
+  const gps = (a) => a.coords && a.coords.length > 1;
+  const z = document.getElementById("heat-zeile"); if (z) z.textContent = KE.heatZeile(list.filter(gps).length, D.activities.filter(gps).length);
+}
+/* V9.42.0 karte-blatt-1.0 / sport-wahl-1.0 / filter-histogramm-1.0 (K2) */
+function sportChipsSync() { document.querySelectorAll("#f-sport [data-k]").forEach((b) => b.setAttribute("aria-pressed", String(filt.sports.has(b.dataset.k)))); }
+function sportStand() {       // Beschriftung des Knopfes «Sport ▾»: Sport (alle) · Name der Sportart · Mehrere
+  const alle = Object.keys(SPORTS), b = document.getElementById("btn-sport"); if (!b) return;
+  document.getElementById("btn-sport-text").textContent = KF.sportKnopf(filt.sports, alle, SPORTS);
+  b.setAttribute("aria-pressed", String(KF.sportWahl(filt.sports, alle) !== "alle"));
+}
+function chipsStand() {       // Chips Zeitraum · Länge · Höhe zeigen den gesetzten Wert, sonst ihren Namen
+  const $ = (i) => document.getElementById(i); if (!$("chip-zeit")) return;
+  const z = KF.zeit($("f-von").value, $("f-bis").value, iso(today));
+  const setze = (id, text, leer) => { const b = $(id); b.textContent = text || leer; b.setAttribute("aria-pressed", String(!!text)); };
+  setze("chip-zeit", z.text, "Zeitraum");
+  setze("chip-laenge", KF.bereichText(num("f-dist-min"), num("f-dist-max"), "km"), "Länge");
+  setze("chip-hoehe", KF.bereichText(num("f-hm-min"), num("f-hm-max"), "hm"), "Höhe");
+  document.querySelectorAll("#panel [data-q]").forEach((b) => b.setAttribute("aria-pressed", String(z.key === b.dataset.q)));
+  $("fb-zeit-text").textContent = z.text || "Alles";
+}
+let toastTimer = null;
+function karteToast(text) {
+  const t = document.getElementById("karte-toast"); if (!t) return;
+  t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+const HISTO = { liste: [] };
+function histoBauen() {       // Histogramm mit Doppelregler: schreibt in die bisherigen Felder (f-dist-…, f-hm-…); ganz aussen = keine Grenze
+  const BALKEN = 24;
+  const defs = [
+    { id: "fb-laenge", titel: "Länge", einheit: "km", wert: (a) => a.km, schritt: 5, minId: "f-dist-min", maxId: "f-dist-max" },
+    { id: "fb-hoehe", titel: "Höhe", einheit: "hm", wert: (a) => a.hm, schritt: 100, minId: "f-hm-min", maxId: "f-hm-max" },
+  ];
+  HISTO.liste = [];
+  for (const d of defs) {
+    const box = document.getElementById(d.id); if (!box) continue;
+    const werte = D.activities.map(d.wert), skala = KF.skala(werte, d.schritt), hoehen = KF.hoehen(KF.histogramm(werte, skala, BALKEN));
+    box.innerHTML = `<h3>${d.titel} <span class="fb-wert"></span></h3><div class="histo"><div class="histo-balken" aria-hidden="true">${hoehen.map((h) => `<i style="height:${Math.max(3, Math.round(h * 100))}%"></i>`).join("")}</div>` +
+      `<div class="histo-spur" aria-hidden="true"><b></b></div>` +
+      `<input type="range" class="histo-r" data-w="lo" min="0" max="${skala.n}" step="1" value="0" aria-label="${d.titel} von">` +
+      `<input type="range" class="histo-r" data-w="hi" min="0" max="${skala.n}" step="1" value="${skala.n}" aria-label="${d.titel} bis"></div>` +
+      `<div class="histo-skala"><span>0</span><span>${skala.max} ${d.einheit}</span></div>`;
+    const lo = box.querySelector('[data-w="lo"]'), hi = box.querySelector('[data-w="hi"]'), balken = [...box.querySelectorAll(".histo-balken i")], fuellung = box.querySelector(".histo-spur b");
+    const zeigen = () => {
+      const a = +lo.value, b = +hi.value, g = KF.grenzen(a, b, skala);
+      balken.forEach((el, i) => el.classList.toggle("aus", KF.balkenAus(i, BALKEN, Math.min(a, b), Math.max(a, b), skala)));
+      fuellung.style.left = (Math.min(a, b) / skala.n * 100) + "%"; fuellung.style.right = (100 - Math.max(a, b) / skala.n * 100) + "%";
+      box.querySelector(".fb-wert").textContent = KF.bereichText(g.min, g.max, d.einheit) || "Alle";
+    };
+    const feld = (id, v) => { const el = document.getElementById(id), neu = v == null ? "" : String(v); if (el.value === neu) return; el.value = neu; el.dispatchEvent(new Event("input", { bubbles: true })); };
+    const aendern = () => { const g = KF.grenzen(+lo.value, +hi.value, skala); feld(d.minId, g.min); feld(d.maxId, g.max); zeigen(); };
+    lo.addEventListener("input", () => { if (+lo.value > +hi.value) lo.value = hi.value; aendern(); });
+    hi.addEventListener("input", () => { if (+hi.value < +lo.value) hi.value = lo.value; aendern(); });
+    HISTO.liste.push({ sync: () => { lo.value = KF.stellung(document.getElementById(d.minId).value, skala, false); hi.value = KF.stellung(document.getElementById(d.maxId).value, skala, true); zeigen(); } });
+    zeigen();
+  }
+}
+const histoSync = () => HISTO.liste.forEach((h) => h.sync());
 function buildFilterUI() {
   const fs = document.getElementById("f-sport");
   fs.innerHTML = Object.entries(SPORTS).map(([k, s]) => `<button class="chip" data-k="${k}" aria-pressed="true"><span class="dot" style="background:${KARTE_FARBE[k]}"></span>${s.label}</button>`).join("");
@@ -2555,7 +2727,7 @@ function buildFilterUI() {
   const typs = [...typCount].sort((x, y) => y[1] - x[1]);
   document.getElementById("f-typ").innerHTML = `<option value="">Alle Typen</option>` + typs.map(([t, n]) => `<option value="${esc(t)}">${esc(t)} (${n})</option>`).join("");
   document.querySelectorAll(".flt").forEach((el) => el.addEventListener("input", scheduleRebuild));
-  document.querySelectorAll("#f-quick button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#panel [data-q]").forEach((b) => b.addEventListener("click", () => {
     const von = document.getElementById("f-von"), bis = document.getElementById("f-bis"), y = today.getFullYear();
     const sy = today.getMonth() >= 3 ? y : y - 1;
     ({ jahr: () => { von.value = `${y}-01-01`; bis.value = ""; },
@@ -2577,8 +2749,10 @@ function buildFilterUI() {
     document.querySelectorAll(".flt").forEach((i) => (i.value = "")); document.getElementById("f-year").value = "";
     filt.sports = new Set(Object.keys(SPORTS)); filt.wd = new Set([0, 1, 2, 3, 4, 5, 6]);
     document.querySelectorAll("#f-sport .chip, #f-wd .chip").forEach((c) => c.setAttribute("aria-pressed", "true"));
-    scheduleRebuild();
+    histoSync(); scheduleRebuild();
   });
+  histoBauen();
+  ["f-von", "f-bis", "f-year"].forEach((id) => document.getElementById(id).addEventListener("input", chipsStand));
 }
 
 /* =====================================================================
@@ -2628,7 +2802,7 @@ const isFar = (p, q) => Math.max(Math.abs(p[0] - q[0]) * KX, Math.abs(p[1] - q[1
 let heatJob = 0;
 async function rebuildTracks(fit) {
   const job = ++heatJob;
-  const list = filtered(); renderSummary(list);
+  const list = filtered(); renderSummary(list); heatStand(list); chipsStand(); sportStand();
   if (!mapReady) return;
   const acts = list.filter((a) => a.coords && a.coords.length > 1);
   const status = document.getElementById("heat-status");
@@ -2840,7 +3014,11 @@ function initMap() {
       ],
     },
   });
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  // karte-start-1.0 (V9.41.0): kein Zoom ± (zwei Finger genügen); der Kompass erscheint nur, wenn die Karte gedreht oder gekippt ist (Tippen = Norden)
+  const navKnopf = new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true });
+  map.addControl(navKnopf, "top-right");
+  const kompassZeigen = () => { const c = navKnopf && navKnopf._container; if (!c) return; c.style.display = Math.abs(map.getBearing() || 0) >= 1 || (map.getPitch() || 0) >= 1 ? "" : "none"; };
+  map.on("rotate", kompassZeigen); map.on("pitch", kompassZeigen); kompassZeigen();
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), "top-right");
   // Teil 0b (K7): Massstab unten links unter der Legende, Quellenangabe unten rechts unter «Filter & Punkte» – nichts verdeckt sich
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
@@ -2905,8 +3083,20 @@ function initMap() {
 }
 /* V9.13.0 karte-einfach-1.0: Grundkarten Schweiz (swisstopo) und Ausland; Deckkraft je Ebene (deckkraft-1.0, nur Abweichungen gespeichert) */
 let ebenenOp = KE.opLesen(store.get("sf.ebenen.op", {}));
+/* heatmap-regler-1.0 (V9.41.0, aus der Sicherung vom 25.11.): Deckkraft der Heatmap (Faktor auf die Deckkraft-Kurve; 100 % = unverändert) */
+const HEAT_OP = {
+  "heat-glow": ["interpolate", ["linear"], ["get", "h"], 0, 0.12, 1, 0.5],
+  "heat-core": ["interpolate", ["linear"], ["get", "h"], 0, 0.6, 0.3, 0.85, 1, 1],
+};
+function heatDeckkraft() {
+  if (!map) return;
+  const f = KE.opWert(ebenenOp, "heat") / 100;
+  for (const [id, ex] of Object.entries(HEAT_OP)) if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", f >= 1 ? ex : ["*", f, ex]);
+  if (map.getLayer("sport-line")) map.setPaintProperty("sport-line", "line-opacity", 0.55 * f);
+}
 function opAnwenden(key) {
   if (!map) return;
+  if (key === "heat") { heatDeckkraft(); return; }
   const v = KE.opWert(ebenenOp, key) / 100;
   if (WMS_EXTRA[key] && wmsS[key] && wmsS[key].mode === "overlay") { document.querySelector("#view-karte .map-wrap").style.setProperty("--wms-op", String(v)); return; }
   if (map.getLayer(key)) map.setPaintProperty(key, "raster-opacity", v);
@@ -2954,8 +3144,13 @@ async function setBase(b) {
 function kartenUnten() {
   const wrap = document.querySelector("#view-karte .map-wrap"); if (!wrap || !map) return;
   const ecken = [[".maplibregl-ctrl-bottom-left", "--unten-l"], [".maplibregl-ctrl-bottom-right", "--unten-r"]];
-  const messen = () => { for (const [sel, v] of ecken) { const e = wrap.querySelector(sel); if (e) wrap.style.setProperty(v, Math.round(e.getBoundingClientRect().height) + "px"); } };
-  if (window.ResizeObserver) { const ro = new ResizeObserver(messen); for (const [sel] of ecken) { const e = wrap.querySelector(sel); if (e) ro.observe(e); } }
+  const messen = () => {
+    // karte-blatt-1.0: das untere Blatt (--bar-h) und der Griff darüber (--balken-h = Blatt + 30 px) schieben Massstab, Quellenangabe, Legende und Wind-Blatt nach oben
+    const u = document.getElementById("unten"), bar = u && u.offsetHeight ? Math.round(u.getBoundingClientRect().height) : 0, plus = bar ? bar + 30 : 0, v0 = document.getElementById("view-karte");
+    v0.style.setProperty("--bar-h", bar + "px"); v0.style.setProperty("--balken-h", plus + "px");
+    for (const [sel, v] of ecken) { const e = wrap.querySelector(sel); wrap.style.setProperty(v, (e ? Math.round(e.getBoundingClientRect().height) : 28) + plus + "px"); }      // ohne Kartenknöpfe (Karte noch nicht da): Standardhöhe 28 px
+  };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(messen); for (const [sel] of ecken) { const e = wrap.querySelector(sel); if (e) ro.observe(e); } const u = document.getElementById("unten"); if (u) ro.observe(u); }
   messen();
   let angetippt = 0;
   const zuklappen = () => {
@@ -3152,6 +3347,10 @@ async function vorlageAnwenden(id) {      // ebenen-vorlagen-1.0: ein Tipp setzt
   punktHinweis("Vorlage «" + KE.vorlage(id).label + "»: " + plan.info + "." + (fokus && fokus.text ? " " + fokus.text : ""), fokus && fokus.ziel);
   aktivNeu();
 }
+function ebenenZu() {      // karte-start-1.0: der Wind-Knopf liegt im Ebenen-Blatt; beim Öffnen des Wind-Blatts geht es zu
+  const p = document.getElementById("layers"), b = document.getElementById("btn-layers"); if (!p || p.hidden) return;
+  p.hidden = true; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-expanded", "false");
+}
 function initLayerPanel() {
   const panel = document.getElementById("layers"), btn = document.getElementById("btn-layers");
   btn.addEventListener("click", () => {
@@ -3191,9 +3390,20 @@ function initKartenSuche() {
   const inp = document.getElementById("karte-suche"), liste = document.getElementById("karte-suche-liste"); if (!inp) return;
   let t = null, job = 0;
   const zu = () => { liste.hidden = true; liste.innerHTML = ""; };
+  const verlauf = () => { const v = store.get("sf.suchVerlauf", []); return Array.isArray(v) ? v.filter((o) => o && typeof o.label === "string" && isFinite(o.lon) && isFinite(o.lat)).slice(0, KF.VERLAUF_MAX) : []; };
+  const hinfliegen = (o) => { if (map) map.easeTo({ center: [o.lon, o.lat], zoom: Math.max(map.getZoom(), 12), duration: 500 }); };
+  const zeigeVerlauf = () => {      // sport-wahl-1.0 / K2: «Zuletzt gesucht» (nur auf diesem Gerät, höchstens 8, löschbar)
+    const v = verlauf(); if (!v.length) { zu(); return; }
+    liste.hidden = false;
+    liste.innerHTML = `<li class="hint verlauf-kopf"><span>Zuletzt gesucht</span><button type="button" class="verlauf-weg" data-weg="alle">Löschen</button></li>` +
+      v.map((o, i) => `<li role="option"><button type="button" data-v="${i}">${esc(o.label)}</button></li>`).join("");
+    liste.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { const o = v[+b.dataset.v]; zu(); inp.value = o.label.slice(0, 60); hinfliegen(o); store.set("sf.suchVerlauf", KF.verlaufNeu(verlauf(), o)); }));
+    liste.querySelector("[data-weg]").onclick = () => { store.set("sf.suchVerlauf", []); zu(); };
+  };
+  inp.addEventListener("focus", () => { if (inp.value.trim().length < 2) zeigeVerlauf(); });
   inp.addEventListener("input", () => {
     clearTimeout(t); const q = inp.value.trim();
-    if (q.length < 2) { job++; zu(); return; }
+    if (q.length < 2) { job++; if (q.length === 0) zeigeVerlauf(); else zu(); return; }
     t = setTimeout(async () => {
       const my = ++job; liste.hidden = false; liste.innerHTML = `<li class="hint">Suche …</li>`;
       let res = [];
@@ -3203,7 +3413,7 @@ function initKartenSuche() {
       liste.innerHTML = res.length ? res.map((o, i) => `<li role="option"><button type="button" data-q="${i}">${esc(o.label)}</button></li>`).join("") : `<li class="hint">Nichts gefunden (nur Orte in der Schweiz).</li>`;
       liste.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
         const o = res[+b.dataset.q]; zu(); inp.value = o.label.replace(/\s*\(.*?\)\s*$/, "").slice(0, 60);
-        if (map) map.easeTo({ center: [o.lon, o.lat], zoom: Math.max(map.getZoom(), 12), duration: 500 });
+        hinfliegen(o); store.set("sf.suchVerlauf", KF.verlaufNeu(verlauf(), { label: inp.value, lon: o.lon, lat: o.lat }));
       }));
     }, 350);
   });
@@ -3735,7 +3945,7 @@ function windAuf(auf) {
 }
 function initWind() {
   const $ = (id) => document.getElementById(id);
-  $("btn-wind").addEventListener("click", () => windAuf(!windOffen()));
+  $("btn-wind").addEventListener("click", () => { windAuf(!windOffen()); if (windOffen()) ebenenZu(); });
   $("wind-zu").addEventListener("click", () => windAuf(false));
   $("wind-mitte").addEventListener("click", (e) => {
     const b = e.target.closest("[data-mitte]"); if (!b) return;
@@ -3762,6 +3972,13 @@ function initPlanLayers() {
   map.addLayer({ id: "hl-case", type: "line", source: "hl", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#000", "line-width": 8, "line-opacity": 0.7 } }, "points");
   map.addLayer({ id: "hl-line", type: "line", source: "hl", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#19e3ff", "line-width": 4.5 } }, "points");
 }
+function planerSportSetzen() {      // sport-wahl-1.0: ist auf der Karte genau eine Sportart gewählt, startet der Planer damit (bei «Alle» bleibt die zuletzt benutzte)
+  try {
+    const w = KF.sportWahl(filt.sports, Object.keys(SPORTS)); if (w === "alle" || w === "mehrere" || !window.RTUI || !RTUI.setSport) return;
+    const ps = KF.planerSport(w, RTUI.store.get("sport2_gruppe", {}));
+    if (ps && RTUI.state().sport !== ps) RTUI.setSport(ps);
+  } catch (e) { console.error(e); }
+}
 function setPlanActive(on) {
   if (!window.RTUI || !window.RT) return;
   if (on) { setAddMode(false); auswahlWeg(); }
@@ -3770,7 +3987,7 @@ function setPlanActive(on) {
   document.getElementById("view-karte").classList.toggle("planning", on);
   document.body.classList.toggle("plan-aktiv", !!on);          // V5.9.5: im Planer keine Leiste unten (Bottom Sheet)
   if (on && innerWidth <= 760) document.getElementById("panel").classList.add("closed");
-  if (on) window.RTUI.open(); else window.RTUI.close();
+  if (on) { window.RTUI.open(); planerSportSetzen(); } else window.RTUI.close();
   if (map) setTimeout(() => map.resize(), 60);
 }
 async function shareOrDownload(filename, text) {
@@ -3946,17 +4163,21 @@ function initKarte() {
     savePoints(); saveRoutes(); renderPoints(); renderRoutes(); e.target.value = "";
     document.getElementById("imp-msg").textContent = bad ? `${bad} Datei(en) konnten nicht gelesen werden. ${np} Punkte, ${nr} Routen geladen.` : `${np} Punkte und ${nr} Routen geladen.`;
   });
-  // V9.13.0 meine-daten-1.0: ein Knopf «Meine Daten» öffnet und schliesst das Blatt mit den Reitern Spuren · Punkte · Routen
-  const pnl = document.getElementById("panel"), karteView = document.getElementById("view-karte");
-  const syncDaten = () => { const zu = pnl.classList.contains("closed"); karteView.classList.toggle("daten-zu", zu);
-    const bd = document.getElementById("btn-daten"); bd.setAttribute("aria-pressed", String(!zu)); bd.setAttribute("aria-expanded", String(!zu)); if (map) setTimeout(() => map.resize(), 60); };
-  if (window.MutationObserver) new MutationObserver(syncDaten).observe(pnl, { attributes: true, attributeFilter: ["class"] });
+  // V9.42.0 karte-blatt-1.0: kein Rundknopf «Meine Daten» mehr; unten steht das Blatt «Sport | Suche» mit Chips, das Blatt #panel (Filter bzw. Gespeichert) öffnet darüber
+  const pnl = document.getElementById("panel");
+  const syncDaten = () => {
+    const zu = pnl.classList.contains("closed"), u = document.getElementById("unten");
+    u.classList.toggle("panel-offen", !zu); document.getElementById("chip-gesp").setAttribute("aria-expanded", String(!zu && pnl.dataset.ansicht === "gespeichert"));
+    if (map) setTimeout(() => map.resize(), 60);
+  };
+  if (window.MutationObserver) new MutationObserver(syncDaten).observe(pnl, { attributes: true, attributeFilter: ["class", "data-ansicht"] });
   document.querySelectorAll("#daten-tabs [data-dtab]").forEach((b) => b.addEventListener("click", () => datenTab(b.dataset.dtab)));
   datenTab(store.get("sf.datenTab", "spuren"));
-  document.getElementById("btn-daten").addEventListener("click", () => { panelDurchAuswahl = false; pnl.classList.toggle("closed"); });
-  document.getElementById("panel-close").addEventListener("click", () => { panelDurchAuswahl = false; pnl.classList.add("closed"); });
+  document.getElementById("panel-close").addEventListener("click", () => { panelDurchAuswahl = false; panelZu(); });
   document.getElementById("hits-weg").addEventListener("click", () => auswahlWeg());
-  if (innerWidth <= 760) document.getElementById("panel").classList.add("closed");
+  pnl.classList.add("closed");
+  untenInit();
+  sportChipsSync(); sportStand(); chipsStand();
   syncDaten();
 }
 
@@ -3964,6 +4185,61 @@ function datenTab(t) {      // Reiter im Blatt «Meine Daten»; ein Treffer aus 
   t = KE.tab(t); store.set("sf.datenTab", t);
   document.querySelectorAll("#daten-tabs [data-dtab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dtab === t)));
   for (const k of ["spuren", "punkte", "routen"]) { const pn = document.getElementById("dp-" + k); if (pn) pn.hidden = k !== t; }
+  const p = document.getElementById("panel"), ti = document.getElementById("panel-titel");      // karte-blatt-1.0: «spuren» = Filter-Blatt, «punkte»/«routen» = Gespeichert
+  if (p) p.dataset.ansicht = t === "spuren" ? "filter" : "gespeichert";
+  if (ti) ti.textContent = t === "spuren" ? "Filter" : "Gespeichert";
+}
+function panelAuf(ansicht, ziel) {
+  const p = document.getElementById("panel");
+  if (ansicht === "gespeichert") datenTab(store.get("sf.datenTab", "punkte") === "routen" ? "routen" : "punkte"); else datenTab("spuren");
+  sportBlattZu(); panelDurchAuswahl = false;
+  p.classList.remove("closed");
+  if (ziel) requestAnimationFrame(() => { const e = document.getElementById(ziel); if (e) p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 80; });
+}
+function panelZu() { document.getElementById("panel").classList.add("closed"); }
+function untenStufe(stufe, merken) {
+  const u = document.getElementById("unten"), halb = stufe === "halb";
+  u.dataset.stufe = halb ? "halb" : "zu"; document.getElementById("unten-chips").hidden = !halb;
+  document.getElementById("unten-griff").setAttribute("aria-expanded", String(halb));
+  document.getElementById("unten-griff").setAttribute("aria-label", halb ? "Filter und Gespeichert verbergen" : "Filter und Gespeichert zeigen");
+  if (merken) store.set("sf.untenStufe", halb ? "halb" : "zu");
+}
+function sportBlattZu() {
+  const b = document.getElementById("sport-blatt"); if (!b || b.hidden) return;
+  b.hidden = true; document.getElementById("btn-sport").setAttribute("aria-expanded", "false"); document.getElementById("unten").classList.remove("blatt-offen");
+}
+function sportBlattAuf() {
+  const b = document.getElementById("sport-blatt"), alle = Object.keys(SPORTS), wahl = KF.sportWahl(filt.sports, alle);
+  document.getElementById("sport-liste").innerHTML = KF.sportListe(D.activities, SPORTS).map((x) =>
+    `<li><button type="button" class="sport-eintrag" data-k="${esc(x.k)}" aria-pressed="${x.k === wahl}">${x.k !== "alle" ? `<span class="dot" style="background:${KARTE_FARBE[x.k] || KARTE_FARBE.andere}"></span>` : ""}<span class="se-name">${esc(x.label)}</span><span class="se-n">${x.n}</span><span class="se-haken" aria-hidden="true">${x.k === wahl ? "✓" : ""}</span></button></li>`).join("");
+  document.querySelectorAll("#sport-liste .sport-eintrag").forEach((e) => e.addEventListener("click", () => sportWaehlen(e.dataset.k)));
+  panelZu(); b.hidden = false; document.getElementById("btn-sport").setAttribute("aria-expanded", "true"); document.getElementById("unten").classList.add("blatt-offen");
+}
+function sportWaehlen(k) {
+  const alle = Object.keys(SPORTS); filt.sports = KF.sportMenge(k, alle); sportChipsSync();
+  if (mode === "off" && mapReady) setMode("heat");          // wer eine Sportart wählt, will die Heatmap sehen
+  sportBlattZu(); sportStand(); scheduleRebuild();
+  const n = filtered().filter(KF.hatGps).length;
+  karteToast(KF.sportMeldung(KF.sportWahl(filt.sports, alle), (SPORTS[k] && SPORTS[k].label) || k, n));
+}
+function untenInit() {
+  const u = document.getElementById("unten"); if (!u) return;
+  untenStufe(store.get("sf.untenStufe", "zu") === "halb" ? "halb" : "zu", false);
+  const g = document.getElementById("unten-griff"); let y0 = null, gewischt = false;
+  g.addEventListener("pointerdown", (e) => { y0 = e.clientY; gewischt = false; });
+  g.addEventListener("pointerup", (e) => {
+    const dy = y0 == null ? 0 : e.clientY - y0; y0 = null;
+    if (dy < -24) { gewischt = true; untenStufe("halb", true); } else if (dy > 24) { gewischt = true; untenStufe("zu", true); }
+  });
+  g.addEventListener("pointercancel", () => { y0 = null; });
+  g.addEventListener("click", () => { if (gewischt) { gewischt = false; return; } untenStufe(u.dataset.stufe === "halb" ? "zu" : "halb", true); });
+  const p = document.getElementById("panel");
+  document.getElementById("chip-gesp").addEventListener("click", () => { (!p.classList.contains("closed") && p.dataset.ansicht === "gespeichert") ? panelZu() : panelAuf("gespeichert"); });
+  for (const [c, z] of [["chip-zeit", "fb-zeit"], ["chip-laenge", "fb-laenge"], ["chip-hoehe", "fb-hoehe"]]) document.getElementById(c).addEventListener("click", () => panelAuf("filter", z));
+  document.getElementById("btn-sport").addEventListener("click", () => (document.getElementById("sport-blatt").hidden ? sportBlattAuf() : sportBlattZu()));
+  document.getElementById("sport-zu").addEventListener("click", sportBlattZu);
+  document.addEventListener("click", (e) => { if (!e.target.closest("#sport-blatt") && !e.target.closest("#btn-sport")) sportBlattZu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { sportBlattZu(); } });
 }
 
 /* =====================================================================

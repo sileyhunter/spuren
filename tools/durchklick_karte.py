@@ -69,6 +69,22 @@ ATTRAPPE = r"""
 
 
 # V9.28.1 blatt-hoehe-1.0: alle sichtbaren, nicht verdeckten Bedienelemente unter 44 px (Breite oder Höhe)
+def ebenen_auf(seite):
+    if seite.evaluate("document.getElementById('layers').hidden"):
+        seite.click("#btn-layers"); seite.wait_for_timeout(300)
+
+
+def ebenen_zu(seite):
+    if not seite.evaluate("document.getElementById('layers').hidden"):
+        seite.click("#btn-layers"); seite.wait_for_timeout(300)
+
+
+def wind_klick(seite):
+    """V9.41.0 (K1): der Wind-Knopf liegt im Ebenen-Blatt. Erst Ebenen öffnen (falls zu), dann Wind antippen; das Ebenen-Blatt geht dabei zu, wenn Wind aufgeht."""
+    ebenen_auf(seite)
+    seite.click("#btn-wind")
+
+
 KLEIN_JS = r"""
 () => {
   const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch]';
@@ -180,7 +196,7 @@ def main():
             seite.evaluate("""() => { const b = document.querySelector('button[data-gruppe="karte"]'); if (b) b.click(); }""")
             seite.wait_for_timeout(300)
             K = lambda js: seite.evaluate(js)
-            pruefe(f"{name}: vier runde Knöpfe (Ebenen, Planen, Meine Daten, Wind)", K("document.querySelectorAll('.rund').length") == 4)
+            pruefe(f"{name}: zwei runde Knöpfe (Ebenen, Planen); Wind liegt im Ebenen-Blatt (V9.41.0), «Meine Daten» ist das untere Blatt (V9.42.0)", K("document.querySelectorAll('.rund').length") == 2 and K("!document.getElementById('btn-daten')"))
             pruefe(f"{name}: alte Knöpfe weg", K("!document.getElementById('btn-routen') && !document.getElementById('mobile-filter') && !document.querySelector('.v7-outdoor')"))
             pruefe(f"{name}: Ortssuche da", K("!!document.getElementById('karte-suche')"))
             seite.screenshot(path=str(BILDER / f"{name}-1-karte.png"))
@@ -292,28 +308,67 @@ def main():
             K("window.__karte.mitte = null; window.__karte.bild = null; window.__karte.fit = null;")
             seite.click("#btn-layers")
 
-            # Meine Daten mit Reitern
-            if w < 760:
-                pruefe(f"{name}: Blatt anfangs zu", K("document.getElementById('panel').classList.contains('closed')"))
-                seite.click("#btn-daten")
-            else:
-                seite.click("#btn-daten"); seite.click("#btn-daten")    # zu und wieder auf
-            pruefe(f"{name}: Meine Daten offen", K("!document.getElementById('panel').classList.contains('closed')"))
-            pruefe(f"{name}: Reiter Spuren zeigt Heatmap-Knopf", K("!document.getElementById('dp-spuren').hidden && document.getElementById('dp-punkte').hidden && document.getElementById('dp-routen').hidden"))
-            seite.screenshot(path=str(BILDER / f"{name}-4-daten-spuren.png"))
-            seite.click("#dt-punkte")
-            pruefe(f"{name}: Reiter Punkte", K("document.getElementById('dp-spuren').hidden && !document.getElementById('dp-punkte').hidden"))
-            pruefe(f"{name}: GPX-Import im Reiter Punkte", K("!!document.querySelector('#dp-punkte #gpx-in')"))
-            seite.screenshot(path=str(BILDER / f"{name}-5-daten-punkte.png"))
+            # V9.42.0 karte-blatt-1.0 / sport-wahl-1.0 / filter-histogramm-1.0 (K2): unteres Blatt, Chips, Filter-Blatt, Gespeichert, Sport
+            pruefe(f"{name}: unteres Blatt: Sport und Suche sichtbar, Chips verborgen, Blatt zu, kein «Meine Daten»-Knopf", K("(() => { const g = (i) => document.getElementById(i).getBoundingClientRect(); return g('btn-sport').width > 0 && g('karte-suche').width > 0 && document.getElementById('unten-chips').hidden && document.getElementById('panel').classList.contains('closed') && !document.getElementById('btn-daten'); })()"))
+            pruefe(f"{name}: Darstellung (Heatmap, Nach Sport, 3D) liegt im Ebenen-Blatt", K("['mode-heat', 'mode-sport', 'btn-3d'].every((i) => document.getElementById('layers').contains(document.getElementById(i)))"))
+            seite.click("#unten-griff"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Griff zeigt die Chips Gespeichert, Zeitraum, Länge, Höhe und die Kennzahlzeile", K("!document.getElementById('unten-chips').hidden && ['chip-gesp', 'chip-zeit', 'chip-laenge', 'chip-hoehe'].every((i) => document.getElementById(i).getBoundingClientRect().width > 0)") and "Aktivitäten" in K("document.getElementById('kenn').textContent"), K("document.getElementById('kenn').textContent"))
+            seite.screenshot(path=str(BILDER / f"{name}-4a-chips.png"))
+            n_alle = K("document.getElementById('f-live').textContent")
+            seite.click("#chip-laenge"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Chip Länge öffnet das Filter-Blatt (Titel «Filter»), Histogramm sichtbar", K("(() => { const p = document.getElementById('panel'); return !p.classList.contains('closed') && p.dataset.ansicht === 'filter' && document.getElementById('panel-titel').textContent === 'Filter' && document.querySelectorAll('#fb-laenge .histo-balken i').length > 5 && document.getElementById('fb-laenge').getBoundingClientRect().height > 40; })()"))
+            if w < 760:      # Handy: Blatt ganz oben, Doppelregler zählt als ein Bedienelement; Ziel V9.42.0 K2: höchstens 10 ohne Blättern
+                zaehl = "(() => { const p = document.getElementById('panel'); p.scrollTop = 0; const r = p.getBoundingClientRect(), fuss = document.querySelector('.filter-fuss').getBoundingClientRect(); const v = [...p.querySelectorAll('button, input, select, summary')].filter((e) => { if (e.closest('[hidden]') || e.closest('details:not([open]) > :not(summary)')) return false; const b = e.getBoundingClientRect(); return b.width > 2 && b.height > 2 && b.top >= r.top - 1 && b.bottom <= Math.max(fuss.top, 0) + 1 || e.closest('.filter-fuss') ; }); const namen = [], histo = new Set(); for (const e of v) { if (e.classList.contains('histo-r')) { const h = e.closest('.fb-histo').id; if (histo.has(h)) continue; histo.add(h); namen.push('histo-' + h); } else namen.push((e.id || e.textContent.trim() || e.tagName)); } return namen; })()"
+                liste = K(zaehl); seite.screenshot(path=str(BILDER / f"{name}-4c-filter-oben.png"))
+                pruefe(f"{name}: Filter-Blatt (Handy): höchstens 10 Bedienelemente ohne Blättern", len(liste) <= 10, f"{len(liste)}: {liste}")
+            seite.screenshot(path=str(BILDER / f"{name}-4b-filter.png"))
+            K("(() => { const r = document.querySelector('#fb-laenge [data-w=\"lo\"]'); r.value = String(Math.min(+r.max - 1, 2)); r.dispatchEvent(new Event('input', { bubbles: true })); })()")
+            seite.wait_for_timeout(500)
+            lo = K("document.getElementById('f-dist-min').value")
+            n_hist = K("document.getElementById('f-live').textContent")
+            pruefe(f"{name}: Histogramm-Regler schreibt in das bisherige Feld «Länge min», Chip und Zahl folgen", lo not in ("", None) and K("document.getElementById('chip-laenge').getAttribute('aria-pressed')") == "true" and "km" in K("document.getElementById('chip-laenge').textContent") and "Aktivit" in n_hist, f"{lo} {n_hist}")
+            K("(() => { const e = document.getElementById('f-reset'); e.click(); })()"); seite.wait_for_timeout(400)
+            pruefe(f"{name}: Zurücksetzen leert die Felder, Regler und Chip; Zahl wie am Anfang", K("document.getElementById('f-dist-min').value") == "" and K("document.querySelector('#fb-laenge [data-w=\"lo\"]').value") == "0" and K("document.getElementById('chip-laenge').getAttribute('aria-pressed')") == "false" and K("document.getElementById('f-live').textContent") == n_alle, f"{n_alle} / {K('document.getElementById(\"f-live\").textContent')}")
+            # gleiche Filter, gleiche Treffer: dasselbe über das Eingabefeld statt über den Regler
+            K(f"(() => {{ const e = document.getElementById('f-dist-min'); e.value = '{lo}'; e.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()"); seite.wait_for_timeout(500)
+            pruefe(f"{name}: gleiche Filter, gleiche Treffer (Feld statt Regler)", K("document.getElementById('f-live').textContent") == n_hist, f"{n_hist} / {K('document.getElementById(\"f-live\").textContent')}")
+            K("document.getElementById('f-reset').click()"); seite.wait_for_timeout(300)
+            seite.click("#chip-zeit"); seite.wait_for_timeout(300)
+            seite.click('#f-quick [data-q="jahr"]'); seite.wait_for_timeout(400)
+            pruefe(f"{name}: Zeitraum «Dieses Jahr» setzt Chip und Überschrift", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "true" and K("document.getElementById('fb-zeit-text').textContent") != "Alles")
+            seite.click('#f-quick [data-q="alles"]'); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Zeitraum «Alles» nimmt den Filter wieder weg", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "false")
+            seite.click("#panel-close"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: «Fertig» schliesst das Filter-Blatt", K("document.getElementById('panel').classList.contains('closed')"))
+            seite.click("#chip-gesp"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Chip Gespeichert öffnet Punkte (Titel «Gespeichert»), Reiter Punkte/Routen, GPX-Import", K("(() => { const p = document.getElementById('panel'); return !p.classList.contains('closed') && p.dataset.ansicht === 'gespeichert' && document.getElementById('panel-titel').textContent === 'Gespeichert' && !document.getElementById('dp-punkte').hidden && document.getElementById('dp-spuren').hidden && !!document.querySelector('#dp-punkte #gpx-in'); })()"))
+            seite.screenshot(path=str(BILDER / f"{name}-5-gespeichert-punkte.png"))
             seite.click("#dt-routen")
-            pruefe(f"{name}: Reiter Routen", K("!document.getElementById('dp-routen').hidden && !!document.querySelector('#dp-routen #r-list')"))
-            seite.click("#dt-spuren")
-            pruefe(f"{name}: Filter im Reiter Spuren", K("!!document.querySelector('#dp-spuren #f-reset') && !!document.querySelector('#dp-spuren #hits')"))
-            seite.click("#mode-sport")
-            pruefe(f"{name}: Nach Sport schaltet um", K("document.getElementById('mode-sport').getAttribute('aria-pressed')") == "true")
-            if w < 760:
-                seite.click("#panel-close")
-                pruefe(f"{name}: Blatt schliesst", K("document.getElementById('panel').classList.contains('closed')"))
+            pruefe(f"{name}: Gespeichert: Reiter Routen", K("!document.getElementById('dp-routen').hidden && !!document.querySelector('#dp-routen #r-list')"))
+            seite.click("#chip-gesp"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Chip Gespeichert schliesst das Blatt wieder", K("document.getElementById('panel').classList.contains('closed')"))
+            # Sport
+            seite.click("#btn-sport"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Sport-Blatt: «Alle Sportarten» zuerst, dann nur Sportarten mit GPS-Spuren (keine leeren)", K("(() => { const l = [...document.querySelectorAll('#sport-liste .se-name')].map((e) => e.textContent); const n = [...document.querySelectorAll('#sport-liste .se-n')].map((e) => +e.textContent); return !document.getElementById('sport-blatt').hidden && l[0] === 'Alle Sportarten' && l.length >= 2 && n.every((x) => x > 0) && n[0] >= Math.max(...n.slice(1)); })()"), K("JSON.stringify([...document.querySelectorAll('#sport-liste .se-name')].map((e) => e.textContent))"))
+            seite.screenshot(path=str(BILDER / f"{name}-5b-sport.png"))
+            ziel = K("document.querySelectorAll('#sport-liste .sport-eintrag')[1].dataset.k"); ziel_label = K("document.querySelectorAll('#sport-liste .se-name')[1].textContent")
+            seite.click("#sport-liste .sport-eintrag >> nth=1"); seite.wait_for_timeout(500)
+            pruefe(f"{name}: Sportart gewählt: Blatt zu, Knopf trägt den Namen, Meldung, Chips der Sportart gesetzt", K("document.getElementById('sport-blatt').hidden") and K("document.getElementById('btn-sport-text').textContent") == ziel_label and not K("document.getElementById('karte-toast').hidden") and K("document.querySelectorAll('#f-sport [data-k][aria-pressed=\"true\"]').length") == 1 and K("document.getElementById('btn-sport').getAttribute('aria-pressed')") == "true", f"{ziel} {ziel_label}")
+            if ziel == "rad":
+                seite.click("#btn-plan"); seite.wait_for_timeout(500)
+                pruefe(f"{name}: Planen startet mit der gewählten Sportart (Rad → Rennrad/Gravel/MTB)", K("['rennrad', 'gravel', 'mtb'].includes(window.RTUI.state().sport)"), K("window.RTUI.state().sport"))
+                seite.click("#btn-plan"); seite.wait_for_timeout(300)
+            seite.click("#btn-sport"); seite.wait_for_timeout(300)
+            seite.click("#sport-liste .sport-eintrag >> nth=0"); seite.wait_for_timeout(400)
+            pruefe(f"{name}: «Alle Sportarten» stellt den Knopf auf «Sport» zurück", K("document.getElementById('btn-sport-text').textContent") == "Sport" and K("document.getElementById('f-live').textContent") == n_alle)
+            seite.click("#btn-sport"); seite.wait_for_timeout(300)
+            seite.keyboard.press("Escape"); seite.wait_for_timeout(200)
+            pruefe(f"{name}: Escape schliesst das Sport-Blatt", K("document.getElementById('sport-blatt').hidden"))
+            ebenen_auf(seite); seite.click("#mode-sport")
+            pruefe(f"{name}: Nach Sport schaltet um (Ebenen-Blatt)", K("document.getElementById('mode-sport').getAttribute('aria-pressed')") == "true")
+            seite.click("#mode-heat"); ebenen_zu(seite)
+            seite.click("#unten-griff"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Griff schliesst die Chips wieder", K("document.getElementById('unten-chips').hidden"))
 
             # Ortssuche
             seite.fill("#karte-suche", "Bern")
@@ -321,12 +376,18 @@ def main():
             seite.click("#karte-suche-liste [data-q]")
             pruefe(f"{name}: Suche fliegt zum Treffer", abs((K("window.__karte.zuletzt && window.__karte.zuletzt.center[0]") or 0) - 7.44) < 1e-6)
             seite.screenshot(path=str(BILDER / f"{name}-6-nach-suche.png"))
+            seite.fill("#karte-suche", ""); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Zuletzt gesucht: der gewählte Ort steht in der Liste", K("!document.getElementById('karte-suche-liste').hidden && document.querySelectorAll('#karte-suche-liste [data-v]').length === 1 && document.querySelector('#karte-suche-liste .verlauf-kopf').textContent.includes('Zuletzt gesucht')"))
+            seite.screenshot(path=str(BILDER / f"{name}-6b-zuletzt.png"))
+            seite.click("#karte-suche-liste [data-weg]"); seite.wait_for_timeout(200)
+            seite.fill("#karte-suche", ""); seite.wait_for_timeout(200)
+            pruefe(f"{name}: Zuletzt gesucht: «Löschen» leert den Verlauf (nur auf dem Gerät)", K("document.getElementById('karte-suche-liste').hidden") and K("JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('sf.suchVerlauf'))) || '[]').length") == 0)
 
             # Planen schaltet um und blendet Suche aus
             seite.click("#btn-plan")
             seite.wait_for_timeout(300)
             pruefe(f"{name}: Planer öffnet", K("document.getElementById('btn-plan').getAttribute('aria-pressed')") == "true")
-            pruefe(f"{name}: Suche und «Meine Daten» im Planer weg", K("getComputedStyle(document.getElementById('karte-suche-box')).display") == "none" and K("getComputedStyle(document.getElementById('btn-daten')).display") == "none")
+            pruefe(f"{name}: unteres Blatt (Suche, Sport) im Planer weg", K("getComputedStyle(document.getElementById('unten')).display") == "none")
             seite.screenshot(path=str(BILDER / f"{name}-7-planer.png"))
             seite.click("#btn-plan")
 
@@ -338,7 +399,7 @@ def main():
             punkt = lambda: next((f["geometry"]["coordinates"] for f in F()["features"] if f["geometry"]["type"] == "Point"), None)
             peil = lambda a, b: (math.degrees(math.atan2(math.sin(math.radians(b[0] - a[0])) * math.cos(math.radians(b[1])), math.cos(math.radians(a[1])) * math.sin(math.radians(b[1])) - math.sin(math.radians(a[1])) * math.cos(math.radians(b[1])) * math.cos(math.radians(b[0] - a[0])))) + 360) % 360
             pruefe(f"{name}: Wind: Knopf da, Blatt anfangs zu", K("!!document.getElementById('btn-wind') && document.getElementById('wind-blatt').hidden"))
-            seite.click("#btn-wind")
+            wind_klick(seite)
             seite.wait_for_timeout(500)
             pruefe(f"{name}: Wind: Blatt offen, Knopf gedrückt", K("!document.getElementById('wind-blatt').hidden && document.getElementById('btn-wind').getAttribute('aria-pressed') === 'true'"))
             pruefe(f"{name}: Wind: Zustimmung wird gefragt, nennt Open-Meteo und ca. 1 km", K("!document.getElementById('wind-zust').hidden") and "Open-Meteo" in K("document.getElementById('wind-zust-text').textContent") and "1 km" in K("document.getElementById('wind-zust-text').textContent"))
@@ -392,15 +453,29 @@ def main():
             seite.click("#wind-zu")
             pruefe(f"{name}: Wind: Blatt zu, Ringe und Fahne weg", K("document.getElementById('wind-blatt').hidden") and len(R()["features"]) == 0 and len(F()["features"]) == 0)
             anzahl = len(wind_req)
-            seite.click("#btn-wind")
+            wind_klick(seite)
             seite.wait_for_timeout(400)
             pruefe(f"{name}: Wind: wieder offen, Daten frisch genug, keine neue Anfrage", len(wind_req) == anzahl, str(len(wind_req)) + " statt " + str(anzahl))
             seite.click("#wind-widerruf")
             pruefe(f"{name}: Wind: Widerruf fragt wieder und leert die Karten", not K("document.getElementById('wind-zust').hidden") and K("document.querySelectorAll('#wind-karten .wk').length") == 0 and K("Object.keys(localStorage).some((k) => k.endsWith('sf.jagdwind') && JSON.parse(localStorage.getItem(k)).ok === false)"))
-            seite.click("#wind-zu"); seite.click("#btn-wind")
+            seite.click("#wind-zu"); wind_klick(seite)
             seite.wait_for_timeout(300)
             pruefe(f"{name}: Wind: nach Widerruf wieder keine Anfrage", len(wind_req) == anzahl)
             seite.click("#wind-zu")
+
+            # V9.41.0 karte-start-1.0 (K1): Startbild mit wenigen Bedienelementen, Wind im Ebenen-Blatt
+            ebenen_zu(seite)
+            pruefe(f"{name}: Startbild: Suche, Sport, Ebenen, Planen sichtbar; kein runder Wind-Knopf, kein Zoom ±", K("['karte-suche', 'btn-sport', 'btn-layers', 'btn-plan'].every((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.width > 0 && r.height > 0; }) && document.getElementById('layers').hidden && !document.querySelector('.maplibregl-ctrl-zoom-in')"))
+            pruefe(f"{name}: Startbild: die zwei Rundknöpfe stehen als Spalte rechts (Ebenen, Planen)", K("(() => { const b = ['btn-layers', 'btn-plan'].map((i) => document.getElementById(i).getBoundingClientRect()); return b.every((r) => r.right > innerWidth * 0.6 || r.right > document.querySelector('.map-wrap').getBoundingClientRect().right - 40) && b[0].top < b[1].top && Math.abs(b[0].left - b[1].left) < 4; })()"))
+            pruefe(f"{name}: Startbild: Planen ist der Hauptknopf", K("document.getElementById('btn-plan').classList.contains('haupt')"))
+            ebenen_auf(seite)
+            pruefe(f"{name}: Ebenen: Wind-Knopf steht im Blatt, sichtbar", K("(() => { const r = document.getElementById('btn-wind').getBoundingClientRect(); return !document.getElementById('layers').hidden && r.width > 0 && r.height >= 20 && document.getElementById('layers').contains(document.getElementById('btn-wind')); })()"), K("JSON.stringify([document.getElementById('layers').hidden, document.getElementById('btn-wind').getBoundingClientRect(), getComputedStyle(document.getElementById('layers')).display])"))
+            wind_klick(seite); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Wind aus dem Ebenen-Blatt: Wind-Blatt offen, Ebenen-Blatt zu", K("!document.getElementById('wind-blatt').hidden && document.getElementById('layers').hidden"))
+            ebenen_auf(seite)
+            seite.click("#btn-wind"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: Wind-Chip im Ebenen-Blatt schaltet das Wind-Blatt auch wieder aus", K("document.getElementById('wind-blatt').hidden && document.getElementById('btn-wind').getAttribute('aria-pressed') === 'false'"))
+            ebenen_zu(seite)
 
             # V9.28.1 blatt-hoehe-1.0 (K1, K5): Sichtbarkeit und Tippflächen. Nur Handy; der Home-Balken wird mit 34 px nachgestellt (--sab).
             if w <= 760:
@@ -412,14 +487,22 @@ def main():
                 seite.click("#btn-layers"); seite.wait_for_timeout(400)
                 pruefe(f"{name}: Tippflächen: Ebenen ≥ 44 px (Vorlagen, Schweiz/Ausland, ✕)", K("!document.getElementById('layers').hidden") and klein() == [], str(klein()))
                 seite.click("#btn-layers"); seite.wait_for_timeout(300)
-                seite.click("#btn-daten"); seite.wait_for_timeout(400)
-                for reiter in ("spuren", "punkte", "routen"):
-                    seite.click(f"#dt-{reiter}"); seite.wait_for_timeout(300)
-                    pruefe(f"{name}: Tippflächen: Meine Daten, Reiter {reiter} ≥ 44 px", klein() == [], str(klein()))
-                seite.click("#dt-spuren"); seite.wait_for_timeout(200)
-                pruefe(f"{name}: Tippflächen: Darstellung (Heatmap, Nach Sport, 3D) ≥ 44 px breit und hoch", K("['mode-heat', 'mode-sport', 'btn-3d'].every((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; })"))
+                pruefe(f"{name}: Tippflächen: unteres Blatt (Griff, Sport, Suche) ≥ 44 px", klein() == [], str(klein()))
+                seite.click("#unten-griff"); seite.wait_for_timeout(300)
+                pruefe(f"{name}: Tippflächen: unteres Blatt mit Chips ≥ 44 px", klein() == [], str(klein()))
+                seite.click("#chip-zeit"); seite.wait_for_timeout(400)
+                pruefe(f"{name}: Tippflächen: Filter-Blatt (Chips, Regler, Fuss) ≥ 44 px", K("!document.getElementById('panel').classList.contains('closed')") and klein() == [], str(klein()))
                 seite.click("#panel-close"); seite.wait_for_timeout(300)
-                seite.click("#btn-wind"); seite.wait_for_timeout(400)
+                seite.click("#chip-gesp"); seite.wait_for_timeout(400)
+                for reiter in ("punkte", "routen"):
+                    seite.click(f"#dt-{reiter}"); seite.wait_for_timeout(300)
+                    pruefe(f"{name}: Tippflächen: Gespeichert, Reiter {reiter} ≥ 44 px", klein() == [], str(klein()))
+                seite.click("#panel-close"); seite.wait_for_timeout(300)
+                seite.click("#btn-sport"); seite.wait_for_timeout(300)
+                pruefe(f"{name}: Tippflächen: Sport-Blatt ≥ 44 px", K("!document.getElementById('sport-blatt').hidden") and klein() == [], str(klein()))
+                seite.click("#sport-zu"); seite.wait_for_timeout(300)
+                seite.click("#unten-griff"); seite.wait_for_timeout(200)
+                wind_klick(seite); seite.wait_for_timeout(400)
                 pruefe(f"{name}: Tippflächen: Wind-Blatt ≥ 44 px (Standort, Kartenmitte, ×)", K("!document.getElementById('wind-blatt').hidden") and klein() == [], str(klein()))
                 seite.click("#wind-zu"); seite.wait_for_timeout(300)
 

@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, "..");
 
 test("Versionen", () => {
   assert.equal(KE.VERSION, "karte-einfach-1.0");
-  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "karte-einfach-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
+  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "heatmap-regler-1.0", "karte-einfach-1.0", "karte-start-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
 });
 
 test("Grundkarten: fünf Schweizer + vier Ausland ohne Schlüssel, alle mit Quelle", () => {
@@ -93,11 +93,11 @@ test("opLesen: kaputte oder fremde Einträge fallen weg", () => {
 
 test("aktiveEbenen: Grundkarte zuerst, dann Ebenen, Jagdposten, Spuren; Regler nur bei Kartenebenen", () => {
   const rows = KE.aktiveEbenen({ grund: "winter", ebenen: ["skitouren", "wrz"], jagd: true, spuren: "heat", op: { wrz: 30 } });
-  assert.deepEqual(rows.map((r) => r.key), ["winter", "skitouren", "wrz", "jagd", "spuren"]);
+  assert.deepEqual(rows.map((r) => r.key), ["winter", "skitouren", "wrz", "jagd", "heat"]);   // V9.41.0: die Heatmap hat den Schlüssel «heat» (eigener Regler)
   assert.deepEqual(rows.map((r) => r.art), ["grund", "ebene", "ebene", "punkte", "spuren"]);
   assert.equal(rows[0].aus, false, "die Grundkarte lässt sich nicht ausschalten");
   assert.equal(rows[0].op, 100); assert.equal(rows[1].op, 85); assert.equal(rows[2].op, 30);
-  assert.equal(rows[3].op, null); assert.equal(rows[4].op, null);
+  assert.equal(rows[3].op, null); assert.equal(rows[4].op, 100, "Heatmap: Regler, Standard 100 %");
   assert.equal(rows[0].label, "Winterkarte"); assert.equal(rows[4].label, "Meine Spuren");
   assert.equal(KE.aktiveEbenen({ grund: "ot", ebenen: [], jagd: false, spuren: "off" }).length, 1);
   assert.equal(KE.aktiveEbenen({ grund: "nacht", ebenen: [], spuren: "sport" })[1].label, "Spuren nach Sport");
@@ -137,7 +137,7 @@ test("Einbindung in index.html: Skript, drei Knöpfe, Reiter; nichts Altes verlo
   const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert.ok(h.includes('<script src="js/karte-ebenen.js"></script>'));
   assert.ok(h.indexOf('<script src="js/karte-ebenen.js">') < h.indexOf('<script src="js/routen-ui.js">'));
-  for (const id of ["btn-layers", "btn-plan", "btn-daten", "karte-suche", "lay-vorlagen", "lay-region", "lay-base", "lay-aktiv", "lay-mehr", "lay-quellen", "daten-tabs", "dp-spuren", "dp-punkte", "dp-routen"]) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ["btn-layers", "btn-plan", "btn-sport", "karte-suche", "lay-vorlagen", "lay-region", "lay-base", "lay-aktiv", "lay-mehr", "lay-quellen", "daten-tabs", "dp-spuren", "dp-punkte", "dp-routen"]) assert.ok(h.includes(`id="${id}"`), id);
   // alle bisherigen Ebenen und Grundkarten sind weiter schaltbar
   for (const k of ["wander", "velo", "mtb", "wanderland", "skitouren", "schneeschuh", "hang30", "wrz", "jbg", "wsg_gr"]) assert.ok(h.includes(`data-ov="${k}"`), k);
   for (const k of ["nacht", "farbe", "winter", "grau", "luft", "ot", "ignplan", "igntopo", "bmat"]) assert.ok(h.includes(`data-base="${k}"`), k);
@@ -146,7 +146,10 @@ test("Einbindung in index.html: Skript, drei Knöpfe, Reiter; nichts Altes verlo
   // Heatmap/Nach Sport/3D und Filter liegen im Reiter Spuren, Punkte und GPX-Import im Reiter Punkte, Routen im Reiter Routen
   const teil = (a, b) => h.slice(h.indexOf(`id="${a}"`), h.indexOf(`id="${b}"`));
   const spuren = teil("dp-spuren", "dp-punkte"), punkte = teil("dp-punkte", "dp-routen");
-  for (const id of ["mode-heat", "mode-sport", "btn-3d", "f-sport", "f-von", "f-reset", "hits"]) assert.ok(spuren.includes(`id="${id}"`), id + " im Reiter Spuren");
+  for (const id of ["f-sport", "f-von", "f-reset", "hits"]) assert.ok(spuren.includes(`id="${id}"`), id + " im Reiter Spuren");
+  // ab V9.42.0 (K2): Heatmap / Nach Sport / 3D stehen im Ebenen-Blatt
+  const lay = h.slice(h.indexOf('id="layers"'), h.indexOf('id="lay-aktiv"'));
+  for (const id of ["mode-heat", "mode-sport", "btn-3d"]) assert.ok(lay.includes(`id="${id}"`), id + " im Ebenen-Blatt");
   for (const id of ["p-add", "p-list", "gpx-in", "p-export"]) assert.ok(punkte.includes(`id="${id}"`), id + " im Reiter Punkte");
   assert.ok(h.slice(h.indexOf('id="dp-routen"'), h.indexOf("</aside>")).includes('id="r-list"'));
   assert.ok(!h.includes('id="btn-routen"') && !h.includes('id="mobile-filter"'));

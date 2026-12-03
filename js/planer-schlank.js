@@ -10,7 +10,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : (typeof window !== "undefined" ? window : globalThis).ZEIT;   // V9.29.0 zeitformat-1.0
-  const PS = { VERSION: "planer-schlank-1.0", VERSIONEN: { planer: "planer-schlank-1.0", sportleiste: "sportleiste-1.0", zustimmung: "zustimmung-buendel-1.0", magnet: "magnet-1.0", leiste: "planer-leiste-1.0", fertig: "fertig-1.0", blatt: "blatt-hoehe-1.0" } };
+  const PS = { VERSION: "planer-schlank-1.0", VERSIONEN: { planer: "planer-schlank-1.0", sportleiste: "sportleiste-1.0", zustimmung: "zustimmung-buendel-1.0", magnet: "magnet-1.0", folgen: "wegen-folgen-1.0", leiste: "planer-leiste-1.0", fertig: "fertig-1.0", blatt: "blatt-hoehe-1.0" } };
   const isNum = (v) => typeof v === "number" && isFinite(v);
 
   /* Sportleiste: vier Knöpfe, Laufen und Rad klappen auf */
@@ -74,6 +74,9 @@
   /* Magnet: an = Linie rastet auf Wege bzw. Skitourenrouten ein (mit Zustimmung); aus = gerade Linie von Hand (hand-1.0, gekennzeichnet).
      Gilt je Sitzung; bleibend ist nur «Nur von Hand». Beim Start: an, ausser «Nur von Hand» ist gewählt. */
   PS.magnetStart = (nurHand) => !nurHand;
+  /** Beschriftung des Schalters (V9.41.0 wegen-folgen-1.0, Silas 25.11.2026): sagt je Sportart, was er tut. Die Kennung `magnet-1.0` und die Logik bleiben. */
+  PS.FOLGEN = { skitour: "Skirouten folgen", wandern: "Wanderwegen folgen", laufen: "Wegen folgen", trail: "Wegen folgen", rennrad: "Strassen folgen", gravel: "Wegen folgen", mtb: "Trails folgen" };
+  PS.folgenText = (sport) => PS.FOLGEN[sport] || "Wegen folgen";
   /** Braucht der Magnet für diese Sportart eine Zustimmung, die fehlt? (Skitour: Skitourenrouten; sonst Wegnetz) */
   PS.magnetBrauchtZustimmung = (sport, consent) => { const c = consent || {}; return sport === "skitour" ? !c.skirouten : !c.routing; };
 
