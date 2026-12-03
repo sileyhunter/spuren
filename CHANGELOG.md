@@ -4,7 +4,8 @@
 Silas am 3.12.2026: «du kannst enduco aufräumen» – gelöscht wird, was auf der Seite schon gleich gesichert ist; der Inhalt (Text, Schritte mit Zonen, Dauer, Übungen) bleibt in `enduco_bib` als Vorlage.
 - **Erster Lauf von Hand:** zehn Doppelkopien in Garmin Connect gelöscht (je das ältere Gegenstück bleibt), jede Löschung zurückgelesen; Bibliothek 375 → 365. Die Einträge in `enduco_bib` bleiben mit Text und Schritten, dazu der Vermerk `geloescht` (Datum).
 - **`tools/bibliothek.py aufraeumen`** rechnet den Plan (nur lesen), **`geloescht`** vermerkt. Schutz: nur Enduco, nie «IN · », nur «übernommen» (Text und Schritte auf `main`), nie ein Workout mit Termin heute oder früher, nie eines mit Eintrag ab morgen (ausser einer Doppelkopie, deren älteres Gegenstück am selben Tag auch eingeplant ist), nie eine ID, die ausserhalb der Bibliothek in den Daten steht; höchstens 10 je Lauf, Doppelte zuerst. Die zwei Einträge für den 4.12. bleiben als aktueller Plan.
-- **Nacht-Update:** neuer Schritt «Enduco aufräumen» nach dem Push (`updates.md`), `garmin.md`-Regel entsprechend ersetzt.
+- **Ablauf «Enduco aufräumen»** beschrieben (`updates.md`, nach dem Push, höchstens 10 je Lauf), `garmin.md`-Regel angepasst. **Noch nicht in der geplanten Aufgabe «Nacht-Update»:** die Änderung wurde nicht übernommen; ein nächtliches Löschen wartet auf Silas' ausdrückliches Ja.
+- **Tag-Update (geplante Aufgabe, von Silas am 3.12.2026 freigegeben):** Sekundenwerte (FIT) der heutigen Rad-, Rolle-, Zwift- und Lauf-Einheiten (tag-update-1.1) und ein zusätzlicher Lauf um 22:15; Zeiten jetzt 13:15, 15:15, 17:15, 19:15, 21:15 und 22:15 (eine Zeitangabe kann nicht :58 und :15 mischen). Die Meldung bei einem Fehler kommt nur beim letzten Lauf.
 - Tests: 9 neue Prüfungen in `tests/test_tools.py` (erfundene Daten).
 - **Noch offen:** «So plant enduco» / Vorlagen-Ansicht auf der Seite (Etappe 7 in `auftrag-v9.md`); Namenstabelle D6 wartet auf Silas' Ja.
 

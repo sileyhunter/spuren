@@ -115,8 +115,10 @@
    Nie `data.json` oder etwas aus `work/` committen. Commit «Nacht-Update JJJJ-MM-TT», auf `main` pushen. Scheitert der Push (neue Eingaben
    vom Handy während des Updates), einmal `git pull --rebase` und erneut pushen; die neuen Dateien spielt das nächste Update ein.
 
-   **Enduco aufräumen (V9.37.0, enduco-aufraeumen-1.0; von Silas am 3.12.2026 freigegeben: «du kannst enduco aufräumen»; Zweck: Garmin-Bibliothek
-   schlank halten, der Inhalt bleibt als Vorlage in `enduco_bib`).** Erst **nach** dem erfolgreichen Push, damit nur gelöscht wird, was auf `main` steht:
+   **Enduco aufräumen (V9.37.0, enduco-aufraeumen-1.0; Zweck: Garmin-Bibliothek schlank halten, der Inhalt bleibt als Vorlage in `enduco_bib`).**
+   **Stand 3.12.2026: nicht freigegeben für den automatischen Lauf.** Silas hat am 3.12.2026 («du kannst enduco aufräumen») einen Lauf von Hand erlaubt (gemacht, 10 Doppelkopien);
+   die geplante Aufgabe «Nacht-Update» enthält diesen Schritt nicht und wird ihn erst bekommen, wenn Silas ausdrücklich zustimmt. Bis dahin nur von Hand in einer Sitzung mit seinem Ja.
+   Ablauf, immer **nach** dem erfolgreichen Push, damit nur gelöscht wird, was auf `main` steht:
    1. `get_workouts` (Datei, Pfad merken) und `get_scheduled_workouts(morgen, morgen + 180 Tage)` (Datei) abrufen; schlägt eines fehl: nichts löschen.
    2. `SPUREN_PW=… node tools/crypt.mjs decrypt data.enc.json work/main.json` (der Stand von `main`, nicht die Arbeitsdatei), dann
       `python3 -I tools/bibliothek.py aufraeumen work/main.json <get_workouts> <get_scheduled_workouts>`. Die Ausgabe ist der Plan (`plan`, höchstens 10).
@@ -210,7 +212,7 @@ Enduco-Workouts werden nie geändert. Jeder Abruf, der fehlschlägt, wird weggel
    kurz informieren. Klappt alles: keine Nachricht.
 Das Nacht-Update danach ersetzt dieselben Tage, Workouts und `workouts_neu` (nichts doppelt).
 
-## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich 13, 15, 17, 19 und 21 Uhr; lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
+## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich 13:15, 15:15, 17:15, 19:15, 21:15 und 22:15 Uhr (seit 3.12.2026, von Silas freigegeben; vorher kurz vor 13, 15, 17, 19 und 21 Uhr; der Lauf um 22:15 holt Einheiten, die erst spät von Zwift oder der Uhr bei Garmin ankommen); lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
 Zweck: die Ringe (Erholung, Schlaf, Belastung) und das Widget tagsüber aktuell halten. Bis V9.6 stand die Belastung bis zum Nacht-Update auf «offen».
 Das Tag-Update spielt die Einheiten von heute ein (Dauer, Distanz, Höhenmeter, Puls, Leistung, Zonen, daraus die Last). **Seit V9.33.0 (tag-update-1.1, Etappe B5, Zwift-Fahrten kommen oft erst später bei Garmin an)
 auch die FIT-Sekundenwerte** der Einheiten von heute (Rad, Rad indoor/Zwift, Lauf; Schritt 2b), damit der Explorer sofort Sekundenreihen hat und «Laktat eintragen» geht; das
@@ -246,7 +248,7 @@ Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
    schon geschriebenen `work/eingang_heute.json`, ohne nochmals zu lesen), 3 und 4 mit dem schon geschriebenen `work/new.json` wiederholen). **Wurde in 3b schon gesendet:** nichts
    nochmals an Garmin schicken, sondern `python3 -I tools/garmin_senden.py eintragen data.json work/garmin_plan.json work/garmin_ergebnis.json` mit den schon vorhandenen
    Dateien erneut ausführen (sonst stünde die Einheit doppelt in Garmin).
-5. Fehler: nichts committen (`data.enc.json` bleibt unverändert); das nächste Tag-Update holt nach. Eine kurze Nachricht an Silas nur beim Lauf um 21 Uhr und nur, wenn
+5. Fehler: nichts committen (`data.enc.json` bleibt unverändert); das nächste Tag-Update holt nach. Eine kurze Nachricht an Silas nur beim letzten Lauf (22:15, Start nach 22:00 Ortszeit) und nur, wenn
    Entschlüsseln, Einspielen oder der zweite Push dabei scheitert. Klappt alles: keine Nachricht.
 Das Morgen-Update am nächsten Tag und das Nacht-Update ersetzen dieselben Tage und Einheiten (nichts doppelt).
 
