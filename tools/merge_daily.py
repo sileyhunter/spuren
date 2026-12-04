@@ -904,7 +904,7 @@ def planwoche_pruefen(w, vorher=None):
     return None
 
 
-GARMIN_KEYS = ("activities", "days", "weights", "planned", "planned_range", "workouts_neu", "food_logs", "wx", "notizen_garmin", "enduco_schritte", "selbst_garmin")
+GARMIN_KEYS = ("activities", "days", "weights", "planned", "planned_range", "workouts_neu", "food_logs", "wx", "notizen_garmin", "enduco_schritte", "selbst_garmin", "te_garmin")
 
 
 def main(data_path, new_path, fit_path=None):
@@ -918,7 +918,10 @@ def main(data_path, new_path, fit_path=None):
     added = updated = 0
     notes_in = {}                              # V6.1: Notiz je Aktivität (description aus get_activity), auch für schon vorhandene
     selbst_in = {}                             # V8.1 nachher-1.0: Garmins Selbsteinschätzung (workout_rpe, workout_feel aus get_activity)
+    te_in = {}                                 # V9.45.0 trainingseffekt-1.0: Garmins Trainingseffekt (training_effect, anaerobic_training_effect, training_effect_label aus get_activity)
     for n in N.get("activities", []):
+        if "training_effect" in n or "anaerobic_training_effect" in n or "training_effect_label" in n:
+            te_in["g" + str(n["garmin_id"])] = {k: n.get(k) for k in ("training_effect", "anaerobic_training_effect", "training_effect_label")}
         if "notiz" in n:
             notes_in["g" + str(n["garmin_id"])] = n["notiz"]
         if "workout_rpe" in n or "workout_feel" in n:
@@ -1049,6 +1052,9 @@ def main(data_path, new_path, fit_path=None):
     selbst_in.update(N.get("selbst_garmin") or {})
     if selbst_in:
         print(f"Garmin-Selbsteinschätzung: {len(selbst_in)} abgerufen, {notizen.selbst_einlesen(D, selbst_in)} neu oder geändert")
+    te_in.update(N.get("te_garmin") or {})     # V9.45.0: neu abgerufene, 7-Tage-Nachholen und einmaliges Nachholen (tools/notizen.py te)
+    if te_in:
+        print(f"Garmin-Trainingseffekt: {len(te_in)} abgerufen, {notizen.te_einlesen(D, te_in)} neu oder geändert")
     if N.get("garmin_lebensmittel"):           # V8.1.1 verpflegung-1.0: eigene Lebensmittel aus Garmin (alle Seiten von get_custom_foods), ganze Liste
         lm = verpflegung.lebensmittel(N["garmin_lebensmittel"])
         if lm:

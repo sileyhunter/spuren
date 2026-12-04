@@ -14,6 +14,11 @@
    - **Selbsteinschätzung (V8.1, nachher-1.0):** aus derselben Antwort von `get_activity` `workout_rpe` und `workout_feel` unverändert in den Eintrag der
      Aktivität (fehlen sie: `null`). `merge_daily.py` legt sie je Garmin-ID in `garmin_selbst` ab (`rpe_g` 1–10, `feel_g` 0/25/50/75/100); die Seite schlägt
      sie unter «Nach dem Training» vor. Nie selbst etwas eintragen oder nach Garmin schreiben.
+   - **Trainingseffekt (V9.45.0, trainingseffekt-1.0):** aus derselben Antwort von `get_activity` `training_effect` (aerob 0–5), `anaerobic_training_effect` (0–5) und
+     `training_effect_label` (z. B. `LACTATE_THRESHOLD`) unverändert in den Eintrag der Aktivität (fehlen sie: weglassen oder `null`). `merge_daily.py` legt sie je Garmin-ID in
+     `garmin_te` ab (`aerob`, `anaerob` auf eine Stelle gerundet, `label` in Grossbuchstaben); die Seite zeigt sie nur an (Karte «Trainingseffekt» auf der Einheit-Seite,
+     kleine Zahlen in den Listen) – nichts davon geht in Ampel, Coach, Umplanen, Formkurve oder Trainingslast. Garmins `training_load` wird nicht gespeichert. Nie rechnen, schätzen
+     oder nach Garmin schreiben. Garmin liefert die Werte manchmal erst nach der Synchronisation: dann steht die Aktivität in der Liste «offen» (unten, Schritt d).
    - **Eigene Lebensmittel (V8.1.1, verpflegung-1.0):** `get_custom_foods(start=0, limit=20)`, dann `start` 20, 40 … solange `moreDataAvailable` true ist (höchstens
      10 Seiten; ein `limit` über 20 lehnt Garmin ab). Jede Antwort unverändert als `work/lm_<n>.json` speichern (kommt sie als Datei, deren Pfad nehmen), dann
      `python3 -I tools/verpflegung.py liste work/lm_*.json > work/lebensmittel.json` und in `work/new.json` `"garmin_lebensmittel"` = Inhalt dieser Datei (ganze Liste,
@@ -69,6 +74,11 @@
      b) Notizen: `python3 -I tools/notizen.py offen data.json` nennt höchstens 20 Garmin-IDs ohne abgerufene Notiz bzw. (V8.1) aus den letzten 90 Tagen ohne
         abgerufene Selbsteinschätzung; je ID `get_activity` → `"notizen_garmin": {"<ID>": <description oder null>}` und
         `"selbst_garmin": {"<ID>": {"workout_rpe": <Wert oder null>, "workout_feel": <Wert oder null>}}`.
+     d) Trainingseffekt (V9.45.0): `python3 -I tools/notizen.py te data.json --alle --max 30` nennt höchstens 30 Garmin-IDs (neueste zuerst) ohne gespeicherten Trainingseffekt
+        (`noch_offen` = alle, auch ältere Aktivitäten: das ist das einmalige Nachholen, jede Nacht 30, bis `noch_offen` 0 ist) bzw. mit leerem Eintrag aus den letzten 7 Tagen (Garmin liefert
+        manchmal später nach); je ID `get_activity` → `"te_garmin": {"<ID>": {"training_effect": <Wert oder null>, "anaerobic_training_effect": <Wert oder null>,
+        "training_effect_label": <Text oder null>}}`. Hat Garmin nichts, wird auch das vermerkt (ältere als 7 Tage werden dann nicht mehr abgefragt). Nur lesend.
+        Schlägt ein Abruf fehl: die ID weglassen (nächste Nacht erneut), kein Abbruch, keine Nachricht. Ohne `--alle` nennt der Befehl nur Aktivitäten der letzten 7 Tage.
      c) Enduco-Bibliothek (V6.5): `python3 -I tools/bibliothek.py offen data.json` nennt unter `wids` höchstens 10 Workouts ohne Schritte (seit V9.39.0 auch Schwimm-Workouts mit Schritten, aber ohne Bahnlänge `pool_m`, höchstens dreimal je Workout: nötig für die Kopie aus den Schritten);
         je ID `get_workout_by_id(<ID>)` (vereinfachte Form) → `"enduco_schritte": [{"wid", "titel" = name, "sport", "erstellt" = created_date,
         "geaendert" = updated_date, "desc_voll" = description, "steps" = segments[0].steps unverändert (alle Felder), "dauer_s" =
@@ -138,9 +148,11 @@
 {
   "activities": [{"garmin_id": 0, "name": "", "type": "road_biking", "start_local": "2026-10-30T18:30:00",
                   "duration_s": 0, "distance_m": 0, "elev_gain_m": 0, "avg_hr": 0, "max_hr": 0,
-                  "avg_power": null, "np": null, "hr_zones_s": [z1, z2, z3, z4, z5], "notiz": null, "workout_rpe": null, "workout_feel": null}],
+                  "avg_power": null, "np": null, "hr_zones_s": [z1, z2, z3, z4, z5], "notiz": null, "workout_rpe": null, "workout_feel": null,
+                  "training_effect": null, "anaerobic_training_effect": null, "training_effect_label": null}],
   "notizen_garmin": {"25000000000": "Text der Notiz wie in Garmin", "25000000001": null},
   "selbst_garmin": {"25000000000": {"workout_rpe": 60, "workout_feel": 75}, "25000000001": {"workout_rpe": null, "workout_feel": null}},
+  "te_garmin": {"25000000000": {"training_effect": 3.4, "anaerobic_training_effect": 1.2, "training_effect_label": "LACTATE_THRESHOLD"}},
   "days": [{"date": "2026-10-30", "hrv": 0, "rhr": 0, "sleepH": 0, "sleepScore": 0, "sleepStress": 0, "kcalOut": 0,
             "kcalIn": 0, "protein": 0, "carbs": 0, "fat": 0, "readiness": 0, "readinessLevel": "MODERATE", "bodyBattery": 0,
             "bbSleep": 0, "bbHigh": 0, "bbLow": 0, "stress": 0, "stressHighMin": 0}],
@@ -227,7 +239,7 @@ Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
    nichts aus dem Eingang. Dieselbe Eingabe spielt das Nacht-Update später nochmals ein: der erledigte Auftrag bleibt, nichts wird doppelt gesendet.
 2. Über die Garmin-Verbindung, Zuordnung der Felder wie im Nacht-Update:
    - `get_activities_by_date` von heute bis heute (alle Seiten); je Einheit `get_activity` (Leistung, NP, Höhenmeter, Dauer, `description` als `notiz`, `workout_rpe`,
-     `workout_feel`) und `get_activity_hr_in_timezones` (Zeit in Zone 1–5). Kein Wetter, keine Ernährung.
+     `workout_feel`, `training_effect`, `anaerobic_training_effect`, `training_effect_label`) und `get_activity_hr_in_timezones` (Zeit in Zone 1–5). Kein Wetter, keine Ernährung.
 2b. **Sekundenwerte von heute (V9.33.0, tag-update-1.1):** für jede Einheit von heute mit Sportart Rad (auch Rolle/Zwift) oder Lauf, die in `data.json` noch kein Feld `mv` oder `t0` hat
    (höchstens 4 je Lauf, neueste zuerst): wie im Nacht-Update «FIT-Sekundenwerte je neue Aktivität» (a: `get_activity_fit_data(include_records=true)`, b: `get_activity_fit_messages(…)`,
    c: `python3 -I tools/fit_nacht.py <id> <pfad_a> <pfad_b> >> work/fit.jsonl`; schlägt ein Abruf fehl: `fit_nacht.py <id> fehlt`, kein Abbruch). Schwimmen und andere Sportarten bleiben beim Nacht-Update.

@@ -150,3 +150,4 @@ Laufen nach Puls, Schwimmen Last pro Bewegungsstunde der letzten acht Wochen) si
   `.k4-trenner2` «↓ Nächste Woche ↓» als graue Leiste; ✨-Blatt `#v59-ov[data-art="k4-anp"]` «Anpassen oder neu berechnen?» mit `.k4-neu` (`--wk-neu` Orange, Schrift schwarz) und
   `.k4-anp-ok` (weiss).
 
+- **Trainingseffekt (V9.45.0, trainingseffekt-1.0):** Karte `.te-karte` auf der Einheit-Seite (Hauptnutzen mit Punkt, Balken Aerob/Anaerob 0–5 mit Zahl und Wort, ⓘ `.te-i` mit 44 × 44 px, Text `.te-erkl` zu Beginn zu), kleine Zahlen `.te-klein` in Listen («3,4 · 1,2», in Wertezeilen «TE 3,4 · 1,2»). Farben der Skala nur als Variablen `--te-0` (grau) bis `--te-4` (rot) in den Dunkel- und Hell-Blöcken; Klasse nie `.sub` (sonst klappt ⓘ der Seite den Text ein). Erscheint nur, wenn Garmin Werte geliefert hat; reine Anzeige.

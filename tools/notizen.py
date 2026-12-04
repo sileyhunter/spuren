@@ -374,6 +374,64 @@ def selbst_einlesen(D, eingang):
     return n
 
 
+# ---------------------------------------------------------------- Trainingseffekt von Garmin (V9.45.0, trainingseffekt-1.0)
+TE_V = "trainingseffekt-1.0"
+
+
+def te_von(aerob, anaerob, label):
+    """Garmins Trainingseffekt einer Aktivität (get_activity: training_effect 0–5, anaerobic_training_effect 0–5, training_effect_label) → {aerob, anaerob, label}.
+    Nur übernommen, nie gerechnet: Zahlen ausserhalb 0–5 oder keine Zahlen → None; auf eine Stelle gerundet wie in Garmin Connect; das Label unverändert in
+    Grossbuchstaben (unbekannte bleiben stehen, die Seite zeigt sie roh)."""
+    def zahl(x):
+        return round(float(x), 1) if isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and 0 <= x <= 5 else None
+    lab = label.strip().upper() if isinstance(label, str) and label.strip() else None
+    return {"aerob": zahl(aerob), "anaerob": zahl(anaerob), "label": lab}
+
+
+def te_einlesen(D, eingang):
+    """{"g<ID>" oder "<ID>": {"training_effect", "anaerobic_training_effect", "training_effect_label"} oder None} → D["garmin_te"] (je Garmin-ID, wie garmin_selbst:
+    der Monatsexport baut die Aktivitäten neu, die gid bleibt). Ein Eintrag mit Werten wird nie durch «leer» ersetzt; «Garmin hat nichts» wird vermerkt (abgerufen),
+    damit die Aktivität nach 7 Tagen nicht mehr abgefragt wird. → Zahl der Änderungen"""
+    T = D.setdefault("garmin_te", {})
+    heute = dt.datetime.now(ZRH).strftime("%Y-%m-%d")
+    n = 0
+    for k, v in (eingang or {}).items():
+        gid = k if str(k).startswith("g") else "g" + str(k)
+        v = v or {}
+        w = te_von(v.get("training_effect"), v.get("anaerobic_training_effect"), v.get("training_effect_label"))
+        leer = w["aerob"] is None and w["anaerob"] is None and w["label"] is None
+        alt = T.get(gid)
+        if alt and (alt.get("aerob") is not None or alt.get("anaerob") is not None or alt.get("label")):
+            if leer or (alt.get("aerob") == w["aerob"] and alt.get("anaerob") == w["anaerob"] and alt.get("label") == w["label"]):
+                continue
+        elif alt and leer:
+            continue
+        T[gid] = dict(w, abgerufen=heute)
+        n += 1
+    return n
+
+
+def te_offen(D, n=20, tage=7, alle=False, heute=None):
+    """Aktivitäten mit Garmin-ID, deren Trainingseffekt noch fehlt (neueste zuerst): kein Eintrag, oder ein Eintrag ohne Werte und die Aktivität höchstens «tage» Tage
+    alt (Garmin liefert ihn manchmal erst nach der Synchronisation nach). alle=True (einmaliges Nachholen): jede Aktivität ohne Eintrag, auch ältere. Aktivitäten
+    ohne Garmin-ID werden nie abgefragt. Garmin-IDs ohne «g». → (Liste, Zahl der noch offenen)"""
+    T = D.get("garmin_te") or {}
+    heute = heute or dt.datetime.now(ZRH).date()
+    grenze = (heute - dt.timedelta(days=tage)).isoformat()
+    def hat(e):
+        return bool(e) and (e.get("aerob") is not None or e.get("anaerob") is not None or bool(e.get("label")))
+    def fehlt(a):
+        e = T.get(a["gid"])
+        if hat(e):
+            return False
+        if e is None:
+            return alle or a.get("date", "") >= grenze
+        return a.get("date", "") >= grenze           # abgerufen, aber leer: nur in den ersten Tagen erneut
+    acts = sorted((a for a in D.get("activities", []) if a.get("gid") and fehlt(a)),
+                  key=lambda a: (a.get("date", ""), a.get("start", "")), reverse=True)
+    return [a["gid"][1:] for a in acts[:n]], len(acts)
+
+
 # ---------------------------------------------------------------- Vorschauen
 def _refs(a):
     return {x for x in (a.get("id"), a.get("gid")) if x}
@@ -548,12 +606,13 @@ def ableiten(D):
 
 def main():
     ap = argparse.ArgumentParser(description="Garmin-Notizen: welche Aktivitäten noch abzurufen sind")
-    ap.add_argument("befehl", choices=["offen"])
+    ap.add_argument("befehl", choices=["offen", "te"])
     ap.add_argument("data")
     ap.add_argument("--max", type=int, default=20)
+    ap.add_argument("--alle", action="store_true", help="te: einmaliges Nachholen, auch ältere Aktivitäten")
     a = ap.parse_args()
     D = json.load(open(a.data, encoding="utf-8"))
-    ids, rest = offen(D, a.max)
+    ids, rest = te_offen(D, a.max, alle=a.alle) if a.befehl == "te" else offen(D, a.max)
     print(json.dumps({"ids": ids, "noch_offen": rest}))
 
 

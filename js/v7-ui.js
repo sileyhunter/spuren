@@ -84,7 +84,7 @@
     return `<div class="card ek-karte v7-akt">
       <div class="ek-oben"><span class="ek-sport voll" style="--sp:${spVar(sp)}">${W.sportIcon(a.sport, 22)}</span>
         <div class="ek-titel"><b>${esc(a.name || SPW[sp])}</b><span>${esc(SPW[sp] || "Training")} · Garmin${plan ? ` · Passt zu: ${esc(plan.titel)} (Mein Plan)` : ""}</span></div>
-        <span class="v7-erledigt">${W.icon("check", 14)}erledigt</span></div>
+        <span class="v7-erledigt">${W.icon("check", 14)}erledigt</span>${window.TE ? window.TE.klein(a) : ""}</div>
       <div class="ek-zahlen">${z.map(([w, l]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join("")}</div>
       <button type="button" class="ek-auf" data-ex="${esc(a.id)}" aria-label="Aktivität analysieren: ${esc(a.name || "")}"></button></div>`;
   };

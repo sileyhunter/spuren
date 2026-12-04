@@ -2127,6 +2127,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v77-ui.js"></script>
 <script src="js/v78.js"></script>
 <script src="js/v78-ui.js"></script>
+<script src="js/trainingseffekt.js"></script>
 <script src="js/v81.js"></script>
 <script src="js/v81-ui.js"></script>
 <script src="js/verpflegung.js"></script>
@@ -2511,8 +2512,16 @@ function makeDemo() {
       events: [ev(1, 40), ev(2, 80)], vorher: [], nachher: [], total_notiz: { kh_g: 50, dauer_s: null, zeile: "Total: 50 g KH" }, summe_kh_g: 50, pruefung: "ok",
       pruefung_text: "Summe der Zeilen 50 g KH = Total laut Notiz 50 g", hinweise: [], gi: [], notiz: "" });
   }
+  // V9.45.0 trainingseffekt-1.0 Demo: erfundener Trainingseffekt für die letzten Aktivitäten (aus der Last abgeleitet, jede fünfte ohne Wert)
+  const garmin_te = {};
+  acts.slice().sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 14).forEach((a, i) => {
+    if (i % 5 === 4) return;
+    const t = a.tss || 40, aerob = Math.min(4.9, Math.round((0.6 + t / 30) * 10) / 10), anaerob = a.sport === "schwimm" ? 0 : Math.min(3.9, Math.round(Math.max(0, (t - 55) / 35) * 10) / 10);
+    a.gid = a.gid || "g" + a.id.replace(/\D/g, "");
+    garmin_te[a.gid] = { aerob, anaerob, label: anaerob >= 2 ? "ANAEROBIC_CAPACITY" : t >= 75 ? "LACTATE_THRESHOLD" : t >= 60 ? "TEMPO" : t >= 35 ? "BASE" : "RECOVERY", abgerufen: iso(today) };
+  });
   return { demo: true, activities: acts, days, weights, ftp, ftp_est, pdc, lactate, points, routes, tests, planned, workouts_neu, stufen, laktat_vorschau, protokolle, versions, referenz,
-    garmin_notizen, fueling_vorschau, enduco_bib,
+    garmin_notizen, garmin_te, fueling_vorschau, enduco_bib,
     // V8.1.1 verpflegung-1.0: erfundene eigene Lebensmittel wie aus Garmin Connect (keine echten Marken)
     garmin_lebensmittel: [
       { id: "demo-gel", name: "Energie-Gel Orange", marke: "Beispiel", menge: 1, einheit: "SERVING", kcal: 100, kh: 25, zucker: 11, protein: 0, fett: 0, natrium: 50, kalium: null },
@@ -3307,7 +3316,7 @@ function renderHits() {
   const el = document.getElementById("hits");
   el.innerHTML = list.map((a) => `<div class="item"><button class="main" data-id="${esc(a.id)}"><span class="dot" style="background:${KARTE_FARBE[a.sport] || KARTE_FARBE.andere}"></span>
     <span>${esc(a.name)}<br><small>${dateCH(a.date)} · ${fmt(a.km, 1)} km · ${fmt(a.hm)} hm · ${hmm(effS(a))}${a.wx && !a.indoor ? ` · ${fmt(a.wx.temperature)} °C, Wind ${fmt(a.wx.wind_speed)} km/h ${esc(String(a.wx.wind_direction_compass || "").toUpperCase())} <span class="prov prov-wetter" title="Garmin-Wetter um ${esc(String(a.wx.issue_time || "").slice(11, 16))} UTC. ${esc(window.FK ? FK.wxQuality(a.wx, a.coords && a.coords[0]).text : "")}. Wetterstation oder Modell, nicht am Ort gemessen.">Wetter ${esc(window.FK ? FK.wxQuality(a.wx, a.coords && a.coords[0]).stufe : "")}</span>` : ""}</small></span>
-    <small>${a.watt ? a.watt + " W" : a.hr ? a.hr + " bpm" : ""}</small></button><button class="del ex-btn" data-ex="${esc(a.id)}">Analysieren</button>${a.wx && !a.indoor && window.V53 ? `<button class="del wxcopy" data-id="${esc(a.id)}" title="Wettertext für die Strava-Beschreibung kopieren">Wetter kopieren</button>` : ""}</div>`).join("") + (rest > 0 ? `<button class="btn hits-mehr" id="hits-mehr" type="button">Weitere ${Math.min(HITS_SCHRITT, rest)} anzeigen <small>(${rest} weitere)</small></button>` : "");
+    <small>${a.watt ? a.watt + " W" : a.hr ? a.hr + " bpm" : ""}${window.TE ? " " + TE.klein(a, D, true) : ""}</small></button><button class="del ex-btn" data-ex="${esc(a.id)}">Analysieren</button>${a.wx && !a.indoor && window.V53 ? `<button class="del wxcopy" data-id="${esc(a.id)}" title="Wettertext für die Strava-Beschreibung kopieren">Wetter kopieren</button>` : ""}</div>`).join("") + (rest > 0 ? `<button class="btn hits-mehr" id="hits-mehr" type="button">Weitere ${Math.min(HITS_SCHRITT, rest)} anzeigen <small>(${rest} weitere)</small></button>` : "");
   el.querySelectorAll(".main").forEach((b) => b.addEventListener("click", () => selectActivity(b.dataset.id, true)));
   el.querySelectorAll(".wxcopy").forEach((b) => b.addEventListener("click", async () => {
     const a = ACT_BY_ID.get(b.dataset.id); if (!a) return;
@@ -4715,7 +4724,7 @@ const TABS = {
         if (e.a) {
           const a = e.a, sp = ["rad", "lauf", "schwimm", "wandern", "ski"].includes(a.sport) ? a.sport : "andere";
           return `<div class="cd-akt">${W6 ? `<span class="ek-sport" style="--sp:var(--sp-${sp})">${W6.sportIcon(a.sport, 20)}</span>` : `<span class="dot" style="background:${e.c}"></span>`}
-            <div class="cd-t"><b>${esc(a.name)}</b><small>${fmt(a.km, 1)} km · ${fmt(a.hm)} hm · ${hmm(effS(a))}${Number.isFinite(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${hmm(a.dur)})` : ""}${a.hr ? " · Ø " + a.hr + " bpm" : ""}${a.watt ? " · " + a.watt + " W" : ""} · TL ${fmt(a.tss)}${a._lt2vor ? " (LT2 des ersten Tests)" : ""}</small>
+            <div class="cd-t"><b>${esc(a.name)}</b><small>${fmt(a.km, 1)} km · ${fmt(a.hm)} hm · ${hmm(effS(a))}${Number.isFinite(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${hmm(a.dur)})` : ""}${a.hr ? " · Ø " + a.hr + " bpm" : ""}${a.watt ? " · " + a.watt + " W" : ""} · TL ${fmt(a.tss)}${a._lt2vor ? " (LT2 des ersten Tests)" : ""}${window.TE && TE.klein(a, D) ? " · " + TE.klein(a, D, true) : ""}</small>
             ${Z91 && Z91.von.get(a.id) ? `<small>Passt zu: ${esc(Z91.von.get(a.id).titel)} (Mein Plan)</small>` : ""}
             ${a.wk ? `<small>Plan «${esc(a.wk.name || "")}»: ${a.wk.plan_s ? hmm(a.wk.plan_s) : a.wk.plan_m ? (a.wk.plan_m >= 2000 ? fmt(a.wk.plan_m / 1000, 1) + " km" : a.wk.plan_m + " m") : "Dauer offen"} geplant, ${hmm(a.wk.ist_s)} absolviert${a.wk.im_ziel != null ? ` · <b class="cd-ziel">${a.wk.im_ziel} % im Ziel</b>` : ""}</small>` : ""}</div>
             <button class="btn ex-btn" data-ex="${esc(a.id)}">Analysieren</button></div>${window.V81UI ? V81UI.zeile(a) : ""}`;

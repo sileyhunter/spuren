@@ -1851,6 +1851,48 @@ _alt81 = json.dumps(_S81, sort_keys=True)
 check("nachher-1.0: gleiche Werte nochmals → keine Änderung", NZ.selbst_einlesen(_D81, {"g81000000003": {"workout_rpe": 40, "workout_feel": 75}}) == 0
       and json.dumps(_D81["garmin_selbst"], sort_keys=True) == _alt81)
 
+# ---------------- V9.45.0 trainingseffekt-1.0 (tools/notizen.py te_*, merge_daily) – alle Werte erfunden ----------------
+check("trainingseffekt-1.0: te_von – 0–5 auf eine Stelle, Label in Grossbuchstaben, alles andere leer",
+      NZ.te_von(3.44, 1.2, "lactate_threshold") == {"aerob": 3.4, "anaerob": 1.2, "label": "LACTATE_THRESHOLD"}
+      and NZ.te_von(7, -1, "") == {"aerob": None, "anaerob": None, "label": None}
+      and NZ.te_von(True, "3", None) == {"aerob": None, "anaerob": None, "label": None}
+      and NZ.te_von(0, 0, "recovery") == {"aerob": 0.0, "anaerob": 0.0, "label": "RECOVERY"})
+_t945 = tempfile.mkdtemp()
+_h945 = dt_mod.datetime.now(zoneinfo_mod.ZoneInfo("Europe/Zurich")).date()
+_d945 = lambda n: (_h945 - dt_mod.timedelta(days=n)).isoformat()
+json.dump({"activities": [{"id": "g94500000001", "gid": "g94500000001", "date": _d945(2), "start": "07:00", "sport": "rad", "dur": 3600, "tss": 50},
+                          {"id": "g94500000002", "gid": "g94500000002", "date": _d945(40), "start": "07:00", "sport": "lauf", "dur": 1800, "tss": 30},
+                          {"id": "g94500000004", "gid": "g94500000004", "date": _d945(5), "start": "07:00", "sport": "lauf", "dur": 1800, "tss": 30},
+                          {"id": "x-ohne-gid", "date": _d945(1), "start": "07:00", "sport": "rad", "dur": 1800, "tss": 30}],
+           "days": [], "config": {}, "garmin_te": {"g94500000004": {"aerob": None, "anaerob": None, "label": None, "abgerufen": _d945(5)}}}, open(os.path.join(_t945, "d.json"), "w"))
+_o945 = NZ.te_offen(json.load(open(os.path.join(_t945, "d.json"))))
+check("trainingseffekt-1.0: te_offen – neue Aktivitäten der letzten 7 Tage ohne Wert, auch ein leer abgerufener Eintrag; ältere und solche ohne Garmin-ID nicht",
+      _o945 == (["94500000001", "94500000004"], 2), str(_o945))
+_o945a = NZ.te_offen(json.load(open(os.path.join(_t945, "d.json"))), alle=True)
+check("trainingseffekt-1.0: te_offen alle=True (einmaliges Nachholen) – auch ältere Aktivitäten ohne Eintrag", _o945a == (["94500000001", "94500000004", "94500000002"], 3), str(_o945a))
+json.dump({"lauf": "nacht", "activities": [{"garmin_id": 94500000003, "name": "Rad", "type": "cycling", "start_local": _d945(1) + "T18:00:00", "duration_s": 2700,
+                                            "distance_m": 20000, "elev_gain_m": 100, "avg_hr": 140, "max_hr": 160, "hr_zones_s": [0, 2700, 0, 0, 0], "notiz": None,
+                                            "training_effect": 3.44, "anaerobic_training_effect": 1.24, "training_effect_label": "lactate_threshold"}],
+           "te_garmin": {"94500000001": {"training_effect": 2.5, "anaerobic_training_effect": 0.0, "training_effect_label": "BASE"},
+                         "94500000004": {"training_effect": None, "anaerobic_training_effect": None, "training_effect_label": None}}}, open(os.path.join(_t945, "n.json"), "w"))
+merge_daily.main(os.path.join(_t945, "d.json"), os.path.join(_t945, "n.json"))
+_D945 = json.load(open(os.path.join(_t945, "d.json")))
+_T945 = _D945.get("garmin_te") or {}
+check("trainingseffekt-1.0: Nacht-Update übernimmt training_effect/anaerobic_training_effect/training_effect_label je Garmin-ID (Aktivität und Nachholliste)",
+      {k: (v["aerob"], v["anaerob"], v["label"]) for k, v in _T945.items() if v.get("aerob") is not None}
+      == {"g94500000003": (3.4, 1.2, "LACTATE_THRESHOLD"), "g94500000001": (2.5, 0.0, "BASE")}
+      and all(v.get("abgerufen") for v in _T945.values()), str(_T945))
+check("trainingseffekt-1.0: «Garmin hat nichts» bleibt leer vermerkt (kein Wert erfunden); in der Liste bleibt die junge Aktivität offen",
+      _T945["g94500000004"]["aerob"] is None and NZ.te_offen(_D945)[0] == ["94500000004"], str(NZ.te_offen(_D945)))
+_alt945 = json.dumps(_T945, sort_keys=True)
+check("trainingseffekt-1.0: gleiche Werte nochmals → keine Änderung; ein Wert wird nie durch «leer» ersetzt",
+      NZ.te_einlesen(_D945, {"g94500000003": {"training_effect": 3.44, "anaerobic_training_effect": 1.24, "training_effect_label": "LACTATE_THRESHOLD"}}) == 0
+      and NZ.te_einlesen(_D945, {"94500000003": None, "g94500000001": {}}) == 0 and json.dumps(_D945["garmin_te"], sort_keys=True) == _alt945)
+check("trainingseffekt-1.0: ändert Garmin den Wert (z. B. nach der Synchronisation), gilt der neue", NZ.te_einlesen(_D945, {"94500000003": {"training_effect": 4.1, "anaerobic_training_effect": 1.2, "training_effect_label": "VO2MAX"}}) == 1
+      and _D945["garmin_te"]["g94500000003"]["aerob"] == 4.1 and _D945["garmin_te"]["g94500000003"]["label"] == "VO2MAX")
+check("trainingseffekt-1.0: Aktivitäten selbst bekommen keine neuen Felder (nur der Eintrag je Garmin-ID)",
+      all("te_aerob" not in a and "training_effect" not in a for a in _D945["activities"]))
+
 # ---------------- V8.1.1 verpflegung-1.0 (tools/verpflegung.py, merge_daily) – alle Produkte erfunden ----------------
 import verpflegung as VPY  # noqa: E402
 _cf = lambda fid, name, marke, menge, einheit, **n: {"foodMetaData": {"foodId": fid, "foodName": name, "brandName": marke},
