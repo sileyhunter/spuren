@@ -1,0 +1,94 @@
+/* V9.46.0 (thunderforest-1.0): Thunderforest Outdoors als zweite Auslandskarte, nur mit eigenem Schlüssel – ohne Browser, erfundener Schlüssel */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const KE = require("../js/karte-ebenen.js");
+const HTML = R("index.html");
+const ERFUNDEN = "TESTSCHLUESSEL0123456789abcdefgh";      // erfunden, kein echter Schlüssel
+
+test("Kennung und Karte: Thunderforest Outdoors, Region Ausland", () => {
+  assert.equal(KE.TF_VERSION, "thunderforest-1.0");
+  assert.deepEqual(KE.tfIds(), ["tf_out"]);
+  const m = KE.TF[0];
+  assert.equal(m.label, "Thunderforest Outdoors"); assert.equal(m.stil, "outdoors"); assert.equal(m.region, "ausland"); assert.equal(m.max, 22);
+  assert.equal(KE.regionVon("tf_out"), "ausland"); assert.equal(KE.grund("tf_out").label, "Thunderforest Outdoors");
+  assert.ok(KE.istTf("tf_out") && !KE.istTf("mapy_out") && !KE.istTf("ot"));
+  assert.ok(KE.istMapy("mapy_out") && !KE.istMapy("tf_out"), "Mapy bleibt, wie es war");
+  assert.deepEqual(KE.grundIdsAlle().slice(-3), ["mapy_out", "mapy_win", "tf_out"]);
+});
+
+test("Schlüssel: nur aus der Konfiguration, geprüft; ohne gültigen Schlüssel null", () => {
+  assert.equal(KE.tfSchluessel({ thunderforest_key: ERFUNDEN }), ERFUNDEN);
+  assert.equal(KE.tfSchluessel({ thunderforest_key: `  ${ERFUNDEN}  ` }), ERFUNDEN);
+  for (const schlecht of [undefined, null, "", "kurz", "x".repeat(101), "mit leerzeichen und mehr als zwanzig", "a/b".repeat(10), 12345678901234567890, {}]) assert.equal(KE.tfSchluessel({ thunderforest_key: schlecht }), null, String(schlecht));
+  assert.equal(KE.tfSchluessel(null), null); assert.equal(KE.tfSchluessel({}), null); assert.equal(KE.tfSchluessel({ mapy_key: ERFUNDEN }), null, "der Mapy-Schlüssel ist kein Thunderforest-Schlüssel");
+  assert.equal(KE.mapySchluessel({ thunderforest_key: ERFUNDEN }), null, "und umgekehrt");
+});
+
+test("Ohne Schlüssel keine Quelle, keine Schicht, keine Anfrage", () => {
+  for (const k of [null, undefined, ""]) { assert.deepEqual(KE.tfQuellen(k), {}); assert.deepEqual(KE.tfLayer(k), []); }
+  assert.ok(!/thunderforest/i.test(JSON.stringify(KE.rasterQuellen())), "keine Thunderforest-Adresse in den festen Quellen");
+  assert.ok(!/thunderforest/i.test(JSON.stringify(KE.mapyQuellen(ERFUNDEN))));
+  assert.ok(!/api\.thunderforest\.com/.test(R("sw.js")), "der Service Worker kennt Thunderforest nicht und legt nie Kacheln davon ab");
+});
+
+test("Mit Schlüssel: Kachel-Adresse, Zoom, Quellenangabe, Schicht zuerst unsichtbar", () => {
+  const q = KE.tfQuellen(ERFUNDEN).tf_out;
+  assert.deepEqual(q.tiles, [`https://api.thunderforest.com/outdoors/{z}/{x}/{y}.png?apikey=${ERFUNDEN}`]);
+  assert.equal(q.type, "raster"); assert.equal(q.tileSize, 256); assert.equal(q.maxzoom, 22);
+  assert.match(q.attribution, /Maps © <a href="https:\/\/www\.thunderforest\.com"[^>]*>Thunderforest<\/a>, Data © <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>OpenStreetMap contributors<\/a>/);
+  assert.deepEqual(KE.tfLayer(ERFUNDEN), [{ id: "tf_out", type: "raster", source: "tf_out", layout: { visibility: "none" } }]);
+  assert.equal(KE.tfTiles("outdoors", "a b").length, 1); assert.ok(KE.tfTiles("outdoors", "a b")[0].includes("apikey=a%20b"), "Schlüssel wird kodiert");
+});
+
+test("Quellenliste: Thunderforest mit Lizenz und Adresse, eigener Schlüssel genannt", () => {
+  const q = KE.QUELLEN.find((x) => x.id === "thunderforest");
+  assert.ok(q && q.name && q.wofuer && q.lizenz && /^https:\/\//.test(q.url));
+  assert.ok(KE.QUELLEN.some((x) => x.id === KE.TF[0].quelle));
+  assert.match(q.lizenz, /OpenStreetMap contributors/); assert.match(q.lizenz, /Hobby Project/);
+});
+
+test("Vorlagen im Ausland: Mapy zuerst, dann Thunderforest (nur mit Schlüssel), dann OpenTopoMap", () => {
+  const ist = (o) => Object.assign({ grund: "luft", region: "ausland" }, o);
+  assert.equal(KE.grundFuerAusland("wandern", ist({ mapy: true, tf: true })), "mapy_out");
+  assert.equal(KE.grundFuerAusland("wandern", ist({ mapy: false, tf: true })), "tf_out");
+  assert.equal(KE.grundFuerAusland("wandern", ist({ mapy: false, tf: false })), "ot");
+  assert.equal(KE.grundFuerAusland("rad", ist({ mapy: false, tf: true })), "tf_out");
+  assert.equal(KE.grundFuerAusland("jagd", ist({ mapy: false, tf: true })), "tf_out");
+  assert.equal(KE.grundFuerAusland("wandern", ist({ grund: "tf_out", mapy: true, tf: true })), "tf_out", "eine gewählte Auslandskarte bleibt");
+  assert.equal(KE.grundFuerAusland("wandern", ist({ grund: "tf_out", mapy: true, tf: false })), "mapy_out", "ohne Schlüssel bleibt Thunderforest nicht gewählt");
+  assert.equal(KE.grundFuerAusland("skitour", ist({ mapy: false, tf: true })), "ot", "Skitour: Winterkarte von Mapy oder OpenTopoMap, nie Outdoors");
+});
+
+test("Seite: Schlüssel nur aus D.config, Quellen und Schichten nur mit Schlüssel, Kachel im Block «Ausland»", () => {
+  assert.match(HTML, /const TF_KEY = KE\.tfSchluessel\(D\.config\);/);
+  assert.match(HTML, /\.\.\.KE\.tfQuellen\(TF_KEY\),/); assert.match(HTML, /\.\.\.KE\.tfLayer\(TF_KEY\),/);
+  const innen = HTML.slice(HTML.indexOf('id="lay-ausland"'), HTML.indexOf('<div class="lay-h">Sport-Karten</div>'));
+  assert.deepEqual([...innen.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]), ["ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win", "tf_out"]);
+  assert.match(HTML, /<span aria-hidden="true">· 7 Karten<\/span>/);
+  assert.match(HTML, /\.kp-tfo \{ background-image: linear-gradient/, "Vorschau aus CSS, keine Bilder von Dritten");
+  assert.match(HTML, /region: regionJetzt\(\), mapy: !!MAPY_KEY, tf: !!TF_KEY \}/);
+});
+
+test("Seite: ohne Schlüssel nur eine Meldung, mit Schlüssel läuft setBase wie bei Mapy; Hinweistext nennt Thunderforest", () => {
+  const i0 = HTML.indexOf("async function setBase(b)"), f = HTML.slice(i0, i0 + 1400);
+  assert.match(f, /if \(KE\.istTf\(b\) && !TF_KEY\) \{[^}]*Thunderforest braucht einen eigenen Schlüssel \(thunderforest\.com\)\. Er ist noch nicht eingetragen\.[^}]*return false;/);
+  const h = HTML.slice(HTML.indexOf("function kartenHinweis(b)"), HTML.indexOf("async function setBase(b)"));
+  assert.match(h, /TF_KEY && \(KE\.grund\(b\) \|\| \{\}\)\.region === "ausland" && !KE\.istTf\(b\)/);
+  assert.match(h, /Thunderforest Outdoors ist eine zweite Topokarte für Europa\./);
+});
+
+test("Datenschutz: der Schlüssel steht nirgends im Klartext im Repository (nur erfundene Werte in Tests)", () => {
+  for (const f of ["index.html", "demo.html", "js/karte-ebenen.js", "sw.js", "CHANGELOG.md", "docs/offen-nach-v55.md", "docs/anleitung/karte-routen.md"]) {
+    assert.ok(!/thunderforest_key\s*[:=]\s*["'][A-Za-z0-9_-]{20,}["']/.test(R(f)), f);
+    assert.ok(!/apikey=[A-Za-z0-9]{32}\b/.test(R(f)), f + ": keine fest eingetragene Kachel-Adresse mit Schlüssel");
+  }
+});
+
+test("Service Worker: neuer Speichername; Dokumentation führt V9.46.0", () => {
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9460-thunderforest-/);
+  assert.match(R("CHANGELOG.md"), /V9\.45\.0/); assert.match(R("docs/offen-nach-v55.md"), /V9\.45\.0/); assert.match(R("docs/anleitung/dateien.md"), /V9\.45\.0/);
+  assert.match(R("CLAUDE.md"), /tests\/test_v9460\.cjs/);
+});

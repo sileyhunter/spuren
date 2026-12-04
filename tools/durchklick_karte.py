@@ -216,7 +216,7 @@ def main():
             ZAEHL_BLATT = "(() => { const p = document.getElementById('layers'); p.scrollTop = 0; const r = p.getBoundingClientRect(); return [...p.querySelectorAll('button, input, select, summary')].filter((e) => { if (e.closest('[hidden]') || e.closest('details:not([open]) > :not(summary)')) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 && b.left >= r.left - 1 && b.right <= r.right + 1; }).map((e) => (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 18)); })()"
             ol = K(ZAEHL_BLATT)
             pruefe(f"{name}: Ebenen-Blatt: höchstens 10 Bedienelemente ohne Blättern (Zähler)", len(ol) <= 10, f"{len(ol)}: {ol}")
-            pruefe(f"{name}: Kartentyp: elf Kacheln unter «Schweiz» und «Ausland», alle sichtbar ohne Wischen, jede mit Länderkürzel; Start = Landeskarte s/w", K("(() => { const k = [...document.querySelectorAll('#lay-base .ebk[data-base]')], r = document.getElementById('lay-base'); return r.scrollWidth <= r.clientWidth + 2 && r.querySelectorAll('.lay-h2').length === 2 && k.length === 11 && k.every((b) => b.querySelector('.kp').dataset.land) && document.querySelector('#lay-base [data-base=grau]').getAttribute('aria-pressed') === 'true' && document.querySelector('#lay-base [data-base=nacht]').getAttribute('aria-pressed') === 'false'; })()"))
+            pruefe(f"{name}: Kartentyp: zwölf Kacheln unter «Schweiz» und «Ausland», alle sichtbar ohne Wischen, jede mit Länderkürzel; Start = Landeskarte s/w", K("(() => { const k = [...document.querySelectorAll('#lay-base .ebk[data-base]')], r = document.getElementById('lay-base'); return r.scrollWidth <= r.clientWidth + 2 && r.querySelectorAll('.lay-h2').length === 2 && k.length === 12 && k.every((b) => b.querySelector('.kp').dataset.land) && document.querySelector('#lay-base [data-base=grau]').getAttribute('aria-pressed') === 'true' && document.querySelector('#lay-base [data-base=nacht]').getAttribute('aria-pressed') === 'false'; })()"))
             pruefe(f"{name}: Startkarte: schwarz-weisse Landeskarte sichtbar, Nacht aus, Fläche statt Weltkarte darunter", K("(() => { const L = window.__karte.layers; const v = (i) => L.get(i).layout.visibility; return v('grau') !== 'none' && v('nacht') === 'none' && v('weltHell') !== 'none' && v('weltDunkel') === 'none' && L.get('weltHell').type === 'background'; })()"))
             pruefe(f"{name}: kein CARTO mehr: keine Kachelquelle, keine Adresse, keine Nennung", K("(() => { const s = JSON.stringify([...window.__karte.sources.values()]); return !/carto/i.test(s) && !window.__karte.sources.has('weltDunkel') && !window.__karte.sources.has('weltHell'); })()") and "CARTO" not in K("document.getElementById('lay-quellen-liste').textContent"))
             pruefe(f"{name}: Nacht-Karte bleibt erreichbar: dunkle Fläche darunter", (seite.click('#lay-base [data-base="nacht"]') or True) and K("(() => { const L = window.__karte.layers; return L.get('nacht').layout.visibility === 'visible' && L.get('weltDunkel').layout.visibility === 'visible' && L.get('weltHell').layout.visibility === 'none' && L.get('grau').layout.visibility === 'none'; })()"))
@@ -276,12 +276,17 @@ def main():
             seite.click('#lay-aktiv [data-aus="velo"]')
             pruefe(f"{name}: ✕ schaltet Veloland aus", K("window.__karte.layers.get('velo').layout.visibility") == "none")
             # Ausland
-            pruefe(f"{name}: Ausland: sechs Auslandskacheln (inkl. Mapy) unter «Ausland»", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ausland').length") == 6)
+            pruefe(f"{name}: Ausland: sieben Auslandskacheln (inkl. Mapy und Thunderforest) unter «Ausland»", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ausland').length") == 7)
             # V9.20.0 mapy-1.0: ohne Schlüssel schaltet Mapy nicht um, es gibt keine Mapy-Quelle und kein Logo
             ausland_auf(seite)
             seite.click('#lay-base [data-base="mapy_out"]')
             pruefe(f"{name}: Mapy ohne Schlüssel schaltet nicht um", K("document.querySelector('#lay-base [data-base=\"mapy_out\"]').getAttribute('aria-pressed')") == "false" and "Schlüssel" in K("document.getElementById('lay-msg').textContent"))
             pruefe(f"{name}: ohne Schlüssel keine Mapy-Quelle, kein Logo", K("!window.__karte.sources.has('mapy_out') && !window.__karte.layers.has('mapy_out') && !document.getElementById('mapy-logo')"))
+            # V9.46.0 thunderforest-1.0: ohne Schlüssel schaltet Thunderforest nicht um, keine Quelle, keine Schicht, keine Anfrage
+            ausland_auf(seite)
+            seite.click('#lay-base [data-base="tf_out"]')
+            pruefe(f"{name}: Thunderforest ohne Schlüssel schaltet nicht um, Meldung nennt thunderforest.com", K("document.querySelector('#lay-base [data-base=\"tf_out\"]').getAttribute('aria-pressed')") == "false" and "thunderforest.com" in K("document.getElementById('lay-msg').textContent"))
+            pruefe(f"{name}: ohne Schlüssel keine Thunderforest-Quelle und -Schicht", K("!window.__karte.sources.has('tf_out') && !window.__karte.layers.has('tf_out')"))
             ausland_auf(seite)
             seite.click('#lay-base [data-base="ot"]')
             seite.wait_for_timeout(200)
@@ -319,7 +324,7 @@ def main():
             seite.click("#btn-layers")
             K(CZ)
             seite.click("#btn-layers")
-            pruefe(f"{name}: CZ: Blatt hebt «Ausland» hervor, alle Auslandskarten sind sichtbar (kein Wischen nötig)", K("(() => { const r = document.getElementById('lay-base'), h = r.querySelector('.lay-h2[data-region=ausland]'), t = [...r.querySelectorAll('[data-region=ausland].ebk')]; return r.dataset.region === 'ausland' && getComputedStyle(h).display !== 'none' && t.length === 6 && t.every((e) => { const q = e.getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.right <= r.getBoundingClientRect().right + 2; }) && r.scrollWidth <= r.clientWidth + 2; })()"))
+            pruefe(f"{name}: CZ: Blatt hebt «Ausland» hervor, alle Auslandskarten sind sichtbar (kein Wischen nötig)", K("(() => { const r = document.getElementById('lay-base'), h = r.querySelector('.lay-h2[data-region=ausland]'), t = [...r.querySelectorAll('[data-region=ausland].ebk')]; return r.dataset.region === 'ausland' && getComputedStyle(h).display !== 'none' && t.length === 7 && t.every((e) => { const q = e.getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.right <= r.getBoundingClientRect().right + 2; }) && r.scrollWidth <= r.clientWidth + 2; })()"))
             pruefe(f"{name}: CZ: Jagdposten stehen oben im Blatt, nicht unter «Weitere Ebenen»", K("!!document.querySelector('#layers #lay-punkte [data-pt=jagd]') && !document.querySelector('#lay-mehr [data-pt=jagd]') && document.querySelector('#lay-punkte [data-pt=jagd]').offsetParent !== null"))
             pruefe(f"{name}: CZ: Jagdposten anfangs aus", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "false")
             seite.click(JAGD)
@@ -626,6 +631,7 @@ def main():
             ctx.close()
         # V9.20.0 mapy-1.0: mit (erfundenem) Schlüssel – die Demo bekommt ihn nur in diesem Durchlauf, über eine umgeleitete Seite
         ERFUNDEN = "TESTSCHLUESSEL_erfunden-0123456789abcdef"
+        ERFUNDEN_TF = "TFTESTSCHLUESSEL_erfunden-0123456789"      # V9.46.0: erfundener Thunderforest-Schlüssel
         ctx = br.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", service_workers="block")
         seite = ctx.new_page()
         seite.on("console", lambda m: konsole.append(f"[mapy] {m.text}") if m.type == "error" else None)
@@ -637,7 +643,10 @@ def main():
             alt = "const MAPY_KEY = KE.mapySchluessel(D.config);"
             if alt not in t:
                 raise SystemExit("Mapy: Schlüssel-Zeile in demo.html nicht gefunden")
-            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=t.replace(alt, 'const MAPY_KEY = KE.mapySchluessel({ mapy_key: "%s" });' % ERFUNDEN))
+            alt_tf = "const TF_KEY = KE.tfSchluessel(D.config);"
+            if alt_tf not in t:
+                raise SystemExit("Thunderforest: Schlüssel-Zeile in demo.html nicht gefunden")
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=t.replace(alt, 'const MAPY_KEY = KE.mapySchluessel({ mapy_key: "%s" });' % ERFUNDEN).replace(alt_tf, 'const TF_KEY = KE.tfSchluessel({ thunderforest_key: "%s" });' % ERFUNDEN_TF))
 
         def fremd2(route):
             u = route.request.url
@@ -688,6 +697,22 @@ def main():
         pruefe(f"{n}: andere Grundkarte blendet das Logo aus", K("document.getElementById('mapy-logo').hidden") is True and K("window.__karte.layers.get('mapy_win').layout.visibility") == "none")
         pruefe(f"{n}: Quellen und Lizenzen nennen Mapy", "Mapy.com" in K("document.getElementById('lay-quellen-liste').textContent"))
         pruefe(f"{n}: Schlüssel nur in Kachel-Anfragen an api.mapy.com", all(ERFUNDEN not in u or u.startswith("https://api.mapy.com/") for u in angefragt))
+        # V9.46.0 thunderforest-1.0: mit (erfundenem) Schlüssel
+        pruefe(f"{n}: Thunderforest-Quelle und -Schicht sind im Stil, Schicht zuerst unsichtbar", K("window.__karte.sources.has('tf_out') && window.__karte.layers.has('tf_out') && window.__karte.layers.get('tf_out').layout.visibility === 'none'"))
+        pruefe(f"{n}: Thunderforest: Kachel-Adresse mit Schlüssel, Zoom bis 22", K("window.__karte.sources.get('tf_out').tiles[0]") == f"https://api.thunderforest.com/outdoors/{{z}}/{{x}}/{{y}}.png?apikey={ERFUNDEN_TF}" and K("window.__karte.sources.get('tf_out').maxzoom") == 22)
+        ausland_auf(seite)
+        seite.click('#lay-base [data-base="tf_out"]')
+        seite.wait_for_timeout(250)
+        pruefe(f"{n}: Thunderforest Outdoors sichtbar, Welt darunter aus, Mapy-Logo weg", K("(() => { const L = window.__karte.layers; const e = document.getElementById('mapy-logo'); return L.get('tf_out').layout.visibility === 'visible' && L.get('weltHell').layout.visibility === 'none' && L.get('weltDunkel').layout.visibility === 'none' && L.get('ot').layout.visibility === 'none' && (!e || e.hidden); })()"))
+        pruefe(f"{n}: Thunderforest: Quellenangabe in der Quelle", "Thunderforest" in K("window.__karte.sources.get('tf_out').attribution") and "OpenStreetMap contributors" in K("window.__karte.sources.get('tf_out').attribution"))
+        pruefe(f"{n}: Thunderforest: Kachel gedrückt, Aktive Ebenen nennt sie, Regler ab 30 %", K("document.querySelector('#lay-base [data-base=\"tf_out\"]').getAttribute('aria-pressed')") == "true" and "Thunderforest Outdoors" in K("document.getElementById('lay-aktiv').textContent"))
+        seite.screenshot(path=str(BILDER / "thunderforest-1.png"))
+        pruefe(f"{n}: Quellen und Lizenzen nennen Thunderforest", "Thunderforest" in K("document.getElementById('lay-quellen-liste').textContent"))
+        pruefe(f"{n}: Thunderforest-Schlüssel nur in Anfragen an api.thunderforest.com", all(ERFUNDEN_TF not in u or u.startswith("https://api.thunderforest.com/") for u in angefragt))
+        ausland_auf(seite)
+        seite.click('#lay-base [data-base="ot"]')
+        seite.wait_for_timeout(200)
+        pruefe(f"{n}: Thunderforest: andere Grundkarte blendet sie aus", K("window.__karte.layers.get('tf_out').layout.visibility") == "none")
         # V9.26.4 jagd-ausland-1.0: Karte in Tschechien, Vorlagen nehmen Mapy (nur mit Schlüssel)
         seite.click('#lay-base [data-base="nacht"]')      # Ausgangslage: Schweizer Standardkarte, die Karte schaut aber nach Tschechien
         K("window.__karte.mitte = [14.42, 50.08]; window.__karte.bild = { west: 14.0, east: 14.9, south: 49.8, north: 50.4 }; window.__karte.fit = null;")

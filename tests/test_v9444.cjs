@@ -60,13 +60,13 @@ test("Menü: Rückfrage-Farbe und verborgener Eintrag per CSS", () => {
 
 test("Karte lädt nicht (Ausland): der Hinweis nennt Mapy Outdoor als Ausweichkarte, nur mit Schlüssel", () => {
   const f = HTML.slice(HTML.indexOf("function kartenHinweis(b)"), HTML.indexOf("async function setBase(b)"));
-  assert.match(f, /const ers = MAPY_KEY && \(KE\.grund\(b\) \|\| \{\}\)\.region === "ausland" \?/);
+  assert.match(f, /const ers = \(MAPY_KEY && \(KE\.grund\(b\) \|\| \{\}\)\.region === "ausland" \?/);
   assert.match(f, /Mapy Outdoor ist eine Topokarte für ganz Europa \(auch Italien\)\./);
   assert.match(f, /\$\{ers\}`/);
 });
 
 test("Service Worker und Dokumentation", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(44-route-loeschen|45-wind-unten|46-ringe-whoop|50-trainingseffekt)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(44-route-loeschen|45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest)-/);
   assert.match(R("CHANGELOG.md"), /V9\.44\.4/);
   assert.match(R("docs/offen-nach-v55.md"), /V9\.44\.4/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.44\.4/);

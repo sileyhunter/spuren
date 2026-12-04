@@ -42,7 +42,7 @@ test("Kartentyp-Kacheln: alle Typen in einer Reihe, je ein Vorschaubild und ein 
   const b = blatt();
   const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-h">Sport-Karten</div>'));
   const ids = [...reihe.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["grau", "farbe", "nacht", "winter", "luft", "ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win"]);
+  assert.deepEqual(ids, ["grau", "farbe", "nacht", "winter", "luft", "ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win", "tf_out"]);
   assert.equal([...reihe.matchAll(/class="kp kp-/g)].length, ids.length, "ein Vorschaubild je Kartentyp");
   assert.equal([...reihe.matchAll(/class="kn"/g)].length, ids.length, "ein Name je Kartentyp");
   for (const g of KE.GRUND) assert.ok(ids.includes(g.id), "fehlt als Kachel: " + g.id);
@@ -131,7 +131,7 @@ test("V9.44.1: Kartentypen als Gitter mit den Überschriften «Schweiz» und «A
   assert.ok(reihe.indexOf('data-region="ausland">Ausland') < reihe.indexOf('data-base="ot"'), "Ausland steht vor den Auslandskarten");
   assert.ok(reihe.indexOf('data-base="luft"') < reihe.indexOf('data-region="ausland">Ausland'), "Schweizer Karten stehen vor «Ausland»");
   const innen = reihe.slice(reihe.indexOf('id="lay-ausland"'));
-  assert.deepEqual([...innen.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]), ["ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win"], "alle sechs Auslandskarten im aufklappbaren Block");
+  assert.deepEqual([...innen.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]), ["ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win", "tf_out"], "alle sieben Auslandskarten im aufklappbaren Block (V9.45.0: mit Thunderforest)");
   assert.doesNotMatch(reihe.slice(0, reihe.indexOf('id="lay-ausland"')), /data-region="ausland" aria-pressed/, "ausserhalb des Blocks keine Auslandskarte");
   const css = HTML.slice(HTML.indexOf("/* V9.44.0 ebenen-kacheln-1.0 (K3)"), HTML.indexOf(".lay-mehr summary, .lay-quellen summary {"));
   assert.match(css, /\.ebk-reihe\.ebk-gitter \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(62px, 1fr\)\); overflow: visible/);
@@ -184,7 +184,7 @@ test("V9.44.3: Karten eines einzelnen Landes sagen, dass sie ausserhalb leer sin
 
 test("Service Worker: neuer Speichername und alle Module in der Hülle", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v94(4[0-6]|50)-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer|route-loeschen|wind-unten|ringe-whoop|trainingseffekt)-/);
+  assert.match(sw, /const CACHE = "notebook-v94(4[0-6]|50|60)-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer|route-loeschen|wind-unten|ringe-whoop|trainingseffekt|thunderforest)-/);
   for (const f of ["js/karte-ebenen.js", "js/karte-heat.js", "js/karte-filter.js"]) assert.ok(sw.includes(`"${f}"`), "fehlt in sw.js: " + f);
 });
 

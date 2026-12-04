@@ -79,10 +79,37 @@
   /** Logo und Quellenhinweis werden gezeigt, solange eine Mapy-Karte die Grundkarte ist. */
   KE.mapyLogoSichtbar = (grundId) => KE.istMapy(grundId);
 
+  /* V9.46.0 thunderforest-1.0: Thunderforest Outdoors als zweite Topokarte für das Ausland (Silas 4.12.2026: für Italien «die mit der besseren Karte»).
+   * Gleiches Muster wie Mapy: eigener Schlüssel (kostenloser Plan «Hobby Project», Silas), nie im Code, nur verschlüsselt in der Konfiguration
+   * (config.thunderforest_key in data.enc.json), erst nach dem Entschlüsseln gelesen. Ohne Schlüssel keine Quelle, keine Schicht, keine Anfrage an Thunderforest.
+   * Adresse aus der Dokumentation von Thunderforest (api.thunderforest.com/<Stil>/z/x/y.png?apikey=…, Zoom 0–22); von hier nicht live geprüft.
+   * Bedingung: Quellenangabe «Maps © Thunderforest, Data © OpenStreetMap contributors» bleibt in der Karte (steht in `attribution` der Quelle). Kein Logo nötig. */
+  KE.TF_VERSION = "thunderforest-1.0";
+  KE.TF = [
+    { id: "tf_out", label: "Thunderforest Outdoors", stil: "outdoors", region: "ausland", quelle: "thunderforest", max: 22 },
+  ];
+  KE.TF_ATTR = 'Maps © <a href="https://www.thunderforest.com" target="_blank" rel="noopener">Thunderforest</a>, Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
+  KE.tfIds = () => KE.TF.map((m) => m.id);
+  KE.istTf = (id) => KE.TF.some((m) => m.id === id);
+  /** Schlüssel aus der entschlüsselten Konfiguration: nur Buchstaben, Ziffern, «-» und «_» (Länge 20–100); sonst null (dann keine Thunderforest-Karte). */
+  KE.tfSchluessel = function (cfg) {
+    const k = cfg && typeof cfg === "object" ? cfg.thunderforest_key : null;
+    return typeof k === "string" && /^[A-Za-z0-9_-]{20,100}$/.test(k.trim()) ? k.trim() : null;
+  };
+  KE.tfTiles = (stil, key) => [`https://api.thunderforest.com/${stil}/{z}/{x}/{y}.png?apikey=${encodeURIComponent(key)}`];
+  /** Quellen und Schichten für den Kartenstil; ohne gültigen Schlüssel leer. */
+  KE.tfQuellen = function (key) {
+    const q = {};
+    if (!key) return q;
+    for (const m of KE.TF) q[m.id] = { type: "raster", tiles: KE.tfTiles(m.stil, key), tileSize: 256, maxzoom: m.max, attribution: KE.TF_ATTR };
+    return q;
+  };
+  KE.tfLayer = (key) => (key ? KE.TF.map((m) => ({ id: m.id, type: "raster", source: m.id, layout: { visibility: "none" } })) : []);
+
   KE.grundIds = () => KE.GRUND.map((g) => g.id);
-  KE.grund = (id) => KE.GRUND.find((g) => g.id === id) || KE.MAPY.find((g) => g.id === id) || null;
-  /** Alle Grundkarten-Kennungen inklusive Mapy (die Schichten gibt es nur mit Schlüssel; `getLayer` prüft das). */
-  KE.grundIdsAlle = () => KE.grundIds().concat(KE.mapyIds());
+  KE.grund = (id) => KE.GRUND.find((g) => g.id === id) || KE.MAPY.find((g) => g.id === id) || KE.TF.find((g) => g.id === id) || null;
+  /** Alle Grundkarten-Kennungen inklusive Mapy und Thunderforest (die Schichten gibt es nur mit Schlüssel; `getLayer` prüft das). */
+  KE.grundIdsAlle = () => KE.grundIds().concat(KE.mapyIds(), KE.tfIds());
   KE.regionVon = (id) => { const g = KE.grund(id); return g ? g.region : "ch"; };
   KE.grundNeu = () => KE.GRUND.filter((g) => g.tiles);
 
@@ -157,14 +184,14 @@
   KE.regionVonStand = (ist) => (ist && (ist.region === "ch" || ist.region === "ausland") ? ist.region : KE.regionVon(ist && ist.grund));
   const AUSLAND = {
     skitour: { grund: ["mapy_win", "ot"], ebenen: [], info: "Winterkarte Ausland, meine Spuren" },
-    wandern: { grund: ["mapy_out", "ot"], ebenen: ["wmt_wander"], info: "Auslandskarte, Wanderwege (OSM), meine Spuren" },
-    rad: { grund: ["mapy_out", "ot"], ebenen: ["wmt_rad", "wmt_mtb"], info: "Auslandskarte, Radrouten, MTB-Routen (OSM)" },
-    jagd: { grund: ["mapy_out", "ot"], ebenen: [], info: "Auslandskarte, Jagdposten (Wildruhezonen und Jagdbanngebiete gibt es nur in der Schweiz)" },
+    wandern: { grund: ["mapy_out", "tf_out", "ot"], ebenen: ["wmt_wander"], info: "Auslandskarte, Wanderwege (OSM), meine Spuren" },
+    rad: { grund: ["mapy_out", "tf_out", "ot"], ebenen: ["wmt_rad", "wmt_mtb"], info: "Auslandskarte, Radrouten, MTB-Routen (OSM)" },
+    jagd: { grund: ["mapy_out", "tf_out", "ot"], ebenen: [], info: "Auslandskarte, Jagdposten (Wildruhezonen und Jagdbanngebiete gibt es nur in der Schweiz)" },
   };
-  /** Grundkarte einer Vorlage im Ausland: bleibt auf der gewählten Auslandskarte (ausser «Skitour»), sonst Mapy (nur mit Schlüssel `ist.mapy`), sonst OpenTopoMap. */
+  /** Grundkarte einer Vorlage im Ausland: bleibt auf der gewählten Auslandskarte (ausser «Skitour»), sonst Mapy (nur mit Schlüssel `ist.mapy`), dann Thunderforest (nur mit Schlüssel `ist.tf`), sonst OpenTopoMap. */
   KE.grundFuerAusland = function (id, ist) {
     const a = AUSLAND[id]; if (!a) return "ot";
-    const frei = (g) => !KE.istMapy(g) || !!(ist && ist.mapy);
+    const frei = (g) => (!KE.istMapy(g) || !!(ist && ist.mapy)) && (!KE.istTf(g) || !!(ist && ist.tf));
     const jetzt = ist && ist.grund;
     if (id !== "skitour" && jetzt && KE.regionVon(jetzt) === "ausland" && frei(jetzt)) return jetzt;
     return a.grund.find(frei) || "ot";
@@ -254,6 +281,7 @@
     { id: "basemapat", name: "basemap.at", wofuer: "Grundkarte Österreich", lizenz: "CC BY 4.0, «Grundkarte: basemap.at»", url: "https://basemap.at", hinweis: "Am iPhone nicht geprüft" },
     { id: "wmt", name: "Waymarked Trails", wofuer: "Wander-, Rad- und MTB-Routen aus OpenStreetMap (weltweit)", lizenz: "CC BY-SA; Daten © OpenStreetMap-Mitwirkende", url: "https://waymarkedtrails.org", hinweis: "Am iPhone nicht geprüft" },
     { id: "mapy", name: "Mapy.com (Seznam.cz)", wofuer: "Grundkarte Ausland: Mapy Outdoor und Mapy Winter (nur mit eigenem Schlüssel)", lizenz: "© Seznam.cz a.s. a další; Logo und Quellenhinweis stehen in der Karte (Bedingung von Mapy); eigener Schlüssel, Basic-Tarif", url: "https://developer.mapy.com", hinweis: "Adressen aus der Mapy-Dokumentation, am iPhone nicht geprüft; Schlüssel nur verschlüsselt gespeichert" },
+    { id: "thunderforest", name: "Thunderforest (Gravitystorm Ltd)", wofuer: "Grundkarte Ausland: Thunderforest Outdoors (nur mit eigenem Schlüssel)", lizenz: "Maps © Thunderforest, Data © OpenStreetMap contributors (ODbL); Quellenangabe steht in der Karte; eigener Schlüssel, kostenloser Plan «Hobby Project» (nicht kommerziell, Thunderforest kann den Plan ändern)", url: "https://www.thunderforest.com", hinweis: "Adresse aus der Thunderforest-Dokumentation, am iPhone nicht geprüft; Schlüssel nur verschlüsselt in der Konfiguration" },
     { id: "terrain", name: "Mapzen / AWS Terrain Tiles", wofuer: "3D-Gelände", lizenz: "Quellenangabe in der Karte", url: "https://registry.opendata.aws/terrain-tiles/", hinweis: "" },
   ];
   KE.quellenHtml = (esc) => { const e = esc || ((x) => String(x)); return KE.QUELLEN.map((q) => `<li><b>${e(q.name)}</b>: ${e(q.wofuer)}.<br><small>${e(q.lizenz)}${q.hinweis ? " · " + e(q.hinweis) : ""} · <a href="${e(q.url)}" target="_blank" rel="noopener">${e(q.url.replace(/^https?:\/\//, ""))}</a></small></li>`).join(""); };

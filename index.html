@@ -409,6 +409,7 @@ aside.panel.closed { display: none; }
 .kp-bmat { background-image: linear-gradient(135deg, #f1f1ea 0 40%, #e4ebd6 40% 62%, #fff 62%); }
 .kp-mapyo { background-image: linear-gradient(135deg, #e5efc9 0 38%, #f6efc6 38% 62%, #c8e0d0 62%); }
 .kp-mapyw { background-image: linear-gradient(135deg, #f6f8fb 0 38%, #dce6f2 38% 62%, #e9eef5 62%); }
+.kp-tfo { background-image: linear-gradient(135deg, #dfe9cf 0 38%, #efe3c2 38% 62%, #cfe0d6 62%); }
 .kp-keine { background-image: repeating-linear-gradient(45deg, #2a3036 0 6px, #343b42 6px 12px); }
 .kp-skitour { background-image: linear-gradient(135deg, transparent 44%, #8a3fb5 44% 54%, transparent 54%), linear-gradient(135deg, #f4f7fa, #dbe7f2); }
 .kp-wandern { background-image: linear-gradient(135deg, transparent 44%, #e8b923 44% 54%, transparent 54%), linear-gradient(135deg, #dce8c4, #f3eddc); }
@@ -1292,7 +1293,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button class="ebk" type="button" data-base="winter" data-region="ch" aria-pressed="false"><span class="kp kp-winter" data-land="CH" aria-hidden="true"></span><span class="kn">Winter&shy;karte</span></button>
             <button class="ebk" type="button" data-base="luft" data-region="ch" aria-pressed="false"><span class="kp kp-luft" data-land="CH" aria-hidden="true"></span><span class="kn">Luftbild</span></button>
             <details class="ebk-ausland" id="lay-ausland">
-              <summary class="lay-h2" data-region="ausland">Ausland <span aria-hidden="true">· 6 Karten</span></summary>
+              <summary class="lay-h2" data-region="ausland">Ausland <span aria-hidden="true">· 7 Karten</span></summary>
               <div class="ebk-reihe ebk-gitter ebk-innen">
               <button class="ebk" type="button" data-base="ot" data-region="ausland" aria-pressed="false"><span class="kp kp-ot" data-land="EU" aria-hidden="true"></span><span class="kn">OpenTopo&shy;Map</span></button>
               <button class="ebk" type="button" data-base="ignplan" data-region="ausland" aria-pressed="false"><span class="kp kp-ign" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Plan</span></button>
@@ -1300,6 +1301,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
               <button class="ebk" type="button" data-base="bmat" data-region="ausland" aria-pressed="false"><span class="kp kp-bmat" data-land="AT" aria-hidden="true"></span><span class="kn">basemap.at</span></button>
               <button class="ebk" type="button" data-base="mapy_out" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyo" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Outdoor</span></button>
               <button class="ebk" type="button" data-base="mapy_win" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyw" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Winter</span></button>
+              <button class="ebk" type="button" data-base="tf_out" data-region="ausland" aria-pressed="false"><span class="kp kp-tfo" data-land="EU" aria-hidden="true"></span><span class="kn">Thunderforest Outdoors</span></button>
               </div>
             </details>
           </div>
@@ -3050,6 +3052,8 @@ const SPORT_COLOR = ["match", ["get", "sport"], ...Object.entries(KARTE_FARBE).f
 const EMPTY = { type: "FeatureCollection", features: [] };
 /* V9.20.0 mapy-1.0: Mapy-Schlüssel aus der entschlüsselten Konfiguration (config.mapy_key); nie im Code. Ohne Schlüssel keine Mapy-Karte, keine Anfrage an Mapy. */
 const MAPY_KEY = KE.mapySchluessel(D.config);
+/* V9.46.0 thunderforest-1.0: Thunderforest-Schlüssel aus der entschlüsselten Konfiguration (config.thunderforest_key); nie im Code. Ohne Schlüssel keine Thunderforest-Karte, keine Anfrage an Thunderforest. */
+const TF_KEY = KE.tfSchluessel(D.config);
 const lineGeo = (items) => ({ type: "FeatureCollection", features: items.filter((x) => x.coords && x.coords.length > 1).map((x) => ({ type: "Feature", properties: { id: x.id, name: x.name || "" }, geometry: { type: "LineString", coordinates: x.coords } })) });
 const pointGeo = () => ({ type: "FeatureCollection", features: allPoints().filter((p) => pointCats.has(p.cat in POINT_CATS ? p.cat : "sonst")).map((p) => ({
   type: "Feature", properties: { id: p.id, color: (POINT_CATS[p.cat] || POINT_CATS.sonst).color }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } })) });
@@ -3081,6 +3085,7 @@ function initMap() {
         mtb: ras(WMTS("ch.astra.mountainbikeland", "png")),
         ...KE.rasterQuellen(),      // V9.13.0 karte-einfach-1.0: OpenTopoMap, IGN, basemap.at, Waymarked Trails
         ...KE.mapyQuellen(MAPY_KEY),  // V9.20.0 mapy-1.0: nur mit Schlüssel aus der verschlüsselten Konfiguration
+        ...KE.tfQuellen(TF_KEY),      // V9.46.0 thunderforest-1.0: ebenso
         dem: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 14, encoding: "terrarium", attribution: "Höhenmodell: Mapzen/AWS Terrain Tiles" },
         tracks: { type: "geojson", data: EMPTY, tolerance: 0.6 },
         sel: { type: "geojson", data: EMPTY },
@@ -3099,6 +3104,7 @@ function initMap() {
         { id: "luft", type: "raster", source: "luft", layout: { visibility: "none" } },
         ...KE.grundLayer(),
         ...KE.mapyLayer(MAPY_KEY),
+        ...KE.tfLayer(TF_KEY),
         { id: "wander", type: "raster", source: "wander", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
         { id: "velo", type: "raster", source: "velo", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
         { id: "mtb", type: "raster", source: "mtb", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
@@ -3245,13 +3251,18 @@ function kartenHinweis(b) {
     const f = kartenFehler[q]; if (base !== b || !f || f.n < 2) return;
     const x = document.querySelector(`#lay-base [data-base="${b}"] .kn`), name = x ? x.textContent.replace(/\u00ad/g, "") : b;
     // V9.44.4: Mapy Outdoor läuft nachweislich und deckt ganz Europa ab (auch Italien): als Ausweichkarte nennen
-    const ers = MAPY_KEY && (KE.grund(b) || {}).region === "ausland" ? " Mapy Outdoor ist eine Topokarte für ganz Europa (auch Italien)." : "";
+    const ers = (MAPY_KEY && (KE.grund(b) || {}).region === "ausland" ? " Mapy Outdoor ist eine Topokarte für ganz Europa (auch Italien)." : "")
+      + (TF_KEY && (KE.grund(b) || {}).region === "ausland" && !KE.istTf(b) ? " Thunderforest Outdoors ist eine zweite Topokarte für Europa." : "");
     m.hidden = false; m.textContent = `«${name}» lädt nicht (${f.text}). Eine andere Karte wählen oder später noch einmal versuchen.${ers}`;
   }, 4000);
 }
 async function setBase(b) {
   if (KE.istMapy(b) && !MAPY_KEY) {
     document.getElementById("lay-msg").textContent = "Mapy braucht einen eigenen Schlüssel (developer.mapy.com). Er ist noch nicht eingetragen.";
+    return false;
+  }
+  if (KE.istTf(b) && !TF_KEY) {      // V9.46.0 thunderforest-1.0
+    document.getElementById("lay-msg").textContent = "Thunderforest braucht einen eigenen Schlüssel (thunderforest.com). Er ist noch nicht eingetragen.";
     return false;
   }
   if (b === "winter" && !(await ensureExtra("winter"))) {
@@ -3454,7 +3465,7 @@ function ptSchalten(k, on, stumm) {
 function ebenenStand() {
   const chips = [...document.querySelectorAll("#layers [data-ov]")], namen = {};
   chips.forEach((b) => { namen[b.dataset.ov] = b.textContent.replace(/\u00ad/g, "").replace(/ …$/, "").trim(); });
-  return { grund: base, ebenen: chips.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.ov), namen, jagd: pointCats.has("jagd"), spuren: mode, op: ebenenOp, region: regionJetzt(), mapy: !!MAPY_KEY };
+  return { grund: base, ebenen: chips.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.ov), namen, jagd: pointCats.has("jagd"), spuren: mode, op: ebenenOp, region: regionJetzt(), mapy: !!MAPY_KEY, tf: !!TF_KEY };
 }
 let aktivPlan = 0;
 function aktivNeu() {

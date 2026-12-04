@@ -15,7 +15,7 @@ test("Version und Kartenarten: Outdoor und Winter, beide Ausland, beide mit Quel
   assert.deepEqual(KE.MAPY.map((m) => m.mapset), ["outdoor", "winter"]);
   for (const m of KE.MAPY) { assert.equal(m.region, "ausland"); assert.equal(KE.regionVon(m.id), "ausland"); assert.equal(KE.grund(m.id).label, m.label); assert.ok(KE.istMapy(m.id)); assert.ok(KE.QUELLEN.some((q) => q.id === m.quelle)); }
   assert.ok(!KE.istMapy("ot") && !KE.istMapy("winter"));
-  assert.deepEqual(KE.grundIdsAlle().slice(-2), ["mapy_out", "mapy_win"]);
+  assert.deepEqual(KE.grundIdsAlle().slice(-3), ["mapy_out", "mapy_win", "tf_out"]);      // V9.45.0: Thunderforest kommt danach
 });
 
 test("Alte Zusagen bleiben: Schweizer und freie Auslandskarten unverändert, nichts ohne Schlüssel mit Schlüssel", () => {
