@@ -969,6 +969,24 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .ringe .rg.miss svg { opacity: .55; }
 .chart.mid { height: 210px; }
 @media (max-width: 420px) { .ringe { gap: 4px; } .ringe .rg small { font-size: 10.5px; } }
+/* V9.44.6 ringe-whoop-1.0 / ringe-tage-1.0: Farben der WHOOP-Richtlinien (gleiche Werte wie FK.WHOOP in js/formkurve.js), 7-Tage-Liste mit Wochentag und Datum */
+#ringe-card { --wh-gruen: #16EC06; --wh-gelb: #FFDE00; --wh-rot: #FF0026; --wh-schlaf: #7BA1BB; --wh-belastung: #0093E7; }
+:root:not([data-theme="light"]) #ringe-card { background: linear-gradient(180deg, #283339, #101518); }
+.rg-legende { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+.rg-legende .lg { display: inline-flex; align-items: center; gap: 5px; }
+.rg-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.rg-legende .wh-gruen { background: var(--wh-gruen); } .rg-legende .wh-gelb { background: var(--wh-gelb); } .rg-legende .wh-rot { background: var(--wh-rot); }
+.rg-legende .wh-schlaf { background: var(--wh-schlaf); } .rg-legende .wh-belastung { background: var(--wh-belastung); }
+.rg-tage-h { margin: 14px 0 2px; font: 600 14px var(--f-body); }
+.rg-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rg-tab th, .rg-tab td { padding: 7px 4px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+.rg-tab thead th { border-top: 0; color: var(--muted); font: 600 10.5px var(--f-body); text-transform: uppercase; letter-spacing: .04em; }
+.rg-tab tbody th { font-weight: 500; white-space: nowrap; } .rg-tab tbody th b { font-weight: 700; }
+.rg-tab tbody th small, .rg-tab td small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
+.rg-tab td b { font: 700 15px var(--f-display); } .rg-tab td.miss b { color: var(--muted); font-weight: 600; }
+.rg-tab td .pt { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; }
+.rg-tab tr.heute th, .rg-tab tr.heute td { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+@media (max-width: 420px) { .rg-tab { font-size: 12px; } .rg-tab td small, .rg-tab tbody th small { font-size: 10px; } .rg-tab td b { font-size: 14px; } }
 /* ===================== V5.3: Fortschritt, Ernährung, Schwimmübungen ===================== */
 .v53-rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .v53-ring { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; }
@@ -1648,6 +1666,9 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
           <div class="seg" id="ringe-range" role="group" aria-label="Zeitraum des Verlaufs"><button data-n="7" aria-pressed="true">7 Tage</button><button data-n="28" aria-pressed="false">28 Tage</button></div></div>
         <div class="ringe" id="ringe"><p class="hint">Wird berechnet …</p></div>
         <div class="chart mid"><canvas id="c-ringe" aria-label="Erholung, Schlaf und Belastung im Verlauf, je 0 bis 100 Prozent"></canvas></div>
+        <p class="rg-legende" id="ringe-legende"><span class="lg"><i class="wh-gruen"></i>Erholung 67–100 %</span><span class="lg"><i class="wh-gelb"></i>34–66 %</span><span class="lg"><i class="wh-rot"></i>0–33 %</span><span class="lg"><i class="wh-schlaf"></i>Schlaf</span><span class="lg"><i class="wh-belastung"></i>Belastung</span></p>
+        <h3 class="rg-tage-h">Die letzten 7 Tage</h3>
+        <div class="rg-tage" id="ringe-tage"></div>
         <p class="hint" id="ringe-note"></p>
       </div>
       <div class="card w12" id="v81-anstieg-card">

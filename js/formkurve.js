@@ -14,6 +14,7 @@
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
     ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
+    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -356,6 +357,26 @@
   };
   FK.ringe = (days, acts, dateISO) => FK.ringeVerlauf(days, acts, dateISO, 1)[0];
   FK.ringFarbe = (v) => (v == null ? "unbekannt" : v >= 67 ? "gut" : v >= 34 ? "mittel" : "tief");
+  /** ringe-whoop-1.0 (Silas 4.12.2026: «die Farben kannst du von Whoop kopieren, 1:1»): Farben der WHOOP Brand & Design Guidelines (developer.whoop.com,
+   *  für Anwendungen gedacht, die WHOOP-Daten zeigen): Recovery hoch 100–67 % grün, mittel 66–34 % gelb, tief 33–0 % rot (Schwellen = ringFarbe),
+   *  Sleep, Strain und der Hintergrundverlauf der App. Nur Farben – kein Logo, keine Schrift. */
+  FK.WHOOP = Object.freeze({ gruen: "#16EC06", gelb: "#FFDE00", rot: "#FF0026", schlaf: "#7BA1BB", belastung: "#0093E7", hintergrund: Object.freeze(["#283339", "#101518"]) });
+  FK.zonenFarbe = (v) => { const z = FK.ringFarbe(v); return z === "gut" ? FK.WHOOP.gruen : z === "mittel" ? FK.WHOOP.gelb : z === "tief" ? FK.WHOOP.rot : null; };
+  const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  /** Wochentag («Fr») eines Datums JJJJ-MM-TT – in UTC gerechnet, damit die Zeitzone nie einen Tag verschiebt. */
+  FK.wochentag = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? WOCHENTAGE[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] : ""; };
+  /** «04.12.» aus JJJJ-MM-TT (zweistellig wie die Achse der Grafiken). */
+  FK.datumKurz = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[2]}.${m[1]}.` : ""; };
+  /** ringe-tage-1.0: Zeilen der 7-Tage-Liste unter den Ringen, neuester Tag oben. T = Ergebnis von ringeVerlauf (alt → neu). Jeder Tag zeigt Wochentag und
+   *  Datum, die drei Werte und die Rohwerte dahinter; Lücken bleiben null (nie ein anderer Tag eingesetzt). */
+  FK.ringeZeilen = function (T, heuteISO) {
+    return (T || []).slice().reverse().map((x) => ({
+      date: x.date, wt: FK.wochentag(x.date), datum: FK.datumKurz(x.date),
+      bezug: x.date === heuteISO ? "heute" : heuteISO && x.date === FK.addDays(heuteISO, -1) ? "gestern" : "",
+      erholung: x.erholung, zone: FK.ringFarbe(x.erholung), schlaf: x.schlaf, belastung: x.belastung, offen: !!x.belastungOffen,
+      hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss,
+    }));
+  };
   /** Anzeige: gerundete Fitness und Ermüdung; Form = Differenz dieser gerundeten Werte, damit sie sichtbar aufgeht. */
   FK.pmcAnzeige = function (p) {
     if (!p || !isNum(p.ctl) || !isNum(p.atl)) return null;
