@@ -86,9 +86,9 @@ test("Fertig: speichert unter «Sportart Datum», ein eigener Name bleibt; Meldu
   assert.match(PS.fertigText("X", null, { text: "e" }), /Routing fehlgeschlagen/);
 });
 
-test("⋯-Menü: sieben Einträge in fester Reihenfolge, alle mit den bisherigen Kennungen", () => {
-  assert.deepEqual(PS.MENUE.map((m) => m.id), ["rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new"]);
-  assert.deepEqual(PS.MENUE.map((m) => m.text), ["Punkte setzen", "Route umkehren", "Hin und zurück", "Training → Route", "Rückgängig", "Alle Punkte löschen", "Neu"]);
+test("⋯-Menü: acht Einträge in fester Reihenfolge, alle mit den bisherigen Kennungen (V9.44.4: + «Gespeicherte Route löschen»)", () => {
+  assert.deepEqual(PS.MENUE.map((m) => m.id), ["rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del"]);
+  assert.deepEqual(PS.MENUE.map((m) => m.text), ["Punkte setzen", "Route umkehren", "Hin und zurück", "Training → Route", "Rückgängig", "Alle Punkte löschen", "Neu", "Gespeicherte Route löschen"]);
   const ui = R("js/routen-ui.js"), menu = ui.slice(ui.indexOf('id="rp-menu"'), ui.indexOf('<div class="rp-btns">'));
   assert.deepEqual([...menu.matchAll(/id="(rp-[a-z]+)"/g)].map((m) => m[1]).filter((x) => x !== "rp-menu"), PS.MENUE.map((m) => m.id));
 });

@@ -1,0 +1,80 @@
+/* V9.44.5 (wind-unten-1.0): Wind-Blatt kompakt und ganz unten – die Karte mit den Ringen bleibt oben frei – ohne Browser, erfundene Werte */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const HTML = R("index.html");
+const blatt = HTML.slice(HTML.indexOf('<section class="wind-blatt" id="wind-blatt"'), HTML.indexOf("</section>", HTML.indexOf('<section class="wind-blatt" id="wind-blatt"')));
+const css = (sel) => { const i = HTML.indexOf(sel + " {"); assert.ok(i > 0, sel); return HTML.slice(i, HTML.indexOf("}", i)); };
+
+test("Kopf: Mittelpunkt, «Neu laden», «Hinweis» und «×» in einer Zeile; Titel nur für Vorlesegeräte", () => {
+  const kopf = blatt.slice(blatt.indexOf('<div class="wb-kopf">'), blatt.indexOf('<div class="wb-zust"'));
+  assert.match(kopf, /<b class="sr-only">Wind &amp; Wetter<\/b>/);
+  for (const id of ["wind-mitte", "wind-neu", "wind-info", "wind-zu"]) assert.ok(kopf.includes(`id="${id}"`), id);
+  assert.match(kopf, /id="wind-neu" type="button" aria-label="Wetter neu laden"/);
+  assert.match(kopf, /id="wind-info"[^>]*aria-expanded="false" aria-controls="wind-info-box"/);
+});
+
+test("Hinweistext und «Zustimmung widerrufen» liegen hinter «i» (zu), nichts ist entfallen", () => {
+  assert.match(blatt, /<div class="wb-info" id="wind-info-box" hidden>[\s\S]*id="wind-fuss"[\s\S]*id="wind-widerruf"[\s\S]*<\/div>\s*$/);
+  assert.ok(blatt.indexOf('id="wind-karten"') < blatt.indexOf('id="wind-info-box"'), "Stundenkarten stehen vor dem Hinweiskasten");
+  assert.match(HTML, /\.wb-info\[hidden\][^{]*\{ display: none; \}/);
+});
+
+test("Blatt steht unten: Unterkante über Massstab und Quellenangabe, ohne Zusatzabstand für die Home-Leiste", () => {
+  const c = css(".wind-blatt");
+  assert.match(c, /bottom: calc\(var\(--unten-l, 28px\) \+ 6px\)/);
+  assert.doesNotMatch(c, /safe-area-inset-bottom/, "die Karte endet schon über der Navigation");
+  assert.match(c, /max-width: 560px/);
+});
+
+test("Das untere Blatt (Sport, Suche) und die Legende weichen, solange das Wind-Blatt offen ist", () => {
+  assert.match(HTML, /\.map-wrap\.wind-offen #unten, \.map-wrap\.wind-offen \.legend \{ display: none; \}/);
+  const f = HTML.slice(HTML.indexOf("function windAuf(auf) {"), HTML.indexOf("function initWind()"));
+  assert.match(f, /classList\.toggle\("wind-offen", !!auf\)/);
+  assert.match(f, /if \(!auf\) windInfo\(false\)/, "beim Schliessen ist der Hinweiskasten wieder zu");
+  assert.match(HTML, /\$\("btn-wind"\)\.addEventListener\("click", \(\) => \{ windAuf\(!windOffen\(\)\); if \(windOffen\(\)\) \{ ebenenZu\(\); panelZu\(\); \} \}\);/);
+});
+
+test("«i» klappt den Kasten auf und zu; ohne Zustimmung gibt es kein «i» und kein «Neu laden»", () => {
+  const f = HTML.slice(HTML.indexOf("function windInfo(auf) {"), HTML.indexOf("function windAuf(auf) {"));
+  assert.match(f, /box\.hidden = !auf; k\.setAttribute\("aria-expanded", String\(auf\)\)/);
+  assert.match(HTML, /\$\("wind-info"\)\.addEventListener\("click", \(\) => windInfo\(\$\("wind-info-box"\)\.hidden\)\)/);
+  const z = HTML.slice(HTML.indexOf("function windZustAnzeigen() {"), HTML.indexOf("function windOrten()"));
+  assert.match(z, /getElementById\("wind-info"\)\.hidden = !ok/);
+  assert.match(z, /if \(!ok\) windInfo\(false\)/);
+  assert.match(z, /getElementById\("wind-fuss"\)\.textContent = ok \? JW\.HINWEIS/, "Hinweistext bleibt wörtlich erhalten");
+});
+
+test("Tippflächen: Mittelpunkt-Knöpfe, Symbolknöpfe und «×» mindestens 44 px", () => {
+  assert.match(css(".wb-mitte button"), /min-height: 44px/);
+  assert.match(css(".wb-x, .wb-ic"), /width: 44px; height: 44px/);
+  const k = css(".wk");
+  assert.match(k, /width: 60px/);
+});
+
+test("Kompakter: Stundenkarten und Abstände kleiner als vorher (66 px breit, Symbol 24 px, Abstand 8 px)", () => {
+  assert.doesNotMatch(css(".wk"), /width: 66px/);
+  assert.match(css(".wk svg"), /width: 20px; height: 20px/);
+  assert.match(css(".wind-blatt"), /padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 5px/);
+});
+
+test("Kartenmitte bleibt die Mitte des freien Bereichs über dem Blatt; Rechnung und Zustimmung unverändert", () => {
+  const JW = require("../js/jagd-wind.js");
+  assert.equal(JW.VERSION, "jagd-wind-1.0");
+  assert.match(HTML, /frei = br\.top - cr\.top/);
+  assert.match(HTML, /new ResizeObserver\(\(\) => \{ if \(windOffen\(\) && windStand\(\)\.mitte === "karte"\) windZeichnen\(\); \}\)\.observe\(\$\("wind-blatt"\)\)/);
+});
+
+test("Service Worker: neuer Cache-Name; Blatt-Kennung im Quelltext", () => {
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(45-wind-unten|50-trainingseffekt)-/);
+  assert.match(HTML, /wind-unten-1\.0/);
+});
+
+test("Auch auf dem Handy bleibt der Kopf in einer Zeile: schmale Mittelpunkt-Knöpfe, Symbolknöpfe 44 px", () => {
+  const m = HTML.slice(HTML.indexOf("@media (max-width: 760px), (pointer: coarse) {"), HTML.indexOf("/* ===================== V5.8"));
+  assert.match(m, /\.wb-mitte button \{ min-height: 44px; padding: 0 8px; \}/);
+  assert.match(m, /\.wb-x \{ width: 44px; height: 44px; \}/);
+  assert.match(m, /\.wb-ic \{ width: 44px; height: 44px; \}/);
+});

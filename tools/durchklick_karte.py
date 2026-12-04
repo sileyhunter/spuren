@@ -391,7 +391,8 @@ def main():
             K("document.getElementById('f-reset').click()"); seite.wait_for_timeout(300)
             seite.click("#chip-zeit"); seite.wait_for_timeout(300)
             seite.click('#f-quick [data-q="jahr"]'); seite.wait_for_timeout(400)
-            pruefe(f"{name}: Zeitraum «Dieses Jahr» setzt Chip und Überschrift", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "true" and K("document.getElementById('fb-zeit-text').textContent") != "Alles")
+            seite.wait_for_function("document.getElementById('chip-zeit').getAttribute('aria-pressed') === 'true'", timeout=3000) if K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") != "true" else None
+            pruefe(f"{name}: Zeitraum «Dieses Jahr» setzt Chip und Überschrift", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "true" and K("document.getElementById('fb-zeit-text').textContent") != "Alles", str(K("[document.getElementById('chip-zeit').getAttribute('aria-pressed'), document.getElementById('fb-zeit-text').textContent, document.querySelector('#f-quick [data-q=jahr]').getAttribute('aria-pressed')]")))
             seite.click('#f-quick [data-q="alles"]'); seite.wait_for_timeout(300)
             pruefe(f"{name}: Zeitraum «Alles» nimmt den Filter wieder weg", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "false")
             seite.click("#panel-close"); seite.wait_for_timeout(300)
@@ -479,7 +480,17 @@ def main():
                 mitte = bogen[len(bogen) // 2]
                 ok_fahne = abs(peil([9.0, 47.0], mitte) - 112) < 6
             pruefe(f"{name}: Wind: Geruchsfahne zeigt nach OSO (112°)", ok_fahne)
-            pruefe(f"{name}: Wind: Hinweis zur Genauigkeit sichtbar", "Hangwinde" in K("document.getElementById('wind-fuss').textContent"))
+            pruefe(f"{name}: Wind: Hinweis zur Genauigkeit im Text (V9.44.5: hinter «i», anfangs zu)", "Hangwinde" in K("document.getElementById('wind-fuss').textContent") and K("document.getElementById('wind-info-box').hidden"))
+            # V9.44.5 wind-unten-1.0: kompaktes Blatt ganz unten, Karte oben frei, unteres Blatt und Legende weichen
+            geo = K("(() => { const b = document.getElementById('wind-blatt').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect(); return { oben: b.top - m.top, unten: m.bottom - b.bottom, h: b.height, mh: m.height }; })()")
+            pruefe(f"{name}: Wind (V9.44.5): Blatt steht ganz unten (höchstens 120 px über dem Kartenrand)", geo["unten"] < 120, str(geo))
+            if name.startswith("handy"):
+                pruefe(f"{name}: Wind (V9.44.5): Blatt kompakt – höchstens 30 % der Kartenhöhe, Karte oben frei", geo["h"] <= 0.30 * geo["mh"], str(geo))
+            pruefe(f"{name}: Wind (V9.44.5): Sport/Suche-Blatt und Legende weichen, solange das Wind-Blatt offen ist", K("getComputedStyle(document.getElementById('unten')).display === 'none' && getComputedStyle(document.getElementById('legend')).display === 'none'"))
+            seite.click("#wind-info"); seite.wait_for_timeout(200)
+            pruefe(f"{name}: Wind (V9.44.5): «i» zeigt Hinweis und «Zustimmung widerrufen»", K("!document.getElementById('wind-info-box').hidden && document.getElementById('wind-info').getAttribute('aria-expanded') === 'true' && !document.getElementById('wind-widerruf').hidden && document.getElementById('wind-widerruf').getBoundingClientRect().height >= 40"))
+            seite.click("#wind-info"); seite.wait_for_timeout(200)
+            pruefe(f"{name}: Wind (V9.44.5): zweites «i» klappt den Hinweis wieder zu", K("document.getElementById('wind-info-box').hidden && document.getElementById('wind-info').getAttribute('aria-expanded') === 'false'"))
             seite.screenshot(path=str(BILDER / f"{name}-8-wind.png"))
             seite.click('#wind-karten .wk[data-i="1"]')
             pruefe(f"{name}: Wind: andere Stunde gewählt, Satz folgt", K("document.querySelector('#wind-karten .wk.an').dataset.i") == "1" and "(285°)" in K("document.getElementById('wind-satz').textContent"))
@@ -509,10 +520,12 @@ def main():
             K("window.__karte.mitte = null")
             seite.click("#wind-zu")
             pruefe(f"{name}: Wind: Blatt zu, Ringe und Fahne weg", K("document.getElementById('wind-blatt').hidden") and len(R()["features"]) == 0 and len(F()["features"]) == 0)
+            pruefe(f"{name}: Wind (V9.44.5): Blatt zu, Sport/Suche-Blatt ist wieder da, Hinweis zu", K("getComputedStyle(document.getElementById('unten')).display !== 'none' && document.getElementById('wind-info-box').hidden && !document.querySelector('#view-karte .map-wrap').classList.contains('wind-offen')"))
             anzahl = len(wind_req)
             wind_klick(seite)
             seite.wait_for_timeout(400)
             pruefe(f"{name}: Wind: wieder offen, Daten frisch genug, keine neue Anfrage", len(wind_req) == anzahl, str(len(wind_req)) + " statt " + str(anzahl))
+            seite.click("#wind-info"); seite.wait_for_timeout(150)
             seite.click("#wind-widerruf")
             pruefe(f"{name}: Wind: Widerruf fragt wieder und leert die Karten", not K("document.getElementById('wind-zust').hidden") and K("document.querySelectorAll('#wind-karten .wk').length") == 0 and K("Object.keys(localStorage).some((k) => k.endsWith('sf.jagdwind') && JSON.parse(localStorage.getItem(k)).ok === false)"))
             seite.click("#wind-zu"); wind_klick(seite)
@@ -561,6 +574,11 @@ def main():
                 seite.click("#unten-griff"); seite.wait_for_timeout(200)
                 wind_klick(seite); seite.wait_for_timeout(400)
                 pruefe(f"{name}: Tippflächen: Wind-Blatt ≥ 44 px (Standort, Kartenmitte, ×)", K("!document.getElementById('wind-blatt').hidden") and klein() == [], str(klein()))
+                seite.click("#wind-ok"); seite.wait_for_timeout(600)      # Zustimmung (Open-Meteo ist im Durchklick abgefangen): jetzt sind Neu laden und «i» da
+                pruefe(f"{name}: Tippflächen: Wind-Blatt mit Stundenkarten, Neu laden, Hinweis ≥ 44 px", K("!document.getElementById('wind-neu').hidden && !document.getElementById('wind-info').hidden") and klein() == [], str(klein()))
+                seite.click("#wind-info"); seite.wait_for_timeout(200)
+                pruefe(f"{name}: Tippflächen: Wind-Blatt mit offenem Hinweis ≥ 44 px (Widerruf)", K("!document.getElementById('wind-info-box').hidden") and klein() == [], str(klein()))
+                seite.click("#wind-info"); seite.wait_for_timeout(150)
                 seite.click("#wind-zu"); seite.wait_for_timeout(300)
 
                 # Planer, kleines Blatt: alles Wichtige ganz sichtbar, Fuss über dem Home-Balken, Höhe folgt dem Inhalt

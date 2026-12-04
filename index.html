@@ -257,26 +257,32 @@ html, body { touch-action: manipulation; }
 .rund span { display: block; max-width: 48px; }
 .rund:hover { color: var(--fg); }
 /* V9.28.0 jagd-wind-1.0: Wind und Ringe */
-.wind-blatt { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--unten-l, 28px) + 6px); margin: 0 auto; max-width: 560px; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px var(--panel-shadow); }
-.wind-blatt[hidden], .wb-zust[hidden], .wb-aktion [hidden] { display: none; }
-.wb-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wb-kopf b { font: 700 17px var(--f-display); letter-spacing: .06em; text-transform: uppercase; flex: 1; white-space: nowrap; }
-.wb-mitte { display: flex; gap: 4px; }
-.wb-mitte button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+.wind-blatt { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: calc(var(--unten-l, 28px) + 6px); margin: 0 auto; max-width: 560px; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 8px 24px var(--panel-shadow); }
+.wind-blatt[hidden], .wb-zust[hidden], .wb-info[hidden], .wb-aktion [hidden], .wb-ic[hidden] { display: none; }
+/* V9.44.5 wind-unten-1.0: kompaktes Blatt ganz unten (Karte und Ringe oben frei): Kopf mit Mittelpunkt, «Neu laden», «Hinweis» und «×» in einer Zeile; Hinweistext und «Zustimmung widerrufen» hinter «i» */
+.wb-kopf { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.wb-mitte { display: flex; gap: 4px; flex: 1 1 auto; }
+.wb-mitte button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 0 7px; min-height: 44px; font-size: 12.5px; cursor: pointer; }
 .wb-mitte button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.wb-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; }
+.wb-x, .wb-ic { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 20px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: none; }
+.wb-ic svg { width: 20px; height: 20px; }
+.wb-ic[aria-expanded="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .wb-zust { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.wb-satz { margin: 0; font-size: 14px; min-height: 1.3em; }
-.wb-karten { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-.wk { flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; font: 600 12px var(--f-body, inherit); scroll-snap-align: start; }
-.wk svg { width: 24px; height: 24px; }
-.wk b { font-weight: 700; font-size: 13px; }
+.wb-info { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.wb-fuss { margin: 0; }
+.wb-info .btn { min-height: 44px; }
+.wb-satz { margin: 0; font-size: 13.5px; line-height: 1.3; min-height: 1.3em; }
+.wb-karten { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.wk { flex: 0 0 auto; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; font: 600 12px/1.2 var(--f-body, inherit); scroll-snap-align: start; }
+.wk svg { width: 20px; height: 20px; }
+.wk b { font-weight: 700; font-size: 12px; }
 .wk small { color: var(--muted); font-weight: 600; font-size: 12px; }
 .wk.an { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
 .wk.an small { color: #fff; }
 .wk.schwach svg { opacity: .45; }
 .wind-label { background: rgba(255,255,255,.94); color: #111; font: 700 11px/1 var(--f-body, sans-serif); padding: 2px 5px; border-radius: 4px; pointer-events: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .map-wrap.punkt-modus .wind-blatt, .map-wrap.planning .wind-blatt { display: none; }
+.map-wrap.wind-offen #unten, .map-wrap.wind-offen .legend { display: none; }      /* wind-unten-1.0: das Wind-Blatt steht ganz unten, das untere Blatt (Sport, Suche) und die Legende warten, bis es zu ist */
 .rund[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 /* V9.41.0 karte-start-1.0: Startbild mit fünf Bedienelementen: Suche oben links; Ebenen, Meine Daten und Planen (Hauptknopf) als Spalte rechts; darunter Standort
    (der Kompass kommt nur bei gedrehter Karte dazu). Zoom ± entfällt. Alle Knöpfe der Bibliothek mindestens 44 px. */
@@ -697,7 +703,8 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-top { display: flex; align-items: center; gap: 8px; }
 .rp-sport2 { display: flex; gap: 6px; flex: 1; min-width: 0; }
 .rp-sport2 .rp-g { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; justify-content: center; white-space: nowrap; font-weight: 500; }
-.rp-sports[hidden], .rp-details[hidden], .rp-menu[hidden] { display: none; }
+.rp-sports[hidden], .rp-details[hidden], .rp-menu[hidden], .rp-menu .btn[hidden] { display: none; }
+.rp-menu .btn.armed { color: var(--bad); }
 .rp-line { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .rp-line .hint { margin: 0; flex: 1; min-width: 0; }
 .rp-magnet { min-height: 44px; flex: none; }
@@ -949,8 +956,9 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
   .vorl { min-height: 44px; }
   .la-row { grid-template-columns: minmax(0, 1fr) 84px 38px 44px; min-height: 44px; }
   .la-x { min-width: 44px; min-height: 44px; }
-  .wb-mitte button { min-height: 44px; padding: 5px 12px; }
+  .wb-mitte button { min-height: 44px; padding: 0 8px; }      /* V9.44.5: 8 statt 12 px, damit Mittelpunkt, Neu laden, Hinweis und × in eine Zeile passen */
   .wb-x { width: 44px; height: 44px; }
+  .wb-ic { width: 44px; height: 44px; }
 }
 
 /* ===================== V5.8: Ringe Erholung, Schlaf, Belastung (ringe-1.0) ===================== */
@@ -1375,11 +1383,13 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       <div class="status" id="heat-status" hidden></div>
       <section class="wind-blatt" id="wind-blatt" role="dialog" aria-label="Wind und Wetter" hidden>
         <div class="wb-kopf">
-          <b>Wind &amp; Wetter</b>
+          <b class="sr-only">Wind &amp; Wetter</b>
           <div class="wb-mitte" id="wind-mitte" role="group" aria-label="Mittelpunkt der Ringe">
             <button type="button" data-mitte="gps" aria-pressed="true">Mein Standort</button>
             <button type="button" data-mitte="karte" aria-pressed="false">Kartenmitte</button>
           </div>
+          <button class="wb-ic" id="wind-neu" type="button" aria-label="Wetter neu laden" title="Neu laden"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+          <button class="wb-ic" id="wind-info" type="button" aria-expanded="false" aria-controls="wind-info-box" aria-label="Hinweis zum Prognosewind und Zustimmung" title="Hinweis"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg></button>
           <button class="wb-x" id="wind-zu" type="button" aria-label="Wind und Wetter schliessen">×</button>
         </div>
         <div class="wb-zust" id="wind-zust" hidden>
@@ -1388,8 +1398,10 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         </div>
         <p class="wb-satz" id="wind-satz" role="status" aria-live="polite"></p>
         <div class="wb-karten" id="wind-karten" role="group" aria-label="Stunden: Wind, Temperatur, Uhrzeit"></div>
-        <p class="hint wb-fuss" id="wind-fuss"></p>
-        <div class="row wb-aktion"><button class="btn" id="wind-neu" type="button">Neu laden</button><button class="btn" id="wind-widerruf" type="button" hidden>Zustimmung widerrufen</button></div>
+        <div class="wb-info" id="wind-info-box" hidden>
+          <p class="hint wb-fuss" id="wind-fuss"></p>
+          <div class="row wb-aktion"><button class="btn" id="wind-widerruf" type="button" hidden>Zustimmung widerrufen</button></div>
+        </div>
       </section>
       <div class="pt-band" id="pt-band" role="status" aria-live="polite" hidden><span>Tippe auf die Karte</span><button class="btn" type="button" id="pt-band-ab">Abbrechen</button></div>
     </div>
@@ -3211,7 +3223,9 @@ function kartenHinweis(b) {
   setTimeout(() => {
     const f = kartenFehler[q]; if (base !== b || !f || f.n < 2) return;
     const x = document.querySelector(`#lay-base [data-base="${b}"] .kn`), name = x ? x.textContent.replace(/\u00ad/g, "") : b;
-    m.hidden = false; m.textContent = `«${name}» lädt nicht (${f.text}). Eine andere Karte wählen oder später noch einmal versuchen.`;
+    // V9.44.4: Mapy Outdoor läuft nachweislich und deckt ganz Europa ab (auch Italien): als Ausweichkarte nennen
+    const ers = MAPY_KEY && (KE.grund(b) || {}).region === "ausland" ? " Mapy Outdoor ist eine Topokarte für ganz Europa (auch Italien)." : "";
+    m.hidden = false; m.textContent = `«${name}» lädt nicht (${f.text}). Eine andere Karte wählen oder später noch einmal versuchen.${ers}`;
   }, 4000);
 }
 async function setBase(b) {
@@ -4030,7 +4044,8 @@ function windZustAnzeigen() {
   const ok = windStand().ok;
   document.getElementById("wind-zust").hidden = ok;
   document.getElementById("wind-zust-text").textContent = JW.SATZ;
-  document.getElementById("wind-widerruf").hidden = !ok; document.getElementById("wind-neu").hidden = !ok;
+  document.getElementById("wind-widerruf").hidden = !ok; document.getElementById("wind-neu").hidden = !ok; document.getElementById("wind-info").hidden = !ok;
+  if (!ok) windInfo(false);
   document.getElementById("wind-fuss").textContent = ok ? JW.HINWEIS + " Der Pfeil zeigt, wohin der Wind weht. Quelle: Open-Meteo." : "";
   document.querySelectorAll("#wind-mitte [data-mitte]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mitte === windStand().mitte)));
 }
@@ -4047,9 +4062,16 @@ function windOrten() {
   }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
 }
 function windOrtenAus() { if (windWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(windWatch); windWatch = null; }
+/* V9.44.5 wind-unten-1.0: «i» klappt Hinweistext und «Zustimmung widerrufen» auf; zu bleibt das Blatt klein und die Karte oben frei. */
+function windInfo(auf) {
+  const box = document.getElementById("wind-info-box"), k = document.getElementById("wind-info");
+  box.hidden = !auf; k.setAttribute("aria-expanded", String(auf));
+}
 function windAuf(auf) {
-  const b = document.getElementById("wind-blatt"), k = document.getElementById("btn-wind");
+  const b = document.getElementById("wind-blatt"), k = document.getElementById("btn-wind"), wrap = document.querySelector("#view-karte .map-wrap");
   b.hidden = !auf; k.setAttribute("aria-pressed", String(auf)); k.setAttribute("aria-expanded", String(auf));
+  if (wrap) wrap.classList.toggle("wind-offen", !!auf);      // wind-unten-1.0: das untere Blatt (Sport, Suche) und die Legende weichen, das Wind-Blatt steht ganz unten
+  if (!auf) windInfo(false);
   if (auf) {
     windZustAnzeigen(); if (windStand().mitte === "gps") windOrten();
     windKarten(); windZeichnen(); windSatz(); windLaden(false);
@@ -4057,7 +4079,7 @@ function windAuf(auf) {
 }
 function initWind() {
   const $ = (id) => document.getElementById(id);
-  $("btn-wind").addEventListener("click", () => { windAuf(!windOffen()); if (windOffen()) ebenenZu(); });
+  $("btn-wind").addEventListener("click", () => { windAuf(!windOffen()); if (windOffen()) { ebenenZu(); panelZu(); } });
   $("wind-zu").addEventListener("click", () => windAuf(false));
   $("wind-mitte").addEventListener("click", (e) => {
     const b = e.target.closest("[data-mitte]"); if (!b) return;
@@ -4067,6 +4089,7 @@ function initWind() {
   });
   $("wind-ok").addEventListener("click", () => { windSpeichern({ ok: true, am: new Date().toISOString() }); windZustAnzeigen(); windLaden(true); });
   $("wind-neu").addEventListener("click", () => windLaden(true));
+  $("wind-info").addEventListener("click", () => windInfo($("wind-info-box").hidden));
   $("wind-widerruf").addEventListener("click", () => {
     windSpeichern({ ok: false }); windDaten = null; windWahl = 0; windFehlt = "";
     windZustAnzeigen(); windKarten(); windZeichnen(); windSatz();
@@ -4129,8 +4152,13 @@ function initPlanner() {
   }
   window.RTUI.init({ map, store, D, fmt, esc, hmm, dateCH, iso, today, shareOrDownload, elevations, densifyLL, weights, getJSON, demTile,
     routes: { save(rec) { const i = userRoutes.findIndex((r) => r.id === rec.id); if (i >= 0) userRoutes[i] = rec; else userRoutes.push(rec); const ok = saveRoutes(); renderRoutes();
-      if (!IS_DEMO && window.V5UI && V5UI.Inbox && V5UI.Inbox.data) V5UI.Inbox.upsert("routen", JSON.parse(JSON.stringify(rec)));   // V5.9.3: verschlüsselt auf alle Geräte
-      return ok; } },
+      if (!IS_DEMO && window.V5UI && V5UI.Inbox && V5UI.Inbox.data) {
+        const d = V5UI.Inbox.data;                                // V9.44.4: wieder gespeichert (gleiche ID nach dem Löschen): nicht mehr «entfernt»
+        d.routen_entfernt = (d.routen_entfernt || []).filter((x) => x !== rec.id); if (d.eg && d.eg.gesendet) delete d.eg.gesendet["routen_entfernt|" + rec.id];
+        V5UI.Inbox.upsert("routen", JSON.parse(JSON.stringify(rec)));   // V5.9.3: verschlüsselt auf alle Geräte
+      }
+      return ok; },
+      del: (id) => routeLoeschen(id) },
     close: () => setPlanActive(false) });
 }
 /* =====================================================================
@@ -4232,6 +4260,16 @@ function parseGpx(text, fileName, cat) {
   return { np, nr };
 }
 function routeKm(c) { let s = 0; for (let i = 1; i < c.length; i++) s += Math.hypot((c[i][0] - c[i - 1][0]) * 111.32 * Math.cos(c[i][1] * Math.PI / 180), (c[i][1] - c[i - 1][1]) * 110.57); return s; }
+/** Eine gespeicherte Route löschen: auf diesem Gerät, in den Eingaben und (nach dem nächsten Update) auf allen Geräten.
+ *  V9.44.4 route-loeschen-1.0: auch die Hervorhebung weg, und hält der Planer die Route gerade, wird er geleert (sonst legt «Fertig» sie neu an). */
+async function routeLoeschen(id) {
+  userRoutes = userRoutes.filter((r) => r.id !== id); saveRoutes();
+  const I = window.V5UI && V5UI.Inbox;                     // V5.9.3: auch in den Daten und auf den anderen Geräten entfernen
+  if (I && I.data && !IS_DEMO) { I.data.routen = (I.data.routen || []).filter((r) => r.id !== id); if (((D.routes || []).some((r) => r.id === id) || ((I.data.eg || {}).gesendet || {})["routen|" + id]) && !(I.data.routen_entfernt || []).includes(id)) (I.data.routen_entfernt = I.data.routen_entfernt || []).push(id); await I.save(); }
+  if (hlOwner === "list") hlSet([]);
+  map?.getSource("routes")?.setData(lineGeo(allRoutes())); renderRoutes();
+  if (window.RTUI && window.RTUI.routeGeloescht) window.RTUI.routeGeloescht(id);
+}
 function renderRoutes() {
   const list = allRoutes(), el = document.getElementById("r-list");
   document.getElementById("r-hint").hidden = list.length > 0;
@@ -4241,13 +4279,7 @@ function renderRoutes() {
     const r = allRoutes().find((x) => x.id === b.dataset.id); const bb = r && boundsOfCoords([r.coords]);
     if (bb && map) { map.fitBounds(bb, { padding: 60, maxZoom: 15 }); hlSet([{ type: "LineString", coordinates: r.coords }], "list"); }
   }));
-  el.querySelectorAll(".del").forEach((b) => b.addEventListener("click", () => armDelete(b, async () => {
-    const id = b.dataset.id;
-    userRoutes = userRoutes.filter((r) => r.id !== id); saveRoutes();
-    const I = window.V5UI && V5UI.Inbox;                     // V5.9.3: auch in den Daten und auf den anderen Geräten entfernen
-    if (I && I.data && !IS_DEMO) { I.data.routen = (I.data.routen || []).filter((r) => r.id !== id); if (((D.routes || []).some((r) => r.id === id) || ((I.data.eg || {}).gesendet || {})["routen|" + id]) && !(I.data.routen_entfernt || []).includes(id)) (I.data.routen_entfernt = I.data.routen_entfernt || []).push(id); await I.save(); }
-    map?.getSource("routes")?.setData(lineGeo(allRoutes())); renderRoutes();
-  })));
+  el.querySelectorAll(".del").forEach((b) => b.addEventListener("click", () => armDelete(b, () => routeLoeschen(b.dataset.id))));
 }
 function exportGpx() {
   const pts = allPoints().filter((p) => isUserItem(p.id));
