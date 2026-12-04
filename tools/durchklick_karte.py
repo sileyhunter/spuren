@@ -391,7 +391,8 @@ def main():
             K("document.getElementById('f-reset').click()"); seite.wait_for_timeout(300)
             seite.click("#chip-zeit"); seite.wait_for_timeout(300)
             seite.click('#f-quick [data-q="jahr"]'); seite.wait_for_timeout(400)
-            pruefe(f"{name}: Zeitraum «Dieses Jahr» setzt Chip und Überschrift", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "true" and K("document.getElementById('fb-zeit-text').textContent") != "Alles")
+            seite.wait_for_function("document.getElementById('chip-zeit').getAttribute('aria-pressed') === 'true'", timeout=3000) if K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") != "true" else None
+            pruefe(f"{name}: Zeitraum «Dieses Jahr» setzt Chip und Überschrift", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "true" and K("document.getElementById('fb-zeit-text').textContent") != "Alles", str(K("[document.getElementById('chip-zeit').getAttribute('aria-pressed'), document.getElementById('fb-zeit-text').textContent, document.querySelector('#f-quick [data-q=jahr]').getAttribute('aria-pressed')]")))
             seite.click('#f-quick [data-q="alles"]'); seite.wait_for_timeout(300)
             pruefe(f"{name}: Zeitraum «Alles» nimmt den Filter wieder weg", K("document.getElementById('chip-zeit').getAttribute('aria-pressed')") == "false")
             seite.click("#panel-close"); seite.wait_for_timeout(300)

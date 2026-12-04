@@ -99,7 +99,9 @@
   PS.MENUE = [
     { id: "rp-add", text: "Punkte setzen" }, { id: "rp-rev", text: "Route umkehren" }, { id: "rp-loop", text: "Hin und zurück" },
     { id: "rp-tr", text: "Training → Route" }, { id: "rp-undo", text: "Rückgängig" }, { id: "rp-clear", text: "Alle Punkte löschen" }, { id: "rp-new", text: "Neu" },
+    { id: "rp-del", text: "Gespeicherte Route löschen" },   // V9.44.4 route-loeschen-1.0: nur sichtbar, wenn die Route gespeichert ist
   ];
+  PS.LOESCHEN = "route-loeschen-1.0";
 
   /* Höhe: Ohne «Details» passt sich der Planer dem Inhalt an, mit «Details» gelten die drei Blatthöhen wie bisher */
   PS.SHEET_KOMPAKT = "kompakt";

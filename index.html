@@ -697,7 +697,8 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-top { display: flex; align-items: center; gap: 8px; }
 .rp-sport2 { display: flex; gap: 6px; flex: 1; min-width: 0; }
 .rp-sport2 .rp-g { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; justify-content: center; white-space: nowrap; font-weight: 500; }
-.rp-sports[hidden], .rp-details[hidden], .rp-menu[hidden] { display: none; }
+.rp-sports[hidden], .rp-details[hidden], .rp-menu[hidden], .rp-menu .btn[hidden] { display: none; }
+.rp-menu .btn.armed { color: var(--bad); }
 .rp-line { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .rp-line .hint { margin: 0; flex: 1; min-width: 0; }
 .rp-magnet { min-height: 44px; flex: none; }
@@ -3202,7 +3203,9 @@ function kartenHinweis(b) {
   setTimeout(() => {
     const f = kartenFehler[q]; if (base !== b || !f || f.n < 2) return;
     const x = document.querySelector(`#lay-base [data-base="${b}"] .kn`), name = x ? x.textContent.replace(/\u00ad/g, "") : b;
-    m.hidden = false; m.textContent = `«${name}» lädt nicht (${f.text}). Eine andere Karte wählen oder später noch einmal versuchen.`;
+    // V9.44.4: Mapy Outdoor läuft nachweislich und deckt ganz Europa ab (auch Italien): als Ausweichkarte nennen
+    const ers = MAPY_KEY && (KE.grund(b) || {}).region === "ausland" ? " Mapy Outdoor ist eine Topokarte für ganz Europa (auch Italien)." : "";
+    m.hidden = false; m.textContent = `«${name}» lädt nicht (${f.text}). Eine andere Karte wählen oder später noch einmal versuchen.${ers}`;
   }, 4000);
 }
 async function setBase(b) {
@@ -4120,8 +4123,13 @@ function initPlanner() {
   }
   window.RTUI.init({ map, store, D, fmt, esc, hmm, dateCH, iso, today, shareOrDownload, elevations, densifyLL, weights, getJSON, demTile,
     routes: { save(rec) { const i = userRoutes.findIndex((r) => r.id === rec.id); if (i >= 0) userRoutes[i] = rec; else userRoutes.push(rec); const ok = saveRoutes(); renderRoutes();
-      if (!IS_DEMO && window.V5UI && V5UI.Inbox && V5UI.Inbox.data) V5UI.Inbox.upsert("routen", JSON.parse(JSON.stringify(rec)));   // V5.9.3: verschlüsselt auf alle Geräte
-      return ok; } },
+      if (!IS_DEMO && window.V5UI && V5UI.Inbox && V5UI.Inbox.data) {
+        const d = V5UI.Inbox.data;                                // V9.44.4: wieder gespeichert (gleiche ID nach dem Löschen): nicht mehr «entfernt»
+        d.routen_entfernt = (d.routen_entfernt || []).filter((x) => x !== rec.id); if (d.eg && d.eg.gesendet) delete d.eg.gesendet["routen_entfernt|" + rec.id];
+        V5UI.Inbox.upsert("routen", JSON.parse(JSON.stringify(rec)));   // V5.9.3: verschlüsselt auf alle Geräte
+      }
+      return ok; },
+      del: (id) => routeLoeschen(id) },
     close: () => setPlanActive(false) });
 }
 /* =====================================================================
@@ -4223,6 +4231,16 @@ function parseGpx(text, fileName, cat) {
   return { np, nr };
 }
 function routeKm(c) { let s = 0; for (let i = 1; i < c.length; i++) s += Math.hypot((c[i][0] - c[i - 1][0]) * 111.32 * Math.cos(c[i][1] * Math.PI / 180), (c[i][1] - c[i - 1][1]) * 110.57); return s; }
+/** Eine gespeicherte Route löschen: auf diesem Gerät, in den Eingaben und (nach dem nächsten Update) auf allen Geräten.
+ *  V9.44.4 route-loeschen-1.0: auch die Hervorhebung weg, und hält der Planer die Route gerade, wird er geleert (sonst legt «Fertig» sie neu an). */
+async function routeLoeschen(id) {
+  userRoutes = userRoutes.filter((r) => r.id !== id); saveRoutes();
+  const I = window.V5UI && V5UI.Inbox;                     // V5.9.3: auch in den Daten und auf den anderen Geräten entfernen
+  if (I && I.data && !IS_DEMO) { I.data.routen = (I.data.routen || []).filter((r) => r.id !== id); if (((D.routes || []).some((r) => r.id === id) || ((I.data.eg || {}).gesendet || {})["routen|" + id]) && !(I.data.routen_entfernt || []).includes(id)) (I.data.routen_entfernt = I.data.routen_entfernt || []).push(id); await I.save(); }
+  if (hlOwner === "list") hlSet([]);
+  map?.getSource("routes")?.setData(lineGeo(allRoutes())); renderRoutes();
+  if (window.RTUI && window.RTUI.routeGeloescht) window.RTUI.routeGeloescht(id);
+}
 function renderRoutes() {
   const list = allRoutes(), el = document.getElementById("r-list");
   document.getElementById("r-hint").hidden = list.length > 0;
@@ -4232,13 +4250,7 @@ function renderRoutes() {
     const r = allRoutes().find((x) => x.id === b.dataset.id); const bb = r && boundsOfCoords([r.coords]);
     if (bb && map) { map.fitBounds(bb, { padding: 60, maxZoom: 15 }); hlSet([{ type: "LineString", coordinates: r.coords }], "list"); }
   }));
-  el.querySelectorAll(".del").forEach((b) => b.addEventListener("click", () => armDelete(b, async () => {
-    const id = b.dataset.id;
-    userRoutes = userRoutes.filter((r) => r.id !== id); saveRoutes();
-    const I = window.V5UI && V5UI.Inbox;                     // V5.9.3: auch in den Daten und auf den anderen Geräten entfernen
-    if (I && I.data && !IS_DEMO) { I.data.routen = (I.data.routen || []).filter((r) => r.id !== id); if (((D.routes || []).some((r) => r.id === id) || ((I.data.eg || {}).gesendet || {})["routen|" + id]) && !(I.data.routen_entfernt || []).includes(id)) (I.data.routen_entfernt = I.data.routen_entfernt || []).push(id); await I.save(); }
-    map?.getSource("routes")?.setData(lineGeo(allRoutes())); renderRoutes();
-  })));
+  el.querySelectorAll(".del").forEach((b) => b.addEventListener("click", () => armDelete(b, () => routeLoeschen(b.dataset.id))));
 }
 function exportGpx() {
   const pts = allPoints().filter((p) => isUserItem(p.id));

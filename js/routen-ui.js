@@ -202,6 +202,7 @@
           <button class="btn" role="menuitem" id="rp-undo">Rückgängig</button>
           <button class="btn" role="menuitem" id="rp-clear" title="Alle Punkte löschen (mit ↶ zurückholen)">Alle Punkte löschen</button>
           <button class="btn" role="menuitem" id="rp-new">Neu</button>
+          <button class="btn" role="menuitem" id="rp-del" hidden title="Löscht die gespeicherte Route auch aus «Gespeichert → Routen» und von der Karte">Gespeicherte Route löschen</button>
         </div>
         <div class="rp-btns">
           <button class="btn rp-ib" id="rp-undo-k" title="Letzten Schritt rückgängig" aria-label="Letzten Schritt rückgängig">${ic("rueckgaengig")}</button>
@@ -1887,7 +1888,19 @@
     $("rp-new").onclick = () => { history.push({ vias: ST.vias.slice(), names: par("names"), pausen: par("pausen"), handNach: par("handNach") }); ST.vias = []; ST.names = []; ST.pausen = []; ST.handNach = []; ST.editId = null; ST.manual = false; $("pl-name").value = ""; $("pl-msg").textContent = ""; setAddMode(true); renderVias(); reroute(false); };
     // V6.6 (Teil 0): «Rückgängig» und «Alle Punkte löschen» auch im eingeklappten Blatt (vorher nur unten in der Werkzeugzeile)
     $("rp-undo-k").onclick = () => $("rp-undo").click();
-    $("rp-clear").onclick = () => { if (!ST.vias.length) return; $("rp-new").click(); $("rp-sub").textContent = "Alle Punkte gelöscht – ↶ holt sie zurück. Tippe in die Karte: Start setzen."; };
+    $("rp-clear").onclick = () => {
+      if (!ST.vias.length) return;
+      const gespeichert = !!ST.editId; $("rp-new").click();
+      $("rp-sub").textContent = "Alle Punkte gelöscht – ↶ holt sie zurück. Tippe in die Karte: Start setzen." + (gespeichert ? " Die gespeicherte Route bleibt in «Gespeichert → Routen»; ⋯ → «Gespeicherte Route löschen» entfernt sie." : "");
+    };
+    /* V9.44.4 route-loeschen-1.0: «Alle Punkte löschen» und «Neu» leeren nur den Planer – eine gespeicherte Route blieb als gestrichelte Linie auf der Karte
+       («ich habe sie mehrmals gelöscht, sie wird immer wieder angezeigt»). Jetzt löscht ⋯ → «Gespeicherte Route löschen» (zwei Tipps) sie wirklich. */
+    $("rp-del").onclick = () => {
+      const b = $("rp-del"); if (!ST.editId) { b.hidden = true; return; }
+      if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Wirklich löschen?"; clearTimeout(delT); delT = setTimeout(delZurueck, 3500); return; }
+      clearTimeout(delT); delZurueck();
+      if (C.routes.del) C.routes.del(ST.editId);
+    };
     $("rp-tabs").addEventListener("click", (e) => {
       const b = e.target.closest("[data-t]"); if (!b) return;
       if (ST.activeAnalysisTab === b.dataset.t) return;
@@ -1912,7 +1925,7 @@
     $("pl-fertig").onclick = fertig;
     $("rp-det-btn").onclick = () => detailsUmschalten();
     $("rp-more").onclick = (e) => { e.stopPropagation(); menuUmschalten(); };
-    $("rp-menu").addEventListener("click", () => setTimeout(menuZu, 0));
+    $("rp-menu").addEventListener("click", (e) => { if (e.target.closest("#rp-del") && $("rp-del").classList.contains("armed")) return; setTimeout(menuZu, 0); });   // V9.44.4: der erste Tipp auf «Gespeicherte Route löschen» lässt das Menü offen (Rückfrage)
     $("rp-menu").addEventListener("keydown", (e) => { if (e.key === "Escape") { menuZu(); $("rp-more").focus(); } });
     document.addEventListener("click", (e) => { const m = $("rp-menu"); if (m && !m.hidden && !e.target.closest("#rp-bar")) menuZu(); });
     $("pl-gpx").onclick = () => gpx(false);
@@ -1992,7 +2005,17 @@
   }
   /** ⋯: Punkte setzen, Route umkehren, Hin und zurück, Training → Route, Rückgängig, Alle Punkte löschen, Neu. */
   function menuZu() { const m = $("rp-menu"); if (m) { m.hidden = true; $("rp-more").setAttribute("aria-expanded", "false"); } }
-  function menuUmschalten() { const m = $("rp-menu"), an = m.hidden; m.hidden = !an; $("rp-more").setAttribute("aria-expanded", String(an)); if (an) { const b = m.querySelector("button"); if (b) b.focus(); } }
+  let delT = null;
+  function delZurueck() { const b = $("rp-del"); if (!b) return; b.classList.remove("armed"); b.textContent = "Gespeicherte Route löschen"; b.hidden = !ST.editId; }
+  /** Eine gespeicherte Route wurde gelöscht (Liste oder ⋯-Menü): hält der Planer sie gerade, wird er geleert, sonst würde «Fertig» sie wieder anlegen. */
+  function routeGeloescht(id) {
+    if (!id || ST.editId !== id || !$("rp-new")) return;
+    const name = $("pl-name").value.trim() || "Die Route";
+    $("rp-new").click(); menuZu(); delZurueck();
+    $("pl-msg").textContent = `«${name}» gelöscht – auch aus Gespeichert → Routen und von der Karte.`;
+    $("rp-sub").textContent = "Route gelöscht. Tippe in die Karte: Start setzen.";
+  }
+  function menuUmschalten() { const m = $("rp-menu"), an = m.hidden; if (an) delZurueck(); m.hidden = !an; $("rp-more").setAttribute("aria-expanded", String(an)); if (an) { const b = m.querySelector("button"); if (b) b.focus(); } }
   async function gpx(alsDatei) {
     const msg = (t) => ($("pl-msg").textContent = t);
     if (!route) { msg("GPX gibt es nur für eine erfolgreich berechnete Route – nie als Ersatzlinie."); return; }
@@ -2125,7 +2148,7 @@
   function primeLegs(ep, eng, vias, legs, opt) {
     legs.forEach((leg, i) => { const key = [ep, eng.engine, JSON.stringify(eng.params), vias[i].join(","), vias[i + 1].join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|"); CACHE.set(key, Promise.resolve(leg)); });
   }
-  window.RTUI = { init, open, close, active, mapClick, loadSaved, planRoute, state: () => ST, route: () => route, sim: () => sim, climbs: () => climbs, pieces: () => pieces, farbe,
+  window.RTUI = { init, open, close, active, mapClick, loadSaved, planRoute, routeGeloescht, state: () => ST, route: () => route, sim: () => sim, climbs: () => climbs, pieces: () => pieces, farbe,
     setCursor: (d) => setCursor(d, "api"), selectCat, selectClimb, setSheet, setSport, map: () => map,
     loadTraining, primeLegs, inputFor, bfetch: () => BF, endpoint: () => S.get("endpoint", RT.ENDPOINT), profilId: (sport, neu) => profilId(sport, S.get("endpoint", RT.ENDPOINT), neu),
     profilFehler: () => PROF.fehler || null, consent, setConsent: (o) => S.set("consent", Object.assign(consent(), o)), fitCoords, redraw: () => { drawChart(); renderInfo(); }, recompute: () => effortChanged(), store: S };

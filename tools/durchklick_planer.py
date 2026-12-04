@@ -34,8 +34,8 @@ ANTWORT = json.dumps(FX["antworten"][0])
 IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", "rp-consent", "rp-train", "rp-status", "rp-gap", "rp-gravel", "rp-saverow", "pl-gpx",
        "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-msg", "pl-gs-stand", "rp-garmin", "rp-details", "rp-dienste", "rp-opts", "rp-search", "rp-q", "rp-qrole", "rp-qres", "rp-vias",
        "pl-name", "pl-save", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-tabs", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-live",
-       "rp-bar", "rp-mini", "rp-menu", "rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-undo-k", "rp-det-btn", "rp-more", "pl-fertig", "pl-close"]
-MENUE = ["rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new"]
+       "rp-bar", "rp-mini", "rp-menu", "rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del", "rp-undo-k", "rp-det-btn", "rp-more", "pl-fertig", "pl-close"]
+MENUE = ["rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del"]
 
 
 def main():
@@ -130,7 +130,7 @@ def main():
             pruefe(f"{name}: Sportleiste ohne Überlauf", K("(() => { const t = document.querySelector('.rp-top'); return t.scrollWidth <= t.clientWidth + 1 && [...document.querySelectorAll('#rp-sport2 [data-g]')].every(b => b.getBoundingClientRect().height < 60); })()"))
             pruefe(f"{name}: kein waagrechtes Scrollen im Blatt", K("(() => { const s = document.getElementById('rp-scroll'); return s.scrollWidth <= s.clientWidth + 1; })()"))
             pruefe(f"{name}: ohne Punkte zeigt die Leiste «Start antippen»", "Start antippen" in K("document.getElementById('rp-mini').textContent"))
-            pruefe(f"{name}: ⋯-Menü hat die sieben Einträge in fester Reihenfolge", K("[...document.querySelectorAll('#rp-menu button')].map(b => b.id)") == MENUE)
+            pruefe(f"{name}: ⋯-Menü hat die acht Einträge in fester Reihenfolge", K("[...document.querySelectorAll('#rp-menu button')].map(b => b.id)") == MENUE)
             seite.screenshot(path=str(BILDER / f"{name}-1-leer.png"))
 
             # Start, Ziel: vor der Einwilligung geht nichts weg
@@ -204,6 +204,7 @@ def main():
             seite.click("#rp-more"); seite.click("#rp-clear")
             seite.wait_for_timeout(400)
             pruefe(f"{name}: Alle Punkte löschen", K("window.RTUI.state().vias.length") == 0)
+            pruefe(f"{name}: «Alle Punkte löschen» sagt, dass die gespeicherte Route bleibt (V9.44.4)", "gespeicherte Route bleibt" in K("document.getElementById('rp-sub').textContent"), K("document.getElementById('rp-sub').textContent"))
             seite.click("#rp-undo-k")
             seite.wait_for_timeout(500)
             pruefe(f"{name}: ↶ holt die Punkte zurück", K("window.RTUI.state().vias.length") == 2)
@@ -228,6 +229,28 @@ def main():
             warte_route()
             seite.click("#pl-fertig"); seite.wait_for_timeout(400)
             pruefe(f"{name}: zweite Strecke gespeichert", len(K("JSON.parse(localStorage.getItem('demo.sf.routes') || '[]')")) >= 2)
+
+            # V9.44.4 route-loeschen-1.0: «Gespeicherte Route löschen» im ⋯-Menü (zwei Tipps) und Löschen in der Liste leeren auch den Planer
+            ids = lambda: [r["id"] for r in K("JSON.parse(localStorage.getItem('demo.sf.routes') || '[]')")]
+            n0, eid = len(ids()), K("window.RTUI.state().editId")
+            seite.click("#rp-more")
+            pruefe(f"{name}: ⋯ zeigt «Gespeicherte Route löschen», wenn die Route gespeichert ist", K("document.getElementById('rp-del').hidden") is False and "Gespeicherte Route löschen" in K("document.getElementById('rp-del').textContent"))
+            seite.click("#rp-del")
+            pruefe(f"{name}: erster Tipp fragt «Wirklich löschen?», gelöscht ist noch nichts", "Wirklich" in K("document.getElementById('rp-del').textContent") and len(ids()) == n0)
+            seite.click("#rp-del"); seite.wait_for_timeout(400)
+            pruefe(f"{name}: zweiter Tipp löscht die Route, der Planer ist leer", len(ids()) == n0 - 1 and eid not in ids() and K("window.RTUI.state().vias.length") == 0 and K("window.RTUI.state().editId") is None, f"{n0} {ids()} {eid}")
+            pruefe(f"{name}: Menü zu, Meldung nennt das Löschen", K("document.getElementById('rp-menu').hidden") is True and "gelöscht" in K("document.getElementById('pl-msg').textContent"))
+            seite.click("#rp-more")
+            pruefe(f"{name}: ohne gespeicherte Route fehlt der Eintrag im Menü", K("document.getElementById('rp-del').hidden") is True)
+            seite.keyboard.press("Escape")
+            tipp(0); tipp(1); warte_route(); seite.click("#pl-fertig"); seite.wait_for_timeout(400)
+            eid2 = K("window.RTUI.state().editId")
+            pruefe(f"{name}: neue Strecke gespeichert (eigene Kennung)", bool(eid2) and eid2 in ids() and eid2 != eid)
+            K(f"document.querySelector('#r-list .del[data-id=\"{eid2}\"]').click()")
+            pruefe(f"{name}: Liste: erster Tipp auf «Löschen» fragt nur", eid2 in ids())
+            K(f"document.querySelector('#r-list .del[data-id=\"{eid2}\"]').click()"); seite.wait_for_timeout(400)
+            pruefe(f"{name}: Liste: zweiter Tipp löscht und leert den Planer (sonst legt «Fertig» sie neu an)", eid2 not in ids() and K("window.RTUI.state().vias.length") == 0 and K("window.RTUI.state().editId") is None)
+            pruefe(f"{name}: Liste und Karte zeigen sie nicht mehr", K(f"document.querySelector('#r-list [data-id=\"{eid2}\"]') === null"))
 
             # Sportarten
             seite.click("#rp-sport2 [data-g=rad]")
