@@ -1257,6 +1257,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       <div class="map-ctrl">
         <div class="layers" id="layers" hidden>
           <div class="lay-h">Kartentyp</div>
+          <p class="hint" id="lay-base-msg" role="status" hidden></p>
           <div class="ebk-reihe ebk-gitter" id="lay-base" role="group" aria-label="Kartentyp">
             <div class="lay-h2" data-region="ch">Schweiz</div>
             <button class="ebk" type="button" data-base="grau" data-region="ch" aria-pressed="true"><span class="kp kp-grau" data-land="CH" aria-hidden="true"></span><span class="kn">Landes&shy;karte s/w</span></button>
@@ -3082,7 +3083,10 @@ function initMap() {
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   kartenUnten();
   map.on("load", () => { mapReady = true; initPlanLayers(); initWindLayers(); ansichtGemerkt = ansichtHerstellen(); map.on("moveend", ansichtMerken); rebuildTracks(true); const m = store.get("sf.mode", "heat"); if (m !== "heat") setMode(m); for (const k of Object.keys(ebenenOp)) opAnwenden(k); aktivNeu(); });
-  map.on("error", (e) => { if (e?.error && !String(e.error.message || "").match(/tile|Failed to fetch|404|400|AJAXError/i)) console.warn(e.error); });
+  map.on("error", (e) => {
+    if (e?.error && !String(e.error.message || "").match(/tile|Failed to fetch|404|400|AJAXError/i)) console.warn(e.error);
+    if (e && e.sourceId && e.error) { const k = kartenFehler[e.sourceId] || (kartenFehler[e.sourceId] = { n: 0, text: "" }); k.n++; k.text = e.error.status ? "Fehler " + e.error.status : String(e.error.message || "Fehler").slice(0, 60); }      // grundkarten-leer-1.0: merkt sich fehlende Kacheln je Quelle
+  });
 
   initLayerPanel();
   initWind();
@@ -3188,6 +3192,20 @@ function mapyLogo(b) {
   }
   el.hidden = false;
 }
+const kartenFehler = {};
+/* V9.44.3 grundkarten-leer-1.0: sagt, warum eine Grundkarte leer sein kann: ausserhalb ihres Landes (IGN, basemap.at) oder weil die Kacheln nicht kommen */
+function kartenHinweis(b) {
+  const m = document.getElementById("lay-base-msg"); if (!m) return;
+  const c = map.getCenter(), a = KE.abdeckung(b, c.lng, c.lat), l = map.getLayer(b), q = l && l.source;
+  if (q) delete kartenFehler[q];
+  m.hidden = !a; m.textContent = a || "";
+  if (a || !q) return;
+  setTimeout(() => {
+    const f = kartenFehler[q]; if (base !== b || !f || f.n < 2) return;
+    const x = document.querySelector(`#lay-base [data-base="${b}"] .kn`), name = x ? x.textContent.replace(/\u00ad/g, "") : b;
+    m.hidden = false; m.textContent = `«${name}» lädt nicht (${f.text}). Eine andere Karte wählen oder später noch einmal versuchen.`;
+  }, 4000);
+}
 async function setBase(b) {
   if (KE.istMapy(b) && !MAPY_KEY) {
     document.getElementById("lay-msg").textContent = "Mapy braucht einen eigenen Schlüssel (developer.mapy.com). Er ist noch nicht eingetragen.";
@@ -3202,7 +3220,7 @@ async function setBase(b) {
   map.setLayoutProperty("weltDunkel", "visibility", b === "nacht" ? "visible" : "none");
   map.setLayoutProperty("weltHell", "visibility", b !== "nacht" && KE.regionVon(b) === "ch" ? "visible" : "none");   // im Ausland deckt die Grundkarte die Welt allein ab
   document.querySelectorAll("#lay-base [data-base]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.base === b)));
-  regionZeigen(KE.regionVon(b)); opAnwenden(b); mapyLogo(b); heatLookAnwenden(); aktivNeu();
+  regionZeigen(KE.regionVon(b)); opAnwenden(b); mapyLogo(b); heatLookAnwenden(); aktivNeu(); kartenHinweis(b);
   return true;
 }
 /* Teil 0b (K7): Höhe der Kartenknöpfe unten (links Massstab, rechts Quellenangabe) als CSS-Variablen --unten-l/--unten-r an der Karte:

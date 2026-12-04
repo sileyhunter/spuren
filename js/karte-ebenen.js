@@ -23,16 +23,23 @@
     { id: "ot", label: "OpenTopoMap", region: "ausland", quelle: "opentopomap", max: 17,
       tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png", "https://b.tile.opentopomap.org/{z}/{x}/{y}.png", "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
       attr: `Kartendaten: ${OSM}, SRTM | Darstellung: © <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)` },
-    { id: "ignplan", label: "IGN Plan", region: "ausland", quelle: "ign", max: 18,
+    { id: "ignplan", label: "IGN Plan", region: "ausland", quelle: "ign", max: 18, land: "Frankreich", bbox: [[-5.6, 42.3, 8.3, 51.2], [8.4, 41.3, 9.7, 43.1]],
       tiles: ["https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"],
       attr: '© <a href="https://geoservices.ign.fr" target="_blank" rel="noopener">IGN</a> (Géoplateforme)' },
-    { id: "igntopo", label: "IGN Topo", region: "ausland", quelle: "ign", max: 16,
+    { id: "igntopo", label: "IGN Topo", region: "ausland", quelle: "ign", max: 16, land: "Frankreich", bbox: [[-5.6, 42.3, 8.3, 51.2], [8.4, 41.3, 9.7, 43.1]],
       tiles: ["https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.MAPS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"],
       attr: '© <a href="https://geoservices.ign.fr" target="_blank" rel="noopener">IGN</a> (Géoplateforme)' },
-    { id: "bmat", label: "basemap.at", region: "ausland", quelle: "basemapat", max: 19,
+    { id: "bmat", label: "basemap.at", region: "ausland", quelle: "basemapat", max: 19, land: "Österreich", bbox: [[9.6, 46.85, 10.3, 47.6], [10.1, 46.3, 17.3, 49.1]],
       tiles: ["https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png"],
       attr: 'Grundkarte: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)' },
   ];
+  /** V9.44.3: Deckt die Grundkarte `id` den Ort (lon, lat) ab? Gibt einen Satz zurück, wenn nicht (Karten eines einzelnen Landes sind ausserhalb leer), sonst null. */
+  KE.abdeckung = function (id, lon, lat) {
+    const g = KE.grund(id);
+    if (!g || !g.bbox || !Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+    const drin = g.bbox.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n);
+    return drin ? null : `«${g.label}» deckt nur ${g.land} ab – an diesem Ort ist sie leer. Für die Schweiz: Landeskarte, Luftbild oder OpenTopoMap.`;
+  };
   /* Zusätzliche Ebenen (Waymarked Trails, aus OpenStreetMap), liegen über der Grundkarte */
   const WMT_ATTR = `© <a href="https://waymarkedtrails.org" target="_blank" rel="noopener">waymarkedtrails.org</a>, ${OSM} (CC BY-SA)`;
   KE.EBENEN_NEU = [
@@ -110,11 +117,19 @@
   };
   /* V9.36.0 (B8): die Grundkarte «Nacht» hat keinen Deckkraft-Regler (er hellte nur den schwarzen Grund auf); Regler gibt es für Überlagerungen. */
   KE.OHNE_REGLER = ["nacht"];
-  KE.opWert = (op, key) => (KE.OHNE_REGLER.includes(key) ? 100 : op && op[key] != null ? op[key] : KE.opStandard(key));
+  /* V9.44.3 grundkarten-leer-1.0: eine Grundkarte mit Deckkraft unter 30 % ist unsichtbar (Silas: «wie viele Kartentypen einfach leer sind»; eine früher gespeicherte 0 % machte die Landeskarte leer).
+     Darum: Regler der Grundkarten ab 30 %, ein gespeicherter Wert darunter gilt als Standard (100 %). */
+  KE.OP_MIN_GRUND = 30;
+  KE.opWert = (op, key) => {
+    if (KE.OHNE_REGLER.includes(key)) return 100;
+    const v = op && op[key] != null ? op[key] : KE.opStandard(key);
+    return KE.grund(key) && v < KE.OP_MIN_GRUND ? 100 : v;
+  };
   /** Neuer Stand; entspricht der Wert dem Standard, fällt der Eintrag weg (nur Abweichungen werden gespeichert). */
   KE.opSetzen = function (op, key, wert) {
     const neu = Object.assign({}, KE.opLesen(op)), n = KE.klemme(wert);
     if (n == null) return neu;
+    if (KE.grund(key) && n < KE.OP_MIN_GRUND) { delete neu[key]; return neu; }      // Grundkarten nie unsichtbar
     if (n === KE.opStandard(key)) delete neu[key]; else neu[key] = n;
     return neu;
   };
@@ -226,7 +241,7 @@
   KE.aktivHtml = function (rows, esc) {
     const e = esc || ((x) => String(x));
     return rows.map((r) => `<li class="la-row" data-key="${e(r.key)}" data-art="${e(r.art)}"><span class="la-name">${e(r.label)}</span>` +
-      (r.op != null ? `<input class="la-op" type="range" min="0" max="100" step="5" value="${r.op}" data-op="${e(r.key)}" aria-label="Deckkraft ${e(r.label)}"><output class="la-pct">${r.op} %</output>` : `<span class="la-leer"></span>`) +
+      (r.op != null ? `<input class="la-op" type="range" min="${r.art === "grund" ? KE.OP_MIN_GRUND : 0}" max="100" step="5" value="${r.op}" data-op="${e(r.key)}" aria-label="Deckkraft ${e(r.label)}"><output class="la-pct">${r.op} %</output>` : `<span class="la-leer"></span>`) +
       (r.aus ? `<button class="la-x" type="button" data-aus="${e(r.key)}" data-art="${e(r.art)}" aria-label="${e(r.label)} ausschalten">✕</button>` : `<span class="la-leer"></span>`) + `</li>`).join("");
   };
 
@@ -254,6 +269,6 @@
   KE.tab = (raw) => (KE.TABS.some((t) => t.id === raw) ? raw : "spuren");
 
   /* Versionskennungen (für den Vorher-Nachher-Abgleich) */
-  KE.VERSIONEN = { karte: "karte-einfach-1.0", vorlagen: "ebenen-vorlagen-1.0", deckkraft: "deckkraft-1.0", auslandkarten: "grundkarten-ausland-1.0", daten: "meine-daten-1.0", suche: "kartensuche-1.0", heatRegler: "heatmap-regler-1.0", start: "karte-start-1.0", kacheln: "ebenen-kacheln-1.0", grundkarten: "grundkarten-sw-1.0" };
+  KE.VERSIONEN = { karte: "karte-einfach-1.0", vorlagen: "ebenen-vorlagen-1.0", deckkraft: "deckkraft-1.0", auslandkarten: "grundkarten-ausland-1.0", daten: "meine-daten-1.0", suche: "kartensuche-1.0", heatRegler: "heatmap-regler-1.0", start: "karte-start-1.0", kacheln: "ebenen-kacheln-1.0", grundkarten: "grundkarten-sw-1.0", leer: "grundkarten-leer-1.0" };
   return KE;
 });

@@ -152,9 +152,39 @@ test("V9.44.2: Wind-Fenster – «Kartenmitte» ist die Mitte des Bereichs über
   assert.match(HTML, /new ResizeObserver\(\(\) => \{ if \(windOffen\(\) && windStand\(\)\.mitte === "karte"\) windZeichnen\(\); \}\)\.observe\(\$\("wind-blatt"\)\)/, "wird das Fenster höher oder niedriger, wandert der Mittelpunkt mit");
 });
 
+test("V9.44.3 grundkarten-leer-1.0: eine Grundkarte ist nie unsichtbar – Regler ab 30 %, gespeicherte 0 % gilt als Standard", () => {
+  assert.equal(KE.VERSIONEN.leer, "grundkarten-leer-1.0");
+  assert.equal(KE.OP_MIN_GRUND, 30);
+  assert.equal(KE.opWert({ farbe: 0 }, "farbe"), 100, "früher gespeichert 0 % → Standard");
+  assert.equal(KE.opWert({ ot: 20 }, "ot"), 100);
+  assert.equal(KE.opWert({ farbe: 60 }, "farbe"), 60);
+  assert.equal(KE.opWert({ velo: 0 }, "velo"), 0, "Überlagerungen dürfen bis 0 % (wie bisher)");
+  assert.deepEqual(KE.opSetzen({}, "farbe", 10), {}, "unter 30 % wird bei Grundkarten nichts gespeichert");
+  assert.deepEqual(KE.opSetzen({}, "farbe", 60), { farbe: 60 });
+  assert.deepEqual(KE.opSetzen({}, "velo", 0), { velo: 0 });
+  const h = KE.aktivHtml([{ key: "farbe", art: "grund", label: "Landeskarte", op: 100, aus: false }, { key: "velo", art: "ebene", label: "Veloland", op: 90, aus: true }]);
+  assert.match(h, /min="30"[^>]*data-op="farbe"/);
+  assert.match(h, /min="0"[^>]*data-op="velo"/);
+});
+
+test("V9.44.3: Karten eines einzelnen Landes sagen, dass sie ausserhalb leer sind (IGN Frankreich, basemap.at Österreich)", () => {
+  const chur = [9.53, 46.85];
+  for (const id of ["ignplan", "igntopo", "bmat"]) assert.match(KE.abdeckung(id, ...chur), new RegExp("deckt nur (Frankreich|Österreich) ab"), id);
+  assert.equal(KE.abdeckung("ignplan", 2.35, 48.85), null, "Paris");
+  assert.equal(KE.abdeckung("igntopo", 9.2, 42.0), null, "Korsika");
+  assert.equal(KE.abdeckung("bmat", 16.37, 48.2), null, "Wien");
+  assert.equal(KE.abdeckung("bmat", 9.9, 47.2), null, "Vorarlberg");
+  assert.equal(KE.abdeckung("ot", ...chur), null, "OpenTopoMap deckt auch hier ab");
+  assert.equal(KE.abdeckung("farbe", ...chur), null);
+  assert.equal(KE.abdeckung("ignplan", NaN, 1), null);
+  assert.match(HTML, /id="lay-base-msg" role="status" hidden/);
+  assert.match(HTML, /kartenHinweis\(b\);\s*\n\s*return true;/, "setBase ruft den Hinweis auf");
+  assert.match(HTML, /kartenFehler\[e\.sourceId\]/, "fehlende Kacheln werden je Quelle gezählt");
+});
+
 test("Service Worker: neuer Speichername und alle Module in der Hülle", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v944[0-2]-(ebenen-kacheln|ebenen-gitter|wind-mitte)-/);
+  assert.match(sw, /const CACHE = "notebook-v944[0-3]-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer)-/);
   for (const f of ["js/karte-ebenen.js", "js/karte-heat.js", "js/karte-filter.js"]) assert.ok(sw.includes(`"${f}"`), "fehlt in sw.js: " + f);
 });
 

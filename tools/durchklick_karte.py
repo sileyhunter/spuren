@@ -290,6 +290,17 @@ def main():
             ausland_auf(seite)
             seite.click('#lay-base [data-base="bmat"]')
             pruefe(f"{name}: basemap.at sichtbar", K("window.__karte.layers.get('bmat').layout.visibility") == "visible")
+            # V9.44.3 grundkarten-leer-1.0: Karten eines einzelnen Landes sagen, dass sie hier leer sind; eine Grundkarte ist nie unsichtbar
+            K("window.__karte.mitte = [9.53, 46.85]")
+            seite.click('#lay-base [data-base="ignplan"]')
+            pruefe(f"{name}: IGN Plan über der Schweiz: Hinweis «deckt nur Frankreich ab» sichtbar", K("(() => { const m = document.getElementById('lay-base-msg'); return !m.hidden && /Frankreich/.test(m.textContent); })()"))
+            seite.click('#lay-base [data-base="bmat"]')
+            pruefe(f"{name}: basemap.at über der Schweiz: Hinweis «Österreich»", K("(() => { const m = document.getElementById('lay-base-msg'); return !m.hidden && /Österreich/.test(m.textContent); })()"))
+            seite.click('#lay-base [data-base="ot"]')
+            pruefe(f"{name}: OpenTopoMap über der Schweiz: kein Hinweis", K("document.getElementById('lay-base-msg').hidden"))
+            K("window.__karte.mitte = null")
+            seite.click('#lay-base [data-base="grau"]')
+            pruefe(f"{name}: Grundkarten nie unsichtbar: Deckkraft jeder gewählten Grundkarte mindestens 30 %", K("(() => { const L = window.__karte.layers; const g = ['grau','farbe','luft','ot','ignplan','igntopo','bmat'].map((k) => L.get(k)).filter(Boolean); return g.every((l) => { const o = l.paint && l.paint['raster-opacity']; return o == null || o >= 0.3; }); })()"))
             pruefe(f"{name}: Schweiz: fünf Schweizer Kacheln unter «Schweiz»", K("[...document.querySelectorAll('#lay-base [data-base]')].filter((b) => b.dataset.region === 'ch').length") == 5)
             # Weitere Ebenen und Quellen
             seite.click("#lay-mehr summary")

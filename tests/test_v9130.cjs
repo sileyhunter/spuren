@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, "..");
 
 test("Versionen", () => {
   assert.equal(KE.VERSION, "karte-einfach-1.0");
-  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-kacheln-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "grundkarten-sw-1.0", "heatmap-regler-1.0", "karte-einfach-1.0", "karte-start-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
+  assert.deepEqual(Object.values(KE.VERSIONEN).sort(), ["deckkraft-1.0", "ebenen-kacheln-1.0", "ebenen-vorlagen-1.0", "grundkarten-ausland-1.0", "grundkarten-leer-1.0", "grundkarten-sw-1.0", "heatmap-regler-1.0", "karte-einfach-1.0", "karte-start-1.0", "kartensuche-1.0", "meine-daten-1.0"]);
 });
 
 test("Grundkarten: fünf Schweizer + vier Ausland ohne Schlüssel, alle mit Quelle", () => {
