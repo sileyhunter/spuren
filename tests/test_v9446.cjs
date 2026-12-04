@@ -36,7 +36,7 @@ test("Ringe und Grafik benutzen die WHOOP-Farben, die alten Seitenfarben nicht m
   assert.match(f, /ring\(e, zf\(e\), "Erholung", sE\)/);
   assert.match(f, /ring\(r\.schlaf, WH\.schlaf, "Schlaf", sS\)/);
   assert.match(f, /ring\(r\.belastung, WH\.belastung, "Belastung"/);
-  assert.match(f, /segment: \{ borderColor:/, "die Erholungslinie wechselt mit der Zone");
+  assert.match(f, /pointBorderColor: farben/, "die Punkte der Erholung tragen die Farbe ihrer Zone (ab V9.46.1 ringe-graf-1.0, vorher Linie nach Zone)");
   assert.match(f, /legend: \{ display: false \}/, "die Legende steht als Zeile mit Zonen darunter");
   assert.ok(!/--good|--warn|--bad|--sleep|--strain/.test(f), "keine alten Farbvariablen in der Ringe-Karte");
 });
@@ -79,8 +79,8 @@ test("Seite: Liste, Legende und Achsenbeschriftung sind verdrahtet", () => {
   assert.match(HTML, /<h3 class="rg-tage-h">Die letzten 7 Tage<\/h3>\s*<div class="rg-tage" id="ringe-tage"><\/div>/);
   assert.match(HTML, /id="ringe-legende"[\s\S]*?Erholung 67–100 %[\s\S]*?34–66 %[\s\S]*?0–33 %[\s\S]*?Schlaf[\s\S]*?Belastung/);
   const f = V55.slice(V55.indexOf("V.ringe = function"), V55.indexOf("V.verlauf = function"));
-  assert.match(f, /const labs = T\.map\(\(x\) => \[F\.wochentag\(x\.date\), F\.datumKurz\(x\.date\)\]\)/, "jeder Tag mit Wochentag und Datum auf der Achse");
-  assert.match(f, /maxTicksLimit: RG\.n <= 7 \? 7 :/, "bei 7 Tagen werden alle sieben Tage beschriftet");
+  assert.match(f, /const labs = T\.map\(\(x, i\) => \(kompakt \? \[F\.wochentag\(x\.date\), F\.datumKurz\(x\.date\)\] : F\.achsenLabel\(x\.date, i\)\)\)/, "jeder Tag mit Wochentag und Datum auf der Achse (ab V9.46.1 bei 7 Tagen mit achsenLabel)");
+  assert.match(f, /autoSkip: kompakt/, "bei 7 Tagen werden alle sieben Tage beschriftet, nichts wird übersprungen");
   assert.match(f, /title: \(it\) => \{ const x = T\[it\[0\]\.dataIndex\]; return `\$\{F\.wochentag\(x\.date\)\}, \$\{C\.dateCH\(x\.date\)\}`;/);
   assert.match(f, /F\.ringeZeilen\(RG\.n === 7 \? T : F\.ringeVerlauf\(D\.days, D\.activities, tag, 7, \{ aktBis \}\), heute\)/, "bei 28 Tagen bleibt die Liste bei 7 Zeilen");
   assert.match(f, /<th scope="col">Tag<\/th><th scope="col">Erholung<\/th><th scope="col">Schlaf<\/th><th scope="col">Belastung<\/th>/);
@@ -89,5 +89,5 @@ test("Seite: Liste, Legende und Achsenbeschriftung sind verdrahtet", () => {
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(tage("2026-10-01", 66), [], "2026-12-05", 1);
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(46-ringe-whoop|50-trainingseffekt|60-thunderforest)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf)-/);
 });

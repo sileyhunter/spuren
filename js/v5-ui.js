@@ -838,6 +838,7 @@
     const col = { bereit: C.css("--good"), normal: C.css("--strain"), vorsichtig: C.css("--warn"), "nicht beurteilbar": C.css("--muted") }[r.status];
     if (window.V55) window.V55.heute(C, r);                      // V5.5: Tagesurteil, Datenqualität, drei Kennzahlen
     if (window.V55 && window.V55.ringe) { try { window.V55.ringe(C); } catch (e) { console.error(e); } }   // V5.8: Ringe mit Wochenverlauf (ringe-1.0)
+    if (window.V55 && window.V55.ringeHeute) { try { window.V55.ringeHeute(C); } catch (e) { console.error(e); } }   // V9.46.1 ringe-heute-1.0: kleine Fassung auf «Heute»
     const own = (Inbox.data.notizen || {})["plan-" + day];
     const ind = r.indikatoren;
     const row = (k, v, st) => `<div class="rd-row"><span>${k}</span><b class="${/unter|erhöht|kurz|hoch|belastet/.test(st || "") ? "down" : ""}">${esc(v)}</b></div>`;

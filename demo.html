@@ -970,7 +970,7 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .ringe .rg.miss svg { opacity: .55; }
 .chart.mid { height: 210px; }
 @media (max-width: 420px) { .ringe { gap: 4px; } .ringe .rg small { font-size: 10.5px; } }
-/* V9.44.6 ringe-whoop-1.0 / ringe-tage-1.0: Farben der WHOOP-Richtlinien (gleiche Werte wie FK.WHOOP in js/formkurve.js), 7-Tage-Liste mit Wochentag und Datum */
+/* V9.44.6 ringe-whoop-1.0 / ringe-tage-1.0 (V9.46.1 ringe-graf-1.0, ringe-heute-1.0): Farben der WHOOP-Richtlinien (gleiche Werte wie FK.WHOOP in js/formkurve.js), 7-Tage-Liste mit Wochentag und Datum */
 #ringe-card { --wh-gruen: #16EC06; --wh-gelb: #FFDE00; --wh-rot: #FF0026; --wh-schlaf: #7BA1BB; --wh-belastung: #0093E7; }
 :root:not([data-theme="light"]) #ringe-card { background: linear-gradient(180deg, #283339, #101518); }
 .rg-legende { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
@@ -986,7 +986,11 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .rg-tab tbody th small, .rg-tab td small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
 .rg-tab td b { font: 700 15px var(--f-display); } .rg-tab td.miss b { color: var(--muted); font-weight: 600; }
 .rg-tab td .pt { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; }
-.rg-tab tr.heute th, .rg-tab tr.heute td { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.rg-tab tr[data-date] { cursor: pointer; } .rg-tab tr.sel th, .rg-tab tr.sel td { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+#ringe-card .chart.mid { height: 260px; }
+/* V9.46.1 ringe-heute-1.0: kleine Fassung auf «Heute» */
+.heute-ringe .ringe.klein .rg svg { max-width: 86px; } .heute-ringe .ringe.klein .rg b { font-size: 13px; }
+.rg-satz { margin: 6px 0 0; font-size: 13.5px; } .rg-fuss { display: flex; justify-content: flex-end; margin-top: 8px; } .rg-mehr { white-space: nowrap; }
 @media (max-width: 420px) { .rg-tab { font-size: 12px; } .rg-tab td small, .rg-tab tbody th small { font-size: 10px; } .rg-tab td b { font-size: 14px; } }
 /* ===================== V5.3: Fortschritt, Ernährung, Schwimmübungen ===================== */
 .v53-rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -1431,6 +1435,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   <section class="view" id="view-heute" role="region" aria-label="Heute" hidden>
     <div class="dash">
       <div class="v6-voll v6-kacheln" id="heute-kacheln" role="group" aria-label="Bereitschaft, Status und Check-in"></div>
+      <div class="card w12 heute-ringe" id="heute-ringe" hidden aria-label="Erholung, Schlaf und Belastung"></div>
       <div class="card w12 ci-card gruss-karte" id="checkin-card"><div id="checkin" aria-live="polite"><p class="hint">Check-in wird geladen …</p></div></div>
       <div class="v6-voll ek-liste" id="heute-plan" aria-live="polite"></div>
       <!-- V8.3 Tagescoach (js/v83.js, js/v83-ui.js): Vorschläge mit Grund, Annehmen und Ablehnen -->

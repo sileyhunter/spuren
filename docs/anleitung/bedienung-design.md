@@ -34,7 +34,7 @@
   `.btn-zurueck`, Hauptaktion rechts `.btn.primary`), Kennzahlen als `.kv`, Abschnittstitel als `.abschnitt`.
 - **Heute (V7 heute-7.0):** nur Kacheln, Begrüssung mit Check-in, Heutiges Training und Diese Woche. Heutiges Training = erledigte Garmin-Aktivitäten von
   heute und die Einheiten aus Mein Plan (Balkenprofil aus ihren Teilen, profil-teile-1.0); keine Enduco-Workouts, kein «Neu von Enduco». Die übrigen
-  Karten (Ringe, Bereitschaft, Gefühl, Verlauf) stehen unter Analyse → Belastung und Erholung (`#erholung`).
+  Karten (Ringe, Bereitschaft, Gefühl, Verlauf) stehen unter Analyse → Belastung und Erholung (`#erholung`). Seit V9.46.1 steht die kleine Fassung der Ringe-Karte (drei Ringe, ein Satz, «Verlauf ›») zusätzlich auf «Heute» unter den Kacheln (`#heute-ringe`, `ringe-heute-1.0`); der Graf der grossen Karte ist seit `ringe-graf-1.0` im WHOOP-Stil mit wählbarem Tag.
 - **enduco-look-1.0 (V9.3.3, Etappe W2c, Silas 23.11.2026 «W2c kannst du machen», nach seinen Enduco-Screenshots):** Plan-Kopf wie Enduco – Hauptrennen und Datum, Phase,
   zwei Kacheln «Training» (absolviert / Mein Plan diese Woche mit Balken) und «Bis zum Rennen» (Wochen, Tage), Knöpfe «Kalender» und «Plan verwalten» (Planeinstellungen).
   «Diese Woche» auf Heute mit der Phase unter dem Titel (Klasse `wl-phase`, nicht `.sub` – sonst klappt ⓘ sie ein), ohne den langen Erklärtext. Profil oben rechts heisst «Profil» und

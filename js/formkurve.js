@@ -14,7 +14,7 @@
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
     ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
-    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0",
+    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -376,6 +376,46 @@
       erholung: x.erholung, zone: FK.ringFarbe(x.erholung), schlaf: x.schlaf, belastung: x.belastung, offen: !!x.belastungOffen,
       hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss,
     }));
+  };
+  /** ringe-graf-1.0: Beschriftung der Tage auf der Achse wie bei WHOOP: Wochentag und Tageszahl («Fr» / «04.»); der erste Tag und jeder Monatserste tragen den Monat dazu
+   *  («28.11.»), damit der Monat nie fehlt und doch alle sieben Tage auf die schmale Achse passen. */
+  FK.achsenLabel = (iso, i) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ""); return m ? [FK.wochentag(iso), i === 0 || m[2] === "01" ? `${m[2]}.${m[1]}.` : `${m[2]}.`] : ["", ""]; };
+  /** ringe-graf-1.0: auf welcher Seite des Punkts steht der Prozentwert («oben»/«unten»), damit sich Werte, Punkte und die Werte der anderen Linie nicht überdecken.
+   *  yE, yB = Pixelhöhen der Punkte von Erholung und Belastung je Tag (null = fehlt). Vorzug: Erholung oben, Belastung unten; sonst die erste Lage ohne Überdeckung,
+   *  zuletzt die mit den wenigsten. o: h Texthöhe, d Abstand Punktmitte–Textmitte, r Punktradius, oben/unten Grenzen der Zeichenfläche (Pixel). */
+  FK.labelSeiten = function (yE, yB, o) {
+    o = Object.assign({ h: 14, d: 16, r: 7, oben: 0, unten: 1e9 }, o || {});
+    const box = (y, s) => { const c = s === "oben" ? y - o.d : y + o.d; return [c - o.h / 2, c + o.h / 2]; };
+    const pkt = (y) => [y - o.r, y + o.r];
+    const schnitt = (a, b) => a[0] < b[1] && b[0] < a[1];
+    const draussen = (b) => b[0] < o.oben || b[1] > o.unten;
+    const e = [], b = [];
+    for (let i = 0; i < yE.length; i++) {
+      const hatE = yE[i] != null, hatB = yB[i] != null;
+      let best = null;
+      for (const [se, sb] of [["oben", "unten"], ["oben", "oben"], ["unten", "unten"], ["unten", "oben"]]) {
+        const bE = hatE ? box(yE[i], se) : null, bB = hatB ? box(yB[i], sb) : null;
+        let k = 0;
+        if (bE && draussen(bE)) k++;
+        if (bB && draussen(bB)) k++;
+        if (bE && hatB && schnitt(bE, pkt(yB[i]))) k++;
+        if (bB && hatE && schnitt(bB, pkt(yE[i]))) k++;
+        if (bE && bB && schnitt(bE, bB)) k++;
+        if (best == null || k < best.k) best = { k, se, sb };
+        if (k === 0) break;
+      }
+      e.push(hatE ? best.se : null); b.push(hatB ? best.sb : null);
+    }
+    return { e, b };
+  };
+  /** ringe-heute-1.0: ein Satz zur Erholung einer Nacht («Nicht erholt: HRV klar unter deinem Normal, Ruhepuls klar erhöht.»). r = Eintrag aus ringeVerlauf.
+   *  Beschreibt nur die Messwerte gegen die eigenen 60 Tage – kein Rat zum Training. */
+  FK.erholungSatz = function (r) {
+    if (!r || r.erholung == null) return r && (r.hrv != null || r.rhr != null) ? "Zu wenige Vergleichstage – noch keine Erholung." : "Keine Morgenwerte – Erholung noch offen.";
+    const z = FK.ringFarbe(r.erholung), kopf = z === "gut" ? "Gut erholt" : z === "mittel" ? "Mittel erholt" : "Nicht erholt", t = [];
+    if (r.zH != null) t.push(r.zH <= -1 ? "HRV klar unter deinem Normal" : r.zH <= -0.5 ? "HRV unter deinem Normal" : r.zH >= 0.5 ? "HRV über deinem Normal" : "HRV im Normal");
+    if (r.zR != null) t.push(r.zR >= 1 ? "Ruhepuls klar erhöht" : r.zR >= 0.5 ? "Ruhepuls leicht erhöht" : r.zR <= -0.5 ? "Ruhepuls tiefer als sonst" : "Ruhepuls im Normal");
+    return `${kopf}: ${t.join(", ")}.`;
   };
   /** Anzeige: gerundete Fitness und Ermüdung; Form = Differenz dieser gerundeten Werte, damit sie sichtbar aufgeht. */
   FK.pmcAnzeige = function (p) {

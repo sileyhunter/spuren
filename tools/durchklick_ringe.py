@@ -1,10 +1,12 @@
-"""Durchklick-Test «Ringe in WHOOP-Farben und 7-Tage-Liste» (V9.44.6, ringe-tage-1.0 / ringe-whoop-1.0): Chrome headless gegen demo.html (erfundene Daten).
+"""Durchklick-Test «Ringe in WHOOP-Farben, 7-Tage-Liste, Graf-Auswahl und Karte auf Heute» (V9.44.6 ringe-tage-1.0 / ringe-whoop-1.0, V9.46.1 ringe-graf-1.0 / ringe-heute-1.0): Chrome headless gegen demo.html (erfundene Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_ringe.py [Ordner für Bilder]
 Gerüst (Server, Karten-Attrappe) wie tools/durchklick_heute.py. Geprüft wird in iPhone-Format (dunkel und hell): Analyse → «Belastung und Erholung» öffnet ohne Konsolenfehler,
 die Karte hat die drei Ringe, die Legende mit den Zonen, die Liste «Die letzten 7 Tage» mit sieben Zeilen (neuester Tag oben, «heute» markiert, Wochentag und Datum am
 Zeilenanfang), «28 Tage» lässt die Liste bei sieben Zeilen, die Erholungsringfarbe ist eine der drei WHOOP-Farben (oder grau ohne Wert), Schlaf und Belastung haben die WHOOP-Farben,
-die Liste läuft nicht über den Bildschirm. Bilder in den Ordner (nur Demo, nie ins Repository). Fehler: Exit-Code 1 und Liste der Schritte."""
+die Liste läuft nicht über den Bildschirm. V9.46.1: der jüngste Tag ist in der Liste gewählt, ein Tipp auf eine Zeile verschiebt die Auswahl, auf «Heute» steht die kleine Karte (drei Ringe,
+Satz, «Verlauf ›» öffnet «Belastung und Erholung», nichts läuft über den Rand, Ampel und Check-in bleiben). Chart.js wird im Test nicht geladen (Netz gesperrt): der Graf selbst wird im Test
+tests/test_v9461.cjs mit nachgebauter Umgebung geprüft, hier nur seine Fläche. Bilder in den Ordner (nur Demo, nie ins Repository). Fehler: Exit-Code 1 und Liste der Schritte."""
 import importlib.util
 import pathlib
 import re
@@ -25,7 +27,7 @@ ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 WHOOP = {"#16ec06", "#ffde00", "#ff0026"}
 LIST = """() => [...document.querySelectorAll('#ringe-tage tbody tr')].map((tr) => ({
-  kopf: tr.querySelector('th').innerText.replace(/\\s+/g, ' ').trim(), heute: tr.classList.contains('heute'), zellen: tr.querySelectorAll('td').length }))"""
+  kopf: tr.querySelector('th').innerText.replace(/\\s+/g, ' ').trim(), sel: tr.classList.contains('sel'), datum: tr.dataset.date, bezug: (tr.querySelector('th small') || {}).innerText || '', zellen: tr.querySelectorAll('td').length }))"""
 RINGE = """() => { const px = (c) => { const m = /rgba?\\((\\d+), *(\\d+), *(\\d+)/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
   return [...document.querySelectorAll('#ringe .rg')].map((r) => { const k = r.querySelector('circle:nth-of-type(2), circle.fg, path.fg') || r.querySelectorAll('circle')[1];
     return { text: r.innerText.replace(/\\s+/g, ' ').trim(), farbe: k ? (k.getAttribute('stroke') || px(getComputedStyle(k).stroke)) : null }; }); }"""
@@ -72,7 +74,13 @@ def main():
             pruefe(f"{s}: sieben Zeilen in «Die letzten 7 Tage»", len(zeilen) == 7, str(zeilen))
             pruefe(f"{s}: jede Zeile beginnt mit Wochentag und Datum", all(re.match(r"^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d\.\d\d\.", z["kopf"]) for z in zeilen), str(zeilen))
             pruefe(f"{s}: jede Zeile hat drei Werte", all(z["zellen"] == 3 for z in zeilen))
-            pruefe(f"{s}: «heute» markiert die oberste Zeile (falls die Demo den Tag kennt)", (not any(z["heute"] for z in zeilen)) or zeilen[0]["heute"], str(zeilen[:2]))
+            pruefe(f"{s}: «heute» steht nur bei der obersten Zeile (falls die Demo den Tag kennt)", all(z["bezug"] != "heute" for z in zeilen[1:]), str(zeilen[:2]))
+            pruefe(f"{s}: der jüngste Tag ist gewählt, sonst keiner", zeilen[0]["sel"] and sum(1 for z in zeilen if z["sel"]) == 1, str(zeilen))
+            pruefe(f"{s}: jede Zeile trägt ihr Datum", all(re.match(r"^\d{4}-\d\d-\d\d$", z["datum"] or "") for z in zeilen))
+            seite.locator("#ringe-tage tbody tr").nth(2).click()
+            seite.wait_for_timeout(300)
+            zeilen2 = seite.evaluate(LIST)
+            pruefe(f"{s}: ein Tipp auf die dritte Zeile wählt genau diesen Tag", zeilen2[2]["sel"] and sum(1 for z in zeilen2 if z["sel"]) == 1 and len(zeilen2) == 7, str(zeilen2))
             pruefe(f"{s}: Legende zeigt die drei Zonen", all(t in seite.locator("#ringe-legende").inner_text() for t in ("67–100 %", "34–66 %", "0–33 %")))
             ringe = seite.evaluate(RINGE)
             pruefe(f"{s}: Schlafring hellblau, Belastungsring blau", len(ringe) == 3 and (ringe[1]["farbe"] or "").lower() == "#7ba1bb" and (ringe[2]["farbe"] or "").lower() == "#0093e7", str(ringe))
@@ -86,6 +94,22 @@ def main():
             seite.wait_for_timeout(400)
             seite.locator("#ringe-card").scroll_into_view_if_needed()
             seite.locator("#ringe-card").screenshot(path=str(BILDER / f"ringe_{s}.png"))
+            # V9.46.1 ringe-heute-1.0: kleine Karte auf «Heute»
+            seite.goto(f"http://127.0.0.1:{port}/demo.html#heute")
+            seite.wait_for_selector("#heute-ringe .rg", state="attached", timeout=15000)
+            seite.wait_for_timeout(500)
+            h = seite.evaluate("""() => { const b = document.getElementById('heute-ringe'), r = b.getBoundingClientRect();
+              return { sichtbar: !b.hidden && r.height > 0, ringe: b.querySelectorAll('.rg').length, satz: (b.querySelector('.rg-satz') || {}).innerText || '', knopf: !!b.querySelector('[data-rg=mehr]'),
+                rechts: r.right, fenster: innerWidth, doc: document.documentElement.scrollWidth, kacheln: !!document.getElementById('heute-kacheln'), checkin: !!document.getElementById('checkin-card'),
+                nach: !!(document.getElementById('heute-kacheln').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) }; }""")
+            pruefe(f"{s}: Heute zeigt die kleine Karte mit drei Ringen", h["sichtbar"] and h["ringe"] == 3, str(h))
+            pruefe(f"{s}: Heute: Satz zur Erholung und «Verlauf ›»", bool(re.match(r"^(Gut erholt|Mittel erholt|Nicht erholt|Zu wenige|Keine Morgenwerte)", h["satz"])) and h["knopf"], str(h))
+            pruefe(f"{s}: Heute: Karte läuft nicht über den Rand, steht unter den Kacheln, Check-in bleibt", h["rechts"] <= h["fenster"] + 1 and h["doc"] <= h["fenster"] + 1 and h["nach"] and h["kacheln"] and h["checkin"], str(h))
+            seite.locator("#heute-ringe").scroll_into_view_if_needed()
+            seite.locator("#heute-ringe").screenshot(path=str(BILDER / f"heute_ringe_{s}.png"))
+            seite.locator("#heute-ringe [data-rg=mehr]").click()
+            seite.wait_for_selector("#view-erholung:not([hidden])", timeout=8000)
+            pruefe(f"{s}: «Verlauf ›» öffnet «Belastung und Erholung»", seite.locator("#ringe-card").is_visible())
             ctx.close()
         br.close()
     pruefe("keine Konsolenfehler", not konsole, "; ".join(konsole[:5]))
