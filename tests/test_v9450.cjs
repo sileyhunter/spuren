@@ -29,37 +29,62 @@ test("Werte je Garmin-ID: fehlt oder ist leer oder ungültig → nichts", () => 
   assert.deepEqual(TE.von(D, { gid: "g4" }), { aerob: 2.5, anaerob: null, label: "NEUES_LABEL" });
 });
 
-test("Skala 0–5: Stufe, Wort, Zahl mit Komma", () => {
-  assert.deepEqual([0, 0.9, 1, 1.9, 2, 2.9, 3, 3.9, 4, 4.9, 5].map(TE.stufe), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4]);
-  assert.deepEqual([0.4, 1.5, 2.5, 3.5, 4.5, 5].map(TE.wort), ["Kein Nutzen", "Geringer Nutzen", "Erhaltend", "Verbessernd", "Stark verbessernd", "Überlastend"]);
-  assert.equal(TE.stufe(null), null); assert.equal(TE.wort(null), null);
+test("Skala 0–5: Stufe (Farbe wie in Garmin Connect), Zahl mit Komma; keine eigenen Wörter", () => {
+  assert.deepEqual([0, 0.9, 1, 1.9, 2, 2.9, 3, 3.9, 4, 4.9, 5].map(TE.stufe), [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4], "grau bis 2, blau 2–3, grün 3–4, orange 4–5, rot bei 5");
+  assert.equal(TE.wort, undefined, "kein eigenes Wort zur Skala");
+  assert.equal(TE.WORTE, undefined);
+  assert.equal(TE.ERKLAERUNG, undefined, "kein selbst geschriebener Erklärtext");
+  assert.equal(TE.stufe(null), null);
   assert.equal(TE.zahl(3.4), "3,4"); assert.equal(TE.zahl(2), "2,0"); assert.equal(TE.zahl(null), "–");
 });
 
 test("Hauptnutzen: Namen und Gruppen wie in Garmin Connect, ein unbekanntes Label steht roh da", () => {
-  assert.deepEqual(TE.hauptnutzen("RECOVERY"), { name: "Erholung", gruppe: "Leicht aerob", art: "aerob", roh: false });
+  assert.deepEqual(TE.hauptnutzen("RECOVERY"), { name: "Erholung", gruppe: "Leicht aerob", art: "aerob", punkt: "--te-2", roh: false });
   assert.equal(TE.hauptnutzen("BASE").name, "Basis");
-  assert.deepEqual(TE.hauptnutzen("lactate_threshold"), { name: "Schwelle", gruppe: "Hoch aerob", art: "aerob", roh: false });
+  assert.deepEqual(TE.hauptnutzen("lactate_threshold"), { name: "Schwelle", gruppe: "Hoch aerob", art: "aerob", punkt: "--te-3", roh: false });
   assert.equal(TE.hauptnutzen("VO2MAX").gruppe, "Hoch aerob");
-  assert.deepEqual(TE.hauptnutzen("ANAEROBIC_CAPACITY"), { name: "Anaerober Bereich", gruppe: "Anaerob", art: "anaerob", roh: false });
-  assert.deepEqual(TE.hauptnutzen("EINE_NEUE_ART"), { name: "EINE_NEUE_ART", gruppe: null, art: null, roh: true });
+  assert.deepEqual(TE.hauptnutzen("ANAEROBIC_CAPACITY"), { name: "Anaerober Bereich", gruppe: "Anaerob", art: "anaerob", punkt: "--te-an", roh: false });
+  assert.deepEqual(TE.hauptnutzen("EINE_NEUE_ART"), { name: "EINE_NEUE_ART", gruppe: null, art: null, punkt: "--te-0", roh: true });
   assert.equal(TE.hauptnutzen(""), null); assert.equal(TE.hauptnutzen(null), null);
 });
 
-test("Karte: Hauptnutzen, zwei Balken mit Zahl und Wort, ⓘ-Knopf; Erklärung zu Beginn zu", () => {
+test("Karte: Hauptnutzen, zwei Balken mit Zahl, Garmins Überschrift dort, wo übernommen; ⓘ-Knopf, Text zu Beginn zu", () => {
   const h = TE.karte({ gid: "g1" }, D);
   assert.match(h, /Trainingseffekt/); assert.match(h, /<b>Schwelle<\/b><span>Hoch aerob<\/span>/); assert.match(h, /Hauptnutzen/);
-  assert.match(h, /<b class="te-zahl">3,4<\/b><span class="te-wort">Verbessernd<\/span>/);
-  assert.match(h, /<b class="te-zahl">1,2<\/b><span class="te-wort">Geringer Nutzen<\/span>/);
-  assert.match(h, /width:68%;background:var\(--te-3\)/, "3,4 von 5 = 68 %, Stufe orange");
+  assert.match(h, /<b class="te-zahl">3,4<\/b><span class="te-wort">Auswirkung auf die Laktatschwelle<\/span>/);
+  assert.match(h, /<b class="te-zahl">1,2<\/b><span class="te-wort">Geringer anaerober Nutzen<\/span>/);
+  assert.match(h, /width:68%;background:var\(--te-2\)/, "3,4 von 5 = 68 %, grün wie in Garmin Connect (3–4)");
+  assert.match(h, /width:24%;background:var\(--te-0\)/, "1,2 liegt im grauen Bereich");
+  assert.match(h, /<i class="te-punkt" style="background:var\(--te-3\)"><\/i><b>Schwelle/, "Punkt: hoch aerob = orange, wie in Garmin Connect");
   assert.match(h, /<button type="button" class="te-i" aria-expanded="false"/);
-  assert.match(h, /<p class="te-erkl" hidden>Von Garmin berechnet\./);
-  assert.match(h, /nicht, ob du sie wie geplant gemacht hast/);
-  assert.match(h, /Garmin rechnet vor allem aus dem Puls: Ist das Limit die Beinmuskulatur/, "Hinweis zu beinlimitierten Einheiten");
+  assert.match(h, /<div class="te-erkl" hidden>/);
+  assert.doesNotMatch(h, /Von Garmin berechnet|Beinmuskulatur|nicht, ob du sie wie geplant/, "kein selbst geschriebener Text");
   assert.doesNotMatch(h, /Score/i, "vom Score steht im Text nichts, bis es ihn gibt");
-  assert.match(TE.karte({ gid: "g3" }, D), /<i class="te-punkt" style="background:var\(--te-3\)"><\/i><b>Anaerober Bereich/, "Punkt zeigt die Stufe des anaeroben Werts");
+  assert.match(TE.karte({ gid: "g3" }, D), /<i class="te-punkt" style="background:var\(--te-an\)"><\/i><b>Anaerober Bereich/, "Punkt: anaerob = violett");
   assert.match(TE.karte({ gid: "g2" }, D), /Erholung<\/b><span>Leicht aerob/);
-  assert.match(TE.karte({ gid: "g7" }, D), /Überlastend/);
+  assert.match(TE.karte({ gid: "g2" }, D), /<i class="te-punkt" style="background:var\(--te-2\)">/, "leicht aerob = grün");
+});
+
+test("Garmins Texte stehen wörtlich da (aus Garmin Connect, 4.12.2026); nichts Eigenes", () => {
+  const h = TE.karte({ gid: "g1" }, D);
+  assert.match(h, /<p>Toll! Aktivitäten wie diese verbessern deine muskuläre Ausdauer und deine Ermüdungswiderstandsfähigkeit, sodass du eine harte Anstrengung längere Zeit beibehalten kannst\. Hiermit wurde deine hohe aerobe Trainingsbelastung gesteigert\.<\/p>/);
+  assert.match(h, /<p><b>Aerob<\/b> Diese Aktivität enthielt eine intensive aerobe Anstrengung bei oder an deiner Laktatschwelle\. Dieses Training wird voraussichtlich deine Laktatschwelle verbessern\.<\/p>/);
+  assert.match(h, /<p><b>Anaerob<\/b> Diese Aktivität hatte einen geringfügigen anaeroben Nutzen\.<\/p>/);
+  const sechs = TE.texte({ aerob: 3.4, anaerob: 0, label: "BASE" });
+  assert.equal(sechs.aerob.titel, "Auswirkung auf die aerobe Basis"); assert.equal(sechs.anaerob.satz, "Diese Aktivität hatte keinen anaeroben Nutzen.");
+  assert.equal(TE.texte({ aerob: 2.1, anaerob: 0.8, label: "RECOVERY" }).aerob.titel, "Geringer aerober Nutzen");
+  assert.equal(TE.texte({ aerob: 3.6, anaerob: 3.6, label: "ANAEROBIC_CAPACITY" }).anaerob.titel, "Auswirkung auf anaeroben Bereich und Leistung");
+  assert.match(TE.texte({ aerob: 3.6, anaerob: 3.6, label: "anaerobic_capacity" }).haupt, /^Gute Intensität! Aktivitäten wie diese verbessern die Effizienz der Bewegung/);
+  // Kombination, zu der kein Text vorliegt: kein Text, und kein ⓘ-Knopf (nichts erfinden)
+  assert.equal(TE.texte({ aerob: 3.4, anaerob: 1.2, label: "TEMPO" }), null, "Tempo: noch keine Garmin-Seite übernommen");
+  assert.equal(TE.texte({ aerob: 5, anaerob: 5, label: "SPRINT" }), null);
+  assert.equal(TE.texte({ aerob: 2.5, anaerob: null, label: "NEUES_LABEL" }), null);
+  assert.equal(TE.texte({ aerob: 4.6, anaerob: null, label: "BASE" }).aerob, null, "Basis 4,x: dazu liegt kein Text vor");
+  assert.equal(TE.texte(null), null);
+  for (const g of ["g7", "g4"]) { const x = TE.karte({ gid: g }, D); assert.doesNotMatch(x, /te-i"|te-erkl/, g + ": ohne Text kein ⓘ"); }
+  // jede Überschrift und jeder Satz kommt nur aus der Tabelle TE.TEXTE
+  const alle = [...Object.values(TE.TEXTE.haupt), ...Object.values(TE.TEXTE.aerob).flatMap((e) => [e.titel, e.satz]), ...Object.values(TE.TEXTE.anaerob).flatMap((e) => [e.titel, e.satz])];
+  assert.equal(alle.length, 4 + 8 + 8); assert.ok(alle.every((x) => typeof x === "string" && x.length > 10));
 });
 
 test("Karte: fehlende Werte → keine Karte; ein einzelner Wert → nur dieser; unbekanntes Label roh ohne Gruppe", () => {
@@ -79,7 +104,7 @@ test("Listen: «3,4 · 1,2»; ohne Werte nichts", () => {
 
 test("Nur Anzeige: kein anderes Modul liest garmin_te, die Werte fliessen in keine Rechnung", () => {
   const dateien = fs.readdirSync(path.join(__dirname, "..", "js")).filter((f) => f.endsWith(".js") && f !== "trainingseffekt.js");
-  for (const f of dateien) assert.doesNotMatch(R("js/" + f), /garmin_te|\bTE\.(von|stufe|wort)\b/, f + " darf den Trainingseffekt nicht lesen");
+  for (const f of dateien) assert.doesNotMatch(R("js/" + f), /garmin_te|\bTE\.(von|stufe|texte)\b/, f + " darf den Trainingseffekt nicht lesen");
   // die drei Stellen der Anzeige: Einheit-Seite, Karte der Aktivität, Listen
   assert.match(R("js/explorer.js"), /window\.TE \? window\.TE\.karte\(a, c\.D\)/);
   assert.match(R("js/v7-ui.js"), /window\.TE \? window\.TE\.klein\(a\)/);
@@ -94,6 +119,7 @@ test("Stil: Farben der Skala hell und dunkel als Variablen, ⓘ-Knopf mit 44 px 
   const css = R("css/v6.css");
   const blk = (kopf) => { const i = css.indexOf(kopf); return css.slice(i, css.indexOf("}", i)); };
   for (const kopf of [':root:not([data-theme="light"]) {', ':root[data-theme="light"] {']) for (let i = 0; i < 5; i++) assert.match(blk(kopf), new RegExp(`--te-${i}: #[0-9a-f]{6}`), kopf + " --te-" + i);
+  for (const kopf of [':root:not([data-theme="light"]) {', ':root[data-theme="light"] {']) assert.match(blk(kopf), /--te-an: #[0-9a-f]{6}/, kopf + " --te-an (Punkt des anaeroben Hauptnutzens)");
   assert.ok(!/(^|\n):root \{[^}]*--te-/.test(css), "kein eigener :root-Block (der Designtest liest den ersten als gemeinsamen)");
   assert.doesNotMatch(css.slice(css.indexOf("V9.45.0 Trainingseffekt von Garmin")), /#[0-9a-fA-F]{3,4}\b/, "unten nur Variablen");
   assert.match(css, /\.te-i \{[^}]*width: 44px; height: 44px/);

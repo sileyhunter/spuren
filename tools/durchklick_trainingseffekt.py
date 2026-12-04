@@ -2,8 +2,9 @@
 
 Aufruf im Repository: python3 -I tools/durchklick_trainingseffekt.py [Ordner für Bilder]
 Gerüst (Server, Karten-Attrappe) wie tools/durchklick_laktat.py. Erfundene Daten der Demo, nichts Echtes. Geprüft wird:
-  1. Einheit-Seite einer Aktivität mit Werten: Karte «Trainingseffekt» mit Hauptnutzen, zwei Balken (Aerob, Anaerob) mit Zahl (Komma) und Wort; ganz im Bild, kein Wischen.
-  2. ⓘ: Tippfläche mindestens 44 × 44 px; antippen zeigt den Text («Von Garmin berechnet …»), nochmals antippen schliesst ihn.
+  1. Einheit-Seite einer Aktivität mit Werten: Karte «Trainingseffekt» mit Hauptnutzen, zwei Balken (Aerob, Anaerob) mit Zahl (Komma); ganz im Bild, kein Wischen.
+  2. ⓘ (nur wo Garmin-Text übernommen ist): Tippfläche mindestens 44 × 44 px; antippen zeigt Garmins Text («… Trainingsbelastung gesteigert.»), nochmals antippen schliesst ihn.
+     Aktivität mit Werten, zu der kein Garmin-Text vorliegt: Karte ohne ⓘ.
   3. Aktivität ohne Werte: keine Karte.
   4. Listen: «Aktivitäten» (Karte-Tab-Liste) und Heute/Tagesblatt zeigen «3,4 · 1,2» nur dort, wo Werte da sind.
   5. Farben: Balken und Punkt nutzen die Skala-Variablen (dunkel und hell verschieden), Text bleibt lesbar (kein Überlauf).
@@ -28,16 +29,19 @@ ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 FINDE = """() => {
   const D = window.V5UI.C.D, T = D.garmin_te || {};
-  const mit = D.activities.filter((a) => a.gid && T[a.gid] && T[a.gid].aerob != null).slice(-1)[0];
+  const hat = (a) => a.gid && T[a.gid] && T[a.gid].aerob != null;
+  const text = (a) => !!window.TE.texte(window.TE.von(D, a));
+  const mit = D.activities.filter((a) => hat(a) && text(a)).slice(-1)[0];
+  const ohneText = D.activities.filter((a) => hat(a) && !text(a)).slice(-1)[0];
   const ohne = D.activities.filter((a) => !(a.gid && T[a.gid])).slice(-1)[0];
-  return { mit: mit ? { id: mit.id, name: mit.name, date: mit.date, te: T[mit.gid] } : null, ohne: ohne ? { id: ohne.id } : null, n: Object.keys(T).length };
+  return { mit: mit ? { id: mit.id, name: mit.name, date: mit.date, te: T[mit.gid] } : null, ohneText: ohneText ? { id: ohneText.id } : null, ohne: ohne ? { id: ohne.id } : null, n: Object.keys(T).length };
 }"""
 KARTE = """() => {
   const k = document.querySelector('#ex .te-karte'); if (!k) return null;
-  const r = k.getBoundingClientRect(), vp = document.documentElement.clientWidth, i = k.querySelector('.te-i').getBoundingClientRect();
+  const r = k.getBoundingClientRect(), vp = document.documentElement.clientWidth, knopf = k.querySelector('.te-i'), erkl = k.querySelector('.te-erkl'), i = knopf ? knopf.getBoundingClientRect() : { width: 0, height: 0 };
   const st = (el) => getComputedStyle(el);
   return { text: k.innerText, links: r.left, rechts: r.right, vp, breit: k.scrollWidth <= k.clientWidth + 1, i: [i.width, i.height],
-           erklSichtbar: !k.querySelector('.te-erkl').hidden, expanded: k.querySelector('.te-i').getAttribute('aria-expanded'),
+           erklSichtbar: !!erkl && !erkl.hidden, expanded: knopf ? knopf.getAttribute('aria-expanded') : null, hatKnopf: !!knopf, hatErkl: !!erkl, woerter: [...k.querySelectorAll('.te-wort')].map((w) => w.textContent),
            balken: [...k.querySelectorAll('.te-bahn i')].map((b) => ({ w: b.style.width, farbe: st(b).backgroundColor })),
            punkt: k.querySelector('.te-punkt') ? st(k.querySelector('.te-punkt')).backgroundColor : null,
            zahlen: [...k.querySelectorAll('.te-zahl')].map((z) => z.textContent) };
@@ -107,7 +111,8 @@ def main():
             pruefe(f"{tag}: Balken und Punkt haben Farbe aus der Skala", all(b["farbe"] != "rgba(0, 0, 0, 0)" for b in k["balken"]) and k["punkt"] not in (None, "rgba(0, 0, 0, 0)"), str(k))
             farben[tag] = (k["balken"][0]["farbe"] if k["balken"] else None)
             # 2. ⓘ
-            pruefe(f"{tag}: ⓘ hat mindestens 44 × 44 px Tippfläche", k["i"][0] >= 44 and k["i"][1] >= 44, str(k["i"]))
+            pruefe(f"{tag}: ⓘ da (Garmin-Text übernommen) und mindestens 44 × 44 px Tippfläche", k["hatKnopf"] and k["i"][0] >= 44 and k["i"][1] >= 44, str(k["i"]))
+            pruefe(f"{tag}: keine selbst geschriebenen Wörter zur Skala (nur Garmins Überschriften oder nichts)", not any(w in k["text"] for w in ("Erhaltend", "Verbessernd", "Überlastend", "Von Garmin berechnet")), k["text"])
             pruefe(f"{tag}: Erklärung ist zu Beginn zu", not k["erklSichtbar"] and k["expanded"] == "false", "")
             if touch:
                 b = s.locator("#ex .te-i").bounding_box()
@@ -116,13 +121,23 @@ def main():
                 s.locator("#ex .te-i").click()
             s.wait_for_timeout(250)
             k2 = s.evaluate(KARTE)
-            pruefe(f"{tag}: ⓘ antippen zeigt den Text", k2["erklSichtbar"] and k2["expanded"] == "true" and "Von Garmin berechnet." in k2["text"] and "nicht, ob du sie wie geplant gemacht hast" in k2["text"], k2["text"][-200:])
+            pruefe(f"{tag}: ⓘ antippen zeigt den Text", k2["erklSichtbar"] and k2["expanded"] == "true" and "Trainingsbelastung gesteigert." in k2["text"], k2["text"][-200:])
             pruefe(f"{tag}: der Text läuft nicht über", k2["breit"] and k2["rechts"] <= k2["vp"] + 0.5, "")
             s.screenshot(path=str(BILDER / f"te-{tag.replace(' ', '-')}.png"))
             s.locator("#ex .te-i").click() if not touch else s.touchscreen.tap(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
             s.wait_for_timeout(250)
             pruefe(f"{tag}: nochmals antippen schliesst den Text", not s.evaluate(KARTE)["erklSichtbar"], "")
             s.evaluate("() => window.EX.close()")
+            # 2b. Werte da, aber kein Garmin-Text zur Kombination: Karte ohne ⓘ
+            if f["ohneText"]:
+                s.evaluate("(id) => window.EX.open(id)", f["ohneText"]["id"])
+                s.wait_for_selector("#ex .te-karte", timeout=10000)
+                s.wait_for_timeout(300)
+                k3 = s.evaluate(KARTE)
+                pruefe(f"{tag}: ohne übernommenen Garmin-Text: Karte mit Zahlen, aber ohne ⓘ und ohne Textfeld", k3 is not None and not k3["hatKnopf"] and not k3["hatErkl"] and len(k3["zahlen"]) == 2, str(k3))
+                s.evaluate("() => window.EX.close()")
+            else:
+                pruefe(f"{tag}: Demo hat auch eine Aktivität mit Werten, aber ohne Garmin-Text", False, "keine gefunden")
             # 3. ohne Werte
             s.evaluate("(id) => window.EX.open(id)", f["ohne"]["id"])
             s.wait_for_selector("#ex-h", timeout=10000)

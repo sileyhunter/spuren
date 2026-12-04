@@ -43,7 +43,7 @@
   --rp-entwurf: #d9694a; --rp-alt-linie: #7f8c99; --rp-alt-umfahrung: #6f8a5a; --rp-auswahl-karte: #14222e; --rp-luecke: #b4443a;
   --rp-windpfeil-gegen: #b4443a; --rp-windpfeil-rueck: #2c6e9b; --rp-windpfeil-seite: #5f6b76; --rp-cursor: #d9694a; --rp-pfeil-rand: rgba(31, 51, 71, .85);
 }
-:root[data-theme="light"] { --accent: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e3e9ee; --btn-back: #d5dde3; --sheet: #ffffff; --nav: #ffffff; --faint: #5f7082; --muted: #56687b; --accent-soft: #e6f2ef;
+:root[data-theme="light"] { --accent: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --te-an: #6d4ad6; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e3e9ee; --btn-back: #d5dde3; --sheet: #ffffff; --nav: #ffffff; --faint: #5f7082; --muted: #56687b; --accent-soft: #e6f2ef;
   /* V6.4.4 (Audit D8/D9): eine Zone, eine Farbe auch hell; Text mindestens 4,5 : 1 */
   --z1: rgba(90, 73, 226, .22); --z2: rgba(79, 105, 248, .22); --z3: rgba(39, 189, 216, .28); --z4: rgba(108, 224, 164, .34); --z5: rgba(253, 194, 43, .36);
   /* design-1.1: Planer, «Training → Route», Diagramme (helle Werte nur hier) */
@@ -64,7 +64,7 @@
   --fg: #fcfcfc; --muted: #a4a4a7; --faint: #98989c;
   --accent: #3d8ef6; --accent-fg: #fff; --accent-2: #f5520c; --accent-soft: rgba(61, 142, 246, .16); --accent-text: #5a9ff7;
   --good: #66dd8a; --warn: #fcc12b; --bad: #ec5a44; --strain: #4f69f8; --sleep: #8b7df2; --info: #4a97f7;
-  --te-0: #8e8e93; --te-1: #4a97f7; --te-2: #4cc46e; --te-3: #f59a2b; --te-4: #ec5a44;   /* V9.45.0 Trainingseffekt (trainingseffekt-1.0): Skala 0–5 wie in Garmin Connect, hell im Block unten */
+  --te-0: #8e8e93; --te-1: #4a97f7; --te-2: #4cc46e; --te-3: #f59a2b; --te-4: #ec5a44; --te-an: #8b6cf6;   /* V9.45.0 Trainingseffekt (trainingseffekt-1.0): Skala 0–5 wie in Garmin Connect (grau bis 2, blau, grün, orange, rot bei 5; --te-an = Punkt des anaeroben Hauptnutzens), hell im Block unten */
   --lt1: #7ab4fa; --lt2: #6ce0a4;
   --z1: rgba(90, 73, 226, .28); --z2: rgba(79, 105, 248, .28); --z3: rgba(39, 189, 216, .26); --z4: rgba(108, 224, 164, .24); --z5: rgba(253, 194, 43, .24);
   --panel-glass: rgba(24, 24, 27, .94); --shadow: 0 6px 24px rgba(0, 0, 0, .5);
@@ -1944,5 +1944,8 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .te-zahl { grid-area: z; font: 700 17px/1 var(--f-display); font-variant-numeric: tabular-nums; text-align: right; }
 .te-wort { grid-area: w; font-size: 12px; color: var(--muted); }
 .te-wort:empty { display: none; }
-.te-erkl { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.te-erkl { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.te-erkl p { margin: 0 0 8px; }
+.te-erkl p:last-child { margin-bottom: 0; }
+.te-erkl b { color: var(--fg); font-weight: 600; }
 .te-klein { font: 600 12px/1 var(--f-body); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
