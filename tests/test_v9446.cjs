@@ -1,0 +1,93 @@
+/* V9.44.6 (ringe-tage-1.0, ringe-whoop-1.0): 7-Tage-Liste mit Wochentag und Datum unter den Ringen, Farben der WHOOP-Richtlinien – ohne Browser, erfundene Werte */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const FK = require("../js/formkurve.js");
+const HTML = R("index.html"), V55 = R("js/v55.js");
+
+/* erfundene Tage: 8 Morgen mit gleichmässigen Werten, am letzten Tag ein Einbruch */
+const tage = (start, n) => Array.from({ length: n }, (_, i) => ({ date: FK.addDays(start, i), hrv: 90 + (i % 3), rhr: 44 + (i % 2), sleepScore: 80 + (i % 5), sleepH: 7 + (i % 3) / 10 }));
+
+test("Kennungen", () => {
+  assert.equal(FK.VERSIONS.ringe_tage, "ringe-tage-1.0");
+  assert.equal(FK.VERSIONS.ringe_farben, "ringe-whoop-1.0");
+  assert.equal(FK.VERSIONS.ringe, "ringe-1.2", "die Rechnung der Ringe bleibt unverändert");
+});
+
+test("Farben: WHOOP-Richtlinien (Recovery hoch/mittel/tief, Sleep, Strain), Schwellen 67 und 34", () => {
+  assert.deepEqual({ ...FK.WHOOP, hintergrund: [...FK.WHOOP.hintergrund] }, { gruen: "#16EC06", gelb: "#FFDE00", rot: "#FF0026", schlaf: "#7BA1BB", belastung: "#0093E7", hintergrund: ["#283339", "#101518"] });
+  assert.equal(FK.zonenFarbe(100), "#16EC06"); assert.equal(FK.zonenFarbe(67), "#16EC06"); assert.equal(FK.zonenFarbe(66), "#FFDE00");
+  assert.equal(FK.zonenFarbe(34), "#FFDE00"); assert.equal(FK.zonenFarbe(33), "#FF0026"); assert.equal(FK.zonenFarbe(0), "#FF0026");
+  assert.equal(FK.zonenFarbe(null), null, "ohne Wert keine Zonenfarbe");
+});
+
+test("Farben: CSS und JS tragen dieselben Werte", () => {
+  const css = (n) => new RegExp(`--wh-${n}: (#[0-9A-Fa-f]{6})`).exec(HTML)[1].toUpperCase();
+  assert.equal(css("gruen"), FK.WHOOP.gruen); assert.equal(css("gelb"), FK.WHOOP.gelb); assert.equal(css("rot"), FK.WHOOP.rot);
+  assert.equal(css("schlaf"), FK.WHOOP.schlaf); assert.equal(css("belastung"), FK.WHOOP.belastung);
+  assert.match(HTML, /:root:not\(\[data-theme="light"\]\) #ringe-card \{ background: linear-gradient\(180deg, #283339, #101518\); \}/);
+});
+
+test("Ringe und Grafik benutzen die WHOOP-Farben, die alten Seitenfarben nicht mehr", () => {
+  const f = V55.slice(V55.indexOf("V.ringe = function"), V55.indexOf("V.verlauf = function"));
+  assert.match(f, /ring\(e, zf\(e\), "Erholung", sE\)/);
+  assert.match(f, /ring\(r\.schlaf, WH\.schlaf, "Schlaf", sS\)/);
+  assert.match(f, /ring\(r\.belastung, WH\.belastung, "Belastung"/);
+  assert.match(f, /segment: \{ borderColor:/, "die Erholungslinie wechselt mit der Zone");
+  assert.match(f, /legend: \{ display: false \}/, "die Legende steht als Zeile mit Zonen darunter");
+  assert.ok(!/--good|--warn|--bad|--sleep|--strain/.test(f), "keine alten Farbvariablen in der Ringe-Karte");
+});
+
+test("Wochentag und Datum (UTC, zweistellig)", () => {
+  assert.equal(FK.wochentag("2026-12-04"), "Fr"); assert.equal(FK.wochentag("2026-11-28"), "Sa"); assert.equal(FK.wochentag("2026-11-29"), "So");
+  assert.equal(FK.wochentag("2026-11-30"), "Mo"); assert.equal(FK.wochentag("2026-12-01"), "Di"); assert.equal(FK.wochentag("2026-12-02"), "Mi"); assert.equal(FK.wochentag("2026-12-03"), "Do");
+  assert.equal(FK.wochentag(""), ""); assert.equal(FK.wochentag(null), "");
+  assert.equal(FK.datumKurz("2026-12-04"), "04.12."); assert.equal(FK.datumKurz("2026-01-09"), "09.01.");
+});
+
+test("Liste: sieben Zeilen, neuester Tag oben, mit Wochentag, Datum und Bezug «heute»/«gestern»", () => {
+  const d = tage("2026-11-20", 15);                                    // 20.11. bis 04.12.
+  const T = FK.ringeVerlauf(d, [], "2026-12-04", 7);
+  const Z = FK.ringeZeilen(T, "2026-12-04");
+  assert.equal(Z.length, 7);
+  assert.deepEqual(Z.map((z) => `${z.wt} ${z.datum}`), ["Fr 04.12.", "Do 03.12.", "Mi 02.12.", "Di 01.12.", "Mo 30.11.", "So 29.11.", "Sa 28.11."]);
+  assert.equal(Z[0].bezug, "heute"); assert.equal(Z[1].bezug, "gestern"); assert.equal(Z[2].bezug, "");
+  assert.equal(Z[0].date, "2026-12-04"); assert.equal(Z[6].date, "2026-11-28");
+});
+
+test("Liste: Werte stimmen mit den Ringen überein; Lücken bleiben Lücken", () => {
+  const d = tage("2026-10-01", 66); d[d.length - 2].hrv = null; d[d.length - 2].rhr = null;     // 05.12. – 1 Tag vor dem letzten ohne Morgenwerte
+  const bis = d[d.length - 1].date;
+  const T = FK.ringeVerlauf(d, [], bis, 7), Z = FK.ringeZeilen(T, bis);
+  Z.forEach((z, i) => { const x = T[T.length - 1 - i]; assert.equal(z.erholung, x.erholung); assert.equal(z.schlaf, x.schlaf); assert.equal(z.belastung, x.belastung); assert.equal(z.zone, FK.ringFarbe(x.erholung)); });
+  assert.equal(Z[1].erholung, null, "ohne HRV und Ruhepuls keine Erholung – kein Wert eingesetzt");
+  assert.equal(Z[1].zone, "unbekannt");
+});
+
+test("Liste: Tag ohne eingespielte Einheiten bleibt «offen» (kein falscher Ruhetag)", () => {
+  const d = tage("2026-10-01", 66), bis = d[d.length - 1].date;
+  const T = FK.ringeVerlauf(d, [{ date: FK.addDays(bis, -3), tss: 80, sport: "rad", dauer: 3600 }], bis, 7, { aktBis: FK.addDays(bis, -1) });
+  const Z = FK.ringeZeilen(T, bis);
+  assert.equal(Z[0].offen, true); assert.equal(Z[0].belastung, null); assert.equal(Z[0].tss, null);
+  assert.equal(Z[1].offen, false);
+});
+
+test("Seite: Liste, Legende und Achsenbeschriftung sind verdrahtet", () => {
+  assert.match(HTML, /<h3 class="rg-tage-h">Die letzten 7 Tage<\/h3>\s*<div class="rg-tage" id="ringe-tage"><\/div>/);
+  assert.match(HTML, /id="ringe-legende"[\s\S]*?Erholung 67–100 %[\s\S]*?34–66 %[\s\S]*?0–33 %[\s\S]*?Schlaf[\s\S]*?Belastung/);
+  const f = V55.slice(V55.indexOf("V.ringe = function"), V55.indexOf("V.verlauf = function"));
+  assert.match(f, /const labs = T\.map\(\(x\) => \[F\.wochentag\(x\.date\), F\.datumKurz\(x\.date\)\]\)/, "jeder Tag mit Wochentag und Datum auf der Achse");
+  assert.match(f, /maxTicksLimit: RG\.n <= 7 \? 7 :/, "bei 7 Tagen werden alle sieben Tage beschriftet");
+  assert.match(f, /title: \(it\) => \{ const x = T\[it\[0\]\.dataIndex\]; return `\$\{F\.wochentag\(x\.date\)\}, \$\{C\.dateCH\(x\.date\)\}`;/);
+  assert.match(f, /F\.ringeZeilen\(RG\.n === 7 \? T : F\.ringeVerlauf\(D\.days, D\.activities, tag, 7, \{ aktBis \}\), heute\)/, "bei 28 Tagen bleibt die Liste bei 7 Zeilen");
+  assert.match(f, /<th scope="col">Tag<\/th><th scope="col">Erholung<\/th><th scope="col">Schlaf<\/th><th scope="col">Belastung<\/th>/);
+});
+
+test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
+  const T = FK.ringeVerlauf(tage("2026-10-01", 66), [], "2026-12-05", 1);
+  assert.equal(T[0].v, "ringe-1.2");
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(46-ringe-whoop|50-trainingseffekt)-/);
+});

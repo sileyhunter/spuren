@@ -248,8 +248,9 @@
     const F = window.FK, D = C.D, heute = C.iso(C.today), isN = (v) => typeof v === "number" && isFinite(v);
     let tag = heute;
     for (let i = 0; i < 8; i++) { const d = F.addDays(heute, -i), r = (D.days || []).find((x) => x.date === d); if (r && (isN(r.hrv) || isN(r.rhr) || isN(r.sleepScore))) { tag = d; break; } }
-    const T = F.ringeVerlauf(D.days, D.activities, tag, RG.n, { aktBis: F.aktivitaetenBis ? F.aktivitaetenBis(D) : null }), r = T[T.length - 1];
-    const col = { gut: C.css("--good"), mittel: C.css("--warn"), tief: C.css("--bad"), unbekannt: C.css("--muted") };
+    const aktBis = F.aktivitaetenBis ? F.aktivitaetenBis(D) : null;
+    const T = F.ringeVerlauf(D.days, D.activities, tag, RG.n, { aktBis }), r = T[T.length - 1];
+    const WH = F.WHOOP, zf = (v) => F.zonenFarbe(v) || C.css("--muted");   // ringe-whoop-1.0: Farben der WHOOP-Richtlinien, Erholung nach Zone
     const ring = (v, color, label, sub, leer) => `<div class="rg${v == null ? " miss" : ""}">${C.ringSVG(v == null ? 0 : v / 100, v == null ? C.css("--muted") : color, v == null ? "–" : v + " %", v == null ? leer || "fehlt" : "", label)}<b class="${v == null ? "" : "rg-l"}" style="${v == null ? "" : `--rc:${color}`}">${label}</b><small>${sub}</small></div>`;
     const e = r.erholung, sE = e == null ? (r.hrv == null && r.rhr == null ? "keine Morgenwerte" : "zu wenig Referenz (unter 14 Tage)") : `${r.hrv != null ? `HRV ${C.fmt(r.hrv, 0)} ms` : "HRV fehlt"} · ${r.rhr != null ? `Ruhepuls ${C.fmt(r.rhr, 0)}` : "Ruhepuls fehlt"}<br>gegen deine 60 Tage${r.quelleE && /nur/.test(r.quelleE) ? ` (${C.esc(r.quelleE)})` : ""}`;
     const sS = r.schlaf == null ? "Nacht fehlt – keine andere Nacht eingesetzt" : `Garmin-Schlafwert${r.sleepH != null ? ` · ${window.ZEIT.std(r.sleepH)}` : ""}`;
@@ -257,18 +258,28 @@
     const teil = D.updated_lauf === "Tag-Update" && r.date === heute;   // V9.7 tag-update-1.0: der Tag läuft noch, gezählt sind die Einheiten bis zum letzten Update
     const sB = r.belastungOffen ? "noch offen – die Einheiten des Tages kommen mit dem nächsten Update" : r.belastung == null ? "zu wenig Daten für die Fitness"
       : `${teil ? "Bisher heute: " : ""}Tageslast ${C.fmt(r.tss, 0)} bei Fitness ${C.fmt(r.ctl, 0)} (Vortag)<br>${r.tss ? "50 % = so viel wie deine Fitness" : teil ? "noch keine Einheit" : "Ruhetag"}`;
-    box.innerHTML = ring(e, col[F.ringFarbe(e)], "Erholung", sE) + ring(r.schlaf, C.css("--sleep"), "Schlaf", sS) + ring(r.belastung, C.css("--strain"), "Belastung", sB, r.belastungOffen ? "offen" : null);
+    box.innerHTML = ring(e, zf(e), "Erholung", sE) + ring(r.schlaf, WH.schlaf, "Schlaf", sS) + ring(r.belastung, WH.belastung, "Belastung", sB, r.belastungOffen ? "offen" : null);
     $("ringe-sub").textContent = tag === heute ? `Heute, ${C.dateCH(tag)}` : `Stand ${C.dateCH(tag)} – die Morgenwerte von heute kommen mit dem Garmin-Update in der Nacht`;
-    const labs = T.map((x) => C.dLabel(x.date));
+    // ringe-tage-1.0: jeder Tag der Achse mit Wochentag und Datum (zwei Zeilen: «Fr» / «04.12.»); bei 7 Tagen steht jeder Tag da
+    const labs = T.map((x) => [F.wochentag(x.date), F.datumKurz(x.date)]), pr = RG.n > 14 ? 2 : 4;
     C.chart("c-ringe", { type: "line", data: { labels: labs, datasets: [
-      { label: "Erholung", data: T.map((x) => x.erholung), borderColor: C.css("--good"), backgroundColor: C.css("--good"), borderWidth: 2, pointRadius: RG.n > 14 ? 1.5 : 3, tension: 0.25, spanGaps: false },
-      { label: "Schlaf", data: T.map((x) => x.schlaf), borderColor: C.css("--sleep"), backgroundColor: C.css("--sleep"), borderWidth: 2, pointRadius: RG.n > 14 ? 1.5 : 3, tension: 0.25, spanGaps: false },
-      { label: "Belastung", data: T.map((x) => x.belastung), borderColor: C.css("--strain"), backgroundColor: C.css("--strain"), borderWidth: 2, pointRadius: RG.n > 14 ? 1.5 : 3, tension: 0.25, spanGaps: false }] },
+      { label: "Erholung", data: T.map((x) => x.erholung), borderColor: WH.gelb, backgroundColor: WH.gelb, pointBackgroundColor: T.map((x) => zf(x.erholung)), pointBorderColor: T.map((x) => zf(x.erholung)),
+        segment: { borderColor: (c) => Number.isFinite(c.p1.parsed.y) ? zf(c.p1.parsed.y) : C.css("--muted") }, borderWidth: 2, pointRadius: pr, tension: 0.25, spanGaps: false },
+      { label: "Schlaf", data: T.map((x) => x.schlaf), borderColor: WH.schlaf, backgroundColor: WH.schlaf, borderWidth: 2, pointRadius: pr, tension: 0.25, spanGaps: false },
+      { label: "Belastung", data: T.map((x) => x.belastung), borderColor: WH.belastung, backgroundColor: WH.belastung, borderWidth: 2, pointRadius: pr, tension: 0.25, spanGaps: false }] },
       options: { animation: false, interaction: { mode: "index", intersect: false },
-        scales: { y: { min: 0, max: 100, ticks: { stepSize: 25, callback: (v) => v + " %" } }, x: { ticks: { maxTicksLimit: innerWidth < 560 ? 5 : 8, maxRotation: 0 }, grid: { display: false } } },
-        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw == null ? "fehlt" : c.raw + " %"}`, afterBody: (it) => { const x = T[it[0].dataIndex]; return [`HRV ${x.hrv ?? "–"} ms · Ruhepuls ${x.rhr ?? "–"}`, `Schlaf ${x.sleepH != null ? window.ZEIT.std(x.sleepH) : "–"} · Tageslast ${x.belastungOffen ? "noch offen" : C.fmt(x.tss, 0)}`]; } } } } } });
+        scales: { y: { min: 0, max: 100, ticks: { stepSize: 25, callback: (v) => v + " %" } }, x: { ticks: { maxTicksLimit: RG.n <= 7 ? 7 : innerWidth < 560 ? 5 : 8, maxRotation: 0 }, grid: { display: false } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: (it) => { const x = T[it[0].dataIndex]; return `${F.wochentag(x.date)}, ${C.dateCH(x.date)}`; }, label: (c) => `${c.dataset.label}: ${c.raw == null ? "fehlt" : c.raw + " %"}`, afterBody: (it) => { const x = T[it[0].dataIndex]; return [`HRV ${x.hrv ?? "–"} ms · Ruhepuls ${x.rhr ?? "–"}`, `Schlaf ${x.sleepH != null ? window.ZEIT.std(x.sleepH) : "–"} · Tageslast ${x.belastungOffen ? "noch offen" : C.fmt(x.tss, 0)}`]; } } } } } });
+    // ringe-tage-1.0: die letzten 7 Tage als Liste unter der Grafik, neuester oben, mit Wochentag und Datum; bei «28 Tage» bleibt es bei 7 Zeilen
+    const Z = F.ringeZeilen(RG.n === 7 ? T : F.ringeVerlauf(D.days, D.activities, tag, 7, { aktBis }), heute);
+    const zelle = (v, farbe, klein) => `<td${v == null ? ' class="miss"' : ""}>${v == null ? "" : `<i class="pt" style="background:${farbe}"></i>`}<b>${v == null ? "–" : v + " %"}</b><small>${klein}</small></td>`;
+    $("ringe-tage").innerHTML = `<table class="rg-tab"><thead><tr><th scope="col">Tag</th><th scope="col">Erholung</th><th scope="col">Schlaf</th><th scope="col">Belastung</th></tr></thead><tbody>${Z.map((z) =>
+      `<tr${z.bezug === "heute" ? ' class="heute"' : ""}><th scope="row"><b>${z.wt}</b> ${z.datum}${z.bezug ? `<small>${z.bezug}</small>` : ""}</th>`
+      + zelle(z.erholung, zf(z.erholung), z.hrv != null || z.rhr != null ? `HRV ${z.hrv != null ? C.fmt(z.hrv, 0) + " ms" : "–"}<br>Ruhepuls ${z.rhr != null ? C.fmt(z.rhr, 0) : "–"}` : "keine Werte")
+      + zelle(z.schlaf, WH.schlaf, z.sleepH != null ? window.ZEIT.std(z.sleepH) : "fehlt")
+      + zelle(z.belastung, WH.belastung, z.offen ? "noch offen" : z.belastung == null ? "zu wenig Daten" : `Last ${C.fmt(z.tss, 0)}`) + "</tr>").join("")}</tbody></table>`;
     const miss = T.filter((x) => x.erholung == null || x.schlaf == null).length;
-    $("ringe-note").textContent = `Alle drei von 0 bis 100 %, mehr = mehr. Erholung: HRV und Ruhepuls dieses Morgens gegen deine eigenen 60 Tage davor (50 % = für dich typischer Morgen, 84 % = eine Standardabweichung besser). Schlaf: Garmin-Schlafwert der Nacht davor. Belastung: Trainingslast des Tages gegen deine Fitness am Vortag (50 % = Tageslast so gross wie die Fitness, 75 % = doppelt so gross); ein Tag, dessen Einheiten noch nicht eingespielt sind, bleibt offen. Lücken bleiben leer${miss ? ` (an ${miss} von ${T.length} Tagen fehlt mindestens ein Wert)` : ""}. Kein medizinisches Mass. Regel ${F.VERSIONS.ringe}.`;
+    $("ringe-note").textContent = `Alle drei von 0 bis 100 %, mehr = mehr. Erholung: HRV und Ruhepuls dieses Morgens gegen deine eigenen 60 Tage davor (50 % = für dich typischer Morgen, 84 % = eine Standardabweichung besser). Schlaf: Garmin-Schlafwert der Nacht davor. Belastung: Trainingslast des Tages gegen deine Fitness am Vortag (50 % = Tageslast so gross wie die Fitness, 75 % = doppelt so gross); ein Tag, dessen Einheiten noch nicht eingespielt sind, bleibt offen. Lücken bleiben leer${miss ? ` (an ${miss} von ${T.length} Tagen fehlt mindestens ein Wert)` : ""}. Farben wie bei WHOOP (Erholung grün ab 67 %, gelb 34–66 %, rot bis 33 %; Schlaf hellblau, Belastung blau). Kein medizinisches Mass. Regel ${F.VERSIONS.ringe}, Liste ${F.VERSIONS.ringe_tage}, Farben ${F.VERSIONS.ringe_farben}.`;
     $("ringe-range").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(+b.dataset.n === RG.n)); b.onclick = () => { RG.n = +b.dataset.n; V.ringe(C); }; });
   };
   /** Bereitschaft im Verlauf: drei synchronisierte Mini-Grafiken mit gemeinsamer Zeitachse statt einer Grafik mit zwei Skalen. */
