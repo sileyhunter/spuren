@@ -14,6 +14,8 @@ import pathlib
 import socketserver
 import sys
 import threading
+import time
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -34,12 +36,25 @@ ANTWORT = json.dumps(FX["antworten"][0])
 IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", "rp-consent", "rp-train", "rp-status", "rp-gap", "rp-gravel", "rp-saverow", "pl-gpx",
        "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-msg", "pl-gs-stand", "rp-garmin", "rp-details", "rp-dienste", "rp-opts", "rp-search", "rp-q", "rp-qrole", "rp-qres", "rp-vias",
        "pl-name", "pl-save", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-tabs", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-live",
+       "rp-speichern", "rs-zurueck", "rs-start", "rs-start-hinweis", "rs-wetter", "rs-msg",
        "rp-bar", "rp-mini", "rp-menu", "rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del", "rp-undo-k", "rp-det-btn", "rp-more", "pl-fertig", "pl-close"]
 MENUE = ["rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del"]
 
 
+def wetter_antwort(u):
+    """V9.48.0: erfundene Open-Meteo-Antwort mit so vielen Punkten, wie die Anfrage Breitengrade nennt (stündlich, 6 Tage um jetzt)."""
+    n = len(parse_qs(urlparse(u).query)["latitude"][0].split(","))
+    t0 = (int(time.time()) // 3600) * 3600 - 24 * 3600
+    zeiten = [t0 + 3600 * i for i in range(24 * 6)]
+    m = len(zeiten)
+    h = {"time": zeiten, "temperature_2m": [4.0 + (i % 24) / 12 for i in range(m)], "precipitation": [0.0] * m, "precipitation_probability": [10] * m,
+         "wind_speed_10m": [2.0] * m, "wind_direction_10m": [270] * m, "wind_gusts_10m": [5.0] * m}
+    return json.dumps([{"hourly": h, "elevation": 1000, "latitude": 46.0, "longitude": 9.0} for _ in range(n)])
+
+
 def main():
     fehler, schritte = [], []
+    wetter_frei = {"an": False}
 
     def pruefe(name, ok, info=""):
         schritte.append(name)
@@ -81,7 +96,10 @@ def main():
                     route.abort()
                 elif "open-meteo" in u:
                     gesendet.append("wetter")
-                    route.abort()
+                    if wetter_frei["an"]:
+                        route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=wetter_antwort(u))
+                    else:
+                        route.abort()
                 elif "SearchServer" in u:
                     route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body='{"results":[]}')
                 else:
@@ -156,26 +174,55 @@ def main():
             pruefe(f"{name}: Skitour fragt swisstopo erst nach dem Ja", "swisstopo" in gesendet)
             kopf = K("document.getElementById('rp-mini').textContent")
             pruefe(f"{name}: Leiste zeigt km · ↑ · ↓", "km" in kopf and "↑" in kopf and "↓" in kopf, kopf)
-            seite.click("#pl-fertig")                                                  # Tipp 5: Fertig
+            seite.click("#pl-fertig")                                                  # Tipp 5: Weiter (V9.48.0: öffnet das Blatt «Route speichern»)
             seite.wait_for_timeout(500)
             gespeichert = K("JSON.parse(localStorage.getItem('demo.sf.routes') || '[]')")
-            pruefe(f"{name}: Fertig speichert sofort (ohne Namensdialog)", len(gespeichert) == 1, str(len(gespeichert)))
-            pruefe(f"{name}: Name = «Sportart Datum»", bool(gespeichert) and gespeichert[0]["name"].startswith("Skitour ") and any(ch.isdigit() for ch in gespeichert[0]["name"]), str(gespeichert and gespeichert[0]["name"]))
-            pruefe(f"{name}: Meldung bestätigt das Speichern", "gespeichert" in K("document.getElementById('pl-msg').textContent"))
+            pruefe(f"{name}: Weiter öffnet das Blatt «Route speichern», gespeichert ist noch nichts", K("!document.getElementById('rp-speichern').hidden") and len(gespeichert) == 0 and "Weiter" in K("document.getElementById('pl-fertig').textContent"))
+            pruefe(f"{name}: Blatt: Name, Start, Wetter, Speichern sichtbar und mindestens 44 px", K("(() => { const g = (i) => document.getElementById(i).getBoundingClientRect(); const ok = (r) => r.width > 0 && r.height >= 44 && r.bottom <= innerHeight + 1; return ['pl-name', 'rs-start', 'pl-save', 'rs-zurueck'].every((i) => ok(g(i))) && g('rs-wetter').height > 0; })()"))
+            pruefe(f"{name}: Blatt: Platzhalter des Namens = «Sportart Datum», Start gesetzt", K("document.getElementById('pl-name').placeholder").startswith("Skitour ") and "T" in K("document.getElementById('rs-start').value"))
+            pruefe(f"{name}: Blatt deckt den Planer ab (Leiste unsichtbar), Griff bleibt sichtbar", K("getComputedStyle(document.getElementById('rp-bar')).visibility") == "hidden" and K("document.getElementById('rp-grip').getBoundingClientRect().top") < K("document.getElementById('rp-speichern').getBoundingClientRect().top") + 1)
+            pruefe(f"{name}: Blatt: GPX-Zeile erst nach «Speichern»", K("document.getElementById('rp-saverow').hidden") is True)
             if K("window.RTUI.route()"):
-                pruefe(f"{name}: GPX-Zeile erscheint erst nach Fertig", K("document.getElementById('rp-saverow').hidden") is False)
-                pruefe(f"{name}: GPX teilen und in Dateien sichtbar", K("getComputedStyle(document.getElementById('pl-gpx')).display") != "none" and K("getComputedStyle(document.getElementById('pl-gpx-dl')).display") != "none")
+                pruefe(f"{name}: Wetter ohne Dienst: «nicht erreichbar» und «Aktualisieren»", "nicht erreichbar" in K("document.getElementById('rs-wetter').textContent") and K("!!document.getElementById('rs-wx-neu')"))
+                wetter_frei["an"] = True
+                seite.click("#rs-wx-neu"); seite.wait_for_timeout(900)
+                zeile = K("(document.getElementById('rs-wx-zeile') || {}).textContent || ''")
+                pruefe(f"{name}: Wetterzeile: Temperatur, Niederschlag, Wind mit Richtung, Stand", "°C" in zeile and " mm" in zeile and "Wind" in zeile and "km/h" in zeile and "Stand" in zeile, zeile)
+                K("(() => { const e = document.getElementById('rs-start'); const t = new Date(Date.now() + 26 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T08:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+                seite.wait_for_timeout(900)
+                pruefe(f"{name}: Startzeit ändern lädt das Wetter neu (Start im Zustand, Zeile da)", K("window.RTUI.state().startUnix") > K("Date.now() / 1000 + 20 * 3600") and "°C" in K("(document.getElementById('rs-wx-zeile') || {}).textContent || ''"))
+            seite.click("#pl-save")
+            seite.wait_for_timeout(500)
+            gespeichert = K("JSON.parse(localStorage.getItem('demo.sf.routes') || '[]')")
+            pruefe(f"{name}: Speichern speichert (ohne Namensdialog)", len(gespeichert) == 1, str(len(gespeichert)))
+            pruefe(f"{name}: Name = «Sportart Datum»", bool(gespeichert) and gespeichert[0]["name"].startswith("Skitour ") and any(ch.isdigit() for ch in gespeichert[0]["name"]), str(gespeichert and gespeichert[0]["name"]))
+            pruefe(f"{name}: Meldung im Blatt bestätigt das Speichern", "gespeichert" in K("document.getElementById('rs-msg').textContent"))
+            if K("window.RTUI.route()"):
+                r0 = gespeichert[0]
+                pruefe(f"{name}: Datensatz hat Start, Stopps und Wetter mit Stand (route-1.2)", r0.get("v") == "route-1.2" and r0.get("start") == K("window.RTUI.state().startUnix") and r0.get("pause") is not None and len((r0.get("wetter") or {}).get("punkte", [])) >= 2 and (r0["wetter"].get("stand") or 0) > 0, str({k: r0.get(k) for k in ("v", "start", "pause")}))
+                pruefe(f"{name}: GPX-Zeile erscheint erst nach Speichern", K("document.getElementById('rp-saverow').hidden") is False)
+                pruefe(f"{name}: Teilen und GPX herunterladen sichtbar", K("getComputedStyle(document.getElementById('pl-gpx')).display") != "none" and K("getComputedStyle(document.getElementById('pl-gpx-dl')).display") != "none" and K("document.getElementById('pl-gpx').textContent") == "Teilen" and "herunterladen" in K("document.getElementById('pl-gpx-dl').textContent"))
+                with seite.expect_download() as dl:
+                    seite.click("#pl-gpx-dl")
+                gpx_text = pathlib.Path(dl.value.path()).read_text(encoding="utf-8")
+                pruefe(f"{name}: GPX nennt Start und Wetter in der Beschreibung, je Wegpunkt eine Zeile", "Wetter (Open-Meteo" in gpx_text and "Start " in gpx_text and gpx_text.count("<desc>") >= 3 and "km " in gpx_text)
+                pruefe(f"{name}: GPX hat nie eine Zeit an den Trackpunkten", "<time>" not in gpx_text and gpx_text.count("<trkpt ") > 10)
+                zeile_liste = K("document.getElementById('r-list').textContent")
+                pruefe(f"{name}: Gespeichert › Routen zeigt Start und Temperatur", "°C" in zeile_liste and any(w in zeile_liste for w in ("Mo ", "Di ", "Mi ", "Do ", "Fr ", "Sa ", "So ")), zeile_liste[:160])
             else:
                 pruefe(f"{name}: ohne Linie bleibt die GPX-Zeile zu (Entwurf)", K("document.getElementById('rp-saverow').hidden") is True)
             pruefe(f"{name}: An Garmin senden bleibt verborgen (UPLOAD_MOEGLICH aus)", K("getComputedStyle(document.getElementById('pl-garmin')).display") == "none")
             seite.screenshot(path=str(BILDER / f"{name}-4-fertig.png"))
+            seite.click("#rs-zurueck"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: «Zurück» schliesst das Blatt, der Planer ist wieder bedienbar", K("document.getElementById('rp-speichern').hidden") is True and K("getComputedStyle(document.getElementById('rp-bar')).visibility") == "visible")
+            wetter_frei["an"] = False
 
             # Details
             seite.click("#rp-det-btn")
             seite.wait_for_timeout(500)
             pruefe(f"{name}: Details offen", K("document.getElementById('rp-details').hidden") is False and K("document.getElementById('rp-det-btn').textContent") == "Details ▴")
             pruefe(f"{name}: Details beginnen am oberen Rand des Blatts", K("(() => { const s = document.getElementById('rp-scroll').getBoundingClientRect(), d = document.getElementById('rp-details').getBoundingClientRect(); return d.top >= s.top - 2 && d.top < s.top + s.height * 0.6; })()"))
-            pruefe(f"{name}: Details enthält Wegpunkte, Suche, Dienste, Wetter, Herkunft", K("['rp-vias','rp-search','rp-dienste','rp-wx','rp-srcbox','rp-opts','pl-name'].every(i => document.getElementById('rp-details').contains(document.getElementById(i)))"))
+            pruefe(f"{name}: Details enthält Wegpunkte, Suche, Dienste, Wetter, Herkunft", K("['rp-vias','rp-search','rp-dienste','rp-wx','rp-srcbox','rp-opts'].every(i => document.getElementById('rp-details').contains(document.getElementById(i))) && !document.getElementById('rp-details').contains(document.getElementById('pl-name')) && document.getElementById('rp-speichern').contains(document.getElementById('pl-name'))"))   # V9.48.0: Name steht im Blatt «Route speichern"
             pruefe(f"{name}: Wegpunkte aufgelistet", K("document.querySelectorAll('#rp-vias li').length") == 2)
             pruefe(f"{name}: drei Dienste einzeln schaltbar", K("document.querySelectorAll('#rp-dienste [data-dienst]').length") == 3)
             if handy:
@@ -227,7 +274,7 @@ def main():
             seite.wait_for_timeout(400)
             pruefe(f"{name}: zweites Mal keine Frage mehr", K("document.getElementById('rp-consent').hidden") is True)
             warte_route()
-            seite.click("#pl-fertig"); seite.wait_for_timeout(400)
+            seite.click("#pl-fertig"); seite.click("#pl-save"); seite.wait_for_timeout(400); seite.click("#rs-zurueck")
             pruefe(f"{name}: zweite Strecke gespeichert", len(K("JSON.parse(localStorage.getItem('demo.sf.routes') || '[]')")) >= 2)
 
             # V9.44.4 route-loeschen-1.0: «Gespeicherte Route löschen» im ⋯-Menü (zwei Tipps) und Löschen in der Liste leeren auch den Planer
@@ -243,7 +290,7 @@ def main():
             seite.click("#rp-more")
             pruefe(f"{name}: ohne gespeicherte Route fehlt der Eintrag im Menü", K("document.getElementById('rp-del').hidden") is True)
             seite.keyboard.press("Escape")
-            tipp(0); tipp(1); warte_route(); seite.click("#pl-fertig"); seite.wait_for_timeout(400)
+            tipp(0); tipp(1); warte_route(); seite.click("#pl-fertig"); seite.click("#pl-save"); seite.wait_for_timeout(400); seite.click("#rs-zurueck")
             eid2 = K("window.RTUI.state().editId")
             pruefe(f"{name}: neue Strecke gespeichert (eigene Kennung)", bool(eid2) and eid2 in ids() and eid2 != eid)
             K(f"document.querySelector('#r-list .del[data-id=\"{eid2}\"]').click()")

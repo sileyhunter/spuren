@@ -28,8 +28,10 @@ test("gpxExtras liefert keine Wegpunkte mehr (null), speichert den gewählten Vo
 
 test("beide GPX-Wege (teilen, in Dateien) holen die Zusatzpunkte nur über gpxExtras", () => {
   const ui = R("js/routen-ui.js");
-  assert.equal((ui.match(/window\.TRUI\.gpxExtras\(route, sim\)/g) || []).length, 2);
-  assert.equal((ui.match(/RT\.gpx\(route, name, ST\.names, extra\)/g) || []).length, 2);
+  // V9.48.0: beide Wege gehen über gpxText(name) (eine Stelle: gpxExtras und RT.gpx mit dem Wetter-Text)
+  assert.equal((ui.match(/window\.TRUI\.gpxExtras\(route, sim\)/g) || []).length, 1);
+  assert.equal((ui.match(/RT\.gpx\(route, name, ST\.names, extra, wx\)/g) || []).length, 1);
+  assert.equal((ui.match(/const text = gpxText\(name\);/g) || []).length, 2);
 });
 
 test("GPX mit extra = null: Start/Ziel bleiben Wegpunkte, kein «Intervall»-Wegpunkt", () => {

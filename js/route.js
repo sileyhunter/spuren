@@ -15,7 +15,7 @@
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const RT = {};
-  RT.VERSIONS = { route: "route-1.1", hoehe: "hoehe-1.0", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
+  RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.0", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.1", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
     hand: "hand-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", wind: "windpfeile-1.1" };
@@ -1629,15 +1629,15 @@
   /* ---------------- GPX ---------------- */
   const xmlEsc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
   /** extra: weitere Wegpunkte [{lon, lat, name}] (V5.7: Beginn der geplanten Intervalle). */
-  RT.gpx = function (route, name, viaNames, extra) {
+  RT.gpx = function (route, name, viaNames, extra, wetter) {
     if (!route || route.unvollstaendig) throw new Error("Route unvollständig: kein GPX.");
     const P = route.profile;
-    const wpts = route.vias.map((p, i) => `<wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><name>${xmlEsc((viaNames && viaNames[i]) || (i === 0 ? "Start" : i === route.vias.length - 1 ? "Ziel" : "Zwischenziel " + i))}</name></wpt>`)
+    const wpts = route.vias.map((p, i) => `<wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><name>${xmlEsc((viaNames && viaNames[i]) || (i === 0 ? "Start" : i === route.vias.length - 1 ? "Ziel" : "Zwischenziel " + i))}</name>${wetter && wetter.vias && wetter.vias[i] ? `<desc>${xmlEsc(wetter.vias[i])}</desc>` : ""}</wpt>`)
       .concat((extra || []).filter((w) => isNum(w.lon) && isNum(w.lat)).map((w) => `<wpt lat="${(+w.lat).toFixed(6)}" lon="${(+w.lon).toFixed(6)}"><name>${xmlEsc(w.name || "")}</name></wpt>`)).join("\n");
     const pts = route.lon.map((lo, i) => { const e = route.ele[i]; return `<trkpt lat="${route.lat[i].toFixed(6)}" lon="${lo.toFixed(6)}">${isNum(e) ? `<ele>${e.toFixed(1)}</ele>` : ""}</trkpt>`; }).join("\n");
     const Q = route.quellen || {}, km1 = (m) => (m / 1000).toFixed(1);
     const teile = [Q.ski > 0.5 ? `Skitourenrouten swisstopo/SAC ${km1(Q.ski)} km` : "", Q.hand > 0.5 && Q.hand < route.L - 0.5 ? `von Hand gezeichnet ${km1(Q.hand)} km (kein Wegnetz)` : ""].filter(Boolean);
-    const desc = `${route.gezeichnet && !(Q.ski > 0.5) ? "Von Hand gezeichnet (kein Routing)" : route.gezeichnet ? "Skitour" : "Geroutet mit " + route.prov.routing + (route.engine ? ", Profil " + RT.profilName(route.engine) : "")}${teile.length ? "; " + teile.join(", ") : ""}; ${route.prov.osm}; ${(route.L / 1000).toFixed(1)} km, ${Math.round(P.up)} m Aufstieg`;
+    const desc = `${route.gezeichnet && !(Q.ski > 0.5) ? "Von Hand gezeichnet (kein Routing)" : route.gezeichnet ? "Skitour" : "Geroutet mit " + route.prov.routing + (route.engine ? ", Profil " + RT.profilName(route.engine) : "")}${teile.length ? "; " + teile.join(", ") : ""}; ${route.prov.osm}; ${(route.L / 1000).toFixed(1)} km, ${Math.round(P.up)} m Aufstieg${wetter && wetter.desc ? "; " + wetter.desc : ""}`;      // V9.48.0 route-speichern-1.0: Start und Wetter nur als Text, nie als Zeit an den Trackpunkten
     return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ironman Notebook" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xmlEsc(name)}</name><desc>${xmlEsc(desc)}</desc></metadata>\n${wpts}\n<trk><name>${xmlEsc(name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
   };
 

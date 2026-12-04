@@ -700,6 +700,22 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-scroll > * { flex-shrink: 0; }
 .rp-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
 .rp-grip { display: none; }
+/* V9.48.0 route-speichern-1.0 (K5): «Weiter» öffnet das Blatt «Route speichern» über dem Planer: Name, Start, Wetterzeile, Speichern; danach Teilen und GPX */
+.rp-speichern { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; background: var(--surface); border-radius: inherit; }
+.rp-speichern[hidden] { display: none; }
+.rs-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex: none; }
+.rs-kopf b { font-size: 15px; }
+.rs-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 12px 16px calc(14px + var(--sab)); display: flex; flex-direction: column; gap: 10px; }
+.rs-body > * { flex-shrink: 0; }
+.rs-feld { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.rs-feld input { min-height: 44px; font-size: 16px; box-sizing: border-box; width: 100%; }
+.rs-wetter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rs-wetter .rs-zeile { margin: 0; flex: 1 1 200px; font-size: 15px; }
+.rs-wetter .hint { margin: 0; flex: 1 1 200px; }
+.rs-ok { min-height: 48px; }
+.rp-speichern .btn { min-height: 44px; }
+.rp-speichern .rp-save { display: flex; gap: 8px; flex-wrap: wrap; }
+.planner.rp.rs-offen > .rp-scroll, .planner.rp.rs-offen > .rp-fuss { visibility: hidden; }
 /* V9.15.0 planer-schlank-1.0: Sportleiste oben, Leiste mit km · ↑ · ↓ · Zeit und Knöpfen unten, alles Bisherige unter «Details» */
 .rp-top { display: flex; align-items: center; gap: 8px; }
 .rp-sport2 { display: flex; gap: 6px; flex: 1; min-width: 0; }
@@ -941,6 +957,7 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
   .planner.rp[data-sheet="half"] { height: 54%; }
   .planner.rp[data-sheet="full"] { height: calc(100% - 6px); }
   .planner.rp.dragging { transition: none; }
+  .rp-speichern { top: 44px; }     /* V9.48.0: der Griff bleibt sichtbar und ziehbar */
   .rp-grip { display: flex; justify-content: center; align-items: center; height: 44px; flex: none; cursor: grab; touch-action: none; }     /* V9.28.1: Tippfläche 44 px (vorher 26) */
   .rp-grip span { width: 46px; height: 5px; border-radius: 3px; background: var(--line-2); }
   .rp-scroll { padding-top: 2px; }
@@ -2126,6 +2143,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/jagd-wind.js"></script>
 <script src="js/strecke-garmin.js"></script>
 <script src="js/planer-schlank.js"></script>
+<script src="js/route-speichern.js"></script>
 <script src="js/routen-ui.js"></script>
 <script src="js/training-route.js"></script>
 <script src="js/training-ui.js"></script>
@@ -4312,7 +4330,7 @@ async function routeLoeschen(id) {
 function renderRoutes() {
   const list = allRoutes(), el = document.getElementById("r-list");
   document.getElementById("r-hint").hidden = list.length > 0;
-  el.innerHTML = list.map((r) => `<div class="item"><button class="main" data-id="${esc(r.id)}"><span style="width:10px;height:3px;background:#7cc4ff;display:inline-block"></span><span>${esc(r.name)}<br><small>${fmt(r.km || routeKm(r.coords), 1)} km${r.hm != null ? " · " + fmt(r.hm) + " Hm" : ""}${r.v ? (r.gezeichnet ? " · gezeichnet" : " · geroutet") : " · Luftlinie (alt)"}</small></span><small></small></button>${isUserItem(r.id) ? `<span><button class="ed" data-id="${esc(r.id)}">Bearbeiten</button><button class="del" data-id="${esc(r.id)}">Löschen</button></span>` : ""}</div>`).join("");
+  el.innerHTML = list.map((r) => `<div class="item"><button class="main" data-id="${esc(r.id)}"><span style="width:10px;height:3px;background:#7cc4ff;display:inline-block"></span><span>${esc(r.name)}<br><small>${fmt(r.km || routeKm(r.coords), 1)} km${r.hm != null ? " · " + fmt(r.hm) + " Hm" : ""}${r.v ? (r.gezeichnet ? " · gezeichnet" : " · geroutet") : " · Luftlinie (alt)"}${window.RS && RS.listeZusatz(r) ? " · " + esc(RS.listeZusatz(r)) : ""}</small></span><small></small></button>${isUserItem(r.id) ? `<span><button class="ed" data-id="${esc(r.id)}">Bearbeiten</button><button class="del" data-id="${esc(r.id)}">Löschen</button></span>` : ""}</div>`).join("");
   el.querySelectorAll(".ed").forEach((b) => b.addEventListener("click", () => planLoad(b.dataset.id)));
   el.querySelectorAll(".main").forEach((b) => b.addEventListener("click", () => {
     const r = allRoutes().find((x) => x.id === b.dataset.id); const bb = r && boundsOfCoords([r.coords]);

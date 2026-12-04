@@ -108,9 +108,13 @@ test("Verdrahtung: alle bisherigen Kennungen des Planers bleiben, jede genau ein
   for (const i of ids) assert.equal((sk.match(new RegExp(`id="${i}"`, "g")) || []).length, 1, i);
   // Details enthält alles Bisherige, Hauptbereich nur das Nötige
   const det = sk.slice(sk.indexOf('id="rp-details"'), sk.indexOf('id="rp-bar"'));
-  for (const i of ["rp-opts", "rp-search", "rp-vias", "pl-name", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-dienste"]) assert.match(det, new RegExp(`id="${i}"`), i + " unter Details");
+  for (const i of ["rp-opts", "rp-search", "rp-vias", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-dienste"]) assert.match(det, new RegExp(`id="${i}"`), i + " unter Details");
   for (const i of ["rp-status", "rp-consent", "rp-saverow", "pl-msg", "rp-garmin", "rp-gravel"]) assert.doesNotMatch(det, new RegExp(`id="${i}"`), i + " bleibt im Hauptbereich");
   assert.match(sk, /<div class="rp-details" id="rp-details" hidden>/, "Details sind zu Beginn zu");
+  // V9.48.0 route-speichern-1.0: Name, Speichern, GPX und Garmin stehen im Blatt «Route speichern» (nach dem Fuss), nicht mehr unter Details
+  const blatt = sk.slice(sk.indexOf('id="rp-speichern"'));
+  for (const i of ["pl-name", "pl-save", "rs-start", "rs-wetter", "rp-saverow", "pl-gpx", "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-gs-stand", "rp-garmin", "rs-msg"]) assert.equal((blatt.match(new RegExp(`id="${i}"`, "g")) || []).length, 1, i + " im Blatt «Route speichern»");
+  assert.doesNotMatch(det, /id="pl-name"|id="pl-save"/, "Name und Speichern sind aus Details gezogen");
 });
 test("Einwilligung und Regeln: Koordinaten erst nach dem Ja, kein Dienst vor der Frage, Garmin bleibt verborgen", () => {
   const ui = R("js/routen-ui.js"), rr = ui.slice(ui.indexOf("async function reroute"), ui.indexOf("async function buildSkitour"));

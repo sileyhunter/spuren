@@ -184,7 +184,7 @@ test("V9.44.3: Karten eines einzelnen Landes sagen, dass sie ausserhalb leer sin
 
 test("Service Worker: neuer Speichername und alle Module in der Hülle", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v94(4[0-6]|50|6[01]|70)-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer|route-loeschen|wind-unten|ringe-whoop|trainingseffekt|thunderforest|ringe-graf|alltag)-/);
+  assert.match(sw, /const CACHE = "notebook-v94(4[0-6]|50|6[01]|70|80)-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer|route-loeschen|wind-unten|ringe-whoop|trainingseffekt|thunderforest|ringe-graf|alltag|route-speichern)-/);
   for (const f of ["js/karte-ebenen.js", "js/karte-heat.js", "js/karte-filter.js"]) assert.ok(sw.includes(`"${f}"`), "fehlt in sw.js: " + f);
 });
 

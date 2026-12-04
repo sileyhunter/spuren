@@ -139,25 +139,7 @@
         <div class="rp-status" id="rp-status" role="status" aria-live="polite"></div>
         <div class="rp-gap" id="rp-gap" hidden></div>
         <div class="rp-gravel" id="rp-gravel" hidden></div>
-        <div class="row rp-save" id="rp-saverow" hidden>
-          <button class="btn primary" id="pl-gpx" title="Teilen-Menü des Geräts">GPX teilen</button>
-          <button class="btn" id="pl-gpx-dl" title="Als Datei sichern (iPhone: Dateien → Downloads)">GPX in Dateien</button>
-          <button class="btn" id="pl-garmin" title="Strecke in Garmin Connect anlegen (nur mit deinem Ja)">An Garmin senden</button>
-        </div>
-        <div class="rp-gs" id="pl-gs" hidden role="group" aria-label="Strecke an Garmin senden">
-          <p id="pl-gs-text"></p>
-          <div class="row"><button class="btn primary" id="pl-gs-ja">Ja, senden</button><button class="btn" id="pl-gs-nein">Abbrechen</button></div>
-        </div>
         <p class="hint" id="pl-msg" role="status"></p>
-        <p class="hint" id="pl-gs-stand" role="status"></p>
-        <details class="rp-garmin" id="rp-garmin" hidden><summary>So kommt die Strecke auf Fenix und Edge</summary>
-          <ol><li>«GPX in Dateien» tippen: Die Datei landet in der Dateien-App (Downloads).</li>
-            <li>In der Dateien-App die Datei lange drücken → Teilen → Garmin Connect (allenfalls unter «Mehr»).</li>
-            <li>Streckentyp wählen (z. B. Rennrad) und speichern; in Garmin Connect bei der Strecke «An Gerät senden».</li></ol>
-          <p class="hint">Fehlt Garmin Connect im Teilen-Menü, verdrängt es oft eine andere App, die GPX öffnet. Sonst geht es in Garmin Connect im
-            Browser: Training → Strecken → Importieren.</p>
-          ${SG.UPLOAD_MOEGLICH ? `<p class="hint"><b>Kürzer:</b> «An Garmin senden» bereitet die Strecke nach deinem Ja vor; auf Zuruf im Chat («schick die Strecken») legt Claude sie in Garmin Connect an (nur dort, nie aufs Gerät). Dann in Garmin Connect bei der
-            Strecke «An Gerät senden» tippen.</p>` : `<p class="hint">Direkt aus dem Notebook nach Garmin senden geht noch nicht: Der Garmin-Dienst kann die Datei nicht aus dem Notebook übernehmen (am 24.11.2026 geprüft). Bis dahin der Weg oben.</p>`}</details>
         <div class="rp-details" id="rp-details" hidden>
           <div class="rp-opts" id="rp-opts"></div>
           <div class="rp-search" id="rp-search">
@@ -167,7 +149,6 @@
             <p class="hint rp-qhint">Suche über swisstopo (api3.geo.admin.ch); gesendet wird nur der eingegebene Text.</p>
           </div>
           <ol class="rp-vias" id="rp-vias" aria-label="Wegpunkte"></ol>
-          <div class="row rp-namerow"><input type="text" id="pl-name" placeholder="Name der Route (sonst Sportart und Datum)" aria-label="Name der Route"><button class="btn" id="pl-save">Speichern</button></div>
           <div class="rp-ski" id="rp-ski" hidden></div>
           <div class="rp-kpis" id="rp-kpis"></div>
           <div class="row rp-when" id="rp-when" hidden></div>
@@ -208,9 +189,39 @@
           <button class="btn rp-ib" id="rp-undo-k" title="Letzten Schritt rückgängig" aria-label="Letzten Schritt rückgängig">${ic("rueckgaengig")}</button>
           <button class="btn" id="rp-det-btn" aria-expanded="false" aria-controls="rp-details">Details ▾</button>
           <button class="btn rp-ib" id="rp-more" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-menu" aria-label="Weitere Werkzeuge" title="Weitere Werkzeuge">⋯</button>
-          <button class="btn primary rp-fertig" id="pl-fertig" title="Speichert unter «Sportart Datum»">Fertig</button>
+          <button class="btn primary rp-fertig" id="pl-fertig" title="Name, Start und Wetter prüfen und speichern">Weiter</button>
         </div>
-      </div>`;
+      </div>
+      <div class="rp-speichern" id="rp-speichern" role="dialog" aria-label="Route speichern" hidden>
+        <div class="rs-kopf"><button class="btn rs-zurueck" id="rs-zurueck" aria-label="Zurück zum Planer">‹ Zurück</button><b>Route speichern</b></div>
+        <div class="rs-body">
+          <label class="rs-feld">Name <input type="text" id="pl-name" aria-label="Name der Route" autocomplete="off"></label>
+          <label class="rs-feld">Start <input type="datetime-local" id="rs-start" aria-label="Start: Datum und Uhrzeit"></label>
+          <p class="hint" id="rs-start-hinweis" hidden></p>
+          <div class="rs-wetter" id="rs-wetter" aria-live="polite"></div>
+          <button class="btn primary rs-ok" id="pl-save">Speichern</button>
+          <p class="hint" id="rs-msg" role="status"></p>
+          <div class="row rp-save" id="rp-saverow" hidden>
+            <button class="btn primary" id="pl-gpx" title="Teilen-Menü des Geräts">Teilen</button>
+            <button class="btn" id="pl-gpx-dl" title="Als Datei sichern (iPhone: Dateien → Downloads)">GPX herunterladen</button>
+            <button class="btn" id="pl-garmin" title="Strecke in Garmin Connect anlegen (nur mit deinem Ja)">An Garmin senden</button>
+          </div>
+          <div class="rp-gs" id="pl-gs" hidden role="group" aria-label="Strecke an Garmin senden">
+            <p id="pl-gs-text"></p>
+            <div class="row"><button class="btn primary" id="pl-gs-ja">Ja, senden</button><button class="btn" id="pl-gs-nein">Abbrechen</button></div>
+          </div>
+          <p class="hint" id="pl-gs-stand" role="status"></p>
+          <details class="rp-garmin" id="rp-garmin" hidden><summary>So kommt die Strecke auf Fenix und Edge</summary>
+            <ol><li>«GPX herunterladen» tippen: Die Datei landet in der Dateien-App (Downloads).</li>
+              <li>In der Dateien-App die Datei lange drücken → Teilen → Garmin Connect (allenfalls unter «Mehr»).</li>
+              <li>Streckentyp wählen (z. B. Rennrad) und speichern; in Garmin Connect bei der Strecke «An Gerät senden».</li></ol>
+            <p class="hint">Fehlt Garmin Connect im Teilen-Menü, verdrängt es oft eine andere App, die GPX öffnet. Sonst geht es in Garmin Connect im
+              Browser: Training → Strecken → Importieren.</p>
+            ${SG.UPLOAD_MOEGLICH ? `<p class="hint"><b>Kürzer:</b> «An Garmin senden» bereitet die Strecke nach deinem Ja vor; auf Zuruf im Chat («schick die Strecken») legt Claude sie in Garmin Connect an (nur dort, nie aufs Gerät). Dann in Garmin Connect bei der
+              Strecke «An Gerät senden» tippen.</p>` : `<p class="hint">Direkt aus dem Notebook nach Garmin senden geht noch nicht: Der Garmin-Dienst kann die Datei nicht aus dem Notebook übernehmen (am 24.11.2026 geprüft). Bis dahin der Weg oben.</p>`}</details>
+        </div>
+      </div>
+      `;
   }
 
   function init(ctx) {
@@ -1595,6 +1606,7 @@
     }).join("")}</ol>${pz.share ? `<p class="hint">Inklusive Pausen ${esc(pz.text)}, gleichmässig verteilt.</p>` : pl.length ? `<p class="hint">Pausen an Wegpunkten verschieben die späteren Durchfahrtszeiten und das Wetter dort.</p>` : ""}`;
   }
   function renderWx() {
+    renderSpWx();
     const box = $("rp-wx");
     if (!route) { box.innerHTML = ""; return; }
     const c = consent();
@@ -1677,7 +1689,7 @@
     $("pl-gpx-dl").disabled = !route; $("rp-garmin").hidden = !route || !ST.fertig;
     $("pl-garmin").style.display = SG.UPLOAD_MOEGLICH ? "" : "none"; $("pl-garmin").disabled = !route; renderGarminStand();
     renderGap(); renderSki(); renderGravel(); renderWhen(); renderVar(); renderMtb(); renderAlt(); renderWinter(); renderTabs(); renderLegend(); renderInt(); renderArr(); renderWx(); renderSrc();
-    renderMap();
+    renderMap(); renderSpeichern();
     requestAnimationFrame(() => { drawChart(); renderInfo(); });
     if (C.onRouteChange) C.onRouteChange();
     if (window.TRUI && window.TRUI.onPlanner) { try { window.TRUI.onPlanner(route, sim); } catch (e) { console.error(e); } }
@@ -1885,7 +1897,7 @@
     };
     $("rp-loop").onclick = () => { if (ST.vias.length < 2) return; const a = ST.vias[0], b = ST.vias[ST.vias.length - 1]; if (a[0] === b[0] && a[1] === b[1]) return; const v = ST.vias.slice(); einfuegen(v, v.length, a.slice(), (ST.names || [])[0] || null); ST.handNach[v.length - 2] = null; setVias(v, "Rundtour", { fit: false }); };
     $("rp-undo").onclick = () => { if (!history.length) return; const h = history.pop(); if (Array.isArray(h)) { ST.vias = h; } else { ST.vias = h.vias; ST.names = h.names; ST.pausen = h.pausen; ST.handNach = h.handNach; } renderVias(); reroute(false); };
-    $("rp-new").onclick = () => { history.push({ vias: ST.vias.slice(), names: par("names"), pausen: par("pausen"), handNach: par("handNach") }); ST.vias = []; ST.names = []; ST.pausen = []; ST.handNach = []; ST.editId = null; ST.manual = false; $("pl-name").value = ""; $("pl-msg").textContent = ""; setAddMode(true); renderVias(); reroute(false); };
+    $("rp-new").onclick = () => { history.push({ vias: ST.vias.slice(), names: par("names"), pausen: par("pausen"), handNach: par("handNach") }); ST.vias = []; ST.names = []; ST.pausen = []; ST.wetterGespeichert = null; ST.handNach = []; ST.editId = null; ST.manual = false; $("pl-name").value = ""; $("pl-msg").textContent = ""; setAddMode(true); renderVias(); reroute(false); };
     // V6.6 (Teil 0): «Rückgängig» und «Alle Punkte löschen» auch im eingeklappten Blatt (vorher nur unten in der Werkzeugzeile)
     $("rp-undo-k").onclick = () => $("rp-undo").click();
     $("rp-clear").onclick = () => {
@@ -1921,8 +1933,14 @@
       const c = e.target.closest("[data-c]"); if (c) selectClimb(c.dataset.c);
     });
     $("pl-close").onclick = () => C.close && C.close();
-    $("pl-save").onclick = () => { if (save()) { ST.fertig = !!route; renderAll(); } };
-    $("pl-fertig").onclick = fertig;
+    $("pl-save").onclick = fertig;                                  // «Speichern» im Blatt «Route speichern»
+    $("pl-fertig").onclick = weiter;                                // «Weiter» öffnet das Blatt
+    $("rs-zurueck").onclick = () => speichernAuf(false);
+    $("rs-start").onchange = (e) => {
+      const [dd, tt] = String(e.target.value).split("T");
+      if (dd && tt) { ST.startUnix = FK.zurichToUnix(dd, tt.slice(0, 5)); ST.fertig = false; effortChanged(); renderWhen(); maybeWeather(true); }
+      renderSpeichern();
+    };
     $("rp-det-btn").onclick = () => detailsUmschalten();
     $("rp-more").onclick = (e) => { e.stopPropagation(); menuUmschalten(); };
     $("rp-menu").addEventListener("click", (e) => { if (e.target.closest("#rp-del") && $("rp-del").classList.contains("armed")) return; setTimeout(menuZu, 0); });   // V9.44.4: der erste Tipp auf «Gespeicherte Route löschen» lässt das Menü offen (Rückfrage)
@@ -1972,22 +1990,86 @@
     return out;
   }
   function save() {
-    const msg = (t) => ($("pl-msg").textContent = t);
+    const msg = (t) => ($("rs-msg").textContent = t);
     if (ST.vias.length < 2) { msg("Setze zuerst mindestens zwei Punkte."); return false; }
     const name = PS.name($("pl-name").value, sportDef().label, C.dateCH(C.iso(C.today)));
     const rec = { id: ST.editId || "u-r" + Date.now(), v: RT.VERSIONS.route, name, sport: ST.sport, opts: ST.opts, vias: ST.vias.slice(), names: ST.names, hand: par("handNach").some(Boolean) ? par("handNach") : undefined,
       coords: route ? route.lon.map((x, i) => [+x.toFixed(5), +route.lat[i].toFixed(5)]).filter((_, i, a) => i % Math.max(1, Math.round(a.length / 1500)) === 0 || i === a.length - 1) : [],
-      route: route ? packRoute() : null, gezeichnet: !!(route && route.gezeichnet), km: route ? +(route.L / 1000).toFixed(2) : null, hm: route ? Math.round(route.profile.up) : null };
+      route: route ? packRoute() : null, gezeichnet: !!(route && route.gezeichnet), km: route ? +(route.L / 1000).toFixed(2) : null, hm: route ? Math.round(route.profile.up) : null,
+      start: ST.startUnix, pause: ST.pause };                  // V9.48.0 route-speichern-1.0: Start, Stopps und (wenn geladen) das Wetter mit Stand
+    const wx = wetterFuerRec(); if (wx) rec.wetter = wx;
     if (!C.routes.save(rec)) { msg("Speichern nicht möglich (Speicher des Browsers voll?)."); return false; }
     ST.editId = rec.id;
     msg(PS.fertigText(name, route, ST.error));
+    ST.wetterGespeichert = rec.wetter || null; ST.startGespeichert = rec.start;
     return true;
+  }
+  /* ---------------- V9.48.0 route-speichern-1.0: «Weiter» öffnet das Blatt «Route speichern» (Name, Start, Wetter, Speichern; danach GPX) ---------------- */
+  /** Wetter an etwa zehn Stellen der Route zu den Durchfahrtszeiten – nur wenn die Prognose geladen ist. */
+  function wetterEintrag() {
+    if (!route || !field || !sim || sim.unzureichend || !ST.wetter || ST.wetter.status !== "ok") return null;
+    const P = route.profile, pl = pausenList();
+    const punkte = RS.wetterPunkte({ L: route.L, feld: field,
+      zeitAn: (dd) => ST.startUnix + sim.t[Math.min(P.n, Math.round(dd / P.step))] + RT.pauseBefore(pl, dd),
+      kursAn: (dd) => P.head[Math.min(P.n - 1, Math.round(dd / P.step))] });
+    return RS.wetterEintrag(punkte, ST.wetter.t);
+  }
+  /** Was zur Route gespeichert wird: frische Prognose, sonst der geladene Stand derselben Route mit demselben Start (nie ein fremder Stand). */
+  function wetterFuerRec() {
+    const neu = wetterEintrag(); if (neu) return neu;
+    return ST.wetterGespeichert && ST.fertig && ST.startGespeichert === ST.startUnix ? ST.wetterGespeichert : null;
+  }
+  /** GPX mit Start und Wetter nur als Text (Beschreibung und je Wegpunkt); nie eine Zeit an den Trackpunkten. */
+  function gpxText(name) {
+    const extra = window.TRUI && window.TRUI.gpxExtras ? window.TRUI.gpxExtras(route, sim) : null;
+    const w = wetterFuerRec();
+    const wx = w ? { desc: RS.gpxBeschreibung(ST.startUnix, w), vias: RS.wegpunktTexte(w.punkte, (route.vias || []).map((v) => (isNum(v.d) ? v.d : 0) / 1000)) } : null;
+    return RT.gpx(route, name, ST.names, extra, wx);
+  }
+  const jetztS = () => Date.now() / 1000;
+  function renderSpWx() {
+    const box = $("rs-wetter"); if (!box) return;
+    if (!route) { box.innerHTML = '<p class="hint">Das Wetter gibt es, sobald die Route berechnet ist.</p>'; return; }
+    const c = consent(), st = ST.wetter || {}, w = wetterEintrag(), alt = ST.wetterGespeichert && ST.startGespeichert === ST.startUnix ? ST.wetterGespeichert : null;
+    if (!c.wetter) {
+      box.innerHTML = `<p class="hint">Wetter: nicht geladen. Dafür gehen Stützpunkte der Route und die Zeiten an Open-Meteo (ohne Name oder Konto).</p><button class="btn" id="rs-wx-ok">Wetter laden (zustimmen)</button>`;
+      $("rs-wx-ok").onclick = () => { S.set("consent", Object.assign(consent(), { wetter: true, wetter_am: new Date().toISOString() })); maybeWeather(true); };
+    } else if (st.status === "laedt") box.innerHTML = '<p class="hint"><span class="spin" aria-hidden="true"></span> Wetter wird geladen …</p>';
+    else if (w) { box.innerHTML = `<p class="rs-zeile" id="rs-wx-zeile">${esc(RS.wetterZeile(w, jetztS()))}</p><button class="btn" id="rs-wx-neu">Aktualisieren</button>`; $("rs-wx-neu").onclick = () => maybeWeather(true); }
+    else if (st.status === "zuweit") box.innerHTML = `<p class="hint">Eine Prognose gibt es höchstens ${RS.PROGNOSE_TAGE} Tage im Voraus. Stelle den Start früher ein, dann lädt das Wetter.</p>`;
+    else {
+      const grund = st.status === "fehler" ? "Wetterdienst nicht erreichbar." : "Wetter noch nicht geladen.";
+      box.innerHTML = `<p class="hint">${grund}${alt ? ` Gespeichert ist: <span id="rs-wx-alt">${esc(RS.wetterZeile(alt, jetztS()))}</span>` : ""}</p><button class="btn" id="rs-wx-neu">Aktualisieren</button>`;
+      $("rs-wx-neu").onclick = () => maybeWeather(true);
+    }
+  }
+  function renderSpeichern() {
+    const p = $("rp-speichern"); if (!p || p.hidden) return;
+    $("pl-name").placeholder = PS.name("", sportDef().label, C.dateCH(C.iso(C.today)));
+    $("rs-start").value = RS.inputWert(ST.startUnix);
+    const h = $("rs-start-hinweis"), pr = RS.startProbleme(ST.startUnix, jetztS());
+    h.hidden = pr !== "vergangen"; h.textContent = pr === "vergangen" ? "Der Start liegt in der Vergangenheit; die Prognose gilt dann für diese Zeit." : "";
+    renderSpWx();
+  }
+  function speichernAuf(an) {
+    const p = $("rp-speichern"); if (!p) return;
+    p.hidden = !an; $("planner").classList.toggle("rs-offen", !!an);
+    if (an) {
+      menuZu(); $("rs-msg").textContent = "";
+      if (innerWidth <= 760 && ST.sheet === "min") setSheet("half"); else nachSheet();
+      renderSpeichern();
+    } else nachSheet();
+  }
+  /** «Weiter» (früher «Fertig»): öffnet das Blatt; gespeichert wird erst mit «Speichern». */
+  function weiter() {
+    if (ST.vias.length < 2) { $("pl-msg").textContent = "Setze zuerst mindestens zwei Punkte."; return; }
+    speichernAuf(true);
   }
   /** Fertig (fertig-1.0): speichert sofort unter «Sportart Datum» (oder dem eigenen Namen aus «Details»), ohne Namensdialog; darunter GPX und Garmin. */
   function fertig() {
     if (!save()) return;
     ST.fertig = !!route; menuZu();
-    renderAll(); renderGarminStand();
+    renderAll(); renderGarminStand(); renderSpeichern();
     if (innerWidth <= 760 && ST.sheet === "min") setSheet("half");
     const sr = $("rp-saverow"); if (sr && !sr.hidden && sr.scrollIntoView) sr.scrollIntoView({ block: "nearest" });
   }
@@ -2017,12 +2099,11 @@
   }
   function menuUmschalten() { const m = $("rp-menu"), an = m.hidden; if (an) delZurueck(); m.hidden = !an; $("rp-more").setAttribute("aria-expanded", String(an)); if (an) { const b = m.querySelector("button"); if (b) b.focus(); } }
   async function gpx(alsDatei) {
-    const msg = (t) => ($("pl-msg").textContent = t);
+    const msg = (t) => ($("rs-msg").textContent = t);
     if (!route) { msg("GPX gibt es nur für eine erfolgreich berechnete Route – nie als Ersatzlinie."); return; }
     const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(C.iso(C.today))}`;
     const file = name.replace(/[^\wäöüÄÖÜ -]+/g, "").trim().replace(/\s+/g, "-") + ".gpx";
-    const extra = window.TRUI && window.TRUI.gpxExtras ? window.TRUI.gpxExtras(route, sim) : null;
-    const text = RT.gpx(route, name, ST.names, extra);
+    const text = gpxText(name);
     if (alsDatei) { dateiSichern(file, text); msg(`«${file}» gesichert – weiter mit «So kommt die Strecke auf Fenix und Edge».`); $("rp-garmin").open = true; return; }
     msg(await C.shareOrDownload(file, text));
   }
@@ -2042,14 +2123,13 @@
     el.textContent = s.status ? "Garmin Connect: " + s.text : "";
   }
   async function garminOeffnen() {
-    const msg = (t) => ($("pl-msg").textContent = t), SG = window.SG, I = gsInbox();
+    const msg = (t) => ($("rs-msg").textContent = t), SG = window.SG, I = gsInbox();
     if (!route) { msg("Garmin gibt es nur für eine erfolgreich berechnete Route – nie als Ersatzlinie."); return; }
     if (!SG || !I || !I.data) { msg("Senden an Garmin ist hier nicht verfügbar."); return; }
     if (!ST.editId) save();                                         // die Strecke gehört zu einer gespeicherten Route
     if (!ST.editId) return;
     const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(C.iso(C.today))}`;
-    const extra = window.TRUI && window.TRUI.gpxExtras ? window.TRUI.gpxExtras(route, sim) : null;
-    const text = RT.gpx(route, name, ST.names, extra);
+    const text = gpxText(name);
     const Q = route.quellen || {}, hm = route.profile && route.profile.up;
     const o = await SG.auftrag({ routeId: ST.editId, name, sport: ST.sport, gpx: text, hm, handKm: Q.hand > 0.5 && Q.hand < route.L - 0.5 ? Q.hand / 1000 : 0 });
     if (o.fehler) { garminZu(); msg("Nicht gesendet: " + o.fehler); return; }
@@ -2064,7 +2144,7 @@
     $("pl-gs").hidden = false; msg("");
   }
   async function garminSenden() {
-    const msg = (t) => ($("pl-msg").textContent = t), o = GS.bereit, I = gsInbox();
+    const msg = (t) => ($("rs-msg").textContent = t), o = GS.bereit, I = gsInbox();
     if (!o || !I) { garminZu(); return; }
     o.erstellt = o.ja_am = new Date().toISOString();                // der Zeitpunkt des Ja
     if (!Array.isArray(I.data.strecke_senden)) I.data.strecke_senden = [];
@@ -2083,6 +2163,9 @@
     if (rec.sport && RT.SPORTS[rec.sport]) ST.sport = rec.sport;
     else if (rec.sport === "laufen" || rec.sport === "wandern" || rec.sport === "mtb" || rec.sport === "rennrad" || rec.sport === "skitour") ST.sport = rec.sport;
     ST.opts = rec.opts || {}; ST.names = rec.names || []; ST.handNach = rec.hand || []; ST.pausen = [];
+    // V9.48.0: gespeicherter Start gilt nur, solange er nicht vorbei ist (sonst die Standardzeit); Stopps und der gespeicherte Wetterstand kommen mit
+    ST.startUnix = RS.startFuerGeladene(rec.start, jetztS(), defaultStart()); ST.pause = rec.pause != null ? String(rec.pause) : "auto";
+    ST.wetterGespeichert = rec.wetter || null; ST.startGespeichert = isNum(rec.start) ? rec.start : null;
     loadEffort(); renderSports(); renderOpts();
     ST.fertig = false;
     if (rec.v && rec.route) {
@@ -2133,7 +2216,7 @@
   function loadTraining(cfg) {
     open();
     ST.sport = cfg.sport; S.set("sport2", ST.sport); ST.opts = Object.assign({}, cfg.opts || {}); ST.manual = false;
-    ST.names = (cfg.names || []).slice(); ST.pausen = []; ST.handNach = []; ST.editId = null; $("pl-name").value = cfg.name || "";
+    ST.names = (cfg.names || []).slice(); ST.pausen = []; ST.handNach = []; ST.editId = null; ST.wetterGespeichert = null; $("pl-name").value = cfg.name || "";
     if (isNum(cfg.startUnix)) ST.startUnix = cfg.startUnix;
     ST.pause = isNum(cfg.pauseMin) ? String(cfg.pauseMin) : "auto";
     const def = sportDef();
