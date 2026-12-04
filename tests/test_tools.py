@@ -876,6 +876,34 @@ check("Tageswerte rückwirkend: ohne Zeiger die 20 Tage vor gestern; Readiness e
       and WL.offen({"config": {"wellness_backfill": "2024-08-05"}}, "2026-11-13")["readiness"] == ["2024-08-04", "2024-08-03", "2024-08-02", "2024-08-01"]
       and WL.offen({"config": {"wellness_backfill": "2020-01-04"}}, "2026-11-13")["tage"] == ["2020-01-03", "2020-01-02", "2020-01-01"]
       and WL.offen({"config": {"wellness_backfill": "2020-01-01"}}, "2026-11-13")["fertig"] is True, str(_o))
+# V9.47.0 alltag-1.0: aktive Kilokalorien und Schritte je Tag aus get_stats_range (erfundene Werte) – nur abgeschlossene Tage, nichts geschätzt, nur Anzeige
+check("Alltag: kcalAktiv = active_calories, schritte = steps; unfertige Tage, Tage ohne Daten und unmögliche Werte fehlen",
+      WL.aus_stats({"date": "2026-12-03", "total_calories": 3467, "active_calories": 1363, "resting_calories": 2104, "steps": 4580, "has_data": True, "is_partial": False})
+      == {"date": "2026-12-03", "kcalAktiv": 1363, "schritte": 4580}
+      and WL.aus_stats({"date": "2026-12-04", "active_calories": 50, "steps": 100, "has_data": True, "is_partial": True}) == {}
+      and WL.aus_stats({"date": "2026-12-02", "active_calories": 50, "steps": 100, "has_data": False}) == {}
+      and WL.aus_stats({"date": "2026-12-02", "active_calories": -1, "steps": None, "has_data": True, "is_partial": False}) == {}
+      and WL.aus_stats({"date": "2026-12-02", "active_calories": 99999, "steps": 300000}) == {}
+      and WL.aus_stats({"date": "2026-12-02", "active_calories": 0, "steps": 0}) == {"date": "2026-12-02", "kcalAktiv": 0, "schritte": 0}
+      and WL.aus_stats({"date": "2026-12-02", "active_calories": 812.4}) == {"date": "2026-12-02", "kcalAktiv": 812}
+      and WL.aus_stats(None) == {} and WL.aus_stats({"active_calories": 5}) == {})
+_ar = {"start_date": "2026-12-01", "end_date": "2026-12-03", "days": [
+    {"date": "2026-12-01", "active_calories": 515, "steps": 5003, "has_data": True, "is_partial": False},
+    {"date": "2026-12-02", "has_data": False}, {"date": "2026-12-03", "active_calories": 1363, "steps": 4580, "has_data": True, "is_partial": False}]}
+check("Alltag: ganze Antwort von get_stats_range → Tage für new.json (Tage ohne Wert fehlen)",
+      WL.aus_stats_antwort(_ar) == [{"date": "2026-12-01", "kcalAktiv": 515, "schritte": 5003}, {"date": "2026-12-03", "kcalAktiv": 1363, "schritte": 4580}]
+      and WL.aus_stats_antwort(None) == [] and WL.aus_stats_antwort({"days": None}) == [])
+_ta = tempfile.mkdtemp()
+json.dump(_ar, open(os.path.join(_ta, "stats.json"), "w"))
+_ca = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "wellness.py"), "alltag", os.path.join(_ta, "stats.json")], capture_output=True, text=True)
+check("Alltag: wellness.py alltag <datei> gibt die Tage für new.json aus", _ca.returncode == 0 and json.loads(_ca.stdout) == {"days": WL.aus_stats_antwort(_ar)}, _ca.stdout + _ca.stderr)
+json.dump({"activities": [], "days": [{"date": "2026-12-01", "hrv": 70, "rhr": 50, "kcalOut": 2637}], "config": {}}, open(os.path.join(_ta, "d.json"), "w"))
+json.dump({"days": WL.aus_stats_antwort(_ar)}, open(os.path.join(_ta, "n.json"), "w"))
+merge_daily.main(os.path.join(_ta, "d.json"), os.path.join(_ta, "n.json"))
+_ma = json.load(open(os.path.join(_ta, "d.json")))
+check("Alltag: Zusammenführen ergänzt die Tage (bestehende Werte bleiben), Version alltag-1.0, keine Ampel-Version angefasst",
+      _ma["days"] == [{"date": "2026-12-01", "hrv": 70, "rhr": 50, "kcalOut": 2637, "kcalAktiv": 515, "schritte": 5003}, {"date": "2026-12-03", "kcalAktiv": 1363, "schritte": 4580}]
+      and _ma["versions"]["alltag"]["v"] == "alltag-1.0" and "wellness" not in _ma["versions"], str(_ma))
 # V8.4 nacht-1.0: Nachtwerte aus get_sleep_data (erfundene Werte) – Hauttemperatur nur mit skinTempDataExists, nichts geschätzt
 _sd = {"dailySleepDTO": {"calendarDate": "2026-11-18", "averageRespirationValue": 13.4, "averageSpO2Value": 95.6, "lowestSpO2Value": 87,
                          "sleepNeed": {"baseline": 450, "actual": 465}}, "avgSkinTempDeviationC": 0.34, "skinTempDataExists": True}

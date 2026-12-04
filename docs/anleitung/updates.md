@@ -153,7 +153,7 @@
   "notizen_garmin": {"25000000000": "Text der Notiz wie in Garmin", "25000000001": null},
   "selbst_garmin": {"25000000000": {"workout_rpe": 60, "workout_feel": 75}, "25000000001": {"workout_rpe": null, "workout_feel": null}},
   "te_garmin": {"25000000000": {"training_effect": 3.4, "anaerobic_training_effect": 1.2, "training_effect_label": "LACTATE_THRESHOLD"}},
-  "days": [{"date": "2026-10-30", "hrv": 0, "rhr": 0, "sleepH": 0, "sleepScore": 0, "sleepStress": 0, "kcalOut": 0,
+  "days": [{"date": "2026-10-30", "hrv": 0, "rhr": 0, "sleepH": 0, "sleepScore": 0, "sleepStress": 0, "kcalOut": 0, "kcalAktiv": 0, "schritte": 0,
             "kcalIn": 0, "protein": 0, "carbs": 0, "fat": 0, "readiness": 0, "readinessLevel": "MODERATE", "bodyBattery": 0,
             "bbSleep": 0, "bbHigh": 0, "bbLow": 0, "stress": 0, "stressHighMin": 0}],
   "weights": [{"date": "2026-10-30", "kg": 0, "ts_gmt": 0}],
@@ -179,7 +179,7 @@
 Zuordnung: `type` = Garmin-Typ aus `get_activity`; `start_local` = `start_time_local`; `duration_s` = `duration_seconds`;
 `elev_gain_m` = `elevation_gain_meters`; `avg_hr` = `avg_hr_bpm`; `avg_power` = `avg_power_watts`; `np` = `normalized_power_watts`;
 Tage: `hrv` = `avg_overnight_hrv`, `rhr` = `resting_heart_rate_bpm`, `sleepH` = `sleep_hours`, `sleepScore` = `sleep_score`,
-`sleepStress` = `avg_sleep_stress`, `kcalOut` = `total_calories` (nur abgeschlossene Tage), Ernährung nur für abgeschlossene Tage mit
+`sleepStress` = `avg_sleep_stress`, `kcalOut` = `total_calories` (nur abgeschlossene Tage), V9.47.0 (alltag-1.0, `tools/wellness.py`): `kcalAktiv` = `active_calories` und `schritte` = `steps` aus derselben Abfrage `get_stats_range` (nur abgeschlossene Tage mit Daten, nie der laufende Tag; `python3 -I tools/wellness.py alltag <datei>` macht aus einer gespeicherten Antwort die Tage für new.json; nur eine Anzeige der Seite «Alltag» an Tagen ohne Einheit, in keine Last, Fitness, Form oder Ampel eingerechnet), Ernährung nur für abgeschlossene Tage mit
 `item_count` ≥ 4. V6.1 (wellness-1.0, `tools/wellness.py`): `readiness` = `score`, `readinessLevel` = `level` aus `get_morning_training_readiness`;
 aus `get_user_summary`: `bodyBattery` = `bodyBatteryAtWakeTime`, `bbSleep` = `bodyBatteryDuringSleep`, und nur für abgeschlossene Tage
 `stress` = `averageStressLevel`, `stressHighMin` = `highStressDuration` ÷ 60 (gerundet), `bbHigh` = `bodyBatteryHighestValue`,

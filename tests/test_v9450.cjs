@@ -112,7 +112,7 @@ test("Nur Anzeige: kein anderes Modul liest garmin_te, die Werte fliessen in kei
   assert.equal((html.match(/TE\.klein\(a, D[,)]/g) || []).length >= 2, true, "Aktivitätenliste und Tagesblatt");
   assert.match(html, /<script src="js\/trainingseffekt\.js"><\/script>/);
   assert.match(R("sw.js"), /"js\/trainingseffekt\.js"/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(50-trainingseffekt|60-thunderforest|61-ringe-graf)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag)-/);
 });
 
 test("Stil: Farben der Skala hell und dunkel als Variablen, ⓘ-Knopf mit 44 px Tippfläche", () => {

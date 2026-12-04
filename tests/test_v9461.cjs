@@ -231,6 +231,6 @@ test("Seite: Hinweistext nennt den neuen Graf, die Kennungen stehen darin", () =
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(days, activities, LETZTER, 1, { aktBis: LETZTER });
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9461-ringe-graf-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(61-ringe-graf|70-alltag)-/);
   assert.ok(R("sw.js").includes('"js/v55.js"'), "v55.js bleibt im Offline-Speicher");
 });

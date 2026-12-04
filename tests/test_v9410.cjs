@@ -81,5 +81,5 @@ test("Stile: Planen im Planer-Modus, Punkt-Modus und volles Blatt blenden die Sp
 });
 
 test("Dienst-Worker: Cache-Name trägt V9.41.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(10-karte-start|20-karte-blatt|30-heat-look|40-ebenen-kacheln|41-ebenen-gitter|42-wind-mitte|43-grundkarten-leer|44-route-loeschen|45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(10-karte-start|20-karte-blatt|30-heat-look|40-ebenen-kacheln|41-ebenen-gitter|42-wind-mitte|43-grundkarten-leer|44-route-loeschen|45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag)-/);
 });

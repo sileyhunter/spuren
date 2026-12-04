@@ -13,6 +13,9 @@ atem = dailySleepDTO.averageRespirationValue (Atemzüge je Minute im Schlaf), ha
 Normalwert, nur wenn skinTempDataExists), spo2 = averageSpO2Value, spo2min = lowestSpO2Value, schlafBedarf = sleepNeed.actual (Minuten). Atemfrequenz und
 Hauttemperatur zählen in der Ampel als mögliche Krankheitszeichen, sobald 14 Nächte mit Wert da sind; SpO2 und Schlafbedarf werden nur gezeigt.
 
+V9.47.0 (alltag-1.0): get_stats_range liefert je Tag auch active_calories und steps (dieselbe Abfrage wie kcalOut) → kcalAktiv und schritte, nur abgeschlossene Tage;
+python3 -I tools/wellness.py alltag <datei> macht aus einer gespeicherten Antwort die Tage für new.json. Nur eine Anzeige der Seite («Alltag» an Tagen ohne Einheit).
+
 Rückwirkend (wie days_backfill): python3 -I tools/wellness.py offen data.json [--heute JJJJ-MM-TT]
 → die nächsten Tage für diese Nacht (höchstens 20, nie vor 2020-01-01; Readiness erst ab 2024-08-01, vorher liefert Garmin bei Silas keine).
 Nachgeholt wird mit den kleinen Abfragen (V6.2.1): get_stress_summary → stress = avg_stress_level (Tagesmittel), dazu die Readiness.
@@ -29,6 +32,8 @@ AB = "2020-01-01"
 READINESS_AB = "2024-08-01"          # geprüft am 13.11.2026: 15.8.2024 ohne, 15.9.2024 mit Readiness
 JE_NACHT = 20
 FELDER = ("readiness", "readinessLevel", "bodyBattery", "bbSleep", "bbHigh", "bbLow", "stress", "stressHighMin", "sleepStress")
+ALLTAG_V = "alltag-1.0"
+ALLTAG_FELDER = ("kcalAktiv", "schritte")
 NACHT_V = "nacht-1.0"
 NACHT_FELDER = ("atem", "haut", "spo2", "spo2min", "schlafBedarf")
 
@@ -96,6 +101,29 @@ def aus_schlafdaten(d):
     return out if len(out) > 1 else {}
 
 
+def aus_stats(t):
+    """Ein Tag aus get_stats_range (V9.47.0, alltag-1.0) → kcalAktiv = active_calories (aktive Kilokalorien), schritte = steps. Nur abgeschlossene Tage mit Daten
+    (has_data, nicht is_partial); negative oder unmögliche Werte gelten als fehlend. Nur eine Anzeige der Seite: in keine Last, Fitness, Form oder Ampel eingerechnet."""
+    if not isinstance(t, dict) or not isinstance(t.get("date"), str) or len(t["date"]) != 10:
+        return {}
+    if t.get("has_data") is False or t.get("is_partial") is True:
+        return {}
+    out = {"date": t["date"]}
+    k = _zahl(t.get("active_calories"))
+    if k is not None and 0 <= k <= 15000:
+        out["kcalAktiv"] = int(round(k))
+    st = _zahl(t.get("steps"))
+    if st is not None and 0 <= st <= 200000:
+        out["schritte"] = int(round(st))
+    return out if len(out) > 1 else {}
+
+
+def aus_stats_antwort(antwort):
+    """Ganze Antwort von get_stats_range ({"days": [...]}) → Liste der Tage für new.json ("days"); Tage ohne verwertbaren Wert fehlen."""
+    tage = (antwort or {}).get("days") if isinstance(antwort, dict) else None
+    return [x for x in (aus_stats(t) for t in tage or []) if x]
+
+
 def _lesen(pfad):
     """Gespeicherte Antwort lesen (das Werkzeug speichert JSON, manchmal mit Text davor)."""
     t = open(pfad, encoding="utf-8").read()
@@ -116,8 +144,8 @@ def offen(D, heute, n=JE_NACHT):
 
 def main():
     ap = argparse.ArgumentParser(description="Garmin-Tageswerte rückwirkend: welche Tage diese Nacht")
-    ap.add_argument("befehl", choices=["offen", "nacht"])
-    ap.add_argument("data", help="offen: data.json · nacht: gespeicherte Antwort von get_sleep_data")
+    ap.add_argument("befehl", choices=["offen", "nacht", "alltag"])
+    ap.add_argument("data", help="offen: data.json · nacht: gespeicherte Antwort von get_sleep_data · alltag: gespeicherte Antwort von get_stats_range")
     ap.add_argument("--heute", default=dt.date.today().isoformat())
     ap.add_argument("--max", type=int, default=JE_NACHT)
     a = ap.parse_args()
@@ -127,6 +155,13 @@ def main():
         except (OSError, ValueError):
             tag = {}
         print(json.dumps(tag, ensure_ascii=False))
+        return 0
+    if a.befehl == "alltag":
+        try:
+            tage = aus_stats_antwort(_lesen(a.data))
+        except (OSError, ValueError):
+            tage = []
+        print(json.dumps({"days": tage}, ensure_ascii=False))
         return 0
     print(json.dumps(offen(json.load(open(a.data, encoding="utf-8")), a.heute, a.max)))
 

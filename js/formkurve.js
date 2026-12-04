@@ -14,7 +14,7 @@
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
     ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
-    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0",
+    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -333,6 +333,31 @@
   /** readiness-3.0: Nachtwerte als mögliche Krankheitszeichen (Garmin get_sleep_data, ab V8.4 jede Nacht): Atemfrequenz im Schlaf mindestens 1 /min über
    *  dem Median der 28 Nächte davor, Hauttemperatur mindestens 0,5 °C über Garmins Normalwert. Erst ab 14 Nächten mit Wert – vorher nur gezeigt. */
   FK.NACHT = { atem_diff: 1, haut_diff: 0.5, min_naechte: 14 };
+  /** alltag-1.0 (Silas 4.12.2026: «auch wenn ich zur Arbeit mit dem Rad fahre oder herumlaufe, sollten Werte einfliessen»): Alltagsbewegung eines Tages aus Garmins
+   *  Tageswerten kcalAktiv (aktive Kilokalorien) und schritte. Nur eine Anzeige, nichts davon geht in Last, Fitness, Form oder Ampel: Auf Trainingstagen lässt sich der
+   *  Alltag nicht von den Einheiten trennen (über mehrere Monate erklärte das Training nur einen Teil der aktiven Kilokalorien, der Rest streute auf Trainingstagen stärker als der Alltag selbst),
+   *  eine Umrechnung in Last-Punkte wäre bis zum Faktor 2 unsicher. Darum gilt der Alltag nur an Tagen OHNE Einheit (keine Einheit ab 10 Minuten oder mit Last).
+   *  Eingeordnet wird er gegen die eigenen Tage ohne Einheit der 90 Tage davor (ab 8 Tagen): unter dem unteren Viertel «wenig», über dem oberen «viel», sonst «üblich». */
+  FK.ALLTAG = { fenster: 90, min_tage: 8, min_dauer_s: 600 };
+  FK.istEinheit = (a) => !!a && FK.zaehlt(a) && ((isNum(a.dur) ? a.dur >= FK.ALLTAG.min_dauer_s : false) || (!isNum(a.dur) && isNum(a.tss) && a.tss > 0));
+  FK.alltagTag = function (days, acts, iso) {
+    const mit = new Set(); for (const a of acts || []) if (a && a.date && FK.istEinheit(a)) mit.add(a.date);
+    const tag = (days || []).find((d) => d && d.date === iso);
+    if (!tag || !isNum(tag.kcalAktiv) || tag.kcalAktiv < 0) return null;
+    const ohne = !mit.has(iso);
+    const von = FK.addDays(iso, -FK.ALLTAG.fenster), ref = (days || []).filter((d) => d && isNum(d.kcalAktiv) && d.kcalAktiv >= 0 && d.date >= von && d.date < iso && !mit.has(d.date)).map((d) => d.kcalAktiv);
+    const ok = ohne && ref.length >= FK.ALLTAG.min_tage;
+    const stufe = !ok ? null : tag.kcalAktiv < quant(ref, 0.25) ? "wenig" : tag.kcalAktiv > quant(ref, 0.75) ? "viel" : "üblich";
+    return { date: iso, kcal: Math.round(tag.kcalAktiv), schritte: isNum(tag.schritte) && tag.schritte >= 0 ? Math.round(tag.schritte) : null, ohneEinheit: ohne,
+      ueblich: ok ? Math.round(median(ref)) : null, stufe, n_ref: ref.length, v: FK.VERSIONS.alltag };
+  };
+  /** Kurzer Text zum Alltag eines Tages («Alltag 340 kcal · 9 800 Schritte»); leer, wo er nicht gilt (Trainingstag, kein Wert). fmt = Zahlenformat der Seite. */
+  FK.alltagText = function (al, fmt, kurz) {
+    if (!al || !al.ohneEinheit) return "";
+    return `Alltag ${fmt(al.kcal, 0)} kcal${al.schritte != null && !kurz ? ` · ${fmt(al.schritte, 0)} Schritte` : ""}`;
+  };
+  /** Einordnung des Alltags gegen die eigenen Tage ohne Einheit: «wenig» / «üblich» / «viel (üblich 180 kcal)»; leer ohne genug Vergleichstage. */
+  FK.alltagStufe = (al, fmt) => (al && al.ohneEinheit && al.stufe ? `${al.stufe} (üblich ${fmt(al.ueblich, 0)} kcal)` : "");
   FK.ringeVerlauf = function (days, acts, bisISO, n, opt) {
     n = n || 7; const aktBis = opt && opt.aktBis ? opt.aktBis : null;
     const byDate = new Map((days || []).map((d) => [d.date, d]));
@@ -351,7 +376,7 @@
       const offen = !!(aktBis && date > aktBis);
       const belastung = !offen && isNum(ctl) && ctl >= 5 ? Math.round(100 * (1 - Math.pow(2, -tss / ctl))) : null;
       out.push({ date, erholung, quelleE, zH, zR, hrv: isNum(d.hrv) ? d.hrv : null, rhr: isNum(d.rhr) ? d.rhr : null, n_ref: EN.n_ref,
-        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, belastungOffen: offen, tss: offen ? null : tss, ctl: isNum(ctl) ? ctl : null, v: FK.VERSIONS.ringe });
+        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, belastungOffen: offen, tss: offen ? null : tss, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
     }
     return out;
   };
@@ -374,7 +399,7 @@
       date: x.date, wt: FK.wochentag(x.date), datum: FK.datumKurz(x.date),
       bezug: x.date === heuteISO ? "heute" : heuteISO && x.date === FK.addDays(heuteISO, -1) ? "gestern" : "",
       erholung: x.erholung, zone: FK.ringFarbe(x.erholung), schlaf: x.schlaf, belastung: x.belastung, offen: !!x.belastungOffen,
-      hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss,
+      hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss, alltag: x.alltag || null,
     }));
   };
   /** ringe-graf-1.0: Beschriftung der Tage auf der Achse wie bei WHOOP: Wochentag und Tageszahl («Fr» / «04.»); der erste Tag und jeder Monatserste tragen den Monat dazu

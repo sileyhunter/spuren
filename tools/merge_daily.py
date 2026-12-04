@@ -1000,6 +1000,10 @@ def main(data_path, new_path, fit_path=None):
         D.setdefault("versions", {})["wellness"] = {"v": wellness.V, "text": "Readiness, Body Battery und Stress wie von Garmin geliefert (je Tag); "
                                                     "fehlende Werte bleiben leer; angezeigt, nicht in die Ampel eingerechnet"}
 
+    if any(k in d for d in N.get("days", []) for k in wellness.ALLTAG_FELDER):   # V9.47.0 alltag-1.0: nur Anzeige
+        D.setdefault("versions", {})["alltag"] = {"v": wellness.ALLTAG_V, "text": "Aktive Kilokalorien und Schritte je Tag wie von Garmin geliefert; Anzeige an Tagen "
+                                                  "ohne Einheit, nicht in Last, Fitness, Form oder Ampel eingerechnet"}
+
     if N.get("weights"):
         per = {}
         for w in D.get("weights", []):

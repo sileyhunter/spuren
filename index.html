@@ -2448,6 +2448,7 @@ function makeDemo() {
     d.bbSleep = Math.max(5, Math.min(80, d.bodyBattery - 22));
     d.sleepStress = Math.max(8, Math.min(45, Math.round(30 - (d.hrv - 60) * 0.5)));
     if (back > 0) { d.stress = Math.max(12, Math.min(55, Math.round(d.sleepStress + 9 + (7.5 - sleepH) * 3))); d.stressHighMin = Math.round(d.stress * 1.8); d.bbHigh = Math.min(100, d.bodyBattery + 4); d.bbLow = Math.max(5, d.bodyBattery - 60); }
+    if (back > 0) { d.kcalAktiv = Math.max(30, d.kcalOut - 2130); d.schritte = Math.round(d.kcalAktiv * 11 + (d.bodyBattery % 7) * 300); }   // V9.47.0 alltag-1.0 Demo: aus kcalOut abgeleitet, keine zusätzlichen Zufallszahlen
     days.push(d);
   }
   const weights = []; let w = 82.4;

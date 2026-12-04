@@ -87,6 +87,10 @@ def main():
             pruefe(f"{s}: Erholungsring in einer WHOOP-Zonenfarbe (oder grau ohne Wert)", len(ringe) == 3 and ((ringe[0]["farbe"] or "").lower() in WHOOP or "–" in ringe[0]["text"]), str(ringe))
             breite = seite.evaluate("() => ({ doc: document.documentElement.scrollWidth, fenster: innerWidth, tab: document.querySelector('#ringe-tage table').getBoundingClientRect().right })")
             pruefe(f"{s}: Liste läuft nicht über den Bildschirm", breite["tab"] <= breite["fenster"] + 1 and breite["doc"] <= breite["fenster"] + 1, str(breite))
+            # V9.47.0 alltag-1.0: Hinweistext nennt den Alltag; wo die Liste einen Alltag zeigt, steht er unter «Last 0» (nur Tage ohne Einheit) und läuft nicht über
+            pruefe(f"{s}: Hinweistext nennt den Alltag (alltag-1.0), nicht eingerechnet", "Alltag (alltag-1.0)" in seite.locator("#ringe-note").inner_text() and "nicht in Belastung, Fitness, Form oder Ampel eingerechnet" in seite.locator("#ringe-note").inner_text())
+            alltag = seite.evaluate("() => [...document.querySelectorAll('#ringe-tage tbody tr')].map(r => r.cells[3].innerText.replace(/\\s+/g, ' ').trim()).filter(t => /Alltag/.test(t))")
+            pruefe(f"{s}: Alltag in der Liste nur als «Last 0 Alltag … kcal» (Tage ohne Einheit)", all(re.search(r"Last 0 Alltag \d[\d ’']* kcal$", t) for t in alltag), str(alltag))
             seite.locator("#ringe-range button[data-n='28']").click()
             seite.wait_for_timeout(500)
             pruefe(f"{s}: «28 Tage» lässt die Liste bei sieben Zeilen", len(seite.evaluate(LIST)) == 7)
