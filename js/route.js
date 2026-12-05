@@ -15,7 +15,7 @@
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const RT = {};
-  RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.0", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
+  RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.1", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
     hand: "hand-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", wind: "windpfeile-1.1" };
@@ -482,10 +482,13 @@
     return r;
   };
 
-  /* ---------------- Höhe: Abtastung, Glättung, Auf-/Abstieg (hoehe-1.0) ----------------
+  /* ---------------- Höhe: Abtastung, Glättung, Auf-/Abstieg (hoehe-1.1) ----------------
    * Höhen der Routing-Antwort (BRouter: SRTM-Höhenmodell an den OSM-Knoten) linear auf 20 m neu abgetastet,
-   * gleitendes Mittel über 5 Punkte (100 m), Auf-/Abstieg mit 3-m-Hysterese. GPS-Höhen werden nicht verwendet. */
+   * gleitendes Mittel über 5 Punkte (100 m), Auf-/Abstieg mit Hysterese RT.HM_SCHWELLE (V9.50.1: 1 m, vorher 3 m: flache Touren
+   * zeigten nur etwa drei Viertel der Garmin-Höhenmeter). GPS-Höhen werden nicht verwendet. Die 25-m-Regel der Anstiegsliste
+   * (RT.climbs) gilt nicht für diese Summe: sie zählt jede Welle ab der Schwelle. */
   RT.STEP = 20;
+  RT.HM_SCHWELLE = 1;
   RT.profile = function (route, step) {
     step = step || RT.STEP;
     const { d, lon, lat, ele, L } = route;
@@ -537,7 +540,8 @@
       P.radius[k] = area2 < 1e-6 ? Infinity : (ab * bc * ca) / (2 * area2);
     }
     let up = 0, dn = 0, ref = P.ele[0];
-    for (let k = 1; k <= n; k++) { const v = P.ele[k]; if (v - ref >= 3) { up += v - ref; ref = v; } else if (ref - v >= 3) { dn += ref - v; ref = v; } }
+    const H = RT.HM_SCHWELLE;
+    for (let k = 1; k <= n; k++) { const v = P.ele[k]; if (v - ref >= H) { up += v - ref; ref = v; } else if (ref - v >= H) { dn += ref - v; ref = v; } }
     P.up = up; P.down = dn;
     P.min = Math.min(...P.ele); P.max = Math.max(...P.ele);
     return P;
@@ -1568,11 +1572,12 @@
    * auf dem Aufstieg). Je Abfahrt Kennzahlen aus OSM: Trail-Anteil, MTB-Skala (fehlt = unbekannt), Belag, Zugang. */
   RT.MTB_TRAIL = { engine: "mtb", params: { StrictNOBicycleaccess: "1", MTB_factor: "1.0", processUnusedTags: "1" } };
   RT.MTB_STRASSE = { engine: "gravel", params: { prefer_unpaved_paths: "1", processUnusedTags: "1" } };
-  /** Auf-/Abstieg zwischen d0 und d1 (geglättete 20-m-Höhe, 3-m-Hysterese wie hoehe-1.0). */
+  /** Auf-/Abstieg zwischen d0 und d1 (geglättete 20-m-Höhe, Hysterese RT.HM_SCHWELLE wie hoehe-1.1). */
   RT.hm = function (route, d0, d1) {
     const P = route.profile, k0 = Math.max(0, Math.floor((d0 || 0) / P.step)), k1 = Math.min(P.n, Math.ceil((d1 == null ? route.L : d1) / P.step));
     let up = 0, dn = 0, ref = P.ele[k0];
-    for (let k = k0 + 1; k <= k1; k++) { const v = P.ele[k]; if (v - ref >= 3) { up += v - ref; ref = v; } else if (ref - v >= 3) { dn += ref - v; ref = v; } }
+    const H = RT.HM_SCHWELLE;
+    for (let k = k0 + 1; k <= k1; k++) { const v = P.ele[k]; if (v - ref >= H) { up += v - ref; ref = v; } else if (ref - v >= H) { dn += ref - v; ref = v; } }
     return { up, down: dn };
   };
   /** Höchster Punkt der Route; ist ein Zwischenziel höchstens 300 m und 30 Hm davon entfernt, gilt dieses. */

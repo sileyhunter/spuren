@@ -108,7 +108,7 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - **Stufe 2 (Profil):** Reiter in fünf Gruppen (`GRUPPEN`, `gruppeVon`, `letzteAnsicht`): Höhe · Steigung (Anstiege, Hang) · Weg (Wegart, Belag, Zugang) · Wetter (Temperatur, Regen, Wind) · Tempo; Unterreiter `rp-subtabs` nur bei mehreren Ansichten. **Stufe 3:** «Mehr ▾» (`rp-det-btn`) öffnet `rp-details` (Optionen, Ortssuche, Wegpunkte, Kennzahlen, Startzeit, Varianten); `rp-ana` (Profil) liegt davor.
 - **Sonne und UV:** `RT.openMeteoUrl` fragt `uv_index`, `sunshine_duration` und `daily=sunrise,sunset` mit; `weatherField` gibt `uvi` (Mittel zweier Stunden) und `sonne` (Anteil der vorangehenden Stunde, wie der Niederschlag) zurück, `field.sonnenTag(unix)` Aufgang, Untergang und Sonnenstunden des Starttags. **Fehlt ein Wert: `null`, nie 0.** Dunkel = Start vor Aufgang oder Ankunft nach Untergang (`RS.dunkelWarnung`, Zürcher Zeit); Ankunft = `endeUnix()` (Start + Fahrzeit + Pausen).
 - **Name:** Platzhalter, Standardname und GPX-Dateiname nehmen das Startdatum (`RS.isoDatum`).
-- **Höhenmeter:** Gesamtwert aus `RT.profile` (hoehe-1.0: 100-m-Mittel, 3 m Hysterese); die 25-m-Regel gilt **nur** für die Anstiegsliste (`RT.climbs`). Vergleich mit Garmin siehe CHANGELOG V9.50.0.
+- **Höhenmeter:** Gesamtwert aus `RT.profile` (hoehe-1.1: 100-m-Mittel, 1 m Hysterese, Konstante `RT.HM_SCHWELLE`; bis V9.50.0 3 m); die 25-m-Regel gilt **nur** für die Anstiegsliste (`RT.climbs`). Vergleich mit Garmin siehe CHANGELOG V9.50.0.
 - Prüfen: `node --test tests/test_v9500.cjs`; `python3 -I tools/durchklick_planer.py` (329 Schritte, inkl. Zähler «Bedienelemente · Bildschirme · Zeichen»).
 
 ## Jagd-Wind (V9.28.0, jagd-wind-1.0)

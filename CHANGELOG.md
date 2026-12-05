@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.50.1 · 05.12.2026 · Höhenmeter zählen jede Welle ab 1 m (hoehe-1.1)
+Silas am 5.12.2026: «bei Distanz und Höhenmeter muss alles aufgelistet werden, sonst verfälscht es die Route»; nach dem Vergleich mit Garmin wählte er per Tippen «lockern (3 → 1 m)».
+- **Was sich ändert:** die Hysterese der Gesamt-Höhenmeter (`RT.profile`, `RT.hm`) ist jetzt die Konstante `RT.HM_SCHWELLE = 1` (vorher fest 3 m). Glättung (20 m, Mittel über 100 m) und die 25-m-Regel der Anstiegsliste bleiben.
+- **Warum:** gegen 124 Garmin-Fahrten (barometrisch) lag die Rechnung insgesamt bei 94 %, bei flachen Touren bei etwa 76 %; mit 1 m Hysterese und 100-m-Mittel bei 98 %.
+- **Was ich nicht prüfen konnte, ehrlich:** die Planer-Höhen kommen aus dem Höhenmodell (SRTM), nicht vom Barometer. Auf den sechs Testrouten (flach, Höhenmodell, Frankfurter Gegend) bringt 1 m statt 3 m rund **ein Fünftel mehr** (Summe 97 → 119 Hm; mit 2 m nur ein Zwanzigstel mehr). Ein Teil davon ist echtes Gelände, ein Teil Rauschen des Höhenmodells. Darum **am iPhone eine bekannte Route gegen Garmin vergleichen**; ist es zu viel, ist `RT.HM_SCHWELLE` der eine Regler (2 wäre die Mitte).
+- Tests: `tests/test_v9501.cjs` (neu, 7: Schwelle, kleine Wellen zählen, Anstiegsliste bleibt, `RT.hm` = Summe, glatte Strecke bleibt 0); Speichername-Muster der älteren Tests erweitert (`notebook-v9501-hoehe-…`).
+
 ## V9.50.0 · 05.12.2026 · Planer: Start und Wetter im Fuss, Sonne, UV und Sonnenuntergang, Profil in Gruppen, Name vom Startdatum (stufen-1.0, sonne-1.0)
 Silas am 5.12.2026 (Video-Test von V9.48.0, siehe Projekt `claude/befund-video-05-12.md`): «wetter laden und uhrzeit ist zu weit auseinander, ich muss extra runter scrollen», «auf Komoot kann man Sonnenstunden und UV-Index einblenden». Seine Wahl per Tippen: Planer in drei Stufen, Start neben Wetter, Sonne/UV/Sonnenuntergang, Name vom Startdatum. Nicht dabei (bewusst): Start/Ziel einrasten, Hauptstrassen sperren.
 - **Stufe 1 (immer sichtbar, im Fuss):** Start-Chip (Wochentag, Datum und Uhrzeit, ein Tipp ändert sie; ein unsichtbares `datetime-local`-Feld liegt über dem Chip, Schrift gegen den Safari-Zoom gross genug) und daneben die Wetterzeile (Temperatur, Regen, Wind, UV, Sonne). Ein Tipp auf die Zeile lädt das Wetter (Einwilligung wie bisher), ein Wechsel des Starts lädt es neu. Darunter bei Dunkelheit eine Warnzeile: «Start vor Sonnenaufgang (hh:mm)» und/oder «Ankunft hh:mm nach Sonnenuntergang (hh:mm)».

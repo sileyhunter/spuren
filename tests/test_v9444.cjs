@@ -66,7 +66,7 @@ test("Karte lädt nicht (Ausland): der Hinweis nennt Mapy Outdoor als Ausweichka
 });
 
 test("Service Worker und Dokumentation", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(44-route-loeschen|45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(44-route-loeschen|45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe)-/);
   assert.match(R("CHANGELOG.md"), /V9\.44\.4/);
   assert.match(R("docs/offen-nach-v55.md"), /V9\.44\.4/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.44\.4/);

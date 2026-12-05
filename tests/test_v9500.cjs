@@ -136,7 +136,7 @@ test("Wetter nur nach Einwilligung: Start-Chip und Wetterzeile fragen den Dienst
 
 test("Zwischenspeicher: neuer Name, keine neuen Dateien in der Schale", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v9500-stufen-2026-12-05"/);
+  assert.match(sw, /const CACHE = "notebook-v9(?:500-stufen|501-hoehe)-2026-12-05"/);
   const shell = (sw.match(/const SHELL = \[([\s\S]*?)\]/) || [])[1] || "";
   for (const f of shell.split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter((x) => x.startsWith("./js/") || x.startsWith("js/"))) assert.ok(fs.existsSync(path.join(__dirname, "..", f.replace(/^\.\//, ""))), f + " fehlt");
 });

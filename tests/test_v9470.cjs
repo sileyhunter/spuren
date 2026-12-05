@@ -146,7 +146,7 @@ test("Hinweistext der Karte nennt den Alltag und dass er nicht eingerechnet wird
 });
 
 test("Speicher, Demo und Doku: Cache-Name V9.47.0, Demo mit Alltag-Werten", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe)-/);
   assert.match(R("index.html"), /d\.kcalAktiv = Math\.max\(30, d\.kcalOut - 2130\)/);
   assert.match(R("demo.html"), /d\.kcalAktiv = Math\.max\(30, d\.kcalOut - 2130\)/);
   assert.match(R("CHANGELOG.md"), /V9\.47\.0/);

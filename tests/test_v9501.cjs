@@ -1,0 +1,62 @@
+/* V9.50.1 (hoehe-1.1): Höhenmeter zählen jede Welle ab 1 m (vorher 3 m); die 25-m-Regel gilt nur für die Anstiegsliste.
+ * Silas am 5.12.2026: «bei Distanz und Höhenmeter muss alles aufgelistet werden, sonst verfälscht es die Route». Nur erfundene Strecken. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const RT = require("../js/route.js");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+function synth(eleFn, L) {
+  const n = Math.round(L / 10), lon0 = 8.5, lat0 = 47.0, coords = [];
+  for (let i = 0; i <= n; i++) { const d = (i * L) / n; coords.push([lon0 + d / (111320 * Math.cos((lat0 * Math.PI) / 180)), lat0 + (d * 0) / 110540, eleFn(d)]); }
+  const leg = { coords, edges: [{ i0: 0, i1: n, tags: { highway: "tertiary", surface: "asphalt" }, nodeTags: {} }], props: { creator: "SYNTHETISCH" } };
+  return RT.buildRoute([leg], [coords[0], coords[n]], { sport: "rennrad" });
+}
+const welle = (a, lang) => (d) => 400 + a * Math.sin((2 * Math.PI * d) / lang);
+
+test("Kennung und Schwelle: hoehe-1.1, 1 m", () => {
+  assert.equal(RT.VERSIONS.hoehe, "hoehe-1.1"); assert.equal(RT.HM_SCHWELLE, 1);
+});
+
+test("Kleine Wellen zählen mit: 10 Wellen von ±1,5 m (Wellenlänge 600 m, nach dem 100-m-Mittel knapp 2,9 m hoch) geben etwa 29 Hm; die alte 3-m-Schwelle sah gar nichts", () => {
+  const r = synth(welle(1.5, 600), 6000);
+  assert.ok(r.profile.up > 20 && r.profile.up < 35, "jede Welle zählt: " + r.profile.up);
+  assert.ok(r.profile.down > 20 && r.profile.down < 35);
+  const alt = RT.HM_SCHWELLE; RT.HM_SCHWELLE = 3;
+  try { assert.equal(synth(welle(1.5, 600), 6000).profile.up, 0, "mit 3 m: nichts"); } finally { RT.HM_SCHWELLE = alt; }
+});
+
+test("25-m-Regel nur für die Anstiegsliste: Wellen von ±1,5 m ergeben keinen «Anstieg», zählen aber in der Summe", () => {
+  const r = synth(welle(1.5, 600), 6000);
+  assert.equal(RT.climbs(r).up.length, 0, "keine Anstiegsliste für Wellen unter 25 Hm");
+  assert.ok(r.profile.up > 20, "die Summe zählt sie trotzdem: " + r.profile.up);
+});
+
+test("Ein echter Anstieg bleibt: 120 Hm bei 6 % geben weiter etwa 120 Hm (Glättung und Schwelle ändern daran nichts)", () => {
+  const r = synth((d) => (d < 1000 ? 500 : d < 3000 ? 500 + (d - 1000) * 0.06 : 620), 4000);
+  assert.ok(Math.abs(r.profile.up - 120) < 6, String(r.profile.up));
+  assert.equal(RT.climbs(r).up.length, 1);
+});
+
+test("RT.hm über die ganze Route und profile.up stimmen überein; Teilstrecken addieren sich nicht über die Summe hinaus", () => {
+  const r = synth(welle(1.5, 600), 6000);
+  const ganz = RT.hm(r, 0, r.L);
+  assert.ok(Math.abs(ganz.up - r.profile.up) < 1e-9 && Math.abs(ganz.down - r.profile.down) < 1e-9);
+  const a = RT.hm(r, 0, 3000), b = RT.hm(r, 3000, r.L);
+  assert.ok(a.up + b.up >= ganz.up - 3, "Teile nicht kleiner als die Summe (nur Rundung an der Nahtstelle)");
+});
+
+test("Glatte Strecke bleibt glatt: konstante Höhe gibt 0 Hm, Rauschen unter 1 m zählt nicht", () => {
+  assert.equal(synth(() => 500, 4000).profile.up, 0);
+  const r = synth((d) => 500 + 0.3 * Math.sin(d / 37), 4000);
+  assert.equal(r.profile.up, 0, "Wellen von 0,3 m bleiben unter der Schwelle");
+});
+
+test("Texte: Kommentar nennt hoehe-1.1 und die 1-m-Schwelle; die Anleitung ebenso", () => {
+  const js = R("js/route.js");
+  assert.match(js, /\(hoehe-1\.1\)/); assert.doesNotMatch(js, /3-m-Hysterese/);
+  assert.match(R("docs/anleitung/karte-routen.md"), /hoehe-1\.1: 100-m-Mittel, 1 m Hysterese/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9501-hoehe-/);
+});
