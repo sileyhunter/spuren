@@ -1,0 +1,115 @@
+/* V9.51.0 (wetter-reihe-1.0, Karte K6): Wetter als Datenreihe – Reiter Sonne/UV, Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h», Wettersymbole,
+ * Anteil Gegen-/Seiten-/Rückenwind, regelbasierte Empfehlungen (höchstens drei Sätze), Uhrzeit an der Profil-Linie.
+ * Rechnung rein (js/route-wetter.js); die Seite im Browser prüft tools/durchklick_planer.py. Nur erfundene Werte. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const RW = require("../js/route-wetter.js");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+const sch = (n, f) => Array.from({ length: n }, (_, i) => Object.assign({ ds: 1000, dt: 150, temp: 6, regen: 0, pop: 10, boe: 20, along: 0, uvi: 1, sonne: 0.5, unix: 1000 + i * 150 }, f ? f(i) : {}));
+
+test("Kennung und Schwellen als Konstanten", () => {
+  assert.equal(RW.VERSION, "wetter-reihe-1.0");
+  assert.deepEqual(Object.keys(RW.SCHWELLEN).sort(), ["boe_kmh", "gegen_pct", "heiss_c", "kalt_c", "max_saetze", "pop_pct", "regen_mm", "uv", "wind_kmh"]);
+  assert.equal(RW.SCHWELLEN.pop_pct, 40, "Vorgabe aus dem Auftrag: ab 40 % Regenwahrscheinlichkeit wasserdichte Jacke");
+});
+
+test("UV-Stufen nach WHO: Grenzen 3, 6, 8, 11; unbekannt bleibt unbekannt", () => {
+  const k = RW.uvStufe;
+  assert.equal(k(0), "u0"); assert.equal(k(2.9), "u0"); assert.equal(k(3), "u3"); assert.equal(k(5.9), "u3"); assert.equal(k(6), "u6");
+  assert.equal(k(7.9), "u6"); assert.equal(k(8), "u8"); assert.equal(k(10.9), "u8"); assert.equal(k(11), "u11"); assert.equal(k(14), "u11");
+  assert.equal(k(null), null); assert.equal(k(undefined), null); assert.equal(k(NaN), null);
+  assert.equal(RW.UV_STUFEN.length, 5);
+  assert.equal(RW.uvText(1.04), "UV 1,0"); assert.equal(RW.uvText(3.4), "UV 3"); assert.equal(RW.uvText(null), "UV unbekannt");
+});
+
+test("Windklasse: Grenzen wie die Legende (unter −5 Gegenwind, ab +5 Rückenwind), unbekannt = null", () => {
+  assert.equal(RW.windKlasse(-5.01), "gegen"); assert.equal(RW.windKlasse(-5), "seite"); assert.equal(RW.windKlasse(0), "seite");
+  assert.equal(RW.windKlasse(4.99), "seite"); assert.equal(RW.windKlasse(5), "rueck"); assert.equal(RW.windKlasse(null), null);
+});
+
+test("Windanteile nach Länge: Summe 100; unbekannt separat; ohne Länge nichts", () => {
+  const a = RW.windAnteile([{ ds: 2000, along: -10 }, { ds: 1000, along: 0 }, { ds: 1000, along: 12 }, { ds: 1000, along: null }]);
+  assert.ok(Math.abs(a.gegen - 40) < 1e-9 && Math.abs(a.seite - 20) < 1e-9 && Math.abs(a.rueck - 20) < 1e-9 && Math.abs(a.unbekannt - 20) < 1e-9);
+  assert.ok(Math.abs(a.gegen + a.seite + a.rueck + a.unbekannt - 100) < 1e-9);
+  assert.equal(RW.windAnteileText(a), "Gegenwind 40 % · seitlich 20 % · Rückenwind 20 % · unbekannt 20 %");
+  assert.equal(RW.windAnteileText(RW.windAnteile(sch(4))), "Gegenwind 0 % · seitlich 100 % · Rückenwind 0 %");
+  assert.equal(RW.windAnteile([]), null); assert.equal(RW.windAnteile(null), null); assert.equal(RW.windAnteile([{ ds: 0, along: 1 }]), null);
+  assert.equal(RW.windAnteileText(null), "");
+});
+
+test("Kopfzeile: Ø Temperatur zeitgewichtet, Σ mm über die Fahrzeit, Ø km/h aus Länge und Fahrzeit", () => {
+  const s = [{ dt: 3600, temp: 10, regen: 1 }, { dt: 1800, temp: 4, regen: 0 }, { dt: 1800, temp: 4, regen: 2 }];
+  const k = RW.kopfzeile(s, 7500, 40000, 7200);
+  assert.ok(Math.abs(k.temp - 7) < 1e-9, "(10·1 + 4·0,5 + 4·0,5) / 2 = 7");
+  assert.ok(Math.abs(k.regen_mm - (1 + 0 + 1)) < 1e-9, "1 mm/h · 1 h + 0 + 2 mm/h · 0,5 h = 2 mm");
+  assert.ok(Math.abs(k.kmh - 20) < 1e-9); assert.equal(k.dauer_s, 7500); assert.equal(k.regenUnvollstaendig, false);
+  assert.equal(RW.kopfText(k, "2:05:00"), "2:05:00 · Ø 7 °C · Σ 2 mm · Ø 20 km/h");
+});
+
+test("Kopfzeile: fehlende Werte zählen nicht; weniger als die Hälfte bekannt = unbekannt; Σ mm dann nie 0 geraten", () => {
+  const k = RW.kopfzeile([{ dt: 100, temp: null, regen: null }, { dt: 100, temp: null, regen: null }, { dt: 100, temp: 8, regen: 0 }], 300, 3000, 300);
+  assert.equal(k.temp, null); assert.equal(k.regen_mm, null);
+  assert.equal(RW.kopfText(k, ""), "Ø 36 km/h", "nur das Bekannte steht da");
+  const teil = RW.kopfzeile([{ dt: 100, temp: 8, regen: 1 }, { dt: 100, temp: 8, regen: 1 }, { dt: 100, temp: null, regen: null }], 300, 3000, 300);
+  assert.equal(teil.regenUnvollstaendig, true); assert.match(RW.kopfText(teil, ""), /Σ mind\. 0,1 mm/);
+  assert.equal(RW.kopfText(RW.kopfzeile([{ dt: 3600, temp: 5, regen: 0 }], 3600, 1000, 3600), ""), "Ø 5 °C · Σ 0 mm · Ø 1 km/h");
+  assert.equal(RW.kopfText(null), ""); assert.deepEqual(Object.keys(RW.kopfzeile([], null, null, null)).sort(), ["dauer_s", "kmh", "regenUnvollstaendig", "regen_mm", "temp"]);
+});
+
+test("Wettersymbole: Nacht vor Regen vor Sonne; ohne Angaben kein Symbol", () => {
+  assert.equal(RW.symbol({ regen: 0, sonne: 1 }, true).text, "Nacht");
+  assert.equal(RW.symbol({ regen: 0.1, sonne: 1 }, false).text, "Regen");
+  assert.equal(RW.symbol({ regen: 0, sonne: 0.6 }, false).text, "sonnig");
+  assert.equal(RW.symbol({ regen: 0, sonne: 0.25 }, false).text, "wechselhaft");
+  assert.equal(RW.symbol({ regen: 0, sonne: 0.24 }, false).text, "bewölkt");
+  assert.equal(RW.symbol({ regen: 0, sonne: null }, false), null, "ohne Sonnenwert nichts raten");
+  assert.equal(RW.symbol({ regen: null, sonne: null }, false), null); assert.equal(RW.symbol(null, false), null);
+  assert.equal(RW.symbol({ regen: null, sonne: 0.9 }, false).text, "sonnig");
+});
+
+test("Empfehlungen: jede Regel einzeln, Reihenfolge nach Dringlichkeit, höchstens drei Sätze, nichts bei fehlenden Werten", () => {
+  const E = RW.empfehlungen;
+  assert.deepEqual(E({}), []); assert.deepEqual(E(null), []);
+  assert.deepEqual(E({ regenMax: 0.4, popMax: 39, gegenPct: 39, boeMax: 49, tempMax: 27, tempMin: 4, uvMax: 5.9 }), [], "knapp unter allen Schwellen");
+  assert.deepEqual(E({ popMax: 40 }), ["Regen möglich (bis 40 %): wasserdichte Jacke einpacken."]);
+  assert.deepEqual(E({ regenMax: 1.2, popMax: 80 }), ["Regen erwartet (bis 1,2 mm/h): wasserdichte Jacke einpacken."], "gemessener Regen vor Wahrscheinlichkeit, nur ein Satz");
+  assert.deepEqual(E({ dunkelEnde: true, unterText: "16:44" }), ["Ende nach Sonnenuntergang (16:44): Licht mitnehmen."]);
+  assert.deepEqual(E({ dunkelStart: true, aufText: "07:52" }), ["Start vor Sonnenaufgang (07:52): Licht mitnehmen."]);
+  assert.deepEqual(E({ dunkelStart: true, dunkelEnde: true }), ["Teile der Fahrt im Dunkeln: Licht mitnehmen."]);
+  assert.deepEqual(E({ gegenPct: 55 }), ["Viel Gegenwind (55 % der Strecke): andere Richtung oder Startzeit prüfen."]);
+  assert.deepEqual(E({ boeMax: 62 }), ["Starke Böen (bis 62 km/h): vorsichtig fahren."]);
+  assert.deepEqual(E({ tempMax: 31 }), ["Heiss (bis 31 °C): genug Wasser mitnehmen."]);
+  assert.deepEqual(E({ tempMin: -2 }), ["Kalt (ab -2 °C): Handschuhe und warme Kleidung mitnehmen."]);
+  assert.deepEqual(E({ uvMax: 7.6 }), ["Hoher UV-Index (8): Sonnencreme und Sonnenbrille."]);
+  const alle = E({ dunkelEnde: true, regenMax: 2, gegenPct: 60, boeMax: 70, tempMax: 30, tempMin: 0, uvMax: 9 });
+  assert.equal(alle.length, 3); assert.match(alle[0], /Licht/); assert.match(alle[1], /Regen/); assert.match(alle[2], /Gegenwind/);
+});
+
+test("Auswerten: Schritte und Sonnenzeiten ergeben Kopfzeile, Windanteile und Empfehlungen; Dunkelheit aus Start und Ende", () => {
+  const s = sch(10, (i) => ({ along: i < 6 ? -9 : 0, regen: i === 4 ? 0.8 : 0, pop: 70 }));
+  const a = RW.auswerten(s, { dauerS: 1500, laengeM: 10000, fahrS: 1500, sonne: { auf: 500, unter: 2000 }, startUnix: 1000, endeUnix: 2600, aufText: "07:52", unterText: "16:44" });
+  assert.equal(a.dunkelStart, false); assert.equal(a.dunkelEnde, true);
+  assert.ok(Math.abs(a.wind.gegen - 60) < 1e-9);
+  assert.match(a.empfehlungen[0], /^Ende nach Sonnenuntergang \(16:44\)/); assert.match(a.empfehlungen[1], /Regen erwartet \(bis 0,8 mm\/h\)/); assert.match(a.empfehlungen[2], /Gegenwind \(60 %/);
+  assert.equal(a.extreme.regenMax, 0.8); assert.equal(a.extreme.popMax, 70);
+  const ohne = RW.auswerten(s, { dauerS: 1500, laengeM: 10000, fahrS: 1500, startUnix: 1000, endeUnix: 2600 });
+  assert.equal(ohne.dunkelEnde, false, "ohne Sonnenzeiten keine Warnung");
+});
+
+test("Seite: Reiter Sonne/UV, UV-Farben, Kopfzeile, Symbole, Empfehlungen, Uhrzeit an der Linie, Skript und Offline-Speicher (Quelltext)", () => {
+  const ui = R("js/routen-ui.js"), html = R("index.html"), sw = R("sw.js"), css = R("css/v6.css");
+  assert.match(ui, /sonne: \{ label: "Sonne\/UV", cats: \(\) => defFrom\(UV\), wetter: true \}/);
+  assert.match(ui, /keys: \["temp", "regen", "wind", "sonne"\]/);
+  assert.match(ui, /RW\.auswerten\(/); assert.match(ui, /RW\.symbol\(/); assert.match(ui, /RW\.kopfText\(/); assert.match(ui, /RW\.windAnteileText\(/);
+  assert.match(ui, /UV-Index zur Durchfahrtszeit/); assert.match(ui, /Wind gilt für 10 m über Boden/);
+  assert.match(ui, /flag\.textContent = `km \$\{km\(d\)\} · \$\{fmt\(a\.ele\)\} m` \+ \(fo && isNum\(fo\.t\)/, "Uhrzeit an der senkrechten Linie");
+  for (const v of ["u0", "u3", "u6", "u8", "u11"]) assert.ok(css.includes(`--rp-uv-${v.slice(1)}:`), v);
+  assert.ok(html.indexOf('src="js/route-wetter.js"') > html.indexOf('src="js/route-speichern.js"') && html.indexOf('src="js/route-wetter.js"') < html.indexOf('src="js/routen-ui.js"'), "geladen vor dem Planer");
+  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9510-wetter-reihe-/);
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "js", "route-wetter.js")));
+  assert.doesNotMatch(R("js/route-wetter.js"), /fetch\(|XMLHttpRequest|document\.|window\./, "rein: kein Netz, kein DOM");
+});

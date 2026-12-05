@@ -111,6 +111,13 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - **Höhenmeter:** Gesamtwert aus `RT.profile` (hoehe-1.1: 100-m-Mittel, 1 m Hysterese, Konstante `RT.HM_SCHWELLE`; bis V9.50.0 3 m); die 25-m-Regel gilt **nur** für die Anstiegsliste (`RT.climbs`). Vergleich mit Garmin siehe CHANGELOG V9.50.0.
 - Prüfen: `node --test tests/test_v9500.cjs`; `python3 -I tools/durchklick_planer.py` (329 Schritte, inkl. Zähler «Bedienelemente · Bildschirme · Zeichen»).
 
+## Wetter als Datenreihe (V9.51.0, wetter-reihe-1.0; Karte K6)
+- **Reiter «Sonne/UV»** (`TABS.sonne`, Gruppe Wetter): UV-Index zur Durchfahrtszeit (`w.uvi`), Karte und Legende nach `RW.UV_STUFEN` (WHO), Farben `--rp-uv-0…-11`. Fehlt der Wert: «Unbekannt», nie 0.
+- **Legendenbereich der Wetter-Reiter** (`wetterBlock(tab)` in `js/routen-ui.js`): Kopfzeile (`RW.kopfzeile`, `.rp-wkopf`), Wettersymbole (`RW.symbol`, `.rp-wsym`), im Reiter Wind die Anteile (`RW.windAnteile`, `.rp-wanteil`), darunter «Zum Mitnehmen» (`RW.empfehlungen`, `.rp-empf`, höchstens drei Sätze). Schritte je 20 m aus `wxAt(k)` (`wetterSchritte`).
+- **Schwellen** (Konstanten `RW.SCHWELLEN`): Wind ±5 km/h, Regen 0,5 mm/h, Regenwahrscheinlichkeit 40 %, Gegenwind 40 % der Strecke, Böen 50 km/h, heiss 28 °C, kalt 3 °C, UV 6, höchstens 3 Sätze. Änderung = Konstante und `tests/test_v9510.cjs`.
+- Flagge an der senkrechten Linie: «km · m · hh:mm» (`drawCursor`, Zeit aus `infoAt(d).t`).
+- Prüfen: `node --test tests/test_v9510.cjs`; `python3 -I tools/durchklick_planer.py` (350 Schritte).
+
 ## Jagd-Wind (V9.28.0, jagd-wind-1.0)
 - Eintrag «Wind und Ringe um den Standort» (`#btn-wind`, seit V9.41.0 im Ebenen-Blatt statt als runder Knopf; öffnet er das Wind-Blatt, geht das Ebenen-Blatt zu) öffnet das Blatt «Wind & Wetter» (`#wind-blatt`): vier Distanzringe um «Mein Standort» (`watchPosition`, nur bei offenem Blatt) oder die «Kartenmitte»; Abstände zoomabhängig (`JW.ringAbstaende`, runde Werte `JW.NETT`, ca. 70 px). Stundenkarten (24 h) mit Pfeil (= wohin der Wind weht), m/s, °C, Uhrzeit; die gewählte Stunde steuert die rote Geruchsfahne (`JW.fahne`, ±25°, bis zum dritten Ring).
 - **V9.44.5 `wind-unten-1.0`:** das Blatt ist kompakt und steht ganz unten (Kopfzeile: Mittelpunkt, ⟳ Neu laden, ⓘ Hinweis, ×; Satz; Stundenkarten). Hinweistext und «Zustimmung widerrufen» liegen hinter ⓘ (`#wind-info-box`). Solange es offen ist, weichen das untere Blatt (Sport, Suche) und die Legende (Klasse `wind-offen` an `.map-wrap`). Mittelpunkt «Kartenmitte» = Mitte des freien Bereichs über dem Blatt (V9.44.2).

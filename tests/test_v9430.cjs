@@ -115,7 +115,7 @@ test("Seite: Look folgt der Grundkarte und wirkt auf die Legende; Auswahl nur be
 
 test("Dienst: Skript im Offline-Speicher, Speichername V9.43.0", () => {
   assert.ok(R("sw.js").includes('"js/karte-heat.js"'));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4\d+|50\d+)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4\d+|5\d+)-/);
 });
 
 test("Bedienflächen: die neuen Knöpfe sind Teil von .seg (≥ 44 px) und gross genug", () => {

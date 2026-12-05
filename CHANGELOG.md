@@ -1,5 +1,17 @@
 # Änderungen
 
+## V9.51.0 · 05.12.2026 · Wetter als Datenreihe: Sonne/UV, Kopfzeile, Windanteile, Empfehlungen (wetter-reihe-1.0; Karte K6)
+Silas am 5.12.2026 (per Tippen): nach V9.50.1 als Nächstes «K6 Wetter als Datenreihe». Spezifikation: Projekt `claude/auftrag-karte-komoot-strava.md` (K6), soweit nicht schon in V9.50.0 gebaut (Start-Chip, UV und Sonne im Wetterfeld).
+- **Reiter «Sonne/UV»** in der Gruppe Wetter (neben Temperatur, Regen, Wind): UV-Index zur Durchfahrtszeit als Verlauf, Route auf der Karte nach WHO-Stufen gefärbt (niedrig 0–2, mässig 3–5, hoch 6–7, sehr hoch 8–10, extrem ab 11); Legende mit Anteilen. Farben `--rp-uv-0…-11` (gleich in dunkel und hell).
+- **Kopfzeile** über dem Wetter: «0:22:09 · Ø 6 °C · Σ 0 mm · Ø 4 km/h» – Dauer samt Pausen, Ø Temperatur zeitgewichtet, Σ Niederschlag über die Fahrzeit, Ø Tempo. Weniger als die Hälfte der Zeit bekannt = Wert unbekannt; fehlende Stücke beim Regen = «Σ mind. …».
+- **Wettersymbole** entlang der Zeit (bis zu sechs Abschnitte, je Uhrzeit · Symbol · Temperatur): Mond ausserhalb von Sonnenauf- bis -untergang, Regen ab 0,1 mm/h, sonst nach dem Sonnenanteil der Stunde (☀ ab 60 %, ⛅ ab 25 %, sonst ☁). Fehlt der Sonnenwert, steht «–», nichts geraten.
+- **Wind auf der Strecke** (im Reiter Wind): Anteil Gegenwind / seitlich / Rückenwind in % der Länge, Grenzen wie die Legende (unter −5, ab +5 km/h).
+- **Empfehlungen** («Zum Mitnehmen», regelbasiert, höchstens drei kurze Sätze, in dieser Reihenfolge): Dunkelheit (Licht), Regen (ab 0,5 mm/h «erwartet», sonst ab 40 % Wahrscheinlichkeit «möglich»: wasserdichte Jacke), Gegenwind ab 40 % der Strecke, Böen ab 50 km/h, Hitze ab 28 °C (Wasser), Kälte bis 3 °C (Handschuhe, warme Kleidung), UV ab 6. **Schwellen = Konstanten `RW.SCHWELLEN`** (Entscheid hier); bei Skitour der Hinweis, dass Wind für 10 m über Boden gilt, keine Lawinen- oder Schneeaussagen.
+- **Uhrzeit an der senkrechten Profil-Linie:** die Flagge zeigt «km · m · hh:mm».
+- **Rechnung rein** in neuer Datei `js/route-wetter.js` (`RW`, kein Netz, kein DOM; im Offline-Speicher). Keine neue Einwilligung: gleicher Open-Meteo-Aufruf wie V9.50.0.
+- **Nicht gebaut (bewusst):** Wettersymbole direkt im Diagramm (stehen als Reihe darüber), Empfehlungen im Planer-Fuss (nur im Reiter Wetter).
+- Tests: `tests/test_v9510.cjs` (neu, 10: UV-Stufen, Windklassen, Anteile, Kopfzeile mit Lücken, Symbole, jede Empfehlungsregel, Reihenfolge und Obergrenze, Seite im Quelltext); `tools/durchklick_planer.py` 350 Schritte (Kopfzeile, Symbole, Empfehlungen, Windanteile, Reiter Sonne/UV, Uhrzeit an der Linie); Speichername-Muster der älteren Tests erweitert (`notebook-v9510-wetter-reihe-…`).
+
 ## V9.50.1 · 05.12.2026 · Höhenmeter zählen jede Welle ab 1 m (hoehe-1.1)
 Silas am 5.12.2026: «bei Distanz und Höhenmeter muss alles aufgelistet werden, sonst verfälscht es die Route»; nach dem Vergleich mit Garmin wählte er per Tippen «lockern (3 → 1 m)».
 - **Was sich ändert:** die Hysterese der Gesamt-Höhenmeter (`RT.profile`, `RT.hm`) ist jetzt die Konstante `RT.HM_SCHWELLE = 1` (vorher fest 3 m). Glättung (20 m, Mittel über 100 m) und die 25-m-Regel der Anstiegsliste bleiben.

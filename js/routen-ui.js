@@ -74,6 +74,7 @@
   const RAIN = [["r0", "trocken (< 0,1 mm/h)", -1, 0.1, cv("rp-regen-0")], ["r1", "leicht (0,1–1 mm/h)", 0.1, 1, cv("rp-regen-1")], ["r4", "mässig (1–4 mm/h)", 1, 4, cv("rp-regen-4")], ["r9", "stark (> 4 mm/h)", 4, 999, cv("rp-regen-9")]];
   const WIND = [["wg2", "Gegenwind > 15 km/h", -99, -15, cv("rp-wind-g2")], ["wg1", "Gegenwind 5–15 km/h", -15, -5, cv("rp-wind-g1")], ["ws", "seitlich/schwach (±5 km/h)", -5, 5, cv("rp-wind-s")],
     ["wr1", "Rückenwind 5–15 km/h", 5, 15, cv("rp-wind-r1")], ["wr2", "Rückenwind > 15 km/h", 15, 99, cv("rp-wind-r2")]];
+  const UV = RW.UV_STUFEN.map((x) => [x[0], x[1], x[2], x[3], cv("rp-uv-" + x[0].slice(1))]);      // V9.51.0 wetter-reihe-1.0
   const T5 = [1, 2, 3, 4, 5].map((i) => cv("rp-tempo-" + i));
   const SPEED_RAD = [["v1", "unter 10 km/h", 0, 10, T5[0]], ["v2", "10–20 km/h", 10, 20, T5[1]], ["v3", "20–30 km/h", 20, 30, T5[2]], ["v4", "30–40 km/h", 30, 40, T5[3]], ["v5", "über 40 km/h", 40, 999, T5[4]]];
   const SPEED_FUSS = [["p1", "langsamer als 8:00 /km", 0, 7.5, T5[0]], ["p2", "6:00–8:00 /km", 7.5, 10, T5[1]], ["p3", "5:00–6:00 /km", 10, 12, T5[2]], ["p4", "4:00–5:00 /km", 12, 15, T5[3]], ["p5", "schneller als 4:00 /km", 15, 999, T5[4]]];
@@ -95,6 +96,7 @@
     temp: { label: "Temperatur", cats: () => defFrom(TEMP), wetter: true },
     regen: { label: "Regen", cats: () => defFrom(RAIN), wetter: true },
     wind: { label: "Wind", cats: () => defFrom(WIND), wetter: true },
+    sonne: { label: "Sonne/UV", cats: () => defFrom(UV), wetter: true },
     tempo: { label: "Tempo", cats: () => defFrom(speedBins()) },
   };
   const speedBins = () => (sportDef().art === "rad" ? SPEED_RAD : ST.sport === "laufen" || ST.sport === "trail" ? SPEED_FUSS : SPEED_GEH);
@@ -110,6 +112,7 @@
     if (tab === "temp") return (k) => { const w = wxAt(k); return bin(TEMP, w && w.temp); };
     if (tab === "regen") return (k) => { const w = wxAt(k); return bin(RAIN, w && w.regen); };
     if (tab === "wind") return (k) => { const w = wxAt(k); return bin(WIND, w && isNum(w.along) ? w.along * 3.6 : null); };
+    if (tab === "sonne") return (k) => { const w = wxAt(k); return bin(UV, w && w.uvi); };
     if (tab === "tempo") return (k) => (sim && !sim.unzureichend && isNum(sim.v[k]) ? bin(speedBins(), sim.v[k] * 3.6) : "unbekannt");
     if (tab === "hang") return (k) => (HANG.H && HANG.key === route.id ? RT.hangKlasse(HANG.H.deg[k]) : "unbekannt");
     return () => "unbekannt";
@@ -964,6 +967,7 @@
       const k = Math.floor(i * step), w = wxAt(k); if (!w) { unbekannt++; continue; }
       if (tab === "temp") { if (!isNum(w.temp)) unbekannt++; out.push([P.d[k], isNum(w.temp) ? w.temp : null]); }
       else if (tab === "regen") { if (isNum(w.regen)) out.push([P.d[k], w.regen, P.d[Math.min(P.n, Math.floor((i + 1) * step))], cv("rp-balken-regen")]); else unbekannt++; }
+      else if (tab === "sonne") { if (isNum(w.uvi)) out.push([P.d[k], w.uvi]); else unbekannt++; }
       else if (tab === "wind") { if (isNum(w.along)) { const a = w.along * 3.6; out.push([P.d[k], a, P.d[Math.min(P.n, Math.floor((i + 1) * step))], cv(a < 0 ? "rp-balken-gegen" : "rp-balken-rueck")]); } else unbekannt++; }
     }
     const lueckeTxt = unbekannt ? ` · Lücken = unbekannt (${fmt(100 * unbekannt / N)} %)` : "";
@@ -971,6 +975,7 @@
     if (!vs.length) return null;
     if (tab === "temp") return { pts: out, min: Math.floor(Math.min(...vs) - 1), max: Math.ceil(Math.max(...vs) + 1), label: "Temperatur (°C) zur Durchfahrtszeit" + lueckeTxt };
     if (tab === "regen") return { pts: out, bars: true, min: 0, max: Math.max(1, ...vs), label: "Niederschlag (mm/h) zur Durchfahrtszeit" + lueckeTxt, trocken: !unbekannt && vs.every((v) => !v) };
+    if (tab === "sonne") return { pts: out, min: 0, max: Math.max(6, Math.ceil(Math.max(...vs)) + 1), label: "UV-Index zur Durchfahrtszeit (0 nachts)" + lueckeTxt };
     const m = Math.max(5, Math.ceil(Math.max(...vs.map(Math.abs)) / 5) * 5);
     return { pts: out, bars: true, min: -m, max: m, ticks: [-m, 0, m], label: "Wind längs (km/h): + Rückenwind, − Gegenwind" + lueckeTxt };
   }
@@ -990,7 +995,8 @@
     g.querySelector("line").setAttribute("x1", x); g.querySelector("line").setAttribute("x2", x);
     g.querySelector("circle").setAttribute("cx", x); g.querySelector("circle").setAttribute("cy", y);
     flag.hidden = false;
-    flag.textContent = `km ${km(d)} · ${fmt(a.ele)} m`;
+    const fo = sim && !sim.unzureichend ? infoAt(d) : null;
+    flag.textContent = `km ${km(d)} · ${fmt(a.ele)} m` + (fo && isNum(fo.t) ? ` · ${clock(ST.startUnix + fo.t)}` : "");     // wetter-reihe-1.0: Uhrzeit an der Linie
     const fw = flag.offsetWidth || 110;
     flag.style.left = Math.max(0, Math.min(geo.W - fw, x - fw / 2)) + "px";
     box.setAttribute("aria-valuenow", String(Math.round(d)));
@@ -1153,7 +1159,7 @@
     { k: "hoehe", label: "Höhe", keys: ["hoehe"] },
     { k: "steigung", label: "Steigung", keys: ["anstiege", "hang"] },
     { k: "weg", label: "Weg", keys: ["wegart", "belag", "zugang"] },
-    { k: "wetter", label: "Wetter", keys: ["temp", "regen", "wind"] },
+    { k: "wetter", label: "Wetter", keys: ["temp", "regen", "wind", "sonne"] },
     { k: "tempo", label: "Tempo", keys: ["tempo"] },
   ];
   const gruppeVon = (key) => GRUPPEN.find((g) => g.keys.includes(key));
@@ -1189,12 +1195,45 @@
     if (tab === "hang" && !(HANG.H && HANG.key === route.id)) { box.innerHTML = `<p class="hint">${HANG.status === "laedt" ? '<span class="spin" aria-hidden="true"></span> Höhenraster wird geladen …' : HANG.status === "fehler" ? "Höhenraster nicht erreichbar: Hangneigung unbekannt." : "Hangneigung wird berechnet …"}</p>`; return; }
     const defs = TABS[tab].cats();
     const order = Object.keys(defs);
+    const wb = TABS[tab].wetter ? wetterBlock(tab) : null;           // V9.51.0 wetter-reihe-1.0: Kopfzeile, Symbole, Windanteile, Empfehlungen
     const rows = stats.slice().sort((a, b) => (order.indexOf(a.cat) - order.indexOf(b.cat)) || b.len - a.len);
     const total = rows.reduce((s, x) => s + x.pct, 0);
-    box.innerHTML = `<div class="rp-bar" aria-hidden="true">${rows.map((r) => `<span style="flex:${r.len};background:${(defs[r.cat] || UNK).color}" class="${ST.selectedCat === r.cat ? "on" : ""}"></span>`).join("")}</div>
+    box.innerHTML = (wb ? wb.kopf : "") + `<div class="rp-bar" aria-hidden="true">${rows.map((r) => `<span style="flex:${r.len};background:${(defs[r.cat] || UNK).color}" class="${ST.selectedCat === r.cat ? "on" : ""}"></span>`).join("")}</div>
       <ul class="rp-cats">${rows.map((r) => `<li><button data-k="${esc(r.cat)}" aria-pressed="${ST.selectedCat === r.cat}"><span class="sw" style="background:${(defs[r.cat] || UNK).color}"></span>${esc((defs[r.cat] || UNK).label)}<b>${km(r.len)} km</b><i>${fmt(r.pct, r.pct < 1 ? 1 : 0)} %</i></button></li>`).join("")}</ul>
       ${tab === "zugang" ? `<p class="hint rp-def"><b>Was heisst «Erlaubt?»</b> ${esc(RT.ZUGANG_TEXT)}</p>` : ""}
-      <p class="hint">Summe ${fmt(total, 0)} %. ${TABS[tab].netz ? "Quelle: OSM-Merkmale der Routing-Antwort; ohne Angabe = unbekannt (nicht geraten); von Hand gezeichnete Stücke = nicht geprüft." : TABS[tab].wetter ? `Quelle: Open-Meteo, je Abschnitt zur geschätzten Durchfahrtszeit.${tab === "wind" ? windText() : ""}` : tab === "tempo" ? "Quelle: Tempomodell unten." : tab === "hang" ? `Neigung des Geländes an der Linie und 20 m daneben (nicht der Steigung der Spur): ${esc(HANG.H.quelle)}. Klassen nach SLF: ab 30° steil (Lawinengelände), ab 35° sehr steil, ab 40° extrem steil; 25–30° als Hinweis, weil die Gradgrenzen Richtwerte sind und das Raster kurze Steilstufen glättet. Keine Lawinenbeurteilung.` : "Steigung je 20 m aus der geglätteten Höhe."} Antippen hebt alle Abschnitte hervor.</p>`;
+      <p class="hint">Summe ${fmt(total, 0)} %. ${TABS[tab].netz ? "Quelle: OSM-Merkmale der Routing-Antwort; ohne Angabe = unbekannt (nicht geraten); von Hand gezeichnete Stücke = nicht geprüft." : TABS[tab].wetter ? `Quelle: Open-Meteo, je Abschnitt zur geschätzten Durchfahrtszeit.${tab === "wind" ? windText() : tab === "sonne" ? " UV-Stufen nach WHO; nachts und im Winter ist der Index oft 0." : ""}` : tab === "tempo" ? "Quelle: Tempomodell unten." : tab === "hang" ? `Neigung des Geländes an der Linie und 20 m daneben (nicht der Steigung der Spur): ${esc(HANG.H.quelle)}. Klassen nach SLF: ab 30° steil (Lawinengelände), ab 35° sehr steil, ab 40° extrem steil; 25–30° als Hinweis, weil die Gradgrenzen Richtwerte sind und das Raster kurze Steilstufen glättet. Keine Lawinenbeurteilung.` : "Steigung je 20 m aus der geglätteten Höhe."} Antippen hebt alle Abschnitte hervor.</p>` + (wb ? wb.fuss : "");
+  }
+  /** V9.51.0 wetter-reihe-1.0: Schritte (je 20 m) mit Wetter zur Durchfahrtszeit für js/route-wetter.js. */
+  function wetterSchritte() {
+    if (!route || !field || !sim || sim.unzureichend) return [];
+    const P = route.profile, pa = pausenList(), out = [];
+    for (let k = 0; k < P.n; k++) {
+      const w = wxAt(k);
+      out.push({ ds: P.d[k + 1] - P.d[k], dt: sim.t[k + 1] - sim.t[k], temp: w ? w.temp : null, regen: w ? w.regen : null, pop: w ? w.pop : null,
+        boe: w && isNum(w.gust) ? w.gust * 3.6 : null, along: w && isNum(w.along) ? w.along * 3.6 : null, uvi: w ? w.uvi : null, sonne: w ? w.sonne : null,
+        unix: ST.startUnix + sim.t[k] + RT.pauseBefore(pa, P.d[k]) });
+    }
+    return out;
+  }
+  /** Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h» mit Wettersymbolen entlang der Zeit; darunter Windanteile und höchstens drei Empfehlungen. */
+  function wetterBlock(tab) {
+    const sch = wetterSchritte(); if (!sch.length) return null;
+    const ende = endeUnix(), tag = field.sonnenTag ? field.sonnenTag(ST.startUnix) : null;
+    const a = RW.auswerten(sch, { dauerS: isNum(ende) ? ende - ST.startUnix : null, laengeM: route.L, fahrS: sim.moving_s, sonne: tag, startUnix: ST.startUnix, endeUnix: ende,
+      aufText: tag ? RS.uhr(tag.auf) : "", unterText: tag ? RS.uhr(tag.unter) : "" });
+    const kopf = RW.kopfText(a.kopf, isNum(a.kopf.dauer_s) ? dur(a.kopf.dauer_s) : "");
+    // Symbole: sechs gleich lange Zeitabschnitte der Fahrt, je mit Uhrzeit, Symbol und Temperatur
+    const N = Math.min(6, Math.max(1, Math.floor(sch.length / 10))), cells = [];
+    for (let i = 0; i < N; i++) {
+      const s = sch[Math.min(sch.length - 1, Math.floor(((i + 0.5) * sch.length) / N))];
+      const nacht = !!(tag && isNum(s.unix) && (s.unix < tag.auf || s.unix > tag.unter));
+      const sy = RW.symbol(s, nacht);
+      cells.push(`<li><small>${esc(clock(s.unix))}</small><span aria-label="${esc(sy ? sy.text : "unbekannt")}">${sy ? sy.z : "–"}</span><b>${isNum(s.temp) ? fmt(s.temp, 0) + " °" : "–"}</b></li>`);
+    }
+    const sy = `<ul class="rp-wsym" aria-label="Wetter entlang der Zeit">${cells.join("")}</ul>`;
+    const wind = tab === "wind" && a.wind ? `<p class="rp-wanteil"><b>Wind auf der Strecke:</b> ${esc(RW.windAnteileText(a.wind))}</p>` : "";
+    const em = a.empfehlungen.length ? `<div class="rp-empf" role="note"><b>Zum Mitnehmen</b><ul>${a.empfehlungen.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "";
+    return { kopf: `<p class="rp-wkopf">${esc(kopf)}</p>${sy}${wind}`, fuss: em + `<p class="hint">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein.${ST.sport === "skitour" ? " Wind gilt für 10 m über Boden; keine Lawinen- oder Schneeaussagen." : ""}</p>` };
   }
   function windText() {
     const A = windArrowsNow(); if (!A.length) return field && sim && !sim.unzureichend ? " Karte: keine Windpfeile – Wind auf der ganzen Strecke unbekannt oder windstill." : "";

@@ -7,6 +7,7 @@ zählen als «gesendet». Karten-Tipps werden über window.RTUI.mapClick ausgel�
 Geprüft wird die Bedienung des Planers: Sportleiste, Magnet, gebündelte Einwilligung, untere Leiste, Details, ⋯-Menü, Fertig, Merken der Sportart.
 Das ist die Lehre aus «W is not defined»: jedes Blatt und jeder Knopf wird einmal wirklich geöffnet. Erfundene Daten der Demo, nichts Echtes.
 Fehler: Exit-Code 1 und eine Liste der fehlgeschlagenen Schritte; keine Konsolenfehler erlaubt (ausser fehlenden Fremddiensten). """
+import re
 import http.server
 import importlib.util
 import json
@@ -243,9 +244,28 @@ def main():
                 seite.screenshot(path=str(BILDER / f"{name}-4a-stufe2-wetter.png"))
                 gr = K("[...document.querySelectorAll('#rp-tabs > button[data-g]')].map(b => b.dataset.g)")
                 pruefe(f"{name}: Stufe 2: höchstens fünf Gruppen statt zehn Reiter", 2 <= len(gr) <= 5, str(gr))
-                pruefe(f"{name}: Gruppe «Wetter» zeigt Temperatur, Regen, Wind als zweite Reihe", K("[...document.querySelectorAll('#rp-tabs .rp-subtabs button')].map(b => b.dataset.t).join()") == "temp,regen,wind")
+                pruefe(f"{name}: Gruppe «Wetter» zeigt Temperatur, Regen, Wind als zweite Reihe", K("[...document.querySelectorAll('#rp-tabs .rp-subtabs button')].map(b => b.dataset.t).join()") == "temp,regen,wind,sonne")
                 seite.click("#rpt-regen"); seite.wait_for_timeout(300)
                 pruefe(f"{name}: Regen-Ansicht wählbar, Gruppe bleibt «Wetter»", K("window.RTUI.state().activeAnalysisTab") == "regen" and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true")
+                # V9.51.0 wetter-reihe-1.0 (K6): Kopfzeile, Symbole, Windanteile, Empfehlungen, Reiter Sonne/UV, Uhrzeit an der Linie
+                kopf = K("(document.querySelector('.rp-wkopf') || {}).textContent || ''")
+                pruefe(f"{name}: K6 Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h»", ":" in kopf and "Ø" in kopf and "°C" in kopf and "Σ" in kopf and " mm" in kopf and "km/h" in kopf, kopf)
+                pruefe(f"{name}: K6 Wettersymbole entlang der Zeit (mit Uhrzeit und Temperatur)", 1 <= K("document.querySelectorAll('.rp-wsym li').length") <= 6 and ":" in K("document.querySelector('.rp-wsym li small').textContent"))
+                emp = K("[...document.querySelectorAll('.rp-empf li')].map((l) => l.textContent).join(' | ')")
+                pruefe(f"{name}: K6 Empfehlungen: ein bis drei Sätze, Licht wegen Sonnenuntergang (Attrappe)", 1 <= K("document.querySelectorAll('.rp-empf li').length") <= 3 and "Licht" in emp, emp)
+                seite.click("#rpt-wind"); seite.wait_for_timeout(300)
+                wa = K("(document.querySelector('.rp-wanteil') || {}).textContent || ''")
+                pruefe(f"{name}: K6 Wind: Anteil Gegen-, Seiten-, Rückenwind in %", "Gegenwind" in wa and "seitlich" in wa and "Rückenwind" in wa and "%" in wa, wa)
+                K("document.getElementById('rp-wxz').scrollIntoView({block: 'end'}); document.getElementById('rp-legend').scrollIntoView({block: 'start'})"); seite.wait_for_timeout(200)
+                seite.screenshot(path=str(BILDER / f"{name}-4d-wetter-legende.png"))
+                seite.click("#rpt-sonne"); seite.wait_for_timeout(400)
+                pruefe(f"{name}: K6 Reiter «Sonne/UV» wählbar, Gruppe bleibt «Wetter»", K("window.RTUI.state().activeAnalysisTab") == "sonne" and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true")
+                pruefe(f"{name}: K6 UV-Diagramm beschriftet und Legende mit UV-Stufen", "UV-Index" in K("document.getElementById('rp-svg').textContent") and "UV" in K("document.getElementById('rp-legend').textContent") and K("document.querySelectorAll('#rp-legend .rp-cats li').length") >= 1)
+                seite.focus("#rp-chart"); seite.keyboard.press("End"); seite.wait_for_timeout(300)
+                fl = K("document.getElementById('rp-flag').textContent")
+                pruefe(f"{name}: K6 Uhrzeit an der senkrechten Linie (Flagge: km · m · hh:mm)", bool(re.search(r"km .* · \d+ m · \d\d:\d\d", fl)), fl)
+                seite.screenshot(path=str(BILDER / f"{name}-4c-sonne-uv.png"))
+                seite.keyboard.press("Escape"); seite.wait_for_timeout(200)      # Linie wieder weg: der Zähler unten misst das Blatt ohne Positionsangabe
                 seite.click("#rpt-hoehe"); seite.wait_for_timeout(300)
                 pruefe(f"{name}: Höhe bleibt ein einzelner Reiter", K("window.RTUI.state().activeAnalysisTab") == "hoehe" and K("document.querySelectorAll('#rp-tabs .rp-subtabs').length") == 0)
                 z = K("(() => { const el = document.getElementById('planner'), sc = document.getElementById('rp-scroll'); const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight && !e.closest('[hidden]'); }; const n = [...el.querySelectorAll('button, input, select, summary')].filter(vis).length; return { n, bild: Math.round(sc.scrollHeight / Math.max(1, sc.clientHeight) * 10) / 10, zeichen: (sc.innerText + document.getElementById('rp-bar').innerText).length }; })()")
