@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.49.2 · 05.12.2026 · Zwei Fehler behoben: «Daten: …» auf Heute war versteckt, Trainingseffekt zeigte «AEROBIC_BASE» (trainingseffekt-1.2)
+Silas am 5.12.2026 (10:29, mit Bildschirmfotos von Heute und einer Lauf-Einheit):
+- **Stand-Zeile auf Heute:** stand in der Unterzeile der Karte, und die verbirgt der Knopf ⓘ (jede Unterzeile einer Karte ohne `id` ist ein Erklärtext). Jetzt eigene Zeile `rg-standzeile` unter dem Kartentitel, immer sichtbar. In der Ringe-Karte unter «Analyse» war sie nie betroffen (`id="ringe-sub"`). Test prüft, dass die Zeile nicht im `.sub` steht.
+- **Trainingseffekt, Rohname:** Garmin liefert für einen Lauf «AEROBIC_BASE» (und «AEROBIC_TEMPO»); beides zählt jetzt wie «BASE» und «TEMPO» (Name «Basis»/«Tempo», Gruppe, Garmin-Texte). Unbekannte Namen stehen lesbar da («Eine neue art», ohne Unterstriche und Grossschrift).
+- **Trainingseffekt, Rand:** die Skala hat links und rechts etwas Rand, damit die Marke bei 0,0 nicht über die Karte hinausragt.
+- Tests: `tests/test_v9450.cjs` (2 neu, 2 angepasst), `tests/test_v9490.cjs`; Speichername-Muster der älteren Tests erweitert.
+
 ## V9.49.1 · 05.12.2026 · Daten stündlich aktualisieren (Tag-Update 08:15–22:15 stündlich; stand-1.0)
 Silas am 5.12.2026 (09:38): «geht das, die Daten alle 1 h zu aktualisieren?» Das 09:15-Update war problemlos durchgelaufen (Lauf etwa eine Minute), also geht es.
 - **Tag-Update neu stündlich um :15 von 08:15 bis 22:15, ausser 11:15** (um 11:00 läuft das Morgen-Update); nachts nur das Nacht-Update um 22:56, 23:00–06:59 sonst nichts. Eine geplante Aufgabe, Prompt unverändert.

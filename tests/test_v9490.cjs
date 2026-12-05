@@ -71,7 +71,8 @@ function umgebung(jetzt, D) {
 test("Ringe-Karte: unter dem Datum die Zeile «Daten: …» mit nächstem Update; auf «Heute» ohne nächstes", () => {
   const u = umgebung(um(7, 58), D0); u.V.ringe(u.C); u.V.ringeHeute(u.C);
   assert.match(u.els["ringe-sub"].innerHTML, /Heute, 05\.12\.2026<br><span class="rg-stand" data-stand="1">Daten: Morgen-Update 07:04 · vor 54 min · nächstes ca\. 08:15<\/span>/);
-  assert.match(u.els["heute-ringe"].innerHTML, /<span class="rg-stand" data-stand="0">Daten: Morgen-Update 07:04 · vor 54 min<\/span>/);
+  assert.match(u.els["heute-ringe"].innerHTML, /<div class="rg-standzeile"><span class="rg-stand" data-stand="0">Daten: Morgen-Update 07:04 · vor 54 min<\/span><\/div>/);
+  assert.doesNotMatch(u.els["heute-ringe"].innerHTML, /<div class="sub">[^<]*<br>?[^<]*<span class="rg-stand/, "nicht im .sub: dort versteckt das ⓘ den Text (Silas sah die Zeile am 5.12. nicht)");
   assert.doesNotMatch(u.els["heute-ringe"].innerHTML, /nächstes/);
 });
 
@@ -109,4 +110,4 @@ test("Update-Zeiten stehen in der Anleitung (updates.md) wie in der Seite", () =
   for (const z of ["08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15"]) assert.ok(md.includes(z), z + " in updates.md");
 });
 
-test("Service Worker: neuer Cache-Name für V9.49.1", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9491-/));
+test("Service Worker: neuer Cache-Name für V9.49.2", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9492-/));

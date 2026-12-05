@@ -1942,7 +1942,7 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .te-zeile { display: flex; flex-direction: column; gap: 4px; }
 .te-art { font: 600 12px/1.25 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .te-wort { font-size: 15px; font-weight: 500; color: var(--fg); }
-.te-skala { display: grid; grid-template-columns: repeat(5, 1fr) .1fr; gap: 4px; height: 8px; margin: 14px 0 34px; }
+.te-skala { display: grid; grid-template-columns: repeat(5, 1fr) .1fr; gap: 4px; height: 8px; margin: 14px 8px 34px 10px; }   /* Rand, damit die Marke bei 0,0 nicht über die Karte hinausragt */
 .te-seg { display: block; height: 100%; border-radius: 4px; position: relative; }
 .te-grau { background: var(--tb-grau); } .te-blau { background: var(--tb-blau); } .te-gruen { background: var(--tb-gruen); } .te-orange { background: var(--tb-orange); } .te-rot { background: var(--tb-rot); }
 .te-marke { position: absolute; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); font-style: normal; }

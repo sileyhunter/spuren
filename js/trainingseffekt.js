@@ -9,7 +9,7 @@
   else root.TE = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  const TE = { VERSION: "trainingseffekt-1.1" };
+  const TE = { VERSION: "trainingseffekt-1.2" };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -54,17 +54,21 @@
   /** 3,4 – deutsches Komma, immer eine Stelle. */
   TE.zahl = (x) => (isNum(x) ? x.toFixed(1).replace(".", ",") : "–");
 
+  /** Garmin nennt dieselbe Kategorie je nach Gerät und Version anders: «AEROBIC_BASE» ist «BASE», «AEROBIC_TEMPO» ist «TEMPO» (V9.49.2, bei einem Lauf mit Rohnamen gesehen). */
+  TE.ALIAS = Object.freeze({ AEROBIC_BASE: "BASE", AEROBIC_TEMPO: "TEMPO" });
+  TE.schluessel = (label) => { const k = String(label).trim().toUpperCase(); return TE.ALIAS[k] || k; };
   /** Hauptnutzen aus dem Label: { name, gruppe, art, punkt, roh } – unbekannt: Label roh (name), ohne Gruppe; kein Label: null. */
   TE.hauptnutzen = function (label) {
     if (typeof label !== "string" || !label.trim()) return null;
-    const k = label.trim().toUpperCase(), L = TE.LABELS[k];
-    return L ? { name: L.name, gruppe: L.gruppe, art: L.art, punkt: L.punkt, roh: false } : { name: label.trim(), gruppe: null, art: null, punkt: "--te-0", roh: true };
+    const k = TE.schluessel(label), L = TE.LABELS[k];
+    const lesbar = label.trim().replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());   // unbekannte Namen wenigstens ohne Grossschrift und Unterstriche
+    return L ? { name: L.name, gruppe: L.gruppe, art: L.art, punkt: L.punkt, roh: false } : { name: lesbar, gruppe: null, art: null, punkt: "--te-0", roh: true };
   };
 
   /** Übernommene Garmin-Texte zu einer Aktivität: { haupt, aerob: {titel, satz}, anaerob: {titel, satz} } (je null, wenn nichts übernommen) oder null, wenn gar nichts. */
   TE.texte = function (t) {
     if (!t || typeof t.label !== "string") return null;
-    const k = t.label.trim().toUpperCase(), T = TE.TEXTE;
+    const k = TE.schluessel(t.label), T = TE.TEXTE;
     const e = (art) => (isNum(t[art]) ? T[art][k + "|" + Math.floor(t[art])] || null : null);
     const r = { haupt: T.haupt[k] || null, aerob: e("aerob"), anaerob: e("anaerob") };
     return r.haupt || r.aerob || r.anaerob ? r : null;

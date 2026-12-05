@@ -16,7 +16,7 @@ const D = { garmin_te: {
   g7: { aerob: 5, anaerob: 5, label: "SPRINT" }
 } };
 
-test("Kennung", () => assert.equal(TE.VERSION, "trainingseffekt-1.1"));
+test("Kennung", () => assert.equal(TE.VERSION, "trainingseffekt-1.2"));
 
 test("Werte je Garmin-ID: fehlt oder ist leer oder ungültig → nichts", () => {
   assert.deepEqual(TE.von(D, { gid: "g1" }), { aerob: 3.4, anaerob: 1.2, label: "LACTATE_THRESHOLD" });
@@ -38,13 +38,13 @@ test("Skala 0–5: Stufe (Farbe wie in Garmin Connect), Zahl mit Komma; keine ei
   assert.equal(TE.zahl(3.4), "3,4"); assert.equal(TE.zahl(2), "2,0"); assert.equal(TE.zahl(null), "–");
 });
 
-test("Hauptnutzen: Namen und Gruppen wie in Garmin Connect, ein unbekanntes Label steht roh da", () => {
+test("Hauptnutzen: Namen und Gruppen wie in Garmin Connect, ein unbekanntes Label steht lesbar da (ohne Unterstriche)", () => {
   assert.deepEqual(TE.hauptnutzen("RECOVERY"), { name: "Erholung", gruppe: "Leicht aerob", art: "aerob", punkt: "--te-2", roh: false });
   assert.equal(TE.hauptnutzen("BASE").name, "Basis");
   assert.deepEqual(TE.hauptnutzen("lactate_threshold"), { name: "Schwelle", gruppe: "Hoch aerob", art: "aerob", punkt: "--te-3", roh: false });
   assert.equal(TE.hauptnutzen("VO2MAX").gruppe, "Hoch aerob");
   assert.deepEqual(TE.hauptnutzen("ANAEROBIC_CAPACITY"), { name: "Anaerober Bereich", gruppe: "Anaerob", art: "anaerob", punkt: "--te-an", roh: false });
-  assert.deepEqual(TE.hauptnutzen("EINE_NEUE_ART"), { name: "EINE_NEUE_ART", gruppe: null, art: null, punkt: "--te-0", roh: true });
+  assert.deepEqual(TE.hauptnutzen("EINE_NEUE_ART"), { name: "Eine neue art", gruppe: null, art: null, punkt: "--te-0", roh: true });
   assert.equal(TE.hauptnutzen(""), null); assert.equal(TE.hauptnutzen(null), null);
 });
 
@@ -91,7 +91,7 @@ test("Garmins Texte stehen wörtlich da (aus Garmin Connect, 4.12.2026); nichts 
 test("Karte: fehlende Werte → keine Karte; ein einzelner Wert → nur dieser; unbekanntes Label roh ohne Gruppe", () => {
   assert.equal(TE.karte({ gid: "g99" }, D), ""); assert.equal(TE.karte({ gid: "g5" }, D), ""); assert.equal(TE.karte({ gid: "g6" }, D), "");
   const h = TE.karte({ gid: "g4" }, D);
-  assert.match(h, /<b>NEUES_LABEL<\/b><small>Hauptnutzen/);
+  assert.match(h, /<b>Neues label<\/b><small>Hauptnutzen/);
   assert.match(h, /<b class="te-zahl">2,5<\/b>/); assert.equal((h.match(/class="te-marke /g) || []).length, 1, "ohne Wert keine Marke");
   assert.match(h, /Anaerob: kein Wert/);
 });
@@ -113,7 +113,7 @@ test("Nur Anzeige: kein anderes Modul liest garmin_te, die Werte fliessen in kei
   assert.equal((html.match(/TE\.klein\(a, D[,)]/g) || []).length >= 2, true, "Aktivitätenliste und Tagesblatt");
   assert.match(html, /<script src="js\/trainingseffekt\.js"><\/script>/);
   assert.match(R("sw.js"), /"js\/trainingseffekt\.js"/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)-/);
 });
 
 test("Stil: Farben der Skala hell und dunkel als Variablen, ⓘ-Knopf mit 44 px Tippfläche", () => {
@@ -141,4 +141,12 @@ test("Garmin-Skala (trainingseffekt-1.1): Abschnitte und Lage der Marke, Garmin-
   assert.equal(TE.marke(null), null); assert.equal(TE.marke(5.1), null); assert.equal(TE.marke(-1), null);
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "v6.css"), "utf8");
   for (const [n, hex] of [["grau", "#6c6c6c"], ["blau", "#54a9fe"], ["gruen", "#60d275"], ["orange", "#fd9d39"], ["rot", "#e02c2c"]]) assert.match(css, new RegExp(`--tb-${n}: ${hex}`), "Farbe " + n + " wie im Bildschirmfoto von Garmin Connect");
+});
+
+test("Garmin-Namen mit Vorsilbe (trainingseffekt-1.2): AEROBIC_BASE ist Basis, unbekannte Namen lesbar", () => {
+  assert.equal(TE.hauptnutzen("AEROBIC_BASE").name, "Basis"); assert.equal(TE.hauptnutzen("AEROBIC_BASE").roh, false);
+  assert.equal(TE.hauptnutzen("aerobic_tempo").name, "Tempo");
+  assert.equal(TE.hauptnutzen("SOME_NEW_THING").name, "Some new thing"); assert.equal(TE.hauptnutzen("SOME_NEW_THING").roh, true);
+  const x = TE.texte({ label: "AEROBIC_BASE", aerob: 3.3, anaerob: 0 });
+  assert.ok(x && x.aerob && /aerobe Basis/.test(x.aerob.titel), "Text von BASE|3 auch für AEROBIC_BASE");
 });
