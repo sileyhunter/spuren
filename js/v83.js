@@ -21,10 +21,10 @@
    - Tauschen geht seither auch in die nächste Woche (entfernen und hinzufügen statt verschieben). */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const V83 = factory(node ? require("./v64.js") : root && root.V64, node ? require("./v66.js") : root && root.V66, node ? require("./v74.js") : root && root.V74);
+  const V83 = factory(node ? require("./v64.js") : root && root.V64, node ? require("./v66.js") : root && root.V66, node ? require("./v74.js") : root && root.V74, node ? require("./tagesform.js") : root && root.TF);
   if (node) module.exports = V83;
   if (root) root.V83 = V83;
-})(typeof window !== "undefined" ? window : null, function (V64, V66, V74) {
+})(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V83 = { VERSIONS: { coach: "tagescoach-1.1" } };
@@ -54,9 +54,9 @@
   V83.TOLERANZ = 5;
   const LOCKER = { rad: "rad_locker", lauf: "lauf_locker", schwimm: "schwimm_locker" };
   V83.LOCKER = LOCKER;
-  const ANLASS = ["schmerz", "morgen", "last", "ausgefallen", "zeit", "nachholen", "umfang"];
+  const ANLASS = ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang"];
   V83.ANLASS = ANLASS;
-  const ARTEN = ["tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad"];
+  const ARTEN = ["tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1"];
   // tagescoach-1.1 (eigene Festlegungen): Umfang nachholen ab 20 fehlenden Minuten, mindestens 15 und höchstens die Hälfte der Einheit mehr;
   // Schmerzen an diesen Orten bremsen das Laufen (leicht: 70 % der Dauer, 3 Tage; deutlich: 2 Tage ohne Laufen; anhaltend = 3 der letzten 5 Check-ins)
   V83.UMFANG = { min_defizit: 20, min_plus: 15, max_anteil: 0.5 };
@@ -79,6 +79,8 @@
     for (const k of ["uhrzeit", "metrik", "pool", "ein_min"]) if (e[k] != null && e[k] !== false) s[k] = e[k];
     if (e.pausen != null && e.pausen !== 50) s.pausen = e.pausen;
     if (e.drinnen_fest) s.drinnen = !!e.drinnen;
+    if (e.fatmax === true) s.fatmax = true;                               // V9.52.0: Merkmale der Rad-Grundlage bleiben beim Zurückholen erhalten (FatMax, oberes Z1)
+    if (e.z1 === true) s.z1 = true;
     return s;
   };
   /** Neue Einheit derselben Sportart an Stelle von e (gleiche Kennung, Uhrzeit, Metrik, drinnen, Bahnlänge) als gespeicherte Form. */
@@ -88,6 +90,7 @@
     if (e.drinnen_fest) s.drinnen = !!e.drinnen;
     return s;
   }
+  const t0ctx = (t) => ({ phase: t && t.phase, css_s: null });
   const r5 = (m) => Math.floor(m / 5) * 5;
   const summe = (L) => (L || []).reduce((s, e) => s + (isNum(e.dauer) ? e.dauer : 0), 0);
   const kurzE = (e) => ({ titel: e.titel, dauer: e.dauer, sport: e.sport });
@@ -378,6 +381,39 @@
       }
     } else if (M.status === "auffaellig" && ampelAktiv) out.hinweise.push("Die Ampel zeigt heute schon «vorsichtig» – sie lockert den Tag, der Coach schlägt nichts zusätzlich vor.");
 
+    // 1b) Tagesform (z1-gang-1.0): müde – oder nicht frisch vor einer harten Einheit an Land – → die Grundlage heute auf dem Rad im oberen Z1 statt Z2/FatMax, etwas länger.
+    // Die harten Einheiten bleiben im Plan (sie sind der Reiz); nie, wenn die Ampel schon locker gemacht hat, nie über die Zeit laut Verfügbarkeit.
+    const TW = L.readiness ? TF.wert(L.readiness) : null;
+    out.tagesform = TW;
+    out.geprueft.push(TW ? `Tagesform heute: ${TW.wort}` : "Tagesform nicht berechenbar");
+    const tH = T[idx.get(h)], tM = T[idx.get(add(h, 1))];
+    if (TW && tH && !tH.gesperrt && !tH.rennen && !tH.vorbei) {
+      const hartM = tM && !tM.gesperrt && !tM.rennen ? hartHeuteMorgen(tM) : [];
+      for (const U0 of tH.einheiten) {
+        const vorl = U0.vorlage || U0.id;
+        if (!["rad_locker", "rad_lang"].includes(vorl) || fest(U0) || U0.quelle === "bibliothek" || U0.ampel || U0.z1 === true || !isNum(U0.dauer) || !offen(tH, U0)) continue;
+        const art = vorl === "rad_lang" ? "lang" : "locker", n = TF.gangNoetig(TW, { art, folgeHart: hartM.length > 0 }); if (!n) continue;
+        const v = tH.verf; if (v && Array.isArray(v.sport) && !v.sport.includes("rad")) continue;
+        const U = imPlan(tH, U0), B = V66.bereich(vorl); if (!B || B.fest || !isNum(U.dauer)) continue;
+        const frei = v && isNum(v.min) ? v.min - summe(tH.einheiten) : null, lg = langGrenze(tH, "rad");
+        const grenze = Math.min(B.max, lg != null ? lg : Infinity, frei != null ? U.dauer + Math.max(0, frei) : Infinity);
+        const plus = art === "lang" ? 0 : TF.plus(U.dauer, isFinite(grenze) ? grenze : null), d = U.dauer + plus;
+        if (d < 30 || d < B.min) continue;
+        const sp = neueSpec(U, vorl, d); sp.z1 = true;
+        if (V66.einheitPruefen(sp)) continue;
+        const ziel = L.skalen ? V64.ziel("z1b", "rad", L.skalen) : null, bis = U.dauer + plus;
+        const gr = [`Tagesform heute ${TW.wort}${TW.gruende.length ? ` (${TW.gruende.slice(0, 3).join("; ")})` : ""}: ${ziel ? `die Grundlage im oberen Z1 (${ziel.split(" · ")[0]})` : "die Grundlage im oberen Z1"} statt Z2${plus ? `, dafür ${plus} min länger` : ""}${hartM.length ? ` – morgen steht «${hartM[0].titel}» an` : ""}.`];
+        gr.push(n.warum === "muede" ? "Müde Beine bringen in Z2 wenig und kosten Erholung; Zeit in Z1 baut die Grundlage mit weniger Ermüdung weiter auf."
+          : "Eine ruhige Grundlage heute lässt dich für die harte Einheit morgen frischer.");
+        gr.push("Die harten Einheiten bleiben im Plan – sie sind der Reiz; die Grundlage soll dich dafür bereit machen, nicht noch müder.");
+        if (plus) gr.push(`Z1 ermüdet pro Minute weniger als Z2 (Annahme, nicht gemessen): darum etwa 20 % länger, höchstens ${TF.PLUS.max} min – nie über deine Zeit laut Verfügbarkeit oder die längste Einheit der Phase.`);
+        vorschlag("gang", tH, U0, `Heute: «${U.titel}» lieber ruhig im oberen Z1?`, gr,
+          [{ art: "z1", titel: `«${V66.einheit(sp, t0ctx(tH)) ? V66.einheit(sp, t0ctx(tH)).titel : "Grundlage (Z1)"}» ${dauerT(bis)} statt «${U.titel}» ${dauerT(U.dauer)}`,
+            aktionen: [{ art: "ersetzen", date: tH.date, uid: U.uid, einheit: sp }], rueck: [{ art: "ersetzen", date: tH.date, uid: U.uid, einheit: V83.spec(U) }],
+            markiert: [{ date: tH.date, uid: U.uid, vorher: `statt «${U.titel}» ${dauerT(U.dauer)} (Tagesform ${TW.wort})` }] }]);
+      }
+    }
+
     // 2) Last: gestern (oder heute schon eingespielt) deutlich härter als geplant → harte Einheit an Land am Tag danach
     let akt = 0;
     for (const a of L.aktivitaeten || []) {
@@ -468,7 +504,7 @@
 
   /* ---------------- Entscheid (Eingabe «tagescoach» → coach_entscheide) ---------------- */
   const UID = /^[A-Za-z0-9_.:-]{1,80}$/;
-  const ID = /^co-(\d{4}-\d{2}-\d{2})-(morgen|last|zeit|nachholen|ausgefallen|schmerz|umfang)-([A-Za-z0-9_.:-]{1,80})$/;
+  const ID = /^co-(\d{4}-\d{2}-\d{2})-(morgen|last|zeit|nachholen|ausgefallen|schmerz|umfang|gang)-([A-Za-z0-9_.:-]{1,80})$/;
   V83.STATUS = ["angenommen", "abgelehnt", "zurueck"];
   /** Entscheid zu einem Vorschlag. p = Vorschlag, o = { status, option (Index), jetzt } → Eintrag */
   V83.eintrag = function (p, o) {

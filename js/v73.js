@@ -20,17 +20,17 @@
 
   /* ---------------- Zonen der Abschnitte ---------------- */
   /** Zone 1–5 je Abschnittsart (Pause = Erholung = Zone 1); Test und «ohne» haben keine Zone. */
-  V73.ZNR = { pause: 1, z1: 1, z2: 2, fatmax: 2, renntempo: 2, z3: 3, z3o: 3, css: 4, vo2: 5, abc: 1 };
+  V73.ZNR = { pause: 1, z1: 1, z1b: 1, z2: 2, fatmax: 2, renntempo: 2, z3: 3, z3o: 3, css: 4, vo2: 5, abc: 1 };
   /** Farbe/Chip (Schlüssel aus V6.ZONEN) je Abschnittsart, wie profil-1.0 (V64.FARBE). */
   V73.FARBE = Object.assign({ ohne: "offen" }, V64.FARBE);
   const ARBEIT = new Set(["z3", "z3o", "vo2", "css", "renntempo", "fatmax"]);
-  const STUFE = { test: 0, ohne: 0, pause: 0, z1: 1, z2: 2, fatmax: 2.4, renntempo: 2.5, z3: 3, z3o: 3.5, css: 4, vo2: 5, abc: 1 };
+  const STUFE = { test: 0, ohne: 0, pause: 0, z1: 1, z1b: 1.1, z2: 2, fatmax: 2.4, renntempo: 2.5, z3: 3, z3o: 3.5, css: 4, vo2: 5, abc: 1 };
   /** RPE je Abschnittsart (rpe-zonen-1.0, eigene Festlegung auf der CR-10-Skala nach Foster). */
-  V73.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
+  V73.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
 
   /* ---------------- Texte (eigene Worte) ---------------- */
   const T = {
-    rad: { ein_z1: "Locker einrollen", ein_z2: "Gleichmässig treten, Puls ruhig", z2: "Gleichmässig in der Grundlage", erh_z1: "Locker treten",
+    rad: { ein_z1: "Locker einrollen", ein_z2: "Gleichmässig treten, Puls ruhig", z2: "Gleichmässig in der Grundlage", z1b: "Ruhig und rund im oberen Z1", erh_z1: "Locker treten",
       erh_pause: "Locker weitertreten", fatmax: "Gleichmässig im oberen Z2, nahe an LT1", aus: "Locker ausfahren", z3: "Zügig und gleichmässig", z3o: "Knapp unter der Schwelle, nicht darüber",
       vo2: "Hart – alle Wiederholungen gleich stark", renntempo: "Renntempo, Verpflegung wie im Rennen", test: "Test laut Protokoll", nach_z2: "Locker weiterfahren",
       ramp_ein: "Langsam aufwärmen", ramp_aus: "Locker ausrollen" },
@@ -126,6 +126,7 @@
   function stepText(n, e, art, vorher) {
     const t = tx(e.sport);
     if (n.key === "test") return t.test;
+    if (n.key === "z1b" && t.z1b) return t.z1b;
     if (art === "ein") return n.key === "z1" ? t.ein_z1 : t.ein_z2;
     if (art === "aus") return t.aus;
     if (art === "erholung") return n.key === "pause" ? t.erh_pause : n.key === "z2" ? t.nach_z2 : t.erh_z1;
@@ -375,7 +376,7 @@
      Drei bis fünf Zeilen mit der Reihenfolge und den Zielwerten einer Einheit (Silas 2.12.: heute beim Lauf nicht gewusst, was zu tun ist). Aus dem Baum:
      Einlaufen/Einfahren zusammengefasst, Lauf-ABC, jede Serie «n × …», Dauerabschnitte, Auslaufen. ziel(s) liefert den Zielwert eines Schritts in der gewählten
      Metrik (oder null). Höchstens fünf Zeilen: bei mehr werden die mittleren in einer Zeile zusammengezogen. */
-  const KURZ_WORT = { z1: "locker", z2: "Grundlage", z3: "zügig", z3o: "knapp unter der Schwelle", vo2: "hart", css: "CSS-Tempo", renntempo: "Renntempo", fatmax: "FatMax", pause: "Pause", test: "Test" };
+  const KURZ_WORT = { z1: "locker", z1b: "locker und gleichmässig", z2: "Grundlage", z3: "zügig", z3o: "knapp unter der Schwelle", vo2: "hart", css: "CSS-Tempo", renntempo: "Renntempo", fatmax: "FatMax", pause: "Pause", test: "Test" };
   V73.wasMache = function (baum, sport, ziel) {
     const verb = (art) => (sport === "rad" ? { ein: "einfahren", aus: "ausfahren" } : { ein: "einlaufen", aus: "auslaufen" })[art];
     const dk = V73.dauerKurz, zt = (s) => { try { return (ziel && s ? ziel(s) : null) || null; } catch (e) { return null; } };
@@ -426,6 +427,7 @@
     const ok = (x) => x && isNum(x.von) && isNum(x.bis), z2 = z(2), z3 = z(3), z5 = z(5), r = Math.round;
     switch (key) {
       case "z1": return z2 && isNum(z2.von) ? `Puls unter ${r(z2.von)}` : null;
+      case "z1b": return z2 && isNum(z2.von) ? `Puls bis ${r(z2.von)}` : null;      // V9.52.0 z1-gang-1.0: bis zum Beginn von Z2
       case "z2": return ok(z2) ? `Puls ${r(z2.von)}–${r(z2.bis)}` : null;
       case "fatmax": return ok(z2) ? `Puls ${r(z2.von + (z2.bis - z2.von) / 2)}–${r(z2.bis)}` : null;
       case "renntempo": return z3 && isNum(z3.von) ? `Puls bis ${r(z3.von)}` : null;

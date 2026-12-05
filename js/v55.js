@@ -332,6 +332,18 @@
     $("ringe-range").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(+b.dataset.n === RG.n)); b.onclick = () => { RG.n = +b.dataset.n; V.ringe(C); }; });
   };
   /** ringe-heute-1.0: kleine Fassung der Karte auf «Heute»: die drei Ringe des jüngsten Morgens, ein Satz zu den Messwerten und der Weg zum Verlauf (Analyse → Belastung und Erholung). */
+  /** V9.52.0 tagesform-1.0: ein Tageswert (frisch / mittel / müde) aus Erholung der Nacht, Ampel, Check-in und Belastung, mit den Gründen – nur für heute. Was er mit der
+   *  Grundlage macht, steht im Täglichen Coach (Anlass «Tagesform»). */
+  function tagesformZeile(C, F, istHeute) {
+    if (!istHeute || !window.TF || !F.readiness) return "";
+    let tf = null;
+    try { tf = window.TF.wert(F.readiness(C.D.days, C.D.activities, window.V5UI && window.V5UI.befinden ? window.V5UI.befinden() : [], C.iso(C.today))); } catch (e) { console.error(e); }
+    if (!tf) return "";
+    const farbe = { frisch: F.zonenFarbe(80), mittel: F.zonenFarbe(45), muede: F.zonenFarbe(20) }[tf.stufe] || C.css("--muted");
+    const grund = tf.stufe === "unklar" ? "die Morgenwerte von heute fehlen noch" : tf.stufe === "krank" ? "Ruhetag" : tf.gruende.slice(0, 3).join(" · ");
+    const hinweis = tf.stufe === "muede" ? " Die Grundlage kann heute ruhiger laufen – siehe Vorschlag im Coach." : "";
+    return `<p class="rg-tagesform" data-tagesform="${C.esc(tf.stufe)}"><span class="rg-tf-punkt" style="background:${farbe}" aria-hidden="true"></span><b>Tagesform: ${C.esc(tf.wort)}</b>${grund ? ` – ${C.esc(grund)}.` : ""}${hinweis}</p>`;
+  }
   V.ringeHeute = function (C) {
     const box = $("heute-ringe"); if (!box || !window.FK) return;
     const { F, heute, tag, r } = ringeBasis(C, 1), WH = F.WHOOP, e = r.erholung, teil = C.D.updated_lauf === "Tag-Update" && r.date === heute;
@@ -341,7 +353,7 @@
     box.hidden = false; STAND_C = C;
     box.innerHTML = `<div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub">${tag === heute ? "Heute" : "Stand"}, ${C.dateCH(tag)}</div><div class="rg-standzeile">${standZeile(C, false)}</div></div></div>
       <div class="ringe klein">${ringStueck(C, e, F.zonenFarbe(e) || C.css("--muted"), "Erholung", sE)}${ringStueck(C, r.schlaf, WH.schlaf, "Schlaf", sS)}${ringStueck(C, r.strain, WH.belastung, "Belastung", sB, r.belastungOffen ? "offen" : null, r.strain == null ? null : { max: F.STRAIN_MAX, text: C.fmt(r.strain, 1), unit: "von 21" })}</div>
-      <p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>
+      <p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>${tagesformZeile(C, F, tag === heute)}
       <div class="rg-fuss"><button type="button" class="btn rg-mehr" data-rg="mehr" aria-label="Verlauf der letzten Tage öffnen">Verlauf ›</button></div>`;
     box.querySelector("[data-rg='mehr']").onclick = () => { if (window.APP && window.APP.showTab) window.APP.showTab("erholung"); else location.hash = "#erholung"; };
   };

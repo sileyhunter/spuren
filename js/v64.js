@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -36,12 +36,12 @@
 
   /* ---------------- Drei Bereiche (tid-1.0) ---------------- */
   /** Zone (Schlüssel aus js/v6.js oder eigener Baustein-Schlüssel) → Bereich. Renntempo legt die Seite knapp unter LT1 fest (eigene Festlegung) und zählt es darum als locker. */
-  V64.DREI = { z1: "locker", z2: "locker", fatmax: "locker", pause: "locker", renntempo: "locker", abc: "locker",
+  V64.DREI = { z1: "locker", z1b: "locker", z2: "locker", fatmax: "locker", pause: "locker", renntempo: "locker", abc: "locker",
     z3: "mittel", sweet: "mittel", z3o: "mittel",
     z4: "hart", z5: "hart", vo2: "hart", anaerob: "hart", neuro: "hart", sprint: "hart" };
   /** Eigene Baustein-Schlüssel → Farbe aus V6.ZONEN (nur zum Zeichnen). */
-  V64.FARBE = { z1: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", vo2: "vo2", pause: "pause", css: "z4", test: "offen", abc: "z1" };
-  V64.ZNAME = { z1: "Z1 locker", z2: "Z2 Grundlage", fatmax: "FatMax (obere Hälfte von Z2)", renntempo: "Renntempo (knapp unter LT1)", z3: "Z3 Tempo", z3o: "knapp unter LT2", vo2: "Z5 VO2max",
+  V64.FARBE = { z1: "z1", z1b: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", vo2: "vo2", pause: "pause", css: "z4", test: "offen", abc: "z1" };
+  V64.ZNAME = { z1: "Z1 locker", z1b: "Z1 gleichmässig (Tagesform)", z2: "Z2 Grundlage", fatmax: "FatMax (obere Hälfte von Z2)", renntempo: "Renntempo (knapp unter LT1)", z3: "Z3 Tempo", z3o: "knapp unter LT2", vo2: "Z5 VO2max",
     css: "CSS-Tempo", test: "Test", pause: "locker", abc: "Lauf-ABC" };
   V64.AUFTEILUNG = { schwimm: 0.2, rad: 0.5, lauf: 0.3 };
 
@@ -483,6 +483,16 @@
       const f = V64.einheit("rad_fatmax", { d: oo.d });
       Object.assign(e, { teile: f.teile, minuten: f.minuten, ablauf: f.ablauf, zweck: f.zweck, titel: "Grundlage (FatMax)", dauer: f.dauer, fatmax: true });
     }
+    // V9.52.0 z1-gang-1.0: Grundlage bzw. lange Ausfahrt gleichmässig im oberen Z1 (Abschnittsart z1b, z. B. Z1 bis 150 W → 120–150 W) statt Z2/FatMax – von der Seite gesetzt, wenn die
+    // Tagesform es verlangt (Coach-Anlass «gang»); die Vorlage bleibt «rad_locker» bzw. «rad_lang», damit Verlängern, Coach und Ersatz sie weiter kennen
+    if (oo.z1 === true && (id === "rad_locker" || id === "rad_lang") && isNum(oo.d) && oo.d >= 30) {
+      const ein = id === "rad_lang" ? 10 : 5, d = Math.round(oo.d);
+      delete e.fatmax;
+      Object.assign(e, { teile: [["z1", ein], ["z1b", d - ein]], minuten: { locker: d, mittel: 0, hart: 0 }, dauer: d, z1: true,
+        titel: id === "rad_lang" ? "Lange Ausfahrt (Z1)" : "Grundlage (Z1)",
+        ablauf: [`${ein} min einrollen, dann ${d - ein} min gleichmässig im oberen Z1`, "Ruhig und rund treten: heute zählt die Erholung für die nächste harte Einheit, nicht die Leistung (Puls bleibt tief)"],
+        zweck: "Locker und gleichmässig im oberen Z1: baut die Grundlage mit wenig Ermüdung weiter auf und lässt dich für die nächste harte Einheit frisch. Die Seite setzt sie, wenn die Tagesform es verlangt (z1-gang-1.0)." });
+    }
     return e;
   };
 
@@ -530,6 +540,7 @@
     return null;
   };
   /** Zieltext für einen Abschnitt; skalen = TR.zonen(D.zonen).skalen. Ohne passende Skala: null (nie geraten). */
+  V64.Z1_BAND = 0.8;                                                // V9.52.0 z1-gang-1.0 (eigene Festlegung): unterer Rand des Z1-Bands = 80 % der Obergrenze von Z1 (Z1 bis 150 W → 120–150 W)
   V64.ziel = function (key, sport, skalen, css_s) {
     const S = skalen || {};
     if (sport === "schwimm") {
@@ -545,6 +556,10 @@
     const puls = (t) => (t ? ` · Puls ${t}` : "");
     switch (key) {
       case "z1": return z2 && isNum(z2.von) ? `${sport === "rad" ? "unter" : "langsamer als"} ${wert(z2.von)}${puls(h2 && isNum(h2.von) ? `unter ${h2.von}` : null)}` : null;   // B23: Pace «langsamer als»
+      case "z1b": {                                                 // V9.52.0 z1-gang-1.0: gleichmässig im oberen Teil von Z1 (80–100 % der Obergrenze, nicht «0 bis zur Obergrenze»); nur Rad
+        const z1 = zone(sk, 1), top = sport === "rad" ? (z1 && isNum(z1.bis) ? z1.bis : z2 && isNum(z2.von) ? z2.von : null) : null;
+        return top ? `${W5(V64.Z1_BAND * top)}–${Math.round(top)} W${puls(h2 && isNum(h2.von) ? `bis ${h2.von}` : null)}` : null;
+      }
       case "z2": return ok(z2) ? band(z2.von, z2.bis) + puls(ok(h2) ? `${h2.von}–${h2.bis}` : null) : null;
       case "renntempo": {
         if (!z3 || !isNum(z3.von)) return null;

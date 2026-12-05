@@ -48,7 +48,7 @@ test("Seite: das Merkmal bleibt beim Speichern und Verschieben erhalten und wird
   const src = R("js/v66.js");
   assert.match(src, /if \(e\.fatmax === true\) s\.fatmax = true;/);
   assert.match(src, /fatmax: s\.fatmax === true/);
-  assert.match(src, /!e\.dicht && !e\.fatmax && land\(e\)/);
+  assert.match(src, /!e\.dicht && !e\.fatmax && !e\.z1 && land\(e\)/);
   assert.match(src, /fatmax: e\.fatmax === true/);
   assert.equal(V64.VERSIONS.fatmaxwoche, "fatmax-woche-1.0");
 });

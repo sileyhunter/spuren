@@ -149,7 +149,7 @@
     const o = { phase: ctx.phase, css_s: ctx.css_s };
     let e;
     if (b.fix) e = V64.einheit(s.vorlage, o);
-    else if (DYN.has(b.art) || b.dyn) e = V64.einheit(s.vorlage, Object.assign({ d: s.dauer, fatmax: s.fatmax === true }, o));   // dyn: Sweet Spot (V9.18.0) – Dauer frei, Art bleibt Schlüsseleinheit
+    else if (DYN.has(b.art) || b.dyn) e = V64.einheit(s.vorlage, Object.assign({ d: s.dauer, fatmax: s.fatmax === true, z1: s.z1 === true }, o));   // dyn: Sweet Spot (V9.18.0) – Dauer frei, Art bleibt Schlüsseleinheit
     else {
       const voll = V64.einheit(s.vorlage, o), kurz = V64.einheit(s.vorlage, Object.assign({ kurz: true }, o));
       e = isNum(s.dauer) && s.dauer >= voll.dauer ? voll : kurz;
@@ -170,7 +170,7 @@
       mehr.ein_min = einOk ? s.ein_min : null; mehr.pausen = pOk ? s.pausen : 50;
     }
     // V9.5 zeit-intensitaet-1.0: verdichtete Einheit (Anteile Tempo) und zusätzliche lockere Einheit (Zeit als Ziel) – beides von der Seite gesetzt
-    if (s.dicht && DYN.has(b.art) && !e.fatmax) dichtAnwenden(e, s.dicht.z3);         // ungültig: bleibt die gewöhnliche Fassung
+    if (s.dicht && DYN.has(b.art) && !e.fatmax && !e.z1) dichtAnwenden(e, s.dicht.z3);         // ungültig: bleibt die gewöhnliche Fassung
     if (s.zusatz === true) mehr.zusatz = true;
     if (s.drinnen) e.titel += " (drinnen)";
     return Object.assign(e, mehr);
@@ -915,7 +915,7 @@
     const Zd = opt.ziel;
     if (Zd && !Zd.aus && !Zd.vorsichtig && typeof Zd.tl === "function") {
       const Z = V66.ZIEL, tlZ = (e) => { try { const x = Zd.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
-      const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && land(e);
+      const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && !e.z1 && land(e);
       const ruhig = (j) => !T[j].fest && !testTag.has(j) && !belegt[j].some(istTest) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
         && !kraftNah(j) && !aktLang(j - 1) && !aktLang(j + 1);
       // die kleinste Menge Tempo (in Blöcken), mit der die Last wieder bei tl0 ± 10 % liegt
@@ -1206,9 +1206,10 @@
       E.tage[t.date].einheiten = t.einheiten.map((e, k) => {
         if (e.spec && bleibt[i].includes(e.spec)) return e.spec;                                    // Anker bleibt, wie er ist
         const s = Object.assign({}, e.spec || {}, { vorlage: e.id, dauer: e.dauer, quelle: e.spec && e.spec.quelle ? e.spec.quelle : "vorschlag" });
-        delete s.uid; delete s.dicht; delete s.zusatz; delete s.fatmax; delete s.statt;
+        delete s.uid; delete s.dicht; delete s.zusatz; delete s.fatmax; delete s.z1; delete s.statt;
         if (typeof e.statt === "string" && e.statt && e.statt !== e.id) s.statt = e.statt;                // V9.26.3: umbenannte Einheit merkt sich ihre Herkunft
         if (e.fatmax === true) s.fatmax = true;                                                   // V9.21.0: Rad-Ausfahrt mit FatMax bleibt es auch nach dem Verschieben
+        if (e.z1 === true) s.z1 = true;                                                           // V9.52.0 z1-gang-1.0: ebenso die Fassung im oberen Z1
         if (e.dicht && isNum(e.dicht.z3)) s.dicht = { z3: e.dicht.z3 };                          // V9.5: verdichtet bzw. zusätzlich (von der Seite gesetzt)
         if (e.zusatz === true) s.zusatz = true;
         const v = altFuer(e.id, i);
@@ -1343,14 +1344,14 @@
   /** Einheit derselben Vorlage mit Dauer d neu bauen (Merkmale bleiben wie bei kuerzer); null, wenn es nicht geht (feste Dauer, Schlüssel, eigene). */
   function neuBauen(e, d, o) {
     const b = V64.BAUSTEINE[e.id]; if (!b || b.fix || !DYN.has(b.art) || istEigen(e)) return null;
-    const n = V64.einheit(e.id, Object.assign({}, o, { d: Math.max(5, Math.round(d / 5) * 5), fatmax: e.fatmax === true })); if (!n) return null;
+    const n = V64.einheit(e.id, Object.assign({}, o, { d: Math.max(5, Math.round(d / 5) * 5), fatmax: e.fatmax === true, z1: e.z1 === true })); if (!n) return null;
     for (const k of ["check", "gekappt", "uid", "quelle", "vorlage", "drinnen", "drinnen_fest", "vorTest", "spec", "zusatz", "uhrzeit", "metrik", "pool", "statt"]) if (e[k] != null) n[k] = e[k];
     if (e.drinnen && !/drinnen/.test(n.titel)) n.titel += " (drinnen)";
     return n;
   }
   /** Verdichtete Fassung einer Einheit mit Dauer d und z3 min Tempo – oder null. */
   function dichtFassung(e, d, z3, o) {
-    const n = neuBauen(Object.assign({}, e, { fatmax: false }), d, o); if (!n || !dichtAnwenden(n, z3)) return null;
+    const n = neuBauen(Object.assign({}, e, { fatmax: false, z1: false }), d, o); if (!n || !dichtAnwenden(n, z3)) return null;
     if (n.drinnen && !/drinnen/.test(n.titel)) n.titel += " (drinnen)";
     return n;
   }
@@ -1530,7 +1531,8 @@
     const z2w = zone(w, 2), z3w = zone(w, 3), z4w = zone(w, 4), z5w = zone(w, 5);
     if (z4w && isNum(z4w.von)) {
       const lt2 = z4w.von, lt1 = z3w && isNum(z3w.von) ? z3w.von : null;
-      R.rad = { lt2, wert: { z1: z2w && isNum(z2w.von) ? 0.85 * z2w.von : null, z2: mitte(z2w), z3: mitte(z3w), z3o: 0.97 * lt2,
+      const z1w = zone(w, 1), z1top = z1w && isNum(z1w.bis) ? z1w.bis : z2w && isNum(z2w.von) ? z2w.von : null;     // V9.52.0 z1-gang-1.0: Ziel = Mitte des Z1-Bands (Z1 bis 150 W → 135 W)
+      R.rad = { lt2, wert: { z1: z2w && isNum(z2w.von) ? 0.85 * z2w.von : null, z1b: z1top ? (V64.Z1_BAND + 1) / 2 * z1top : null, z2: mitte(z2w), z3: mitte(z3w), z3o: 0.97 * lt2,
         fatmax: z2w && isNum(z2w.von) && isNum(z2w.bis) ? z2w.von + 0.75 * (z2w.bis - z2w.von) : null,
         vo2: z5w && isNum(z5w.von) ? 1.05 * z5w.von : null, renntempo: lt1 ? 0.975 * lt1 : null, pause: z2w && isNum(z2w.von) ? 0.85 * z2w.von : null } };
     }
@@ -1646,13 +1648,14 @@
   V66.METRIK_JE = { rad: ["leistung", "puls", "rpe"], lauf: ["pace", "puls", "rpe"], schwimm: ["pace", "rpe"] };
   V66.metrikVon = (e) => { const L = V66.METRIK_JE[e && e.sport] || ["rpe"]; return e && L.includes(e.metrik) ? e.metrik : L[0]; };
   /** RPE je Abschnitt (rpe-zonen-1.0, gleich wie V73.RPE). */
-  V66.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
+  V66.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
   /** Zielbereich eines Abschnitts für Garmin → { art: "watt"|"tempo", lo, hi, offen } oder null (ohne Ziel). Tempo in m/s, lo < hi. */
   V66.garminZiel = function (key, sport, skalen) {
     const S = skalen || {}, W5 = (x) => Math.round(x / 5) * 5;
     if (sport === "rad") {
       const z2 = gz(S.rad_w, 2), z3 = gz(S.rad_w, 3), z5 = gz(S.rad_w, 5), w = (lo, hi, offen) => ({ art: "watt", lo: Math.round(Math.min(lo, hi)), hi: Math.round(Math.max(lo, hi)), offen: !!offen });
       switch (key) {
+        case "z1b": { const z1 = gz(S.rad_w, 1), top = z1 && isNum(z1.bis) ? z1.bis : z2 && isNum(z2.von) ? z2.von : null; return top ? w(W5(V64.Z1_BAND * top), top) : null; }     // V9.52.0 z1-gang-1.0: oberer Teil von Z1 (z. B. 120–150 W)
         case "z2": return voll(z2) ? w(z2.von, z2.bis) : null;
         case "fatmax": return voll(z2) ? w(W5(z2.von + (z2.bis - z2.von) / 2), z2.bis) : null;            // V9.18.0: obere Hälfte von Z2
         case "z3": return voll(z3) ? w(z3.von, z3.bis) : null;

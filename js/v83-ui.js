@@ -14,7 +14,7 @@
   const bereit = () => { C = UI() && UI().C; return !!(C && C.D && V83() && V64() && P() && P().kontextFuer); };
   const heute = () => C.iso(C.today);
   const lokal = () => ((UI() && UI().Inbox && UI().Inbox.data) || {}).tagescoach || [];
-  const ANLASS_WORT = { morgen: "Morgenwerte", last: "Belastung", zeit: "Zeit", nachholen: "Ampel", ausgefallen: "Ausgefallen", schmerz: "Schmerzen", umfang: "Umfang" };
+  const ANLASS_WORT = { morgen: "Morgenwerte", last: "Belastung", zeit: "Zeit", nachholen: "Ampel", ausgefallen: "Ausgefallen", schmerz: "Schmerzen", umfang: "Umfang", gang: "Tagesform" };
   const neuZeichnen = () => { try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); } };
 
   /** Entscheide (Daten, darüber das Gerät) → Map id → Eintrag. */
@@ -72,7 +72,8 @@
       for (const a of (C.D.activities || []).filter((x) => x && x.date === d && zaehlt(x))) if (["rad", "lauf", "schwimm"].includes(a.sport)) woche.ist[a.sport] = (woche.ist[a.sport] || 0) + (isNum(a.mv) ? a.mv : a.dur || 0) / 60;
     }
     const sk = k0 ? k0.skalen : null;
-    const L = { heute: h, tage, days: C.D.days || [], ampelHeute: V74UI() && V74UI().live ? V74UI().live() : null, aktivitaeten: akt,
+    let rd = null; try { rd = FK().readiness(C.D.days, C.D.activities, UI().befinden ? UI().befinden() : [], h); } catch (e) { console.error(e); }      // V9.52.0: Tagesform aus der Bereitschaft von heute
+    const L = { heute: h, tage, days: C.D.days || [], readiness: rd, skalen: sk, ampelHeute: V74UI() && V74UI().live ? V74UI().live() : null, aktivitaeten: akt,
       entscheide: [...U.entscheide().values()], enduco_bis: (C.D.config && C.D.config.enduco_bis) || null, reaktion: null, woche,
       befinden: UI().befinden ? UI().befinden().filter((b) => b && b.date >= V64().addDays(h, -6) && b.date <= h) : [],
       laufKm: (e) => { try { return V64().kmSchaetzung ? V64().kmSchaetzung(e, sk) : null; } catch (err) { return null; } } };

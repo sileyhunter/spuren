@@ -108,6 +108,10 @@ def main():
                 nach: !!(document.getElementById('heute-kacheln').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) }; }""")
             pruefe(f"{s}: Heute zeigt die kleine Karte mit drei Ringen", h["sichtbar"] and h["ringe"] == 3, str(h))
             pruefe(f"{s}: Heute: Satz zur Erholung und «Verlauf ›»", bool(re.match(r"^(Gut erholt|Mittel erholt|Nicht erholt|Zu wenige|Keine Morgenwerte)", h["satz"])) and h["knopf"], str(h))
+            # V9.52.0 tagesform-1.0: eine Zeile «Tagesform: …» unter dem Satz (frisch, mittel, müde, krank oder unklar), nichts läuft über den Rand
+            tf = seite.evaluate("""() => { const p = document.querySelector('#heute-ringe .rg-tagesform'); if (!p) return null; const r = p.getBoundingClientRect();
+              return { stufe: p.dataset.tagesform, text: p.innerText.replace(/\\s+/g, ' ').trim(), rechts: r.right, fenster: innerWidth, nachSatz: !!(document.querySelector('#heute-ringe .rg-satz').compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }; }""")
+            pruefe(f"{s}: Heute: Zeile «Tagesform: …» mit Stufe, unter dem Satz, im Bildschirm", bool(tf) and tf["stufe"] in ("frisch", "mittel", "muede", "krank", "unklar") and tf["text"].startswith("Tagesform:") and tf["nachSatz"] and tf["rechts"] <= tf["fenster"] + 1, str(tf))
             pruefe(f"{s}: Heute: Karte läuft nicht über den Rand, steht unter den Kacheln, Check-in bleibt", h["rechts"] <= h["fenster"] + 1 and h["doc"] <= h["fenster"] + 1 and h["nach"] and h["kacheln"] and h["checkin"], str(h))
             seite.locator("#heute-ringe").scroll_into_view_if_needed()
             seite.locator("#heute-ringe").screenshot(path=str(BILDER / f"heute_ringe_{s}.png"))

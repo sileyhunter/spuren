@@ -26,7 +26,7 @@
 
   /** Unterzone → Hauptzone (eine Zone, eine Farbe; Unterzonen gehören zu ihrer Zone). Pause = Z1, ohne Ziel = null. */
   V7.hauptzone = function (key) {
-    return ({ z1: "z1", pause: "z1", z2: "z2", fatmax: "z2", z3: "z3", sweet: "z3", z4: "z4", z5: "z5", vo2: "z5", anaerob: "z5", neuro: "z5", sprint: "z5" })[key] || null;
+    return ({ z1: "z1", z1b: "z1", pause: "z1", z2: "z2", fatmax: "z2", z3: "z3", sweet: "z3", z4: "z4", z5: "z5", vo2: "z5", anaerob: "z5", neuro: "z5", sprint: "z5" })[key] || null;
   };
   /** [Z1..Z5] → [unter LT1, LT1–LT2, über LT2]. */
   V7.drei = (z) => [(z[0] || 0) + (z[1] || 0), z[2] || 0, (z[3] || 0) + (z[4] || 0)];
