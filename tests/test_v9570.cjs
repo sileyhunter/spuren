@@ -131,5 +131,5 @@ test("Seite: Markup, Stil und Werkzeug", () => {
 test("Doku: Anleitung, Änderungsliste, offene Punkte, Service-Worker-Name", () => {
   assert.match(R("docs/anleitung/plan.md"), /akt-stand-1\.0/); assert.match(R("docs/anleitung/plan.md"), /ringe-tippen-1\.0/);
   assert.match(R("CHANGELOG.md"), /V9\.57\.0/); assert.match(R("docs/offen-nach-v55.md"), /256\. \*\*V9\.57\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9570-ringe-tippen-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:570-ringe-tippen|580-eigene-spuren)-/);
 });

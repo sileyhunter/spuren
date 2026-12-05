@@ -172,6 +172,7 @@
           <div class="rp-arr" id="rp-arr"></div>
           <div class="rp-wx" id="rp-wx"></div>
           <div class="rp-dienste" id="rp-dienste"></div>
+          <div class="rp-spuren" id="rp-spuren"></div>
           <details class="rp-src" id="rp-srcbox"><summary>Herkunft, Methode, Annahmen</summary><div id="rp-src"></div></details>
         </div>
         <div class="sr-only" id="rp-live" aria-live="polite"></div>
@@ -244,7 +245,7 @@
     loadEffort();
     ST.startUnix = defaultStart();
     bind();
-    renderSports(); renderOpts(); renderDienste(); renderVias(); renderAll();
+    renderSports(); renderOpts(); renderDienste(); renderSpuren(); renderVias(); renderAll();
     if (map) { if (map.loaded()) layers(); else map.once("load", layers); }
     window.addEventListener("resize", () => { if (route) drawChart(); applySheet(); });
     beobachteInhalt();
@@ -370,7 +371,7 @@
     map.getSource("rt").setData({ type: "FeatureCollection", features: feats });
     // hand-1.0: Abschnitte ohne Wegnetz (von Hand, Anschlüsse) gestrichelt über der Linie
     const hf = [];
-    if (route) { let a = null; for (const sg of route.segs) { if (sg.quelle === "hand") { if (a && Math.abs(a.d1 - sg.d0) < 0.5) a.d1 = sg.d1; else { a = { d0: sg.d0, d1: sg.d1 }; hf.push(a); } } } }
+    if (route) { let a = null; for (const sg of route.segs) { if (sg.quelle === "hand" || sg.quelle === "spur") { if (a && Math.abs(a.d1 - sg.d0) < 0.5) a.d1 = sg.d1; else { a = { d0: sg.d0, d1: sg.d1 }; hf.push(a); } } } }
     if (map.getSource("rt-hand")) map.getSource("rt-hand").setData({ type: "FeatureCollection", features: hf.filter((x) => x.d1 - x.d0 > 1).map((x) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: RT.slice(route, x.d0, x.d1) } })) });
     // wegende-1.0: Wegende (Punkt) und dein Punkt (Ring) – bewusst keine Linie dazwischen
     const gf = [];
@@ -533,9 +534,20 @@
     leg.hoehe_ok = !!e && e.filter(isNum).length >= ll.length * 0.8;
     return leg;
   }
+  /** eigene-spuren-1.0: wo sonst eine gerade Linie käme, einer eigenen Spur folgen – nur wenn eingeschaltet (Mehr), nur wenn eine Spur der
+   *  passenden Sportart bei beiden Punkten höchstens 30 m daneben liegt und kein grosser Umweg ist. Rechnet im Gerät, sendet nichts. */
+  const spurenAn = () => S.get("spuren", true) !== false && !!window.RSP;
+  const SPCACHE = new Map();
+  function spurFolgen(a, b) {
+    if (!spurenAn() || !C.D) return null;
+    const key = [ST.sport, a.join(","), b.join(",")].join("|");
+    if (!SPCACHE.has(key)) SPCACHE.set(key, window.RSP.folge(a, b, window.RSP.kandidaten(C.D.activities, ST.sport, [a, b])));
+    return SPCACHE.get(key);
+  }
   function handLegE(a, b) {
-    const key = ["hand", a.join(","), b.join(",")].join("|");
-    if (!CACHE.has(key)) CACHE.set(key, fillEle(RT.handLeg([a, b])));
+    const sp = spurFolgen(a, b), ok = !!(sp && sp.ok);
+    const key = ["hand", ok ? "spur:" + ST.sport + ":" + sp.spur.id + ":" + Math.round(sp.len) : "gerade", a.join(","), b.join(",")].join("|");
+    if (!CACHE.has(key)) CACHE.set(key, fillEle(ok ? window.RSP.leg(a, b, sp) : RT.handLeg([a, b])));
     return CACHE.get(key).then((l) => JSON.parse(JSON.stringify(l)));
   }
   /** Ein Abschnitt von Hand beginnt dort, wo der geroutete davor aufhört (BRouter schiebt Punkte auf den Weg), und endet dort,
@@ -667,16 +679,18 @@
     for (let i = 0; i < vias.length - 1; i++) {
       const a = vias[i], b = vias[i + 1];
       const pf = !hand[i] && netz && !netz.leer ? RT.skiPfad(netz, a, b) : null;
-      legs.push(pf && pf.ok ? RT.skiLeg(a, b, pf) : RT.handLeg([a, b]));
-      info.push({ i, ski: !!(pf && pf.ok), namen: pf && pf.ok ? pf.namen : [], len: pf && pf.ok ? pf.len : null,
+      const sp = pf && pf.ok ? null : spurFolgen(a, b), spOk = !!(sp && sp.ok);     // eigene-spuren-1.0: nur wo keine Skitourenroute trägt
+      legs.push(pf && pf.ok ? RT.skiLeg(a, b, pf) : spOk ? window.RSP.leg(a, b, sp) : RT.handLeg([a, b]));
+      info.push({ i, ski: !!(pf && pf.ok), spur: spOk ? sp.spur : null, namen: pf && pf.ok ? pf.namen : [], len: pf && pf.ok ? pf.len : spOk ? sp.len : null,
         grund: hand[i] ? "von dir auf «von Hand» gestellt" : !consent().skirouten ? "ohne Zustimmung zu den Skitourenrouten: von Hand"
           : SKI.status === "fehler" ? "Skitourenrouten nicht erreichbar: von Hand" : !netz || netz.leer ? "keine Skitourenroute im Ausschnitt: von Hand" : pf && !pf.ok ? pf.grund + ": von Hand" : "" });
     }
     await Promise.all(legs.map(fillEle));
     if (my !== job) return;
     ST.busy = false;
-    const ski = info.some((x) => x.ski);
-    route = RT.buildRoute(legs, vias, { sport: "skitour", prov: { routing: ski ? "Skitourenrouten swisstopo/SAC und von Hand" : "von Hand gezeichnet (kein Routing)", osm: ski ? "Skitourenrouten: swisstopo, erstellt mit dem SAC" : "–" } });
+    const ski = info.some((x) => x.ski), eig = info.some((x) => x.spur);
+    route = RT.buildRoute(legs, vias, { sport: "skitour", prov: { routing: ski ? "Skitourenrouten swisstopo/SAC" + (eig ? ", eigenen Spuren" : "") + " und von Hand" : eig ? "eigene Spuren und von Hand (kein Routing)" : "von Hand gezeichnet (kein Routing)",
+      osm: ski ? "Skitourenrouten: swisstopo, erstellt mit dem SAC" + (eig ? "; eigene Aufzeichnungen" : "") : eig ? "eigene Aufzeichnungen (Garmin)" : "–" } });
     route.skiInfo = info;
     if (legs.some((l) => !l.hoehe_ok)) route.hoehe_fehlt = true;
     ST.activeRouteId = route.id;
@@ -1045,7 +1059,7 @@
     if (!RT.SPORTS[s]) return;
     ST.sport = s; S.set("sport2", s); const g = PS.gruppeVon(s); if (g) S.set("sport2_gruppe", Object.assign(gemerkt(), { [g.id]: s }));
     ST.manual = PS.istNurHand(consent()); ST.variantWahl = "auto";
-    loadEffort(); renderSports(); renderOpts(); renderDienste();
+    loadEffort(); renderSports(); renderOpts(); renderDienste(); renderSpuren();
     clearSel(true);
     if (ST.vias.length >= 2) reroute(false); else renderAll();
   }
@@ -1070,10 +1084,24 @@
     }).join("");
   }
   /** Abschnitt nach dem Punkt: Wegnetz bzw. Skitourenroute oder von Hand (hand-1.0) – antippen wechselt. */
+  /** eigene-spuren-1.0: Herkunft der eigenen Spur dieses Abschnitts (aus den Abschnitts-Merkmalen, auch nach dem Speichern) oder null. */
+  const spurLeg = (i) => { const l = route && route.legs && route.legs[i]; return l && l.props && l.props.spur ? l.props.spur : null; };
   function legChip(i, n) {
     const h = istHand(i), ski = ST.sport === "skitour", inf = ski && route && route.skiInfo ? route.skiInfo[i] : null;
-    const was = h ? "von Hand ✎" : ski ? (inf ? (inf.ski ? "Skitourenroute" : "von Hand – " + inf.grund.replace(/: von Hand$/, "")) : "Skitourenroute, wo vorhanden") : "Wegnetz";
-    return `<button class="rp-leg${h ? " on" : ""}" data-hand="${i}" aria-pressed="${h}" title="${h ? "Zurück auf " + (ski ? "Skitourenroute" : "Wegnetz") : "Diesen Abschnitt von Hand zeichnen (gerade Linie zwischen deinen Punkten, nicht geprüft)"}">${viaLabel(i, n)} → ${viaLabel(i + 1, n)}: ${esc(was)}</button>`;
+    const eig = spurLeg(i);     // eigene-spuren-1.0: dieser Abschnitt folgt einer eigenen Spur
+    const was = h ? (eig ? window.RSP.text(eig) + " ✎" : "von Hand ✎") : ski ? (inf ? (inf.ski ? "Skitourenroute" : eig ? window.RSP.text(eig) + " – keine Skitourenroute" : "von Hand – " + inf.grund.replace(/: von Hand$/, "")) : "Skitourenroute, wo vorhanden") : "Wegnetz";
+    return `<button class="rp-leg${h ? " on" : ""}" data-hand="${i}" aria-pressed="${h}" title="${h ? "Zurück auf " + (ski ? "Skitourenroute" : "Wegnetz") : "Diesen Abschnitt von Hand zeichnen (gerade Linie zwischen deinen Punkten oder, wenn eine passt, einer eigenen Spur; nicht geprüft)"}">${viaLabel(i, n)} → ${viaLabel(i + 1, n)}: ${esc(was)}</button>`;
+  }
+  /** Die Abschnitts-Knöpfe nach dem Berechnen nachführen (Herkunft je Abschnitt: Wegnetz, Skitourenroute, eigene Spur, von Hand),
+   *  ohne die Liste neu zu bauen – eine Eingabe in einem Namensfeld behält ihren Fokus. */
+  function renderLegChips() {
+    const box = $("rp-vias"); if (!box) return;
+    const n = ST.vias.length, tmp = document.createElement("div");
+    box.querySelectorAll("button.rp-leg[data-hand]").forEach((b) => {
+      const i = +b.dataset.hand; if (!(i >= 0 && i < n - 1)) return;
+      tmp.innerHTML = legChip(i, n); const nb = tmp.firstElementChild; if (!nb) return;
+      b.textContent = nb.textContent; b.className = nb.className; b.title = nb.title; b.setAttribute("aria-pressed", nb.getAttribute("aria-pressed"));
+    });
   }
   function renderSub() {
     const n = ST.vias.length;
@@ -1115,7 +1143,9 @@
       if (route.segs.some((s) => s.way === "autobahn")) warn.push("Autobahn in der Route – bitte melden, sollte nie vorkommen");
       route.vias.forEach((v, i) => { if (v.snap_m > SNAP_WARN && !istHand(i) && !istHand(i - 1) && sportDef().art !== "fuss") warn.push(`Punkt ${viaLabel(i, route.vias.length)} liegt ${fmt(v.snap_m)} m neben dem Weg (Route beginnt/endet am Weg)`); });
       if (route.quellen && route.quellen.hand > 1) warn.push(`${km(route.quellen.hand)} km von Hand gezeichnet (kein Wegnetz, nicht geprüft)`);
-    } else if (route.quellen && route.quellen.ski > 1) warn.push(`Skitour: ${km(route.quellen.ski)} km auf Skitourenrouten (swisstopo/SAC), ${km(route.quellen.hand)} km von Hand – Gelände, Lawinen und Zugang nicht geprüft`);
+      if (route.quellen && route.quellen.spur > 1) warn.push(`${km(route.quellen.spur)} km aus eigener Spur (nicht geprüft: Zugang, Gelände und Verhältnisse)`);
+    } else if (route.quellen && route.quellen.spur > 1 && !(route.quellen.ski > 1)) warn.push(`${route.sport === "skitour" ? "Skitour: " : ""}${km(route.quellen.spur)} km aus eigener Spur, ${km(route.quellen.hand)} km von Hand – eine alte Spur sagt nichts über Zugang, Gelände, Lawinen oder Verhältnisse von heute`);
+    else if (route.quellen && route.quellen.ski > 1) warn.push(`Skitour: ${km(route.quellen.ski)} km auf Skitourenrouten (swisstopo/SAC), ${route.quellen.spur > 1 ? km(route.quellen.spur) + " km aus eigener Spur, " : ""}${km(route.quellen.hand)} km von Hand – Gelände, Lawinen und Zugang nicht geprüft`);
     else warn.push("Von Hand gezeichnet: kein Wegnetz, keine Zugangsprüfung");
     if (route.hoehe_fehlt) warn.push("Höhendaten fehlen teilweise");
     box.className = "rp-status" + (warn.length ? " warn" : " ok");
@@ -1129,7 +1159,7 @@
     if (!route) { box.textContent = ST.vias.length < 2 ? (ST.vias.length ? "Ziel antippen" : "Start antippen") : ""; return; }
     const ok = sim && !sim.unzureichend;
     const l = PS.leiste({ laenge_m: route.L, auf_m: route.profile.up, ab_m: route.profile.down, zeit_s: ok ? sim.moving_s : null });
-    box.innerHTML = `<b>${esc(l.km)}</b> km · ↑ <b>${esc(l.auf)}</b> m · ↓ <b>${esc(l.ab)}</b> m · <b>${esc(l.zeit)}</b> h${route.gezeichnet ? " · von Hand" : ""}`;
+    box.innerHTML = `<b>${esc(l.km)}</b> km · ↑ <b>${esc(l.auf)}</b> m · ↓ <b>${esc(l.ab)}</b> m · <b>${esc(l.zeit)}</b> h${route.gezeichnet ? " · " + (route.quellen && route.quellen.spur > 1 ? (route.quellen.hand > 1 ? "eigene Spur, von Hand" : "eigene Spur") : "von Hand") : ""}`;
   }
   function renderKpis() {
     const box = $("rp-kpis");
@@ -1351,10 +1381,10 @@
     }
     const inf = route && route.skiInfo ? route.skiInfo : [], n = ST.vias.length;
     const st = SKI.status === "laedt" ? '<span class="spin" aria-hidden="true"></span> Skitourenrouten werden geladen …' : SKI.status === "fehler" ? `Skitourenrouten nicht erreichbar (${esc(SKI.msg)}) – Linie von Hand.` : SKI.status === "leer" ? "Im Ausschnitt gibt es keine Skitourenroute – Linie von Hand." : SKI.status === "ok" ? `${SKI.n} Skitourenroute${SKI.n === 1 ? "" : "n"} im Ausschnitt.` : "";
-    box.innerHTML = `<div class="rp-card"><b>Skitour: Linie aus Skitourenrouten und von Hand</b>
+    box.innerHTML = `<div class="rp-card"><b>Skitour: Linie aus Skitourenrouten, eigenen Spuren und von Hand</b>
       <p class="hint">${st}</p>
-      ${inf.length ? `<ol class="rp-skil">${inf.map((x) => `<li><span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i, n)}</span>→<span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i + 1, n)}</span> ${x.ski ? `<b>Skitourenroute</b> ${esc(x.namen.join(", ") || "")} <small>${km(x.len)} km</small>` : `<b>von Hand</b> <small>${esc(x.grund.replace(/: von Hand$/, ""))}</small>`}</li>`).join("")}</ol>` : ""}
-      <p class="hint">Quelle: swisstopo-Ebene «Skitourenrouten» (mit dem SAC, jährlich auf Wildverträglichkeit geprüft) – nicht markiert und keine Aussage über Lawinen oder Verhältnisse; swisstopo übernimmt keine Haftung. Anschlüsse von deinem Punkt zur Route und Abschnitte ohne Route sind gestrichelt «von Hand». Mit «→ von Hand» im Wegpunkt-Verzeichnis wählst du für einen Abschnitt bewusst deine eigene Linie.</p>
+      ${inf.length ? `<ol class="rp-skil">${inf.map((x) => `<li><span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i, n)}</span>→<span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i + 1, n)}</span> ${x.ski ? `<b>Skitourenroute</b> ${esc(x.namen.join(", ") || "")} <small>${km(x.len)} km</small>` : x.spur ? `<b>${esc(window.RSP.text(x.spur, true))}</b> <small>${km(x.len)} km, nicht geprüft</small>` : `<b>von Hand</b> <small>${esc(x.grund.replace(/: von Hand$/, ""))}</small>`}</li>`).join("")}</ol>` : ""}
+      <p class="hint">Quelle: swisstopo-Ebene «Skitourenrouten» (mit dem SAC, jährlich auf Wildverträglichkeit geprüft) – nicht markiert und keine Aussage über Lawinen oder Verhältnisse; swisstopo übernimmt keine Haftung. Anschlüsse von deinem Punkt zur Route, eigene Spuren und Abschnitte ohne Route sind gestrichelt (nicht geprüft). Wo keine Skitourenroute trägt, folge ich einer deiner früheren Skitouren, wenn eine bei beiden Punkten höchstens 30 m daneben liegt (Schalter unter «Mehr»). Mit «→ von Hand» im Wegpunkt-Verzeichnis wählst du für einen Abschnitt bewusst deine eigene Linie.</p>
       <div class="row"><button class="btn" id="rp-ski-ov">Karte: Skitourenrouten ${document.querySelector('[data-ov="skitouren"][aria-pressed="true"]') ? "ausblenden" : "einblenden"}</button><button class="btn" id="rp-hang-ov">Karte: Hangneigung über 30° ${document.querySelector('[data-ov="hang30"][aria-pressed="true"]') ? "ausblenden" : "einblenden"}</button></div></div>`;
     $("rp-ski-ov").onclick = () => { const on = !document.querySelector('[data-ov="skitouren"][aria-pressed="true"]'); overlay("skitouren", on); setTimeout(renderSki, 400); };
     $("rp-hang-ov").onclick = () => { const on = !document.querySelector('[data-ov="hang30"][aria-pressed="true"]'); overlay("hang30", on); setTimeout(renderSki, 400); };
@@ -1713,10 +1743,11 @@
     const box = $("rp-src"); if (!route) { box.innerHTML = '<p class="hint">Noch keine Route.</p>'; return; }
     const B = RT.RAD[sportDef().rad || "rennrad"], inp = effortInput(), K = kal();
     const rows = [
-      ["Routing", route.gezeichnet ? (route.quellen && route.quellen.ski > 0 ? `${esc(RT.VERSIONS.skiroute)}: Skitourenrouten von swisstopo (mit dem SAC, Ebene ${esc(RT.SKI_LAYER)}) über api3.geo.admin.ch (identify, Rechteck um deine Punkte), kürzester Weg im Netz; Anschlüsse und Abschnitte ohne Route von Hand (${km(route.quellen.hand)} km)` : "von Hand gezeichnet (kein Wegnetz, kein Zugangscheck)") : `${esc(route.prov.routing)} über ${esc(route.prov.endpoint || "")}, Profil «${esc(RT.profilName(route.engine))}»${/^custom_/.test(route.engine || "") ? " – Datei brouter/rennrad-asphalt.brf, abgeleitet von BRouter fastbike (MIT): Feinkies und Naturbelag gemieden, Pflaster ok" : RT.SPORTS[ST.sport].profil && PROF.fehler ? ` – <b>eigenes Rennradprofil nicht verfügbar</b> (${esc(PROF.fehler)}), darum Standardprofil fastbike (meidet Feinkies weniger)` : ""} (${esc(sportDef().label)}); Abschnitte einzeln berechnet; Stand ${new Date(route.created).toLocaleString("de-CH")}`],
+      ["Routing", route.gezeichnet ? (route.quellen && route.quellen.ski > 0 ? `${esc(RT.VERSIONS.skiroute)}: Skitourenrouten von swisstopo (mit dem SAC, Ebene ${esc(RT.SKI_LAYER)}) über api3.geo.admin.ch (identify, Rechteck um deine Punkte), kürzester Weg im Netz; Anschlüsse und Abschnitte ohne Route von Hand (${km(route.quellen.hand)} km)${route.quellen.spur > 0 ? `; eigene Spur ${km(route.quellen.spur)} km` : ""}` : route.quellen && route.quellen.spur > 0 ? `${esc(RT.VERSIONS.spur)}: eigene Spuren und von Hand (kein Wegnetz, kein Zugangscheck)` : "von Hand gezeichnet (kein Wegnetz, kein Zugangscheck)") : `${esc(route.prov.routing)} über ${esc(route.prov.endpoint || "")}, Profil «${esc(RT.profilName(route.engine))}»${/^custom_/.test(route.engine || "") ? " – Datei brouter/rennrad-asphalt.brf, abgeleitet von BRouter fastbike (MIT): Feinkies und Naturbelag gemieden, Pflaster ok" : RT.SPORTS[ST.sport].profil && PROF.fehler ? ` – <b>eigenes Rennradprofil nicht verfügbar</b> (${esc(PROF.fehler)}), darum Standardprofil fastbike (meidet Feinkies weniger)` : ""} (${esc(sportDef().label)}); Abschnitte einzeln berechnet; Stand ${new Date(route.created).toLocaleString("de-CH")}`],
       ["Wegdaten", route.gezeichnet ? "–" : `${esc(route.prov.osm)}; Belag/Wegart/Zugang aus den OSM-Merkmalen jedes Abschnitts, fehlende = unbekannt`],
-      ["Höhe", route.gezeichnet ? "Höhenmodell Mapzen/AWS Terrain Tiles" : `BRouter (SRTM-Höhenmodell an den OSM-Knoten)${route.quellen && route.quellen.hand > 1 ? "; Abschnitte von Hand: Höhenmodell Mapzen/AWS Terrain Tiles" : ""}; 20-m-Abtastung, Mittel über 100 m, Auf-/Abstieg mit 3-m-Hysterese`],
+      ["Höhe", route.gezeichnet ? "Höhenmodell Mapzen/AWS Terrain Tiles" : `BRouter (SRTM-Höhenmodell an den OSM-Knoten)${route.quellen && (route.quellen.hand > 1 || route.quellen.spur > 1) ? "; Abschnitte von Hand und aus eigener Spur: Höhenmodell Mapzen/AWS Terrain Tiles" : ""}; 20-m-Abtastung, Mittel über 100 m, Auf-/Abstieg mit 3-m-Hysterese`],
       ...(HANG.H && HANG.key === route.id ? [["Hangneigung", `${esc(HANG.H.v)}: ${esc(HANG.H.quelle)}; ${HANG.kacheln} Kacheln Zoom ${HANG.z}${HANG.fehlen ? `, ${HANG.fehlen} nicht geladen (unbekannt)` : ""}; Klassen nach SLF-Interpretationshilfe (30/35/40°), 25° als Hinweis`]] : []),
+      ...(route.quellen && route.quellen.spur > 1 ? [["Eigene Spur", `${esc(RT.VERSIONS.spur)}: ${km(route.quellen.spur)} km aus deinen eigenen Aufzeichnungen der passenden Sportart (Garmin), die bei beiden Punkten höchstens 30 m daneben lagen und keinen grossen Umweg machen; die gespeicherten Spuren sind vereinfacht, die Linie ist etwas glatter als die Aufzeichnung; nicht geprüft (Zugang, Gelände, Verhältnisse); gerechnet im Gerät, nichts wird gesendet`]] : []),
       ...(route.quellen && route.quellen.hand > 1 && !route.gezeichnet ? [["Von Hand", `${esc(RT.VERSIONS.hand)}: ${km(route.quellen.hand)} km gerade Linien zwischen deinen Punkten (deine Wahl), nicht geprüft`]] : []),
       ["Tempo", sportDef().art === "rad" ? `Leistungsbilanz je 20 m: Fahrer ${fmt(inp.rad.rider, 1)} kg + Rad ${fmt(inp.rad.bikeKg, 1)} kg, CdA ${String(inp.rad.cda)}, Crr je Belag (Annahmen), Wirkungsgrad 97,6 %, Luftdichte aus Höhe und Temperatur; bergab rollen (≤ −5 %: 0 W), Abfahrt ≤ ${B.vmax.asphalt} km/h auf Asphalt und Kurven ≤ √(${B.alat}·r); bei Regen −15 %` :
         ST.sport === "wandern" ? "Tobler-Gehfunktion je 20 m × persönlicher Faktor; Hm/h-Modus: bergauf Vertikaltempo" : ST.sport === "skitour" ? "Aufstieg aus Hm/h, flach 4 km/h; Abfahrt nicht bestimmt" : "Flachtempo × Minetti-Energiekosten je Steigung; bergab höchstens +20 % (Trail +10 %, ab T3 0 %); über 20 % gehen"],
@@ -1749,7 +1780,7 @@
     $("pl-gpx").disabled = !route; $("pl-gpx").title = route ? "Teilen-Menü des Geräts" : "Erst nach erfolgreichem Routing";
     $("pl-gpx-dl").disabled = !route; $("rp-garmin").hidden = !route || !ST.fertig;
     $("pl-garmin").style.display = SG.UPLOAD_MOEGLICH ? "" : "none"; $("pl-garmin").disabled = !route; renderGarminStand();
-    renderGap(); renderSki(); renderGravel(); renderWhen(); renderVar(); renderMtb(); renderAlt(); renderWinter(); renderTabs(); renderLegend(); renderInt(); renderArr(); renderWx(); renderSrc();
+    renderGap(); renderSki(); renderLegChips(); renderGravel(); renderWhen(); renderVar(); renderMtb(); renderAlt(); renderWinter(); renderTabs(); renderLegend(); renderInt(); renderArr(); renderWx(); renderSrc();
     renderMap(); renderSpeichern();
     requestAnimationFrame(() => { drawChart(); renderInfo(); });
     if (C.onRouteChange) C.onRouteChange();
@@ -1835,6 +1866,17 @@
       if (e.target.id === "rp-d-alle") buendelErlauben();
       if (e.target.id === "rp-d-hand") buendelNurHand();
     };
+  }
+
+  /** eigene-spuren-1.0: Schalter «Eigenen Spuren folgen» unter «Mehr». Standard an; bleibt auf diesem Gerät (sf.rt.spuren). */
+  function renderSpuren() {
+    const box = $("rp-spuren"); if (!box) return;
+    const an = S.get("spuren", true) !== false, RSP = window.RSP;
+    const n = RSP && C.D ? (C.D.activities || []).filter((a) => a && a.coords && a.coords.length > 1 && RSP.passt(ST.sport, a)).length : 0;
+    box.innerHTML = `<div class="rp-card"><b>Eigenen Spuren folgen</b>
+      <p class="hint">Wo kein Weg gefunden wird (Skitour ohne Skitourenroute, Abschnitt von Hand), folgt die Linie einer deiner früheren Spuren der gleichen Sportart, wenn eine bei beiden Punkten höchstens 30 m daneben liegt und kein grosser Umweg ist. Gekennzeichnet «eigene Spur», nicht geprüft. Gerechnet im Gerät, nichts wird gesendet.${an ? ` Für ${esc(sportDef().label)} gibt es ${n} passende eigene Spur${n === 1 ? "" : "en"}.` : ""}</p>
+      <div class="row"><button class="btn" id="rp-sp-sw" aria-pressed="${an}">Eigenen Spuren folgen: ${an ? "an" : "aus"}</button></div></div>`;
+    $("rp-sp-sw").onclick = () => { S.set("spuren", S.get("spuren", true) === false); SPCACHE.clear(); renderSpuren(); live("Eigenen Spuren folgen: " + (S.get("spuren", true) === false ? "aus" : "an") + "."); if (ST.vias.length >= 2) reroute(false); };
   }
 
   /* ---------------- Ansicht ---------------- */

@@ -48,6 +48,21 @@ ZAEHLER_BILD = """(() => {
   return { n: einzeln + gr.size, alt: els.length, liste };
 })()"""
 
+# V9.58.0 (eigene-spuren-1.0): erfundene eigene Spuren in die Demo-Daten legen. Die Seite gibt D nur an RTUI.init weiter; hier wird init eingehängt,
+# um dieselbe D-Liste im Speicher zu ergänzen (nichts wird gespeichert, nur diese Seite).
+D_ABGREIFEN = """(() => { let v; Object.defineProperty(window, 'RTUI', { configurable: true, get() { return v; },
+  set(x) { v = x; const i = x.init; x.init = (c) => { window.__D = c.D; return i(c); }; } }); })();"""
+
+SPUR_EINFUEGEN = """(P) => { const A = P[0], B = P[1], n = 60, versatz = 0.0001;      // ≈ 11 m neben den Punkten: Anschluss «von Hand» nötig
+  const pts = Array.from({ length: n + 1 }, (_, i) => [A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n + versatz]);
+  const a = __D.activities;
+  a.push({ id: 't-ski', sport: 'ski', typ: 'Skitouren', date: '2026-02-14', name: 'Testtour', coords: pts },
+    { id: 't-pi', sport: 'ski', typ: 'Skifahren', date: '2026-03-01', name: 'Piste', coords: pts },
+    { id: 't-lang', sport: 'ski', typ: 'Langl. Freistil', date: '2026-03-02', name: 'Langlauf', coords: pts },
+    { id: 't-wan', sport: 'wandern', typ: 'Wandern', date: '2026-05-02', name: 'Testwanderung', coords: pts },
+    { id: 't-berg', sport: 'wandern', typ: 'Bergsteigen', date: '2026-06-02', name: 'Gipfel', coords: pts });
+  return a.length; }"""
+
 IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", "rp-consent", "rp-train", "rp-status", "rp-gap", "rp-gravel", "rp-saverow", "pl-gpx",
        "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-msg", "pl-gs-stand", "rp-garmin", "rp-details", "rp-dienste", "rp-opts", "rp-search", "rp-q", "rp-qrole", "rp-qres", "rp-vias",
        "pl-name", "pl-save", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-tabs", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-live",
@@ -91,6 +106,7 @@ def main():
         for name, w, h, farbe in (("handy-dunkel", 390, 844, "dark"), ("handy-hell", 390, 844, "light"), ("desktop", 1280, 800, "dark")):
             handy = w < 760
             ctx = br.new_context(viewport={"width": w, "height": h}, color_scheme=farbe, service_workers="block")
+            ctx.add_init_script(D_ABGREIFEN)
             if farbe == "light":
                 ctx.add_init_script("document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-theme', 'light'));")
             seite = ctx.new_page()
@@ -209,7 +225,7 @@ def main():
                 seite.click("#rs-wx-neu"); seite.wait_for_timeout(900)
                 zeile = K("(document.getElementById('rs-wx-zeile') || {}).textContent || ''")
                 pruefe(f"{name}: Wetterzeile: Temperatur, Niederschlag, Wind mit Richtung, Stand", "°C" in zeile and " mm" in zeile and "Wind" in zeile and "km/h" in zeile and "Stand" in zeile, zeile)
-                K("(() => { const e = document.getElementById('rs-start'); const t = new Date(Date.now() + 40 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+                K("(() => { const e = document.getElementById('rs-start'); const t = new Date(Date.now() + 48 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T08:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
                 seite.wait_for_timeout(900)
                 pruefe(f"{name}: Startzeit ändern lädt das Wetter neu (Start im Zustand, Zeile da)", K("window.RTUI.state().startUnix") > K("Date.now() / 1000 + 20 * 3600") and "°C" in K("(document.getElementById('rs-wx-zeile') || {}).textContent || ''"))
             seite.click("#pl-save")
@@ -248,7 +264,9 @@ def main():
                 pruefe(f"{name}: Wetterzeile in der Hauptleiste mit Temperatur, Regen, Wind, UV und Sonne", "°C" in wz and " mm" in wz and "Wind" in wz and "UV" in wz and "Sonne" in wz, wz)
                 pruefe(f"{name}: Tippflächen von Chip und Wetterzeile mindestens 44 px", K("(() => ['rp-startchip', 'rp-wxz-t'].every((i) => document.getElementById(i).getBoundingClientRect().height >= 43.5))()"))
                 dk = K("(() => { const d = document.getElementById('rp-wxz-dunkel'); return d.hidden ? '' : d.textContent; })()")
-                pruefe(f"{name}: Warnung «Ankunft nach Sonnenuntergang» (Attrappe: Sonnenuntergang 07:00)", "Sonnenuntergang" in dk, dk)
+                # Der Start steht hier fest auf übermorgen 08:00 (Schritt «Startzeit ändern», von der Uhrzeit des Laufs unabhängig); die Attrappe lässt es um 05:00 hell
+                # und um 07:00 dunkel werden: die Ankunft liegt immer nach dem Sonnenuntergang.
+                pruefe(f"{name}: Warnung «Ankunft nach Sonnenuntergang» (Attrappe: Sonnenuntergang 07:00)", "Sonnenuntergang" in dk, dk + " " + K("JSON.stringify({start: window.RTUI.state().startUnix, jetzt: Math.round(Date.now() / 1000), wx: window.RTUI.state().wetter && window.RTUI.state().wetter.status, versteckt: document.getElementById('rp-wxz-dunkel').hidden})"))
                 k0 = K("window.RTUI.state().startUnix"); chip0 = K("document.getElementById('rp-startchip-t').textContent")
                 K("(() => { const e = document.getElementById('rp-start2'); const t = new Date(Date.now() + 48 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T09:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
                 seite.wait_for_timeout(900)
@@ -447,6 +465,66 @@ def main():
                 K("window.RTUI.setSheet('full')"); seite.wait_for_timeout(400)
             seite.click("#pl-close"); seite.wait_for_timeout(300)
             pruefe(f"{name}: Planer schliesst", K("window.RTUI.active()") is False)
+
+            # ---- V9.58.0 eigene-spuren-1.0 (O3): «Eigenen Spuren folgen» ----
+            laden(True)
+            seite.click("#btn-plan"); seite.wait_for_timeout(400)
+            n_vor = K("__D.activities.length")
+            pruefe(f"{name}: Demo-Daten für die Prüfung erreichbar", isinstance(n_vor, int) and n_vor > 10)
+            seite.evaluate(SPUR_EINFUEGEN, PUNKTE[:2])
+            pruefe(f"{name}: Standard: «Eigenen Spuren folgen» an (nichts gespeichert)", K("localStorage.getItem('demo.sf.rt.spuren')") is None)
+            tipp(0); tipp(1); seite.wait_for_timeout(300)
+            seite.click("#rp-ok"); seite.wait_for_timeout(800)                          # Erlauben (swisstopo wird in der Prüfung abgewiesen → keine Skitourenroute)
+            warte_route()
+            q = K("window.RTUI.route() && window.RTUI.route().quellen")
+            r0 = K("window.RTUI.route() && window.RTUI.route().legs[0].props.spur")
+            pruefe(f"{name}: Skitour ohne Skitourenroute folgt der eigenen Skitour", bool(q) and q["spur"] > 300 and q["ski"] == 0 and bool(r0) and r0["id"] == "t-ski", str(q) + str(r0))
+            pruefe(f"{name}: Piste, Langlauf, Wanderung und Bergsteigen werden nicht genommen", bool(r0) and r0["id"] not in ("t-pi", "t-lang", "t-wan", "t-berg"))
+            pruefe(f"{name}: Anschlüsse bei den Punkten sind «von Hand», der Rest «eigene Spur»", K("[...new Set(window.RTUI.route().segs.map(s => s.quelle))].sort().join()") == "hand,spur")
+            pruefe(f"{name}: als nicht geprüft gekennzeichnet (Zugang)", K("window.RTUI.route().segs.every(s => s.access === 'ungeprueft')"))
+            kopf_sp = K("document.getElementById('rp-mini').textContent")
+            pruefe(f"{name}: Leiste sagt «eigene Spur», nicht «von Hand»", "eigene Spur" in kopf_sp and "von Hand" not in kopf_sp.replace("eigene Spur, von Hand", ""), kopf_sp)
+            st_txt = K("document.getElementById('rp-status').textContent")
+            pruefe(f"{name}: Hinweis nennt «aus eigener Spur» und dass eine alte Spur nichts über heute sagt", "aus eigener Spur" in st_txt and "nichts über Zugang" in st_txt, st_txt)
+            K("document.getElementById('rp-det-btn').click()"); seite.wait_for_timeout(300)
+            chip = K("(document.querySelector('#rp-vias [data-hand=\"0\"]') || {}).textContent || ''")
+            pruefe(f"{name}: Abschnitts-Knopf nennt «eigene Spur vom 14.2.2026»", "eigene Spur vom 14.2.2026" in chip, chip)
+            pruefe(f"{name}: Schalter unter «Mehr» zeigt «an»", K("document.getElementById('rp-sp-sw').textContent.trim()") == "Eigenen Spuren folgen: an")
+            seite.screenshot(path=str(BILDER / f"{name}-10-eigene-spur.png"))
+            seite.click("#rp-sp-sw"); seite.wait_for_timeout(900)
+            q2 = K("window.RTUI.route() && window.RTUI.route().quellen")
+            pruefe(f"{name}: Schalter aus → gerade Linie von Hand, keine eigene Spur", bool(q2) and q2["spur"] == 0 and q2["hand"] > 300 and K("localStorage.getItem('demo.sf.rt.spuren')") == "false", str(q2))
+            pruefe(f"{name}: Schalter zeigt «aus»", K("document.getElementById('rp-sp-sw').textContent.trim()") == "Eigenen Spuren folgen: aus")
+            seite.click("#rp-sp-sw"); seite.wait_for_timeout(900)
+            q3 = K("window.RTUI.route() && window.RTUI.route().quellen")
+            pruefe(f"{name}: wieder an → eigene Spur", bool(q3) and q3["spur"] > 300, str(q3))
+            n_ski = K("__D.activities.filter(a => a.coords && a.coords.length > 1 && window.RSP.passt('skitour', a)).length")
+            pruefe(f"{name}: Schalter nennt die Zahl passender Spuren (nur Typ Skitouren, ohne Piste und Langlauf)", f"Für Skitour gibt es {n_ski} passende" in K("document.getElementById('rp-spuren').textContent") and n_ski >= 1, K("document.getElementById('rp-spuren').textContent"))
+            # Speichern: Herkunft bleibt im gespeicherten Abschnitt erhalten
+            seite.click("#pl-fertig"); seite.wait_for_timeout(500)
+            seite.click("#pl-save"); seite.wait_for_timeout(700)
+            rec = K("(JSON.parse(localStorage.getItem('demo.sf.routes') || '[]').slice(-1)[0] || {})")
+            leg0 = ((rec.get("route") or {}).get("legs") or [{}])[0]
+            pruefe(f"{name}: gespeicherte Route behält «spur» je Kante und die Herkunft im Abschnitt", any(len(e) > 3 and e[3] == "spur" for e in leg0.get("ed", [])) and (leg0.get("p") or {}).get("spur", {}).get("id") == "t-ski", str(leg0.get("p")))
+            seite.click("#rs-zurueck"); seite.wait_for_timeout(300)
+            # Wandern: Wegnetz zuerst, eigene Spur erst, wenn der Abschnitt «von Hand» läuft
+            seite.click("#rp-sport2 [data-g=wandern]"); seite.wait_for_timeout(900); warte_route()
+            qw = K("window.RTUI.route() && window.RTUI.route().quellen")
+            pruefe(f"{name}: Wandern: das Wegnetz geht vor (keine eigene Spur, solange es einen Weg gibt)", bool(qw) and qw["osm"] > 300 and qw["spur"] == 0, str(qw))
+            n_wan = K("__D.activities.filter(a => a.coords && a.coords.length > 1 && window.RSP.passt('wandern', a)).length")
+            pruefe(f"{name}: Wandern: Schalter zählt Wandern und Laufen, nicht «Bergsteigen»", f"Für Wandern gibt es {n_wan} passende" in K("document.getElementById('rp-spuren').textContent") and n_wan >= 1, K("document.getElementById('rp-spuren').textContent"))
+            seite.click("#rp-vias [data-hand=\"0\"]"); seite.wait_for_timeout(900)
+            qh = K("window.RTUI.route() && window.RTUI.route().quellen")
+            rh = K("window.RTUI.route() && window.RTUI.route().legs[0].props.spur")
+            pruefe(f"{name}: Wandern: Abschnitt «von Hand» folgt der eigenen Wanderung", bool(qh) and qh["spur"] > 300 and bool(rh) and rh["id"] == "t-wan", str(qh) + str(rh))
+            chip2 = K("(document.querySelector('#rp-vias [data-hand=\"0\"]') || {}).textContent || ''")
+            pruefe(f"{name}: Wandern: Knopf nennt «eigene Spur vom 2.5.2026»", "eigene Spur vom 2.5.2026" in chip2, chip2)
+            pruefe(f"{name}: Info-Zeile «Eigene Spur» nennt die Version", "eigene-spuren-1.0" in K("document.getElementById('rp-src').textContent"))
+            seite.click("#rp-sp-sw"); seite.wait_for_timeout(900)
+            qh2 = K("window.RTUI.route() && window.RTUI.route().quellen")
+            pruefe(f"{name}: Wandern: Schalter aus → wieder gerade Linie von Hand", bool(qh2) and qh2["spur"] == 0 and qh2["hand"] > 300, str(qh2))
+            pruefe(f"{name}: kein waagrechtes Scrollen mit dem neuen Schalter", K("(() => { const s = document.getElementById('rp-scroll'); return s.scrollWidth <= s.clientWidth + 1; })()"))
+            seite.screenshot(path=str(BILDER / f"{name}-11-eigene-spur-wandern.png"))
             ctx.close()
         br.close()
     srv.shutdown()

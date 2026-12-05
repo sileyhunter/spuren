@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.1", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", wind: "windpfeile-1.1" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", wind: "windpfeile-1.1" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -438,10 +438,11 @@
     for (const s of segs) { s.d0 = d[s.i0]; s.d1 = d[s.i1]; }
     const art = meta.sport && RT.SPORTS[meta.sport] ? RT.SPORTS[meta.sport].art : "rad";
     for (const s of segs) {
-      if (s.quelle === "hand" || s.quelle === "ski") {          // hand-1.0 / skiroute-1.0: ohne OSM-Merkmale, nicht geraten
-        const ski = s.quelle === "ski";
+      if (s.quelle === "hand" || s.quelle === "ski" || s.quelle === "spur") {          // hand-1.0 / skiroute-1.0 / eigene-spuren-1.0: ohne OSM-Merkmale, nicht geraten
+        const ski = s.quelle === "ski", spur = s.quelle === "spur";
         s.surface = ski ? "schnee" : "hand"; s.way = ski ? "skiroute" : "hand"; s.access = "ungeprueft";
-        s.accessNote = ski ? "Skitourenroute: Verhältnisse, Wildruhezonen und Signalisation vor Ort beachten" : "von Hand gezeichnet: Zugang und Gelände nicht geprüft";
+        s.accessNote = ski ? "Skitourenroute: Verhältnisse, Wildruhezonen und Signalisation vor Ort beachten"
+          : spur ? "aus eigener Spur: Zugang, Gelände und Verhältnisse nicht geprüft (die Spur zeigt nur, dass du dort warst)" : "von Hand gezeichnet: Zugang und Gelände nicht geprüft";
         s.sac = null; s.mtb = null; s.smooth = null; s.reverse = false;
         continue;
       }
@@ -465,8 +466,8 @@
       gapMax, unvollstaendig: gapMax > 25, created: meta.created || new Date().toISOString(),
       prov: Object.assign({ routing: legs[0] ? legs[0].props.creator : "", osm: "© OpenStreetMap-Mitwirkende (ODbL)" }, meta.prov || {}),
     };
-    // Herkunft je Meter (route-1.1): Wegnetz (OSM über BRouter), Skitourenroute (swisstopo/SAC) oder von Hand
-    const quellen = { osm: 0, ski: 0, hand: 0 };
+    // Herkunft je Meter (route-1.1): Wegnetz (OSM über BRouter), Skitourenroute (swisstopo/SAC), eigene Spur (eigene-spuren-1.0) oder von Hand
+    const quellen = { osm: 0, ski: 0, hand: 0, spur: 0 };
     for (const s of segs) quellen[s.quelle] = (quellen[s.quelle] || 0) + (s.d1 - s.d0);
     route.quellen = quellen;
     route.gezeichnet = L > 0 && quellen.osm < 0.5;
@@ -1260,7 +1261,7 @@
     }
     return out;
   };
-  /** Abschnitt aus Stücken [{pts, quelle: "hand"|"ski", info}] in Reihenfolge (aneinanderstossend), je 20 m verdichtet.
+  /** Abschnitt aus Stücken [{pts, quelle: "hand"|"ski"|"spur", info}] in Reihenfolge (aneinanderstossend), je 20 m verdichtet.
    *  Höhen danach in coords[i][2] eintragen (Höhenmodell). */
   RT.legAusStuecken = function (stuecke, step) {
     const coords = [], edges = [];
@@ -1271,8 +1272,8 @@
       d.forEach((p, k) => { if (coords.length && k === 0) { const c = coords[coords.length - 1]; if (RT.hav(c[0], c[1], p[0], p[1]) < 0.5) return; } coords.push([p[0], p[1], null]); });
       if (coords.length - 1 > i0) edges.push({ i0, i1: coords.length - 1, tags: {}, nodeTags: {}, quelle: st.quelle || "hand", info: st.info || null });
     }
-    const ski = edges.some((e) => e.quelle === "ski");
-    return { coords, edges, props: { creator: ski ? "Skitourenrouten swisstopo/SAC" : "von Hand gezeichnet" }, quelle: ski ? "ski" : "hand" };
+    const ski = edges.some((e) => e.quelle === "ski"), spur = !ski && edges.some((e) => e.quelle === "spur");
+    return { coords, edges, props: { creator: ski ? "Skitourenrouten swisstopo/SAC" : spur ? "eigene Spuren (nicht geprüft)" : "von Hand gezeichnet" }, quelle: ski ? "ski" : spur ? "spur" : "hand" };
   };
   RT.handLeg = (pts, step) => RT.legAusStuecken([{ pts, quelle: "hand" }], step);
   /** Abschnitte (legs) einer fertigen Route wieder herauslösen (gleiche Form wie parseBRouter, mit Herkunft je Kante). */
@@ -1606,12 +1607,13 @@
   /** Kennzahlen einer Abfahrt (oder eines Teils der Route) aus den OSM-Merkmalen. */
   RT.trailKennzahlen = function (route, d0, d1) {
     d0 = d0 || 0; d1 = d1 == null ? route.L : d1;
-    const o = { L: 0, trail_m: 0, ohne_skala_m: 0, mtbMax: null, asphalt_m: 0, kies_m: 0, natur_m: 0, unklar_m: 0, verboten_m: 0, schieben_m: 0, hand_m: 0 };
+    const o = { L: 0, trail_m: 0, ohne_skala_m: 0, mtbMax: null, asphalt_m: 0, kies_m: 0, natur_m: 0, unklar_m: 0, verboten_m: 0, schieben_m: 0, hand_m: 0, spur_m: 0 };
     let maxS = null;
     for (const s of route.segs || []) {
       const a = Math.max(d0, s.d0), b = Math.min(d1, s.d1); if (b <= a) continue;
       const len = b - a; o.L += len;
       if (s.quelle === "hand") { o.hand_m += len; continue; }
+      if (s.quelle === "spur") { o.hand_m += len; o.spur_m += len; continue; }          // eigene Spur: nicht geprüft, zählt wie von Hand
       const t = s.tags || {}, trail = s.way === "pfad" || s.way === "fussweg" || (t["mtb:scale"] != null && s.way !== "fahrweg" && s.way !== "nebenstrasse");
       if (trail) { o.trail_m += len; if (s.mtb) { const v = parseInt(String(s.mtb).slice(1), 10); if (isNum(v) && (maxS == null || v > maxS)) maxS = v; } else o.ohne_skala_m += len; }
       if (s.surface === "asphalt" || s.surface === "hart" || s.surface === "pflaster") o.asphalt_m += len;
@@ -1657,8 +1659,9 @@
       .concat((extra || []).filter((w) => isNum(w.lon) && isNum(w.lat)).map((w) => `<wpt lat="${(+w.lat).toFixed(6)}" lon="${(+w.lon).toFixed(6)}"><name>${xmlEsc(w.name || "")}</name></wpt>`)).join("\n");
     const pts = route.lon.map((lo, i) => { const e = route.ele[i]; return `<trkpt lat="${route.lat[i].toFixed(6)}" lon="${lo.toFixed(6)}">${isNum(e) ? `<ele>${e.toFixed(1)}</ele>` : ""}</trkpt>`; }).join("\n");
     const Q = route.quellen || {}, km1 = (m) => (m / 1000).toFixed(1);
-    const teile = [Q.ski > 0.5 ? `Skitourenrouten swisstopo/SAC ${km1(Q.ski)} km` : "", Q.hand > 0.5 && Q.hand < route.L - 0.5 ? `von Hand gezeichnet ${km1(Q.hand)} km (kein Wegnetz)` : ""].filter(Boolean);
-    const desc = `${route.gezeichnet && !(Q.ski > 0.5) ? "Von Hand gezeichnet (kein Routing)" : route.gezeichnet ? "Skitour" : "Geroutet mit " + route.prov.routing + (route.engine ? ", Profil " + RT.profilName(route.engine) : "")}${teile.length ? "; " + teile.join(", ") : ""}; ${route.prov.osm}; ${(route.L / 1000).toFixed(1)} km, ${Math.round(P.up)} m Aufstieg${wetter && wetter.desc ? "; " + wetter.desc : ""}`;      // V9.48.0 route-speichern-1.0: Start und Wetter nur als Text, nie als Zeit an den Trackpunkten
+    const teile = [Q.ski > 0.5 ? `Skitourenrouten swisstopo/SAC ${km1(Q.ski)} km` : "", Q.spur > 0.5 ? `eigene Spuren ${km1(Q.spur)} km (nicht geprüft)` : "",
+      Q.hand > 0.5 && Q.hand < route.L - 0.5 ? `von Hand gezeichnet ${km1(Q.hand)} km (kein Wegnetz)` : ""].filter(Boolean);
+    const desc = `${route.gezeichnet && !(Q.ski > 0.5) && !(Q.spur > 0.5) ? "Von Hand gezeichnet (kein Routing)" : route.gezeichnet && route.sport === "skitour" ? "Skitour" : route.gezeichnet ? "Aus eigenen Spuren und von Hand gezeichnet (kein Routing)" : "Geroutet mit " + route.prov.routing + (route.engine ? ", Profil " + RT.profilName(route.engine) : "")}${teile.length ? "; " + teile.join(", ") : ""}; ${route.prov.osm}; ${(route.L / 1000).toFixed(1)} km, ${Math.round(P.up)} m Aufstieg${wetter && wetter.desc ? "; " + wetter.desc : ""}`;      // V9.48.0 route-speichern-1.0: Start und Wetter nur als Text, nie als Zeit an den Trackpunkten
     return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ironman Notebook" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xmlEsc(name)}</name><desc>${xmlEsc(desc)}</desc></metadata>\n${wpts}\n<trk><name>${xmlEsc(name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
   };
 
