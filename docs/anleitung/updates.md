@@ -112,6 +112,10 @@
    sonst auf Zuruf im Chat), danach `python3 -I tools/strecken_senden.py plan data.json work/strecken > work/strecken_plan.json`. Je Aktion `upload_course` und `get_courses` zum Zurücklesen,
    `python3 -I tools/strecken_senden.py eintragen data.json work/strecken_plan.json work/strecken_ergebnis.json`, `work/strecken/` löschen. Nur Garmin Connect, nie aufs Gerät, nie löschen; Fehler brechen das Update nie ab
    («STRECKEN FEHLER …»: Silas kurz informieren, ohne Routennamen in Commit-Texten).
+3c. **Alltags-Puls (V9.59.0, alltag-puls-1.0; lesend auf Garmin):** `get_heart_rates(heute)` (2-Minuten-Reihe, ca. 25 KB) als Datei speichern (kommt das Ergebnis nicht als Datei, schreibe es unverändert nach `work/hr.json`; nötig sind nur `calendarDate` und `heartRateValues`), dann
+   `python3 -I tools/wellness.py puls data.json <pfad>` – NACH dem Einspielen der Einheiten (Schritt 3), weil deren Zeitfenster aus dem Band-Puls fallen. Das Werkzeug ergänzt in
+   `data.json` am Tag `pulsAlltag` (Minuten je 5-bpm-Stufe ab 70 bpm; nicht die Reihe) und meldet «PULS: …». Schlägt der Abruf fehl oder ist die Antwort leer, meldet es «übersprungen»:
+   kein Abbruch, nichts schätzen. Das Nacht-Update um 22:56 holt den ganzen Tag, nichts rückwirkend.
 4. `SPUREN_PW=… node tools/crypt.mjs encrypt data.json data.enc.json`.
    **Sekundenreihen (V5.7.1, von Silas am 8.11.2026 freigegeben):** `SPUREN_PW=… node tools/serien_crypt.mjs --nacht` (nur neue oder
    tatsächlich geänderte Reihen aus `work/serien/`, atomar geschrieben, nichts gelöscht oder umbenannt), dann
@@ -224,7 +228,7 @@ Enduco-Workouts werden nie geändert. Jeder Abruf, der fehlschlägt, wird weggel
    kurz informieren. Klappt alles: keine Nachricht.
 Das Nacht-Update danach ersetzt dieselben Tage, Workouts und `workouts_neu` (nichts doppelt).
 
-## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich stündlich um :15 von 08:15 bis 22:15, ausser 11:15 (dort läuft schon das Morgen-Update um 11:00) – seit 5.12.2026 auf Wunsch von Silas («geht das, die Daten alle 1 h zu aktualisieren?»; zuerst um 09:15 ergänzt, dann stündlich), nachts 23:00–06:59 läuft nur das Nacht-Update um 22:56 (vorher seit 3.12.2026 13:15, 15:15, 17:15, 19:15, 21:15 und 22:15 Uhr, von Silas freigegeben; vorher kurz vor 13, 15, 17, 19 und 21 Uhr; der Lauf um 22:15 holt Einheiten, die erst spät von Zwift oder der Uhr bei Garmin ankommen); lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
+## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich stündlich um :15 von 08:15 bis 22:15, auch um 11:15 (seit 5.12.2026; vorher fehlte 11:15, weil um 11:00 das Morgen-Update läuft, das aber keine Einheiten bringt – so blieb die Belastung von 11:00 bis 12:15 ohne den Stand der Einheiten) – seit 5.12.2026 auf Wunsch von Silas («geht das, die Daten alle 1 h zu aktualisieren?»; zuerst um 09:15 ergänzt, dann stündlich), nachts 23:00–06:59 läuft nur das Nacht-Update um 22:56 (vorher seit 3.12.2026 13:15, 15:15, 17:15, 19:15, 21:15 und 22:15 Uhr, von Silas freigegeben; vorher kurz vor 13, 15, 17, 19 und 21 Uhr; der Lauf um 22:15 holt Einheiten, die erst spät von Zwift oder der Uhr bei Garmin ankommen); lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
 Zweck: die Ringe (Erholung, Schlaf, Belastung) und das Widget tagsüber aktuell halten. Bis V9.6 stand die Belastung bis zum Nacht-Update auf «offen».
 Das Tag-Update spielt die Einheiten von heute ein (Dauer, Distanz, Höhenmeter, Puls, Leistung, Zonen, daraus die Last). **Seit V9.33.0 (tag-update-1.1, Etappe B5, Zwift-Fahrten kommen oft erst später bei Garmin an)
 auch die FIT-Sekundenwerte** der Einheiten von heute (Rad, Rad indoor/Zwift, Lauf; Schritt 2b), damit der Explorer sofort Sekundenreihen hat und «Laktat eintragen» geht; das
@@ -248,6 +252,11 @@ Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
 3. `work/new.json` mit `"lauf": "tag"` und nur diesen Feldern schreiben, dann `python3 -I tools/merge_daily.py data.json work/new.json work/fit.jsonl` (ohne dritte Datei, wenn 2b nichts ergab). Das Protokoll `fit_log` führt
    den Lauf unter dem Schlüssel `tag` (höchstens 30), nie als «nacht». Die Seite zeigt
    «Stand hh:mm (Tag-Update)», die Belastung als «Bisher heute» (der Tag läuft noch) statt «offen».
+3c. **Alltags-Puls (V9.59.0, alltag-puls-1.0; lesend auf Garmin):** `get_heart_rates(heute)` als Datei speichern (kommt das Ergebnis nicht als Datei, unverändert nach `work/hr.json` schreiben; nötig sind nur `calendarDate` und `heartRateValues`), dann
+   `python3 -I tools/wellness.py puls data.json <pfad>` – nach Schritt 3 (die Einheiten von heute müssen eingespielt sein, ihre Zeitfenster fallen aus dem Band-Puls: das Band misst in
+   Einheiten oft viel zu tief, dort zählt nur die Einheit). Gespeichert wird je Tag nur `pulsAlltag` (Minuten je 5-bpm-Stufe ab 70 bpm, gezählte und ausgenommene Minuten, letzter Punkt);
+   jedes Update ersetzt die Fassung vom letzten. Die Seite zählt daraus «davon Alltag» zur Belastung (nur Anzeige, nicht in Fitness, Form, Ampel, Tagesform oder Coach). Schlägt der Abruf
+   fehl oder ist die Antwort leer: «übersprungen», kein Abbruch.
 3b. **Heute senden:** `python3 -I tools/garmin_senden.py plan data.json --heute > work/garmin_plan.json`. Stehen dort `aktionen`, genau diese ausführen wie im Abschnitt
    «An Garmin senden» in `garmin.md` (hochladen mit Rücklese, einplanen, austragen; nie etwas anderes, nie ein anderer Tag als heute, nie Enduco), das Ergebnis je `nr` in
    `work/garmin_ergebnis.json`, dann `python3 -I tools/garmin_senden.py eintragen data.json work/garmin_plan.json work/garmin_ergebnis.json`. Keine Aktionen: nichts tun.

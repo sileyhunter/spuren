@@ -16,6 +16,12 @@ Hauttemperatur zählen in der Ampel als mögliche Krankheitszeichen, sobald 14 N
 V9.47.0 (alltag-1.0): get_stats_range liefert je Tag auch active_calories und steps (dieselbe Abfrage wie kcalOut) → kcalAktiv und schritte, nur abgeschlossene Tage;
 python3 -I tools/wellness.py alltag <datei> macht aus einer gespeicherten Antwort die Tage für new.json. Nur eine Anzeige der Seite («Alltag» an Tagen ohne Einheit).
 
+V9.59.0 (alltag-puls-1.0, Silas 5.12.2026: «immer der Puls von Cirqa, fortlaufend aktualisiert; kommt eine Einheit, überschreibt sie den Zeitabschnitt»):
+python3 -I tools/wellness.py puls data.json <datei> spielt die 2-Minuten-Reihe von get_heart_rates(Tag) als Pulsverteilung des Tages in data.json ein (Feld pulsAlltag am Tag),
+direkt NACH dem Einspielen der Einheiten (merge_daily.py), weil die Zeitfenster der Einheiten daraus fallen. Gespeichert werden nur Minuten je 5-bpm-Stufe ab 70 bpm,
+nicht die Reihe. Das Band misst in Einheiten oft viel zu tief (Lauf mit Ø 149 bpm: Band um 90), darum zählt in diesen Fenstern nur die Einheit selbst.
+Nur eine Anzeige der Seite: in keine Fitness, Form, Ampel und keinen Coach eingerechnet.
+
 Rückwirkend (wie days_backfill): python3 -I tools/wellness.py offen data.json [--heute JJJJ-MM-TT]
 → die nächsten Tage für diese Nacht (höchstens 20, nie vor 2020-01-01; Readiness erst ab 2024-08-01, vorher liefert Garmin bei Silas keine).
 Nachgeholt wird mit den kleinen Abfragen (V6.2.1): get_stress_summary → stress = avg_stress_level (Tagesmittel), dazu die Readiness.
@@ -36,6 +42,13 @@ ALLTAG_V = "alltag-1.0"
 ALLTAG_FELDER = ("kcalAktiv", "schritte")
 NACHT_V = "nacht-1.0"
 NACHT_FELDER = ("atem", "haut", "spo2", "spo2min", "schlafBedarf")
+PULS_V = "alltag-puls-1.0"
+PULS_FELD = "pulsAlltag"
+PULS_AB = 70                 # bpm: darunter zählt nichts (Schlaf, Sitzen); Stufen von 5 bpm, die letzte «160 und mehr»
+PULS_STUFE = 5
+PULS_STUFEN = 19
+PULS_LUECKE_MS = 240000      # Abstand zum nächsten Messpunkt höchstens 4 Minuten gezählt (Lücken bleiben Lücken)
+PULS_MIN_FENSTER_S = 300     # Einheiten unter 5 Minuten schneiden kein Fenster aus
 
 
 def _wert(x):
@@ -124,6 +137,61 @@ def aus_stats_antwort(antwort):
     return [x for x in (aus_stats(t) for t in tage or []) if x]
 
 
+def _fenster(D, datum):
+    """Zeitfenster der Einheiten eines Tages (Millisekunden seit 1970): Start t0 (FIT) oder Datum + Startzeit (Zürcher Ortszeit), Länge el (verstrichen) oder dur."""
+    from zoneinfo import ZoneInfo
+    out = []
+    for a in (D or {}).get("activities", []) or []:
+        if not isinstance(a, dict) or a.get("date") != datum:
+            continue
+        dur = a.get("el") if _zahl(a.get("el")) else a.get("dur")
+        if not _zahl(dur) or dur < PULS_MIN_FENSTER_S:
+            continue
+        t0 = a.get("t0")
+        if _zahl(t0) and t0 > 1e9:
+            von = float(t0) * 1000
+        else:
+            try:
+                h, m = str(a.get("start", "")).split(":")[:2]
+                von = dt.datetime(*[int(x) for x in datum.split("-")], int(h), int(m), tzinfo=ZoneInfo("Europe/Zurich")).timestamp() * 1000
+            except (ValueError, TypeError):
+                continue
+        out.append((von, von + float(dur) * 1000))
+    return out
+
+
+def aus_puls(antwort, fenster=()):
+    """Antwort von get_heart_rates (2-Minuten-Reihe heartRateValues [[ms, bpm]]) → ein Tag mit pulsAlltag (V9.59.0, alltag-puls-1.0), sonst {}.
+    Jeder Messpunkt zählt die Zeit bis zum nächsten (höchstens 4 Minuten, der letzte 2). Punkte in einem Fenster einer Einheit zählen nicht (ex),
+    die übrigen ab 70 bpm in Stufen von 5 bpm (h, Minuten; die letzte Stufe 160 und mehr). min = gezählte Minuten insgesamt (ausser Fenstern), bis = letzter Punkt (Ortszeit).
+    Nichts geschätzt: keine Reihe, kein Tag."""
+    from zoneinfo import ZoneInfo
+    if not isinstance(antwort, dict):
+        return {}
+    datum = antwort.get("calendarDate")
+    reihe = antwort.get("heartRateValues")
+    if not isinstance(datum, str) or len(datum) != 10 or not isinstance(reihe, list):
+        return {}
+    pts = sorted((float(p[0]), p[1]) for p in reihe if isinstance(p, (list, tuple)) and len(p) == 2 and _zahl(p[0]))
+    if len(pts) < 5:
+        return {}
+    h = [0.0] * PULS_STUFEN
+    ges = ex = 0.0
+    for i, (ms, bpm) in enumerate(pts):
+        nxt = pts[i + 1][0] if i + 1 < len(pts) else ms + 120000
+        dauer = min(max(nxt - ms, 0), PULS_LUECKE_MS) / 60000.0
+        if not _zahl(bpm) or not 25 <= bpm <= 230:
+            continue
+        if any(v <= ms < b for v, b in fenster):
+            ex += dauer
+            continue
+        ges += dauer
+        if bpm >= PULS_AB:
+            h[min(int((bpm - PULS_AB) // PULS_STUFE), PULS_STUFEN - 1)] += dauer
+    bis = dt.datetime.fromtimestamp(pts[-1][0] / 1000, ZoneInfo("Europe/Zurich")).strftime("%H:%M")
+    return {"date": datum, PULS_FELD: {"h": [round(x, 1) for x in h], "min": round(ges), "ex": round(ex), "bis": bis, "v": 1}}
+
+
 def _lesen(pfad):
     """Gespeicherte Antwort lesen (das Werkzeug speichert JSON, manchmal mit Text davor)."""
     t = open(pfad, encoding="utf-8").read()
@@ -142,10 +210,37 @@ def offen(D, heute, n=JE_NACHT):
     return {"tage": tage, "readiness": [t for t in tage if t >= READINESS_AB], "fertig": False, "neuer_zeiger": min(tage)}
 
 
+def puls_einspielen(pfad, antwort_pfad):
+    """data.json ergänzen: pulsAlltag am Tag der Antwort (ersetzt die Fassung vom letzten Update). Gibt eine Zeile aus; kein Fehler, wenn die Antwort nichts hergibt."""
+    try:
+        D = json.load(open(pfad, encoding="utf-8"))
+        tag = aus_puls(_lesen(antwort_pfad), [])
+    except (OSError, ValueError, TypeError):
+        print("PULS: Antwort oder data.json nicht lesbar – übersprungen")
+        return 0
+    if not tag:
+        print("PULS: keine Pulsreihe – übersprungen")
+        return 0
+    tag = aus_puls(_lesen(antwort_pfad), _fenster(D, tag["date"]))
+    tage = {d["date"]: d for d in D.setdefault("days", []) if isinstance(d, dict) and d.get("date")}
+    tage.setdefault(tag["date"], {"date": tag["date"]})[PULS_FELD] = tag[PULS_FELD]
+    D["days"] = [tage[k] for k in sorted(tage)]
+    D.setdefault("versions", {})["alltag_puls"] = {"v": PULS_V, "text": "Pulsverteilung des Tages aus dem Band (2-Minuten-Reihe von Garmin), ohne die Zeitfenster der Einheiten; "
+                                                   "Anzeige in der Belastung, nicht in Fitness, Form, Ampel oder Coach eingerechnet"}
+    tmp = pfad + ".tmp"
+    json.dump(D, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    import os
+    os.replace(tmp, pfad)
+    p = tag[PULS_FELD]
+    print(f"PULS: {tag['date']} bis {p['bis']}, {p['min']} min gezählt, {p['ex']} min in Einheiten ausgenommen, {round(sum(p['h']))} min ab {PULS_AB} bpm")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Garmin-Tageswerte rückwirkend: welche Tage diese Nacht")
-    ap.add_argument("befehl", choices=["offen", "nacht", "alltag"])
-    ap.add_argument("data", help="offen: data.json · nacht: gespeicherte Antwort von get_sleep_data · alltag: gespeicherte Antwort von get_stats_range")
+    ap.add_argument("befehl", choices=["offen", "nacht", "alltag", "puls"])
+    ap.add_argument("data", help="offen: data.json · nacht: gespeicherte Antwort von get_sleep_data · alltag: gespeicherte Antwort von get_stats_range · puls: data.json (wird ergänzt)")
+    ap.add_argument("antwort", nargs="?", help="puls: gespeicherte Antwort von get_heart_rates")
     ap.add_argument("--heute", default=dt.date.today().isoformat())
     ap.add_argument("--max", type=int, default=JE_NACHT)
     a = ap.parse_args()
@@ -156,6 +251,8 @@ def main():
             tag = {}
         print(json.dumps(tag, ensure_ascii=False))
         return 0
+    if a.befehl == "puls":
+        return puls_einspielen(a.data, a.antwort)
     if a.befehl == "alltag":
         try:
             tage = aus_stats_antwort(_lesen(a.data))

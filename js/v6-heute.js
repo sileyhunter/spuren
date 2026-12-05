@@ -280,7 +280,7 @@
     const W = V6(), r = UI().lastReadiness, F = window.FK, D = C.D;
     if (!r) return;
     const [bw, bf] = BEREIT[r.status] || [r.status, "--fg"], tag = morgenTag();
-    const ring = tag && F && F.ringeVerlauf ? F.ringeVerlauf(D.days, D.activities, tag, 1, { aktBis: F.aktivitaetenBis ? F.aktivitaetenBis(D) : null })[0] : null;
+    const ring = tag && F && F.ringeVerlauf ? F.ringeVerlauf(D.days, D.activities, tag, 1, { aktBis: F.aktivitaetenBis ? F.aktivitaetenBis(D) : null, lthr: F.lthrAus ? F.lthrAus(D) : null })[0] : null;
     const pz = (v, offen) => (isNum(v) ? v + " %" : offen ? "offen" : "–");
     const ps = (v, offen) => (isNum(v) ? C.fmt(v, 1) + " / 21" : offen ? "offen" : "–");   // belastung-21-1.0
     const html = `<div class="blatt-titel">${W.icon("ampel", 34)}<h2 id="v59-ov-h" tabindex="-1">Bereitschaft</h2><b class="bk-wort k-farbe" style="--kc:var(${bf})">${esc(bw)}</b></div>

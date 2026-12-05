@@ -178,6 +178,10 @@
   /* ======================= Demo: frei erfundene V5-Daten ======================= */
   V.demoAugment = function (D, iso) {
     const F = FK();
+    // V9.59.0 alltag-puls-1.0 Demo: erfundener Schwellenpuls (nur «default», damit die Lastplanung der Demo gleich bleibt) und Pulsverteilung der letzten fünf Tage, aus kcalOut abgeleitet (keine Zufallszahlen)
+    D.config = Object.assign({}, D.config, { lthr: Object.assign({ default: 170 }, (D.config || {}).lthr) });
+    (D.days || []).slice(-5).forEach((d, i, a) => { const m = 40 + (d.kcalOut % 40), h = Array(19).fill(0); h[1] = m; h[2] = Math.round(m * 0.7); h[3] = Math.round(m * 0.4); h[4] = Math.round(m * 0.2);
+      d.pulsAlltag = { h, min: 600 + (d.kcalOut % 200), ex: 0, bis: i === a.length - 1 ? "12:58" : "23:58", v: 1 }; });
     D.zonen = [{ id: "demo-zonen", v: "zonen-1.0", name: "Beispielzonen (erfunden)", status: "aktiv", gueltig_ab: "2020-01-01", gueltig_bis: null, provenienz: "manuell",
       freigabe: { art: "manuell", datum: "2020-01-01", durch: "Demo", text: "Beispiel, keine persönlichen Zonen." }, methodik: { art: "manuell", bestaetigt: false, text: "Beispiel." },
       skalen: [

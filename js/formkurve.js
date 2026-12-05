@@ -14,7 +14,7 @@
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
     ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
-    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0", belastung_skala: "belastung-21-1.0", stand: "stand-1.0", akt_stand: "akt-stand-1.0",
+    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0", belastung_skala: "belastung-21-1.0", stand: "stand-1.0", akt_stand: "akt-stand-1.0", alltag_puls: "alltag-puls-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -376,9 +376,9 @@
   FK.alltagStufe = (al, fmt) => (al && al.ohneEinheit && al.stufe ? `${al.stufe} (üblich ${fmt(al.ueblich, 0)} kcal)` : "");
   /** stand-1.0 (Silas 5.12.2026: «zeigen, seit wann das letzte Mal aktualisiert wurde», «die Seite scheint nicht aktualisiert zu haben»): wann die Daten zuletzt eingespielt wurden
    *  (D.updated «05.12.2026 07:04» und D.updated_lauf «Morgen-Update» / «Tag-Update» / «Nacht-Update»), wie alt das ist und wann das nächste Update ansteht.
-   *  Die Uhrzeiten der Updates stehen in FK.UPDATE_ZEITEN (Morgen 07:00 und 11:00, Tag-Update zu jeder vollen Stunde um :15 von 08:15 bis 22:15 ausser 11:15, Nacht 22:56); Läufe können sich um Minuten verspäten, darum «ca.».
+   *  Die Uhrzeiten der Updates stehen in FK.UPDATE_ZEITEN (Morgen 07:00 und 11:00, Tag-Update zu jeder vollen Stunde um :15 von 08:15 bis 22:15, seit 5.12.2026 auch 11:15, Nacht 22:56); Läufe können sich um Minuten verspäten, darum «ca.».
    *  «alt»: tagsüber (8–22 Uhr) mehr als 2,5 Stunden – dann ist ein Lauf ausgefallen. Nachts ist das Alter normal. */
-  FK.UPDATE_ZEITEN = Object.freeze(["07:00", "08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
+  FK.UPDATE_ZEITEN = Object.freeze(["07:00", "08:15", "09:15", "10:15", "11:00", "11:15", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
   FK.standAlter = function (D, jetzt) {
     const m = D && typeof D.updated === "string" ? /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/.exec(D.updated.trim()) : null;
     if (!m) return null;
@@ -398,6 +398,28 @@
     const wann = s.heute ? s.uhr : `${s.datum} ${s.uhr}`;
     return `Daten: ${s.art || "Update"} ${wann}${s.min != null ? " · " + FK.alterText(s.min) : ""}${s.alt ? " – ein Update ist ausgefallen" : ""}${mitNaechstem && s.naechstes ? " · nächstes ca. " + s.naechstes : ""}`;
   };
+  /** alltag-puls-1.0 (V9.59.0, Silas 5.12.2026: «immer der Puls von Cirqa, fortlaufend aktualisiert; kommt eine Einheit, überschreibt sie den Zeitabschnitt»; «Belastung ist immer noch 0.0»):
+   *  Der Puls des Bands ausserhalb der Einheiten zählt zur Belastung des Tages. Das Tag-Update speichert je Tag die Minuten je 5-bpm-Stufe ab 70 bpm (pulsAlltag.h, 19 Stufen,
+   *  die letzte «160 und mehr»); die Zeitfenster der Einheiten sind dabei schon herausgenommen (dort zählt nur die Einheit: das Band misst in Einheiten oft viel zu tief).
+   *  Last je Minute = 100/60 · ((Puls − Ruhepuls) / (Schwellenpuls − Ruhepuls))², also dieselbe Art Rechnung wie bei den Einheiten, nur vom Ruhepuls aus gerechnet;
+   *  unter 70 bpm (Sitzen, Schlaf) zählt nichts. Eigene Festlegung, an zwei Tagen von Hand geprüft (ein Bürotag mit Spaziergang liegt im unteren Bereich der Skala): Die Pulsverteilung bleibt gespeichert,
+   *  damit sich die Gewichtung nachstellen lässt. Nur eine Anzeige in der Belastung: Fitness, Form, Ampel, Tagesform und Coach rechnen weiter nur mit den Einheiten. */
+  FK.ALLTAG_PULS = { ab: 70, stufe: 5, stufen: 19 };
+  FK.ruhepulsFuer = function (byDate, date) {
+    const d = byDate.get(date); if (d && isNum(d.rhr) && d.rhr > 0) return d.rhr;
+    const r = []; for (let i = 1; i <= 14; i++) { const x = byDate.get(FK.addDays(date, -i)); if (x && isNum(x.rhr) && x.rhr > 0) r.push(x.rhr); }
+    return r.length >= 5 ? median(r) : null;
+  };
+  /** Schwellenpuls für den Alltag: config.lthr.default (sonst Rad); fehlt er, bleibt der Alltags-Puls aus. */
+  FK.lthrAus = (D) => { const l = D && D.config && D.config.lthr; const v = l && (isNum(l.default) ? l.default : isNum(l.rad) ? l.rad : null); return v; };
+  FK.alltagPuls = function (tag, rhr, lthr) {
+    const p = tag && tag.pulsAlltag; if (!p || !Array.isArray(p.h) || p.h.length !== FK.ALLTAG_PULS.stufen || !isNum(rhr) || !isNum(lthr) || lthr <= rhr + 20) return null;
+    const { ab, stufe, stufen } = FK.ALLTAG_PULS; let tss = 0, min = 0;
+    p.h.forEach((m, i) => { if (!isNum(m) || m <= 0) return; const mitte = ab + i * stufe + (i === stufen - 1 ? 5 : stufe / 2), x = Math.max(0, (mitte - rhr) / (lthr - rhr)); tss += m * (100 / 60) * Math.min(1.3, x) ** 2; min += m; });
+    return { tss: Math.round(tss * 10) / 10, minuten: Math.round(min), bis: typeof p.bis === "string" ? p.bis : null, gezaehlt: isNum(p.min) ? p.min : null, ausgenommen: isNum(p.ex) ? p.ex : null, v: FK.VERSIONS.alltag_puls };
+  };
+  /** Text zur Last des Alltags («davon Alltag 14 (Band-Puls bis 12:58)»); leer, wo es keinen Alltags-Puls gibt oder er nichts beiträgt. */
+  FK.alltagPulsText = (r, fmt) => (r && r.alltagPuls && isNum(r.tssAlltag) && r.tssAlltag >= 0.5 ? `davon Alltag ${fmt(r.tssAlltag, 0)}${r.alltagPuls.bis ? ` (Band-Puls bis ${r.alltagPuls.bis})` : ""}` : "");
   /** belastung-21-1.0 (Silas 5.12.2026: «bei Belastung wie bei WHOOP 21 als Maximum statt Prozent»): die Belastung des Tages auf der Skala 0–21, 21 = 100 % der bisherigen Rechnung
    *  (ringe-1.2: 100·(1 − 2^(−Tageslast/Fitness))). Stufen wie bei WHOOP: leicht bis 9,9, mittel 10–13,9, hoch 14–17,9, maximal ab 18. Nur die Darstellung ändert sich, nicht die Rechnung. */
   FK.STRAIN_MAX = 21;
@@ -415,13 +437,14 @@
       const date = FK.addDays(bisISO, -i), d = byDate.get(date) || {};
       const EN = FK.erholungNacht(byDate, date), zH = EN.zH, zR = EN.zR, erholung = EN.erholung, quelleE = EN.quelle;
       const schlaf = isNum(d.sleepScore) ? Math.round(d.sleepScore) : null;
-      const tss = loads.get(date) || 0, ctl = ctlAm.get(FK.addDays(date, -1));
+      const tssE = loads.get(date) || 0, ctl = ctlAm.get(FK.addDays(date, -1));
+      const ap = FK.alltagPuls(d, FK.ruhepulsFuer(byDate, date), opt && opt.lthr), tss = tssE + (ap ? ap.tss : 0);   // alltag-puls-1.0: Einheiten + Alltag (Puls ausserhalb der Einheiten)
       // Tag noch nicht eingespielt (aktBis): Belastung offen statt 0 % «Ruhetag» – fehlend bleibt fehlend
       const offen = !!(aktBis && date > aktBis);
       const roh = !offen && isNum(ctl) && ctl >= 5 ? 100 * (1 - Math.pow(2, -tss / ctl)) : null, belastung = roh == null ? null : Math.round(roh);
       const strain = roh == null ? null : Math.round(roh * 0.21 * 10) / 10;   // belastung-21-1.0: dieselbe Rechnung auf der Skala 0–21 wie bei WHOOP (21 = 100 %), eine Nachkommastelle
       out.push({ date, erholung, quelleE, zH, zR, hrv: isNum(d.hrv) ? d.hrv : null, rhr: isNum(d.rhr) ? d.rhr : null, n_ref: EN.n_ref,
-        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, strain, belastungOffen: offen, tss: offen ? null : tss, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
+        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, strain, belastungOffen: offen, tss: offen ? null : tss, tssE: offen ? null : tssE, tssAlltag: offen || !ap ? null : ap.tss, alltagPuls: offen ? null : ap, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
     }
     return out;
   };
@@ -444,7 +467,7 @@
       date: x.date, wt: FK.wochentag(x.date), datum: FK.datumKurz(x.date),
       bezug: x.date === heuteISO ? "heute" : heuteISO && x.date === FK.addDays(heuteISO, -1) ? "gestern" : "",
       erholung: x.erholung, zone: FK.ringFarbe(x.erholung), schlaf: x.schlaf, belastung: x.belastung, strain: x.strain == null ? null : x.strain, offen: !!x.belastungOffen,
-      hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss, alltag: x.alltag || null,
+      hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss, tssE: x.tssE == null ? null : x.tssE, tssAlltag: x.tssAlltag == null ? null : x.tssAlltag, alltag: x.alltag || null,
     }));
   };
   /** ringe-graf-1.0: Beschriftung der Tage auf der Achse wie bei WHOOP: Wochentag und Tageszahl («Fr» / «04.»); der erste Tag und jeder Monatserste tragen den Monat dazu

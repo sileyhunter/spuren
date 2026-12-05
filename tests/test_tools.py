@@ -912,6 +912,43 @@ _ma = json.load(open(os.path.join(_ta, "d.json")))
 check("Alltag: Zusammenführen ergänzt die Tage (bestehende Werte bleiben), Version alltag-1.0, keine Ampel-Version angefasst",
       _ma["days"] == [{"date": "2026-12-01", "hrv": 70, "rhr": 50, "kcalOut": 2637, "kcalAktiv": 515, "schritte": 5003}, {"date": "2026-12-03", "kcalAktiv": 1363, "schritte": 4580}]
       and _ma["versions"]["alltag"]["v"] == "alltag-1.0" and "wellness" not in _ma["versions"], str(_ma))
+# V9.59.0 alltag-puls-1.0: 2-Minuten-Reihe von get_heart_rates (erfundene Werte) → Pulsverteilung des Tages, Fenster der Einheiten ausgenommen
+_ms0 = 1796425200000                                  # 2026-12-05 00:00 Ortszeit
+def _reihe(werte, ms0=_ms0):
+    return [[ms0 + 120000 * i, w] for i, w in enumerate(werte)]
+_pw = [50] * 30 + [75, 82, 91, 104, 112] + [64] * 5 + [150, 152, 148, 160, 171] + [88, 89]            # 47 Punkte à 2 min
+_pa = {"calendarDate": "2026-12-05", "heartRateValues": _reihe(_pw)}
+_fenster_lauf = [(_ms0 + 120000 * 40, _ms0 + 120000 * 45)]                                              # die fünf Punkte 150..171 liegen in einer Einheit
+_pp = WL.aus_puls(_pa, _fenster_lauf)
+_h = _pp["pulsAlltag"]["h"]
+check("Alltags-Puls: Minuten je 5-bpm-Stufe ab 70, Einheitenfenster ausgenommen, Schlaf und Sitzen zählen nicht",
+      _pp["date"] == "2026-12-05" and len(_h) == WL.PULS_STUFEN and _h[:9] == [0, 2, 2, 4, 2, 0, 2, 0, 2] and sum(_h[9:]) == 0 and round(sum(_h)) == 14
+      and _pp["pulsAlltag"]["ex"] == 10 and _pp["pulsAlltag"]["min"] == 84 and _pp["pulsAlltag"]["v"] == 1 and _pp["pulsAlltag"]["bis"] == "01:32", str(_pp))
+_pg = WL.aus_puls(_pa, [])
+check("Alltags-Puls: ohne Fenster zählt auch der hohe Puls (letzte Stufe «160 und mehr»)",
+      _pg["pulsAlltag"]["h"][15] == 2 and _pg["pulsAlltag"]["h"][16] == 4 and _pg["pulsAlltag"]["h"][18] == 4 and _pg["pulsAlltag"]["ex"] == 0 and _pg["pulsAlltag"]["min"] == 94, str(_pg))
+_pl = WL.aus_puls({"calendarDate": "2026-12-05", "heartRateValues": [[_ms0, 90], [_ms0 + 3600000, 90]] + _reihe([None] * 4, _ms0 + 7200000)}, [])
+check("Alltags-Puls: Lücken zählen höchstens 4 Minuten je Punkt, ungültige Werte zählen nicht", _pl["pulsAlltag"]["h"][4] == 8.0 and _pl["pulsAlltag"]["min"] == 8, str(_pl))
+check("Alltags-Puls: leere oder fremde Antworten ergeben keinen Tag", WL.aus_puls(None) == {} and WL.aus_puls({"calendarDate": "2026-12-05", "heartRateValues": []}) == {} and WL.aus_puls({"heartRateValues": _reihe(_pw)}) == {})
+_fl = WL._fenster({"activities": [{"date": "2026-12-05", "t0": 1796450000, "el": 3600, "dur": 3500}, {"date": "2026-12-05", "start": "17:35", "dur": 1800},
+                                   {"date": "2026-12-04", "t0": 1796350000, "el": 3600}, {"date": "2026-12-05", "t0": 1796460000, "dur": 120}]}, "2026-12-05")
+_sz = dt_mod.datetime(2026, 12, 5, 16, 35, tzinfo=dt_mod.timezone.utc).timestamp() * 1000                         # 17:35 Ortszeit im Winter
+check("Fenster der Einheiten: t0 mit verstrichener Zeit, sonst Startzeit in Zürcher Ortszeit mit Dauer; andere Tage und Kurzes fehlen",
+      len(_fl) == 2 and _fl[0] == (1796450000000.0, 1796450000000.0 + 3600000.0) and _fl[1] == (_sz, _sz + 1800000.0), str(_fl))
+_tp = tempfile.mkdtemp()
+json.dump({"activities": [{"date": "2026-12-05", "t0": (_ms0 + 120000 * 40) // 1000, "el": 600, "dur": 600}], "days": [{"date": "2026-12-05", "rhr": 46}], "config": {}}, open(os.path.join(_tp, "d.json"), "w"))
+json.dump(_pa, open(os.path.join(_tp, "hr.json"), "w"))
+_cp = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "wellness.py"), "puls", os.path.join(_tp, "d.json"), os.path.join(_tp, "hr.json")], capture_output=True, text=True)
+_dp = json.load(open(os.path.join(_tp, "d.json")))
+check("Alltags-Puls: wellness.py puls ergänzt den Tag in data.json (Ruhepuls bleibt), nimmt das Fenster der Einheit aus und führt die Version",
+      _cp.returncode == 0 and _cp.stdout.startswith("PULS: 2026-12-05") and _dp["days"][0]["rhr"] == 46 and _dp["days"][0]["pulsAlltag"]["ex"] == 10 and sum(_dp["days"][0]["pulsAlltag"]["h"]) == 14
+      and _dp["versions"]["alltag_puls"]["v"] == "alltag-puls-1.0" and len(_dp["activities"]) == 1, _cp.stdout + _cp.stderr + str(_dp.get("days")))
+_cp2 = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "wellness.py"), "puls", os.path.join(_tp, "d.json"), os.path.join(_tp, "fehlt.json")], capture_output=True, text=True)
+check("Alltags-Puls: fehlende Antwort bricht nichts ab, data.json bleibt unverändert", _cp2.returncode == 0 and "übersprungen" in _cp2.stdout and json.load(open(os.path.join(_tp, "d.json"))) == _dp, _cp2.stdout + _cp2.stderr)
+json.dump({"lauf": "morgen", "days": [{"date": "2026-12-05", "hrv": 70}]}, open(os.path.join(_tp, "m.json"), "w"))
+merge_daily.main(os.path.join(_tp, "d.json"), os.path.join(_tp, "m.json"))
+check("Alltags-Puls: ein späteres Update (Morgen/Tag/Nacht) lässt die Pulsverteilung des Tages stehen",
+      json.load(open(os.path.join(_tp, "d.json")))["days"][0].get("pulsAlltag", {}).get("ex") == 10)
 # V8.4 nacht-1.0: Nachtwerte aus get_sleep_data (erfundene Werte) – Hauttemperatur nur mit skinTempDataExists, nichts geschätzt
 _sd = {"dailySleepDTO": {"calendarDate": "2026-11-18", "averageRespirationValue": 13.4, "averageSpO2Value": 95.6, "lowestSpO2Value": 87,
                          "sleepNeed": {"baseline": 450, "actual": 465}}, "avgSkinTempDeviationC": 0.34, "skinTempDataExists": True}

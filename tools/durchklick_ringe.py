@@ -90,7 +90,7 @@ def main():
             # V9.47.0 alltag-1.0: Hinweistext nennt den Alltag; wo die Liste einen Alltag zeigt, steht er unter «Last 0» (nur Tage ohne Einheit) und läuft nicht über
             pruefe(f"{s}: Hinweistext nennt den Alltag (alltag-1.0), nicht eingerechnet", "Alltag (alltag-1.0)" in seite.locator("#ringe-note").inner_text() and "nicht in Belastung, Fitness, Form oder Ampel eingerechnet" in seite.locator("#ringe-note").inner_text())
             alltag = seite.evaluate("() => [...document.querySelectorAll('#ringe-tage tbody tr')].map(r => r.cells[3].innerText.replace(/\\s+/g, ' ').trim()).filter(t => /Alltag/.test(t))")
-            pruefe(f"{s}: Alltag in der Liste nur als «Last 0 Alltag … kcal» (Tage ohne Einheit)", all(re.search(r"Last 0 Alltag \d[\d ’']* kcal$", t) for t in alltag), str(alltag))
+            pruefe(f"{s}: Alltag in der Liste: mit kcal nur an Tagen ohne Einheit (Last = Alltag-Puls), mit Alltags-Puls «Last 66 (Alltag 16)»", all((re.search(r"Last (\d+)( \(Alltag \1\))? Alltag \d[\d ’']* kcal$", t) if "kcal" in t else re.search(r"Last \d+ \(Alltag \d+\)$", t)) for t in alltag) and len(alltag) >= 3, str(alltag))
             seite.locator("#ringe-range button[data-n='28']").click()
             seite.wait_for_timeout(500)
             pruefe(f"{s}: «28 Tage» lässt die Liste bei sieben Zeilen", len(seite.evaluate(LIST)) == 7)
@@ -107,6 +107,8 @@ def main():
                 rechts: r.right, fenster: innerWidth, doc: document.documentElement.scrollWidth, kacheln: !!document.getElementById('heute-kacheln'), checkin: !!document.getElementById('checkin-card'),
                 nach: !!(document.getElementById('heute-kacheln').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) }; }""")
             pruefe(f"{s}: Heute zeigt die kleine Karte mit drei Ringen", h["sichtbar"] and h["ringe"] == 3, str(h))
+            al = seite.evaluate("() => (document.getElementById('heute-ringe').innerText || '').replace(/\\s+/g, ' ')")
+            pruefe(f"{s}: Heute: die Last nennt den Alltag aus dem Band-Puls («Last 66 (Alltag 16)»), Zahl über 0", bool(re.search(r"Last \d+ \(Alltag \d+\)", al)) and int(re.search(r"\(Alltag (\d+)\)", al).group(1)) > 0, al[:200])
             pruefe(f"{s}: Heute: Satz zur Erholung und «Verlauf ›»", bool(re.match(r"^(Gut erholt|Mittel erholt|Nicht erholt|Zu wenige|Keine Morgenwerte)", h["satz"])) and h["knopf"], str(h))
             # V9.52.0 tagesform-1.0: eine Zeile «Tagesform: …» unter dem Satz (frisch, mittel, müde, krank oder unklar), nichts läuft über den Rand
             tf = seite.evaluate("""() => { const p = document.querySelector('#heute-ringe .rg-tagesform'); if (!p) return null; const r = p.getBoundingClientRect();

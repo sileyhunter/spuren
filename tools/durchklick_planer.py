@@ -268,7 +268,7 @@ def main():
                 # und um 07:00 dunkel werden: die Ankunft liegt immer nach dem Sonnenuntergang.
                 pruefe(f"{name}: Warnung «Ankunft nach Sonnenuntergang» (Attrappe: Sonnenuntergang 07:00)", "Sonnenuntergang" in dk, dk + " " + K("JSON.stringify({start: window.RTUI.state().startUnix, jetzt: Math.round(Date.now() / 1000), wx: window.RTUI.state().wetter && window.RTUI.state().wetter.status, versteckt: document.getElementById('rp-wxz-dunkel').hidden})"))
                 k0 = K("window.RTUI.state().startUnix"); chip0 = K("document.getElementById('rp-startchip-t').textContent")
-                K("(() => { const e = document.getElementById('rp-start2'); const t = new Date(Date.now() + 48 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T09:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+                K("(() => { const e = document.getElementById('rp-start2'); const t = new Date(Date.now() + 72 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T09:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
                 seite.wait_for_timeout(900)
                 pruefe(f"{name}: Chip ändert den Start (Chip-Text neu) und lädt das Wetter neu", K("window.RTUI.state().startUnix") != k0 and K("document.getElementById('rp-startchip-t').textContent") != chip0 and "°C" in K("document.getElementById('rp-wxz-t').textContent"))
                 zb = K(ZAEHLER_BILD)
