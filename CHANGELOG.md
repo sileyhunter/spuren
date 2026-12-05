@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.54.0 · 05.12.2026 · Tagesform steuert auch den Lauf: lockerer Lauf im oberen Z1 (z1-lauf-1.0)
+Silas am 5.12.2026 (11:31): «Das gleiche solltest du auch für Laufeinheiten machen. Dass es da eine Z1 gibt. Da denke ich eher so 5:30 bis 6. Aber das darfst du entscheiden.»
+- **Lauf-Z1 (`z1b` für Laufen):** vom Beginn von Z2 bis 30 s/km langsamer (`V64.Z1_LAUF_PLUS` = 30; z. B. Z2 ab 6:00 → 6:00–6:30/km), Puls bis zum Beginn von Z2, RPE 2–3. Garmin bekommt das Tempoband, die Lastschätzung die Mitte, die Einheit-Seite Band und Puls.
+- **Warum nicht 5:30–6:00:** in Silas' gleichmässigen Läufen (Abschnitte, keine Ganz-Lauf-Schnitte) lag der Puls bei Pace 5:30 im oberen Z2; Z1 (unter der Pulsgrenze) liegt deutlich langsamer. Beim Laufen führt der Puls, die Pace ist die Richtung. Ändert sich das mit dem nächsten Stufentest, ändert sich das Band mit den Zonen mit.
+- **Coach:** der Anlass «Tagesform» gilt jetzt auch für `lauf_locker`, `lauf_lang` und `lauf_fatmax` (gleiche Regeln wie beim Rad: müde immer, mittel nur vor einer harten Einheit am Folgetag, nur heute, nur nach «Annehmen», Rückgängig bringt die alte Einheit). **Gleich lang, kein Zuschlag** (Stoss auf Sehnen und Muskeln).
+- Heute-Karte: Hinweis bei «müde» nennt jetzt «Rad oder Lauf».
+- Tests: `tests/test_v9540.cjs` (9, Zonen erfunden); `test_v9520.cjs` angepasst (Laufen bleibt nicht mehr aus); Speichername-Muster der älteren Tests erweitert.
+- **Offen:** am iPhone prüfen (`docs/offen-nach-v55.md` Nr. 253). Nächster Schritt V9.55.0: Wochenurteil «zu hart / passt / Luft nach oben» und der Beleg an den eigenen Wochen.
+
 ## V9.53.0 · 05.12.2026 · Planer-Fuss kürzen: ✕ nur bei ganz offenem Blatt, Kälte-Hinweis ab 8 °C (planer-fuss-1.0)
 Silas am 5.12.2026 (per Tippen): nach V9.51.0 als Nächstes «Planer-Fuss weiter kürzen»; von den Vorschlägen gewählt: «✕ weglassen». Kälte-Schwelle: «Kälte schon bis 8 °C».
 - **✕ nur bei ganz offenem Blatt (Handy):** im kleinen und im halben Blatt fehlt ✕ (CSS im Handy-Block, `index.html`); dort schliesst der Planen-Knopf auf der Karte. Ganz offen ist die Karte samt Planen-Knopf verdeckt, darum steht dort ✕ weiter. Am Desktop bleibt ✕ immer.

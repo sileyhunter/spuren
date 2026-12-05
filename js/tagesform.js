@@ -8,11 +8,12 @@
      sehr kurz 2; Atemfrequenz oder Hauttemperatur erhöht je 1. Zeigt die Ampel «vorsichtig», gilt mindestens «müde». Krankheitszeichen: «krank» (Ruhetag,
      das entscheidet die Ampel, nicht diese Logik).
    - Stufen: 0 Punkte frisch, 1–2 mittel, ab 3 müde. Ohne Morgenwerte (Erholung, HRV, Ruhepuls alle unbekannt) und unter 3 Punkten: «unklar».
-   - Grundlage bei Müdigkeit: nur Rad (Laufen bleibt, wie es ist – ein längerer Lauf wäre für dich das grössere Risiko). Müde: die Grundlage heute im oberen Z1
-     (80–100 % der Obergrenze von Z1, z. B. Z1 bis 150 W → 120–150 W) statt Z2/FatMax. Mittel: nur, wenn morgen eine harte Einheit an Land steht (dann ist die Grundlage heute
-     die Vorbereitung darauf). Frisch: nie. Lange Ausfahrt: nur bei «müde».
-   - Z1 setzt weniger Ermüdung pro Minute als Z2: die Grundlage wird darum um etwa 20 % länger (höchstens 30 min, mindestens 15 min), nie über die Zeit
-     laut Verfügbarkeit und nie über die längste Einheit der Phase. Die harten Einheiten bleiben im Plan – das ist der Reiz, nicht die Grundlage.
+   - Grundlage bei Müdigkeit: Rad und Laufen (Laufen seit V9.54.0, z1-lauf-1.0). Müde: die lockere Einheit heute im oberen Z1 statt Z2/FatMax – Rad 80–100 % der Obergrenze
+     von Z1 (z. B. Z1 bis 150 W → 120–150 W), Laufen vom Beginn von Z2 bis 30 s/km langsamer (z. B. Z2 ab 6:00 → 6:00–6:30/km), Puls bei beiden bis zum Beginn von Z2.
+     Mittel: nur, wenn morgen eine harte Einheit an Land steht (dann ist die Grundlage heute die Vorbereitung darauf). Frisch: nie. Lange Ausfahrt und langer Lauf: nur bei «müde».
+   - Z1 setzt auf dem Rad weniger Ermüdung pro Minute als Z2: die Rad-Grundlage wird darum um etwa 20 % länger (höchstens 30 min, mindestens 15 min), nie über die Zeit
+     laut Verfügbarkeit und nie über die längste Einheit der Phase. Beim Laufen kein Zuschlag (Sehnen und Muskeln tragen mehr Stoss): gleich lang. Die harten Einheiten
+     bleiben im Plan – das ist der Reiz, nicht die Grundlage.
    Die Seite ändert nie selbst etwas: der Vorschlag erscheint im Täglichen Coach (Anlass «gang»), Annehmen und Ablehnen wie dort. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();

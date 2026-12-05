@@ -381,8 +381,11 @@
       }
     } else if (M.status === "auffaellig" && ampelAktiv) out.hinweise.push("Die Ampel zeigt heute schon «vorsichtig» – sie lockert den Tag, der Coach schlägt nichts zusätzlich vor.");
 
-    // 1b) Tagesform (z1-gang-1.0): müde – oder nicht frisch vor einer harten Einheit an Land – → die Grundlage heute auf dem Rad im oberen Z1 statt Z2/FatMax, etwas länger.
+    // 1b) Tagesform (z1-gang-1.0, z1-lauf-1.0): müde – oder nicht frisch vor einer harten Einheit an Land – → die Grundlage heute im oberen Z1 statt Z2/FatMax.
+    // Rad: etwas länger (Z1 ermüdet pro Minute weniger); Laufen: gleich lang (Sehnen und Muskeln tragen beim Laufen mehr Stoss, der Gewinn liegt im Tempo, nicht in Minuten).
     // Die harten Einheiten bleiben im Plan (sie sind der Reiz); nie, wenn die Ampel schon locker gemacht hat, nie über die Zeit laut Verfügbarkeit.
+    const GANG = { rad_locker: { sport: "rad", art: "locker" }, rad_lang: { sport: "rad", art: "lang" }, lauf_locker: { sport: "lauf", art: "locker" },
+      lauf_lang: { sport: "lauf", art: "lang" }, lauf_fatmax: { sport: "lauf", art: "locker" } };
     const TW = L.readiness ? TF.wert(L.readiness) : null;
     out.tagesform = TW;
     out.geprueft.push(TW ? `Tagesform heute: ${TW.wort}` : "Tagesform nicht berechenbar");
@@ -390,25 +393,28 @@
     if (TW && tH && !tH.gesperrt && !tH.rennen && !tH.vorbei) {
       const hartM = tM && !tM.gesperrt && !tM.rennen ? hartHeuteMorgen(tM) : [];
       for (const U0 of tH.einheiten) {
-        const vorl = U0.vorlage || U0.id;
-        if (!["rad_locker", "rad_lang"].includes(vorl) || fest(U0) || U0.quelle === "bibliothek" || U0.ampel || U0.z1 === true || !isNum(U0.dauer) || !offen(tH, U0)) continue;
-        const art = vorl === "rad_lang" ? "lang" : "locker", n = TF.gangNoetig(TW, { art, folgeHart: hartM.length > 0 }); if (!n) continue;
-        const v = tH.verf; if (v && Array.isArray(v.sport) && !v.sport.includes("rad")) continue;
+        const vorl = U0.vorlage || U0.id, G = GANG[vorl];
+        if (!G || fest(U0) || U0.quelle === "bibliothek" || U0.ampel || U0.z1 === true || !isNum(U0.dauer) || !offen(tH, U0)) continue;
+        const sport = G.sport, art = G.art, n = TF.gangNoetig(TW, { art, folgeHart: hartM.length > 0 }); if (!n) continue;
+        const v = tH.verf; if (v && Array.isArray(v.sport) && !v.sport.includes(sport)) continue;
         const U = imPlan(tH, U0), B = V66.bereich(vorl); if (!B || B.fest || !isNum(U.dauer)) continue;
-        const frei = v && isNum(v.min) ? v.min - summe(tH.einheiten) : null, lg = langGrenze(tH, "rad");
+        const frei = v && isNum(v.min) ? v.min - summe(tH.einheiten) : null, lg = langGrenze(tH, sport);
         const grenze = Math.min(B.max, lg != null ? lg : Infinity, frei != null ? U.dauer + Math.max(0, frei) : Infinity);
-        const plus = art === "lang" ? 0 : TF.plus(U.dauer, isFinite(grenze) ? grenze : null), d = U.dauer + plus;
+        const plus = sport === "rad" && art === "locker" ? TF.plus(U.dauer, isFinite(grenze) ? grenze : null) : 0, d = U.dauer + plus;
         if (d < 30 || d < B.min) continue;
         const sp = neueSpec(U, vorl, d); sp.z1 = true;
         if (V66.einheitPruefen(sp)) continue;
-        const ziel = L.skalen ? V64.ziel("z1b", "rad", L.skalen) : null, bis = U.dauer + plus;
-        const gr = [`Tagesform heute ${TW.wort}${TW.gruende.length ? ` (${TW.gruende.slice(0, 3).join("; ")})` : ""}: ${ziel ? `die Grundlage im oberen Z1 (${ziel.split(" · ")[0]})` : "die Grundlage im oberen Z1"} statt Z2${plus ? `, dafür ${plus} min länger` : ""}${hartM.length ? ` – morgen steht «${hartM[0].titel}» an` : ""}.`];
-        gr.push(n.warum === "muede" ? "Müde Beine bringen in Z2 wenig und kosten Erholung; Zeit in Z1 baut die Grundlage mit weniger Ermüdung weiter auf."
-          : "Eine ruhige Grundlage heute lässt dich für die harte Einheit morgen frischer.");
+        const ziel = L.skalen ? V64.ziel("z1b", sport, L.skalen) : null, bis = U.dauer + plus;
+        const gr = [`Tagesform heute ${TW.wort}${TW.gruende.length ? ` (${TW.gruende.slice(0, 3).join("; ")})` : ""}: ${ziel ? `${sport === "rad" ? "die Grundlage" : "der Lauf"} im oberen Z1 (${ziel.split(" · ")[0]})` : `${sport === "rad" ? "die Grundlage" : "der Lauf"} im oberen Z1`} statt Z2${plus ? `, dafür ${plus} min länger` : ""}${hartM.length ? ` – morgen steht «${hartM[0].titel}» an` : ""}.`];
+        gr.push(n.warum === "muede" ? (sport === "rad" ? "Müde Beine bringen in Z2 wenig und kosten Erholung; Zeit in Z1 baut die Grundlage mit weniger Ermüdung weiter auf."
+            : "Müde Beine laufen in Z2 oft schon im oberen Z2-Puls und kosten Erholung; im oberen Z1 bleibt der Lauf locker und die Grundlage wächst trotzdem.")
+          : (sport === "rad" ? "Eine ruhige Grundlage heute lässt dich für die harte Einheit morgen frischer." : "Ein ruhiger Lauf heute lässt dich für die harte Einheit morgen frischer."));
+        if (sport === "lauf") gr.push("Beim Laufen zählt der Puls mehr als die Pace: steigt er über die Z1-Grenze, lieber langsamer werden oder kurz gehen. Die Dauer bleibt gleich (kein Zuschlag): Sehnen und Muskeln tragen beim Laufen mehr Stoss als auf dem Rad.");
         gr.push("Die harten Einheiten bleiben im Plan – sie sind der Reiz; die Grundlage soll dich dafür bereit machen, nicht noch müder.");
         if (plus) gr.push(`Z1 ermüdet pro Minute weniger als Z2 (Annahme, nicht gemessen): darum etwa 20 % länger, höchstens ${TF.PLUS.max} min – nie über deine Zeit laut Verfügbarkeit oder die längste Einheit der Phase.`);
+        const neuE = V66.einheit(sp, t0ctx(tH)), fallbackTitel = sport === "rad" ? "Grundlage (Z1)" : "Lauf locker (Z1)";
         vorschlag("gang", tH, U0, `Heute: «${U.titel}» lieber ruhig im oberen Z1?`, gr,
-          [{ art: "z1", titel: `«${V66.einheit(sp, t0ctx(tH)) ? V66.einheit(sp, t0ctx(tH)).titel : "Grundlage (Z1)"}» ${dauerT(bis)} statt «${U.titel}» ${dauerT(U.dauer)}`,
+          [{ art: "z1", titel: `«${neuE ? neuE.titel : fallbackTitel}» ${dauerT(bis)} statt «${U.titel}» ${dauerT(U.dauer)}`,
             aktionen: [{ art: "ersetzen", date: tH.date, uid: U.uid, einheit: sp }], rueck: [{ art: "ersetzen", date: tH.date, uid: U.uid, einheit: V83.spec(U) }],
             markiert: [{ date: tH.date, uid: U.uid, vorher: `statt «${U.titel}» ${dauerT(U.dauer)} (Tagesform ${TW.wort})` }] }]);
       }

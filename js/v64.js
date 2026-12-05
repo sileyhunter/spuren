@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -485,13 +485,16 @@
     }
     // V9.52.0 z1-gang-1.0: Grundlage bzw. lange Ausfahrt gleichmässig im oberen Z1 (Abschnittsart z1b, z. B. Z1 bis 150 W → 120–150 W) statt Z2/FatMax – von der Seite gesetzt, wenn die
     // Tagesform es verlangt (Coach-Anlass «gang»); die Vorlage bleibt «rad_locker» bzw. «rad_lang», damit Verlängern, Coach und Ersatz sie weiter kennen
-    if (oo.z1 === true && (id === "rad_locker" || id === "rad_lang") && isNum(oo.d) && oo.d >= 30) {
-      const ein = id === "rad_lang" ? 10 : 5, d = Math.round(oo.d);
+    // V9.54.0 z1-lauf-1.0: dasselbe beim Laufen (lauf_locker, lauf_lang, lauf_fatmax): oberes Z1-Band, Puls bis zum Beginn von Z2, gleich lang (kein Zuschlag, siehe V64.Z1_LAUF_PLUS)
+    const Z1_ID = { rad_locker: "rad", rad_lang: "rad", lauf_locker: "lauf", lauf_lang: "lauf", lauf_fatmax: "lauf" };
+    if (oo.z1 === true && Z1_ID[id] && isNum(oo.d) && oo.d >= 30) {
+      const rad = Z1_ID[id] === "rad", lang = id === "rad_lang" || id === "lauf_lang", ein = lang ? 10 : 5, d = Math.round(oo.d);
       delete e.fatmax;
       Object.assign(e, { teile: [["z1", ein], ["z1b", d - ein]], minuten: { locker: d, mittel: 0, hart: 0 }, dauer: d, z1: true,
-        titel: id === "rad_lang" ? "Lange Ausfahrt (Z1)" : "Grundlage (Z1)",
-        ablauf: [`${ein} min einrollen, dann ${d - ein} min gleichmässig im oberen Z1`, "Ruhig und rund treten: heute zählt die Erholung für die nächste harte Einheit, nicht die Leistung (Puls bleibt tief)"],
-        zweck: "Locker und gleichmässig im oberen Z1: baut die Grundlage mit wenig Ermüdung weiter auf und lässt dich für die nächste harte Einheit frisch. Die Seite setzt sie, wenn die Tagesform es verlangt (z1-gang-1.0)." });
+        titel: rad ? (lang ? "Lange Ausfahrt (Z1)" : "Grundlage (Z1)") : (lang ? "Langer Lauf (Z1)" : "Lauf locker (Z1)"),
+        ablauf: rad ? [`${ein} min einrollen, dann ${d - ein} min gleichmässig im oberen Z1`, "Ruhig und rund treten: heute zählt die Erholung für die nächste harte Einheit, nicht die Leistung (Puls bleibt tief)"]
+          : [`${ein} min locker einlaufen, dann ${d - ein} min gleichmässig im oberen Z1`, "Ruhig und locker laufen: heute zählt die Erholung für die nächste harte Einheit; bei müden Beinen geht der Puls vor der Pace (lieber langsamer, damit der Puls im Z1 bleibt)"],
+        zweck: `Locker und gleichmässig im oberen Z1: baut die Grundlage mit wenig Ermüdung weiter auf und lässt dich für die nächste harte Einheit frisch. Die Seite setzt sie, wenn die Tagesform es verlangt (${rad ? "z1-gang-1.0" : "z1-lauf-1.0"}).` });
     }
     return e;
   };
@@ -541,6 +544,7 @@
   };
   /** Zieltext für einen Abschnitt; skalen = TR.zonen(D.zonen).skalen. Ohne passende Skala: null (nie geraten). */
   V64.Z1_BAND = 0.8;                                                // V9.52.0 z1-gang-1.0 (eigene Festlegung): unterer Rand des Z1-Bands = 80 % der Obergrenze von Z1 (Z1 bis 150 W → 120–150 W)
+  V64.Z1_LAUF_PLUS = 30;                                            // V9.54.0 z1-lauf-1.0 (eigene Festlegung): Z1-Band beim Laufen = vom Beginn von Z2 bis 30 s/km langsamer (Z2 ab 6:00 → 6:00–6:30/km); der Puls (bis Z2-Beginn) entscheidet, die Pace ist nur die Richtung
   V64.ziel = function (key, sport, skalen, css_s) {
     const S = skalen || {};
     if (sport === "schwimm") {
@@ -556,9 +560,10 @@
     const puls = (t) => (t ? ` · Puls ${t}` : "");
     switch (key) {
       case "z1": return z2 && isNum(z2.von) ? `${sport === "rad" ? "unter" : "langsamer als"} ${wert(z2.von)}${puls(h2 && isNum(h2.von) ? `unter ${h2.von}` : null)}` : null;   // B23: Pace «langsamer als»
-      case "z1b": {                                                 // V9.52.0 z1-gang-1.0: gleichmässig im oberen Teil von Z1 (80–100 % der Obergrenze, nicht «0 bis zur Obergrenze»); nur Rad
-        const z1 = zone(sk, 1), top = sport === "rad" ? (z1 && isNum(z1.bis) ? z1.bis : z2 && isNum(z2.von) ? z2.von : null) : null;
-        return top ? `${W5(V64.Z1_BAND * top)}–${Math.round(top)} W${puls(h2 && isNum(h2.von) ? `bis ${h2.von}` : null)}` : null;
+      case "z1b": {                                                 // V9.52.0 z1-gang-1.0: gleichmässig im oberen Teil von Z1 (Rad 80–100 % der Obergrenze, nicht «0 bis zur Obergrenze»); V9.54.0 z1-lauf-1.0: Laufen Z2-Beginn bis 30 s/km langsamer
+        const z1 = zone(sk, 1), top = z1 && isNum(z1.bis) ? z1.bis : z2 && isNum(z2.von) ? z2.von : null, hp = puls(h2 && isNum(h2.von) ? `bis ${h2.von}` : null);
+        if (!top) return null;
+        return sport === "rad" ? `${W5(V64.Z1_BAND * top)}–${Math.round(top)} W${hp}` : `${mmss(top)}–${mmss(top + V64.Z1_LAUF_PLUS)}/km${hp}`;
       }
       case "z2": return ok(z2) ? band(z2.von, z2.bis) + puls(ok(h2) ? `${h2.von}–${h2.bis}` : null) : null;
       case "renntempo": {

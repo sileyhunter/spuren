@@ -89,5 +89,5 @@ test("Seite: Liste, Legende und Achsenbeschriftung sind verdrahtet", () => {
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(tage("2026-10-01", 66), [], "2026-12-05", 1);
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang)-/);
 });

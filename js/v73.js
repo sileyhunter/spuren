@@ -34,7 +34,7 @@
       erh_pause: "Locker weitertreten", fatmax: "Gleichmässig im oberen Z2, nahe an LT1", aus: "Locker ausfahren", z3: "Zügig und gleichmässig", z3o: "Knapp unter der Schwelle, nicht darüber",
       vo2: "Hart – alle Wiederholungen gleich stark", renntempo: "Renntempo, Verpflegung wie im Rennen", test: "Test laut Protokoll", nach_z2: "Locker weiterfahren",
       ramp_ein: "Langsam aufwärmen", ramp_aus: "Locker ausrollen" },
-    lauf: { ein_z1: "Locker einlaufen", ein_z2: "Ruhig weiterlaufen", z2: "Locker und gleichmässig", erh_z1: "Traben", erh_pause: "Locker traben", fatmax: "Gleichmässig im oberen Z2, nahe an LT1",
+    lauf: { ein_z1: "Locker einlaufen", ein_z2: "Ruhig weiterlaufen", z2: "Locker und gleichmässig", z1b: "Ruhig und locker im oberen Z1, Puls vor Pace", erh_z1: "Traben", erh_pause: "Locker traben", fatmax: "Gleichmässig im oberen Z2, nahe an LT1",
       aus: "Locker auslaufen", z3: "Zügig und gleichmässig", z3o: "Knapp unter der Schwelle, nicht darüber", vo2: "Hart, aber kontrolliert",
       renntempo: "Renntempo", test: "Test laut Protokoll", nach_z2: "Locker weiterlaufen", ramp_ein: "Langsam einlaufen", ramp_aus: "Langsam auslaufen" },
     schwimm: { ein_z1: "Locker einschwimmen", ein_z2: "Ruhig schwimmen", z2: "Ruhig und gleichmässig", erh_z1: "Locker schwimmen", erh_pause: "Pause",

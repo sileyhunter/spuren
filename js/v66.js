@@ -1540,7 +1540,7 @@
     if (z4p && isNum(z4p.von)) {
       const lt2 = z4p.von, lt1 = z3p && isNum(z3p.von) ? z3p.von : null;
       const langsam = z1p && isNum(z1p.bis) ? 1.05 * z1p.bis : null;     // Pace in s/km, grösser = langsamer
-      R.lauf = { lt2, pace: { z1: langsam, z2: mitte(z2p), fatmax: z2p && isNum(z2p.von) && isNum(z2p.bis) ? z2p.von + 0.75 * (z2p.bis - z2p.von) : null, z3: mitte(z3p), z3o: 1.03 * lt2, vo2: z5p && isNum(z5p.von) ? 0.97 * z5p.von : null,
+      R.lauf = { lt2, pace: { z1: langsam, z1b: z1p && isNum(z1p.bis) ? z1p.bis + V64.Z1_LAUF_PLUS / 2 : null, z2: mitte(z2p), fatmax: z2p && isNum(z2p.von) && isNum(z2p.bis) ? z2p.von + 0.75 * (z2p.bis - z2p.von) : null, z3: mitte(z3p), z3o: 1.03 * lt2, vo2: z5p && isNum(z5p.von) ? 0.97 * z5p.von : null,
         renntempo: lt1 ? 1.015 * lt1 : null, pause: langsam } };
     }
     if (last) {                                                       // tl-plan-1.1: wie die absolvierte Last
@@ -1670,6 +1670,7 @@
       const v = (p) => 1000 / p, t = (pa, pb, offen) => { const a = v(pa), b = v(pb); return { art: "tempo", lo: r3(Math.min(a, b)), hi: r3(Math.max(a, b)), offen: !!offen }; };
       const okP = (z) => voll(z) && z.von > 0 && z.bis > 0;
       switch (key) {
+        case "z1b": { const z1 = gz(S.lauf_pace, 1), top = z1 && isNum(z1.bis) && z1.bis > 0 ? z1.bis : z2 && isNum(z2.von) && z2.von > 0 ? z2.von : null; return top ? t(top, top + V64.Z1_LAUF_PLUS) : null; }     // V9.54.0 z1-lauf-1.0: vom Beginn von Z2 bis 30 s/km langsamer (z. B. 6:00–6:30/km)
         case "z2": return okP(z2) ? t(z2.von, z2.bis) : null;
         case "fatmax": return okP(z2) ? t(z2.von + (z2.bis - z2.von) / 2, z2.bis) : null;
         case "z3": return okP(z3) ? t(z3.von, z3.bis) : null;

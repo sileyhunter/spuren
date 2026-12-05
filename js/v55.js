@@ -341,7 +341,7 @@
     if (!tf) return "";
     const farbe = { frisch: F.zonenFarbe(80), mittel: F.zonenFarbe(45), muede: F.zonenFarbe(20) }[tf.stufe] || C.css("--muted");
     const grund = tf.stufe === "unklar" ? "die Morgenwerte von heute fehlen noch" : tf.stufe === "krank" ? "Ruhetag" : tf.gruende.slice(0, 3).join(" · ");
-    const hinweis = tf.stufe === "muede" ? " Die Grundlage kann heute ruhiger laufen – siehe Vorschlag im Coach." : "";
+    const hinweis = tf.stufe === "muede" ? " Die lockere Einheit (Rad oder Lauf) kann heute ruhiger sein – siehe Vorschlag im Coach." : "";
     return `<p class="rg-tagesform" data-tagesform="${C.esc(tf.stufe)}"><span class="rg-tf-punkt" style="background:${farbe}" aria-hidden="true"></span><b>Tagesform: ${C.esc(tf.wort)}</b>${grund ? ` – ${C.esc(grund)}.` : ""}${hinweis}</p>`;
   }
   V.ringeHeute = function (C) {

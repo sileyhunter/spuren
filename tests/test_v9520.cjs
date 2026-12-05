@@ -159,8 +159,7 @@ test("nie: gesperrt, schon gefahren, von der Ampel gelockert, schon im Z1, krank
   assert.equal(gang(lage(MI, rd({ ind: { krank: { status: "angegeben", zeichen: ["Fieber"] }, erholung: { status: "tief", wert: 20 } } }))).length, 0, "krank: Ruhetag, das entscheidet die Ampel");
   assert.equal(gang(lage("2026-11-19", MUEDE)).filter((p) => p.date === MI).length, 0, "vergangene Tage nie");
   assert.ok(t.einheiten[0].id === "rad_locker");
-  // Laufen bleibt: am Freitag ist «Lauf locker» geplant – auch müde kommt kein Z1-Vorschlag (nur Rad)
-  assert.equal(gang(lage("2026-11-20", MUEDE)).filter((p) => /Lauf/.test(p.titel)).length, 0);
+  // Laufen: seit V9.53.0 (z1-lauf-1.0) auch Z1-Vorschläge, getestet in tests/test_v9530.cjs
 });
 
 test("Verfügbarkeit und Phase begrenzen die Zusatzminuten – nie über die Zeit des Tages", () => {
@@ -210,7 +209,7 @@ test("Seite und Doku: Modul geladen, im Service Worker, Python kennt Anlass und 
   assert.ok(/umfang\|gang\)/.test(R("tools/tagescoach.py")) && /"rad", "z1"\)/.test(R("tools/tagescoach.py")));
   assert.ok(/gang: "Tagesform"/.test(R("js/v83-ui.js")));
   assert.ok(/tagesform-1\.0/.test(R("docs/anleitung/plan.md")) && /z1-gang-1\.0/.test(R("docs/anleitung/plan.md")), "plan.md beschreibt die Festlegungen");
-  assert.ok(/V9\.50\.0/.test(R("CHANGELOG.md")));
+  assert.ok(/V9\.52\.0/.test(R("CHANGELOG.md")));
 });
 
-test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss)-/));
+test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss|540-lauf-gang)-/));
