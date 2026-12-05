@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.49.1 · 05.12.2026 · Daten stündlich aktualisieren (Tag-Update 08:15–22:15 stündlich; stand-1.0)
+Silas am 5.12.2026 (09:38): «geht das, die Daten alle 1 h zu aktualisieren?» Das 09:15-Update war problemlos durchgelaufen (Lauf etwa eine Minute), also geht es.
+- **Tag-Update neu stündlich um :15 von 08:15 bis 22:15, ausser 11:15** (um 11:00 läuft das Morgen-Update); nachts nur das Nacht-Update um 22:56, 23:00–06:59 sonst nichts. Eine geplante Aufgabe, Prompt unverändert.
+- **Seite:** `FK.UPDATE_ZEITEN` entsprechend, «nächstes ca.» zeigt die nächste volle Stunde; «ein Update ist ausgefallen» schon nach mehr als 2,5 Stunden tagsüber (vorher 4).
+- **Grenze bleibt:** neue Werte erscheinen erst, wenn das Band mit der Garmin-App synchronisiert hat; ein stündlicher Lauf holt sie dann spätestens eine Stunde später. Wird der Takt wieder lockerer gewünscht: in `trig_…Tag-Update` (Zeitplan) und `FK.UPDATE_ZEITEN` gleich ändern.
+- Tests: `tests/test_v9490.cjs` angepasst, Speichername-Muster der älteren Tests erweitert (`notebook-v9491-stundentakt-…`).
+
 ## V9.49.0 · 05.12.2026 · Stand der Daten sichtbar, «Neue Daten»-Hinweis, Belastung 0–21, Trainingseffekt-Balken wie Garmin (stand-1.0, belastung-21-1.0, trainingseffekt-1.1)
 Silas am 5.12.2026 (07:58, mit Bildschirmfotos): «bei Erholung usw. zeigen, seit wann das letzte Mal aktualisiert wurde», Belastung «wie bei WHOOP 21 als max statt Prozent», «die Seite scheint nicht aktualisiert zu haben … alle 1–2 h aktualisieren? In der Nacht 0–6 muss sie nicht», Trainingseffekt-Balken «wie bei Garmin, mit den gleichen Farben».
 - **Ursache «nicht aktualisiert»:** die Seite lädt die Daten nur beim Start der App, und die Kopfzeile «Stand …» ist auf dem iPhone ausgeblendet. Die Daten auf dem Server waren aktuell (Morgen-Update 07:04).

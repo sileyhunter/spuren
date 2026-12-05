@@ -26,9 +26,9 @@ test("Alter: Minuten seit dem Update; frisch, Stunden, gestern; ohne gültiges D
   assert.equal(FK.standAlter(D0, um(8, 0)).heute, true); assert.equal(FK.standAlter(D0, um(8, 0, 6)).heute, false);
 });
 
-test("«ausgefallen»: nur tagsüber (8–22 Uhr) und nach mehr als 4 Stunden; nachts ist das Alter normal", () => {
-  assert.equal(FK.standAlter(D0, um(11, 4)).alt, false, "genau 4 h: noch nicht");
-  assert.equal(FK.standAlter(D0, um(11, 5)).alt, true);
+test("«ausgefallen»: nur tagsüber (8–22 Uhr) und nach mehr als 2,5 Stunden; nachts ist das Alter normal", () => {
+  assert.equal(FK.standAlter(D0, um(9, 34)).alt, false, "genau 2,5 h: noch nicht");
+  assert.equal(FK.standAlter(D0, um(9, 35)).alt, true);
   assert.equal(FK.standAlter(D0, um(13, 0)).alt, true);
   assert.equal(FK.standAlter(D0, um(23, 30)).alt, false, "nach 22 Uhr");
   assert.equal(FK.standAlter(D0, um(3, 0, 6)).alt, false, "mitten in der Nacht");
@@ -36,15 +36,15 @@ test("«ausgefallen»: nur tagsüber (8–22 Uhr) und nach mehr als 4 Stunden; n
 });
 
 test("Nächstes Update: die Zeiten der geplanten Läufe, nach 22:56 wieder der Morgen", () => {
-  assert.deepEqual([...FK.UPDATE_ZEITEN], ["07:00", "09:15", "11:00", "13:15", "15:15", "17:15", "19:15", "21:15", "22:15", "22:56"]);
-  assert.equal(FK.naechstesUpdate(um(7, 58)), "09:15"); assert.equal(FK.naechstesUpdate(um(9, 15)), "11:00"); assert.equal(FK.naechstesUpdate(um(22, 30)), "22:56");
+  assert.deepEqual([...FK.UPDATE_ZEITEN], ["07:00", "08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
+  assert.equal(FK.naechstesUpdate(um(7, 58)), "08:15"); assert.equal(FK.naechstesUpdate(um(9, 15)), "10:15"); assert.equal(FK.naechstesUpdate(um(10, 30)), "11:00"); assert.equal(FK.naechstesUpdate(um(11, 5)), "12:15"); assert.equal(FK.naechstesUpdate(um(22, 30)), "22:56");
   assert.equal(FK.naechstesUpdate(um(23, 30)), "07:00"); assert.equal(FK.naechstesUpdate(um(3, 0)), "07:00");
   const z = FK.UPDATE_ZEITEN.map((s) => s.split(":").map(Number)).map(([h, m]) => h * 60 + m);
-  for (let i = 1; i < z.length; i++) if (z[i] <= 22 * 60 + 15) assert.ok(z[i] - z[i - 1] <= 135, "tagsüber nie mehr als gut 2 Stunden Lücke");
+  for (let i = 1; i < z.length; i++) if (z[i] <= 22 * 60 + 15) assert.ok(z[i] - z[i - 1] <= 75, "tagsüber nie mehr als gut eine Stunde Lücke");
 });
 
 test("Text: Art, Uhrzeit, Alter; an einem früheren Tag mit Datum; «nächstes ca.» nur auf Wunsch", () => {
-  assert.equal(FK.standText(FK.standAlter(D0, um(7, 58)), true), "Daten: Morgen-Update 07:04 · vor 54 min · nächstes ca. 09:15");
+  assert.equal(FK.standText(FK.standAlter(D0, um(7, 58)), true), "Daten: Morgen-Update 07:04 · vor 54 min · nächstes ca. 08:15");
   assert.equal(FK.standText(FK.standAlter(D0, um(7, 58)), false), "Daten: Morgen-Update 07:04 · vor 54 min");
   assert.match(FK.standText(FK.standAlter(D0, um(7, 1, 6)), false), /^Daten: Morgen-Update 05\.12\. 07:04 · vor 23 h 57 min$/);
   assert.match(FK.standText(FK.standAlter(D0, um(13, 0)), true), /ein Update ist ausgefallen/);
@@ -70,7 +70,7 @@ function umgebung(jetzt, D) {
 
 test("Ringe-Karte: unter dem Datum die Zeile «Daten: …» mit nächstem Update; auf «Heute» ohne nächstes", () => {
   const u = umgebung(um(7, 58), D0); u.V.ringe(u.C); u.V.ringeHeute(u.C);
-  assert.match(u.els["ringe-sub"].innerHTML, /Heute, 05\.12\.2026<br><span class="rg-stand" data-stand="1">Daten: Morgen-Update 07:04 · vor 54 min · nächstes ca\. 09:15<\/span>/);
+  assert.match(u.els["ringe-sub"].innerHTML, /Heute, 05\.12\.2026<br><span class="rg-stand" data-stand="1">Daten: Morgen-Update 07:04 · vor 54 min · nächstes ca\. 08:15<\/span>/);
   assert.match(u.els["heute-ringe"].innerHTML, /<span class="rg-stand" data-stand="0">Daten: Morgen-Update 07:04 · vor 54 min<\/span>/);
   assert.doesNotMatch(u.els["heute-ringe"].innerHTML, /nächstes/);
 });
@@ -106,7 +106,7 @@ test("Hinweis «Neue Daten» (index.html): nur Kopfabruf, höchstens alle 3 Minu
 
 test("Update-Zeiten stehen in der Anleitung (updates.md) wie in der Seite", () => {
   const md = R("docs/anleitung/updates.md");
-  for (const z of ["09:15", "11:00", "13:15", "15:15", "17:15", "19:15", "21:15", "22:15"]) assert.ok(md.includes(z), z + " in updates.md");
+  for (const z of ["08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15"]) assert.ok(md.includes(z), z + " in updates.md");
 });
 
-test("Service Worker: neuer Cache-Name für V9.49.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9490-/));
+test("Service Worker: neuer Cache-Name für V9.49.1", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9491-/));
