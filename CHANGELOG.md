@@ -1,5 +1,16 @@
 # Änderungen
 
+## V9.55.0 · 05.12.2026 · Karte K4-Rest: Heatmap-Kacheln nach Zeitraum, Chip «4 Wochen» (spuren-kacheln-1.0)
+Silas am 5.12.2026 (per Tippen): nach V9.53.0 als Nächstes «K4-Rest Karte». Vorlage: Projekt `claude/auftrag-karte-komoot-strava.md` (K4) und `claude/stand-k4-karte.md` («Offen»).
+- **Ebenen-Blatt → «Meine Spuren»:** vier Kacheln **Alle · Dieses Jahr · Letzte 4 Wochen · Nach Sport** (vorher: Heatmap · Nach Sport). Die drei Zeitraum-Kacheln schalten die Heatmap ein **und** setzen den Zeitraum (derselbe wie im Filter); die leuchtende Kachel noch einmal tippen schaltet die Spuren aus. «Nach Sport» lässt den Zeitraum stehen. Heatmap ein/aus und Zeitraumwechsel: je ein Tipp.
+- **Filter → Zeitraum:** neuer Chip **«4 Wochen»** (28 Tage); der Chip «Zeitraum» unten nennt ihn «Letzte 4 Wochen». Chips und Kacheln rechnen mit derselben Funktion (`KF.zeitBereich`) und erkennen sich gegenseitig.
+- **Zeile unter den Kacheln** (`#heat-info`): erscheint nur bei Einschränkung, z. B. «nur Rad» (Sportart aus dem Blatt «Sport ▾», K2) oder «Zeitraum 12 Monate», wenn der Filter einen Zeitraum setzt, den keine Kachel kennt. Sonst leer.
+- **Nicht gebaut (bewusst):** Betonung «Bewährt / Selten» (nicht beauftragt, optional). **Heatmap im Planer** war schon möglich (Ebenen-Knopf bleibt im Planen-Modus); keine Änderung.
+- **Technik:** `js/karte-filter.js` (`KF.zeit` kennt `4w`, `KF.zeitBereich`, `KF.HEAT_KACHELN`, `KF.heatKachel`, `KF.heatTipp`, `KF.heatInfo`, `KF.VERSIONEN.spuren`), `index.html` (Kacheln, `zeitSetzen`, `heatKachelnStand`, `heatKachelTipp`, Vorschau `.kp-heat-jahr`/`.kp-heat-4w`), `sw.js` (`notebook-v9550-spuren-kacheln-…`). Ids `mode-heat` («Alle») und `mode-sport` bleiben.
+- Tests: `tests/test_v9550.cjs` (9); Speichername-Muster der älteren Tests erweitert; `tools/durchklick_karte.py` +33 Schritte (512, 0 Fehler).
+- **Werkzeug:** `tools/durchklick_planer.py`, Schritt «Startzeit ändern lädt das Wetter neu», hing an der Tageszeit (fiel ab etwa Mittag durch, weil der Start auf 08:00 des Folgetags gesetzt wurde); setzt jetzt die Stunde von «jetzt + 26 h».
+- **Offen:** am iPhone prüfen (`docs/offen-nach-v55.md` Nr. 254).
+
 ## V9.54.0 · 05.12.2026 · Tagesform steuert auch den Lauf: lockerer Lauf im oberen Z1 (z1-lauf-1.0)
 Silas am 5.12.2026 (11:31): «Das gleiche solltest du auch für Laufeinheiten machen. Dass es da eine Z1 gibt. Da denke ich eher so 5:30 bis 6. Aber das darfst du entscheiden.»
 - **Lauf-Z1 (`z1b` für Laufen):** vom Beginn von Z2 bis 30 s/km langsamer (`V64.Z1_LAUF_PLUS` = 30; z. B. Z2 ab 6:00 → 6:00–6:30/km), Puls bis zum Beginn von Z2, RPE 2–3. Garmin bekommt das Tempoband, die Lastschätzung die Mitte, die Einheit-Seite Band und Puls.

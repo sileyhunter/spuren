@@ -130,3 +130,9 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - **✕** (`#pl-close`) ist im Handy-Blatt nur bei `data-sheet="full"` sichtbar (CSS im Handy-Block von `index.html`); klein und halb schliesst der Planen-Knopf (`#btn-plan`). Ganz offen verdeckt das Blatt die Karte (`blatt-voll`), darum bleibt ✕ dort. Desktop: ✕ immer.
 - **Zählung «im Bild»** (`ZAEHLER_BILD` in `tools/durchklick_planer.py`): nur was im Blatt zu sehen ist; Sportleiste (`role=radiogroup`) und Reiter (`#rp-tabs`) je eine Wahl. Ziel am Handy: höchstens 8 in der ersten Ansicht nach dem Zeichnen und beim Profil; die alte Zählweise (alles im Fenster) steht daneben zum Vergleich.
 - Prüfen: `node --test tests/test_v9530.cjs`; `python3 -I tools/durchklick_planer.py`, `python3 -I tools/durchklick_karte.py`.
+
+## Heatmap-Kacheln nach Zeitraum (V9.55.0, spuren-kacheln-1.0; Karte K4-Rest)
+- **Ebenen-Blatt → «Meine Spuren»:** Kacheln Alle (`#mode-heat`) · Dieses Jahr (`#heat-jahr`) · Letzte 4 Wochen (`#heat-4w`) · Nach Sport (`#mode-sport`). Logik rein in `js/karte-filter.js`: `KF.heatKachel(modus, zeitKey)` (welche gilt), `KF.heatTipp(modus, zeitKey, kachel)` (was ein Tipp bewirkt: leuchtende Kachel = aus, andere = ein und Zeitraum setzen, «Nach Sport» lässt den Zeitraum), `KF.heatInfo` (Zeile `#heat-info`: «nur Rad», «Zeitraum …»).
+- **Zeitraum:** `KF.zeit` kennt `alles | jahr | 12m | 4w | saison | jahr:JJJJ | frei`; `KF.zeitBereich(key, heute)` liefert von/bis für Chips **und** Kacheln (28 Tage für `4w`). Der Filter bleibt die einzige Quelle: Kacheln schreiben in `#f-von`/`#f-bis`, `chipsStand()` zieht die Kacheln nach (`heatKachelnStand`).
+- **Nicht gebaut:** Betonung «Bewährt / Selten» (optional im Auftrag), «Eigenen Spuren folgen» (O3). Heatmap im Planer: war schon möglich.
+- Prüfen: `node --test tests/test_v9550.cjs`; `python3 -I tools/durchklick_karte.py` (512 Schritte).

@@ -416,6 +416,8 @@ aside.panel.closed { display: none; }
 .kp-rad { background-image: linear-gradient(135deg, transparent 44%, #d6453d 44% 54%, transparent 54%), linear-gradient(135deg, #e6e6e6, #f4f4f4); }
 .kp-jagd { background-image: radial-gradient(circle at 62% 55%, #c08a4a 0 16%, transparent 18%), linear-gradient(135deg, #3d4a2e, #5b5a3c); }
 .kp-heat { background-image: linear-gradient(135deg, transparent 40%, #CB508E 40% 48%, #F09B79 48% 56%, transparent 56%), linear-gradient(135deg, #12161a, #232a30); }
+.kp-heat-jahr { background-image: linear-gradient(135deg, transparent 38%, #CB508E 38% 44%, transparent 44%), linear-gradient(135deg, transparent 54%, #F09B79 54% 60%, transparent 60%), linear-gradient(135deg, #12161a, #232a30); }
+.kp-heat-4w { background-image: linear-gradient(135deg, transparent 46%, #F6D8A0 46% 56%, transparent 56%), linear-gradient(135deg, #12161a, #232a30); }
 .kp-sport { background-image: linear-gradient(135deg, transparent 30%, #3a9dff 30% 38%, transparent 38%), linear-gradient(135deg, transparent 50%, #e8b923 50% 58%, transparent 58%), linear-gradient(135deg, transparent 66%, #4f9d5d 66% 74%, transparent 74%), linear-gradient(135deg, #12161a, #232a30); }
 .kp-wind { background-image: linear-gradient(90deg, transparent 20%, #7cc4ff 20% 70%, transparent 70%), linear-gradient(135deg, #1d2a36, #2d4254); background-size: 100% 4px, 100% 100%; background-repeat: no-repeat; background-position: center, center; }
 .kp-punkt { background-image: radial-gradient(circle at 50% 50%, #c08a4a 0 22%, transparent 24%), linear-gradient(135deg, #2a3036, #3a424a); }
@@ -1247,6 +1249,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       <div id="fb-zeit">
         <h3>Zeitraum <span class="fb-wert" id="fb-zeit-text"></span></h3>
         <div class="chips" id="f-quick">
+          <button class="chip" type="button" data-q="4w" aria-pressed="false">4 Wochen</button>
           <button class="chip" type="button" data-q="jahr" aria-pressed="false">Dieses Jahr</button>
           <button class="chip" type="button" data-q="12m" aria-pressed="false">12 Monate</button>
           <button class="chip" type="button" data-q="alles" aria-pressed="true">Alles</button>
@@ -1360,9 +1363,12 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
           </div>
           <div class="lay-h">Meine Spuren</div>
           <div class="ebk-reihe ebk-gitter" role="group" aria-label="Spuren">
-            <button class="ebk" type="button" id="mode-heat" aria-pressed="true"><span class="kp kp-heat" aria-hidden="true"></span><span class="kn">Heatmap</span></button>
-            <button class="ebk" type="button" id="mode-sport" aria-pressed="false"><span class="kp kp-sport" aria-hidden="true"></span><span class="kn">Nach Sport</span></button>
+            <button class="ebk" type="button" id="mode-heat" data-heat="alle" aria-pressed="true"><span class="kp kp-heat" aria-hidden="true"></span><span class="kn">Alle</span></button>
+            <button class="ebk" type="button" id="heat-jahr" data-heat="jahr" aria-pressed="false"><span class="kp kp-heat-jahr" aria-hidden="true"></span><span class="kn">Dieses Jahr</span></button>
+            <button class="ebk" type="button" id="heat-4w" data-heat="4w" aria-pressed="false"><span class="kp kp-heat-4w" aria-hidden="true"></span><span class="kn">Letzte 4 Wochen</span></button>
+            <button class="ebk" type="button" id="mode-sport" data-heat="sport" aria-pressed="false"><span class="kp kp-sport" aria-hidden="true"></span><span class="kn">Nach Sport</span></button>
           </div>
+          <p class="hint" id="heat-info" role="status" hidden></p>
           <div id="heat-look-wrap">
             <div class="lay-h">Farben der Heatmap</div>
             <div class="ebk-reihe ebk-gitter" id="heat-look" role="group" aria-label="Farben der Heatmap">
@@ -2832,6 +2838,25 @@ function heatStand(list) {      // heatmap-regler-1.0: wie viele Aktivitäten mi
   const gps = (a) => a.coords && a.coords.length > 1;
   const z = document.getElementById("heat-zeile"); if (z) z.textContent = KE.heatZeile(list.filter(gps).length, D.activities.filter(gps).length);
 }
+/* V9.55.0 spuren-kacheln-1.0 (K4-Rest): Zeitraum-Schnellwahl (Chips im Filter und Kacheln unter «Meine Spuren») und Stand der Kacheln */
+function zeitSetzen(key) {
+  const b = KF.zeitBereich(key, iso(today)); if (!b) return;
+  document.getElementById("f-von").value = b.von; document.getElementById("f-bis").value = b.bis;
+  document.getElementById("f-year").value = "";
+  scheduleRebuild();
+}
+function heatKachelnStand() {
+  const $ = (i) => document.getElementById(i); if (!$("heat-info") || typeof mode === "undefined") return;
+  const z = KF.zeit($("f-von").value, $("f-bis").value, iso(today)), k = KF.heatKachel(mode, z.key);
+  document.querySelectorAll("#mode-heat, #heat-jahr, #heat-4w, #mode-sport").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.heat === k)));
+  const w = KF.sportWahl(filt.sports, Object.keys(SPORTS)), t = KF.heatInfo({ modus: mode, wahl: w, sportLabel: (SPORTS[w] && SPORTS[w].label) || w, zeitKey: z.key, zeitText: z.text });
+  $("heat-info").textContent = t; $("heat-info").hidden = !t;
+}
+function heatKachelTipp(kachel) {
+  const z = KF.zeit(document.getElementById("f-von").value, document.getElementById("f-bis").value, iso(today)), t = KF.heatTipp(mode, z.key, kachel);
+  if (t.zeit) zeitSetzen(t.zeit);
+  setMode(t.modus);
+}
 /* V9.42.0 karte-blatt-1.0 / sport-wahl-1.0 / filter-histogramm-1.0 (K2) */
 function sportChipsSync() { document.querySelectorAll("#f-sport [data-k]").forEach((b) => b.setAttribute("aria-pressed", String(filt.sports.has(b.dataset.k)))); }
 function sportStand() {       // Beschriftung des Knopfes «Sport ▾»: Sport (alle) · Name der Sportart · Mehrere
@@ -2848,6 +2873,7 @@ function chipsStand() {       // Chips Zeitraum · Länge · Höhe zeigen den ge
   setze("chip-hoehe", KF.bereichText(num("f-hm-min"), num("f-hm-max"), "hm"), "Höhe");
   document.querySelectorAll("#panel [data-q]").forEach((b) => b.setAttribute("aria-pressed", String(z.key === b.dataset.q)));
   $("fb-zeit-text").textContent = z.text || "Alles";
+  heatKachelnStand();
 }
 let toastTimer = null;
 function karteToast(text) {
@@ -2904,14 +2930,7 @@ function buildFilterUI() {
   document.getElementById("f-typ").innerHTML = `<option value="">Alle Typen</option>` + typs.map(([t, n]) => `<option value="${esc(t)}">${esc(t)} (${n})</option>`).join("");
   document.querySelectorAll(".flt").forEach((el) => el.addEventListener("input", scheduleRebuild));
   document.querySelectorAll("#panel [data-q]").forEach((b) => b.addEventListener("click", () => {
-    const von = document.getElementById("f-von"), bis = document.getElementById("f-bis"), y = today.getFullYear();
-    const sy = today.getMonth() >= 3 ? y : y - 1;
-    ({ jahr: () => { von.value = `${y}-01-01`; bis.value = ""; },
-       "12m": () => { von.value = iso(addDays(today, -365)); bis.value = ""; },
-       saison: () => { von.value = `${sy}-04-01`; bis.value = `${sy}-10-31`; },
-       alles: () => { von.value = ""; bis.value = ""; } })[b.dataset.q]();
-    document.getElementById("f-year").value = "";
-    scheduleRebuild();
+    zeitSetzen(b.dataset.q);
   }));
   const fy = document.getElementById("f-year");
   fy.innerHTML += [...new Set(D.activities.map((a) => a.date.slice(0, 4)))].sort().reverse().map((y) => `<option value="${y}">${y}</option>`).join("");
@@ -3209,8 +3228,7 @@ function initMap() {
   initPlanner();
   document.querySelectorAll("#heat-look [data-look]").forEach((b) => b.addEventListener("click", () => heatLookSetzen(b.dataset.look)));
   heatLookAnwenden();
-  document.getElementById("mode-heat").addEventListener("click", () => setMode(mode === "heat" ? "off" : "heat"));
-  document.getElementById("mode-sport").addEventListener("click", () => setMode(mode === "sport" ? "off" : "sport"));
+  document.querySelectorAll("#mode-heat, #heat-jahr, #heat-4w, #mode-sport").forEach((b) => b.addEventListener("click", () => heatKachelTipp(b.dataset.heat)));
   document.getElementById("btn-3d").addEventListener("click", (e) => {
     const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", String(on));
     if (on) { map.setTerrain({ source: "dem", exaggeration: 1.25 }); map.easeTo({ pitch: 62, duration: 900 }); }
@@ -3373,7 +3391,7 @@ function kartenUnten() {
 }
 function setMode(m) {
   mode = m;
-  for (const [id, v] of [["mode-heat", "heat"], ["mode-sport", "sport"]]) document.getElementById(id).setAttribute("aria-pressed", String(m === v));
+  heatKachelnStand();
   document.getElementById("legend").hidden = m !== "heat";
   document.getElementById("heat-look-wrap").hidden = m !== "heat";
   store.set("sf.mode", m);

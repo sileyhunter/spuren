@@ -58,5 +58,5 @@ test("Texte: Kommentar nennt hoehe-1.1 und die 1-m-Schwelle; die Anleitung ebens
   const js = R("js/route.js");
   assert.match(js, /\(hoehe-1\.1\)/); assert.doesNotMatch(js, /3-m-Hysterese/);
   assert.match(R("docs/anleitung/karte-routen.md"), /hoehe-1\.1: 100-m-Mittel, 1 m Hysterese/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln)-/);
 });

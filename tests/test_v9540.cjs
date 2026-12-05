@@ -133,6 +133,6 @@ for e in json.load(sys.stdin): print("ok" if tagescoach.pruefen(e) is None else 
 test("Seite und Doku: Hinweis auf Heute nennt Rad und Lauf, Anleitung, Service-Worker-Name", () => {
   assert.match(R("js/v55.js"), /Die lockere Einheit \(Rad oder Lauf\) kann heute ruhiger sein/);
   assert.match(R("docs/anleitung/plan.md"), /z1-lauf-1\.0/); assert.match(R("CHANGELOG.md"), /V9\.54\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9540-lauf-gang-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:540-lauf-gang|550-spuren-kacheln)-/);
   assert.match(R("docs/offen-nach-v55.md"), /253\. \*\*V9\.54\.0/);
 });

@@ -10,7 +10,7 @@
   if (root) root.KF = K;
 })(typeof window !== "undefined" ? window : (typeof self !== "undefined" ? self : null), function (ZEIT) {
   "use strict";
-  const KF = { VERSION: "karte-blatt-1.0", VERSIONEN: { blatt: "karte-blatt-1.0", sport: "sport-wahl-1.0", filter: "filter-histogramm-1.0" } };
+  const KF = { VERSION: "karte-blatt-1.0", VERSIONEN: { blatt: "karte-blatt-1.0", sport: "sport-wahl-1.0", filter: "filter-histogramm-1.0", spuren: "spuren-kacheln-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const p2 = (n) => String(n).padStart(2, "0");
 
@@ -66,7 +66,7 @@
   const isoTag = (d) => d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate());
   const aus = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "")); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
   const dCH = (s) => { const d = aus(s); return d ? d.getUTCDate() + "." + (d.getUTCMonth() + 1) + "." + d.getUTCFullYear() : ""; };
-  /** Welcher Schnellwahl entspricht der gesetzte Zeitraum? {key, text}; key: alles | jahr | 12m | saison | jahr:JJJJ | frei */
+  /** Welcher Schnellwahl entspricht der gesetzte Zeitraum? {key, text}; key: alles | jahr | 12m | 4w | saison | jahr:JJJJ | frei */
   KF.zeit = function (von, bis, heute) {
     const v = von || "", b = bis || "";
     if (!v && !b) return { key: "alles", text: "" };
@@ -74,12 +74,54 @@
     if (v === y + "-01-01" && !b) return { key: "jahr", text: "Dieses Jahr" };
     const vor = new Date(h.getTime() - 365 * 86400000);
     if (v === isoTag(vor) && !b) return { key: "12m", text: "12 Monate" };
+    if (v === isoTag(new Date(h.getTime() - 28 * 86400000)) && !b) return { key: "4w", text: "Letzte 4 Wochen" };
     if (v === sy + "-04-01" && b === sy + "-10-31") return { key: "saison", text: "Saison Apr–Okt" };
     const m = /^(\d{4})-01-01$/.exec(v);
     if (m && b === m[1] + "-12-31") return { key: "jahr:" + m[1], text: m[1] };
     if (v && !b) return { key: "frei", text: "ab " + dCH(v) };
     if (!v && b) return { key: "frei", text: "bis " + dCH(b) };
     return { key: "frei", text: dCH(v) + "–" + dCH(b) };
+  };
+
+  /** Von-/Bis-Tag (ISO) einer Zeitraum-Schnellwahl (alles | jahr | 12m | 4w | saison) für den Tag `heute` (ISO); sonst null.
+   *  Gleiche Rechnung wie KF.zeit, damit Chip und Kachel denselben Zeitraum setzen und wiedererkennen. */
+  KF.zeitBereich = function (key, heute) {
+    const h = aus(heute) || new Date(), y = h.getUTCFullYear(), sy = h.getUTCMonth() >= 3 ? y : y - 1;
+    const vor = (tage) => isoTag(new Date(h.getTime() - tage * 86400000));
+    if (key === "alles") return { von: "", bis: "" };
+    if (key === "jahr") return { von: y + "-01-01", bis: "" };
+    if (key === "12m") return { von: vor(365), bis: "" };
+    if (key === "4w") return { von: vor(28), bis: "" };
+    if (key === "saison") return { von: sy + "-04-01", bis: sy + "-10-31" };
+    return null;
+  };
+
+  /* ---------- Heatmap-Kacheln unter «Meine Spuren» (K4-Rest, spuren-kacheln-1.0) ---------- */
+  /** Drei Zeitraum-Kacheln (Alle · Dieses Jahr · Letzte 4 Wochen) und «Nach Sport»; sie schliessen sich gegenseitig aus. */
+  KF.HEAT_KACHELN = [{ id: "alle", zeit: "alles", label: "Alle" }, { id: "jahr", zeit: "jahr", label: "Dieses Jahr" }, { id: "4w", zeit: "4w", label: "Letzte 4 Wochen" }];
+  /** Welche Kachel gilt: «Nach Sport» (Modus sport), eine Zeitraum-Kachel (Modus heat und Zeitraum passt) oder keine (aus, oder Zeitraum aus dem Filter). */
+  KF.heatKachel = function (modus, zeitKey) {
+    if (modus === "sport") return "sport";
+    if (modus !== "heat") return null;
+    const k = KF.HEAT_KACHELN.find((x) => x.zeit === zeitKey);
+    return k ? k.id : null;
+  };
+  /** Was ein Tipp auf eine Kachel bewirkt: {modus, zeit}; zeit = Schnellwahl-Schlüssel oder null (Zeitraum unverändert).
+   *  Die schon gewählte Kachel schaltet die Spuren aus; jede andere schaltet sie ein (Zeitraum-Kacheln setzen den Zeitraum). */
+  KF.heatTipp = function (modus, zeitKey, kachel) {
+    if (KF.heatKachel(modus, zeitKey) === kachel) return { modus: "off", zeit: null };
+    if (kachel === "sport") return { modus: "sport", zeit: null };
+    const k = KF.HEAT_KACHELN.find((x) => x.id === kachel);
+    return k ? { modus: "heat", zeit: k.zeit } : { modus, zeit: null };
+  };
+  /** Eine Zeile unter den Kacheln, wenn die Spuren eingeschränkt sind: «nur Rad · Zeitraum 12 Monate»; sonst leer.
+   *  wahl = KF.sportWahl (alle | mehrere | Schlüssel), zeitKey/zeitText aus KF.zeit. */
+  KF.heatInfo = function (o) {
+    if (!o || (o.modus !== "heat" && o.modus !== "sport")) return "";
+    const t = [];
+    if (o.wahl && o.wahl !== "alle") t.push(o.wahl === "mehrere" ? "mehrere Sportarten" : "nur " + (o.sportLabel || o.wahl));
+    if (o.zeitKey && !KF.HEAT_KACHELN.some((x) => x.zeit === o.zeitKey) && o.zeitText) t.push("Zeitraum " + o.zeitText);
+    return t.join(" · ");
   };
 
   /* ---------- Histogramm mit Doppelregler ---------- */
