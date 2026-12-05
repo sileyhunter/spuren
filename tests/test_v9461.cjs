@@ -98,7 +98,7 @@ test("Graf (7 Tage): WHOOP-Aufbau – zwei Achsen 0/33/66/100, graue Erholungsli
   assert.deepEqual(Array.from(cfg.data.labels[6]), ["Fr", "04."], "der letzte Tag, wie bei WHOOP Wochentag und Datum");
   assert.deepEqual(Array.from(cfg.data.labels[0]), ["Sa", "28.11."]);
   assert.deepEqual(Array.from(ds.map((d) => d.label)), ["Schlaf", "Belastung", "Erholung"]);
-  assert.deepEqual(Array.from(ds.map((d) => d.yAxisID)), ["y", "y", "y2"]);
+  assert.deepEqual(Array.from(ds.map((d) => d.yAxisID)), ["y2", "y", "y2"], "V9.57.0: Schlaf (0–100 %) hängt an der rechten Achse, sonst läge die Linie ausserhalb der Grafik");
   const e = ds[2], b = ds[1], s = ds[0];
     assert.ok(e.data[6] != null && e.data[6] <= 33, "der Einbruch liegt im roten Bereich");
   assert.equal(e.pointBorderColor[6], FK.WHOOP.rot, "der Punkt trägt die Farbe der Zone");
@@ -233,6 +233,6 @@ test("Seite: Hinweistext nennt den neuen Graf, die Kennungen stehen darin", () =
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(days, activities, LETZTER, 1, { aktBis: LETZTER });
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen)-/);
   assert.ok(R("sw.js").includes('"js/v55.js"'), "v55.js bleibt im Offline-Speicher");
 });

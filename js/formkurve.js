@@ -14,7 +14,7 @@
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
     ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
-    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0", belastung_skala: "belastung-21-1.0", stand: "stand-1.0",
+    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0", belastung_skala: "belastung-21-1.0", stand: "stand-1.0", akt_stand: "akt-stand-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -311,9 +311,25 @@
   FK.aktivitaetenBis = function (D) {
     const m = D && typeof D.updated === "string" ? /^(\d{2})\.(\d{2})\.(\d{4})/.exec(D.updated) : null;
     if (!m || !D.updated_lauf) return null;
-    const tag = `${m[3]}-${m[2]}-${m[1]}`;
-    return D.updated_lauf === "Nacht-Update" || D.updated_lauf === "Tag-Update" ? tag : FK.addDays(tag, -1);   // V9.7 tag-update-1.0: das Tag-Update bringt die Einheiten bis jetzt
+    const tag = `${m[3]}-${m[2]}-${m[1]}`, basis = D.updated_lauf === "Nacht-Update" || D.updated_lauf === "Tag-Update" ? tag : FK.addDays(tag, -1);   // V9.7 tag-update-1.0: das Tag-Update bringt die Einheiten bis jetzt
+    const a = FK.aktStand(D);
+    return a && a.datum > basis ? a.datum : basis;   // V9.57.0 akt-stand-1.0: das Morgen-Update (11:00) bringt keine Einheiten, die vom Tag-Update davor sind aber schon da
   };
+  /** akt-stand-1.0 (V9.57.0): wann zuletzt Einheiten eingespielt wurden (Tag- oder Nacht-Update, Feld `akt_stand` «JJJJ-MM-TT hh:mm»); das Morgen-Update ändert es nicht.
+   *  Bis dahin stand die Belastung nach dem Morgen-Update von 11 Uhr bis zum Tag-Update von 12:15 auf «offen», obwohl die Einheiten bis 10:15 schon da waren. */
+  FK.aktStand = function (D) {
+    const m = D && typeof D.akt_stand === "string" ? /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(D.akt_stand) : null;
+    return m ? { datum: m[1], uhr: `${m[2]}:${m[3]}` } : null;
+  };
+  /** Läuft der Tag noch, d. h. zählt die Belastung nur «bisher»? Nach einem Tag-Update, und nach dem Morgen-Update, wenn davor am selben Tag Einheiten eingespielt wurden. */
+  FK.tagLaeuft = function (D) {
+    if (!D) return false;
+    if (D.updated_lauf === "Tag-Update") return true;
+    const a = FK.aktStand(D), m = typeof D.updated === "string" ? /^(\d{2})\.(\d{2})\.(\d{4})/.exec(D.updated) : null;
+    return !!(D.updated_lauf === "Morgen-Update" && a && m && a.datum === `${m[3]}-${m[2]}-${m[1]}`);
+  };
+  /** « (Einheiten bis 10:15)» nur dort, wo der Stand der Anzeige jünger ist als der der Einheiten (Morgen-Update nach einem Tag-Update), sonst leer. */
+  FK.einheitenBisText = (D) => { const a = D && D.updated_lauf === "Morgen-Update" && FK.tagLaeuft(D) ? FK.aktStand(D) : null; return a ? ` (Einheiten bis ${a.uhr})` : ""; };
   /** Erholung der Nacht (ringe-1.1, seit readiness-3.0 auch in der Ampel): HRV (ln) und Ruhepuls dieser einen Nacht gegen die 60 Tage davor
    *  (mindestens 14 Werte), z = (z_HRV − z_Ruhepuls)/2, Erholung = Φ(z) in %. byDate = Map Datum → Tag. */
   FK.erholungNacht = function (byDate, date) {

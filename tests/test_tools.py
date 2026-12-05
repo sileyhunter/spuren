@@ -655,6 +655,14 @@ _tn = json.load(open(os.path.join(_t11, "d.json")))
 check("Tag-Update zweimal und Nacht-Update danach: dieselbe Einheit, nicht doppelt, Last unverändert",
       len(_tn["activities"]) == 1 and _tn["activities"][0]["tss"] == _tg["activities"][0]["tss"] and _tn.get("updated_lauf") == "Nacht-Update")
 
+# V9.57.0 akt-stand-1.0: Tag- und Nacht-Update führen den Stand der Einheiten, das Morgen-Update lässt ihn stehen
+check("Stand der Einheiten (akt_stand): Tag- und Nacht-Update setzen ihn", re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", str(_tg.get("akt_stand"))) is not None and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", str(_tn.get("akt_stand"))) is not None)
+_tn["akt_stand"] = "2026-12-05 10:15"; json.dump(_tn, open(os.path.join(_t11, "d.json"), "w"))
+json.dump({"lauf": "morgen", "days": [{"date": "2026-11-10", "hrv": 67}]}, open(os.path.join(_t11, "m.json"), "w"))
+merge_daily.main(os.path.join(_t11, "d.json"), os.path.join(_t11, "m.json"))
+_tm = json.load(open(os.path.join(_t11, "d.json")))
+check("Morgen-Update lässt den Stand der Einheiten stehen", _tm.get("akt_stand") == "2026-12-05 10:15" and _tm.get("updated_lauf") == "Morgen-Update")
+
 # ---------- V5.9.6 Laktat-Einzelmessungen über die Zeit (laktat-drift-1.0, erfundene Sekundenreihe) ----------
 import series as SER14  # noqa: E402
 import laktat_vorschau as LV14  # noqa: E402

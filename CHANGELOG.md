@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.57.0 · 05.12.2026 · Belastung nach dem Morgen-Update nicht mehr «offen», Ringe antippbar, Schlaf-Linie zurück (akt-stand-1.0, ringe-tippen-1.0)
+Silas am 5.12.2026: «warum ist Belastung so [offen]?» und «ich will die einzelnen Kreise anklicken können; auf Heute will ich die Kreise anklicken und in den Wochenverlauf kommen».
+- **Belastung «offen» (Ursache):** das Morgen-Update (11:00) bringt keine Einheiten und setzte den Stand auf «Einheiten bis gestern»; ein Tag-Update um 11:15 gibt es nicht. So stand die Belastung von 11 Uhr bis zum Tag-Update um 12:15 auf «offen», obwohl die Einheiten bis 10:15 schon da waren. Neu: `tools/merge_daily.py` führt beim Tag- und Nacht-Update das Feld `akt_stand` («JJJJ-MM-TT hh:mm»), das Morgen-Update lässt es stehen. `FK.aktivitaetenBis` nimmt es auf, `FK.tagLaeuft` und `FK.einheitenBisText` zeigen dann «Bisher heute (Einheiten bis 10:15)» statt «offen». Am nächsten Morgen gilt wieder «offen» bis zum ersten Tag-Update.
+- **Ringe antippbar:** auf **Heute** öffnet ein Ring den Verlauf («Belastung und Erholung») mit diesem Ring im Vordergrund, «Verlauf ›» öffnet ohne Fokus. Im **Verlauf** stellt ein Ring seine Linie nach vorne (kräftig, mit Werten, dazu eine Zeile mit den Zahlen des gewählten Tages), die anderen werden blass; nochmals antippen zeigt wieder alles. Die Spalte des Rings in der 7-Tage-Liste ist markiert. Tastatur (Enter/Leertaste) geht auch.
+- **Schlaf-Linie im Verlauf:** hing seit der 0–21-Skala der Belastung (belastung-21-1.0) an der linken Achse und lag ausserhalb der Grafik. Jetzt rechte Achse 0–100 %.
+- Tests: `tests/test_v9570.cjs` (11), `tests/test_v9461.cjs` (Achse), `tests/test_tools.py` (akt_stand); Durchklick Ringe tippt die Ringe an.
+- **Offen:** am iPhone prüfen (`docs/offen-nach-v55.md` Nr. 256). Nächste Etappe: Alltags-Puls in der Belastung (die Belastung steht bei einem Tag ohne Einheit auf 0.0).
+
 ## V9.56.0 · 05.12.2026 · Wochenurteil «zu hart / passt / Luft nach oben» und Beleg der Tagesform (wochenurteil-1.0, tagesform-beleg-1.0)
 Silas am 5.12.2026: «Die Seite soll wochenweise analysieren … ein Wochenurteil mit konkretem Vorschlag, der Plan ändert sich nur mit meiner Zustimmung» und «belege es an meinen Wochen».
 - **Heute:** unter der Tagesform eine Zeile «Woche: zu hart / passt / Luft nach oben – N von 7 Morgen müde, M frisch», aufklappbar mit Gründen, einem konkreten Vorschlag (z. B. etwa 15 % weniger Umfang und eine harte Einheit weniger, Intervalle bleiben; oder etwa 10 % mehr, vorzugsweise locker), Link zu den Planeinstellungen und dem Beleg. Der Plan ändert sich nur, wenn du etwas übernimmst.

@@ -1006,7 +1006,9 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .ringe .rg { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; }
 .ringe .rg svg { width: 100%; max-width: 132px; }
 .ringe .rg b { font: 600 14px var(--f-body); } .ringe .rg small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
-.ringe .rg.miss svg { opacity: .55; }
+.ringe .rg.miss svg { opacity: .55; } .ringe .rg[data-ring] { cursor: pointer; border-radius: 16px; padding: 6px 2px; -webkit-tap-highlight-color: transparent; } .ringe .rg[data-ring]:active { background: var(--surface-2); }
+.ringe .rg.fokus { background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line-2); } .rg-fokus { margin: 4px 0 8px; font-size: 13.5px; } .rg-fokus-aus { color: var(--muted); font-size: 12.5px; }
+.rg-tab[data-fokus="erholung"] :is(th, td):nth-child(2), .rg-tab[data-fokus="schlaf"] :is(th, td):nth-child(3), .rg-tab[data-fokus="belastung"] :is(th, td):nth-child(4) { background: var(--surface-2); }
 .chart.mid { height: 210px; }
 @media (max-width: 420px) { .ringe { gap: 4px; } .ringe .rg small { font-size: 10.5px; } }
 /* V9.44.6 ringe-whoop-1.0 / ringe-tage-1.0 (V9.46.1 ringe-graf-1.0, ringe-heute-1.0): Farben der WHOOP-Richtlinien (gleiche Werte wie FK.WHOOP in js/formkurve.js), 7-Tage-Liste mit Wochentag und Datum */
@@ -1719,6 +1721,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         <div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub" id="ringe-sub"></div></div>
           <div class="seg" id="ringe-range" role="group" aria-label="Zeitraum des Verlaufs"><button data-n="7" aria-pressed="true">7 Tage</button><button data-n="28" aria-pressed="false">28 Tage</button></div></div>
         <div class="ringe" id="ringe"><p class="hint">Wird berechnet …</p></div>
+        <p class="rg-fokus" id="ringe-fokus" hidden></p>
         <div class="chart mid"><canvas id="c-ringe" aria-label="Erholung, Schlaf und Belastung im Verlauf, je 0 bis 100 Prozent"></canvas></div>
         <p class="rg-legende" id="ringe-legende"><span class="lg"><i class="wh-gruen"></i>Erholung 67–100 %</span><span class="lg"><i class="wh-gelb"></i>34–66 %</span><span class="lg"><i class="wh-rot"></i>0–33 %</span><span class="lg"><i class="wh-schlaf"></i>Schlaf</span><span class="lg"><i class="wh-belastung"></i>Belastung</span></p>
         <h3 class="rg-tage-h">Die letzten 7 Tage</h3>

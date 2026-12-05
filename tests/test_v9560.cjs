@@ -123,5 +123,5 @@ test("Seite: Modul vor der Oberfläche geladen, im Service Worker, Heute zeigt d
 test("Doku: Anleitung, Änderungsliste, offene Punkte, Service-Worker-Name", () => {
   assert.match(R("docs/anleitung/plan.md"), /wochenurteil-1\.0/); assert.match(R("docs/anleitung/plan.md"), /tagesform-beleg-1\.0/);
   assert.match(R("CHANGELOG.md"), /V9\.56\.0/); assert.match(R("docs/offen-nach-v55.md"), /255\. \*\*V9\.56\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9560-wochenurteil-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:560-wochenurteil|570-ringe-tippen)-/);
 });
