@@ -112,6 +112,19 @@ def main():
             tf = seite.evaluate("""() => { const p = document.querySelector('#heute-ringe .rg-tagesform'); if (!p) return null; const r = p.getBoundingClientRect();
               return { stufe: p.dataset.tagesform, text: p.innerText.replace(/\\s+/g, ' ').trim(), rechts: r.right, fenster: innerWidth, nachSatz: !!(document.querySelector('#heute-ringe .rg-satz').compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }; }""")
             pruefe(f"{s}: Heute: Zeile «Tagesform: …» mit Stufe, unter dem Satz, im Bildschirm", bool(tf) and tf["stufe"] in ("frisch", "mittel", "muede", "krank", "unklar") and tf["text"].startswith("Tagesform:") and tf["nachSatz"] and tf["rechts"] <= tf["fenster"] + 1, str(tf))
+            # V9.56.0 wochenurteil-1.0: Zeile «Woche: …» unter der Tagesform, aufklappbar mit Gründen, Vorschlag und Beleg (rechnet erst beim Aufklappen)
+            wo = seite.evaluate("""() => { const d = document.querySelector('#heute-ringe details.rg-woche'); if (!d) return null; const r = d.getBoundingClientRect();
+              return { urteil: d.dataset.urteil, text: d.querySelector('summary').innerText.replace(/\\s+/g, ' ').trim(), rechts: r.right, fenster: innerWidth, offen: d.open, nachTagesform: !!document.querySelector('#heute-ringe .rg-tagesform').compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING }; }""")
+            pruefe(f"{s}: Heute: Zeile «Woche: …» mit Urteil, unter der Tagesform, zugeklappt, im Bildschirm", bool(wo) and wo["urteil"] in ("zu_hart", "passt", "luft", "krank") and wo["text"].startswith("Woche:") and not wo["offen"] and wo["rechts"] <= wo["fenster"] + 1, str(wo))
+            if wo:
+                seite.locator("#heute-ringe details.rg-woche > summary").click()
+                seite.wait_for_selector("#heute-ringe details.rg-woche[open] [data-beleg] .rg-beleg-satz, #heute-ringe details.rg-woche[open] [data-beleg] .hint:not(:has-text('berechnet'))", timeout=8000)
+                wm = seite.evaluate("""() => { const d = document.querySelector('#heute-ringe details.rg-woche'), m = d.querySelector('.rg-woche-mehr'), r = m.getBoundingClientRect();
+                  return { gruende: d.querySelectorAll('.rg-woche-gr li').length, vorschlag: !!d.querySelector('.rg-woche-vor') || d.dataset.urteil === 'krank', hinweis: /Einschätzung nach Trainingspraxis/.test(m.innerText), beleg: d.querySelector('[data-beleg]').innerText.replace(/\\s+/g, ' ').trim().slice(0, 80),
+                    rechts: r.right, fenster: innerWidth, doc: document.documentElement.scrollWidth }; }""")
+                pruefe(f"{s}: Heute: «Woche» aufgeklappt: Gründe, Vorschlag, Hinweis, Beleg, kein Überlauf", wm["gruende"] >= 1 and wm["vorschlag"] and wm["hinweis"] and wm["beleg"] and "berechnet" not in wm["beleg"] and wm["rechts"] <= wm["fenster"] + 1 and wm["doc"] <= wm["fenster"] + 1, str(wm))
+                seite.locator("#heute-ringe").screenshot(path=str(BILDER / f"heute_woche_{s}.png"))
+                seite.locator("#heute-ringe details.rg-woche > summary").click()
             pruefe(f"{s}: Heute: Karte läuft nicht über den Rand, steht unter den Kacheln, Check-in bleibt", h["rechts"] <= h["fenster"] + 1 and h["doc"] <= h["fenster"] + 1 and h["nach"] and h["kacheln"] and h["checkin"], str(h))
             seite.locator("#heute-ringe").scroll_into_view_if_needed()
             seite.locator("#heute-ringe").screenshot(path=str(BILDER / f"heute_ringe_{s}.png"))

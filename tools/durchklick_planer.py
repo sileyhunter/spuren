@@ -209,7 +209,7 @@ def main():
                 seite.click("#rs-wx-neu"); seite.wait_for_timeout(900)
                 zeile = K("(document.getElementById('rs-wx-zeile') || {}).textContent || ''")
                 pruefe(f"{name}: Wetterzeile: Temperatur, Niederschlag, Wind mit Richtung, Stand", "°C" in zeile and " mm" in zeile and "Wind" in zeile and "km/h" in zeile and "Stand" in zeile, zeile)
-                K("(() => { const e = document.getElementById('rs-start'); const t = new Date(Date.now() + 26 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+                K("(() => { const e = document.getElementById('rs-start'); const t = new Date(Date.now() + 40 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
                 seite.wait_for_timeout(900)
                 pruefe(f"{name}: Startzeit ändern lädt das Wetter neu (Start im Zustand, Zeile da)", K("window.RTUI.state().startUnix") > K("Date.now() / 1000 + 20 * 3600") and "°C" in K("(document.getElementById('rs-wx-zeile') || {}).textContent || ''"))
             seite.click("#pl-save")

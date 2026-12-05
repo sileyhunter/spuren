@@ -344,6 +344,39 @@
     const hinweis = tf.stufe === "muede" ? " Die lockere Einheit (Rad oder Lauf) kann heute ruhiger sein – siehe Vorschlag im Coach." : "";
     return `<p class="rg-tagesform" data-tagesform="${C.esc(tf.stufe)}"><span class="rg-tf-punkt" style="background:${farbe}" aria-hidden="true"></span><b>Tagesform: ${C.esc(tf.wort)}</b>${grund ? ` – ${C.esc(grund)}.` : ""}${hinweis}</p>`;
   }
+  /** V9.56.0 tagesform-beleg-1.0: Beleg als kleine Tabelle (Tagesform des Morgens → Puls bei gleicher Leistung gegenüber den 60 Tagen davor); auch im Bereitschaft-Blatt. */
+  V.belegHTML = function (C, B) {
+    if (!B) return "";
+    const name = { frisch: "frisch", mittel: "mittel", muede: "müde" };
+    const wert = (g) => (g.mittel == null ? (g.n ? "zu wenige" : "–") : `${g.mittel > 0 ? "+" : g.mittel < 0 ? "−" : "±"}${C.fmt(Math.abs(g.mittel), 1)} bpm`);
+    const tab = `<div class="tablewrap"><table class="t rd-pruef-t" data-keine-liste><tr><th>Tagesform</th><th>Anzahl</th><th>Puls Δ</th></tr>${B.gruppen.map((g) => `<tr><td>${C.esc(name[g.k] || g.k)}</td><td>${g.n}</td><td>${wert(g)}</td></tr>`).join("")}</table></div>`;
+    return `<p class="rg-beleg-satz"><b>Beleg an deinen Daten:</b> ${C.esc(B.text)}</p>${tab}<p class="hint">${B.n} gleichmässige Blöcke${B.von ? ` vom ${C.dateCH(B.von)} bis ${C.dateCH(B.bis)}` : ""}; Puls Δ = Puls bei gleicher Leistung gegenüber deinen 60 Tagen davor. Beobachtung, kein Beweis: Hitze, Höhe und Trinken wirken mit. Regel ${C.esc(B.v)}.</p>`;
+  };
+  let BELEG = null;
+  /** V9.56.0 wochenurteil-1.0: «Woche: zu hart / passt / Luft nach oben» mit Gründen, Vorschlag und Beleg (die Prüfung rechnet erst beim Aufklappen). */
+  function wochenZeile(C, F, istHeute) {
+    if (!istHeute || !window.WU || !window.TF) return "";
+    let u = null;
+    try { u = window.WU.baue(F, window.TF, C.D.days, C.D.activities, window.V5UI && window.V5UI.befinden ? window.V5UI.befinden() : [], C.iso(C.today)); } catch (e) { console.error(e); }
+    if (!u || u.urteil === "unklar") return "";
+    const farbe = { zu_hart: F.zonenFarbe(20), passt: F.zonenFarbe(80), luft: C.css("--accent"), krank: C.css("--muted") }[u.urteil] || C.css("--muted");
+    const t = u.tage, kurz = u.urteil === "krank" ? "erst gesund werden" : `${t.muede} von ${t.bekannt} Morgen müde, ${t.frisch} frisch`;
+    const gruende = `<ul class="rg-woche-gr">${u.gruende.map((g) => `<li>${C.esc(g)}</li>`).join("")}</ul>`;
+    const vor = u.vorschlag ? `<p class="rg-woche-vor"><b>Vorschlag:</b> ${C.esc(u.vorschlag.text)}</p>` : "";
+    const link = u.urteil === "zu_hart" || u.urteil === "luft" ? `<p class="rg-woche-link"><a href="#plan-einstellungen">Planeinstellungen öffnen ›</a> (Steigerung)</p>` : "";
+    return `<details class="rg-woche" data-urteil="${C.esc(u.urteil)}"><summary><span class="rg-tf-punkt" style="background:${farbe}" aria-hidden="true"></span><span class="rg-woche-t"><b>Woche: ${C.esc(u.wort)}</b> – ${C.esc(kurz)}. <span class="rg-woche-auf">Warum? ›</span></span></summary>
+      <div class="rg-woche-mehr">${gruende}${vor}${link}<div class="rg-beleg" data-beleg><p class="hint">Beleg wird berechnet …</p></div><p class="rg-woche-hin">${C.esc(u.hinweis)} Regel ${C.esc(u.v)}.</p></div></details>`;
+  }
+  function wochenBeleg(C, box) {
+    const ziel = box && box.querySelector("[data-beleg]"); if (!ziel) return;
+    const F = window.FK;
+    setTimeout(() => {
+      try {
+        if (!BELEG) { const ap = F.ampelPruefung(C.D.days, C.D.activities, window.V5UI && window.V5UI.befinden ? window.V5UI.befinden() : [], C.iso(C.today)); BELEG = window.WU.beleg(window.TF, ap.zeilen); }
+        ziel.innerHTML = BELEG.n < 10 ? `<p class="hint">Noch zu wenige gleichmässige Blöcke für einen Beleg (${BELEG.n}).</p>` : V.belegHTML(C, BELEG);
+      } catch (e) { console.error(e); ziel.innerHTML = `<p class="hint">Beleg nicht berechenbar.</p>`; }
+    }, 30);
+  }
   V.ringeHeute = function (C) {
     const box = $("heute-ringe"); if (!box || !window.FK) return;
     const { F, heute, tag, r } = ringeBasis(C, 1), WH = F.WHOOP, e = r.erholung, teil = C.D.updated_lauf === "Tag-Update" && r.date === heute;
@@ -353,8 +386,9 @@
     box.hidden = false; STAND_C = C;
     box.innerHTML = `<div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub">${tag === heute ? "Heute" : "Stand"}, ${C.dateCH(tag)}</div><div class="rg-standzeile">${standZeile(C, false)}</div></div></div>
       <div class="ringe klein">${ringStueck(C, e, F.zonenFarbe(e) || C.css("--muted"), "Erholung", sE)}${ringStueck(C, r.schlaf, WH.schlaf, "Schlaf", sS)}${ringStueck(C, r.strain, WH.belastung, "Belastung", sB, r.belastungOffen ? "offen" : null, r.strain == null ? null : { max: F.STRAIN_MAX, text: C.fmt(r.strain, 1), unit: "von 21" })}</div>
-      <p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>${tagesformZeile(C, F, tag === heute)}
+      <p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>${tagesformZeile(C, F, tag === heute)}${wochenZeile(C, F, tag === heute)}
       <div class="rg-fuss"><button type="button" class="btn rg-mehr" data-rg="mehr" aria-label="Verlauf der letzten Tage öffnen">Verlauf ›</button></div>`;
+    const wd = box.querySelector("details.rg-woche"); if (wd) wd.ontoggle = () => { if (wd.open && !wd.dataset.beleg) { wd.dataset.beleg = "1"; wochenBeleg(C, wd); } };
     box.querySelector("[data-rg='mehr']").onclick = () => { if (window.APP && window.APP.showTab) window.APP.showTab("erholung"); else location.hash = "#erholung"; };
   };
   /** Bereitschaft im Verlauf: drei synchronisierte Mini-Grafiken mit gemeinsamer Zeitachse statt einer Grafik mit zwei Skalen. */

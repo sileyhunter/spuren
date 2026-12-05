@@ -1033,7 +1033,7 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .rg-stand { font: 11.5px var(--f-mono); color: var(--muted); } .rg-stand.alt { color: var(--warn, #c46f08); font-weight: 600; }
 .neu-daten { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 80; max-width: calc(100vw - 24px); }
 .neu-daten button { font: 600 13px var(--f-body, system-ui); background: var(--accent); color: var(--accent-fg, #fff); border: 0; border-radius: 999px; padding: 9px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
-.rg-satz { margin: 6px 0 0; font-size: 13.5px; } .rg-tagesform { margin: 6px 0 0; font-size: 13.5px; } .rg-tf-punkt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; } .rg-fuss { display: flex; justify-content: flex-end; margin-top: 8px; } .rg-mehr { white-space: nowrap; }
+.rg-satz { margin: 6px 0 0; font-size: 13.5px; } .rg-tagesform { margin: 6px 0 0; font-size: 13.5px; } .rg-woche { margin: 6px 0 0; font-size: 13.5px; } .rg-woche > summary { cursor: pointer; list-style: none; } .rg-woche > summary::-webkit-details-marker { display: none; } .rg-woche-auf { color: var(--accent); white-space: nowrap; } .rg-woche-mehr { margin: 6px 0 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; } .rg-woche-gr { margin: 0 0 6px; padding-left: 18px; } .rg-woche-vor, .rg-woche-link, .rg-beleg-satz { margin: 6px 0; } .rg-woche-hin { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); } .rg-beleg { margin-top: 8px; } .rg-tf-punkt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; } .rg-fuss { display: flex; justify-content: flex-end; margin-top: 8px; } .rg-mehr { white-space: nowrap; }
 @media (max-width: 420px) { .rg-tab { font-size: 12px; } .rg-tab td small, .rg-tab tbody th small { font-size: 10px; } .rg-tab td b { font-size: 14px; } }
 /* ===================== V5.3: Fortschritt, Ernährung, Schwimmübungen ===================== */
 .v53-rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -2224,6 +2224,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v82.js"></script>
 <script src="js/v82-ui.js"></script>
 <script src="js/tagesform.js"></script>
+<script src="js/wochenurteil.js"></script>
 <script src="js/v83.js"></script>
 <script src="js/v83-ui.js"></script>
 <script src="js/v85.js"></script>

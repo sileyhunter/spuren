@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.56.0 · 05.12.2026 · Wochenurteil «zu hart / passt / Luft nach oben» und Beleg der Tagesform (wochenurteil-1.0, tagesform-beleg-1.0)
+Silas am 5.12.2026: «Die Seite soll wochenweise analysieren … ein Wochenurteil mit konkretem Vorschlag, der Plan ändert sich nur mit meiner Zustimmung» und «belege es an meinen Wochen».
+- **Heute:** unter der Tagesform eine Zeile «Woche: zu hart / passt / Luft nach oben – N von 7 Morgen müde, M frisch», aufklappbar mit Gründen, einem konkreten Vorschlag (z. B. etwa 15 % weniger Umfang und eine harte Einheit weniger, Intervalle bleiben; oder etwa 10 % mehr, vorzugsweise locker), Link zu den Planeinstellungen und dem Beleg. Der Plan ändert sich nur, wenn du etwas übernimmst.
+- **Regeln (`js/wochenurteil.js`):** letzte 7 Tage; zu hart bei 3 müden Morgen, 2 müden bei Last ≥ 130 % des 4-Wochen-Schnitts, 1 müdem bei Last ≥ 150 % oder zwei Wochen ohne frischen Morgen; Luft nach oben ohne müden Morgen, mit mindestens 60 % frischen und Last ≤ 110 %. Unter 4 Tagen mit Morgenwerten «noch unklar», bei Krankheitszeichen «krank». **Ehrlich als Einschätzung nach Trainingspraxis gekennzeichnet**, an den eigenen Wochen nicht belegbar.
+- **Beleg:** Puls bei gleicher Leistung (gleichmässige Blöcke) nach Tagesform des Morgens, gegen die 60 Tage davor – im Aufklappteil der Heute-Zeile und im Bereitschaft-Blatt (Ampel-Prüfung, Tabelle «Tagesform»). «Belegt», wenn müde minus frisch mindestens 2 bpm und mehr als das Doppelte des Fehlers ist. Rechnet erst beim Aufklappen. `FK.ampelPruefung` liefert dafür zusätzlich `zeilen`.
+- Tests: `tests/test_v9560.cjs` (12, alle Werte erfunden); Speichername-Muster der älteren Tests erweitert; Durchklick Ringe prüft die Wochenzeile.
+- **Offen:** am iPhone prüfen (`docs/offen-nach-v55.md` Nr. 255).
+
 ## V9.55.0 · 05.12.2026 · Karte K4-Rest: Heatmap-Kacheln nach Zeitraum, Chip «4 Wochen» (spuren-kacheln-1.0)
 Silas am 5.12.2026 (per Tippen): nach V9.53.0 als Nächstes «K4-Rest Karte». Vorlage: Projekt `claude/auftrag-karte-komoot-strava.md` (K4) und `claude/stand-k4-karte.md` («Offen»).
 - **Ebenen-Blatt → «Meine Spuren»:** vier Kacheln **Alle · Dieses Jahr · Letzte 4 Wochen · Nach Sport** (vorher: Heatmap · Nach Sport). Die drei Zeitraum-Kacheln schalten die Heatmap ein **und** setzen den Zeitraum (derselbe wie im Filter); die leuchtende Kachel noch einmal tippen schaltet die Spuren aus. «Nach Sport» lässt den Zeitraum stehen. Heatmap ein/aus und Zeitraumwechsel: je ein Tipp.

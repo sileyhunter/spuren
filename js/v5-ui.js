@@ -819,6 +819,13 @@
   V.befinden = () => V.merged("befinden", "befinden", (e) => e.date);
   /* V6.3 ampel-pruefung-1.1 (1.1: Morgen-Stand ohne die Last des Tages): Puls bei gleicher Leistung je Ampel-Stand jenes Morgens (formkurve.js), einmal je Seitenaufruf gerechnet */
   let AP = null;
+  /** V9.56.0 tagesform-beleg-1.0: dieselben Blöcke, gruppiert nach der Tagesform jenes Morgens (js/wochenurteil.js). */
+  function tagesformBeleg() {
+    try {
+      if (!window.WU || !window.TF || !window.V55 || !AP || !AP.zeilen) return "";
+      return `<div class="rd-tf-beleg">${window.V55.belegHTML(C, window.WU.beleg(window.TF, AP.zeilen))}</div>`;
+    } catch (e) { console.error(e); return ""; }
+  }
   function ampelPruefungZeigen() {
     const box = $("rd-pruef-box"); if (!box) return;
     if (!AP) { try { AP = FK().ampelPruefung(C.D.days, C.D.activities, V.befinden(), isoToday()); } catch (e) { console.error(e); box.innerHTML = `<p class="hint">Nicht berechenbar.</p>`; return; } }
@@ -828,6 +835,7 @@
       : `<p class="keep rd-pruef-was">Puls Δ = Puls bei gleicher Leistung gegenüber deinen 60 Tagen davor. Höher heisst: die gleiche Leistung kostete mehr.</p>
       <div class="tablewrap"><table class="t rd-pruef-t" data-keine-liste><tr><th>Ampel</th><th>Anzahl</th><th>Puls Δ</th></tr>${AP.ampel.filter((g) => g.n).map(zeile).join("")}</table></div>
       <div class="tablewrap"><table class="t rd-pruef-t" data-keine-liste><tr><th>Garmin</th><th>Anzahl</th><th>Puls Δ</th></tr>${AP.garmin.filter((g) => g.n).map(zeile).join("")}</table></div>
+      ${tagesformBeleg()}
       <p class="hint">Gleichmässige 10-min-Blöcke (Rad um 200 W, Laufen um 5:30/km), je Ampel-Stand bzw. Garmin-Readiness jenes Morgens.</p>
       <p class="hint">${AP.n} Einheiten vom ${dch(AP.von)} bis ${dch(AP.bis)}. Beobachtung, kein Beweis: Hitze, Höhe, Trinken und Gerät wirken mit; Gruppen unter 5 Einheiten ohne Wert. Garmins Readiness fliesst nicht in die Ampel ein. Regel ${esc(AP.v)}.</p>`;
   }

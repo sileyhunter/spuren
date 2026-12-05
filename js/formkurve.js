@@ -749,12 +749,12 @@
       const ref = E.filter((x) => x.art === e.art && e.n - x.n >= 1 && e.n - x.n <= opt.tage);
       if (ref.length < opt.minRef) continue;
       const r = FK.readiness(days, acts, befinden, e.date);
-      zeilen.push({ date: e.date, d: e.hr - mean(ref.map((x) => x.hr)), status: r.status, garmin: (tagOf.get(e.date) || {}).readinessLevel || null });
+      zeilen.push({ date: e.date, d: e.hr - mean(ref.map((x) => x.hr)), status: r.status, garmin: (tagOf.get(e.date) || {}).readinessLevel || null, r });     // r: für die Prüfung der Tagesform (V9.56.0, tagesform-beleg-1.0)
     }
     const gruppen = (key, reihe) => reihe.map((k) => { const v = zeilen.filter((z) => z[key] === k).map((z) => z.d);
       return { k, n: v.length, mittel: v.length >= opt.minGruppe ? +mean(v).toFixed(1) : null }; });
     return { v: FK.VERSIONS.ampel_pruefung, n: zeilen.length, von: zeilen.length ? zeilen[0].date : null, bis: zeilen.length ? zeilen[zeilen.length - 1].date : null,
-      ampel: gruppen("status", ["bereit", "normal", "vorsichtig", "nicht beurteilbar"]), garmin: gruppen("garmin", ["PRIME", "HIGH", "MODERATE", "LOW", "POOR"]) };
+      ampel: gruppen("status", ["bereit", "normal", "vorsichtig", "nicht beurteilbar"]), garmin: gruppen("garmin", ["PRIME", "HIGH", "MODERATE", "LOW", "POOR"]), zeilen };
   };
   const labelOf = (k) => ({ hrv: "HRV", rhr: "Ruhepuls", schlaf: "Schlaf" }[k] || k);
   /** Verlauf für die Trendgrafik (21 oder 42 Tage): Tageswerte und Referenzband der HRV. */
