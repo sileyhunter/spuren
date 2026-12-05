@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.53.0 · 05.12.2026 · Planer-Fuss kürzen: ✕ nur bei ganz offenem Blatt, Kälte-Hinweis ab 8 °C (planer-fuss-1.0)
+Silas am 5.12.2026 (per Tippen): nach V9.51.0 als Nächstes «Planer-Fuss weiter kürzen»; von den Vorschlägen gewählt: «✕ weglassen». Kälte-Schwelle: «Kälte schon bis 8 °C».
+- **✕ nur bei ganz offenem Blatt (Handy):** im kleinen und im halben Blatt fehlt ✕ (CSS im Handy-Block, `index.html`); dort schliesst der Planen-Knopf auf der Karte. Ganz offen ist die Karte samt Planen-Knopf verdeckt, darum steht dort ✕ weiter. Am Desktop bleibt ✕ immer.
+- **Zählung ehrlicher (nur Werkzeug, `tools/durchklick_planer.py`, `ZAEHLER_BILD`):** gezählt wird, was im Blatt wirklich im Bild ist (nicht vom Scrollbereich abgeschnitten); Sportleiste und Reiter zählen je als eine Wahl. Erste Ansicht nach dem Zeichnen am Handy: **8** Bedienelemente (Sportleiste, Skirouten folgen, Start, Wetter, ↶, Mehr, ⋯, Weiter), mit dem Profil davor **7**. Nach der alten Zählweise (alles im Fenster, auch Abgeschnittenes) wären es 11 bzw. 10, vor dieser Etappe 12; die frühere Zahl 17 zählte zusätzlich Verdecktes mit. Ziel «höchstens 8 im Bild» ist damit erreicht; Scrolllänge (2,9 Bildschirme) und Zeichen (rund 610) unverändert.
+- **Kälte-Hinweis ab 8 °C** (`RW.SCHWELLEN.kalt_c`, vorher 3 °C): «Kalt (bis N °C hinunter): Handschuhe und warme Kleidung mitnehmen.»
+- Durchklicks: `durchklick_planer.py` (360 Schritte: ✕ nur ganz offen, Planen-Knopf schliesst, Zählung im Bild), `durchklick_karte.py` schliesst den Planer mit dem Planen-Knopf.
+- Tests: `tests/test_v9530.cjs` (6); Speichername-Muster der älteren Tests erweitert; `test_v9510.cjs` (kalt 8).
+- **Offen:** am iPhone prüfen (`docs/offen-nach-v55.md` Nr. 252).
+
 ## V9.52.0 · 05.12.2026 · Tagesform steuert die Grundlage: ein Tageswert, Z1 gleichmässig bei Müdigkeit (tagesform-1.0, z1-gang-1.0)
 Silas am 5.12.2026 (10:43 und 10:51): «bin ich müde und es steht Grundlage 2 Stunden, soll Zone 1 kommen, dass es mich für die Intervalle am nächsten Tag vorbereitet … nicht 0 bis zur Obergrenze, sondern ein Band darunter und Zwift in der Mitte – ich steuere mit Plus und Minus»; «Intervalle sollen nicht verschwinden, ab und zu das Ego wegstecken»; «wochenweise analysieren, ich messe Fitness am Puls bei gleicher Leistung»; Ampel und Erholung widersprachen sich teils.
 - **Tagesform (`js/tagesform.js`, `tagesform-1.0`):** ein Wert (frisch / mittel / müde) aus Erholung der Nacht, HRV, Ruhepuls, Check-in (Beine, Energie, Schlaf), Belastung und Ampel, mit den Gründen. Heute zeigt ihn unter den Ringen («Tagesform: müde – Erholung der Nacht 28 % …»). Punkte und Stufen: `docs/anleitung/plan.md`.

@@ -114,9 +114,9 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 ## Wetter als Datenreihe (V9.51.0, wetter-reihe-1.0; Karte K6)
 - **Reiter «Sonne/UV»** (`TABS.sonne`, Gruppe Wetter): UV-Index zur Durchfahrtszeit (`w.uvi`), Karte und Legende nach `RW.UV_STUFEN` (WHO), Farben `--rp-uv-0…-11`. Fehlt der Wert: «Unbekannt», nie 0.
 - **Legendenbereich der Wetter-Reiter** (`wetterBlock(tab)` in `js/routen-ui.js`): Kopfzeile (`RW.kopfzeile`, `.rp-wkopf`), Wettersymbole (`RW.symbol`, `.rp-wsym`), im Reiter Wind die Anteile (`RW.windAnteile`, `.rp-wanteil`), darunter «Zum Mitnehmen» (`RW.empfehlungen`, `.rp-empf`, höchstens drei Sätze). Schritte je 20 m aus `wxAt(k)` (`wetterSchritte`).
-- **Schwellen** (Konstanten `RW.SCHWELLEN`): Wind ±5 km/h, Regen 0,5 mm/h, Regenwahrscheinlichkeit 40 %, Gegenwind 40 % der Strecke, Böen 50 km/h, heiss 28 °C, kalt 3 °C, UV 6, höchstens 3 Sätze. Änderung = Konstante und `tests/test_v9510.cjs`.
+- **Schwellen** (Konstanten `RW.SCHWELLEN`): Wind ±5 km/h, Regen 0,5 mm/h, Regenwahrscheinlichkeit 40 %, Gegenwind 40 % der Strecke, Böen 50 km/h, heiss 28 °C, kalt bis 8 °C (Silas, 5.12.2026; vorher 3 °C), UV 6, höchstens 3 Sätze. Änderung = Konstante und `tests/test_v9510.cjs`.
 - Flagge an der senkrechten Linie: «km · m · hh:mm» (`drawCursor`, Zeit aus `infoAt(d).t`).
-- Prüfen: `node --test tests/test_v9510.cjs`; `python3 -I tools/durchklick_planer.py` (350 Schritte).
+- Prüfen: `node --test tests/test_v9510.cjs`; `python3 -I tools/durchklick_planer.py` (360 Schritte).
 
 ## Jagd-Wind (V9.28.0, jagd-wind-1.0)
 - Eintrag «Wind und Ringe um den Standort» (`#btn-wind`, seit V9.41.0 im Ebenen-Blatt statt als runder Knopf; öffnet er das Wind-Blatt, geht das Ebenen-Blatt zu) öffnet das Blatt «Wind & Wetter» (`#wind-blatt`): vier Distanzringe um «Mein Standort» (`watchPosition`, nur bei offenem Blatt) oder die «Kartenmitte»; Abstände zoomabhängig (`JW.ringAbstaende`, runde Werte `JW.NETT`, ca. 70 px). Stundenkarten (24 h) mit Pfeil (= wohin der Wind weht), m/s, °C, Uhrzeit; die gewählte Stunde steuert die rote Geruchsfahne (`JW.fahne`, ±25°, bis zum dritten Ring).
@@ -125,3 +125,8 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - Datenschutz: Open-Meteo nur nach Zustimmung im Blatt (`sf.jagdwind`, eigene Zustimmung, nicht im Planer-Bündel), nur bei offenem Blatt, Koordinaten auf zwei Dezimalstellen (ca. 1 km) gerundet (`JW.url`), ohne Namen und Schlüssel; Neu laden nach 30 min oder 5 km (`JW.neuLaden`). Der Prognosewind gilt für 10 m über Boden und ein grobes Raster; im Wald, Tal und nachts kann der Wind am Posten anders gehen (Hinweis steht im Blatt).
 - Prüfen: `node --test tests/test_v9280.cjs`; `python3 -I tools/durchklick_karte.py` (Chrome, Demo, Karten-Attrappe, erfundener Standort 47.0/9.0, Open-Meteo abgefangen). Echte Karte, GPS und Wetterantwort nur am iPhone.
 - Offen (nicht gebaut): Ringe und Fahne von einem angetippten Posten aus; Wetter-Symbol je Stunde; Windpfeile als Fläche über der Karte.
+
+## Planer-Fuss kürzen (V9.53.0, planer-fuss-1.0)
+- **✕** (`#pl-close`) ist im Handy-Blatt nur bei `data-sheet="full"` sichtbar (CSS im Handy-Block von `index.html`); klein und halb schliesst der Planen-Knopf (`#btn-plan`). Ganz offen verdeckt das Blatt die Karte (`blatt-voll`), darum bleibt ✕ dort. Desktop: ✕ immer.
+- **Zählung «im Bild»** (`ZAEHLER_BILD` in `tools/durchklick_planer.py`): nur was im Blatt zu sehen ist; Sportleiste (`role=radiogroup`) und Reiter (`#rp-tabs`) je eine Wahl. Ziel am Handy: höchstens 8 in der ersten Ansicht nach dem Zeichnen und beim Profil; die alte Zählweise (alles im Fenster) steht daneben zum Vergleich.
+- Prüfen: `node --test tests/test_v9530.cjs`; `python3 -I tools/durchklick_planer.py`, `python3 -I tools/durchklick_karte.py`.

@@ -980,6 +980,7 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
   .rp-grip { display: flex; justify-content: center; align-items: center; height: 44px; flex: none; cursor: grab; touch-action: none; }     /* V9.28.1: Tippfläche 44 px (vorher 26) */
   .rp-grip span { width: 46px; height: 5px; border-radius: 3px; background: var(--line-2); }
   .rp-scroll { padding-top: 2px; }
+  .planner.rp:not([data-sheet="full"]) .rp-x { display: none; }     /* V9.52.0: ✕ nur bei ganz offenem Blatt (dann ist die Karte mit dem Planen-Knopf verdeckt); klein/halb schliesst der Planen-Knopf */
   .rp-head h2 { font-size: 18px; }
   .rp-kpis b { font-size: 17px; }
   .map-wrap.planning .maplibregl-ctrl-bottom-right, .map-wrap.planning .maplibregl-ctrl-bottom-left { bottom: var(--rp-h, 0px); }

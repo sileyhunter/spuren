@@ -213,4 +213,4 @@ test("Seite und Doku: Modul geladen, im Service Worker, Python kennt Anlass und 
   assert.ok(/V9\.50\.0/.test(R("CHANGELOG.md")));
 });
 
-test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9520-tagesform-/));
+test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss)-/));

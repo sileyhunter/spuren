@@ -1,0 +1,53 @@
+/* V9.53.0 (planer-fuss-1.0): Planer-Fuss kürzen – ✕ nur bei ganz offenem Blatt (Silas am 5.12.2026: «✕ weglassen»), Kälte-Hinweis ab 8 °C.
+ * Die Zählung «im Bild» (Gruppen als eins) steckt im Durchklick tools/durchklick_planer.py; hier die Bausteine, die ohne Browser prüfbar sind. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const RW = require("../js/route-wetter.js");
+
+/** Der Teil von index.html, der nur auf dem Handy gilt (max-width: 760px, Planer als Blatt). */
+function handyBlock() {
+  const h = R("index.html"), i = h.indexOf("@media (max-width: 760px) {\n  .planner.rp { top: auto;");
+  assert.ok(i > 0, "Handy-Block des Planers gefunden");
+  return h.slice(i, h.indexOf("\n}\n", i));
+}
+
+test("✕ ist im kleinen und halben Blatt ausgeblendet, nur im Handy-Block", () => {
+  const b = handyBlock();
+  assert.match(b, /\.planner\.rp:not\(\[data-sheet="full"\]\) \.rp-x \{ display: none; \}/);
+  const h = R("index.html");
+  assert.equal(h.split(".rp-x { display: none").length, 2, "genau eine solche Regel");
+  assert.ok(!/\.rp-x\s*\{[^}]*display:\s*none/.test(h.replace(b, "")), "am Desktop bleibt ✕ sichtbar (Regel steht nur im Handy-Block)");
+});
+
+test("✕ bleibt im Bau und schliesst weiter; ganz offen verdeckt das Blatt die Karte samt Planen-Knopf", () => {
+  const ui = R("js/routen-ui.js");
+  assert.match(ui, /id="pl-close"/); assert.match(ui, /\$\("pl-close"\)\.onclick = \(\) => C\.close && C\.close\(\)/);
+  assert.match(R("index.html"), /\.map-wrap\.planning\.blatt-voll \.map-ctrl, \.map-wrap\.planning\.blatt-voll > \.rund-leiste/, "ganz offen: Karte und Knöpfe verdeckt, darum braucht es dort ✕");
+  assert.match(ui, /wrap\.classList\.toggle\("blatt-voll", !!\(active\(\) && mobile && ST\.sheet === "full"\)\)/);
+});
+
+test("Planen-Knopf schliesst den Planer (Weg ohne ✕)", () => {
+  const h = R("index.html");
+  assert.match(h, /document\.getElementById\("btn-plan"\)\.addEventListener\("click", \(\) => setPlanActive\(!plan\.active\)\)/);
+});
+
+test("Kälte-Hinweis ab 8 °C (Silas am 5.12.2026), Hitze weiter ab 28 °C", () => {
+  assert.equal(RW.SCHWELLEN.kalt_c, 8); assert.equal(RW.SCHWELLEN.heiss_c, 28);
+  assert.match(RW.empfehlungen({ tempMin: 8, tempMax: 12 }).join(" "), /Kalt \(bis 8 °C hinunter\)/, "8 °C löst den Hinweis aus");
+  assert.match(RW.empfehlungen({ tempMin: 5, tempMax: 9 }).join(" "), /Kalt/);
+  assert.deepEqual(RW.empfehlungen({ tempMin: 9, tempMax: 12 }), [], "9 °C nicht mehr");
+  assert.match(RW.empfehlungen({ tempMin: 20, tempMax: 28 }).join(" "), /Heiss/);
+});
+
+test("Durchklick zählt «im Bild» mit Gruppen als eins und prüft höchstens 8", () => {
+  const d = R("tools/durchklick_planer.py");
+  assert.match(d, /ZAEHLER_BILD = """/); assert.match(d, /\[role=radiogroup\],\[role=tablist\],#rp-tabs/);
+  assert.match(d, /zb\["n"\] <= 8/); assert.match(d, /zp\["n"\] <= 8/);
+  assert.match(R("tools/durchklick_karte.py"), /schliesst der Planen-Knopf/);
+});
+
+test("Service Worker: neuer Cache-Name für V9.53.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9530-planer-fuss-/));

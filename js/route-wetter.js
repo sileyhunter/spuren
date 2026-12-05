@@ -20,7 +20,7 @@
     pop_pct: 40,          // Regenwahrscheinlichkeit an mindestens einem Punkt → Regen möglich (Vorgabe aus dem Auftrag K6)
     gegen_pct: 40,        // Anteil Gegenwind an der Strecke
     boe_kmh: 50,          // Böen
-    heiss_c: 28, kalt_c: 3,
+    heiss_c: 28, kalt_c: 8,        // kalt: Silas am 5.12.2026 «schon bis 8 °C» (vorher 3 °C)
     uv: 6,                // «hoch» nach WHO
     max_saetze: 3,
   };
@@ -113,7 +113,7 @@
     if (isNum(z.gegenPct) && z.gegenPct >= S.gegen_pct) out.push(`Viel Gegenwind (${Math.round(z.gegenPct)} % der Strecke): andere Richtung oder Startzeit prüfen.`);
     if (isNum(z.boeMax) && z.boeMax >= S.boe_kmh) out.push(`Starke Böen (bis ${Math.round(z.boeMax)} km/h): vorsichtig fahren.`);
     if (isNum(z.tempMax) && z.tempMax >= S.heiss_c) out.push(`Heiss (bis ${Math.round(z.tempMax)} °C): genug Wasser mitnehmen.`);
-    if (isNum(z.tempMin) && z.tempMin <= S.kalt_c) out.push(`Kalt (ab ${Math.round(z.tempMin)} °C): Handschuhe und warme Kleidung mitnehmen.`);
+    if (isNum(z.tempMin) && z.tempMin <= S.kalt_c) out.push(`Kalt (bis ${Math.round(z.tempMin)} °C hinunter): Handschuhe und warme Kleidung mitnehmen.`);
     if (isNum(z.uvMax) && z.uvMax >= S.uv) out.push(`Hoher UV-Index (${Math.round(z.uvMax)}): Sonnencreme und Sonnenbrille.`);
     return out.slice(0, S.max_saetze);
   };

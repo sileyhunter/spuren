@@ -233,6 +233,6 @@ test("Seite: Hinweistext nennt den neuen Graf, die Kennungen stehen darin", () =
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(days, activities, LETZTER, 1, { aktBis: LETZTER });
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss)-/);
   assert.ok(R("sw.js").includes('"js/v55.js"'), "v55.js bleibt im Offline-Speicher");
 });

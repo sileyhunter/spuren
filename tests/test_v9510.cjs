@@ -14,7 +14,7 @@ const sch = (n, f) => Array.from({ length: n }, (_, i) => Object.assign({ ds: 10
 test("Kennung und Schwellen als Konstanten", () => {
   assert.equal(RW.VERSION, "wetter-reihe-1.0");
   assert.deepEqual(Object.keys(RW.SCHWELLEN).sort(), ["boe_kmh", "gegen_pct", "heiss_c", "kalt_c", "max_saetze", "pop_pct", "regen_mm", "uv", "wind_kmh"]);
-  assert.equal(RW.SCHWELLEN.pop_pct, 40, "Vorgabe aus dem Auftrag: ab 40 % Regenwahrscheinlichkeit wasserdichte Jacke");
+  assert.equal(RW.SCHWELLEN.kalt_c, 8); assert.equal(RW.SCHWELLEN.pop_pct, 40, "Vorgabe aus dem Auftrag: ab 40 % Regenwahrscheinlichkeit wasserdichte Jacke");
 });
 
 test("UV-Stufen nach WHO: Grenzen 3, 6, 8, 11; unbekannt bleibt unbekannt", () => {
@@ -74,7 +74,7 @@ test("Wettersymbole: Nacht vor Regen vor Sonne; ohne Angaben kein Symbol", () =>
 test("Empfehlungen: jede Regel einzeln, Reihenfolge nach Dringlichkeit, höchstens drei Sätze, nichts bei fehlenden Werten", () => {
   const E = RW.empfehlungen;
   assert.deepEqual(E({}), []); assert.deepEqual(E(null), []);
-  assert.deepEqual(E({ regenMax: 0.4, popMax: 39, gegenPct: 39, boeMax: 49, tempMax: 27, tempMin: 4, uvMax: 5.9 }), [], "knapp unter allen Schwellen");
+  assert.deepEqual(E({ regenMax: 0.4, popMax: 39, gegenPct: 39, boeMax: 49, tempMax: 27, tempMin: 9, uvMax: 5.9 }), [], "knapp unter allen Schwellen");
   assert.deepEqual(E({ popMax: 40 }), ["Regen möglich (bis 40 %): wasserdichte Jacke einpacken."]);
   assert.deepEqual(E({ regenMax: 1.2, popMax: 80 }), ["Regen erwartet (bis 1,2 mm/h): wasserdichte Jacke einpacken."], "gemessener Regen vor Wahrscheinlichkeit, nur ein Satz");
   assert.deepEqual(E({ dunkelEnde: true, unterText: "16:44" }), ["Ende nach Sonnenuntergang (16:44): Licht mitnehmen."]);
@@ -83,7 +83,8 @@ test("Empfehlungen: jede Regel einzeln, Reihenfolge nach Dringlichkeit, höchste
   assert.deepEqual(E({ gegenPct: 55 }), ["Viel Gegenwind (55 % der Strecke): andere Richtung oder Startzeit prüfen."]);
   assert.deepEqual(E({ boeMax: 62 }), ["Starke Böen (bis 62 km/h): vorsichtig fahren."]);
   assert.deepEqual(E({ tempMax: 31 }), ["Heiss (bis 31 °C): genug Wasser mitnehmen."]);
-  assert.deepEqual(E({ tempMin: -2 }), ["Kalt (ab -2 °C): Handschuhe und warme Kleidung mitnehmen."]);
+  assert.deepEqual(E({ tempMin: -2 }), ["Kalt (bis -2 °C hinunter): Handschuhe und warme Kleidung mitnehmen."]);
+  assert.equal(E({ tempMin: 8 }).length, 1, "ab 8 °C kalt (Silas, 5.12.2026)"); assert.equal(E({ tempMin: 8.1 }).length, 0);
   assert.deepEqual(E({ uvMax: 7.6 }), ["Hoher UV-Index (8): Sonnencreme und Sonnenbrille."]);
   const alle = E({ dunkelEnde: true, regenMax: 2, gegenPct: 60, boeMax: 70, tempMax: 30, tempMin: 0, uvMax: 9 });
   assert.equal(alle.length, 3); assert.match(alle[0], /Licht/); assert.match(alle[1], /Regen/); assert.match(alle[2], /Gegenwind/);
@@ -109,7 +110,7 @@ test("Seite: Reiter Sonne/UV, UV-Farben, Kopfzeile, Symbole, Empfehlungen, Uhrze
   assert.match(ui, /flag\.textContent = `km \$\{km\(d\)\} · \$\{fmt\(a\.ele\)\} m` \+ \(fo && isNum\(fo\.t\)/, "Uhrzeit an der senkrechten Linie");
   for (const v of ["u0", "u3", "u6", "u8", "u11"]) assert.ok(css.includes(`--rp-uv-${v.slice(1)}:`), v);
   assert.ok(html.indexOf('src="js/route-wetter.js"') > html.indexOf('src="js/route-speichern.js"') && html.indexOf('src="js/route-wetter.js"') < html.indexOf('src="js/routen-ui.js"'), "geladen vor dem Planer");
-  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9(?:510-wetter-reihe|520-tagesform)-/);
+  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9(?:510-wetter-reihe|520-tagesform|530-planer-fuss)-/);
   assert.ok(fs.existsSync(path.join(__dirname, "..", "js", "route-wetter.js")));
   assert.doesNotMatch(R("js/route-wetter.js"), /fetch\(|XMLHttpRequest|document\.|window\./, "rein: kein Netz, kein DOM");
 });

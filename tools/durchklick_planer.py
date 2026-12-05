@@ -34,6 +34,20 @@ FX = json.loads((ROOT / "tests" / "fixtures" / "brouter_dreieich_wandern.json").
 PUNKTE = FX["punkte"]
 ANTWORT = json.dumps(FX["antworten"][0])
 
+# V9.52.0: Zählung «im Bild»: nur Bedienelemente, die im Blatt wirklich zu sehen sind (nicht vom Scrollbereich abgeschnitten, nicht ✕ im kleinen/halben Blatt);
+# Sportleiste und Reiter zählen je als eine Gruppe (Radiogroup/Tablist), weil man sie als eine Wahl erlebt.
+ZAEHLER_BILD = """(() => {
+  const el = document.getElementById('planner'), sc = document.getElementById('rp-scroll');
+  const pr = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  const vis = (e) => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || getComputedStyle(e).visibility === 'hidden' || e.closest('[hidden]')) return false;
+    const cy = r.top + r.height / 2; if (cy < pr.top || cy > pr.bottom || cy > innerHeight) return false; if (sc.contains(e) && (cy < sr.top || cy > sr.bottom)) return false; return true; };
+  const els = [...el.querySelectorAll('button, input, select, summary')].filter(vis);
+  const gr = new Map(), liste = []; let einzeln = 0;
+  for (const e of els) { const g = e.closest('[role=radiogroup],[role=tablist],#rp-tabs'); if (g) { gr.set(g, (gr.get(g) || 0) + 1); } else { einzeln++; liste.push((e.id || e.className) + ':' + (e.textContent || '').trim().slice(0, 14)); } }
+  for (const [g, k] of gr) liste.push('Gruppe ' + (g.id || g.className) + ' (' + k + ')');
+  return { n: einzeln + gr.size, alt: els.length, liste };
+})()"""
+
 IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", "rp-consent", "rp-train", "rp-status", "rp-gap", "rp-gravel", "rp-saverow", "pl-gpx",
        "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-msg", "pl-gs-stand", "rp-garmin", "rp-details", "rp-dienste", "rp-opts", "rp-search", "rp-q", "rp-qrole", "rp-qres", "rp-vias",
        "pl-name", "pl-save", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-tabs", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-live",
@@ -239,6 +253,13 @@ def main():
                 K("(() => { const e = document.getElementById('rp-start2'); const t = new Date(Date.now() + 48 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T09:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
                 seite.wait_for_timeout(900)
                 pruefe(f"{name}: Chip ändert den Start (Chip-Text neu) und lädt das Wetter neu", K("window.RTUI.state().startUnix") != k0 and K("document.getElementById('rp-startchip-t').textContent") != chip0 and "°C" in K("document.getElementById('rp-wxz-t').textContent"))
+                zb = K(ZAEHLER_BILD)
+                print(f"  Zähler im Bild {name} (erste Ansicht nach dem Zeichnen, Blatt {K('window.RTUI.state().sheet')}): {zb['n']} Bedienelemente (alte Zählweise: {zb['alt']})")
+                if name == "handy-dunkel": print("    im Bild: " + " | ".join(zb["liste"]))
+                if handy:
+                    pruefe(f"{name}: Stufe 1: erste Ansicht höchstens 8 Bedienelemente im Bild (Gruppen als eins)", zb["n"] <= 8, str(zb))
+                    pruefe(f"{name}: ✕ ist im kleinen und halben Blatt weg (der Planen-Knopf schliesst)", K("getComputedStyle(document.getElementById('pl-close')).display") == "none" and K("window.RTUI.state().sheet") in ("min", "half"))
+                seite.screenshot(path=str(BILDER / f"{name}-4s-stufe1-start.png"))
                 seite.click("#rp-wxz-t"); seite.wait_for_timeout(500)
                 pruefe(f"{name}: Tippen auf die Wetterzeile zeigt die Wetter-Ansicht im Profil", K("window.RTUI.state().activeAnalysisTab") == "temp" and K("document.getElementById('rpt-temp').getAttribute('aria-selected')") == "true")
                 seite.screenshot(path=str(BILDER / f"{name}-4a-stufe2-wetter.png"))
@@ -268,9 +289,13 @@ def main():
                 seite.keyboard.press("Escape"); seite.wait_for_timeout(200)      # Linie wieder weg: der Zähler unten misst das Blatt ohne Positionsangabe
                 seite.click("#rpt-hoehe"); seite.wait_for_timeout(300)
                 pruefe(f"{name}: Höhe bleibt ein einzelner Reiter", K("window.RTUI.state().activeAnalysisTab") == "hoehe" and K("document.querySelectorAll('#rp-tabs .rp-subtabs').length") == 0)
-                z = K("(() => { const el = document.getElementById('planner'), sc = document.getElementById('rp-scroll'); const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight && !e.closest('[hidden]'); }; const n = [...el.querySelectorAll('button, input, select, summary')].filter(vis).length; return { n, bild: Math.round(sc.scrollHeight / Math.max(1, sc.clientHeight) * 10) / 10, zeichen: (sc.innerText + document.getElementById('rp-bar').innerText).length }; })()")
-                print(f"  Zähler {name} (Mehr zu, Profil sichtbar): {z['n']} Bedienelemente sichtbar · Scrolllänge {z['bild']} Bildschirme · {z['zeichen']} Zeichen (Ziel: ≤ 8 · ≤ 3 · ≤ 1000; vorher 55 · 12 · 3300 mit Details offen)")
+                z = K("(() => { const el = document.getElementById('planner'), sc = document.getElementById('rp-scroll'); const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight && !e.closest('[hidden]'); }; const els = [...el.querySelectorAll('button, input, select, summary')].filter(vis); const n = els.length; const liste = els.map((e) => (e.id || e.dataset.t || e.dataset.g || e.className || e.tagName) + ':' + (e.textContent || '').trim().slice(0, 14)); return { n, liste, bild: Math.round(sc.scrollHeight / Math.max(1, sc.clientHeight) * 10) / 10, zeichen: (sc.innerText + document.getElementById('rp-bar').innerText).length }; })()")
+                print(f"  Zähler {name} (Mehr zu, Profil sichtbar): {z['n']} Bedienelemente sichtbar · Scrolllänge {z['bild']} Bildschirme · {z['zeichen']} Zeichen (alte Zählweise: alles im Fenster, auch vom Blatt Abgeschnittenes; Ziel ≤ 3 Bildschirme · ≤ 1000 Zeichen; vorher 12 · 3300 mit Details offen)")
+                if name == "handy-dunkel": print("    sichtbar: " + " | ".join(z["liste"]))
                 pruefe(f"{name}: Zähler: Scrolllänge bei geschlossenem «Mehr» höchstens 3 Bildschirme", z["bild"] <= 3.0, str(z))
+                zp = K(ZAEHLER_BILD)
+                print(f"  Zähler im Bild {name} (Profil sichtbar): {zp['n']} Bedienelemente (alte Zählweise: {zp['alt']})")
+                if handy: pruefe(f"{name}: Stufe 2 (Profil): höchstens 8 Bedienelemente im Bild", zp["n"] <= 8, str(zp))
                 seite.screenshot(path=str(BILDER / f"{name}-4b-stufe1.png"))
                 wetter_frei["an"] = False
 
@@ -412,6 +437,14 @@ def main():
             seite.click("#rp-magnet"); seite.wait_for_timeout(400)
             pruefe(f"{name}: Magnet an nach «Nur von Hand» fragt wieder", K("document.getElementById('rp-consent').hidden") is False or K("window.RTUI.state().manual") is False)
             seite.screenshot(path=str(BILDER / f"{name}-9-nach-neustart.png"))
+            if handy:      # V9.52.0: ✕ nur bei ganz offenem Blatt – sonst schliesst der Planen-Knopf; ganz offen schliesst ✕ weiterhin
+                K("window.RTUI.setSheet('full')"); seite.wait_for_timeout(400)
+                pruefe(f"{name}: ganz offenes Blatt zeigt ✕ (die Karte ist dann verdeckt)", K("getComputedStyle(document.getElementById('pl-close')).display") != "none")
+                K("window.RTUI.setSheet('half')"); seite.wait_for_timeout(400)
+                seite.click("#btn-plan"); seite.wait_for_timeout(300)
+                pruefe(f"{name}: Planen-Knopf schliesst den Planer", K("window.RTUI.active()") is False)
+                seite.click("#btn-plan"); seite.wait_for_timeout(400)
+                K("window.RTUI.setSheet('full')"); seite.wait_for_timeout(400)
             seite.click("#pl-close"); seite.wait_for_timeout(300)
             pruefe(f"{name}: Planer schliesst", K("window.RTUI.active()") is False)
             ctx.close()
