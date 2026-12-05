@@ -282,10 +282,11 @@
     const [bw, bf] = BEREIT[r.status] || [r.status, "--fg"], tag = morgenTag();
     const ring = tag && F && F.ringeVerlauf ? F.ringeVerlauf(D.days, D.activities, tag, 1, { aktBis: F.aktivitaetenBis ? F.aktivitaetenBis(D) : null })[0] : null;
     const pz = (v, offen) => (isNum(v) ? v + " %" : offen ? "offen" : "–");
+    const ps = (v, offen) => (isNum(v) ? C.fmt(v, 1) + " / 21" : offen ? "offen" : "–");   // belastung-21-1.0
     const html = `<div class="blatt-titel">${W.icon("ampel", 34)}<h2 id="v59-ov-h" tabindex="-1">Bereitschaft</h2><b class="bk-wort k-farbe" style="--kc:var(${bf})">${esc(bw)}</b></div>
       <p class="verdict${r.status === "vorsichtig" ? " warn" : ""}">${esc(r.empfehlung)}</p>
       ${r.gruende && r.gruende.length ? `<ul class="bk-gruende">${r.gruende.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
-      ${ring ? `<div class="kv ek-kv"><div><b>${pz(ring.erholung)}</b><span>Erholung</span></div><div><b>${pz(ring.schlaf)}</b><span>Schlaf</span></div><div><b>${pz(ring.belastung, ring.belastungOffen)}</b><span>Belastung</span></div></div>` : ""}
+      ${ring ? `<div class="kv ek-kv"><div><b>${pz(ring.erholung)}</b><span>Erholung</span></div><div><b>${pz(ring.schlaf)}</b><span>Schlaf</span></div><div><b>${ps(ring.strain, ring.belastungOffen)}</b><span>Belastung</span></div></div>` : ""}
       ${garminZeile()}
       <p class="ek-quelle">${tag ? (tag === heuteISO() ? "Morgenwerte von heute" : "Morgenwerte vom " + esc(C.dateCH(tag))) : "Keine Morgenwerte"} · Vertrauen ${esc(r.vertrauen)} · ${esc(r.v)}. Kein medizinisches Mass; fehlende Werte werden nicht durch «normal» ersetzt.</p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button>

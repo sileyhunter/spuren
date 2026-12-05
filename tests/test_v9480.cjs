@@ -133,7 +133,7 @@ test("Wetter im Blatt: Einwilligung wie bisher (nichts ohne Zustimmung), Zeile, 
 test("Einbindung: Skript vor routen-ui.js, im Service Worker, Routenliste zeigt Start und Temperatur, CSS mit [hidden] und Griff", () => {
   const h = R("index.html");
   assert.ok(h.indexOf('<script src="js/route-speichern.js"></script>') > h.indexOf('<script src="js/planer-schlank.js"></script>') && h.indexOf('<script src="js/route-speichern.js"></script>') < h.indexOf('<script src="js/routen-ui.js"></script>'));
-  assert.match(R("sw.js"), /"js\/route-speichern\.js"/); assert.match(R("sw.js"), /const CACHE = "notebook-v9480-route-speichern-/);
+  assert.match(R("sw.js"), /"js\/route-speichern\.js"/); assert.match(R("sw.js"), /const CACHE = "notebook-v94(80-route-speichern|90-stand-balken)-/);
   assert.match(h, /window\.RS && RS\.listeZusatz\(r\) \? " · " \+ esc\(RS\.listeZusatz\(r\)\) : ""/);
   assert.match(h, /\.rp-speichern\[hidden\] \{ display: none; \}/); assert.match(h, /\.planner\.rp\.rs-offen > \.rp-scroll, \.planner\.rp\.rs-offen > \.rp-fuss \{ visibility: hidden; \}/);
   assert.match(h, /\.rp-speichern \{ top: 44px; \}/, "auf dem Handy bleibt der Griff sichtbar");

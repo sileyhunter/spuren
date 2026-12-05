@@ -1007,6 +1007,9 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 #ringe-card .chart.mid { height: 260px; }
 /* V9.46.1 ringe-heute-1.0: kleine Fassung auf «Heute» */
 .heute-ringe .ringe.klein .rg svg { max-width: 86px; } .heute-ringe .ringe.klein .rg b { font-size: 13px; }
+.rg-stand { font: 11.5px var(--f-mono); color: var(--muted); } .rg-stand.alt { color: var(--warn, #c46f08); font-weight: 600; }
+.neu-daten { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 80; max-width: calc(100vw - 24px); }
+.neu-daten button { font: 600 13px var(--f-body, system-ui); background: var(--accent); color: var(--accent-fg, #fff); border: 0; border-radius: 999px; padding: 9px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
 .rg-satz { margin: 6px 0 0; font-size: 13.5px; } .rg-fuss { display: flex; justify-content: flex-end; margin-top: 8px; } .rg-mehr { white-space: nowrap; }
 @media (max-width: 420px) { .rg-tab { font-size: 12px; } .rg-tab td small, .rg-tab tbody th small { font-size: 10px; } .rg-tab td b { font-size: 14px; } }
 /* ===================== V5.3: Fortschritt, Ernährung, Schwimmübungen ===================== */
@@ -2201,12 +2204,29 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v93.js"></script>
 <script src="js/v92-ui.js"></script>
 <script src="js/v85-ui.js"></script>
+<div class="neu-daten" id="neu-daten" role="status" hidden><button type="button" onclick="location.reload()">Neue Daten vom Update – antippen zum Aktualisieren</button></div>
 <script>window.SPUREN_DEMO = true;</script>
 <script>
 (() => {
   const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const b64e = (u) => btoa(String.fromCharCode.apply(null, Array.from(u)));
-  let payload = null;
+  let payload = null, geladeneMarke = null, letztePruefung = Date.now();
+  // stand-1.0 (Silas 5.12.2026: «die Seite scheint nicht aktualisiert zu haben»): Die Daten werden nur beim Start der App geladen. Kehrt man nach einer Weile in die App zurück,
+  // wird (höchstens alle 3 Minuten, nur ein Kopfabruf ohne Daten) geprüft, ob data.enc.json neuer ist; dann erscheint «Neue Daten – antippen», sonst ändert sich nichts.
+  // Gleichzeitig wird das Alter in den «Daten: …»-Zeilen neu gerechnet. Nie ein automatisches Neuladen (eine halb ausgefüllte Eingabe bleibt).
+  const neuePruefen = async () => {
+    if (window.SPUREN_DEMO || !geladeneMarke) return;
+    try {
+      const r = await fetch("data.enc.json?t=" + Date.now(), { method: "HEAD", cache: "no-store" });
+      const m = r.ok ? r.headers.get("etag") || r.headers.get("last-modified") : null;
+      if (m && m !== geladeneMarke) { const box = document.getElementById("neu-daten"); if (box) box.hidden = false; }
+    } catch (e) {}
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    try { if (window.V55 && window.V55.standAktualisieren) window.V55.standAktualisieren(); } catch (e) {}
+    if (Date.now() - letztePruefung > 180000) { letztePruefung = Date.now(); neuePruefen(); }
+  });
   const derive = async (pw) => {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64d(payload.salt), iterations: payload.iter, hash: "SHA-256" }, base, 256));
@@ -2233,6 +2253,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         if (r.status === 404) break;
         if (!r.ok) throw new Error("HTTP " + r.status);
         payload = await r.json();
+        try { geladeneMarke = r.headers.get("etag") || r.headers.get("last-modified") || null; } catch (e3) {}
       } catch (e) { fehler = e; if (i < 2) await new Promise((ok) => setTimeout(ok, 1200 * (i + 1))); }
     }
     if (!payload) {

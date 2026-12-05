@@ -68,7 +68,7 @@ test("Kartenmitte bleibt die Mitte des freien Bereichs über dem Blatt; Rechnung
 });
 
 test("Service Worker: neuer Cache-Name; Blatt-Kennung im Quelltext", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(45-wind-unten|46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken)-/);
   assert.match(HTML, /wind-unten-1\.0/);
 });
 

@@ -16,7 +16,7 @@ const D = { garmin_te: {
   g7: { aerob: 5, anaerob: 5, label: "SPRINT" }
 } };
 
-test("Kennung", () => assert.equal(TE.VERSION, "trainingseffekt-1.0"));
+test("Kennung", () => assert.equal(TE.VERSION, "trainingseffekt-1.1"));
 
 test("Werte je Garmin-ID: fehlt oder ist leer oder ungültig → nichts", () => {
   assert.deepEqual(TE.von(D, { gid: "g1" }), { aerob: 3.4, anaerob: 1.2, label: "LACTATE_THRESHOLD" });
@@ -51,10 +51,11 @@ test("Hauptnutzen: Namen und Gruppen wie in Garmin Connect, ein unbekanntes Labe
 test("Karte: Hauptnutzen, zwei Balken mit Zahl, Garmins Überschrift dort, wo übernommen; ⓘ-Knopf, Text zu Beginn zu", () => {
   const h = TE.karte({ gid: "g1" }, D);
   assert.match(h, /Trainingseffekt/); assert.match(h, /<b>Schwelle<\/b><span>Hoch aerob<\/span>/); assert.match(h, /Hauptnutzen/);
-  assert.match(h, /<b class="te-zahl">3,4<\/b><span class="te-wort">Auswirkung auf die Laktatschwelle<\/span>/);
-  assert.match(h, /<b class="te-zahl">1,2<\/b><span class="te-wort">Geringer anaerober Nutzen<\/span>/);
-  assert.match(h, /width:68%;background:var\(--te-2\)/, "3,4 von 5 = 68 %, grün wie in Garmin Connect (3–4)");
-  assert.match(h, /width:24%;background:var\(--te-0\)/, "1,2 liegt im grauen Bereich");
+  assert.match(h, /<span class="te-wort">Auswirkung auf die Laktatschwelle<\/span>/);
+  assert.match(h, /<span class="te-wort">Geringer anaerober Nutzen<\/span>/);
+  assert.match(h, /<em class="te-marke te-m-gruen" style="left:40%"><u><\/u><b class="te-zahl">3,4<\/b><\/em>/, "3,4: Marke im grünen Abschnitt (3–4), 40 % darin, Wert darunter");
+  assert.match(h, /<i class="te-seg te-grau"><em class="te-marke te-m-grau" style="left:20%"><u><\/u><b class="te-zahl">1,2<\/b>/, "1,2 liegt im zweiten, grauen Abschnitt");
+  assert.equal((h.match(/class="te-seg /g) || []).length, 12, "je Balken sechs Abschnitte: grau, grau, blau, grün, orange, rotes Ende");
   assert.match(h, /<i class="te-punkt" style="background:var\(--te-3\)"><\/i><b>Schwelle/, "Punkt: hoch aerob = orange, wie in Garmin Connect");
   assert.match(h, /<button type="button" class="te-i" aria-expanded="false"/);
   assert.match(h, /<div class="te-erkl" hidden>/);
@@ -91,7 +92,7 @@ test("Karte: fehlende Werte → keine Karte; ein einzelner Wert → nur dieser; 
   assert.equal(TE.karte({ gid: "g99" }, D), ""); assert.equal(TE.karte({ gid: "g5" }, D), ""); assert.equal(TE.karte({ gid: "g6" }, D), "");
   const h = TE.karte({ gid: "g4" }, D);
   assert.match(h, /<b>NEUES_LABEL<\/b><small>Hauptnutzen/);
-  assert.match(h, /<b class="te-zahl">2,5<\/b>/); assert.match(h, /<b class="te-zahl">–<\/b>/);
+  assert.match(h, /<b class="te-zahl">2,5<\/b>/); assert.equal((h.match(/class="te-marke /g) || []).length, 1, "ohne Wert keine Marke");
   assert.match(h, /Anaerob: kein Wert/);
 });
 
@@ -112,7 +113,7 @@ test("Nur Anzeige: kein anderes Modul liest garmin_te, die Werte fliessen in kei
   assert.equal((html.match(/TE\.klein\(a, D[,)]/g) || []).length >= 2, true, "Aktivitätenliste und Tagesblatt");
   assert.match(html, /<script src="js\/trainingseffekt\.js"><\/script>/);
   assert.match(R("sw.js"), /"js\/trainingseffekt\.js"/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken)-/);
 });
 
 test("Stil: Farben der Skala hell und dunkel als Variablen, ⓘ-Knopf mit 44 px Tippfläche", () => {
@@ -129,4 +130,15 @@ test("Stil: Farben der Skala hell und dunkel als Variablen, ⓘ-Knopf mit 44 px 
 test("Daten: nur optionale Angaben, Demo zeigt den Trainingseffekt mit erfundenen Werten", () => {
   const demo = R("demo.html");
   assert.match(demo, /trainingseffekt\.js/);
+});
+
+test("Garmin-Skala (trainingseffekt-1.1): Abschnitte und Lage der Marke, Garmin-Beispiele 3,8 und 1,7", () => {
+  assert.deepEqual(TE.ABSCHNITTE, ["grau", "grau", "blau", "gruen", "orange", "rot"]);
+  assert.deepEqual(TE.marke(3.8), { seg: 3, farbe: "gruen", links: 80 });
+  assert.deepEqual(TE.marke(1.7), { seg: 1, farbe: "grau", links: 70 });
+  assert.deepEqual(TE.marke(0), { seg: 0, farbe: "grau", links: 0 });
+  assert.equal(TE.marke(2).farbe, "blau"); assert.equal(TE.marke(4).farbe, "orange"); assert.equal(TE.marke(5).farbe, "rot");
+  assert.equal(TE.marke(null), null); assert.equal(TE.marke(5.1), null); assert.equal(TE.marke(-1), null);
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "v6.css"), "utf8");
+  for (const [n, hex] of [["grau", "#6c6c6c"], ["blau", "#54a9fe"], ["gruen", "#60d275"], ["orange", "#fd9d39"], ["rot", "#e02c2c"]]) assert.match(css, new RegExp(`--tb-${n}: ${hex}`), "Farbe " + n + " wie im Bildschirmfoto von Garmin Connect");
 });

@@ -14,7 +14,7 @@
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
     laufvergleich: "laufvergleich-1.1", gesund: "analyse-gesund-1.1",
     ringe: "ringe-1.2", kraft: "kraft-last-1.0", laktat_drift: "laktat-drift-1.0",
-    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0",
+    ringe_tage: "ringe-tage-1.0", ringe_farben: "ringe-whoop-1.0", ringe_graf: "ringe-graf-1.0", ringe_heute: "ringe-heute-1.0", alltag: "alltag-1.0", belastung_skala: "belastung-21-1.0", stand: "stand-1.0",
   };
   const DAY = 864e5;
   const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -358,6 +358,34 @@
   };
   /** Einordnung des Alltags gegen die eigenen Tage ohne Einheit: «wenig» / «üblich» / «viel (üblich 180 kcal)»; leer ohne genug Vergleichstage. */
   FK.alltagStufe = (al, fmt) => (al && al.ohneEinheit && al.stufe ? `${al.stufe} (üblich ${fmt(al.ueblich, 0)} kcal)` : "");
+  /** stand-1.0 (Silas 5.12.2026: «zeigen, seit wann das letzte Mal aktualisiert wurde», «die Seite scheint nicht aktualisiert zu haben»): wann die Daten zuletzt eingespielt wurden
+   *  (D.updated «05.12.2026 07:04» und D.updated_lauf «Morgen-Update» / «Tag-Update» / «Nacht-Update»), wie alt das ist und wann das nächste Update ansteht.
+   *  Die Uhrzeiten der Updates stehen in FK.UPDATE_ZEITEN (Morgen 07:00 und 11:00, Tag-Update ab 09:15 alle zwei Stunden, Nacht 22:56); Läufe können sich um Minuten verspäten, darum «ca.».
+   *  «alt»: tagsüber (8–22 Uhr) mehr als 4 Stunden – dann ist ein Lauf ausgefallen. Nachts ist das Alter normal. */
+  FK.UPDATE_ZEITEN = Object.freeze(["07:00", "09:15", "11:00", "13:15", "15:15", "17:15", "19:15", "21:15", "22:15", "22:56"]);
+  FK.standAlter = function (D, jetzt) {
+    const m = D && typeof D.updated === "string" ? /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/.exec(D.updated.trim()) : null;
+    if (!m) return null;
+    const t = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]), ok = jetzt instanceof Date && isFinite(jetzt);
+    const min = ok ? Math.round((jetzt - t) / 60000) : null, stunde = ok ? jetzt.getHours() : null;
+    return { art: typeof D.updated_lauf === "string" && D.updated_lauf ? D.updated_lauf : null, uhr: `${m[4]}:${m[5]}`, datum: `${m[1]}.${m[2]}.`, heute: ok && t.toDateString() === jetzt.toDateString(),
+      min: min != null && min >= 0 ? min : null, alt: min != null && min > 240 && stunde >= 8 && stunde < 22, naechstes: ok ? FK.naechstesUpdate(jetzt) : null };
+  };
+  FK.naechstesUpdate = function (jetzt) {
+    const hm = (d) => d.getHours() * 60 + d.getMinutes(), jetztMin = hm(jetzt);
+    const z = FK.UPDATE_ZEITEN.find((s) => { const [h, m] = s.split(":"); return +h * 60 + +m > jetztMin; });
+    return z || FK.UPDATE_ZEITEN[0];
+  };
+  FK.alterText = (min) => (min == null ? "" : min < 2 ? "gerade eben" : min < 60 ? `vor ${min} min` : min < 1440 ? `vor ${Math.floor(min / 60)} h${min % 60 ? " " + (min % 60) + " min" : ""}` : `vor ${Math.floor(min / 1440)} Tg`);
+  FK.standText = function (s, mitNaechstem) {
+    if (!s) return "";
+    const wann = s.heute ? s.uhr : `${s.datum} ${s.uhr}`;
+    return `Daten: ${s.art || "Update"} ${wann}${s.min != null ? " · " + FK.alterText(s.min) : ""}${s.alt ? " – ein Update ist ausgefallen" : ""}${mitNaechstem && s.naechstes ? " · nächstes ca. " + s.naechstes : ""}`;
+  };
+  /** belastung-21-1.0 (Silas 5.12.2026: «bei Belastung wie bei WHOOP 21 als Maximum statt Prozent»): die Belastung des Tages auf der Skala 0–21, 21 = 100 % der bisherigen Rechnung
+   *  (ringe-1.2: 100·(1 − 2^(−Tageslast/Fitness))). Stufen wie bei WHOOP: leicht bis 9,9, mittel 10–13,9, hoch 14–17,9, maximal ab 18. Nur die Darstellung ändert sich, nicht die Rechnung. */
+  FK.STRAIN_MAX = 21;
+  FK.strainStufe = (s) => (!isNum(s) ? null : s < 10 ? "leicht" : s < 14 ? "mittel" : s < 18 ? "hoch" : "maximal");
   FK.ringeVerlauf = function (days, acts, bisISO, n, opt) {
     n = n || 7; const aktBis = opt && opt.aktBis ? opt.aktBis : null;
     const byDate = new Map((days || []).map((d) => [d.date, d]));
@@ -374,9 +402,10 @@
       const tss = loads.get(date) || 0, ctl = ctlAm.get(FK.addDays(date, -1));
       // Tag noch nicht eingespielt (aktBis): Belastung offen statt 0 % «Ruhetag» – fehlend bleibt fehlend
       const offen = !!(aktBis && date > aktBis);
-      const belastung = !offen && isNum(ctl) && ctl >= 5 ? Math.round(100 * (1 - Math.pow(2, -tss / ctl))) : null;
+      const roh = !offen && isNum(ctl) && ctl >= 5 ? 100 * (1 - Math.pow(2, -tss / ctl)) : null, belastung = roh == null ? null : Math.round(roh);
+      const strain = roh == null ? null : Math.round(roh * 0.21 * 10) / 10;   // belastung-21-1.0: dieselbe Rechnung auf der Skala 0–21 wie bei WHOOP (21 = 100 %), eine Nachkommastelle
       out.push({ date, erholung, quelleE, zH, zR, hrv: isNum(d.hrv) ? d.hrv : null, rhr: isNum(d.rhr) ? d.rhr : null, n_ref: EN.n_ref,
-        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, belastungOffen: offen, tss: offen ? null : tss, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
+        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, strain, belastungOffen: offen, tss: offen ? null : tss, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
     }
     return out;
   };
@@ -398,7 +427,7 @@
     return (T || []).slice().reverse().map((x) => ({
       date: x.date, wt: FK.wochentag(x.date), datum: FK.datumKurz(x.date),
       bezug: x.date === heuteISO ? "heute" : heuteISO && x.date === FK.addDays(heuteISO, -1) ? "gestern" : "",
-      erholung: x.erholung, zone: FK.ringFarbe(x.erholung), schlaf: x.schlaf, belastung: x.belastung, offen: !!x.belastungOffen,
+      erholung: x.erholung, zone: FK.ringFarbe(x.erholung), schlaf: x.schlaf, belastung: x.belastung, strain: x.strain == null ? null : x.strain, offen: !!x.belastungOffen,
       hrv: x.hrv, rhr: x.rhr, sleepH: x.sleepH, tss: x.tss, alltag: x.alltag || null,
     }));
   };

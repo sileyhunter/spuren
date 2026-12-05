@@ -35,7 +35,7 @@ test("Ringe und Grafik benutzen die WHOOP-Farben, die alten Seitenfarben nicht m
   const f = V55.slice(V55.indexOf("V.ringe = function"), V55.indexOf("V.verlauf = function"));
   assert.match(f, /ring\(e, zf\(e\), "Erholung", sE\)/);
   assert.match(f, /ring\(r\.schlaf, WH\.schlaf, "Schlaf", sS\)/);
-  assert.match(f, /ring\(r\.belastung, WH\.belastung, "Belastung"/);
+  assert.match(f, /ring\(r\.strain, WH\.belastung, "Belastung"/);
   assert.match(f, /pointBorderColor: farben/, "die Punkte der Erholung tragen die Farbe ihrer Zone (ab V9.46.1 ringe-graf-1.0, vorher Linie nach Zone)");
   assert.match(f, /legend: \{ display: false \}/, "die Legende steht als Zeile mit Zonen darunter");
   assert.ok(!/--good|--warn|--bad|--sleep|--strain/.test(f), "keine alten Farbvariablen in der Ringe-Karte");
@@ -89,5 +89,5 @@ test("Seite: Liste, Legende und Achsenbeschriftung sind verdrahtet", () => {
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(tage("2026-10-01", 66), [], "2026-12-05", 1);
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken)-/);
 });

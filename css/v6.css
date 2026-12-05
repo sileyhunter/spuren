@@ -5,6 +5,7 @@
    Eine Zone hat überall dieselbe Farbe (--zc-…): Balkenprofile, Chips, Zonenskala, Zeit in Zonen, Diagramme.
    ====================================================================================================================== */
 :root {
+  --tb-grau: #6c6c6c; --tb-blau: #54a9fe; --tb-gruen: #60d275; --tb-orange: #fd9d39; --tb-rot: #e02c2c;   /* trainingseffekt-1.1: Skala von Garmin Connect, im Bildschirmfoto vom 5.12.2026 gemessen; in dunkel und hell gleich */
   /* Intensität (eigene Töne, ähnlich der Vorlage; Z2 nahe #4E66FF, abgestimmt auf das Blau der Seite) */
   /* V9.3 woche-look-1.0: Werte aus dem Screenshot der Vorlage gemessen (Auftrag «Woche wie Enduco», W2) – Z1 #5445da, Z2 #5365f6 (hell #82aff6),
      Z3 #5bbbd5 (hell #88e6e7), Z4 #88e1a7, Z5 gelb #f5c347, rot #d6533c; bis V9.2: #5a49e2 #4f69f8 #7ab4fa #27bdd8 #69e4e6 #6ce0a4 #fdc22b #d6573f */
@@ -1937,12 +1938,17 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .te-haupt span { font-size: 13px; color: var(--muted); }
 .te-haupt small { font-size: 12px; color: var(--muted); margin-left: auto; }
 .te-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; align-self: center; flex: none; }
-.te-zeile { display: grid; grid-template-columns: 58px minmax(0, 1fr) 30px; grid-template-areas: "a b z" ". w w"; align-items: center; gap: 2px 10px; }
-.te-art { grid-area: a; font-size: 13px; color: var(--muted); }
-.te-bahn { grid-area: b; height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden; }
-.te-bahn i { display: block; height: 100%; border-radius: 4px; }
-.te-zahl { grid-area: z; font: 700 17px/1 var(--f-display); font-variant-numeric: tabular-nums; text-align: right; }
-.te-wort { grid-area: w; font-size: 12px; color: var(--muted); }
+/* trainingseffekt-1.1: Skala wie in Garmin Connect (Farben aus dem Bildschirmfoto vom 5.12.2026 gemessen): fünf Abschnitte grau, grau, blau, grün, orange, am Ende ein kurzes Rot, Marke mit dem Wert darunter */
+.te-zeile { display: flex; flex-direction: column; gap: 4px; }
+.te-art { font: 600 12px/1.25 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.te-wort { font-size: 15px; font-weight: 500; color: var(--fg); }
+.te-skala { display: grid; grid-template-columns: repeat(5, 1fr) .1fr; gap: 4px; height: 8px; margin: 14px 0 34px; }
+.te-seg { display: block; height: 100%; border-radius: 4px; position: relative; }
+.te-grau { background: var(--tb-grau); } .te-blau { background: var(--tb-blau); } .te-gruen { background: var(--tb-gruen); } .te-orange { background: var(--tb-orange); } .te-rot { background: var(--tb-rot); }
+.te-marke { position: absolute; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); font-style: normal; }
+.te-marke u { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--mk); box-shadow: 0 0 0 3px var(--surface-2); }
+.te-m-grau { --mk: var(--tb-grau); } .te-m-blau { --mk: var(--tb-blau); } .te-m-gruen { --mk: var(--tb-gruen); } .te-m-orange { --mk: var(--tb-orange); } .te-m-rot { --mk: var(--tb-rot); }
+.te-zahl { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 8px; font: 400 15px/1 var(--f-body); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
 .te-wort:empty { display: none; }
 .te-erkl { font-size: 13px; line-height: 1.45; color: var(--muted); }
 .te-erkl p { margin: 0 0 8px; }

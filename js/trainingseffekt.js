@@ -9,7 +9,7 @@
   else root.TE = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  const TE = { VERSION: "trainingseffekt-1.0" };
+  const TE = { VERSION: "trainingseffekt-1.1" };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -86,11 +86,21 @@
     return `<span class="te-klein" title="Trainingseffekt von Garmin: aerob · anaerob">${mitTE ? "TE " : ""}${TE.zahl(t.aerob)} · ${TE.zahl(t.anaerob)}</span>`;
   };
 
+  /** trainingseffekt-1.1 (Silas 5.12.2026: «den Balken so darstellen wie bei Garmin, mit den gleichen Farben»): die Skala von Garmin Connect – fünf Abschnitte (0–1 grau, 1–2 grau,
+      2–3 blau, 3–4 grün, 4–5 orange) und ein kurzes rotes Ende bei 5, darauf eine Marke in der Farbe ihres Abschnitts mit dem Wert darunter. Farben wie im Bildschirmfoto gemessen (v6.css, --tb-*).
+      Nur Darstellung; die Werte bleiben die von Garmin. */
+  TE.ABSCHNITTE = ["grau", "grau", "blau", "gruen", "orange", "rot"];
+  /** Wo die Marke sitzt: Abschnitt 0–5 (5 = rotes Ende), Farbe des Abschnitts und die Lage darin in Prozent (3,8 → Abschnitt 3, 80 %); ohne Wert null. */
+  TE.marke = function (x) {
+    if (!isNum(x) || x < 0 || x > 5) return null;
+    const seg = x >= 5 ? 5 : Math.min(4, Math.floor(x));
+    return { seg, farbe: TE.ABSCHNITTE[seg], links: x >= 5 ? 50 : Math.round((x - seg) * 1000) / 10 };
+  };
   const zeile = (name, x, titel) => {
-    const st = TE.stufe(x);
-    return `<div class="te-zeile"><span class="te-art">${name}</span>
-      <span class="te-bahn" role="img" aria-label="${st === null ? name + ": kein Wert" : name + " " + TE.zahl(x) + " von 5"}">${st === null ? "" : `<i style="width:${Math.round((x / 5) * 100)}%;background:var(--te-${st})"></i>`}</span>
-      <b class="te-zahl">${TE.zahl(x)}</b><span class="te-wort">${titel ? esc(titel) : ""}</span></div>`;
+    const m = TE.marke(x);
+    const teile = TE.ABSCHNITTE.map((f, k) => `<i class="te-seg te-${f}">${m && m.seg === k ? `<em class="te-marke te-m-${m.farbe}" style="left:${m.links}%"><u></u><b class="te-zahl">${TE.zahl(x)}</b></em>` : ""}</i>`).join("");
+    return `<div class="te-zeile"><span class="te-art">${name}</span>${titel ? `<span class="te-wort">${esc(titel)}</span>` : ""}
+      <span class="te-skala" role="img" aria-label="${m ? name + " " + TE.zahl(x) + " von 5" : name + ": kein Wert"}">${teile}</span></div>`;
   };
   /** Karte «Trainingseffekt» für die Einheit-Seite. Ohne Werte nichts. */
   TE.karte = function (a, D) {

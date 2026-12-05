@@ -224,7 +224,7 @@ Enduco-Workouts werden nie geändert. Jeder Abruf, der fehlschlägt, wird weggel
    kurz informieren. Klappt alles: keine Nachricht.
 Das Nacht-Update danach ersetzt dieselben Tage, Workouts und `workouts_neu` (nichts doppelt).
 
-## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich 13:15, 15:15, 17:15, 19:15, 21:15 und 22:15 Uhr (seit 3.12.2026, von Silas freigegeben; vorher kurz vor 13, 15, 17, 19 und 21 Uhr; der Lauf um 22:15 holt Einheiten, die erst spät von Zwift oder der Uhr bei Garmin ankommen); lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
+## Tag-Update (V9.7, tag-update-1.0, seit V9.33.0 tag-update-1.1 mit Sekundenwerten von heute; Silas 22.11.2026: Belastung tagsüber aktuell; täglich 09:15, 13:15, 15:15, 17:15, 19:15, 21:15 und 22:15 Uhr (09:15 seit 5.12.2026 neu, damit zwischen dem Morgen-Update um 07:00 und dem um 11:00 kein Loch bleibt; Silas: «alle 1–2 h, nachts nicht nötig», nachts 23:00–06:59 läuft nur das Nacht-Update um 22:56; seit 3.12.2026 die übrigen Zeiten, von Silas freigegeben; vorher kurz vor 13, 15, 17, 19 und 21 Uhr; der Lauf um 22:15 holt Einheiten, die erst spät von Zwift oder der Uhr bei Garmin ankommen); lesend auf Garmin, ausser dem Schritt «Heute senden» seit V9.24.4)
 Zweck: die Ringe (Erholung, Schlaf, Belastung) und das Widget tagsüber aktuell halten. Bis V9.6 stand die Belastung bis zum Nacht-Update auf «offen».
 Das Tag-Update spielt die Einheiten von heute ein (Dauer, Distanz, Höhenmeter, Puls, Leistung, Zonen, daraus die Last). **Seit V9.33.0 (tag-update-1.1, Etappe B5, Zwift-Fahrten kommen oft erst später bei Garmin an)
 auch die FIT-Sekundenwerte** der Einheiten von heute (Rad, Rad indoor/Zwift, Lauf; Schritt 2b), damit der Explorer sofort Sekundenreihen hat und «Laktat eintragen» geht; das
@@ -263,6 +263,12 @@ Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
 5. Fehler: nichts committen (`data.enc.json` bleibt unverändert); das nächste Tag-Update holt nach. Eine kurze Nachricht an Silas nur beim letzten Lauf (22:15, Start nach 22:00 Ortszeit) und nur, wenn
    Entschlüsseln, Einspielen oder der zweite Push dabei scheitert. Klappt alles: keine Nachricht.
 Das Morgen-Update am nächsten Tag und das Nacht-Update ersetzen dieselben Tage und Einheiten (nichts doppelt).
+
+### Stand der Daten auf der Seite (V9.49.0, stand-1.0)
+Silas 5.12.2026: «zeigen, seit wann das letzte Mal aktualisiert wurde», «die Seite scheint nicht aktualisiert zu haben». Die Seite lädt `data.enc.json` nur beim Start der App; auf dem iPhone war die Kopfzeile «Stand …» ausgeblendet.
+- Unter dem Datum der Karte «Erholung, Schlaf, Belastung» (Analyse und Heute) steht **«Daten: Morgen-Update 07:04 · vor 54 min · nächstes ca. 09:15»** (Art und Uhrzeit des letzten Laufs aus `updated`/`updated_lauf`). Tagsüber (8–22 Uhr) länger als 4 Stunden ohne Update: Zeile in Warnfarbe «– ein Update ist ausgefallen». Nachts ist ein hohes Alter normal.
+- Die Zeiten für «nächstes ca.» stehen in `FK.UPDATE_ZEITEN` (formkurve.js): **07:00, 09:15, 11:00, 13:15, 15:15, 17:15, 19:15, 21:15, 22:15, 22:56**. Wer die Zeiten der geplanten Aufgaben ändert, ändert sie dort mit (und im Test `tests/test_v9490.cjs`).
+- Kehrt man in die App zurück (`visibilitychange`), wird das Alter neu gerechnet; höchstens alle 3 Minuten ein Kopfabruf (HEAD) auf `data.enc.json`: ist die Datei neuer, erscheint oben **«Neue Daten vom Update – antippen zum Aktualisieren»**. Kein automatisches Neuladen; nicht in der Demo.
 
 ## Monatlicher Garmin-Export (FIT, volle Genauigkeit inkl. GPS-Spuren)
 Silas lädt `UploadedFiles_0-_Part*.zip` hoch. Jedes ZIP in einen eigenen, leeren Ordner ausserhalb des Repos entpacken und (V6.5) unverändert

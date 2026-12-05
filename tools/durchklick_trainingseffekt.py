@@ -42,7 +42,7 @@ KARTE = """() => {
   const st = (el) => getComputedStyle(el);
   return { text: k.innerText, links: r.left, rechts: r.right, vp, breit: k.scrollWidth <= k.clientWidth + 1, i: [i.width, i.height],
            erklSichtbar: !!erkl && !erkl.hidden, expanded: knopf ? knopf.getAttribute('aria-expanded') : null, hatKnopf: !!knopf, hatErkl: !!erkl, woerter: [...k.querySelectorAll('.te-wort')].map((w) => w.textContent),
-           balken: [...k.querySelectorAll('.te-bahn i')].map((b) => ({ w: b.style.width, farbe: st(b).backgroundColor })),
+           balken: [...k.querySelectorAll('.te-skala')].map((sk) => ({ segs: [...sk.querySelectorAll('.te-seg')].map((b) => st(b).backgroundColor), marke: sk.querySelector('.te-marke u') ? st(sk.querySelector('.te-marke u')).backgroundColor : null, zahlLinks: sk.querySelector('.te-zahl') ? sk.querySelector('.te-zahl').getBoundingClientRect().left : null, zahlRechts: sk.querySelector('.te-zahl') ? sk.querySelector('.te-zahl').getBoundingClientRect().right : null })),
            punkt: k.querySelector('.te-punkt') ? st(k.querySelector('.te-punkt')).backgroundColor : null,
            zahlen: [...k.querySelectorAll('.te-zahl')].map((z) => z.textContent) };
 }"""
@@ -108,8 +108,10 @@ def main():
             pruefe(f"{tag}: Zahlen mit Komma wie gespeichert ({erwartet})", k["zahlen"] == erwartet, str(k["zahlen"]))
             pruefe(f"{tag}: Design ist {'hell' if farbe == 'light' else 'dunkel'}", s.evaluate("() => document.documentElement.getAttribute('data-theme')") == ("light" if farbe == "light" else s.evaluate("() => document.documentElement.getAttribute('data-theme')")), "")
             pruefe(f"{tag}: Karte ganz im Bild, nichts läuft über", k["links"] >= 0 and k["rechts"] <= k["vp"] + 0.5 and k["breit"], f"{k['links']}–{k['rechts']} von {k['vp']}")
-            pruefe(f"{tag}: Balken und Punkt haben Farbe aus der Skala", all(b["farbe"] != "rgba(0, 0, 0, 0)" for b in k["balken"]) and k["punkt"] not in (None, "rgba(0, 0, 0, 0)"), str(k))
-            farben[tag] = (k["balken"][0]["farbe"] if k["balken"] else None)
+            GARMIN = ["rgb(108, 108, 108)", "rgb(108, 108, 108)", "rgb(84, 169, 254)", "rgb(96, 210, 117)", "rgb(253, 157, 57)", "rgb(224, 44, 44)"]
+            pruefe(f"{tag}: zwei Skalen mit den sechs Abschnitten in den Garmin-Farben (grau, grau, blau, grün, orange, rot)", len(k["balken"]) == 2 and all(b["segs"] == GARMIN for b in k["balken"]), str(k["balken"]))
+            pruefe(f"{tag}: Marke da, in einer Farbe der Skala, Zahl darunter ganz im Bild", all(b["marke"] in GARMIN and b["zahlLinks"] >= 0 and b["zahlRechts"] <= k["vp"] + 0.5 for b in k["balken"]) and k["punkt"] not in (None, "rgba(0, 0, 0, 0)"), str(k["balken"]))
+            farben[tag] = (k["balken"][0]["marke"] if k["balken"] else None)
             # 2. ⓘ
             pruefe(f"{tag}: ⓘ da (Garmin-Text übernommen) und mindestens 44 × 44 px Tippfläche", k["hatKnopf"] and k["i"][0] >= 44 and k["i"][1] >= 44, str(k["i"]))
             pruefe(f"{tag}: keine selbst geschriebenen Wörter zur Skala (nur Garmins Überschriften oder nichts)", not any(w in k["text"] for w in ("Erhaltend", "Verbessernd", "Überlastend", "Von Garmin berechnet")), k["text"])
@@ -160,7 +162,7 @@ def main():
             pruefe(f"{tag}: kleine Zahlen liegen ganz im Bild", ob is not None and ob["x"] >= 0 and ob["x"] + ob["width"] <= s.viewport_size["width"] + 0.5, str(ob))
             s.screenshot(path=str(BILDER / f"tagesblatt-{tag.replace(' ', '-')}.png"))
             ctx.close()
-        pruefe("Skala-Farben: dunkel und hell sind verschieden", farben.get("iphone dunkel") != farben.get("iphone hell"), str(farben))
+        pruefe("Skala-Farben: wie in Garmin Connect in dunkel und hell gleich (trainingseffekt-1.1)", farben.get("iphone dunkel") == farben.get("iphone hell") and farben.get("iphone dunkel") is not None, str(farben))
         br.close()
     pruefe("keine Konsolenfehler", not konsole, "; ".join(konsole[:5]))
     for x in schritte:

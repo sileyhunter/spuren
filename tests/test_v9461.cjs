@@ -113,13 +113,14 @@ test("Graf (7 Tage): WHOOP-Aufbau – zwei Achsen 0/33/66/100, graue Erholungsli
   assert.ok(s.pointRadius < e.pointRadius);
 });
 
-test("Graf: Achsen links blau, rechts nach Zone, Markierungen bei 0/33/66/100 %, alle sieben Tage beschriftet", () => {
+test("Graf: Achsen links blau (Belastung 0–21), rechts nach Zone (Erholung 0–100 %), alle sieben Tage beschriftet", () => {
   const u = umgebung(); u.V.ringe(u.C); const sc = u.graf().cfg.options.scales;
-  for (const k of ["y", "y2"]) {
-    assert.equal(sc[k].min, 0); assert.equal(sc[k].max, 100);
-    const ax = { ticks: [] }; sc[k].afterBuildTicks(ax); assert.deepEqual(Array.from(ax.ticks.map((t) => t.value)), [0, 33, 66, 100]);
-    assert.equal(sc[k].ticks.callback(66), "66%", "wie bei WHOOP ohne Leerzeichen – spart Breite auf dem Telefon");
+  for (const [k, max, marken] of [["y", 21, [0, 7, 14, 21]], ["y2", 100, [0, 33, 66, 100]]]) {
+    assert.equal(sc[k].min, 0); assert.equal(sc[k].max, max);
+    const ax = { ticks: [] }; sc[k].afterBuildTicks(ax); assert.deepEqual(Array.from(ax.ticks.map((t) => t.value)), marken);
   }
+  assert.equal(sc.y.ticks.callback(14), "14", "Belastung ohne Prozentzeichen (belastung-21-1.0)");
+  assert.equal(sc.y2.ticks.callback(66), "66%", "wie bei WHOOP ohne Leerzeichen – spart Breite auf dem Telefon");
   assert.equal(sc.y.position, "left"); assert.equal(sc.y2.position, "right");
   assert.equal(sc.y.ticks.color, FK.WHOOP.belastung, "links die blaue Skala der Belastung");
   assert.equal(sc.y2.ticks.color({ tick: { value: 0 } }), FK.WHOOP.rot); assert.equal(sc.y2.ticks.color({ tick: { value: 33 } }), FK.WHOOP.rot);
@@ -158,7 +159,8 @@ test("Graf: Auswahlband und farbige Prozentwerte werden gezeichnet (Erholung in 
   const texte = c2.calls.filter((x) => x[0] === "text");
   const eW = ds[2].data.filter((v) => v != null).length, bW = ds[1].data.filter((v) => v != null).length;
   assert.equal(texte.length, eW + bW, "jeder vorhandene Wert hat seine Beschriftung");
-  assert.ok(texte.every((t) => /^\d+%$/.test(t[1])));
+  assert.ok(texte.every((t) => /^\d+%$/.test(t[1]) || /^\d+(\.\d)?$/.test(t[1])), "Erholung in Prozent, Belastung als Zahl von 0 bis 21");
+  assert.ok(texte.filter((t) => t[4] === FK.WHOOP.belastung).every((t) => +t[1] >= 0 && +t[1] <= 21));
   assert.ok(texte.some((t) => t[4] === FK.WHOOP.belastung) && texte.some((t) => [FK.WHOOP.gruen, FK.WHOOP.gelb, FK.WHOOP.rot].includes(t[4])));
   const letzte = texte.find((t) => t[1] === ds[2].data[6] + "%" && Math.abs(t[2] - 340) < 1e-6);
   assert.ok(letzte && letzte[4] === FK.WHOOP.rot, "der Einbruch steht in Rot");
@@ -211,7 +213,7 @@ test("Heute: ohne Karte auf der Seite oder ohne Rechnung bricht nichts", () => {
 });
 test("Heute: «bisher» bei laufendem Tag nach dem Tag-Update, Belastung offen vor dem ersten Einspielen", () => {
   const u = umgebung({ lauf: "Tag-Update" }); u.V.ringeHeute(u.C);
-  assert.match(u.els["heute-ringe"].innerHTML, /bisher Last|noch offen|zu wenig Daten/);
+  assert.match(u.els["heute-ringe"].innerHTML, /bisher (leicht|mittel|hoch|maximal) · Last|noch offen|zu wenig Daten/);
 });
 
 test("Seite: Karte auf «Heute» sitzt unter den Kacheln, Ampel und Check-in bleiben, Aufruf in der Heute-Zeichnung", () => {
@@ -231,6 +233,6 @@ test("Seite: Hinweistext nennt den neuen Graf, die Kennungen stehen darin", () =
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(days, activities, LETZTER, 1, { aktBis: LETZTER });
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v94(61-ringe-graf|70-alltag|80-route-speichern)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v94(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken)-/);
   assert.ok(R("sw.js").includes('"js/v55.js"'), "v55.js bleibt im Offline-Speicher");
 });
