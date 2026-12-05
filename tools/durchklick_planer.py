@@ -48,8 +48,14 @@ def wetter_antwort(u):
     zeiten = [t0 + 3600 * i for i in range(24 * 6)]
     m = len(zeiten)
     h = {"time": zeiten, "temperature_2m": [4.0 + (i % 24) / 12 for i in range(m)], "precipitation": [0.0] * m, "precipitation_probability": [10] * m,
-         "wind_speed_10m": [2.0] * m, "wind_direction_10m": [270] * m, "wind_gusts_10m": [5.0] * m}
-    return json.dumps([{"hourly": h, "elevation": 1000, "latitude": 46.0, "longitude": 9.0} for _ in range(n)])
+         "wind_speed_10m": [2.0] * m, "wind_direction_10m": [270] * m, "wind_gusts_10m": [5.0] * m,
+         # V9.50.0 sonne-1.0: UV-Index und Sonnenschein (Sekunden der vorangehenden Stunde, zwischen 07 und 15 Uhr GMT eine volle Stunde)
+         "uv_index": [round(0.6 + 0.4 * (1 if 8 <= (z // 3600) % 24 <= 13 else 0), 1) for z in zeiten],
+         "sunshine_duration": [3600 if 8 <= (z // 3600) % 24 <= 15 else 0 for z in zeiten]}
+    tage = sorted({(z // 86400) * 86400 for z in zeiten})
+    # Sonnenuntergang absichtlich früh (06:00 GMT = 07:00 Uhr), damit die Warnung «Ankunft nach Sonnenuntergang» geprüft werden kann
+    daily = {"time": tage, "sunrise": [d + 4 * 3600 for d in tage], "sunset": [d + 6 * 3600 for d in tage]}
+    return json.dumps([{"hourly": h, "daily": daily, "elevation": 1000, "latitude": 46.0, "longitude": 9.0} for _ in range(n)])
 
 
 def main():
@@ -217,10 +223,41 @@ def main():
             pruefe(f"{name}: «Zurück» schliesst das Blatt, der Planer ist wieder bedienbar", K("document.getElementById('rp-speichern').hidden") is True and K("getComputedStyle(document.getElementById('rp-bar')).visibility") == "visible")
             wetter_frei["an"] = False
 
+            # V9.50.0 stufen-1.0: Stufe 1 (Start-Chip und Wetterzeile im Fuss), Stufe 2 (Profil mit fünf Gruppen), Zähler
+            if K("window.RTUI.route()"):
+                wetter_frei["an"] = True                      # Open-Meteo-Attrappe bleibt bis zum Ende dieses Blocks an
+                pruefe(f"{name}: Stufe 1: Start-Chip und Wetterzeile stehen im Fuss, sichtbar bei geschlossenem «Mehr»", K("document.getElementById('rp-details').hidden") is True and K("(() => { const f = document.getElementById('rp-bar'), w = document.getElementById('rp-wxz'); const r = w.getBoundingClientRect(); return !w.hidden && f.contains(w) && r.height >= 40 && r.bottom <= innerHeight + 1 && getComputedStyle(w).visibility === 'visible'; })()"))
+                chip = K("document.getElementById('rp-startchip-t').textContent")
+                pruefe(f"{name}: Start-Chip zeigt Wochentag, Datum, Uhrzeit", any(w in chip for w in ("Mo ", "Di ", "Mi ", "Do ", "Fr ", "Sa ", "So ")) and ":" in chip, chip)
+                wz = K("document.getElementById('rp-wxz-t').textContent")
+                pruefe(f"{name}: Wetterzeile in der Hauptleiste mit Temperatur, Regen, Wind, UV und Sonne", "°C" in wz and " mm" in wz and "Wind" in wz and "UV" in wz and "Sonne" in wz, wz)
+                pruefe(f"{name}: Tippflächen von Chip und Wetterzeile mindestens 44 px", K("(() => ['rp-startchip', 'rp-wxz-t'].every((i) => document.getElementById(i).getBoundingClientRect().height >= 43.5))()"))
+                dk = K("(() => { const d = document.getElementById('rp-wxz-dunkel'); return d.hidden ? '' : d.textContent; })()")
+                pruefe(f"{name}: Warnung «Ankunft nach Sonnenuntergang» (Attrappe: Sonnenuntergang 07:00)", "Sonnenuntergang" in dk, dk)
+                k0 = K("window.RTUI.state().startUnix"); chip0 = K("document.getElementById('rp-startchip-t').textContent")
+                K("(() => { const e = document.getElementById('rp-start2'); const t = new Date(Date.now() + 48 * 3600e3); const p = (n) => String(n).padStart(2, '0'); e.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T09:00'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+                seite.wait_for_timeout(900)
+                pruefe(f"{name}: Chip ändert den Start (Chip-Text neu) und lädt das Wetter neu", K("window.RTUI.state().startUnix") != k0 and K("document.getElementById('rp-startchip-t').textContent") != chip0 and "°C" in K("document.getElementById('rp-wxz-t').textContent"))
+                seite.click("#rp-wxz-t"); seite.wait_for_timeout(500)
+                pruefe(f"{name}: Tippen auf die Wetterzeile zeigt die Wetter-Ansicht im Profil", K("window.RTUI.state().activeAnalysisTab") == "temp" and K("document.getElementById('rpt-temp').getAttribute('aria-selected')") == "true")
+                seite.screenshot(path=str(BILDER / f"{name}-4a-stufe2-wetter.png"))
+                gr = K("[...document.querySelectorAll('#rp-tabs > button[data-g]')].map(b => b.dataset.g)")
+                pruefe(f"{name}: Stufe 2: höchstens fünf Gruppen statt zehn Reiter", 2 <= len(gr) <= 5, str(gr))
+                pruefe(f"{name}: Gruppe «Wetter» zeigt Temperatur, Regen, Wind als zweite Reihe", K("[...document.querySelectorAll('#rp-tabs .rp-subtabs button')].map(b => b.dataset.t).join()") == "temp,regen,wind")
+                seite.click("#rpt-regen"); seite.wait_for_timeout(300)
+                pruefe(f"{name}: Regen-Ansicht wählbar, Gruppe bleibt «Wetter»", K("window.RTUI.state().activeAnalysisTab") == "regen" and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true")
+                seite.click("#rpt-hoehe"); seite.wait_for_timeout(300)
+                pruefe(f"{name}: Höhe bleibt ein einzelner Reiter", K("window.RTUI.state().activeAnalysisTab") == "hoehe" and K("document.querySelectorAll('#rp-tabs .rp-subtabs').length") == 0)
+                z = K("(() => { const el = document.getElementById('planner'), sc = document.getElementById('rp-scroll'); const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight && !e.closest('[hidden]'); }; const n = [...el.querySelectorAll('button, input, select, summary')].filter(vis).length; return { n, bild: Math.round(sc.scrollHeight / Math.max(1, sc.clientHeight) * 10) / 10, zeichen: (sc.innerText + document.getElementById('rp-bar').innerText).length }; })()")
+                print(f"  Zähler {name} (Mehr zu, Profil sichtbar): {z['n']} Bedienelemente sichtbar · Scrolllänge {z['bild']} Bildschirme · {z['zeichen']} Zeichen (Ziel: ≤ 8 · ≤ 3 · ≤ 1000; vorher 55 · 12 · 3300 mit Details offen)")
+                pruefe(f"{name}: Zähler: Scrolllänge bei geschlossenem «Mehr» höchstens 3 Bildschirme", z["bild"] <= 3.0, str(z))
+                seite.screenshot(path=str(BILDER / f"{name}-4b-stufe1.png"))
+                wetter_frei["an"] = False
+
             # Details
             seite.click("#rp-det-btn")
             seite.wait_for_timeout(500)
-            pruefe(f"{name}: Details offen", K("document.getElementById('rp-details').hidden") is False and K("document.getElementById('rp-det-btn').textContent") == "Details ▴")
+            pruefe(f"{name}: Details offen", K("document.getElementById('rp-details').hidden") is False and K("document.getElementById('rp-det-btn').textContent") == "Mehr ▴")
             pruefe(f"{name}: Details beginnen am oberen Rand des Blatts", K("(() => { const s = document.getElementById('rp-scroll').getBoundingClientRect(), d = document.getElementById('rp-details').getBoundingClientRect(); return d.top >= s.top - 2 && d.top < s.top + s.height * 0.6; })()"))
             pruefe(f"{name}: Details enthält Wegpunkte, Suche, Dienste, Wetter, Herkunft", K("['rp-vias','rp-search','rp-dienste','rp-wx','rp-srcbox','rp-opts'].every(i => document.getElementById('rp-details').contains(document.getElementById(i))) && !document.getElementById('rp-details').contains(document.getElementById('pl-name')) && document.getElementById('rp-speichern').contains(document.getElementById('pl-name'))"))   # V9.48.0: Name steht im Blatt «Route speichern"
             pruefe(f"{name}: Wegpunkte aufgelistet", K("document.querySelectorAll('#rp-vias li').length") == 2)

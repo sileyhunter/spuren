@@ -905,7 +905,7 @@
     const day = (u) => new Date(u * 1000).toISOString().slice(0, 10);
     return "https://api.open-meteo.com/v1/forecast?latitude=" + pts.map((p) => p.lat).join(",") + "&longitude=" + pts.map((p) => p.lon).join(",") +
       "&elevation=" + pts.map((p) => p.ele).join(",") +
-      "&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&timezone=GMT" +
+      "&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,sunshine_duration&daily=sunrise,sunset&wind_speed_unit=ms&timeformat=unixtime&timezone=GMT" +
       `&start_date=${day(t0 - 3600)}&end_date=${day(t1 + 3600)}`;
   };
   /** Open-Meteo-Antwort (Liste je Punkt) → Funktion (d, unix) → Wetter. Wind vektoriell (u, v) interpoliert. */
@@ -925,6 +925,7 @@
         return [x * Math.sin(dirTo), x * Math.cos(dirTo)];               // u = Ost-, v = Nordkomponente der Bewegung
       });
       return { time: h.time || [], temp: h.temperature_2m || [], rain: h.precipitation || [], pop: h.precipitation_probability || [], gust: h.wind_gusts_10m || [], uv, spd,
+        uvi: h.uv_index || [], sun: h.sunshine_duration || [], auf: (r.daily || {}).sunrise || [], unter: (r.daily || {}).sunset || [],   // sonne-1.0
         gridEle: r.elevation, lat: r.latitude, lon: r.longitude };
     });
     const at = (s, unix) => {
@@ -935,6 +936,7 @@
       return { i, f: (unix - T[i]) / (T[i + 1] - T[i]) };
     };
     const lerp = (a, b, f) => (isNum(a) && isNum(b) ? a + (b - a) * f : isNum(a) ? a : b);
+    const nz = (v) => (isNum(v) ? v : null);
     // Wind streng: fehlt ein Nachbar mit Gewicht > 0, ist der Wert unbekannt (keine Lücke wird mit dem Nachbarn gefüllt)
     const lerpS = (a, b, f) => (f <= 0 ? (isNum(a) ? a : null) : f >= 1 ? (isNum(b) ? b : null) : isNum(a) && isNum(b) ? a + (b - a) * f : null);
     const one = (s, unix) => {
@@ -944,7 +946,9 @@
       const iRain = Math.min(s.time.length - 1, p.f > 0 ? j : p.i);
       return { temp: lerp(s.temp[p.i], s.temp[j], p.f), regen: s.rain[iRain], pop: s.pop[iRain], gust: lerp(s.gust[p.i], s.gust[j], p.f),
         u: lerpS(s.uv[p.i] ? s.uv[p.i][0] : null, s.uv[j] ? s.uv[j][0] : null, p.f), v: lerpS(s.uv[p.i] ? s.uv[p.i][1] : null, s.uv[j] ? s.uv[j][1] : null, p.f),
-        spd: lerpS(s.spd[p.i], s.spd[j], p.f) };
+        spd: lerpS(s.spd[p.i], s.spd[j], p.f),
+        // sonne-1.0: UV-Index (Mittel der beiden Stunden); Sonne = Anteil der Stunde (Sekunden Sonnenschein ÷ 3600, wie der Niederschlag die vorangehende Stunde)
+        uvi: nz(lerp(s.uvi[p.i], s.uvi[j], p.f)), sonne: isNum(s.sun[iRain]) ? Math.max(0, Math.min(1, s.sun[iRain] / 3600)) : null };
     };
     const field = function (dd, unix, headingDeg) {
       let a = 0; while (a < pts.length - 2 && pts[a + 1].d < dd) a++;
@@ -954,13 +958,25 @@
       const u = lerpS(A.u, Bv.u, f), v = lerpS(A.v, Bv.v, f), vec = isNum(u) && isNum(v);
       const sp = vec ? Math.hypot(u, v) : lerpS(A.spd, Bv.spd, f), still = isNum(sp) && sp < 1e-6;
       const speed = isNum(sp) ? sp : null, dirFrom = vec && !still ? (Math.atan2(u, v) / RAD + 180 + 360) % 360 : null;   // Windstille hat keine Richtung
-      const out = { temp: lerp(A.temp, Bv.temp, f), regen: f < 0.5 ? A.regen : Bv.regen, pop: f < 0.5 ? A.pop : Bv.pop, gust: lerp(A.gust, Bv.gust, f), speed, dirFrom };
+      const out = { temp: lerp(A.temp, Bv.temp, f), regen: f < 0.5 ? A.regen : Bv.regen, pop: f < 0.5 ? A.pop : Bv.pop, gust: lerp(A.gust, Bv.gust, f), speed, dirFrom,
+        uvi: nz(lerp(A.uvi, Bv.uvi, f)), sonne: nz(f < 0.5 ? A.sonne : Bv.sonne) };
       if (isNum(headingDeg)) {
         const hr = headingDeg * RAD;
         out.along = vec ? u * Math.sin(hr) + v * Math.cos(hr) : still ? 0 : null;     // Richtung unbekannt: Gegen-/Rückenwind unbekannt
         out.cross = vec ? u * Math.cos(hr) - v * Math.sin(hr) : still ? 0 : null;
       }
       return out;
+    };
+    /** sonne-1.0: Sonnenauf- und -untergang (Unix) des Tages, in dem `unix` liegt (am ersten Stützpunkt), und die Sonnenstunden dieses Tages (null, wenn nicht geliefert). */
+    field.sonnenTag = function (unix) {
+      const s = series[0]; if (!s || !isNum(unix) || !s.auf.length || s.auf.length !== s.unter.length) return null;
+      let k = -1, best = Infinity;
+      s.auf.forEach((a, i) => { if (!isNum(a) || !isNum(s.unter[i])) return; const m = Math.abs(unix - (a + s.unter[i]) / 2); if (m < best) { best = m; k = i; } });
+      if (k < 0 || best > 43200) return null;
+      const auf = s.auf[k], unter = s.unter[k];
+      let sum = 0, n = 0;
+      s.time.forEach((t, i) => { if (t > auf && t <= unter + 3600 && isNum(s.sun[i])) { sum += s.sun[i]; n++; } });
+      return { auf, unter, stunden: n ? sum / 3600 : null };
     };
     field.quality = pts.map((p, i) => ({ d: p.d, ele: p.ele, gridEle: series[i].gridEle, diff: isNum(series[i].gridEle) ? series[i].gridEle - p.ele : null }));
     return field;

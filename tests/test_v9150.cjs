@@ -108,7 +108,8 @@ test("Verdrahtung: alle bisherigen Kennungen des Planers bleiben, jede genau ein
   for (const i of ids) assert.equal((sk.match(new RegExp(`id="${i}"`, "g")) || []).length, 1, i);
   // Details enthält alles Bisherige, Hauptbereich nur das Nötige
   const det = sk.slice(sk.indexOf('id="rp-details"'), sk.indexOf('id="rp-bar"'));
-  for (const i of ["rp-opts", "rp-search", "rp-vias", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-dienste"]) assert.match(det, new RegExp(`id="${i}"`), i + " unter Details");
+  for (const i of ["rp-opts", "rp-search", "rp-vias", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-dienste"]) assert.match(det, new RegExp(`id="${i}"`), i + " unter Details");
+  assert.ok(sk.indexOf('id="rp-ana"') > 0 && sk.indexOf('id="rp-ana"') < sk.indexOf('id="rp-details"') && !/id="rp-ana"/.test(det), "V9.50.0 stufen-1.0: das Profil (rp-ana) steht vor den Details (Stufe 2), nicht mehr darin");
   for (const i of ["rp-status", "rp-consent", "rp-saverow", "pl-msg", "rp-garmin", "rp-gravel"]) assert.doesNotMatch(det, new RegExp(`id="${i}"`), i + " bleibt im Hauptbereich");
   assert.match(sk, /<div class="rp-details" id="rp-details" hidden>/, "Details sind zu Beginn zu");
   // V9.48.0 route-speichern-1.0: Name, Speichern, GPX und Garmin stehen im Blatt «Route speichern» (nach dem Fuss), nicht mehr unter Details

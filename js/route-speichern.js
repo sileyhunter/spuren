@@ -67,14 +67,18 @@
         temp: isNum(w.temp) ? Math.round(w.temp) : null,
         regen: isNum(w.regen) ? +w.regen.toFixed(1) : null,
         wind: kmh(w.speed), boe: kmh(w.gust), richtung: RS.richtung(w.dirFrom),
+        uv: isNum(w.uvi) ? +w.uvi.toFixed(1) : null, sonne: isNum(w.sonne) ? +w.sonne.toFixed(2) : null,      // sonne-1.0
       });
     }
     return out;
   };
   /** Eintrag in der gespeicherten Route: nur was sich lesen lässt, nichts Persönliches ausser den Zahlen der Prognose. */
-  RS.wetterEintrag = function (punkte, standUnix) {
+  RS.wetterEintrag = function (punkte, standUnix, tag) {
     if (!Array.isArray(punkte) || !punkte.length || !isNum(standUnix)) return null;
-    return { stand: Math.round(standUnix), quelle: "Open-Meteo", punkte };
+    const e = { stand: Math.round(standUnix), quelle: "Open-Meteo", punkte };
+    // sonne-1.0: Sonnenauf-/-untergang und Sonnenstunden des Tages am Start (nur wenn der Dienst sie lieferte)
+    if (tag && isNum(tag.auf) && isNum(tag.unter)) e.sonne = { auf: Math.round(tag.auf), unter: Math.round(tag.unter), stunden: isNum(tag.stunden) ? +tag.stunden.toFixed(1) : null };
+    return e;
   };
 
   const bereich = (werte, einheit) => {
@@ -93,17 +97,37 @@
     const wmax = winde.length ? Math.max(...winde) : null;
     const boe = punkte.map((p) => p.boe).filter(isNum), bmax = boe.length ? Math.max(...boe) : null;
     const start = punkte[0] || {};
-    return { tmin, tmax, temp: mittelTemp, regenMax: rmax, windMittel: wmitte, windMax: wmax, boeMax: bmax, richtung: start.richtung || null };
+    const uvs = punkte.map((p) => p.uv).filter(isNum), uvMax = uvs.length ? Math.max(...uvs) : null;
+    return { tmin, tmax, temp: mittelTemp, regenMax: rmax, windMittel: wmitte, windMax: wmax, boeMax: bmax, richtung: start.richtung || null, uvMax };
   };
   const tempText = (z) => (z.tmin == null ? "Temperatur unbekannt" : z.tmax - z.tmin >= 3 ? `${z.tmin} bis ${z.tmax} °C` : `${z.temp} °C`);
   const regenText = (z) => (z.regenMax == null ? "Niederschlag unbekannt" : `${kommaZahl(z.regenMax, z.regenMax < 10 ? 1 : 0).replace(",0", "")} mm`);
   const windText = (z) => (z.windMittel == null ? "Wind unbekannt" : `Wind ${z.windMittel} km/h${z.richtung ? " " + z.richtung : ""}`);
-  /** «4 °C · 0 mm · Wind 1 km/h O · Stand 12:47» (Stand mit Tag, wenn er nicht von heute ist). */
+  const uvText = (z) => (z.uvMax == null ? "" : `UV ${z.uvMax < 3 ? kommaZahl(z.uvMax, 1) : Math.round(z.uvMax)}`);
+  const sonneText = (w) => (w && w.sonne && isNum(w.sonne.stunden) ? `Sonne ${kommaZahl(w.sonne.stunden, 1)} h` : "");
+  /** «4 °C · 0 mm · Wind 1 km/h O · UV 1,2 · Sonne 3,5 h · Stand 12:47» (UV und Sonne nur, wenn der Dienst sie lieferte; Stand mit Tag, wenn er nicht von heute ist). */
   RS.wetterZeile = function (wetter, jetztUnix) {
     const z = RS.zusammenfassung(wetter && wetter.punkte); if (!z) return "";
     const stand = isNum(wetter.stand) ? (isNum(jetztUnix) && RS.standText(wetter.stand).split(" ")[0] === RS.standText(jetztUnix).split(" ")[0] ? "Stand " + RS.uhr(wetter.stand) : "Stand " + RS.standText(wetter.stand)) : "";
-    return [tempText(z), regenText(z), windText(z), stand].filter(Boolean).join(" · ");
+    return [tempText(z), regenText(z), windText(z), uvText(z), sonneText(wetter), stand].filter(Boolean).join(" · ");
   };
+  /** Kurzfassung für die Hauptleiste des Planers (stufen-1.0): wie die Wetterzeile, ohne Stand. */
+  RS.wetterKurz = function (wetter) {
+    const z = RS.zusammenfassung(wetter && wetter.punkte); if (!z) return "";
+    return [tempText(z), regenText(z), windText(z), uvText(z), sonneText(wetter)].filter(Boolean).join(" · ");
+  };
+  /** Dunkelheit: «Start vor Sonnenaufgang (07:52) · Ankunft 17:12 nach Sonnenuntergang (16:44)»; leer, wenn alles im Hellen liegt oder die Zeiten fehlen. */
+  RS.dunkelWarnung = function (wetter, startUnix, endeUnix) {
+    const s = wetter && wetter.sonne; if (!s || !isNum(s.auf) || !isNum(s.unter)) return "";
+    const t = [];
+    if (isNum(startUnix) && startUnix < s.auf) t.push(`Start vor Sonnenaufgang (${RS.uhr(s.auf)})`);
+    if (isNum(endeUnix) && endeUnix > s.unter) t.push(`Ankunft ${RS.uhr(endeUnix)} nach Sonnenuntergang (${RS.uhr(s.unter)})`);
+    return t.join(" · ");
+  };
+  /** «Sonne 07:52–16:44» (Sonnenauf- bis -untergang am Start); leer ohne Angabe. */
+  RS.sonnenZeiten = (wetter) => (wetter && wetter.sonne && isNum(wetter.sonne.auf) && isNum(wetter.sonne.unter) ? `Sonne ${RS.uhr(wetter.sonne.auf)}–${RS.uhr(wetter.sonne.unter)}` : "");
+  /** «2026-12-08» aus einer Startzeit (Zürcher Datum). */
+  RS.isoDatum = (unix) => { const v = RS.inputWert(unix); return v ? v.slice(0, 10) : ""; };
 
   /** Ein Zeichen kürzer: nur Temperatur für die Routenliste («4 °C» oder «3 bis 6 °C»). */
   RS.temperaturKurz = function (wetter) { const z = RS.zusammenfassung(wetter && wetter.punkte); return z && z.tmin != null ? tempText(z) : ""; };
@@ -120,6 +144,9 @@
     const z = RS.zusammenfassung(wetter && wetter.punkte);
     if (z) {
       const b = [tempText(z), `Niederschlag höchstens ${regenText(z)} je Stunde`, windText(z) + (z.windMax != null && z.windMax !== z.windMittel ? ` (bis ${z.windMax} km/h)` : "")];
+      if (z.uvMax != null) b.push(uvText(z));
+      if (sonneText(wetter)) b.push(sonneText(wetter));
+      if (RS.sonnenZeiten(wetter)) b.push(RS.sonnenZeiten(wetter));
       teile.push(`Wetter (Open-Meteo, Stand ${RS.standText(wetter.stand)}): ${b.join(", ")}`);
     }
     return teile.join("; ");

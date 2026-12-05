@@ -140,6 +140,15 @@
         <div class="rp-gap" id="rp-gap" hidden></div>
         <div class="rp-gravel" id="rp-gravel" hidden></div>
         <p class="hint" id="pl-msg" role="status"></p>
+        <div class="rp-ana" id="rp-ana" hidden>
+          <div class="rp-tabs" id="rp-tabs" role="tablist" aria-label="Analyse"></div>
+          <div class="rp-chart" id="rp-chart" tabindex="0" role="slider" aria-label="Höhenprofil: Position auf der Route (Pfeiltasten)" aria-valuemin="0">
+            <svg id="rp-svg" aria-hidden="true"></svg>
+            <div class="rp-flag" id="rp-flag" hidden></div>
+          </div>
+          <div class="rp-info" id="rp-info"></div>
+          <div class="rp-legend" id="rp-legend"></div>
+        </div>
         <div class="rp-details" id="rp-details" hidden>
           <div class="rp-opts" id="rp-opts"></div>
           <div class="rp-search" id="rp-search">
@@ -156,15 +165,6 @@
           <div class="rp-mtb" id="rp-mtb" hidden></div>
           <div class="rp-alt" id="rp-alt" hidden></div>
           <div class="rp-winter" id="rp-winter" hidden></div>
-          <div class="rp-ana" id="rp-ana" hidden>
-            <div class="rp-tabs" id="rp-tabs" role="tablist" aria-label="Analyse"></div>
-            <div class="rp-chart" id="rp-chart" tabindex="0" role="slider" aria-label="Höhenprofil: Position auf der Route (Pfeiltasten)" aria-valuemin="0">
-              <svg id="rp-svg" aria-hidden="true"></svg>
-              <div class="rp-flag" id="rp-flag" hidden></div>
-            </div>
-            <div class="rp-info" id="rp-info"></div>
-            <div class="rp-legend" id="rp-legend"></div>
-          </div>
           <div class="rp-int" id="rp-int" hidden></div>
           <div class="rp-arr" id="rp-arr"></div>
           <div class="rp-wx" id="rp-wx"></div>
@@ -175,6 +175,11 @@
       </div>
       <div class="rp-fuss" id="rp-bar">
         <div class="rp-mini" id="rp-mini" aria-live="off"></div>
+        <div class="rp-wxz" id="rp-wxz" hidden>
+          <label class="rp-startchip" id="rp-startchip" title="Start: Datum und Uhrzeit"><span id="rp-startchip-t"></span><input type="datetime-local" id="rp-start2" aria-label="Start: Datum und Uhrzeit"></label>
+          <button class="rp-wxz-t" id="rp-wxz-t" type="button"></button>
+        </div>
+        <p class="rp-wxz-dunkel warn-t" id="rp-wxz-dunkel" hidden></p>
         <div class="rp-menu" id="rp-menu" role="menu" aria-label="Weitere Werkzeuge" hidden>
           <button class="btn" role="menuitem" id="rp-add" aria-pressed="true" title="Tippen in die Karte setzt Punkte">＋ Punkt</button>
           <button class="btn" role="menuitem" id="rp-rev" title="Reihenfolge umdrehen und neu routen">Route umkehren</button>
@@ -187,7 +192,7 @@
         </div>
         <div class="rp-btns">
           <button class="btn rp-ib" id="rp-undo-k" title="Letzten Schritt rückgängig" aria-label="Letzten Schritt rückgängig">${ic("rueckgaengig")}</button>
-          <button class="btn" id="rp-det-btn" aria-expanded="false" aria-controls="rp-details">Details ▾</button>
+          <button class="btn" id="rp-det-btn" aria-expanded="false" aria-controls="rp-details">Mehr ▾</button>
           <button class="btn rp-ib" id="rp-more" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-menu" aria-label="Weitere Werkzeuge" title="Weitere Werkzeuge">⋯</button>
           <button class="btn primary rp-fertig" id="pl-fertig" title="Name, Start und Wetter prüfen und speichern">Weiter</button>
         </div>
@@ -1122,7 +1127,7 @@
   }
   function renderKpis() {
     const box = $("rp-kpis");
-    renderMini();
+    renderMini(); renderWxz();
     if (!route) { box.innerHTML = ""; return; }
     const P = route.profile, ok = sim && !sim.unzureichend;
     const pz = pauseShare();
@@ -1143,10 +1148,29 @@
   /** Welche Ansichten passen zur Route: ohne Wegnetz keine Belag/Zugang-Ansicht (Wegart nur mit Skitourenroute), Hangneigung
    *  bei Skitouren und im Winter zu Fuss. Alle Reiter umbrechen (V5.8), damit jeder ohne seitliches Wischen erreichbar ist. */
   const tabPasst = (k, t) => !(t.netz && route && route.gezeichnet && !(k === "wegart" && route.quellen && route.quellen.ski > 0)) && !(t.hang && !(ST.sport === "skitour" || winterFuss()));
+  /** stufen-1.0: fünf Gruppen statt zehn Reiter; die Ansichten innerhalb einer Gruppe stehen als zweite Reihe darunter. */
+  const GRUPPEN = [
+    { k: "hoehe", label: "Höhe", keys: ["hoehe"] },
+    { k: "steigung", label: "Steigung", keys: ["anstiege", "hang"] },
+    { k: "weg", label: "Weg", keys: ["wegart", "belag", "zugang"] },
+    { k: "wetter", label: "Wetter", keys: ["temp", "regen", "wind"] },
+    { k: "tempo", label: "Tempo", keys: ["tempo"] },
+  ];
+  const gruppeVon = (key) => GRUPPEN.find((g) => g.keys.includes(key));
+  const letzteAnsicht = {};                                           // je Gruppe die zuletzt gewählte Ansicht
   function renderTabs() {
     if (!tabPasst(ST.activeAnalysisTab, TABS[ST.activeAnalysisTab])) { ST.activeAnalysisTab = "hoehe"; buildPieces(); }
-    $("rp-tabs").innerHTML = Object.entries(TABS).filter(([k, t]) => tabPasst(k, t)).map(([k, t]) =>
-      `<button role="tab" id="rpt-${k}" aria-selected="${k === ST.activeAnalysisTab}" aria-controls="rp-legend" data-t="${k}">${esc(t.label)}</button>`).join("");
+    const aktiv = gruppeVon(ST.activeAnalysisTab); letzteAnsicht[aktiv.k] = ST.activeAnalysisTab;
+    const sicht = (g) => g.keys.filter((k) => tabPasst(k, TABS[k]));
+    const gruppen = GRUPPEN.filter((g) => sicht(g).length);
+    const knopf = (g) => {
+      const vk = sicht(g), an = g === aktiv, einzel = vk.length === 1;
+      const rep = an ? ST.activeAnalysisTab : (vk.includes(letzteAnsicht[g.k]) ? letzteAnsicht[g.k] : vk[0]);
+      return `<button role="tab" id="${einzel ? "rpt-" + vk[0] : "rpg-" + g.k}" aria-selected="${an}" aria-controls="rp-legend" data-t="${rep}" data-g="${g.k}">${esc(einzel ? TABS[vk[0]].label : g.label)}</button>`;
+    };
+    const vk = sicht(aktiv);
+    $("rp-tabs").innerHTML = gruppen.map(knopf).join("") + (vk.length > 1 ? `<div class="rp-subtabs" role="group" aria-label="${esc(aktiv.label)}">${vk.map((k) =>
+      `<button role="tab" id="rpt-${k}" aria-selected="${k === ST.activeAnalysisTab}" aria-controls="rp-legend" data-t="${k}">${esc(TABS[k].label)}</button>`).join("")}</div>` : "");
   }
   function renderLegend() {
     const box = $("rp-legend"); if (!route) { box.innerHTML = ""; return; }
@@ -1575,9 +1599,7 @@
     if (!route) { box.hidden = true; return; }
     box.hidden = false;
     const pw = RT.pausenSumme(pausenList());
-    box.innerHTML = `<label>Start <input type="datetime-local" id="rp-start" value="${localInput(ST.startUnix)}"></label>
-      <label title="Halte unterwegs: «wie bisher» = dein üblicher Stopp-Anteil aus früheren Touren; verschiebt Ankunft und Wetter entlang der Strecke">Stopps unterwegs <select id="rp-pause" ${pw ? "disabled" : ""}>${pw ? `<option>an Wegpunkten: ${window.ZEIT.hms(pw)}</option>` : `<option value="auto" ${ST.pause === "auto" ? "selected" : ""}>${esc(pauseShareText())}</option>${[0, 10, 15, 20, 30, 45, 60, 90].map((x) => `<option value="${x}" ${String(ST.pause) === String(x) ? "selected" : ""}>${x ? "+" + window.ZEIT.min(x) : "keine"}</option>`).join("")}`}</select></label>`;
-    $("rp-start").onchange = (e) => { const [dd, tt] = String(e.target.value).split("T"); if (dd && tt) { ST.startUnix = FK.zurichToUnix(dd, tt.slice(0, 5)); effortChanged(); maybeWeather(true); } };
+    box.innerHTML = `<label title="Halte unterwegs: «wie bisher» = dein üblicher Stopp-Anteil aus früheren Touren; verschiebt Ankunft und Wetter entlang der Strecke">Stopps unterwegs <select id="rp-pause" ${pw ? "disabled" : ""}>${pw ? `<option>an Wegpunkten: ${window.ZEIT.hms(pw)}</option>` : `<option value="auto" ${ST.pause === "auto" ? "selected" : ""}>${esc(pauseShareText())}</option>${[0, 10, 15, 20, 30, 45, 60, 90].map((x) => `<option value="${x}" ${String(ST.pause) === String(x) ? "selected" : ""}>${x ? "+" + window.ZEIT.min(x) : "keine"}</option>`).join("")}`}</select></label>`;
     if (!pw) $("rp-pause").onchange = (e) => { ST.pause = e.target.value; renderInt(); renderKpis(); renderArr(); };
   }
   const paceIn = (t) => { const m = /^(\d{1,2})[:.,](\d{1,2})$/.exec(t); return m ? +m[1] * 60 + +m[2] : /^\d+$/.test(t) ? +t * 60 : NaN; };
@@ -1606,7 +1628,7 @@
     }).join("")}</ol>${pz.share ? `<p class="hint">Inklusive Pausen ${esc(pz.text)}, gleichmässig verteilt.</p>` : pl.length ? `<p class="hint">Pausen an Wegpunkten verschieben die späteren Durchfahrtszeiten und das Wetter dort.</p>` : ""}`;
   }
   function renderWx() {
-    renderSpWx();
+    renderSpWx(); renderWxz();
     const box = $("rp-wx");
     if (!route) { box.innerHTML = ""; return; }
     const c = consent();
@@ -1920,13 +1942,12 @@
       ST.activeAnalysisTab = b.dataset.t;
       clearSel(true); buildPieces(); renderTabs(); renderLegend(); renderMap(); drawChart();
       if (had) live("Ansicht gewechselt, Auswahl aufgehoben.");
-      $("rpt-" + ST.activeAnalysisTab).focus();
+      const f = $("rpt-" + ST.activeAnalysisTab) || $("rpg-" + gruppeVon(ST.activeAnalysisTab).k); if (f) f.focus();
     });
     $("rp-tabs").addEventListener("keydown", (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      const ks = [...$("rp-tabs").querySelectorAll("[data-t]")].map((b) => b.dataset.t), i = ks.indexOf(ST.activeAnalysisTab);
-      const n = ks[(i + (e.key === "ArrowRight" ? 1 : -1) + ks.length) % ks.length];
-      $("rpt-" + n).click();
+      const bs = [...$("rp-tabs").querySelectorAll("button[data-g]")], i = bs.findIndex((b) => b.dataset.g === gruppeVon(ST.activeAnalysisTab).k);
+      bs[(i + (e.key === "ArrowRight" ? 1 : -1) + bs.length) % bs.length].click();
     });
     $("rp-legend").addEventListener("click", (e) => {
       const k = e.target.closest("[data-k]"); if (k) { selectCat(k.dataset.k); return; }
@@ -1936,10 +1957,10 @@
     $("pl-save").onclick = fertig;                                  // «Speichern» im Blatt «Route speichern»
     $("pl-fertig").onclick = weiter;                                // «Weiter» öffnet das Blatt
     $("rs-zurueck").onclick = () => speichernAuf(false);
+    $("rp-start2").onchange = (e) => startSetzen(e.target.value);       // Stufe 1: Start-Chip
+    $("rp-wxz-t").onclick = () => wxzTippen();                          // Stufe 1: Wetterzeile
     $("rs-start").onchange = (e) => {
-      const [dd, tt] = String(e.target.value).split("T");
-      if (dd && tt) { ST.startUnix = FK.zurichToUnix(dd, tt.slice(0, 5)); ST.fertig = false; effortChanged(); renderWhen(); maybeWeather(true); }
-      renderSpeichern();
+      startSetzen(e.target.value);
     };
     $("rp-det-btn").onclick = () => detailsUmschalten();
     $("rp-more").onclick = (e) => { e.stopPropagation(); menuUmschalten(); };
@@ -1992,7 +2013,7 @@
   function save() {
     const msg = (t) => ($("rs-msg").textContent = t);
     if (ST.vias.length < 2) { msg("Setze zuerst mindestens zwei Punkte."); return false; }
-    const name = PS.name($("pl-name").value, sportDef().label, C.dateCH(C.iso(C.today)));
+    const name = PS.name($("pl-name").value, sportDef().label, C.dateCH(RS.isoDatum(ST.startUnix) || C.iso(C.today)));
     const rec = { id: ST.editId || "u-r" + Date.now(), v: RT.VERSIONS.route, name, sport: ST.sport, opts: ST.opts, vias: ST.vias.slice(), names: ST.names, hand: par("handNach").some(Boolean) ? par("handNach") : undefined,
       coords: route ? route.lon.map((x, i) => [+x.toFixed(5), +route.lat[i].toFixed(5)]).filter((_, i, a) => i % Math.max(1, Math.round(a.length / 1500)) === 0 || i === a.length - 1) : [],
       route: route ? packRoute() : null, gezeichnet: !!(route && route.gezeichnet), km: route ? +(route.L / 1000).toFixed(2) : null, hm: route ? Math.round(route.profile.up) : null,
@@ -2012,7 +2033,7 @@
     const punkte = RS.wetterPunkte({ L: route.L, feld: field,
       zeitAn: (dd) => ST.startUnix + sim.t[Math.min(P.n, Math.round(dd / P.step))] + RT.pauseBefore(pl, dd),
       kursAn: (dd) => P.head[Math.min(P.n - 1, Math.round(dd / P.step))] });
-    return RS.wetterEintrag(punkte, ST.wetter.t);
+    return RS.wetterEintrag(punkte, ST.wetter.t, field.sonnenTag ? field.sonnenTag(ST.startUnix) : null);
   }
   /** Was zur Route gespeichert wird: frische Prognose, sonst der geladene Stand derselben Route mit demselben Start (nie ein fremder Stand). */
   function wetterFuerRec() {
@@ -2027,6 +2048,50 @@
     return RT.gpx(route, name, ST.names, extra, wx);
   }
   const jetztS = () => Date.now() / 1000;
+  /** Start ändern (Chip in der Hauptleiste oder Feld im Blatt «Route speichern»; Wert «JJJJ-MM-TTThh:mm» in Zürcher Zeit): Zeiten, Ankunft und Wetter ziehen nach. */
+  function startSetzen(wert) {
+    const [dd, tt] = String(wert || "").split("T");
+    if (dd && tt) { ST.startUnix = FK.zurichToUnix(dd, tt.slice(0, 5)); ST.fertig = false; effortChanged(); maybeWeather(true); }
+    renderWxz(); renderSpeichern();
+  }
+  /** Voraussichtliche Ankunft (Unix) mit Pausen, für die Dunkelheits-Warnung. */
+  function endeUnix() {
+    if (!route || !sim || sim.unzureichend) return null;
+    const pz = pauseShare();
+    return ST.startUnix + sim.moving_s * (1 + pz.share) + (pz.wegpunkte || 0);
+  }
+  /** Stufe 1 (stufen-1.0): Start-Chip und Wetterzeile stehen immer im Fuss, auch bei geschlossenem «Mehr». */
+  function renderWxz() {
+    const box = $("rp-wxz"); if (!box) return;
+    const dk = $("rp-wxz-dunkel");
+    if (!route) { box.hidden = true; if (dk) dk.hidden = true; return; }
+    box.hidden = false;
+    $("rp-startchip-t").textContent = RS.startLang(ST.startUnix) + " ✎";
+    $("rp-start2").value = RS.inputWert(ST.startUnix);
+    const c = consent(), st = ST.wetter || {}, w = wetterEintrag(), t = $("rp-wxz-t");
+    let text, aktion = "neu";
+    if (!c.wetter) { text = "Wetter laden (zustimmen)"; aktion = "zustimmen"; }
+    else if (st.status === "laedt") { text = "Wetter wird geladen …"; aktion = "nichts"; }
+    else if (w) { text = RS.wetterKurz(w); aktion = "wetter"; }
+    else if (st.status === "zuweit") { text = `Prognose höchstens ${RS.PROGNOSE_TAGE} Tage voraus`; aktion = "nichts"; }
+    else { text = st.status === "fehler" ? "Wetter nicht erreichbar – tippen zum Neuladen" : "Wetter laden"; aktion = "neu"; }
+    t.textContent = text; t.dataset.aktion = aktion; t.disabled = aktion === "nichts";
+    const warn = w ? RS.dunkelWarnung(w, ST.startUnix, endeUnix()) : "";
+    if (dk) { dk.hidden = !warn; dk.textContent = warn ? "⚠ " + warn : ""; }
+    nachSheet();
+  }
+  /** Tippen auf die Wetterzeile: ohne Zustimmung fragen/laden, ohne Daten neu laden, mit Daten die Wetter-Ansicht im Profil zeigen. */
+  function wxzTippen() {
+    const a = $("rp-wxz-t").dataset.aktion;
+    if (a === "zustimmen") { S.set("consent", Object.assign(consent(), { wetter: true, wetter_am: new Date().toISOString() })); maybeWeather(true); }
+    else if (a === "neu") maybeWeather(true);
+    else if (a === "wetter") wetterReiter();
+  }
+  function wetterReiter() {
+    ST.activeAnalysisTab = "temp"; clearSel(true); buildPieces(); renderTabs(); renderLegend(); renderMap();
+    if (ST.sheet === "min") setSheet("half"); else nachSheet();
+    requestAnimationFrame(() => { const a = $("rp-ana"), sc = $("rp-scroll"); if (a && sc) sc.scrollTop += a.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4; drawChart(); renderInfo(); });
+  }
   function renderSpWx() {
     const box = $("rs-wetter"); if (!box) return;
     if (!route) { box.innerHTML = '<p class="hint">Das Wetter gibt es, sobald die Route berechnet ist.</p>'; return; }
@@ -2035,7 +2100,11 @@
       box.innerHTML = `<p class="hint">Wetter: nicht geladen. Dafür gehen Stützpunkte der Route und die Zeiten an Open-Meteo (ohne Name oder Konto).</p><button class="btn" id="rs-wx-ok">Wetter laden (zustimmen)</button>`;
       $("rs-wx-ok").onclick = () => { S.set("consent", Object.assign(consent(), { wetter: true, wetter_am: new Date().toISOString() })); maybeWeather(true); };
     } else if (st.status === "laedt") box.innerHTML = '<p class="hint"><span class="spin" aria-hidden="true"></span> Wetter wird geladen …</p>';
-    else if (w) { box.innerHTML = `<p class="rs-zeile" id="rs-wx-zeile">${esc(RS.wetterZeile(w, jetztS()))}</p><button class="btn" id="rs-wx-neu">Aktualisieren</button>`; $("rs-wx-neu").onclick = () => maybeWeather(true); }
+    else if (w) {
+      const dk = RS.dunkelWarnung(w, ST.startUnix, endeUnix()), sz = RS.sonnenZeiten(w);
+      box.innerHTML = `<p class="rs-zeile" id="rs-wx-zeile">${esc(RS.wetterZeile(w, jetztS()))}</p>${sz ? `<p class="hint" id="rs-sonne">${esc(sz)} (Sonnenstunden: ganzer Tag am Start)</p>` : ""}${dk ? `<p class="warn-t" id="rs-dunkel">⚠ ${esc(dk)}</p>` : ""}<button class="btn" id="rs-wx-neu">Aktualisieren</button>`;
+      $("rs-wx-neu").onclick = () => maybeWeather(true);
+    }
     else if (st.status === "zuweit") box.innerHTML = `<p class="hint">Eine Prognose gibt es höchstens ${RS.PROGNOSE_TAGE} Tage im Voraus. Stelle den Start früher ein, dann lädt das Wetter.</p>`;
     else {
       const grund = st.status === "fehler" ? "Wetterdienst nicht erreichbar." : "Wetter noch nicht geladen.";
@@ -2045,7 +2114,7 @@
   }
   function renderSpeichern() {
     const p = $("rp-speichern"); if (!p || p.hidden) return;
-    $("pl-name").placeholder = PS.name("", sportDef().label, C.dateCH(C.iso(C.today)));
+    $("pl-name").placeholder = PS.name("", sportDef().label, C.dateCH(RS.isoDatum(ST.startUnix) || C.iso(C.today)));
     $("rs-start").value = RS.inputWert(ST.startUnix);
     const h = $("rs-start-hinweis"), pr = RS.startProbleme(ST.startUnix, jetztS());
     h.hidden = pr !== "vergangen"; h.textContent = pr === "vergangen" ? "Der Start liegt in der Vergangenheit; die Prognose gilt dann für diese Zeit." : "";
@@ -2073,11 +2142,11 @@
     if (innerWidth <= 760 && ST.sheet === "min") setSheet("half");
     const sr = $("rp-saverow"); if (sr && !sr.hidden && sr.scrollIntoView) sr.scrollIntoView({ block: "nearest" });
   }
-  /** Details ▾: alles Bisherige (Einstellungen, Wegpunkte, Profil, Wetter …); zu Beginn zu. */
+  /** Mehr ▾ (stufen-1.0, früher «Details»): alles Bisherige ausser dem Profil (Einstellungen, Wegpunkte, Profil, Wetter …); zu Beginn zu. */
   function detailsUmschalten(an) {
     const d = $("rp-details"), b = $("rp-det-btn"); if (!d || !b) return;
     an = an === undefined ? d.hidden : !!an;
-    d.hidden = !an; b.setAttribute("aria-expanded", String(an)); b.textContent = an ? "Details ▴" : "Details ▾"; b.classList.toggle("on", an);
+    d.hidden = !an; b.setAttribute("aria-expanded", String(an)); b.textContent = an ? "Mehr ▴" : "Mehr ▾"; b.classList.toggle("on", an);
     if (an) menuZu();
     if (an && innerWidth <= 760 && ST.sheet === "min") setSheet("half"); else nachSheet();
     requestAnimationFrame(() => {
@@ -2098,11 +2167,17 @@
     $("rp-sub").textContent = "Route gelöscht. Tippe in die Karte: Start setzen.";
   }
   function menuUmschalten() { const m = $("rp-menu"), an = m.hidden; if (an) delZurueck(); m.hidden = !an; $("rp-more").setAttribute("aria-expanded", String(an)); if (an) { const b = m.querySelector("button"); if (b) b.focus(); } }
+  /** Dateiname der GPX (stufen-1.0): ohne eigenen Namen «Sportart JJJJ-MM-TT» mit dem Startdatum, sonst der eigene Name; Punkte werden zu «-», Leerzeichen zu «-». */
+  function gpxDatei(name) {
+    const eigen = $("pl-name").value.trim(), t = window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName();
+    const basis = !eigen && !t && RS.isoDatum(ST.startUnix) ? `${sportDef().label} ${RS.isoDatum(ST.startUnix)}` : name.replace(/\./g, "-");
+    return basis.replace(/[^\wäöüÄÖÜ -]+/g, "").trim().replace(/\s+/g, "-") + ".gpx";
+  }
   async function gpx(alsDatei) {
     const msg = (t) => ($("rs-msg").textContent = t);
     if (!route) { msg("GPX gibt es nur für eine erfolgreich berechnete Route – nie als Ersatzlinie."); return; }
-    const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(C.iso(C.today))}`;
-    const file = name.replace(/[^\wäöüÄÖÜ -]+/g, "").trim().replace(/\s+/g, "-") + ".gpx";
+    const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(RS.isoDatum(ST.startUnix) || C.iso(C.today))}`;
+    const file = gpxDatei(name);
     const text = gpxText(name);
     if (alsDatei) { dateiSichern(file, text); msg(`«${file}» gesichert – weiter mit «So kommt die Strecke auf Fenix und Edge».`); $("rp-garmin").open = true; return; }
     msg(await C.shareOrDownload(file, text));
@@ -2128,7 +2203,7 @@
     if (!SG || !I || !I.data) { msg("Senden an Garmin ist hier nicht verfügbar."); return; }
     if (!ST.editId) save();                                         // die Strecke gehört zu einer gespeicherten Route
     if (!ST.editId) return;
-    const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(C.iso(C.today))}`;
+    const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(RS.isoDatum(ST.startUnix) || C.iso(C.today))}`;
     const text = gpxText(name);
     const Q = route.quellen || {}, hm = route.profile && route.profile.up;
     const o = await SG.auftrag({ routeId: ST.editId, name, sport: ST.sport, gpx: text, hm, handKm: Q.hand > 0.5 && Q.hand < route.L - 0.5 ? Q.hand / 1000 : 0 });

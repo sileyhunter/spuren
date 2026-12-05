@@ -45,9 +45,9 @@ test("Start prüfen: vergangen, zu weit voraus (Prognose nur 15 Tage), sonst in 
 test("Wetterpunkte: zehn Stellen von km 0 bis zum Ziel, Zeit je Stelle, fehlende Werte bleiben null", () => {
   const p = RS.wetterPunkte({ L: 9000, zeitAn: (d) => U + d / 3, feld, kursAn: () => 10 });
   assert.equal(p.length, 10); assert.equal(p[0].km, 0); assert.equal(p[9].km, 9); assert.equal(p[0].t, U); assert.equal(p[9].t, U + 3000);
-  assert.deepEqual(p[0], { km: 0, t: U, temp: 4, regen: 0, wind: 1, boe: 7, richtung: "O" });
+  assert.deepEqual(p[0], { km: 0, t: U, temp: 4, regen: 0, wind: 1, boe: 7, richtung: "O", uv: null, sonne: null });
   const luecke = RS.wetterPunkte({ L: 5000, n: 3, zeitAn: (d) => U + d, feld: () => ({ temp: null, regen: undefined, speed: null, dirFrom: null, gust: null }) });
-  assert.deepEqual(luecke[0], { km: 0, t: U, temp: null, regen: null, wind: null, boe: null, richtung: null }, "nie 0 raten");
+  assert.deepEqual(luecke[0], { km: 0, t: U, temp: null, regen: null, wind: null, boe: null, richtung: null, uv: null, sonne: null }, "nie 0 raten");
   assert.deepEqual(RS.wetterPunkte({ L: 5000, zeitAn: (d) => U + d, feld: () => null }), [], "ohne Wetter keine Punkte");
   assert.deepEqual(RS.wetterPunkte({ L: 0, zeitAn: () => U, feld }), []); assert.deepEqual(RS.wetterPunkte(null), []);
   assert.equal(RS.wetterEintrag([], U), null); assert.equal(RS.wetterEintrag(p, undefined), null);
@@ -107,7 +107,8 @@ test("Seite: «Weiter» statt «Fertig», Blatt «Route speichern» nach dem Fus
   assert.match(ui, /\$\("pl-fertig"\)\.onclick = weiter;/); assert.match(ui, /\$\("pl-save"\)\.onclick = fertig;/);
   assert.match(ui, /function weiter\(\) \{\s*if \(ST\.vias\.length < 2\)[^}]*Setze zuerst mindestens zwei Punkte\.[^}]*\}\s*speichernAuf\(true\);/);
   assert.match(ui, /\$\("rs-zurueck"\)\.onclick = \(\) => speichernAuf\(false\);/);
-  assert.match(ui, /FK\.zurichToUnix\(dd, tt\.slice\(0, 5\)\); ST\.fertig = false; effortChanged\(\); renderWhen\(\); maybeWeather\(true\);/, "Startzeit ändern lädt das Wetter neu");
+  assert.match(ui, /FK\.zurichToUnix\(dd, tt\.slice\(0, 5\)\); ST\.fertig = false; effortChanged\(\); maybeWeather\(true\);/, "Startzeit ändern lädt das Wetter neu (seit V9.50.0 in startSetzen)");
+  assert.match(ui, /\$\("rs-start"\)\.onchange = \(e\) => \{\s*startSetzen\(e\.target\.value\);/);
   assert.match(ui, /if \(innerWidth <= 760 && ST\.sheet === "min"\) setSheet\("half"\)/);
 });
 
@@ -133,7 +134,7 @@ test("Wetter im Blatt: Einwilligung wie bisher (nichts ohne Zustimmung), Zeile, 
 test("Einbindung: Skript vor routen-ui.js, im Service Worker, Routenliste zeigt Start und Temperatur, CSS mit [hidden] und Griff", () => {
   const h = R("index.html");
   assert.ok(h.indexOf('<script src="js/route-speichern.js"></script>') > h.indexOf('<script src="js/planer-schlank.js"></script>') && h.indexOf('<script src="js/route-speichern.js"></script>') < h.indexOf('<script src="js/routen-ui.js"></script>'));
-  assert.match(R("sw.js"), /"js\/route-speichern\.js"/); assert.match(R("sw.js"), /const CACHE = "notebook-v94(80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)-/);
+  assert.match(R("sw.js"), /"js\/route-speichern\.js"/); assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen)-/);
   assert.match(h, /window\.RS && RS\.listeZusatz\(r\) \? " · " \+ esc\(RS\.listeZusatz\(r\)\) : ""/);
   assert.match(h, /\.rp-speichern\[hidden\] \{ display: none; \}/); assert.match(h, /\.planner\.rp\.rs-offen > \.rp-scroll, \.planner\.rp\.rs-offen > \.rp-fuss \{ visibility: hidden; \}/);
   assert.match(h, /\.rp-speichern \{ top: 44px; \}/, "auf dem Handy bleibt der Griff sichtbar");
