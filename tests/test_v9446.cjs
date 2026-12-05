@@ -82,12 +82,12 @@ test("Seite: Liste, Legende und Achsenbeschriftung sind verdrahtet", () => {
   assert.match(f, /const labs = T\.map\(\(x, i\) => \(kompakt \? \[F\.wochentag\(x\.date\), F\.datumKurz\(x\.date\)\] : F\.achsenLabel\(x\.date, i\)\)\)/, "jeder Tag mit Wochentag und Datum auf der Achse (ab V9.46.1 bei 7 Tagen mit achsenLabel)");
   assert.match(f, /autoSkip: kompakt/, "bei 7 Tagen werden alle sieben Tage beschriftet, nichts wird übersprungen");
   assert.match(f, /title: \(it\) => \{ const x = T\[it\[0\]\.dataIndex\]; return `\$\{F\.wochentag\(x\.date\)\}, \$\{C\.dateCH\(x\.date\)\}`;/);
-  assert.match(f, /F\.ringeZeilen\(RG\.n === 7 \? T : F\.ringeVerlauf\(D\.days, D\.activities, tag, 7, \{ aktBis \}\), heute\)/, "bei 28 Tagen bleibt die Liste bei 7 Zeilen");
+  assert.match(f, /F\.ringeZeilen\(RG\.n === 7 \? T : F\.ringeVerlauf\(D\.days, D\.activities, tag, 7, \{ aktBis, lthr: F\.lthrAus\(D\) \}\), heute\)/, "bei 28 Tagen bleibt die Liste bei 7 Zeilen");
   assert.match(f, /<th scope="col">Tag<\/th><th scope="col">Erholung<\/th><th scope="col">Schlaf<\/th><th scope="col">Belastung<\/th>/);
 });
 
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(tage("2026-10-01", 66), [], "2026-12-05", 1);
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(46-ringe-whoop|50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls)-/);
 });

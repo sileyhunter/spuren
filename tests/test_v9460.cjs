@@ -88,7 +88,7 @@ test("Datenschutz: der Schlüssel steht nirgends im Klartext im Repository (nur 
 });
 
 test("Service Worker: neuer Speichername; Dokumentation führt V9.46.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls)-/);
   assert.match(R("CHANGELOG.md"), /V9\.45\.0/); assert.match(R("docs/offen-nach-v55.md"), /V9\.45\.0/); assert.match(R("docs/anleitung/dateien.md"), /V9\.45\.0/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9460\.cjs/);
 });

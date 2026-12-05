@@ -36,8 +36,8 @@ test("«ausgefallen»: nur tagsüber (8–22 Uhr) und nach mehr als 2,5 Stunden;
 });
 
 test("Nächstes Update: die Zeiten der geplanten Läufe, nach 22:56 wieder der Morgen", () => {
-  assert.deepEqual([...FK.UPDATE_ZEITEN], ["07:00", "08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
-  assert.equal(FK.naechstesUpdate(um(7, 58)), "08:15"); assert.equal(FK.naechstesUpdate(um(9, 15)), "10:15"); assert.equal(FK.naechstesUpdate(um(10, 30)), "11:00"); assert.equal(FK.naechstesUpdate(um(11, 5)), "12:15"); assert.equal(FK.naechstesUpdate(um(22, 30)), "22:56");
+  assert.deepEqual([...FK.UPDATE_ZEITEN], ["07:00", "08:15", "09:15", "10:15", "11:00", "11:15", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
+  assert.equal(FK.naechstesUpdate(um(7, 58)), "08:15"); assert.equal(FK.naechstesUpdate(um(9, 15)), "10:15"); assert.equal(FK.naechstesUpdate(um(10, 30)), "11:00"); assert.equal(FK.naechstesUpdate(um(11, 5)), "11:15"); assert.equal(FK.naechstesUpdate(um(11, 20)), "12:15"); assert.equal(FK.naechstesUpdate(um(22, 30)), "22:56");
   assert.equal(FK.naechstesUpdate(um(23, 30)), "07:00"); assert.equal(FK.naechstesUpdate(um(3, 0)), "07:00");
   const z = FK.UPDATE_ZEITEN.map((s) => s.split(":").map(Number)).map(([h, m]) => h * 60 + m);
   for (let i = 1; i < z.length; i++) if (z[i] <= 22 * 60 + 15) assert.ok(z[i] - z[i - 1] <= 75, "tagsüber nie mehr als gut eine Stunde Lücke");
@@ -110,4 +110,4 @@ test("Update-Zeiten stehen in der Anleitung (updates.md) wie in der Seite", () =
   for (const z of ["08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15"]) assert.ok(md.includes(z), z + " in updates.md");
 });
 
-test("Service Worker: neuer Cache-Name für V9.49.2 und V9.50.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:492|500|501|510|520|530|540|550|560|570|580)-/));
+test("Service Worker: neuer Cache-Name für V9.49.2 und V9.50.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:492|500|501|510|520|530|540|550|560|570|580|590)-/));
