@@ -201,10 +201,13 @@
     }
     el.firstChild.textContent = t;
   }
+  /** Browser-Warnungen, die kein Fehler sind: «ResizeObserver loop completed with undelivered notifications» (Safari/Chrome melden so, dass eine
+   *  Grössenmessung im selben Bildschirmtakt eine weitere auslöste; nichts ist kaputt, es geht nur ein Takt später weiter). */
+  K.harmlos = function (m) { return /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/.test(String(m || "")); };
   var t0 = Date.now();
   if (G.addEventListener) {
     G.addEventListener("error", function (e) {
-      if (!e || !e.message || Date.now() - t0 > 20000 || /^Script error\.?$/.test(e.message)) return;    // fremde Skripte melden nichts Brauchbares
+      if (!e || !e.message || Date.now() - t0 > 20000 || /^Script error\.?$/.test(e.message) || K.harmlos(e.message)) return;    // fremde Skripte melden nichts Brauchbares
       K.fehler.push({ m: String(e.message).slice(0, 160), f: String(e.filename || "").split("/").pop().split("?")[0], z: e.lineno || 0 });
       zeigen();
     });

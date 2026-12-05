@@ -50,7 +50,8 @@ ZAEHLER_BILD = """(() => {
 
 # V9.58.0 (eigene-spuren-1.0): erfundene eigene Spuren in die Demo-Daten legen. Die Seite gibt D nur an RTUI.init weiter; hier wird init eingehängt,
 # um dieselbe D-Liste im Speicher zu ergänzen (nichts wird gespeichert, nur diese Seite).
-D_ABGREIFEN = """(() => { let v; Object.defineProperty(window, 'RTUI', { configurable: true, get() { return v; },
+D_ABGREIFEN = """(() => { window.__fehler = []; window.addEventListener('error', (e) => window.__fehler.push(String(e.message)));      // V9.59.1: auch Fensterfehler ohne Ausnahme (z. B. «ResizeObserver loop …») mitzählen
+  let v; Object.defineProperty(window, 'RTUI', { configurable: true, get() { return v; },
   set(x) { v = x; const i = x.init; x.init = (c) => { window.__D = c.D; return i(c); }; } }); })();"""
 
 SPUR_EINFUEGEN = """(P) => { const A = P[0], B = P[1], n = 60, versatz = 0.0001;      // ≈ 11 m neben den Punkten: Anschluss «von Hand» nötig
@@ -465,6 +466,7 @@ def main():
                 K("window.RTUI.setSheet('full')"); seite.wait_for_timeout(400)
             seite.click("#pl-close"); seite.wait_for_timeout(300)
             pruefe(f"{name}: Planer schliesst", K("window.RTUI.active()") is False)
+            pruefe(f"{name}: keine Fensterfehler im Planer (auch kein «ResizeObserver loop …»)", K("window.__fehler.length") == 0, str(K("window.__fehler")))
 
             # ---- V9.58.0 eigene-spuren-1.0 (O3): «Eigenen Spuren folgen» ----
             laden(True)
@@ -523,6 +525,7 @@ def main():
             seite.click("#rp-sp-sw"); seite.wait_for_timeout(900)
             qh2 = K("window.RTUI.route() && window.RTUI.route().quellen")
             pruefe(f"{name}: Wandern: Schalter aus → wieder gerade Linie von Hand", bool(qh2) and qh2["spur"] == 0 and qh2["hand"] > 300, str(qh2))
+            pruefe(f"{name}: keine Fensterfehler beim Wechsel von Skitour auf Wandern und zurück", K("window.__fehler.length") == 0, str(K("window.__fehler")))
             pruefe(f"{name}: kein waagrechtes Scrollen mit dem neuen Schalter", K("(() => { const s = document.getElementById('rp-scroll'); return s.scrollWidth <= s.clientWidth + 1; })()"))
             seite.screenshot(path=str(BILDER / f"{name}-11-eigene-spur-wandern.png"))
             ctx.close()

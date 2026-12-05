@@ -255,10 +255,15 @@
   function beobachteInhalt() {
     if (!window.ResizeObserver) return;
     const sc = $("rp-scroll"), fuss = $("rp-bar"); if (!sc || !fuss) return;
+    let raf = 0;     // V9.59.1: im nächsten Bildschirmtakt messen, nicht mitten in der Meldung des Beobachters (sonst «ResizeObserver loop completed with undelivered notifications»)
     const ro = new ResizeObserver(() => {
-      if (!isOpen || innerWidth > 760) return;
-      const vorher = minH; messeMin(wrapH());
-      if (minH !== vorher) { applySheet(); nachSheet(); }
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (!isOpen || innerWidth > 760) return;
+        const vorher = minH; messeMin(wrapH());
+        if (minH !== vorher) { applySheet(); nachSheet(); }
+      });
     });
     for (const k of sc.children) if (k.matches(WICHTIG_KLEIN)) ro.observe(k);
     ro.observe(fuss);

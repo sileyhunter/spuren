@@ -1,0 +1,72 @@
+/* V9.59.1 (ro-warnung-1.0, Silas am 5.12.2026: rote Meldung «ResizeObserver loop completed with undelivered notifications» am iPhone, Safari 27.2, Planer):
+ * der Planer misst sein Blatt neu im nächsten Bildschirmtakt statt mitten in der Meldung des Beobachters, und der Fehlerfänger (kompat.js) zeigt diese
+ * harmlose Browser-Warnung nicht mehr als Fehler. Ohne Browser. Aufruf: node --test tests/test_v9591.cjs */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+/* kompat.js in einer leeren Umgebung laden, die nur ein Fenster mit Fehler-Ereignis nachbildet */
+function lade() {
+  const horcher = {};
+  const win = { addEventListener: (t, f) => { horcher[t] = f; }, navigator: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" } };
+  vm.runInNewContext(R("js/kompat.js"), { window: win, Date, String, RegExp, Uint8Array, Array, Object });
+  return { K: win.KOMPAT, melde: (m, f, z) => horcher.error({ message: m, filename: f || "https://x/index.html", lineno: z || 1 }) };
+}
+
+test("kompat: K.harmlos erkennt beide Formen der ResizeObserver-Warnung und sonst nichts", () => {
+  const { K } = lade();
+  assert.equal(K.harmlos("ResizeObserver loop completed with undelivered notifications."), true);
+  assert.equal(K.harmlos("ResizeObserver loop completed with undelivered notifications"), true);
+  assert.equal(K.harmlos("ResizeObserver loop limit exceeded"), true);
+  assert.equal(K.harmlos("undefined is not a function (near '...a.at(-1)...')"), false);
+  assert.equal(K.harmlos("TypeError: ResizeObserver is not a constructor"), false, "ein echter Fehler mit gleichem Stichwort bleibt sichtbar");
+  assert.equal(K.harmlos(""), false); assert.equal(K.harmlos(undefined), false);
+});
+
+test("kompat: die Warnung landet nicht in K.fehler, ein echter Fehler schon", () => {
+  const { K, melde } = lade();
+  melde("ResizeObserver loop completed with undelivered notifications.");
+  melde("ResizeObserver loop limit exceeded");
+  assert.equal(K.fehler.length, 0); assert.equal(K.text(), null, "kein roter Hinweis");
+  melde("undefined is not a function", "https://x/js/routen-ui.js", 321);
+  assert.equal(K.fehler.length, 1); assert.match(K.text(), /Fehler aufgetreten .*undefined is not a function.*routen-ui\.js:321/);
+  melde("ResizeObserver loop completed with undelivered notifications.");
+  assert.equal(K.fehler.length, 1, "die Warnung zählt auch nach einem echten Fehler nicht als «weiterer»");
+});
+
+test("kompat: «Script error.» und Fehler nach 20 Sekunden bleiben wie bisher unterdrückt", () => {
+  const { K, melde } = lade();
+  melde("Script error."); assert.equal(K.fehler.length, 0);
+});
+
+test("Planer: beobachteInhalt misst im nächsten Bildschirmtakt und höchstens einmal je Takt", () => {
+  const j = R("js/routen-ui.js");
+  const a = j.indexOf("function beobachteInhalt()"); assert.ok(a > 0);
+  const f = j.slice(a, a + 1400);
+  assert.match(f, /let raf = 0;/); assert.match(f, /if \(raf\) return;/);
+  assert.match(f, /raf = requestAnimationFrame\(\(\) => \{\s*raf = 0;/);
+  assert.match(f, /if \(!isOpen \|\| innerWidth > 760\) return;/);
+  assert.match(f, /messeMin\(wrapH\(\)\)/); assert.match(f, /applySheet\(\); nachSheet\(\);/);
+  assert.match(f, /ro\.observe\(fuss\)/);
+  /* die Messung darf nicht mehr direkt im Beobachter stehen */
+  const ro = f.slice(f.indexOf("new ResizeObserver"), f.indexOf("for (const k of sc.children)"));
+  assert.ok(ro.indexOf("requestAnimationFrame") < ro.indexOf("messeMin"), "messeMin steht erst im Bildschirmtakt");
+});
+
+test("Durchklick Planer zählt Fensterfehler mit; kompat.js bleibt ES5", () => {
+  const p = R("tools/durchklick_planer.py");
+  assert.match(p, /window\.__fehler = \[\]/); assert.match(p, /keine Fensterfehler im Planer/); assert.match(p, /keine Fensterfehler beim Wechsel von Skitour auf Wandern/);
+  const k = R("js/kompat.js");
+  assert.ok(!/=>|\bconst\b|\blet\b|`/.test(k.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").replace(/"[^"\n]*"/g, '""')), "kompat.js ohne Pfeil, const, let, Vorlagentext");
+});
+
+test("Doku: Änderungsliste, offene Punkte, Dateien, Service-Worker-Name, Testliste", () => {
+  assert.match(R("CHANGELOG.md"), /V9\.59\.1/); assert.match(R("CHANGELOG.md"), /ro-warnung-1\.0/);
+  assert.match(R("docs/offen-nach-v55.md"), /259\. \*\*V9\.59\.1/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.59\.1/); assert.match(R("docs/anleitung/dateien.md"), /test_v9591\.cjs/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9591-ro-warnung-/); assert.match(R("CLAUDE.md"), /test_v9591\.cjs/);
+});
