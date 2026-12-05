@@ -1958,3 +1958,27 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .te-erkl p:last-child { margin-bottom: 0; }
 .te-erkl b { color: var(--fg); font-weight: 600; }
 .te-klein { font: 600 12px/1 var(--f-body); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+
+/* ---------- V9.61.0 z1-stufe-1.0 · intensitaet-marke-1.0 · planen-layout-1.0: Zonenmarke, Kopf-Kachel, Symbole in den Intensitäts-Kacheln, Trennlinie, «Über» als Karte (Aussehen wie Enduco, Ablauf wie bisher) ---------- */
+.zmarke { display: inline-flex; align-items: center; flex: none; font: 700 11.5px/1 var(--f-body); letter-spacing: .01em; text-transform: none; padding: 3px 7px; border-radius: 7px; white-space: nowrap; background: color-mix(in srgb, var(--zc) 22%, transparent); color: color-mix(in srgb, var(--zc) 58%, var(--wk-weiss)); }
+:root[data-theme="light"] .zmarke { background: color-mix(in srgb, var(--zc) 28%, transparent); color: color-mix(in srgb, var(--zc) 50%, var(--wk-schwarz)); }
+.k4-et small .zmarke, .mo-et small .zmarke { margin-right: 6px; vertical-align: 1px; }
+.v73-ueber .zmarke { margin-left: 4px; opacity: 1; }
+.mp-kz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.mp-kz b { font-weight: 600; }
+.mp-kopf { gap: 6px; margin: 2px 0 12px; }
+.mp-kopf > p:not(.mp-marke-zeile) { margin: 0; }
+.mp-kopf-kachel { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--sp, var(--fg)); background: color-mix(in srgb, var(--sp, var(--accent)) 20%, var(--surface-2)); }
+.blatt-titel .mp-kopf-kachel svg { width: 30px; height: 30px; }
+.mp-kopf-kachel.zone { color: var(--wk-weiss); background: color-mix(in srgb, var(--zc) 80%, var(--wk-schwarz)); }
+.mp-marke-zeile { margin: 2px 0 0; }
+.mp-marke-zeile:empty { display: none; }
+.mp-st-kachel { display: inline-grid; place-items: center; color: var(--wk-weiss); background: color-mix(in srgb, var(--zc) 80%, var(--wk-schwarz)); }
+.mp-st-kachel.bib { color: var(--fg); background: var(--surface-2, var(--btn-2)); }
+.mp-trenner { list-style: none; height: 1px; margin: 6px 4px; background: var(--line); }
+.mp-ueber-karte { margin: 14px 0 10px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; }
+.mp-ueber-karte .abschnitt { margin: 0 0 6px; }
+.mp-ueber-karte .mp-ueber { margin: 0; }
+.mp-grenzen { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.mp-grenzen span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mp-grenzen b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

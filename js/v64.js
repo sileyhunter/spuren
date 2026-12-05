@@ -185,6 +185,16 @@
       form: (o) => { const U = o.d - 30, A = Math.max(5, Math.floor(U / 5.8)), B_ = Math.floor(A * 0.9); return { A, B: B_, rest: Math.max(0, U - 2 * (2 * A + B_)) }; },
       teile(o) { const f = this.form(o); return [["z1", 5], ["z2", 5]].concat(wdh(2, [["fatmax", f.A], ["z3", f.B], ["fatmax", f.A]], [["z2", 10]]), [["z2", 5 + f.rest], ["z1", 5]]); },
       ablauf(o) { const f = this.form(o); return ["5 min einrollen, 5 min Z2", `2 × (${f.A} min FatMax, ${f.B} min Tempo (Z3), ${f.A} min FatMax), 10 min Z2 dazwischen`, "locker ausfahren"]; } },
+    /* V9.61.0 z1-stufe-1.0 (Silas 5.12.2026: «eine Z1-Einheit gibt es nicht»): Z1 als eigene Stufe in «Training planen». Gleicher Aufbau wie die Fassung, die die Tagesform setzt
+       (Abschnittsart z1b: Rad 80–100 % der Z1-Obergrenze, Laufen Beginn Z2 bis 30 s/km langsamer; Titel wie dort). Die Wochenplanung wählt sie nicht von selbst. */
+    rad_z1: { sport: "rad", titel: "Grundlage (Z1)", art: "locker", wissen: "zonen", quellen: ["seiler2010"],
+      zweck: "Sehr locker und gleichmässig im oberen Z1: die Beine spüren kaum etwas, der Körper erholt sich dabei weiter. Für müde Tage, nach harten Einheiten und vor einem Intervalltag.",
+      teile: (o) => [["z1", 5], ["z1b", Math.max(5, o.d - 5)]],
+      ablauf: (o) => [`5 min einrollen, dann ${Math.max(5, o.d - 5)} min gleichmässig im oberen Z1`, "Ruhig und rund treten: die Leistung ist heute nebensächlich, der Puls bleibt tief"] },
+    lauf_z1: { sport: "lauf", titel: "Lauf locker (Z1)", art: "locker", wissen: "zonen", quellen: ["seiler2010"],
+      zweck: "Sehr locker und gleichmässig im oberen Z1: wenig Stoss, wenig Ermüdung, der Körper erholt sich dabei weiter. Für müde Tage, nach harten Einheiten und vor einem Intervalltag.",
+      teile: (o) => [["z1", 5], ["z1b", Math.max(5, o.d - 5)]],
+      ablauf: (o) => [`5 min locker einlaufen, dann ${Math.max(5, o.d - 5)} min gleichmässig im oberen Z1`, "Ruhig und locker laufen; bei müden Beinen geht der Puls vor der Pace (lieber langsamer, damit der Puls im Z1 bleibt)"] },
     rad_sweet: { sport: "rad", titel: "Sweet Spot gleichmässig", art: "schluessel", dyn: true, wissen: "modelle", quellen: ["stoeggl2015", "seiler2010"],
       zweck: "Ein langer gleichmässiger Block im oberen Z3, knapp unter LT2: viel Zeit nahe der Schwelle ohne die Ermüdung harter Intervalle.",
       L: (o) => Math.min(40, Math.max(15, Math.round(((o.d || 60) - 30) * 0.6 / 5) * 5)),
@@ -496,6 +506,7 @@
           : [`${ein} min locker einlaufen, dann ${d - ein} min gleichmässig im oberen Z1`, "Ruhig und locker laufen: heute zählt die Erholung für die nächste harte Einheit; bei müden Beinen geht der Puls vor der Pace (lieber langsamer, damit der Puls im Z1 bleibt)"],
         zweck: `Locker und gleichmässig im oberen Z1: baut die Grundlage mit wenig Ermüdung weiter auf und lässt dich für die nächste harte Einheit frisch. Die Seite setzt sie, wenn die Tagesform es verlangt (${rad ? "z1-gang-1.0" : "z1-lauf-1.0"}).` });
     }
+    if (id === "rad_z1" || id === "lauf_z1") e.z1 = true;                 // V9.61.0 z1-stufe-1.0: die gewählte Z1-Vorlage gilt wie die von der Tagesform gesetzte Fassung (kein Verdichten)
     return e;
   };
 

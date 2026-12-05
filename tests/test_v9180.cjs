@@ -18,7 +18,7 @@ const SK = {   // erfundenes Zonenprofil
 };
 
 test("Stufen: FatMax unter Grundlage, Sweet Spot unter Tempo · Schwelle, nur für Rad und Lauf", () => {
-  assert.deepEqual(V94.STUFEN.map((s) => s.k), ["grundlage", "fatmax", "tempo", "sweet", "vo2max", "test"]);
+  assert.deepEqual(V94.STUFEN.map((s) => s.k), ["z1", "grundlage", "fatmax", "tempo", "sweet", "vo2max", "test"]);   // V9.61.0: Z1 ganz oben
   assert.equal(V94.STUFEN.find((s) => s.k === "fatmax").unter, "grundlage");
   assert.equal(V94.STUFEN.find((s) => s.k === "sweet").unter, "tempo");
   assert.equal(V94.stufeVon("fatmax"), "fatmax"); assert.equal(V94.stufeVon("sweet"), "sweet");

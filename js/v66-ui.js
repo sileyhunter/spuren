@@ -526,6 +526,15 @@
     return true;
   };
 
+  /* ---------- Zonenmarke (V9.61.0 intensitaet-marke-1.0): Zone des Hauptteils einer Einheit, aus ihren Abschnitten (e.teile) abgeleitet ---------- */
+  const zFarbeKey = (k) => (V6().ZONEN[k] || V6().ZONEN.offen).farbe;
+  function markeHtml(e) {
+    const Z = window.V94 && e && Array.isArray(e.teile) ? window.V94.zoneVon(e.teile) : null;
+    return Z ? `<span class="zmarke" style="--zc:${zFarbeKey(Z.farbe)}" title="Zone des Hauptteils">${esc(Z.text)}</span>` : "";
+  }
+  M.marke = markeHtml;
+  M.markeText = (e) => { const Z = window.V94 && e && Array.isArray(e.teile) ? window.V94.zoneVon(e.teile) : null; return Z ? Z.text : ""; };
+
   /* ---------- Karten ---------- */
   const STAND_WORT = { gesendet: "in Garmin", geaendert: "in Garmin, geändert", wartet: "wird gesendet" };
   function karte(e, K, ds) {
@@ -537,7 +546,7 @@
     if (e.uhrzeit) teile.unshift(e.uhrzeit);                               // V7.3: Uhrzeit aus «Festlegen»
     return `<button type="button" class="mo-e mp-e${e.quelle === "eigen" ? " eigen" : ""}" data-mpe="${esc(e.uid)}">
       <span class="mo-sp" style="--sp:${spFarbe(e.sport)}">${W.sportIcon(e.sport, 16)}</span>
-      <span class="mo-et"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 13)}</span>` : ""}${esc(e.titel)}</b><small>${esc(teile.join(" · "))} · ${q}</small></span>${hk ? P().chip(hk) : ""}</button>`;
+      <span class="mo-et"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 13)}</span>` : ""}${esc(e.titel)}</b><small>${esc(teile.join(" · "))} · ${q}</small></span>${markeHtml(e) || (hk ? P().chip(hk) : "")}</button>`;
   }
   /** V7.10 tagesblatt-2.0: Einheit wie im Kalender (Symbol, Titel, «Dauer · ≈ km · TL ≈», Quelle, Mini-Profil); antippen öffnet die Einheit-Seite. */
   function zeileEinheit(e, K, ds) {
@@ -549,7 +558,7 @@
     const z = [e.uhrzeit, window.V78 ? window.V78.zeile(e.dauer, S) : W.dauerText(e.dauer * 60), st ? STAND_WORT[st] : null].filter(Boolean).join(" · ");
     return `<button type="button" class="k4-e tb-e${e.quelle === "eigen" ? " eigen" : ""}" data-mpe="${esc(e.uid)}">
       <span class="mo-sp" style="--sp:${spFarbe(e.sport)}">${W.sportIcon(e.sport, 16)}</span>
-      <span class="k4-et"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 12)}</span>` : ""}${esc(e.titel)}</b><small>${esc(z)} · <span class="k4-q">${esc(q)}</span></small></span>
+      <span class="k4-et"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 12)}</span>` : ""}${esc(e.titel)}</b><small>${markeHtml(e)}${esc(z)} · <span class="k4-q">${esc(q)}</span></small></span>
       <span class="k4-prof">${prof}</span></button>`;
   }
   /** V7.10 tagesblatt-2.0 (Vorlage): Verfügbarkeit des Tages direkt im Blatt – Sportarten als Symbol (antippen: je Sportart ein Chip) und Regler 0–8 h in
@@ -1297,37 +1306,59 @@
   };
   const V94 = () => window.V94;
   const spName = (sp) => (V66().SPORTARTEN.find((s) => s[0] === sp) || [, sp])[1];
+  /** V9.61.0 intensitaet-symbole-1.0: Symbol einer Stufe in der Kachel (weiss auf der Zonenfarbe). */
+  const STUFEN_SYMBOL = { z1: "st_z1", grundlage: "st_grundlage", fatmax: "st_fatmax", tempo: "st_tempo", sweet: "st_sweet", vo2max: "st_vo2", test: "st_test" };
+  /** V9.61.0: Abschnittsart, deren Ziel im «Über»-Teil mit den eigenen Grenzen steht (nur wo das Profil sie kennt; V64.ziel gibt sonst null). */
+  const STUFEN_ZIEL = { z1: "z1b", grundlage: "z2", fatmax: "fatmax", tempo: "z3", sweet: "z3o", vo2max: "vo2" };
+  /** Kopf der Blätter wie in Enduco: zentriert, mit Kachel (Symbol der Seite). */
+  function kopfKachel(symbolHtml, titel, unter, stil) {
+    return `<div class="blatt-titel mp-kopf"><span class="mp-kopf-kachel" style="${stil || ""}" aria-hidden="true">${symbolHtml}</span><h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2><p class="sub">${esc(unter)}</p></div>`;
+  }
   /** Schritt 2: Intensität (nur Stufen mit Vorlagen; gibt es nur eine, direkt die Workouts). */
   function stufenBlatt(ds, sp, zurueck) {
-    const W = V6(), L = V66().vorlagen(sp), S = V94() ? V94().stufen(L) : [], basis = sp.replace("_drinnen", "");
+    const W = V6(), L = V66().vorlagen(sp), S = V94() ? V94().stufen(L) : [], basis = sp.replace("_drinnen", ""), x = tagVon(ds);
     if (S.length <= 1) return vorlagenBlatt(ds, sp, zurueck, S[0] ? S[0].k : null, true);
     const bib = ["rad", "lauf", "schwimm"].includes(basis) && C.D.enduco_bib && C.D.enduco_bib.workouts && Object.keys(C.D.enduco_bib.workouts).length;
     const zf = (z) => (W.ZONEN[z] || W.ZONEN.offen).farbe;
-    const html = `<h2 id="v59-ov-h" tabindex="-1">${esc(spName(sp))}</h2><p class="sub">${esc(tagText(ds))} · Intensität wählen</p>
-      <ul class="mp-wahl mp-stufen">${S.map((st) => `<li${st.unter ? ' class="mp-unter"' : ""}><button type="button" class="mp-zeile mp-stufe" data-mpst="${st.k}">
-        <span class="mp-st-kachel" style="--zc:${zf(st.zone)}" aria-hidden="true"></span><span class="mp-vt"><b>${esc(st.name)}</b><small>${esc(st.text)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}
-        ${bib ? `<li><button type="button" class="mp-zeile" data-mpbibl><span class="mp-st-kachel bib" aria-hidden="true"></span><span class="mp-vt"><b>Vorlagen aus Enduco</b><small>Aufbau, Zonen und Übungen deiner gespeicherten Workouts.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}</ul>
+    // V9.61.0 intensitaet-marke-1.0: Zone der Stufe aus den Abschnitten ihrer Vorlagen (bei Standarddauer), nie geraten
+    const markeStufe = (st) => {
+      if (!x || !V94().zoneVon) return "";
+      const Zs = st.vorlagen.map((v) => { try { const e = V66().einheit({ uid: "x", vorlage: v.id, dauer: v.std, quelle: "eigen" }, x.K.ctxE); return e && e.teile ? V94().zoneVon(e.teile) : null; } catch (err) { return null; } });
+      const m = V94().zoneStufe(Zs);
+      return m ? `<span class="zmarke" style="--zc:${zf(m.farbe)}" title="Zone des Hauptteils">${esc(m.text)}</span>` : "";
+    };
+    const zeilen = S.map((st) => `${st.k === "test" ? '<li class="mp-trenner" role="separator" aria-hidden="true"></li>' : ""}<li${st.unter ? ' class="mp-unter"' : ""}><button type="button" class="mp-zeile mp-stufe" data-mpst="${st.k}">
+        <span class="mp-st-kachel" style="--zc:${zf(st.zone)}" aria-hidden="true">${W.icon(STUFEN_SYMBOL[st.k] || "st_grundlage", st.unter ? 16 : 20)}</span><span class="mp-vt"><span class="mp-kz"><b>${esc(st.name)}</b>${markeStufe(st)}</span><small>${esc(st.text)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("");
+    const html = `${kopfKachel(W.sportIcon(basis, 30), spName(sp), `${tagText(ds)} · Intensität wählen`, `--sp:${spFarbe(basis)}`)}
+      <ul class="mp-wahl mp-stufen">${zeilen}
+        ${bib ? `<li class="mp-trenner" role="separator" aria-hidden="true"></li><li><button type="button" class="mp-zeile" data-mpbibl><span class="mp-st-kachel bib" aria-hidden="true">${W.icon("ablauf", 18)}</span><span class="mp-vt"><b>Vorlagen aus Enduco</b><small>Aufbau, Zonen und Übungen deiner gespeicherten Workouts.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}</ul>
       ${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-neu", html);
     ov.querySelector("[data-mpz]").onclick = () => M.hinzufuegen(ds, zurueck);
     ov.querySelectorAll("[data-mpst]").forEach((b) => (b.onclick = () => vorlagenBlatt(ds, sp, zurueck, b.dataset.mpst)));
     const bb = ov.querySelector("[data-mpbibl]"); if (bb) bb.onclick = () => bibBlatt(ds, sp, zurueck);
   }
-  /** Schritt 3: Workouts der Stufe (Name, Dauerbereich, Profil); unten «Über» mit dem Beschrieb der Stufe. */
+  /** Schritt 3: Workouts der Stufe (Sport-Symbol, Name, Zone des Hauptteils, Dauerbereich, Profil); unten «Über» als Karte mit dem Beschrieb der Stufe und, wo das Profil sie kennt, deinen Grenzen. */
   function vorlagenBlatt(ds, sp, zurueck, stufe, direkt) {
     const W = V6(), x = tagVon(ds); if (!x) return;
     const alle = V66().vorlagen(sp), St = V94() && stufe ? V94().STUFEN.find((s) => s.k === stufe) : null;
-    const L = St ? alle.filter((v) => V94().stufeVon(v.art) === stufe) : alle;
+    const L = St ? alle.filter((v) => V94().stufeVon(v.art) === stufe) : alle, basis = sp.replace("_drinnen", "");
+    const einheitVon = (v) => V66().einheit({ uid: "x", vorlage: v.id, dauer: v.std, quelle: "eigen" }, x.K.ctxE);
     const profil = (v) => {
-      const e = V66().einheit({ uid: "x", vorlage: v.id, dauer: v.std, quelle: "eigen" }, x.K.ctxE);
-      return e && e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e), { h: 22 }) : "";
+      const e = einheitVon(v);
+      return { prof: e && e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e), { h: 22 }) : "", marke: markeHtml(e) };
     };
     const zurueckHin = () => (direkt ? M.hinzufuegen(ds, zurueck) : stufenBlatt(ds, sp, zurueck));
-    const html = `<h2 id="v59-ov-h" tabindex="-1">${esc(St ? St.name : spName(sp))}</h2><p class="sub">${esc(spName(sp))} · ${esc(tagText(ds))}</p>
-      <ul class="mp-wahl">${L.map((v) => `<li><button type="button" class="mp-zeile mp-vorlage" data-mpv="${v.id}">
-        <span class="mp-vt"><b>${esc(v.titel)}</b><small>${v.fest ? esc(W.dauerText(v.std * 60)) : `${esc(W.dauerText(v.min * 60))} – ${esc(W.dauerText(v.max * 60))}`}</small></span>
-        <span class="mp-vp">${profil(v)}</span></button></li>`).join("")}</ul>
-      ${St ? `<h3 class="abschnitt">Über</h3><p class="ek-text mp-ueber">${esc(St.text)}</p>` : ""}
+    // «Über»: deine Grenzen der Zone dieser Stufe (V64.ziel; ohne passende Skala null – dann steht nur der Beschrieb)
+    let grenzen = ""; try { const k = St ? STUFEN_ZIEL[St.k] : null, z = k ? V64().ziel(k, basis, skalen(), x.K && x.K.css ? x.K.css.s : null) : null; if (z) grenzen = `<p class="mp-grenzen"><span>Deine Grenzen</span><b>${esc(z)}</b></p>`; } catch (err) { console.error(err); }
+    const kopf = St ? kopfKachel(W.icon(STUFEN_SYMBOL[St.k] || "st_grundlage", 30), St.name, `${spName(sp)} · ${tagText(ds)}`, `--zc:${(W.ZONEN[St.zone] || W.ZONEN.offen).farbe}`).replace('class="mp-kopf-kachel"', 'class="mp-kopf-kachel zone"')
+      : kopfKachel(W.sportIcon(basis, 30), spName(sp), `${spName(sp)} · ${tagText(ds)}`, `--sp:${spFarbe(basis)}`);
+    const html = `${kopf}
+      <ul class="mp-wahl">${L.map((v) => { const p = profil(v); return `<li><button type="button" class="mp-zeile mp-vorlage" data-mpv="${v.id}">
+        <span class="mp-sp-w" aria-hidden="true" style="color:${spFarbe(basis)}">${W.sportIcon(basis, 20)}</span>
+        <span class="mp-vt"><span class="mp-kz"><b>${esc(v.titel)}</b>${p.marke}</span><small>${v.fest ? esc(W.dauerText(v.std * 60)) : `${esc(W.dauerText(v.min * 60))} – ${esc(W.dauerText(v.max * 60))}`}</small></span>
+        <span class="mp-vp">${p.prof}</span></button></li>`; }).join("")}</ul>
+      ${St ? `<section class="mp-ueber-karte"><h3 class="abschnitt">Über</h3><p class="ek-text mp-ueber">${esc(St.text)}</p>${grenzen}</section>` : ""}
       ${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-neu", html);
     ov.querySelector("[data-mpz]").onclick = zurueckHin;
@@ -1337,7 +1368,7 @@
   function dauerBlatt(ds, sp, id, zurueck, vorher) {
     const W = V6(), x = tagVon(ds); if (!x) return;
     const B = V66().bereich(id), drinnen = sp.endsWith("_drinnen");
-    const html = `<div class="blatt-titel mp-dauer-titel">${W.icon("uhr", 30)}<h2 id="v59-ov-h" tabindex="-1">${esc((V66().vorlagen(sp).find((v) => v.id === id) || {}).titel || "Training")}</h2><p class="sub">${esc(tagText(ds))}${drinnen ? " · drinnen" : ""}</p></div>
+    const html = `<div class="blatt-titel mp-dauer-titel mp-kopf"><span class="mp-kopf-kachel" style="--sp:${spFarbe(sp.replace("_drinnen", ""))}" aria-hidden="true">${W.icon("uhr", 30)}</span><h2 id="v59-ov-h" tabindex="-1">${esc((V66().vorlagen(sp).find((v) => v.id === id) || {}).titel || "Training")}</h2><p class="sub">${esc(tagText(ds))}${drinnen ? " · drinnen" : ""}</p><p class="mp-marke-zeile" data-mpmarke></p></div>
       <div class="mp-kacheln"><div><span>Training Load</span><b data-mpk="tl"></b></div><div><span>Distanz</span><b data-mpk="km"></b></div></div>
       <p class="warn-t" data-mpaufbau hidden></p>
       <div class="mp-prof gross" data-mpprof></div><div class="mp-achse" data-mpachse aria-hidden="true"></div>
@@ -1352,6 +1383,7 @@
       const d = sl ? +sl.value : B.std;
       const e = V66().einheit({ uid: "x", vorlage: id, dauer: d, quelle: "eigen", drinnen }, x.K.ctxE), S = V66().schaetzung(e, bezug(x.K));
       k("dauer").textContent = W.dauerText(e.dauer * 60);
+      const mz = ov.querySelector("[data-mpmarke]"); if (mz) mz.innerHTML = markeHtml(e);
       const ax = ov.querySelector("[data-mpachse]");
       if (ax && V94()) ax.innerHTML = V94().achse(e.dauer).map((t) => `<span style="left:${t.pct}%">${t.min}</span>`).join("");
       k("tl").textContent = isNum(S.tl) ? `${S.vollstaendig ? "" : "mind. "}${S.tl}` : "–";

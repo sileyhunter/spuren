@@ -16,7 +16,8 @@ const ctxFuer = (w, heute) => ({ heute, montag: MO, jetzt: "2026-11-17T20:00:00Z
 
 test("vorlagen-1.0: Vorlagen je Sportart, Bereiche, drinnen ohne lange Einheiten", () => {
   const rad = V66.vorlagen("rad");
-  assert.equal(rad[0].id, "rad_locker"); assert.equal(rad[0].art, "grundlage");
+  assert.equal(rad[0].id, "rad_z1"); assert.equal(rad[0].art, "z1");                       // V9.61.0: Z1 steht vorne
+  assert.equal(rad.find((v) => v.id === "rad_locker").art, "grundlage");
   assert.ok(rad.some((v) => v.id === "rad_vo2" && v.art === "vo2max"));
   const drinnen = V66.vorlagen("rad_drinnen");
   assert.ok(!drinnen.some((v) => ["lang", "renntempo"].includes(v.art)), "drinnen keine lange Ausfahrt");

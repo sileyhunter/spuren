@@ -65,7 +65,8 @@
     const zahlen = [[dt((e.dauer || 0) * 60), "Dauer"]];
     if (S && isNum(S.km) && S.km > 0) zahlen.push([`≈ ${String(S.km).replace(".", ",")} km`, "Distanz"]);
     if (S && isNum(S.tl)) zahlen.push([`${S.vollstaendig ? "≈ " : "mind. "}${S.tl}`, "TL"]);
-    const chips = pr.fokus.length ? pr.fokus.map((f) => W.zchip(f.key)).join("") : hk ? (P().chip ? P().chip(hk) : "") : "";
+    const marke = window.V66UI && window.V66UI.marke ? window.V66UI.marke(e) : "";                     // V9.61.0 intensitaet-marke-1.0: Zone des Hauptteils aus den Abschnitten, an erster Stelle
+    const chips = marke + (pr.fokus.length ? pr.fokus.map((f) => W.zchip(f.key)).join("") : hk && !marke ? (P().chip ? P().chip(hk) : "") : "");
     return `<div class="card ek-karte v7-ek${klein ? " klein" : ""}">
       <div class="ek-oben"><span class="ek-sport" style="--sp:${spVar(e.sport)}">${W.sportIcon(e.sport, klein ? 18 : 22)}</span>
         <div class="ek-titel"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 14)}</span>` : ""}${esc(e.titel)}</b><span>${e.uhrzeit ? esc(e.uhrzeit) + " · " : ""}${esc(SPW[e.sport] || "Training")} · Mein Plan · ${q}</span></div>

@@ -50,4 +50,4 @@ test("Durchklick zählt «im Bild» mit Gruppen als eins und prüft höchstens 8
   assert.match(R("tools/durchklick_karte.py"), /schliesst der Planen-Knopf/);
 });
 
-test("Service Worker: neuer Cache-Name für V9.53.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind)-/));
+test("Service Worker: neuer Cache-Name für V9.53.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe)-/));

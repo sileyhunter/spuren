@@ -257,7 +257,7 @@
       : X.e.kraft_plan ? (X.e.kraft_auto ? "Tag automatisch · Planeinstellungen" : "fester Termin · Planeinstellungen") : X.e.art === "draussen" ? "Aktivität draussen · blockiert den Tag" : X.e.quelle === "bibliothek" ? "aus deiner Enduco-Bibliothek" : X.e.quelle === "eigen" ? "eigene Einheit · Mein Plan" : `Vorschlag «${X.K.w.modellName || "Modell"}» · Mein Plan`;
     const o = bk ? BILD_OK.get(bk) : null;
     return `<div class="v73-hero${o ? " bild" : ""}"${bk ? ` data-bild="${bk}"` : ""} style="--sp:${spVar(X.sport)}${o ? `;--hero-bild:url('${o.url}');--hero-pos:${o.pos}` : ""}"><span class="v73-hero-sym" aria-hidden="true">${W.sportIcon(X.sport, 150)}</span>
-      <div class="v73-hero-text"><p class="v73-ueber">${W.sportIcon(X.sport, 16)}${gesperrt ? `<span class="v73-schloss" title="gesperrt">${ic("schloss", 15)}</span>` : ""}<span>Trainingsbriefing</span></p>
+      <div class="v73-hero-text"><p class="v73-ueber">${W.sportIcon(X.sport, 16)}${gesperrt ? `<span class="v73-schloss" title="gesperrt">${ic("schloss", 15)}</span>` : ""}<span>Trainingsbriefing</span>${window.V66UI && window.V66UI.marke && X.e && X.e.teile ? window.V66UI.marke(X.e) : ""}</p>
         <h1 id="v73-titel" tabindex="-1">${esc(X.titel)}</h1><p class="v73-unter">${esc(unter)}</p></div></div>`;
   }
   function chips() {

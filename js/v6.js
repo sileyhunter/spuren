@@ -354,6 +354,14 @@
     geraet: '<rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M10 8h4"/>',
     person: '<circle cx="12" cy="8.4" r="3.7"/><path d="M4.8 20.2c1.3-3.7 4.1-5.6 7.2-5.6s5.9 1.9 7.2 5.6"/>',                  // V9.3.3 Profil-Kopf (wie der Knopf oben rechts)
     becken: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.7h18M3 14.3h18"/>',
+    // V9.61.0 intensitaet-symbole-1.0: eigene Symbole für die Kacheln der Intensitätsliste in «Training planen» (weiss auf der Zonenfarbe)
+    st_z1: '<path d="M5 19c0-8.5 5-13.5 14-14.5 0 9.500-5 14.500-14 14.500z"/><path d="M5 19 13.500 10.500"/>',
+    st_grundlage: '<path d="M3 12c2-3.500 4-3.500 6 0s4 3.500 6 0 4-3.500 6 0"/><path d="M3 17h18"/>',
+    st_fatmax: '<path d="M12 21c3.600 0 6-2.300 6-5.600 0-3.500-2.700-4.800-3.700-8.400-2.300 1.500-3.200 3.300-3.400 5.200-1-.6-1.700-1.600-1.900-3.100C7.500 10.400 6 12.700 6 15.400 6 18.700 8.400 21 12 21z"/>',
+    st_tempo: '<path d="M4.500 16.500a7.500 7.500 0 1 1 15 0"/><path d="m12 16.500 3.400-4.800M7 16.500h.5M16.500 16.500h.5"/>',
+    st_sweet: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8"/>',
+    st_vo2: '<path d="M13 2.500 5 13.500h6l-1 8 8-11h-6l1-8z"/>',
+    st_test: '<path d="M9.500 3.500h5M10.500 3.500v6L5.500 19a1.500 1.500 0 0 0 1.300 2.200h10.400A1.500 1.500 0 0 0 18.500 19l-5-9.500v-6M8 15h8"/>',
     haken: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     // V7.6 kraft-plan-1.0: eigene Symbole für die Notiz der Übungen und eine Ausnahme in einer Woche
     notiz: '<path d="M6 3.5h8.5L18.5 7.5v13H6z"/><path d="M14.5 3.5v4h4M9 11.5h6M9 14.5h6M9 17.5h3.5"/>',

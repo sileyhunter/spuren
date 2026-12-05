@@ -1,10 +1,11 @@
 """Durchklick-Test «Training planen» mit den Unterstufen FatMax und Sweet Spot in der Demo (V9.18.0, intensitaet-stufen-1.0): Chrome headless gegen demo.html.
 
 Aufruf im Repository: python3 -I tools/durchklick_stufen.py [Ordner für Bilder]
-Gerüst wie tools/durchklick_zonen.py. Geprüft: Blatt «Training planen» → Rad und Lauf zeigen FatMax (eingerückt unter Grundlage) und Sweet Spot (eingerückt unter Tempo · Schwelle);
+Gerüst wie tools/durchklick_zonen.py. Geprüft (V9.61.0 dazu: Z1 ganz oben mit Marke in jeder Zeile, Symbole in den Kacheln, Trennlinie vor Test, Kopf-Kachel zentriert, «Über»-Karte mit Grenzen, Z1-Vorlage bis Speichern): Blatt «Training planen» → Rad und Lauf zeigen FatMax (eingerückt unter Grundlage) und Sweet Spot (eingerückt unter Tempo · Schwelle);
 FatMax-Vorlagen öffnen sich mit Dauerblatt und Profil; Schwimmen zeigt beide nicht; kein Konsolenfehler. Erfundene Daten der Demo. Fehler: Exit-Code 1. """
 import importlib.util
 import pathlib
+import re
 import socketserver
 import sys
 import threading
@@ -83,6 +84,36 @@ def main():
                     pruefe(f"{name}: {sp} Dauerblatt öffnet", seite.locator("#v59-ov-h").count() >= 1)
                     if sp == "rad" and name == "handy-dunkel":
                         seite.screenshot(path=str(BILDER / f"{name}-{sp}-dauer.png"))
+                    # V9.61.0 z1-stufe-1.0 · intensitaet-marke-1.0 · planen-layout-1.0: Z1 ganz oben, Marke der Zone, «Über»-Karte mit Grenzen, Kopf-Kachel, Speichern
+                    seite.reload(); seite.wait_for_selector("#map canvas", state="attached", timeout=15000); seite.wait_for_timeout(500)
+                    seite.evaluate("(a) => window.V66UI.hinzufuegen(a[0], () => {})", [morgen]); seite.wait_for_timeout(250)
+                    seite.locator(f'[data-mpsp="{sp}"]').click(); seite.wait_for_timeout(300)
+                    erste = seite.locator(".mp-stufen li button.mp-stufe").first
+                    pruefe(f"{name}: {sp} Z1 steht ganz oben", "Z1 · Regeneration" in erste.inner_text(), erste.inner_text())
+                    pruefe(f"{name}: {sp} Marke der Stufe Z1", erste.locator(".zmarke").inner_text().strip() == "Z1")
+                    marken = seite.locator(".mp-stufen .mp-stufe .zmarke").all_inner_texts()
+                    pruefe(f"{name}: {sp} jede Stufenzeile mit Marke", len(marken) == seite.locator(".mp-stufen .mp-stufe").count(), str(marken))
+                    pruefe(f"{name}: {sp} Symbole in den Kacheln", seite.locator(".mp-stufen .mp-st-kachel:not(.bib) svg").count() == seite.locator(".mp-stufen .mp-stufe").count())
+                    pruefe(f"{name}: {sp} Trennlinie vor Test", seite.locator(".mp-stufen li.mp-trenner + li button[data-mpst='test']").count() == 1)
+                    kopf = seite.evaluate("(() => { const k = document.querySelector('.mp-kopf-kachel').getBoundingClientRect(); return Math.abs((k.left + k.right) / 2 - window.innerWidth / 2); })()")
+                    pruefe(f"{name}: {sp} Kopf zentriert mit Kachel", kopf < 3, str(kopf))
+                    erste.click(); seite.wait_for_timeout(300)
+                    vorl = seite.locator(".mp-vorlage").all_inner_texts()
+                    pruefe(f"{name}: {sp} Z1: genau eine Vorlage mit Marke Z1", len(vorl) == 1 and "Z1" in vorl[0], str(vorl))
+                    pruefe(f"{name}: {sp} Sport-Symbol vor dem Vorlagennamen", seite.locator(".mp-vorlage .mp-sp-w svg").count() == 1)
+                    karte = seite.locator(".mp-ueber-karte")
+                    pruefe(f"{name}: {sp} «Über» als Karte mit deinen Grenzen", karte.count() == 1 and "deine grenzen" in karte.inner_text().lower(), karte.inner_text() if karte.count() else "")
+                    pruefe(f"{name}: {sp} Blatt ohne seitlichen Überlauf", seite.evaluate("(() => { const o = document.querySelector('#v59-ov'); const W = window.innerWidth; return ![...o.querySelectorAll('*')].some(e => { const r = e.getBoundingClientRect(); return r.width > 0 && e.closest('svg') === null && (r.right > W + 1 || r.left < -1); }); })()"))
+                    if name == "handy-dunkel": seite.screenshot(path=str(BILDER / f"{name}-{sp}-z1.png"))
+                    seite.locator(".mp-vorlage").first.click(); seite.wait_for_timeout(300)
+                    regler = seite.locator("input[data-mpdauer]")
+                    pruefe(f"{name}: {sp} Z1: Dauerbereich", (regler.get_attribute("min"), regler.get_attribute("max")) == (("30", "120") if sp == "rad" else ("30", "60")), f"{regler.get_attribute('min')}–{regler.get_attribute('max')}")
+                    pruefe(f"{name}: {sp} Z1: Marke im Dauerblatt", seite.locator("[data-mpmarke] .zmarke").inner_text().strip() == "Z1")
+                    seite.locator("[data-mpok]").click(); seite.wait_for_timeout(700)
+                    pruefe(f"{name}: {sp} Z1 gespeichert, keine Fehlermeldung", not seite.locator("[data-mpfehler]:not([hidden])").count())
+                    seite.evaluate("(d) => window.APP.tagBlatt(d)", morgen); seite.wait_for_timeout(700)
+                    zeile = seite.locator("#v59-ov .tb-e", has_text="Grundlage (Z1)" if sp == "rad" else "Lauf locker (Z1)")
+                    pruefe(f"{name}: {sp} Marke Z1 in der Zeile des Tagesblatts", zeile.count() == 1 and zeile.locator(".zmarke").inner_text().strip() == "Z1" and "(Z1)" in zeile.inner_text(), zeile.all_inner_texts().__str__())
                 seite.evaluate("document.querySelectorAll('.v59-ov, .ov, [data-mpz]').forEach(() => {}); history.length")
                 seite.reload(); seite.wait_for_selector("#map canvas", state="attached", timeout=15000); seite.wait_for_timeout(500)
             ctx.close()
