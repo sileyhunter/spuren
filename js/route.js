@@ -1007,6 +1007,30 @@
     const P = route.profile;
     return Array.from({ length: n }, (_, i) => { const dd = route.L * (i + 0.5) / n, a = RT.at(route, dd); return { d: dd, lon: a.lon, lat: a.lat, head: P ? P.head[Math.min(P.n - 1, Math.max(0, a.k))] : null }; });
   };
+  /** V9.60.0 windpfeile-1.2 (Silas am 5.12.2026: «die Windpfeile sind nicht zahlreich genug»): Pfeile nach Bildschirmabstand statt nach Streckenlänge.
+   *  opt.mpp = Meter je Bildpunkt der Karte, opt.px = Abstand der Pfeile in Bildpunkten (60), opt.bounds = [west, süd, ost, nord] (nur Pfeile im Ausschnitt),
+   *  opt.minStep = kleinster Abstand in Metern (400), opt.maxN = Obergrenze der Pfeile im Ausschnitt (150). Nie weniger als das bisherige Raster
+   *  (windPositions: höchstens 20): weit herausgezoomt bleibt es dabei; hineingezoomt kommen Pfeile dazu. Der Wind dazwischen kommt aus dem Wetterfeld
+   *  (zwischen den Stützpunkten vektoriell interpoliert), es braucht keine weiteren Abfragen. */
+  RT.windPositionsZoom = function (route, opt) {
+    const base = RT.windPositions(route);
+    opt = opt || {};
+    if (!(opt.mpp > 0) || !(route.L > 0)) return base;
+    const stepM = Math.max(opt.minStep || 400, (opt.px || 60) * opt.mpp);
+    const nAll = Math.min(2000, Math.ceil(route.L / stepM));
+    if (nAll <= base.length) return base;
+    const P = route.profile, b = opt.bounds, out = [];
+    for (let i = 0; i < nAll; i++) {
+      const dd = route.L * (i + 0.5) / nAll, a = RT.at(route, dd);
+      if (b && (a.lon < b[0] || a.lon > b[2] || a.lat < b[1] || a.lat > b[3])) continue;
+      out.push({ d: dd, lon: a.lon, lat: a.lat, head: P ? P.head[Math.min(P.n - 1, Math.max(0, a.k))] : null });
+    }
+    const maxN = opt.maxN || 150;
+    if (out.length > maxN) { const f = out.length / maxN; return Array.from({ length: maxN }, (_, i) => out[Math.floor(i * f)]); }
+    return out;
+  };
+  /** Meter je Bildpunkt der Karte (MapLibre, Kacheln mit 512 Bildpunkten) bei Zoomstufe z und Breite lat. */
+  RT.meterJeBildpunkt = function (z, lat) { return 78271.517 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z); };
   /** Rückenwindkomponente (m/s, positiv = Rückenwind) aus meteorologischer Richtung (woher) und Fahrtrichtung. */
   RT.windAlong = function (speed, dirFromDeg, headingDeg) { return speed * Math.cos(((dirFromDeg + 180) - headingDeg) * RAD); };
 

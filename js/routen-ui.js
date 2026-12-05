@@ -335,6 +335,7 @@
     map.addLayer({ id: "rt-wind", type: "symbol", source: "rt-wind", layout: { "icon-image": "rt-wind", "icon-rotate": ["get", "rot"], "icon-rotation-alignment": "map",
       "icon-size": ["interpolate", ["linear"], ["get", "kmh"], 0, 0.6, 30, 1.15], "icon-allow-overlap": true, "icon-ignore-placement": true },
       paint: { "icon-color": ["match", ["get", "art"], "gegen", farbe(cv("rp-windpfeil-gegen")), "rueck", farbe(cv("rp-windpfeil-rueck")), farbe(cv("rp-windpfeil-seite"))], "icon-halo-color": farbe(cv("mk-ring")), "icon-halo-width": 1.6 } });
+    map.on("moveend", () => renderWind(false));      // windpfeile-1.2: Zoom und Ausschnitt bestimmen, wie viele Pfeile es gibt
     map.addLayer({ id: "rt-hit", type: "line", source: "rt", layout: lay, paint: { "line-color": "#000", "line-width": 26, "line-opacity": 0.001 } });     // unsichtbare Trefferfläche
     map.addLayer({ id: "rt-cur-halo", type: "circle", source: "rt-cur", paint: { "circle-radius": 16, "circle-color": farbe(cv("rp-cursor")), "circle-opacity": 0.18 } });
     map.addLayer({ id: "rt-cur", type: "circle", source: "rt-cur", paint: { "circle-radius": 8, "circle-color": farbe(cv("mk-ring")), "circle-stroke-color": farbe(cv("rp-cursor")), "circle-stroke-width": 4 } });
@@ -358,7 +359,29 @@
   function windArrowsNow() {
     if (!route || !field || !wpts || !sim || sim.unzureichend) return [];
     const P = route.profile, pl = pausenList(), tAt = (dd) => { const k = Math.min(P.n, Math.round(dd / P.step)); return ST.startUnix + sim.t[k] + RT.pauseBefore(pl, dd); };
-    return RT.windArrows(RT.windPositions(route), field, tAt);     // windpfeile-1.1: mit Fahrtrichtung → Gegen-/Rückenwind je Pfeil
+    return RT.windArrows(windPos(), field, tAt);     // windpfeile-1.1: mit Fahrtrichtung → Gegen-/Rückenwind je Pfeil
+  }
+  /** windpfeile-1.2: Orte der Pfeile nach Zoom und Ausschnitt der Karte (nie weniger als das Grundraster); ohne Karte das Grundraster. */
+  function windPos() {
+    if (!route) return [];
+    let o = null;
+    try {
+      if (map && map.getZoom && map.getBounds) {
+        const b = map.getBounds(), w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth(), mx = (e - w) * 0.1, my = (n - s) * 0.1;
+        o = { mpp: RT.meterJeBildpunkt(map.getZoom(), map.getCenter().lat), bounds: [w - mx, s - my, e + mx, n + my] };
+      }
+    } catch (x) { o = null; }
+    return RT.windPositionsZoom(route, o);
+  }
+  let windStand = "";
+  /** Nur die Windpfeile neu setzen (nach dem Verschieben oder Zoomen der Karte), ohne die Linie neu zu zeichnen. */
+  function renderWind(erzwingen) {
+    if (!map || !map.getSource("rt-wind") || !isOpen) return;
+    const wf = windKarte() ? windArrowsNow().map((a) => ({ type: "Feature", properties: { rot: a.rot, kmh: a.speed * 3.6, art: a.art }, geometry: { type: "Point", coordinates: [a.lon, a.lat] } })) : [];
+    const stand = wf.map((f) => f.geometry.coordinates.join(",") + f.properties.rot.toFixed(0) + f.properties.art).join("|");
+    if (!erzwingen && stand === windStand) return;
+    windStand = stand;
+    map.getSource("rt-wind").setData({ type: "FeatureCollection", features: wf });
   }
   const windKarte = () => S.get("windkarte", true) !== false;
   function renderMap() {
@@ -384,8 +407,7 @@
     if (ST.wegende && ST.wegende.weg) gf.push({ type: "Feature", properties: { art: "weg" }, geometry: { type: "Point", coordinates: ST.wegende.weg } });
     if (map.getSource("rt-gap")) map.getSource("rt-gap").setData({ type: "FeatureCollection", features: gf });
     // Windpfeile (windpfeile-1.1): mit Prognose immer entlang der Route (abschaltbar); Farbe = Gegen-, Rücken- oder Seitenwind
-    const wf = windKarte() ? windArrowsNow().map((a) => ({ type: "Feature", properties: { rot: a.rot, kmh: a.speed * 3.6, art: a.art }, geometry: { type: "Point", coordinates: [a.lon, a.lat] } })) : [];
-    if (map.getSource("rt-wind")) map.getSource("rt-wind").setData({ type: "FeatureCollection", features: wf });
+    renderWind(true);
     const draft = !route && ST.vias.length > 1 && (drawn() || ST.error) ? ST.vias : null;
     map.getSource("rt-draft").setData(draft && drawn() ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: draft } } : { type: "FeatureCollection", features: [] });
     renderAltMap();
@@ -909,11 +931,12 @@
   function drawChart() {
     const svg = $("rp-svg"), box = $("rp-chart");
     if (!svg || !route || box.offsetParent === null) return;
-    const ov = overlaySeries();
-    box.classList.toggle("with-ov", !!ov);
+    const ovs = overlayStreifen(), mehr = ovs.length > 1, ov = ovs[0] || null;
+    box.classList.toggle("with-ov", !!ov && !mehr); box.classList.toggle("with-wx", mehr);
     const W = Math.max(240, box.clientWidth), H = box.clientHeight || 190;
-    const ovH = ov ? 62 : 0, gap = ov ? 20 : 0;            // eigener Streifen unter dem Höhenprofil, gleiche km-Achse
-    const pl = 40, pr = 10, pt = 14, pb = 22, w = W - pl - pr, h = H - pt - pb - ovH - gap;
+    // eigener Streifen unter dem Höhenprofil, gleiche km-Achse; V9.60.0 wetter-grafik-1.0: im Wetter vier schmale Streifen untereinander (ein gemeinsamer Cursor)
+    const ovH = mehr ? 36 : ov ? 62 : 0, ovGap = mehr ? 6 : 0, gap = ov ? (mehr ? 12 : 20) : 0, ovAll = ovs.length ? ovs.length * ovH + (ovs.length - 1) * ovGap : 0;
+    const pl = 40, pr = 10, pt = 14, pb = 22, w = W - pl - pr, h = H - pt - pb - ovAll - gap;
     const P = route.profile, L = route.L;
     let e0 = P.min, e1 = P.max;
     const pad = Math.max(10, (e1 - e0) * 0.12); e0 = Math.floor((e0 - pad) / 10) * 10; e1 = Math.ceil((e1 + pad) / 10) * 10;
@@ -953,26 +976,42 @@
     }
     for (const p of pieces) if (ST.selectedSegmentIds.has(p.id)) s += `<path d="${line(p.d0, p.d1)}" class="sel"/><line x1="${X(p.d0).toFixed(1)}" x2="${X(p.d0).toFixed(1)}" y1="${pt}" y2="${pt + h}" class="selb"/><line x1="${X(p.d1).toFixed(1)}" x2="${X(p.d1).toFixed(1)}" y1="${pt}" y2="${pt + h}" class="selb"/>`;
     // Wetter bzw. Tempo im eigenen Streifen mit eigener Skala (nie über der Höhenachse)
-    if (ov) {
-      const o0 = pt + h + gap, v0 = ov.min, v1 = ov.max === ov.min ? ov.min + 1 : ov.max, Yo = (v) => o0 + (1 - (v - v0) / (v1 - v0)) * ovH;
-      s += `<rect x="${pl}" y="${o0}" width="${w}" height="${ovH}" class="ovbg"/><text x="${pl}" y="${o0 - 5}" class="ova">${esc(ov.label)}</text>`;
-      if (ov.trocken) s += `<text x="${pl + w / 2}" y="${o0 + ovH / 2 + 4}" class="ovt">trocken – 0 mm/h entlang der Route (Prognose)</text>`;
+    ovs.forEach((ov, i) => {
+      const o0 = pt + h + gap + i * (ovH + ovGap), v0 = ov.min, v1 = ov.max === ov.min ? ov.min + 1 : ov.max, Yo = (v) => o0 + (1 - (v - v0) / (v1 - v0)) * ovH;
+      const strich = ov.strich ? cv(ov.strich) : null;
+      s += `<rect x="${pl}" y="${o0}" width="${w}" height="${ovH}" class="ovbg${mehr && ov.on ? " ovon" : ""}"/>`;
+      if (!mehr) s += `<text x="${pl}" y="${o0 - 5}" class="ova">${esc(ov.label)}</text>`;
+      if (ov.trocken) s += `<text x="${pl + w / 2}" y="${o0 + ovH / 2 + 4}" class="ovt">${mehr ? "trocken" : "trocken – 0 mm/h entlang der Route (Prognose)"}</text>`;
       else {
-        for (const v of ov.ticks || niceTicks(v0, v1, 2)) s += `<line x1="${pl}" x2="${pl + w}" y1="${Yo(v).toFixed(1)}" y2="${Yo(v).toFixed(1)}" class="${v === 0 ? "g0" : "g"}"/><text x="${pl - 6}" y="${(Yo(v) + 3.5).toFixed(1)}" class="ya">${fmt(v)}</text>`;
+        for (const v of ov.ticks || niceTicks(v0, v1, mehr ? 1 : 2)) s += `<line x1="${pl}" x2="${pl + w}" y1="${Yo(v).toFixed(1)}" y2="${Yo(v).toFixed(1)}" class="${v === 0 ? "g0" : "g"}"/><text x="${pl - 6}" y="${(Yo(v) + 3.5).toFixed(1)}" class="ya">${fmt(v)}</text>`;
         if (ov.bars) for (const b of ov.pts) s += `<rect x="${X(b[0]).toFixed(1)}" y="${Yo(Math.max(0, b[1])).toFixed(1)}" width="${Math.max(1, (X(b[2]) - X(b[0]))).toFixed(1)}" height="${Math.abs(Yo(b[1]) - Yo(0)).toFixed(1)}" style="fill:${b[3] || cv("rp-balken-regen")}" opacity=".85"/>`;
-        else { let pen = false; s += `<path d="${ov.pts.map((q) => { if (!isNum(q[1])) { pen = false; return ""; } const c = `${pen ? "L" : "M"}${X(q[0]).toFixed(1)},${Yo(q[1]).toFixed(1)}`; pen = true; return c; }).join(" ")}" class="ov"/>`; }
+        else {
+          let pen = false;
+          const dd = ov.pts.map((q) => { if (!isNum(q[1])) { pen = false; return ""; } const c = `${pen ? "L" : "M"}${X(q[0]).toFixed(1)},${Yo(q[1]).toFixed(1)}`; pen = true; return c; }).join(" ");
+          if (mehr && ov.flaeche && ov.pts.length > 1 && !ov.pts.some((q) => !isNum(q[1]))) s += `<path d="${dd} L${X(ov.pts[ov.pts.length - 1][0]).toFixed(1)},${Yo(v0).toFixed(1)} L${X(ov.pts[0][0]).toFixed(1)},${Yo(v0).toFixed(1)} Z" style="fill:${strich}" fill-opacity=".28" stroke="none"/>`;
+          s += `<path d="${dd}" class="ov"${strich ? ` style="stroke:${strich}"` : ""}/>`;
+        }
       }
-    }
+      if (mehr) s += `<text x="${pl + 5}" y="${o0 + 11}" class="ovl${ov.on ? " on" : ""}">${esc(ov.kurz || ov.label)}${ov.luecke ? esc(ov.luecke) : ""}</text>`;
+    });
     // Zwischenziele
     route.vias.forEach((v, i) => { const x = X(v.d); s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${pt + h}" class="via"/><circle cx="${x.toFixed(1)}" cy="${pt + h}" r="7" class="viac"/><text x="${x.toFixed(1)}" y="${(pt + h + 3.5).toFixed(1)}" class="vial">${viaLabel(i, route.vias.length)}</text>`; });
-    s += `<g id="rp-cur" class="cur" visibility="hidden"><line y1="${pt}" y2="${pt + h + gap + ovH}"/><circle r="5"/></g>`;
+    s += `<g id="rp-cur" class="cur" visibility="hidden"><line y1="${pt}" y2="${pt + h + gap + ovAll}"/><circle r="5"/></g>`;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
     svg.innerHTML = s;
     box.setAttribute("aria-valuemax", String(Math.round(L)));
     drawCursor();
   }
-  function overlaySeries() {
-    const tab = ST.activeAnalysisTab, P = route.profile;
+  const WX_STREIFEN = ["temp", "regen", "wind", "sonne"];
+  /** V9.60.0 wetter-grafik-1.0: im Wetter alle vier Kurven in einer Grafik (Temperatur, Regen, Wind, UV als Streifen untereinander, gleiche km-Achse);
+   *  der gewählte Reiter bestimmt nur, was die Karte und die Legende einfärbt (`on`). Sonst höchstens ein Streifen (Tempo). */
+  function overlayStreifen() {
+    const tab = ST.activeAnalysisTab;
+    if (!route || !field || !sim || sim.unzureichend || !WX_STREIFEN.includes(tab)) { const o = route ? overlaySeries(tab) : null; return o ? [o] : []; }
+    return WX_STREIFEN.map((t) => { const o = overlaySeries(t); return o ? Object.assign(o, { tab: t, on: t === tab }) : null; }).filter(Boolean);
+  }
+  function overlaySeries(tab) {
+    tab = tab || ST.activeAnalysisTab; const P = route.profile;
     if (!sim || sim.unzureichend) return null;
     const N = Math.min(P.n, 300), step = P.n / N, out = [];
     if (tab === "tempo") {
@@ -990,13 +1029,14 @@
       else if (tab === "wind") { if (isNum(w.along)) { const a = w.along * 3.6; out.push([P.d[k], a, P.d[Math.min(P.n, Math.floor((i + 1) * step))], cv(a < 0 ? "rp-balken-gegen" : "rp-balken-rueck")]); } else unbekannt++; }
     }
     const lueckeTxt = unbekannt ? ` · Lücken = unbekannt (${fmt(100 * unbekannt / N)} %)` : "";
+    const luecke = unbekannt ? ` · ${fmt(100 * unbekannt / N)} % unbekannt` : "";
     const vs = out.map((q) => q[1]).filter(isNum);
     if (!vs.length) return null;
-    if (tab === "temp") return { pts: out, min: Math.floor(Math.min(...vs) - 1), max: Math.ceil(Math.max(...vs) + 1), label: "Temperatur (°C) zur Durchfahrtszeit" + lueckeTxt };
-    if (tab === "regen") return { pts: out, bars: true, min: 0, max: Math.max(1, ...vs), label: "Niederschlag (mm/h) zur Durchfahrtszeit" + lueckeTxt, trocken: !unbekannt && vs.every((v) => !v) };
-    if (tab === "sonne") return { pts: out, min: 0, max: Math.max(6, Math.ceil(Math.max(...vs)) + 1), label: "UV-Index zur Durchfahrtszeit (0 nachts)" + lueckeTxt };
+    if (tab === "temp") return { pts: out, min: Math.floor(Math.min(...vs) - 1), max: Math.ceil(Math.max(...vs) + 1), label: "Temperatur (°C) zur Durchfahrtszeit" + lueckeTxt, kurz: "Temperatur °C", luecke, strich: "wx-temp" };
+    if (tab === "regen") return { pts: out, bars: true, min: 0, max: Math.max(1, ...vs), label: "Niederschlag (mm/h) zur Durchfahrtszeit" + lueckeTxt, kurz: "Regen mm/h", luecke, trocken: !unbekannt && vs.every((v) => !v) };
+    if (tab === "sonne") return { pts: out, min: 0, max: Math.max(6, Math.ceil(Math.max(...vs)) + 1), label: "UV-Index zur Durchfahrtszeit (0 nachts)" + lueckeTxt, kurz: "UV-Index", luecke, strich: "wx-uv", flaeche: true };
     const m = Math.max(5, Math.ceil(Math.max(...vs.map(Math.abs)) / 5) * 5);
-    return { pts: out, bars: true, min: -m, max: m, ticks: [-m, 0, m], label: "Wind längs (km/h): + Rückenwind, − Gegenwind" + lueckeTxt };
+    return { pts: out, bars: true, min: -m, max: m, ticks: [-m, 0, m], label: "Wind längs (km/h): + Rückenwind, − Gegenwind" + lueckeTxt, kurz: "Wind km/h (+ Rücken, − Gegen)", luecke };
   }
   function niceTicks(a, b, n) {
     const span = b - a; if (span <= 0) return [a];
@@ -1210,7 +1250,7 @@
       return `<button role="tab" id="${einzel ? "rpt-" + vk[0] : "rpg-" + g.k}" aria-selected="${an}" aria-controls="rp-legend" data-t="${rep}" data-g="${g.k}">${esc(einzel ? TABS[vk[0]].label : g.label)}</button>`;
     };
     const vk = sicht(aktiv);
-    $("rp-tabs").innerHTML = gruppen.map(knopf).join("") + (vk.length > 1 ? `<div class="rp-subtabs" role="group" aria-label="${esc(aktiv.label)}">${vk.map((k) =>
+    $("rp-tabs").innerHTML = gruppen.map(knopf).join("") + (vk.length > 1 ? `<div class="rp-subtabs" role="group" aria-label="${esc(aktiv.k === "wetter" ? "Karte einfärben nach" : aktiv.label)}">${vk.map((k) =>
       `<button role="tab" id="rpt-${k}" aria-selected="${k === ST.activeAnalysisTab}" aria-controls="rp-legend" data-t="${k}">${esc(TABS[k].label)}</button>`).join("")}</div>` : "");
   }
   function renderLegend() {
@@ -1273,7 +1313,7 @@
   function windText() {
     const A = windArrowsNow(); if (!A.length) return field && sim && !sim.unzureichend ? " Karte: keine Windpfeile – Wind auf der ganzen Strecke unbekannt oder windstill." : "";
     const pick = A.length > 3 ? [A[0], A[Math.floor(A.length / 2)], A[A.length - 1]] : A;
-    const n = RT.windPositions(route).length, fehlt = n - A.length;
+    const n = windPos().length, fehlt = n - A.length;
     return ` Karte: Pfeile zeigen, wohin der Wind weht (aus W → Pfeil nach Osten), grösser = stärker. ${pick.map((a) => `km ${km(a.d)}: ${fmt(a.speed * 3.6)} km/h aus ${a.aus}`).join(" · ")}.${fehlt ? ` An ${fehlt} von ${n} Stellen kein Pfeil: Wind unbekannt oder windstill.` : ""}`;
   }
   function renderInt() {

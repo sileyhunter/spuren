@@ -41,6 +41,7 @@
   --rp-tempo-1: #8c2d2d; --rp-tempo-2: #d9824a; --rp-tempo-3: #d9cf7f; --rp-tempo-4: #6fa6c9; --rp-tempo-5: #2c6e9b;
   --rp-unbekannt: #c3c8cd; --rp-anstieg-flach: #b9c3cc; --rp-anstieg-auf: #d9694a; --rp-anstieg-ab: #3d7fb3;
   --rp-balken-regen: #4a7fc1; --rp-balken-gegen: #d9694a; --rp-balken-rueck: #3d7fb3;
+  --wx-temp: #c9743a; --wx-uv: #b88a12;      /* V9.60.0 wetter-grafik-1.0: Temperaturlinie und UV-Fläche im Wetter-Diagramm */
   /* Karte (MapLibre): Entwurf, andere Routen, Auswahl, Lücke, Windpfeile, Profil-Cursor, Rand der Richtungspfeile */
   --rp-entwurf: #d9694a; --rp-alt-linie: #7f8c99; --rp-alt-umfahrung: #6f8a5a; --rp-auswahl-karte: #14222e; --rp-luecke: #b4443a;
   --rp-windpfeil-gegen: #b4443a; --rp-windpfeil-rueck: #2c6e9b; --rp-windpfeil-seite: #5f6b76; --rp-cursor: #d9694a; --rp-pfeil-rand: rgba(31, 51, 71, .85);
@@ -80,6 +81,7 @@
   --panel-tint: var(--surface-2); --panel-tint-line: rgba(61, 142, 246, .35); --card-inner: var(--surface); --kpi-bg: var(--surface-2);
   --chart-bg: rgba(255, 255, 255, .05); --chart-line: #d4d4d8; --chart-sel: var(--fg); --chart-ov: #a99cf5; --chart-zero: rgba(255, 255, 255, .42);
   --chart-title: #c4b5ff; --chart-note: #8fc0ff; --chart-dot: var(--surface-2);
+  --wx-temp: #f0a35e; --wx-uv: #f3d36b;
   --panel-shadow: rgba(0, 0, 0, .5); --swatch-line: rgba(255, 255, 255, .2);
   --mk-a: #1f6fd1;
 }

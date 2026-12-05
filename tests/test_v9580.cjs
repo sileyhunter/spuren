@@ -148,7 +148,7 @@ test("Verdrahtung: Skript in index.html und sw.js, Schalter unter «Mehr» (Stan
   const h = R("index.html"), u = R("js/routen-ui.js"), sw = R("sw.js");
   const tag = (n) => h.indexOf(`<script src="js/${n}"></script>`);
   assert.ok(tag("route-spuren.js") > tag("route.js") && tag("route.js") >= 0 && tag("route-spuren.js") < tag("routen-ui.js"), "Reihenfolge: nach route.js, vor routen-ui.js");
-  assert.match(sw, /"js\/route-spuren\.js"/); assert.match(sw, /const CACHE = "notebook-v9(?:580-eigene-spuren|590-alltags-puls|591-ro-warnung)-/);
+  assert.match(sw, /"js\/route-spuren\.js"/); assert.match(sw, /const CACHE = "notebook-v9(?:580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind)-/);
   assert.match(u, /S\.get\("spuren", true\) !== false/, "Standard an"); assert.match(u, /id="rp-spuren"/); assert.match(u, /id="rp-sp-sw"/);
   assert.match(u, /spOk = !!\(sp && sp\.ok\)/, "Skitour: nur wo keine Skitourenroute trägt"); assert.match(u, /const sp = spurFolgen\(a, b\), ok = !!\(sp && sp\.ok\);/);
   assert.match(u, /sg\.quelle === "hand" \|\| sg\.quelle === "spur"/, "gestrichelt wie von Hand");
