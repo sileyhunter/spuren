@@ -44,29 +44,37 @@
   }
 
   /* ---------- Phasen als Zeitstrahl ---------- */
+  /** V9.70.0 phasen-wochen-1.0: Dauer und Training Score je Woche beim Aufklappen – dieselbe Rechnung wie das Wochenband im Kalender (V78UI.wochenZahlenFuer:
+   *  Mein Plan, sonst absolviert; «≥» wenn die Last offen ist). Erst beim Aufklappen gerechnet, nicht für alle Wochen der Saison auf einmal. */
+  function wochenZahlenFuellen(ul) {
+    const V = window.V78UI; if (!V || !V.wochenZahlenFuer) return;
+    const felder = [...ul.querySelectorAll("[data-kwz]")]; if (!felder.length) return;
+    const Z = V.wochenZahlenFuer(felder.map((f) => f.dataset.kwz));
+    felder.forEach((f) => {
+      const z = Z.get(f.dataset.kwz); if (!z) { f.textContent = "–"; return; }
+      f.innerHTML = `<b>${esc(z.h)}</b><span aria-hidden="true"> · </span><b>${esc(String(z.tl).replace(/^mind\. /, "≥ "))} TL</b> <small>${esc(z.was)}</small>`;
+      f.title = `${z.was}: ${z.h}, TL ${z.tl}`;
+    });
+  }
   function phasenZeichnen(S) {
     const box = $("pl-phasen"); if (!box) return;
     const W = V6(), h = heuteISO();
     if (!S) { box.innerHTML = `<p class="ek-ohne">Ohne Hauptrennen keine Phasen.</p>`; return; }
     // saison-1.2: die laufende Phase ganz (ab ihrem Beginn), damit «Woche x von y» stimmt; Grundlage hat keinen festen Beginn
     const L = S.alle && S.ab ? S.alle.filter((w) => w.woche >= S.ab) : S.wochen;
-    const seg = W.phasenSegmente(L, h), R = rennen(), ist = AN().wochenIst(C.D.activities, L[0].woche, FK().addDays(L[L.length - 1].woche, 6));
+    const seg = W.phasenSegmente(L, h), R = rennen();
     const ART = window.V66 ? window.V66.wochenart(S.alle || S.wochen) : new Map();   // V6.6 wochenblatt-1.0: Belastung 1–3, Erholung, Taper, Rennwoche
-    const plan = new Map();
-    // V6.4.4 (D4/D14): wie der Vorschlag nur Schwimmen, Rad und Laufen; Dauer aus den Workout-Schritten wie überall (V6H.planDauer)
-    for (const p of C.D.planned || []) { if (!p.date || !["schwimm", "rad", "lauf"].includes(p.sport)) continue; const mo = W.montag(p.date); plan.set(mo, (plan.get(mo) || 0) + ((window.V6H ? window.V6H.planDauer(p) : p.dur_s) || 0) / 3600); }
-    const hh = (x) => (isNum(x) && x > 0 ? window.ZEIT.std(x) : "–");
     const items = [];
     seg.forEach((s) => {
       const [name, farbe] = P.PHASE[s.phase] || [s.phase, "--muted"], n = s.wochen.length;
       const wa = s.aktiv ? s.wochen.find((w) => h >= w.woche && h <= FK().addDays(w.woche, 6)) : null;
       const wiText = wa && isNum(wa.phaseNr) && (wa.basis || wa.phase) === s.phase ? ` · Woche ${wa.phaseNr} von ${wa.phaseN}` : "";
       const wochen = s.wochen.map((w) => {
-        const r = ist.get(w.woche), istH = r ? r.rad + r.lauf + r.schwimm : null, jetzt = h >= w.woche && h <= FK().addDays(w.woche, 6);
+        const jetzt = h >= w.woche && h <= FK().addDays(w.woche, 6);
         const art = ART.get(w.woche);
         return `<li class="${jetzt ? "jetzt" : ""}${window.V66UI ? " pl-w-klick" : ""}" ${window.V66UI ? `data-kwblatt="${esc(w.woche)}" role="button" tabindex="0" aria-label="KW ${W.isoWoche(w.woche)}: Wochenblatt öffnen"` : ""}><span>KW ${W.isoWoche(w.woche)} · ${esc(dkurz(w.woche))}–${esc(dkurz(FK().addDays(w.woche, 6)))}</span>
           <span class="pl-w-tags">${art ? `<em class="pl-tag${art.art === "erholung" ? " erh" : ""}">${esc(art.text)}</em>` : w.erholung ? `<em class="pl-tag erh">Erholung</em>` : ""}${(w.rennen || []).map((x) => `<em class="pl-tag rennen">${esc(x)}</em>`).join("")}</span>
-          <span class="pl-w-h">${w.woche <= h ? `${hh(istH)} absolviert` : ""}${plan.get(w.woche) ? `${w.woche <= h ? " · " : ""}${hh(plan.get(w.woche))} geplant` : ""}</span></li>`;
+          <span class="pl-w-h" data-kwz="${esc(w.woche)}"></span></li>`;
       }).join("");
       items.push(`<li class="pl-ph${s.aktiv ? " aktiv" : ""}${s.bis < h ? " vorbei" : ""}" style="--ph:var(${farbe})">
         <button type="button" class="pl-ph-k" aria-expanded="false"><span class="pl-punkt" aria-hidden="true"></span>
@@ -84,6 +92,7 @@
     box.querySelectorAll(".pl-ph-k").forEach((b) => (b.onclick = () => {
       const ul = b.parentElement.querySelector(".pl-wochen"), auf = ul.hidden;
       ul.hidden = !auf; b.setAttribute("aria-expanded", String(auf)); b.parentElement.classList.toggle("offen", auf);
+      if (auf) wochenZahlenFuellen(ul);
     }));
   }
 
@@ -114,16 +123,19 @@
     const vor = letzte ? Math.max(4, Math.min(40, Math.round((Date.parse(letzte + "T12:00:00Z") - Date.parse(mo0 + "T12:00:00Z")) / 6048e5))) : 4;
     const MP = []; if (U && window.V64) for (let k = 0; k <= vor; k++) MP.push(...U.meinPlanWoche(window.V64.addDays(mo0, 7 * k)));
     const D = P.wochenDaten(C.D.activities, MP, h, 8, vor, (p) => p.dur_s, S ? S.wochen : []);
-    const jede = D.length > 16 ? 4 : 2;
+    const jede = D.length > 28 ? 6 : D.length > 16 ? 4 : 2;     // V9.70.0 saison-achse-1.0: bei ~40 Säulen ist alle 6 Wochen ein Label lesbar
     const max = Math.max(5, Math.ceil(Math.max(...D.map((r) => r.summe)) / 5) * 5);
     const w = 360, hgt = 196, x0 = 30, y0 = 8, yb = 160, bw = (w - x0) / D.length, Y = (v) => yb - (v / max) * (yb - y0);
     const farbe = (s) => `var(--sp-${s === "andere" ? "andere" : s})`;
+    const jetztI = D.findIndex((r) => r.jetzt);
     const bars = D.map((r, i) => {
       let y = yb; const x = x0 + i * bw + 3, bwi = bw - 6, out = [];
       for (const s of SP) { const v = r.ist[s]; if (v > 0.01) { const hh = (v / max) * (yb - y0); y -= hh; out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bwi.toFixed(1)}" height="${Math.max(1, hh - 1).toFixed(1)}" rx="2" style="fill:${farbe(s)}"><title>KW ${r.kw}: ${SP_WORT[s]} ${window.ZEIT.std(v)} absolviert</title></rect>`); } }
       for (const s of SP) { const v = r.plan[s]; if (v > 0.01) { const hh = (v / max) * (yb - y0); y -= hh; out.push(`<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(bwi - 1.6).toFixed(1)}" height="${Math.max(1, hh - 2.6).toFixed(1)}" rx="2" style="fill:none;stroke:${farbe(s)};stroke-width:1.6"><title>KW ${r.kw}: ${SP_WORT[s]} ${window.ZEIT.std(v)} geplant</title></rect>`); } }
       const ph = r.phase ? `<rect x="${(x0 + i * bw + 1).toFixed(1)}" y="${yb + 6}" width="${(bw - 2).toFixed(1)}" height="5" rx="2" style="fill:var(${(P.PHASE[r.phase] || [0, "--muted"])[1]})"><title>${esc(r.phase)}</title></rect>` : "";
-      const lab = (D.length - 1 - i) % jede === 0 || r.jetzt ? `<text x="${(x0 + i * bw + bw / 2).toFixed(1)}" y="${yb + 26}" text-anchor="middle" class="pl-ax${r.jetzt ? " jetzt" : ""}">${r.jetzt ? "jetzt" : "KW " + r.kw}</text>` : "";
+      // V9.70.0 saison-achse-1.0: Beschriftung alle `jede` Wochen vom heutigen Stand aus (kein «jetzt»-Text neben einem KW-Label), letztes Label am Rand rechtsbündig statt abgeschnitten
+      const cx = x0 + i * bw + bw / 2, rand = cx > w - 16, zeige = jetztI >= 0 ? (i - jetztI) % jede === 0 : (D.length - 1 - i) % jede === 0;
+      const lab = zeige ? `<text x="${(rand ? w : cx).toFixed(1)}" y="${yb + 26}" text-anchor="${rand ? "end" : "middle"}" class="pl-ax${r.jetzt ? " jetzt" : ""}">KW ${r.kw}</text>` : "";
       return out.join("") + ph + lab;
     }).join("");
     const grid = [0, max / 2, max].map((v) => `<line x1="${x0}" x2="${w}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="pl-grid"/><text x="${x0 - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="pl-ax">${v} h</text>`).join("");
@@ -133,6 +145,6 @@
     box.innerHTML = `<svg class="pl-chart" viewBox="0 0 ${w} ${hgt}" role="img" aria-label="Wochenstunden je Sportart, 8 Wochen zurück bis ${vor} Wochen voraus">${mark}${grid}${bars}</svg>
       <div class="pl-legende">${SP.filter((s) => D.some((r) => r.ist[s] + r.plan[s] > 0.01)).map((s) => `<span><i style="background:${farbe(s)}"></i>${SP_WORT[s]}</span>`).join("")}<span><i class="rand"></i>geplant</span>
         ${phasen.map((p) => `<span><i class="ph" style="background:var(${(P.PHASE[p] || [0, "--muted"])[1]})"></i>${esc((P.PHASE[p] || [p])[0])}</span>`).join("")}</div>
-      <p class="hint">Gefüllt = absolviert (Bewegungszeit aus den Aktivitäten), Rand = noch geplant in Mein Plan (Vorschlag mit deinen Änderungen). Farbstreifen = Phase.</p>`;
+      <details class="we-info pl-info"><summary>ⓘ So liest du das Diagramm</summary><p class="hint">Gefüllt = absolviert (Bewegungszeit aus den Aktivitäten), Rand = noch geplant in Mein Plan (Vorschlag mit deinen Änderungen). Farbstreifen = Phase. Die farbig hinterlegte Säule ist die laufende Woche.</p></details>`;
   }
 })();

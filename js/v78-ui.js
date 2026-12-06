@@ -175,6 +175,15 @@
     if (w.mo <= h && k.istMin) return { h: hmT(k.istMin), tl: `${Math.round(k.istTl || 0)}`, was: "absolviert" };
     return null;
   }
+  /** V9.70.0 phasen-wochen-1.0: dieselben Zahlen wie das Wochenband, für mehrere Wochen (Montage) – Plan → Phasen. Rechnet mit einem frischen Zwischenspeicher,
+   *  damit nichts Veraltetes aus dem Kalender gezeigt wird. → Map Montag → { h, tl, was } (Wochen ohne Zahlen fehlen). */
+  N.wochenZahlenFuer = function (montage) {
+    const out = new Map(); if (!bereit()) return out;
+    const kc = ST.KC; ST.KC = new Map();
+    try { const h = heute(); for (const m of montage || []) { try { const Z = wochenZahlen(woche(V78().montag(m)), h); if (Z) out.set(m, Z); } catch (e) { console.error(e); } } }
+    finally { ST.KC = kc; }
+    return out;
+  };
   function wbarZeichnen(ds) {
     const el = document.getElementById("kal-wbar"); if (!el || el.hidden || ST.edit) return;
     const mo = V78().montag(ds), w = woche(mo), Z = wochenZahlen(w, heute());
@@ -696,7 +705,8 @@
       griffSetzen(raster, griffHTML(ZS.offen, "data-k4zgriff"), () => { zeilenSetzen(ST.zeilen === "monat" ? 2 : "monat"); rasterNeu(); }, rasterNeu, () => ZS.mo);
     };
     rasterNeu();
-    if (titel) titel.textContent = V78().monatText(ZS.mo);
+    // V9.70.0 monatskopf-1.0: zeigt das Raster zwei Wochen über einen Monatswechsel, steht der Monat von heute (liegt heute darin) oder der der Wochenmitte da – nicht der des Montags
+    if (titel) titel.textContent = V78().monatText((() => { const hh = heute(); return hh >= ZS.mo && hh <= add(ZS.mo, 13) ? hh : add(ZS.mo, 3); })());
     if (sub) sub.textContent = `KW ${V6().isoWoche(ZS.mo)} · ${V78().bereichText(ZS.mo)}`;
     try { wbarZeichnen(ZS.mo); } catch (e) { console.error(e); }
     let ausw = ""; try { ausw = M().wocheHTML(ZS.mo, { nurAuswertung: true }); } catch (e) { console.error(e); }

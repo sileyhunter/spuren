@@ -25,22 +25,32 @@
   const imEnt = () => !!(M() && M().imEntwurf && M().imEntwurf());
 
   /* ---------------- woche-einstellen-1.0 ---------------- */
-  /** Blatt «Woche einstellen» für die Woche mo. opt = { zurueck, standard: true (aus den Planeinstellungen: «jede Woche so» vorgewählt) } */
+  /** Blatt «Woche einstellen» für die Woche mo. opt = { zurueck, standard: true (aus den Planeinstellungen: eigener Editor «Standard je Wochentag», V9.70.0
+   *  standard-editor-1.0 – ohne Woche, ohne vergangene Tage, ohne Sperre; gespeichert wird über die nächste Woche) } */
   N.wocheEinstellen = function (mo, opt) {
     if (!bereit()) return;
     opt = opt || {};
+    const stdM = !!opt.standard;
     mo = montag(mo || heute());
+    if (stdM) { const nae = add(montag(heute()), 7); if (P().kontextFuer(nae)) mo = nae; }       // Bezugswoche: die nächste, damit kein Tag «vergangen» ist
     const W = V6(), K = P().kontextFuer(mo); if (!K) return;
     const verf = K.verf || (P().verfuegbarkeit ? P().verfuegbarkeit() : null), E = P().planEintrag(mo), h = heute();
     const std = (wt) => { const e = verf && verf.eintrag ? verf.eintrag("vf-wt-" + wt) : null; return e && !e.entfernt ? { min: e.min == null ? null : e.min, sport: Array.isArray(e.sport) ? e.sport.slice() : null } : null; };
     const zeilen = Array.from({ length: 7 }, (_, i) => {
-      const d = add(mo, i), v = verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null, kw = (K.w.tage.find((x) => x.date === d) || {});
+      const d = add(mo, i);
+      if (stdM) {                                                            // Standard des Wochentags (vf-wt-N), nie ein Tageseintrag
+        const s0 = std(V66().wtNr(d)), kein0 = !!s0 && (s0.min === 0 || (Array.isArray(s0.sport) && !s0.sport.length));
+        return { date: d, vorbei: false, rennen: false, zustand: "standard", hand: false, gesperrt: false, gesperrt0: false, einheitGesperrt: false,
+          min: kein0 ? 0 : s0 && isNum(s0.min) ? s0.min : null, sport: !kein0 && s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice(), geaendert: false, zurueck: false };
+      }
+      const v = verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null, kw = (K.w.tage.find((x) => x.date === d) || {});
       const kein = !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length));
       const te = verf && verf.eintrag ? verf.eintrag("vf-" + d) : null;
       return { date: d, vorbei: d < h, rennen: !!kw.rennen, zustand: V92().zustand(verf, d, t), hand: !!(te && !te.entfernt), gesperrt: !!(t && t.gesperrt), gesperrt0: !!(t && t.gesperrt), einheitGesperrt: !!(t && Array.isArray(t.einheiten) && t.einheiten.some((s) => s && s.gesperrt)),
         min: kein ? 0 : v && isNum(v.min) ? v.min : null, sport: !kein && v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice(), geaendert: false, zurueck: false };
     });
-    const S = { modus: opt.standard ? "standard" : "woche" };
+    const S = { modus: stdM ? "standard" : "woche" };
+    const nVorbei = zeilen.filter((z) => z.vorbei).length;
     const maxI = (z) => Math.max(STD_MAX, z.min != null ? Math.ceil(z.min / 15) : 0), idx = (z) => (z.min == null ? maxI(z) + 1 : Math.round(z.min / 15));
     const wert = (z) => (z.min == null ? "offen" : z.min === 0 ? "Kein Training" : V92().dauer(z.min));
     // Zustand des Tages (Silas 22.11.: «gleiche dort ab, wie es dargestellt ist»): gesperrt · von Hand · Standard – so, wie er nach dem Speichern gilt
@@ -48,22 +58,31 @@
     const zeile = (z, i) => {
       const aus = z.vorbei || z.rennen;
       return `<li class="we-tag${z.min === 0 ? " aus" : ""}${aus ? " vorbei" : ""}" data-we="${i}">
-        <div class="we-kopf"><b id="we-t${i}">${esc(V92().tag(z.date))} <small>${esc(dkurz(z.date))}</small></b>
-          <span class="we-zst" data-wezst>${esc(zustandText(z))}</span><em data-wewert>${esc(wert(z))}</em>
-          <button type="button" class="we-lock" data-welock aria-pressed="${z.gesperrt}" aria-label="${esc(V92().tag(z.date))} sperren" ${aus || z.einheitGesperrt ? "disabled" : ""}>${W.icon("schloss", 16)}</button></div>
-        ${aus ? `<p class="hint we-hint">${z.rennen ? "Renntag – bleibt, wie er ist." : "Vergangen – nur lesen."}</p>` : `<div class="we-zeile">
+        <div class="we-kopf${stdM ? " we-kopf-std" : ""}"><b id="we-t${i}">${esc(V92().tag(z.date))}${stdM ? "" : ` <small>${esc(dkurz(z.date))}</small>`}</b>
+          ${stdM ? "" : `<span class="we-zst" data-wezst>${esc(zustandText(z))}</span>`}<em data-wewert>${esc(wert(z))}</em>
+          ${stdM ? "" : `<button type="button" class="we-lock" data-welock aria-pressed="${z.gesperrt}" aria-label="${esc(V92().tag(z.date))} sperren" ${aus || z.einheitGesperrt ? "disabled" : ""}>${W.icon("schloss", 16)}</button>`}</div>
+        ${aus ? (z.rennen ? `<p class="hint we-hint">Renntag – bleibt, wie er ist.</p>` : "") : `<div class="we-zeile">
           <span class="we-sp" role="group" aria-labelledby="we-t${i}">${SP.map((x) => `<button type="button" class="vw-chip" data-wesp="${x}" aria-pressed="${z.sport.includes(x)}" aria-label="${SPW[x]}" style="--sp:${spFarbe(x)}" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon(x, 17)}<i aria-hidden="true">${W.icon("haken", 11)}</i></button>`).join("")}</span>
           <input type="range" class="we-r" min="0" max="${maxI(z) + 1}" step="1" value="${idx(z)}" data-wer aria-label="${esc(V92().tag(z.date))}: Trainingszeit, ganz links kein Training, ganz rechts offen" aria-valuetext="${esc(wert(z))}"></div>
           <button type="button" class="btn klein we-std" data-westd ${z.hand && S.modus === "woche" && !z.zurueck ? "" : "hidden"}>Zurück auf Standard</button>`}</li>`;
     };
-    const html = `<div class="blatt-titel">${W.icon("kalender", 30)}<h2 id="v59-ov-h" tabindex="-1">Woche einstellen</h2>
-        <p class="sub">KW ${W.isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}${imEnt() ? " · im Entwurf (✓ speichert)" : ""}</p></div>
-      <div class="row we-modus" role="radiogroup" aria-label="Gilt für"><button type="button" class="chip" role="radio" data-wemod="woche" aria-checked="${S.modus === "woche"}" aria-pressed="${S.modus === "woche"}">nur diese Woche</button>
+    const MODUS_TXT = { woche: "Gilt nur für diese Woche.", standard: "Ändert deinen Standard: gilt für diesen Wochentag in allen Wochen." };
+    const kopfHTML = stdM
+      ? `<div class="blatt-titel">${W.icon("kalender", 30)}<h2 id="v59-ov-h" tabindex="-1">Trainingsverfügbarkeit</h2>
+        <p class="sub">Standard je Wochentag – gilt für alle Wochen ab der nächsten. Die laufende Woche stellst du im Kalender mit «Woche einstellen» ein.</p></div>`
+      : `<div class="blatt-titel">${W.icon("kalender", 30)}<h2 id="v59-ov-h" tabindex="-1">Woche einstellen</h2>
+        <div class="we-nav"><button type="button" class="we-nb" data-wenav="-1" aria-label="Vorherige Woche">${W.icon("zurueck", 18)}</button>
+          <p class="sub">KW ${W.isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}${imEnt() ? " · im Entwurf (✓ speichert)" : ""}</p>
+          <button type="button" class="we-nb" data-wenav="1" aria-label="Nächste Woche">${W.icon("weiter", 18)}</button></div></div>`;
+    const html = `${kopfHTML}
+      ${stdM ? "" : `<div class="row we-modus" role="radiogroup" aria-label="Gilt für"><button type="button" class="chip" role="radio" data-wemod="woche" aria-checked="${S.modus === "woche"}" aria-pressed="${S.modus === "woche"}">nur diese Woche</button>
         <button type="button" class="chip" role="radio" data-wemod="standard" aria-checked="${S.modus === "standard"}" aria-pressed="${S.modus === "standard"}">jede Woche so</button></div>
+      <p class="hint we-modustxt" data-wemodtxt>${esc(MODUS_TXT[S.modus])}</p>${nVorbei ? `<p class="hint we-hint">Vergangene Tage (grau) kannst du nur lesen.</p>` : ""}`}
       <ul class="we-liste">${zeilen.map(zeile).join("")}</ul>
-      <p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort. «Von Hand» gilt nur an diesem Tag und
-        bleibt, bis du ihn «Zurück auf Standard» stellst; «Standard» ist deine Zeit für diesen Wochentag. Das Schloss hält einen Tag fest: dort ändert sich beim Umplanen nichts.
-        Beim Speichern rechnet die Seite die ganze Woche einmal neu (${esc(V66().VERSIONS.umplanen)}); was nicht mehr passt, kommt an einen anderen Tag – fehlt Zeit, fragt sie.</p>
+      <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort.
+        ${stdM ? `«Standard» ist deine Zeit für diesen Wochentag; ein Tag, den du von Hand gesetzt hast, geht vor. Gespeichert wird einmal über die nächste Woche (${esc(V66().VERSIONS.umplanen)}), alle späteren Wochen folgen von selbst.`
+        : `«Von Hand» gilt nur an diesem Tag und bleibt, bis du ihn «Zurück auf Standard» stellst; «Standard» ist deine Zeit für diesen Wochentag. Das Schloss hält einen Tag fest: dort ändert sich beim Umplanen nichts.
+        Beim Speichern rechnet die Seite die ganze Woche einmal neu (${esc(V66().VERSIONS.umplanen)}); was nicht mehr passt, kommt an einen anderen Tag – fehlt Zeit, fragt sie.`}</p></details>
       <p class="warn-t" data-wefehler hidden></p>
       <div class="blatt-fuss"><button type="button" class="btn" data-wez>${W.icon("zurueck", 16)} Abbrechen</button><button type="button" class="btn primary gross" data-weok>${W.icon("haken", 18)} ${imEnt() ? "Übernehmen" : "Speichern"}</button></div>`;
     const ov = V59().blatt("we-blatt", html);
@@ -96,20 +115,26 @@
     ov.querySelectorAll("[data-wemod]").forEach((b) => (b.onclick = () => {
       S.modus = b.dataset.wemod;
       ov.querySelectorAll("[data-wemod]").forEach((x) => { const an = x === b; x.setAttribute("aria-checked", String(an)); x.setAttribute("aria-pressed", String(an)); });
+      const mt = ov.querySelector("[data-wemodtxt]"); if (mt) mt.textContent = MODUS_TXT[S.modus];
       ov.querySelectorAll("[data-we]").forEach((li) => { const z = zeilen[+li.dataset.we]; if (!z.vorbei && !z.rennen) zeig(li, z); });
     }));
     const fehler = (t) => { const p = ov.querySelector("[data-wefehler]"); p.textContent = t || ""; p.hidden = !t; };
     const weiter = () => (opt.zurueck ? opt.zurueck() : V59().schliessen());
+    // Wochenwechsel ‹ ›: nur ohne ungespeicherte Änderungen (das Blatt wird neu aufgebaut)
+    ov.querySelectorAll("[data-wenav]").forEach((b) => (b.onclick = () => {
+      if (zeilen.some((z) => z.geaendert || z.zurueck || z.gesperrt !== z.gesperrt0)) { fehler("Erst speichern oder abbrechen, dann die Woche wechseln."); return; }
+      N.wocheEinstellen(add(mo, 7 * +b.dataset.wenav), { zurueck: opt.zurueck });
+    }));
     ov.querySelector("[data-wez]").onclick = weiter;
     ov.querySelector("[data-weok]").onclick = async (ev) => {
-      const offen = zeilen.filter((z) => !z.vorbei && !z.rennen);
+      const offen = zeilen.filter((z) => stdM || (!z.vorbei && !z.rennen));
       // im Modus «jede Woche so» gelten alle Zeilen der Woche als Standard (auch unveränderte), sonst nur die geänderten
       const L = S.modus === "standard" ? offen : offen.filter((z) => z.geaendert || z.zurueck);
       const alt = (id) => (verf && verf.eintrag ? verf.eintrag(id) : null), jetzt = new Date().toISOString();
       const eintr = V92().eintraege(L.map((z) => ({ date: z.date, min: z.min, sport: z.min === 0 ? [] : z.sport.length === 3 ? null : z.sport.slice(), zurueck: z.zurueck })), S.modus, alt, std);
       const vf = [], doppelt = new Set();
       for (const x of eintr) { const e = V66().vfEintrag(x.ziel, x.wert, jetzt); if (doppelt.has(e.id)) continue; doppelt.add(e.id); vf.push(e); }
-      const aktionen = offen.filter((z) => z.gesperrt !== z.gesperrt0).map((z) => ({ art: z.gesperrt ? "sperren" : "entsperren", date: z.date }));
+      const aktionen = stdM ? [] : offen.filter((z) => z.gesperrt !== z.gesperrt0).map((z) => ({ art: z.gesperrt ? "sperren" : "entsperren", date: z.date }));
       if (!vf.length && !aktionen.length) { weiter(); return; }
       ev.currentTarget.disabled = true;
       const f = await M().planen(mo, { vf, aktionen, grund: "woche" });
