@@ -90,7 +90,8 @@
   function wocheHTML(titel, e) {
     if (!e) return `<div class="v85-w"><h4 class="mini-h">${esc(titel)}</h4><p class="hint">Nicht berechenbar.</p></div>`;
     return `<div class="v85-w"><h4 class="mini-h">${esc(titel)}</h4><p class="v85-kurz keep"><b>${esc(e.kurz)}</b>${e.abweichung ? ` <em class="v85-ab">anders als «kombiniert»</em>` : ""}</p>
-      <ul class="v85-gr">${e.gruende.map((g) => `<li class="v85-g v85-${esc(g.wirkung)}"><span class="v85-s" aria-hidden="true">${esc(SYM[g.wirkung] || "·")}</span><span><b>${esc(g.titel)}.</b> ${esc(g.text)}</span></li>`).join("")}</ul></div>`;
+      <details class="v85-det we-info"><summary>Details ▾ ${e.gruende.length} ${e.gruende.length === 1 ? "Grund" : "Gründe"}</summary>
+      <ul class="v85-gr">${e.gruende.map((g) => `<li class="v85-g v85-${esc(g.wirkung)}"><span class="v85-s" aria-hidden="true">${esc(SYM[g.wirkung] || "·")}</span><span><b>${esc(g.titel)}.</b> ${esc(g.text)}</span></li>`).join("")}</ul></details></div>`;
   }
   /** Box mit dem Entscheid dieser und der nächsten Woche. gewaehlt = «Automatisch» ist das gewählte Modell. */
   U.zeichnen = function (box, gewaehlt) {
@@ -103,9 +104,9 @@
         box.innerHTML = `<h3 class="abschnitt">${gewaehlt ? "So entscheidet «Automatisch»" : "Vorschau: so würde «Automatisch» entscheiden"}</h3>
           ${gewaehlt ? "" : `<p class="hint">Du hast ein anderes Modell gewählt; das bleibt, bis du «Automatisch» übernimmst. Gerechnet ist nur die Vorschau.</p>`}
           ${wocheHTML(`Diese Woche (ab ${dkurz(mo)})`, e0)}${wocheHTML(`Nächste Woche (ab ${dkurz(add(mo, 7))})`, e1)}
-          <p class="hint">${esc(V85().VERSIONS.automatisch)}: startet bei «kombiniert» und weicht nur ab, wenn eine Regel mit genug Daten greift. Nie mehr als zwei harte Einheiten an Land und nie mehr Stunden –
+          <details class="we-info"><summary>ⓘ So rechnet «Automatisch»</summary><p class="hint">${esc(V85().VERSIONS.automatisch)}: startet bei «kombiniert» und weicht nur ab, wenn eine Regel mit genug Daten greift. Nie mehr als zwei harte Einheiten an Land und nie mehr Stunden –
             gute Erholung allein macht nichts härter. Die Verteilung wechselt nur zu Beginn eines Blocks (nach der Erholungswoche), die Zahl harter Einheiten von Woche zu Woche.
-            Deine Intensität je Sportart und deine Änderungen in Mein Plan gelten weiter. Grenzen sind eigene Festlegungen (Wissen, Kapitel «modelle»).</p>`;
+            Deine Intensität je Sportart und deine Änderungen in Mein Plan gelten weiter. Grenzen sind eigene Festlegungen (Wissen, Kapitel «modelle»).</p></details>`;
       } catch (err) { console.error(err); box.innerHTML = `<p class="hint">Nicht berechenbar.</p>`; }
     }, 0);
   };

@@ -199,11 +199,12 @@
           <p class="sub">Wofür du trainierst und wann du trainieren kannst.</p></div>${meldungHTML(meldung)}
         <ul class="v6-aktionen pe-liste">
           ${zeile(`data-pe="sportart"`, ic("flagge", 22), "Sportart", sportartText(E))}
-          ${zeile(`data-pe="verf"`, ic("kalender", 22), "Trainingsverfügbarkeit", vt || "Höchstens so viel Zeit je Wochentag")}
+          ${zeile(`data-pe="verf"`, ic("kalender", 22), "Standardwoche", vt || "Zeit und Sportarten je Wochentag – gilt für jede Woche")}
+          ${zeile(`data-pe="verfwoche"`, ic("kalender", 22), "Einzelne Woche", "Eine Kalenderwoche wählen und von Hand ändern – sonst gilt die Standardwoche")}
           ${zeile(`data-pe="lang"`, ic("uhr", 22), "Tage für lange Einheiten", langText(E.lang))}
           ${zeile(`data-pe="tests"`, ic("tacho", 22), "Leistungstests", "Testkalender – die Seite schlägt die Termine vor")}
           ${zeile(`data-pe="garmin"`, ic("geraet", 22), "Garmin senden", garminText(E))}</ul>
-        <p class="hint">Die Verfügbarkeit gilt jede Woche (einen einzelnen Tag änderst du im Tagesblatt); die Tage für lange Einheiten ab der nächsten Woche.
+        <p class="hint">Die Standardwoche gilt für jede Woche; unter «Einzelne Woche» änderst du eine Woche von Hand (einen Tag auch im Tagesblatt). Die Tage für lange Einheiten gelten ab der nächsten Woche.
           Beides sind Grenzen und Wünsche für den Vorschlag – was nicht passt, wird gemeldet, nie still verschoben.</p>`;
     } else if (s === "lauf" || s === "rad") {
       inhalt = `<div class="blatt-titel"><span class="pe-sp gross" style="--sp:var(--sp-${s})">${V6().sportIcon(s, 34)}</span><h2 id="v59-ov-h" tabindex="-1">${esc(TITEL[s])}</h2>
@@ -312,6 +313,7 @@
   const okKnopf = () => `<button type="button" class="btn primary" data-peok>Übernehmen ${ic("haken", 18)}</button>`;
   function unterBlatt(art, sport, i) {
     if (!bereit()) return;
+    if (art === "verfwoche") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), window.V92UI && window.V92UI.startWoche ? window.V92UI.startWoche() : null); return; }   // V9.74.0 zwei-felder-1.0
     if (art === "verf") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), null, { standard: true }); return; }   // V7.6.1 verfuegbarkeit-1.1; V9.2 «Woche einstellen», jede Woche so
     if (art === "tests") { V59().schliessen(); if (window.APP && window.APP.showTab) window.APP.showTab("plan-tests"); else location.hash = "#plan-tests"; return; }
     const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "stile" ? stileBlatt(i)

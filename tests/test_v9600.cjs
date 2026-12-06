@@ -88,5 +88,5 @@ test("Durchklick Planer prüft Wetter-Grafik und Zoom-Windpfeile; Anleitung und 
   assert.match(R("docs/anleitung/karte-routen.md"), /windpfeile-1\.2/); assert.match(R("docs/anleitung/karte-routen.md"), /wetter-grafik-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.60\.0/); assert.match(R("docs/anleitung/dateien.md"), /test_v9600\.cjs/);
   assert.match(R("CHANGELOG.md"), /V9\.60\.0/); assert.match(R("docs/offen-nach-v55.md"), /260\. \*\*V9\.60\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld)-/); assert.match(R("CLAUDE.md"), /test_v9600\.cjs/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout)-/); assert.match(R("CLAUDE.md"), /test_v9600\.cjs/);
 });

@@ -371,7 +371,8 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-wochen { list-style: none; margin: 2px 0 8px 38px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .pl-wochen li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
 .pl-wochen li.jetzt { box-shadow: inset 3px 0 0 var(--good); }
-.pl-w-tags { display: inline-flex; gap: 6px; } .pl-w-h { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+.pl-w-tags { display: inline-flex; gap: 6px; } .pl-w-h { margin-left: auto; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-w-h b { color: var(--fg); font-weight: 600; } .pl-w-h small { font-size: 11px; margin-left: 2px; }
 .pl-tag { font-style: normal; font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 6px; }
 .pl-tag.erh { background: rgba(122, 180, 250, .16); color: var(--zc-fatmax); } .pl-tag.rennen { background: rgba(245, 82, 12, .18); color: var(--race); }
 .pl-ziel { display: grid; grid-template-columns: 28px auto auto 1fr; gap: 10px; align-items: center; padding: 8px 0; position: relative; }
@@ -1187,6 +1188,26 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 440px); margin: 0;
   padding: 11px 16px; border-radius: 12px; background: var(--sheet); border: 1px solid var(--ok-line); color: var(--fg); font-weight: 600; font-size: 14px; }
 .v56-start { margin: 10px 0 6px; font-size: 14px; line-height: 1.45; }
+/* V9.74.0 wochenstunden-kacheln-1.0: Start und Umfang als Kacheln, Wochenkarten mit Kopfzeile und «Details» */
+.v56-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 8px; }
+.v56-kacheln > div { background: var(--surface-2); border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v56-kacheln span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v56-kacheln b { font-size: 19px; font-variant-numeric: tabular-nums; }
+.v56-kacheln small { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+.v56-kacheln .v56-vert { grid-column: 1 / -1; }
+.v56-kacheln .v56-vert b { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; font-weight: 600; }
+.v56-kacheln .v56-vert i { font-style: normal; display: inline-flex; gap: 5px; align-items: baseline; }
+.v56-kacheln .v56-vert i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sp); align-self: center; }
+.v56-kacheln .v56-vert em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.v56-wk { list-style: none; margin: 10px 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.v56-wk > li { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.v56-wk-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.v56-wk-kopf small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.v56-wk-h { font-variant-numeric: tabular-nums; }
+.v56-wk-d summary { cursor: pointer; color: var(--muted); font-size: 12.5px; min-height: 32px; display: flex; align-items: center; }
+.v56-wk-d dl { margin: 2px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.v56-wk-d dl > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.v56-wk-d dt { color: var(--muted); } .v56-wk-d dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .pe-start { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 12px; }
 .pe-start button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 54px; padding: 10px 12px; border-radius: 12px;
   border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
@@ -1609,6 +1630,15 @@ table.t.v82-t td small { display: block; font-size: 11px; }
 .we-r { flex: 1 1 140px; min-width: 120px; accent-color: var(--good); }
 .we-std { margin-top: 6px; }
 .we-hint { margin: 4px 0 0; }
+/* V9.74.0 standard-editor-1.0: Wochenwechsel, Standard-Editor ohne Datum und Sperre, Erklärung eingeklappt */
+.we-nav { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.we-nav .sub { margin: 0; text-align: center; flex: 0 1 auto; }
+.we-nb { width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); cursor: pointer; }
+.we-kopf.we-kopf-std { grid-template-columns: minmax(0, 1fr) auto; }
+.we-modustxt { margin: 0 0 4px; }
+.we-info { margin: 10px 0 0; }
+.we-info summary { cursor: pointer; color: var(--muted); font-size: 13px; min-height: 44px; display: flex; align-items: center; }
+.we-info[open] summary { margin-bottom: 2px; }
 .fz-wahl .mp-zeile b { font-variant-numeric: tabular-nums; }
 .k4-bericht-box { margin: 6px 0 0; }
 .k4-bericht { padding: 8px 10px 8px 12px; border-radius: 12px; background: var(--surface-2); border-left: 3px solid var(--good); font-size: 13px; }
@@ -2010,6 +2040,8 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 /* ---------- V9.62.0 stufentest-vorlage-1.0: rote Striche an den Laktat-Messungen im Profil der Stufentests (wie Enduco) ---------- */
 .profil .profil-lak { stroke: var(--bad); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 
+/* V9.74.0 doppelte-titel-1.0 / rennen-ohne-leerkarte-1.0: die Rennen-Seite zeigt nur die Rennkarten, keine Karte um die Karten */
+#pl-rennen-card { background: none; border: 0; box-shadow: none; padding: 0; }
 /* V9.71.0 kalender-enduco-1.1: Wochenleiste ohne abgeschnittenen Titel (Titel steht ganz, der Zeitraum darunter), Pillen mit zwei Sportarten passen in die Spalte, erledigte Tage etwas ruhiger */
 .kal-v7.k4 .k4-wbar { flex-direction: column; align-items: flex-start; gap: 2px; }
 .kal-v7.k4 .k4-wbar b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; overflow-wrap: anywhere; }

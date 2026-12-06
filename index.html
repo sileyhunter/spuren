@@ -2790,6 +2790,12 @@ for (const [v, [eltern, titel]] of Object.entries(ELTERN)) {
   const ziel = eltern ? (ELTERN[eltern] ? ELTERN[eltern][1] : TOP_TITEL[eltern] || "") : "";
   k.innerHTML = `<button type="button" class="v7-zurueck" data-zurueck="${eltern || ""}" aria-label="Zurück${ziel ? " zu " + ziel : ""}">${PFEIL_ZURUECK}</button><h1 class="v7-h1">${titel}</h1>`;
   sec.insertBefore(k, sec.firstChild);
+  // V9.74.0 doppelte-titel-1.0: der Kartentitel, der den Titel der Kopfzeile nur wiederholt («Rennen» · «Rennen»), entfällt; Untertitel bleibt
+  sec.querySelectorAll(".card > h2, .card > .card-head h2").forEach((h) => {
+    if (!h.textContent.trim().startsWith(titel)) return;
+    h.hidden = true; h.classList.add("v7-h2-doppelt");
+    const kh = h.closest(".card-head"); if (kh && !kh.querySelector(".sub") && !kh.querySelector("button, .btn")) kh.hidden = true;
+  });
 }
 for (const [v, titel] of Object.entries(TOP_TITEL)) {
   const sec = document.getElementById("view-" + v); if (!sec) continue;
