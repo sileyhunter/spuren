@@ -51,7 +51,7 @@
         <div class="we-kopf"><b id="we-t${i}">${esc(V92().tag(z.date))} <small>${esc(dkurz(z.date))}</small></b>
           <span class="we-zst" data-wezst>${esc(zustandText(z))}</span><em data-wewert>${esc(wert(z))}</em>
           <button type="button" class="we-lock" data-welock aria-pressed="${z.gesperrt}" aria-label="${esc(V92().tag(z.date))} sperren" ${aus || z.einheitGesperrt ? "disabled" : ""}>${W.icon("schloss", 16)}</button></div>
-        ${aus ? `<p class="hint we-hint">${z.rennen ? "Renntag – bleibt, wie er ist." : "Vergangen – nur lesen."}</p>` : `<div class="we-zeile">
+        ${aus ? (z.rennen ? `<p class="hint we-hint">Renntag – bleibt, wie er ist.</p>` : "") : `<div class="we-zeile">
           <span class="we-sp" role="group" aria-labelledby="we-t${i}">${SP.map((x) => `<button type="button" class="vw-chip" data-wesp="${x}" aria-pressed="${z.sport.includes(x)}" aria-label="${SPW[x]}" style="--sp:${spFarbe(x)}" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon(x, 17)}<i aria-hidden="true">${W.icon("haken", 11)}</i></button>`).join("")}</span>
           <input type="range" class="we-r" min="0" max="${maxI(z) + 1}" step="1" value="${idx(z)}" data-wer aria-label="${esc(V92().tag(z.date))}: Trainingszeit, ganz links kein Training, ganz rechts offen" aria-valuetext="${esc(wert(z))}"></div>
           <button type="button" class="btn klein we-std" data-westd ${z.hand && S.modus === "woche" && !z.zurueck ? "" : "hidden"}>Zurück auf Standard</button>`}</li>`;
@@ -60,7 +60,7 @@
         <p class="sub">KW ${W.isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}${imEnt() ? " · im Entwurf (✓ speichert)" : ""}</p></div>
       <div class="row we-modus" role="radiogroup" aria-label="Gilt für"><button type="button" class="chip" role="radio" data-wemod="woche" aria-checked="${S.modus === "woche"}" aria-pressed="${S.modus === "woche"}">nur diese Woche</button>
         <button type="button" class="chip" role="radio" data-wemod="standard" aria-checked="${S.modus === "standard"}" aria-pressed="${S.modus === "standard"}">jede Woche so</button></div>
-      <ul class="we-liste">${zeilen.map(zeile).join("")}</ul>
+      <ul class="we-liste">${zeilen.map((z, i) => ({ z, i })).filter(({ z }) => !(z.vorbei && !z.rennen) || zeilen.every((x) => x.vorbei && !x.rennen)).map(({ z, i }) => zeile(z, i)).join("")}</ul>
       <p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort. «Von Hand» gilt nur an diesem Tag und
         bleibt, bis du ihn «Zurück auf Standard» stellst; «Standard» ist deine Zeit für diesen Wochentag. Das Schloss hält einen Tag fest: dort ändert sich beim Umplanen nichts.
         Beim Speichern rechnet die Seite die ganze Woche einmal neu (${esc(V66().VERSIONS.umplanen)}); was nicht mehr passt, kommt an einen anderen Tag – fehlt Zeit, fragt sie.</p>

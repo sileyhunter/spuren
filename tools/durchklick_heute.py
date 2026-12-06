@@ -113,7 +113,7 @@ def main():
                 pruefe(f"{sport}: Lauf heisst «An Garmin senden» ohne Wahl", ov.locator("h2").first.inner_text().strip() == "An Garmin senden" and ov.locator("[data-v73z]").count() == 0)
             pruefe(f"{sport}: Knopf «Heute senden» ist da", ov.locator("[data-v73gs]").count() == 1 and "Heute senden" in ov.locator("[data-v73gs]").inner_text(), ov.inner_text()[:200])
             pruefe(f"{sport}: keine Wahl «Nacht-Update / Vortag» für heute", ov.locator("input[name=v73g]").count() == 0)
-            pruefe(f"{sport}: Hinweis nennt die Updates (13, 15, 17, 19, 21 oder 23 Uhr)", "um 13, 15, 17, 19, 21 oder 23 Uhr" in ov.inner_text(), ov.inner_text()[:300])
+            pruefe(f"{sport}: Hinweis nennt die Updates (13, 15, 17, 19, 21 oder 23 Uhr)", "um 13, 15, 17, 19, 21 oder 23 Uhr" in ov.text_content(), ov.text_content()[:300])   # V9.70.0 texte-kurz-1.0: der lange Hinweis liegt hinter dem «i» (im Text, nicht sichtbar)
             pruefe(f"{sport}: kein «nur noch im Chat» vor 22:30", "nur noch im Chat" not in ov.inner_text())
             seite.screenshot(path=str(BILDER / f"{sport}-1-heute-senden.png"))
             ov.locator("[data-v73gs]").click()

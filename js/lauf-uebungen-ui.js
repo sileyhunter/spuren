@@ -11,7 +11,7 @@
       <h3 class="abschnitt">So geht's</h3><ol class="sw-ablauf">${u.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       <h3 class="abschnitt">Worauf achten</h3><ul class="sw-achten">${u.achten.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <h3 class="abschnitt">Typische Fehler</h3><ul class="sw-fehler">${u.fehler.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-      <p class="hint">Dosierung: ${esc(u.dos)}. ${esc(L.ALLGEMEIN)} (${esc(L.VERSIONS.uebungen)}, eigene Beschreibung.)</p>`;
+      <p class="hint voll">Dosierung: ${esc(u.dos)}. ${esc(L.ALLGEMEIN)} (${esc(L.VERSIONS.uebungen)}, eigene Beschreibung.)</p>`;
   }
   /** Eine Übung als Blatt; zurueck() öffnet die Einheit-Seite wieder. */
   U.uebungBlatt = function (id, zurueck) {

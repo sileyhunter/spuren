@@ -609,6 +609,10 @@
     await Promise.all(k.map(async (x) => { if (x.art === "pass") { const ll = await passLage(P.nach(x.pass)); x.lon = ll[0]; x.lat = ll[1]; } }));
     return gemerkt.concat(k.filter((x) => gemerkt.every((g) => P.hav(g.lon, g.lat, x.lon, x.lat) >= 3000)));
   }
+  /** teilen-3.0 (V9.70.0): auf dem Rad ab rund 120 km Luftlinie am Stück schafft der öffentliche Server es nicht (Video 6.12.2026: 300 km, nichts kam) –
+   *  solche Abschnitte werden gleich geteilt gerechnet, statt erst bis zur Zeitgrenze zu warten. Zu Fuss und bei Handlinien gilt das nicht. */
+  const VORAB_M = 120000;
+  const sehrLang = (a, b) => sportDef().art === "rad" && RT.hav(a[0], a[1], b[0], b[1]) > VORAB_M;
   async function legsFor(ep, eng, vias, opt) {
     const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = (opt && opt.hand) || [], my = job;
     const teilenOk = !(opt && (opt.teilen === false || opt.alt || opt.nogos));
@@ -617,7 +621,7 @@
     const teilen = async (i) => {
       if (opt && opt.teilung) opt.teilung();
       const log = [];
-      const t = await RT.teileStrecke((p, q) => legHolen(ep, eng, p, q, opt), teilKandidaten, vias[i], vias[i + 1], { aktiv: () => my === job, erfolg: (p, q, k) => log.push([p, q, k]) });
+      const t = await RT.teileStrecke((p, q) => legHolen(ep, eng, p, q, opt), teilKandidaten, vias[i], vias[i + 1], { aktiv: () => my === job, erfolg: (p, q, k) => log.push([p, q, k]), vorabLuft: VORAB_M });
       if (t) for (const [p, q, k] of log) if ((t.geteilt || []).some((g) => RT.hav(g.lon, g.lat, k.lon, k.lat) < 3000)) merkerSchreiben(p, q, k);
       return t;
     };
@@ -626,7 +630,7 @@
       const key = [ep, eng.engine, JSON.stringify(eng.params), vias[i].join(","), vias[i + 1].join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|");
       // teilen-2.0: was hier schon einmal nur geteilt gelang, gleich geteilt rechnen – der aussichtslose Versuch am Stück würde bis zur Zeitgrenze (30 s) dauern
       let teilenVersucht = false;                       // wurde schon vollständig geteilt versucht, wird es nach einem Fehler am Stück nicht wiederholt
-      if (teilenOk && my === job && !CACHE.has(key) && merkerLesen(vias[i], vias[i + 1]).length) {
+      if (teilenOk && my === job && !CACHE.has(key) && (merkerLesen(vias[i], vias[i + 1]).length || sehrLang(vias[i], vias[i + 1]))) {
         try {
           const t = await teilen(i);
           if (t) { CACHE.set(key, Promise.resolve(t)); legs[i] = t; if (opt && opt.fort) opt.fort(); return; }
@@ -1031,16 +1035,15 @@
   }
   function renderInfo() {
     const box = $("rp-info"); if (!box) return;
-    if (!route || ST.cursorDistance_m == null) { box.innerHTML = `<span class="hint">${route ? "Profil berühren oder ziehen, Route in der Karte antippen." : ""}</span>`; return; }
+    if (!route || ST.cursorDistance_m == null) { box.innerHTML = ""; box.hidden = true; return; }       // werte-im-graf-1.0: die Werte stehen in der Grafik, hier bleibt nur der Knopf
+    box.hidden = false;
     const o = infoAt(ST.cursorDistance_m);
     const accTxt = o.acc && o.acc !== "ok" ? `<span class="rp-acc ${o.acc}">${esc(RT.ACCESS[o.acc].label)}${o.accNote ? ": " + esc(o.accNote) : ""}</span>` : "";
     const diff = [o.sac ? "SAC " + o.sac : "", o.mtb ? "MTB " + o.mtb : ""].filter(Boolean).join(" · ");
     const wx = o.wx ? `<span>${tempKurz(o.wx)} · ${regenKurz(o.wx)} · ${windKurz(o.wx)}${isNum(o.wx.along) && isNum(o.wx.dirFrom) ? ` (${o.wx.along < -1.4 ? "Gegenwind " + fmt(-o.wx.along * 3.6) : o.wx.along > 1.4 ? "Rückenwind " + fmt(o.wx.along * 3.6) : "seitlich"}${Math.abs(o.wx.along) > 1.4 ? " km/h" : ""})` : ""}</span>` : "";
     const bandTxt = o.band && clock(ST.startUnix + o.band[0]) !== clock(ST.startUnix + o.band[1]) ? ` (${clock(ST.startUnix + o.band[0])}–${clock(ST.startUnix + o.band[1])})` : "";
     const eta = isNum(o.t) ? `<span>Ankunft <b>${clock(ST.startUnix + o.t)}</b>${bandTxt} · ${speedTxt(o.v)}</span>` : "";
-    box.innerHTML = `<div class="rp-info-main"><b>km ${km(o.d)}</b> · ${fmt(o.ele)} m · ${o.grade >= 0 ? "↗" : "↘"} ${fmt(o.grade * 100, 1)} %${route.gezeichnet ? "" : ` · ${esc(o.surf)} · ${esc(o.way)}`}${diff ? " · " + esc(diff) : ""}</div>
-      <div class="rp-info-sub">${eta}${wx}${accTxt}</div>
-      <button class="btn rp-insert" id="rp-insert">＋ Zwischenziel hier</button>`;
+    box.innerHTML = `${diff || accTxt ? `<div class="rp-info-sub">${diff ? `<span>${esc(diff)}</span>` : ""}${accTxt}</div>` : ""}<button class="btn rp-insert" id="rp-insert">＋ Zwischenziel hier</button>`;
     const ins = $("rp-insert"); if (ins) ins.onclick = () => insertViaAt(ST.cursorDistance_m);
   }
   const DIRS = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"];
@@ -1073,7 +1076,7 @@
     let e0 = P.min, e1 = P.max;
     const pad = Math.max(10, (e1 - e0) * 0.12); e0 = Math.floor((e0 - pad) / 10) * 10; e1 = Math.ceil((e1 + pad) / 10) * 10;
     const X = (d) => pl + (d / L) * w, Y = (e) => pt + (1 - (e - e0) / (e1 - e0)) * h;
-    geo = { X, Y, pl, pt, w, h, W, H, L };
+    geo = { X, Y, pl, pt, w, h, W, H, L, streifen: [] };
     const stride = Math.max(1, Math.floor(P.n / (w * 1.5)));
     const ptsBetween = (d0, d1) => {
       const k0 = Math.ceil(d0 / P.step), k1 = Math.floor(d1 / P.step), out = [[d0, RT.at(route, d0).ele]];
@@ -1129,9 +1132,12 @@
         const x = Math.max(pl + 12, Math.min(pl + w - 12, X(wv.d))), yv = Yo(wv.v), y = wv.oben ? Math.max(o0 + 21, yv - 3) : Math.min(o0 + ovH - 3, yv + 12);
         s += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="ovv">${esc(wv.t)}</text>`;
       }
-      if (mehr && ov.richtung) s += `<text x="${pl + w - 3}" y="${o0 + 11}" class="ovr" style="fill:${cv("rp-balken-rueck")}">Rückenwind ▲</text><text x="${pl + w - 3}" y="${o0 + ovH - 3}" class="ovr" style="fill:${cv("rp-balken-gegen")}">Gegenwind ▼</text>`;
-      if (mehr) s += `<text x="${pl + 5}" y="${o0 + 11}" class="ovl">${esc(ov.kurz || ov.label)}${ov.luecke ? esc(ov.luecke) : ""}</text>`;
+      if (mehr && ov.richtung) s += `<text x="${pl + w - 3}" y="${o0 + 11}" class="ovr" style="fill:${cv("rp-balken-rueck")}">Rückenwind ▲${ov.anteil ? " " + ov.anteil.rueck + " %" : ""}</text><text x="${pl + w - 3}" y="${o0 + ovH - 3}" class="ovr" style="fill:${cv("rp-balken-gegen")}">Gegenwind ▼${ov.anteil ? " " + ov.anteil.gegen + " %" : ""}</text>`;
+      if (mehr) s += `<text x="${pl + 5}" y="${o0 + 11}" class="ovl">${esc(ov.kurz || ov.label)}${ov.zus ? " · " + esc(ov.zus) : ""}${ov.luecke ? esc(ov.luecke) : ""}</text>`;
+      geo.streifen.push({ tab: ov.tab || ST.activeAnalysisTab, o0, ovH });                                    // werte-im-graf-1.0: Wert am Cursor steht im Streifen selbst
+      s += `<text id="rp-cv${i}" class="ovcv" visibility="hidden"></text>`;
     });
+    s += klettererMarken(pt, h);
     // Zwischenziele
     route.vias.forEach((v, i) => { const x = X(v.d); s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${pt + h}" class="via"/><circle cx="${x.toFixed(1)}" cy="${pt + h}" r="7" class="viac"/><text x="${x.toFixed(1)}" y="${(pt + h + 3.5).toFixed(1)}" class="vial">${viaLabel(i, route.vias.length)}</text>`; });
     s += `<g id="rp-cur" class="cur" visibility="hidden"><line y1="${pt}" y2="${pt + h + gap + ovAll}"/><circle r="5"/></g>`;
@@ -1140,13 +1146,64 @@
     box.setAttribute("aria-valuemax", String(Math.round(L)));
     drawCursor();
   }
+  /** anstiege-im-graf-1.0 (V9.70.0): die grössten Anstiege als nummerierte Marken im Profil (nach Höhenmetern, nicht enger als 24 Bildpunkte, höchstens 9),
+   *  nummeriert in Fahrtrichtung; nur im Reiter «Anstiege». Antippen öffnet die Karte des Anstiegs. */
+  function kletterMarken() {
+    if (ST.activeAnalysisTab !== "anstiege" || !route || !climbs || !geo) return [];
+    const X = geo.X, setz = [];
+    for (const c of climbs.up.slice().sort((a, b) => b.hm - a.hm)) {
+      const x = X((c.d0 + c.d1) / 2);
+      if (setz.length >= 9 || setz.some((q) => Math.abs(q.x - x) < 24)) continue;
+      setz.push({ c, x });
+    }
+    return setz.sort((a, b) => a.c.d0 - b.c.d0).map((q, i) => ({ id: q.c.id, nr: i + 1, c: q.c }));
+  }
+  function klettererMarken(pt, h) {
+    const ms = kletterMarken(); let s = "";
+    for (const m of ms) {
+      const mid = (m.c.d0 + m.c.d1) / 2, x = geo.X(mid), y = Math.max(pt + 10, geo.Y(RT.at(route, mid).ele) - 14);
+      s += `<g class="clb${ST.selectedClimb === m.id ? " on" : ""}" data-cl="${m.id}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/><text x="${x.toFixed(1)}" y="${(y + 3.8).toFixed(1)}">${m.nr}</text></g>`;
+    }
+    return s;
+  }
+  /** Die Karte zum angetippten Anstieg (oder zu dem, in dem der Cursor steht): ein Block statt einer langen Liste. */
+  function renderKletterKarte() {
+    const box = $("rp-clcard"); if (!box || !route || !climbs) return;
+    const alle = climbs.up.concat(climbs.down), d = ST.cursorDistance_m;
+    const c = alle.find((x) => x.id === ST.selectedClimb) || (d != null ? alle.find((x) => d >= x.d0 && d <= x.d1) : null);
+    if (!c) { box.innerHTML = `<p class="hint">${climbs.up.length} Anstiege, ${climbs.down.length} Abfahrten · Zahl im Profil antippen</p>`; return; }
+    const m = kletterMarken().find((q) => q.id === c.id), up = c.id[0] === "a";
+    box.innerHTML = `<div class="rp-clcard"><b>${up ? "Anstieg" : "Abfahrt"}${m ? " " + m.nr : ""}</b> · km ${km(c.d0)}–${km(c.d1)} · ${km(c.len)} km
+      <div class="rp-cl-z"><span><b>${up ? "+" : "−"}${fmt(c.hm)} m</b></span><span>Ø ${fmt(c.mittel * 100, 1)} %</span>${c.max != null ? `<span>max ${fmt(c.max * 100, 1)} %</span>` : ""}<span>${fmt(c.e0)} → ${fmt(c.e1)} m</span></div>
+      <button class="btn rp-cl-karte" data-cz="${c.id}">Auf der Karte zeigen</button></div>`;
+  }
   const WX_STREIFEN = ["temp", "regen", "wind", "sonne"];
   /** V9.60.0 wetter-grafik-1.0: im Wetter alle vier Kurven in einer Grafik (Temperatur, Regen, Wind, UV als Streifen untereinander, gleiche km-Achse);
    *  V9.65.0 wetter-beschriftet-1.0: ohne Unterreiter, jeder Streifen trägt seine Beschriftung und Höchst-/Tiefstwerte in der Grafik. Sonst höchstens ein Streifen (Tempo). */
   function overlayStreifen() {
     const tab = ST.activeAnalysisTab;
     if (!route || !field || !sim || sim.unzureichend || !WX_STREIFEN.includes(tab)) { const o = route ? overlaySeries(tab) : null; return o ? [o] : []; }
-    return WX_STREIFEN.map((t) => { const o = overlaySeries(t); return o ? Object.assign(o, { tab: t, on: false }) : null; }).filter(Boolean);
+    const wa = wetterAus(), k = wa && wa.kopf;
+    return WX_STREIFEN.map((t) => {
+      const o = overlaySeries(t); if (!o) return null;
+      const zus = !k ? "" : t === "temp" && isNum(k.temp) ? `Ø ${Math.round(k.temp)}°` : t === "regen" && isNum(k.regen_mm) ? RW.kopfText({ regen_mm: k.regen_mm, regenUnvollstaendig: k.regenUnvollstaendig }, "") : "";
+      const anteil = t === "wind" && wa && wa.wind ? { gegen: Math.round(wa.wind.gegen), rueck: Math.round(wa.wind.rueck) } : null;
+      return Object.assign(o, { tab: t, on: false, zus, anteil });
+    }).filter(Boolean);
+  }
+  /** werte-im-graf-1.0 (V9.70.0): der Wert an der Cursor-Stelle, als kurzer Text im jeweiligen Streifen (Temperatur, Regen, Wind, UV, Tempo). */
+  function streifenWert(tab, o) {
+    if (tab === "tempo") return isNum(o.v) ? speedTxt(o.v) : "";
+    const w = o.wx; if (!w) return "";
+    if (tab === "temp") return isNum(w.temp) ? `${fmt(w.temp, 0)} °C` : "";
+    if (tab === "regen") return isNum(w.regen) ? (w.regen < 0.05 ? "trocken" : `${fmt(w.regen, w.regen < 10 ? 1 : 0)} mm/h`) : "";
+    if (tab === "sonne") return isNum(w.uvi) ? RW.uvText(w.uvi) : "";
+    if (tab === "wind") {
+      if (!isNum(w.along)) return "";
+      const a = w.along * 3.6, g = RW.SCHWELLEN.wind_kmh;
+      return a < -g ? `Gegenwind ${fmt(-a)} km/h` : a >= g ? `Rückenwind ${fmt(a)} km/h` : `seitlich ${fmt(Math.abs(a))} km/h`;
+    }
+    return "";
   }
   function overlaySeries(tab) {
     tab = tab || ST.activeAnalysisTab; const P = route.profile;
@@ -1196,14 +1253,25 @@
     const g = document.getElementById("rp-cur"), flag = $("rp-flag"), box = $("rp-chart");
     if (!g || !geo || !route) return;
     const d = ST.cursorDistance_m;
-    if (d == null) { g.setAttribute("visibility", "hidden"); flag.hidden = true; box.setAttribute("aria-valuenow", "0"); box.setAttribute("aria-valuetext", "keine Position gewählt"); return; }
+    if (d == null) { (geo.streifen || []).forEach((st, i) => { const el = document.getElementById("rp-cv" + i); if (el) el.setAttribute("visibility", "hidden"); }); g.setAttribute("visibility", "hidden"); flag.hidden = true; box.setAttribute("aria-valuenow", "0"); box.setAttribute("aria-valuetext", "keine Position gewählt"); return; }
     const a = RT.at(route, d), x = geo.X(d), y = geo.Y(a.ele);
     g.setAttribute("visibility", "visible");
     g.querySelector("line").setAttribute("x1", x); g.querySelector("line").setAttribute("x2", x);
     g.querySelector("circle").setAttribute("cx", x); g.querySelector("circle").setAttribute("cy", y);
     flag.hidden = false;
     const fo = sim && !sim.unzureichend ? infoAt(d) : null;
-    flag.textContent = `km ${km(d)} · ${fmt(a.ele)} m` + (fo && isNum(fo.t) ? ` · ${clock(ST.startUnix + fo.t)}` : "");     // wetter-reihe-1.0: Uhrzeit an der Linie
+    const tabNow = ST.activeAnalysisTab, ia = infoAt(d);
+    const zusatz = tabNow === "belag" && !route.gezeichnet ? ia.surf : tabNow === "wegart" && !route.gezeichnet ? ia.way : tabNow === "zugang" && ia.acc ? RT.ACCESS[ia.acc].label : "";
+    flag.textContent = `km ${km(d)} · ${fmt(a.ele)} m · ${a.grade >= 0 ? "↗" : "↘"} ${fmt(Math.abs(a.grade) * 100, 1)} %` + (fo && isNum(fo.t) ? ` · ${clock(ST.startUnix + fo.t)}` : "") + (zusatz ? ` · ${zusatz}` : "");     // werte-im-graf-1.0: km, Höhe, Steigung, Uhrzeit (und Belag/Wegart) in der Fahne
+    (geo.streifen || []).forEach((st, i) => {
+      const el = document.getElementById("rp-cv" + i); if (!el) return;
+      const t = streifenWert(st.tab, ia);
+      if (!t) { el.setAttribute("visibility", "hidden"); return; }
+      const rechts = x < geo.pl + geo.w * 0.6;
+      el.textContent = t; el.setAttribute("visibility", "visible"); el.setAttribute("text-anchor", rechts ? "start" : "end");
+      el.setAttribute("x", (rechts ? x + 6 : x - 6).toFixed(1)); el.setAttribute("y", (st.o0 + st.ovH / 2 + 4).toFixed(1));
+    });
+    if (tabNow === "anstiege") renderKletterKarte();
     const fw = flag.offsetWidth || 110;
     flag.style.left = Math.max(0, Math.min(geo.W - fw, x - fw / 2)) + "px";
     box.setAttribute("aria-valuenow", String(Math.round(d)));
@@ -1213,7 +1281,11 @@
     const box = $("rp-chart");
     const dAt = (ev) => { const r = box.getBoundingClientRect(); return geo ? ((ev.clientX - r.left - geo.pl) / geo.w) * geo.L : null; };
     let down = false;
-    box.addEventListener("pointerdown", (ev) => { if (!route) return; down = true; try { box.setPointerCapture(ev.pointerId); } catch (e) { /* */ } const d = dAt(ev); if (d != null) setCursor(d, "profil"); });
+    box.addEventListener("pointerdown", (ev) => {
+      if (!route) return;
+      const cl = ev.target && ev.target.closest ? ev.target.closest("[data-cl]") : null;
+      if (cl) { selectClimb(cl.dataset.cl, false); return; }                       // anstiege-im-graf-1.0
+      down = true; try { box.setPointerCapture(ev.pointerId); } catch (e) { /* */ } const d = dAt(ev); if (d != null) setCursor(d, "profil"); });
     box.addEventListener("pointermove", (ev) => { if (!route) return; if (down || ev.pointerType === "mouse") { const d = dAt(ev); if (d != null && d >= -10 && d <= route.L + 10) setCursor(d, "profil"); } });
     const up = (ev) => { down = false; try { box.releasePointerCapture(ev.pointerId); } catch (e) { /* */ } };
     box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
@@ -1243,7 +1315,7 @@
     b.setAttribute("aria-pressed", String(!ST.manual));
     b.classList.toggle("on", !ST.manual);
     const t = PS.folgenText(ST.sport);          // wegen-folgen-1.0: Beschriftung je Sportart
-    b.textContent = ST.manual ? "Gerade Linie" : t;          // aus: der Schalter nennt, was jetzt gilt; antippen = «… folgen»
+    b.textContent = ST.manual ? "Gerade Linie" : "✓ " + t;          // aus: der Schalter nennt, was jetzt gilt; an: mit Haken (V9.70.0: im Video tippte Silas «Strassen folgen» und schaltete es damit aus)
     b.title = ST.manual ? "Gerade Linie von Hand zwischen deinen Punkten (nicht geprüft). Antippen: " + t + "." : ST.sport === "skitour" ? t + ": die Linie folgt den Skitourenrouten, wo es welche gibt. Antippen = gerade Linie von Hand." : t + ": die Linie rastet auf erlaubte Wege ein. Antippen = gerade Linie von Hand.";
   }
   const gemerkt = () => S.get("sport2_gruppe", {});
@@ -1418,7 +1490,8 @@
     if (tab === "anstiege") {
       const row = (c) => `<tr class="${ST.selectedClimb === c.id ? "on" : ""}"><td><button class="rp-cl" data-c="${c.id}" aria-pressed="${ST.selectedClimb === c.id}">km ${km(c.d0)}–${km(c.d1)}</button><small>${fmt(c.e0)}–${fmt(c.e1)} m ü. M.</small></td><td>${km(c.len)} km</td><td>${fmt(c.hm)} m</td><td>${fmt(c.mittel * 100, 1)} %</td><td>${c.max != null ? fmt(c.max * 100, 1) + " %" : `<span title="${esc(c.max_grund)}">–</span>`}</td></tr>`;
       const tbl = (list, title) => `<h4>${title} <small>${list.length}</small></h4>${list.length ? `<div class="tbl-wrap"><table class="t rp-tbl"><thead><tr><th>Abschnitt</th><th>Länge</th><th>Hm</th><th>Ø</th><th>Max.</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>` : `<p class="hint">Keine (Schwelle: ≥ 25 Hm und ≥ 2,5 % im Mittel).</p>`}`;
-      box.innerHTML = tbl(climbs.up, "Anstiege") + tbl(climbs.down, "Abfahrten") + `<p class="hint erkl">Glättung: Höhe auf 20 m abgetastet, Mittel über 100 m; Wendepunkte ab 15 m Umkehr. Max. = steilste 100 m, nur bei genügend dichten Höhenpunkten.</p>`;
+      box.innerHTML = `<div id="rp-clcard"></div><details class="rp-empf"><summary>Alle Anstiege und Abfahrten (${climbs.up.length + climbs.down.length})</summary>${tbl(climbs.up, "Anstiege")}${tbl(climbs.down, "Abfahrten")}</details>` + `<p class="hint erkl">Glättung: Höhe auf 20 m abgetastet, Mittel über 100 m; Wendepunkte ab 15 m Umkehr. Max. = steilste 100 m, nur bei genügend dichten Höhenpunkten.</p>`;
+      renderKletterKarte();
       return;
     }
     if (TABS[tab].wetter && !field) {
@@ -1450,17 +1523,26 @@
     }
     return out;
   }
-  /** Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h»; darunter Windanteile, aufklappbar «Zum Mitnehmen» und eine Erklärung hinter dem «i» (V9.65.0: keine Symbolzeile mehr). */
-  function wetterBlock(tab) {
+  /** Auswertung des Wetters (Kopfzeile, Windanteile, Empfehlungen), je Route, Start und Tempo nur einmal gerechnet. */
+  let WA = { key: null, a: null };
+  function wetterAus() {
+    if (!route || !field || !sim || sim.unzureichend) return null;
+    const key = [route.id, ST.startUnix, sim.moving_s, (ST.pausen || []).join(",")].join("|");
+    if (WA.key === key) return WA.a;
     const sch = wetterSchritte(); if (!sch.length) return null;
     const ende = endeUnix(), tag = field.sonnenTag ? field.sonnenTag(ST.startUnix) : null;
     const a = RW.auswerten(sch, { dauerS: isNum(ende) ? ende - ST.startUnix : null, laengeM: route.L, fahrS: sim.moving_s, sonne: tag, startUnix: ST.startUnix, endeUnix: ende,
       aufText: tag ? RS.uhr(tag.auf) : "", unterText: tag ? RS.uhr(tag.unter) : "" });
-    const kopf = RW.kopfText(a.kopf, isNum(a.kopf.dauer_s) ? dur(a.kopf.dauer_s) : "");
-    const wind = a.wind ? `<p class="rp-wanteil">${esc(RW.windAnteileText(a.wind))}</p>` : "";
+    WA = { key, a };
+    return a;
+  }
+  /** werte-im-graf-1.0 (V9.70.0): unter dem Diagramm nur noch aufklappbar «Zum Mitnehmen» und die Erklärung hinter dem «i»; Ø-Temperatur, Regensumme und Windanteile
+   *  stehen an den Streifen im Diagramm selbst (overlayStreifen), die Werte an der Cursor-Stelle in den Streifen (drawCursor). */
+  function wetterBlock(tab) {
+    const a = wetterAus(); if (!a) return null;
     const em = a.empfehlungen.length ? `<details class="rp-empf"><summary>Zum Mitnehmen (${a.empfehlungen.length})</summary><ul>${a.empfehlungen.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "";
     const erkl = `Blau = Rückenwind (schiebt), rot = Gegenwind (bremst), jeweils in Fahrtrichtung; auf der Karte zeigen die Pfeile, wohin der Wind weht. UV-Index = Stärke der UV-Strahlung (0–11+), nicht die Sonnenzeit; ab 3 lohnt sich Sonnenschutz, nachts ist er 0. Regen in mm pro Stunde.${ST.sport === "skitour" ? " Wind gilt für 10 m über Boden; keine Lawinen- oder Schneeaussagen." : ""}`;
-    return { kopf: `<p class="rp-wkopf">${esc(kopf)}</p>${wind}`, fuss: em + `<p class="hint erkl">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein. ${esc(erkl)}</p>` };
+    return { kopf: "", fuss: em + `<p class="hint erkl">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein. ${esc(erkl)}</p>` };
   }
   function windText() {
     const A = windArrowsNow(); if (!A.length) return field && sim && !sim.unzureichend ? " Karte: keine Windpfeile – Wind auf der ganzen Strecke unbekannt oder windstill." : "";
@@ -2291,6 +2373,8 @@
     $("rp-legend").addEventListener("click", (e) => {
       const k = e.target.closest("[data-k]"); if (k) { selectCat(k.dataset.k); return; }
       const c = e.target.closest("[data-c]"); if (c) selectClimb(c.dataset.c);
+      const cz = e.target.closest("[data-cz]");
+      if (cz && climbs) { const k = climbs.up.concat(climbs.down).find((x) => x.id === cz.dataset.cz); if (k) fitCoords(RT.slice(route, k.d0, k.d1)); }      // anstiege-im-graf-1.0
     });
     $("pl-close").onclick = () => C.close && C.close();
     $("pl-save").onclick = fertig;                                  // «Speichern» im Blatt «Route speichern»

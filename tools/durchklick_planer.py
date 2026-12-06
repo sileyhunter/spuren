@@ -32,7 +32,13 @@ ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 FX = json.loads((ROOT / "tests" / "fixtures" / "brouter_dreieich_wandern.json").read_text(encoding="utf-8"))
 PUNKTE = FX["punkte"]
-ANTWORT = json.dumps(FX["antworten"][0])
+def _huegelig(a):
+    """V9.70.0 anstiege-im-graf-1.0: die Attrappe bekommt einen deutlichen Anstieg (≈ +120 m auf dem ersten Kilometer) und eine Abfahrt, damit Marken und Karte im Profil erscheinen."""
+    import copy, math
+    a = copy.deepcopy(a); c = a["features"][0]["geometry"]["coordinates"]; n = len(c)
+    for i, x in enumerate(c): x[2] = round(150 + 120 * math.sin(math.pi * i / (n - 1)), 2)
+    return a
+ANTWORT = json.dumps(_huegelig(FX["antworten"][0]))
 
 # V9.52.0: Zählung «im Bild»: nur Bedienelemente, die im Blatt wirklich zu sehen sind (nicht vom Scrollbereich abgeschnitten, nicht ✕ im kleinen/halben Blatt);
 # Sportleiste und Reiter zählen je als eine Gruppe (Radiogroup/Tablist), weil man sie als eine Wahl erlebt.
@@ -287,12 +293,13 @@ def main():
                 pruefe(f"{name}: V9.65.0 Gruppe «Wetter» hat keine Unterreiter mehr (alle vier Kurven stehen in der Grafik)", K("document.querySelectorAll('#rp-tabs .rp-subtabs').length") == 0 and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true" and K("window.RTUI.state().activeAnalysisTab") == "temp")
                 # V9.51.0 wetter-reihe-1.0 (K6): Kopfzeile, Symbole, Windanteile, Empfehlungen, Reiter Sonne/UV, Uhrzeit an der Linie
                 kopf = K("(document.querySelector('.rp-wkopf') || {}).textContent || ''")
-                pruefe(f"{name}: K6 Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h»", ":" in kopf and "Ø" in kopf and "°C" in kopf and "Σ" in kopf and " mm" in kopf and "km/h" in kopf, kopf)
+                svgt = K("document.getElementById('rp-svg').textContent")
+                pruefe(f"{name}: V9.70.0 werte-im-graf-1.0: keine Textbox mit Kopfzeile unter dem Wetter-Diagramm; Ø-Temperatur und Regen stehen an den Streifen", kopf == "" and K("document.querySelectorAll('.rp-wkopf').length") == 0 and "Ø" in svgt and "°" in svgt, svgt[:200])
                 pruefe(f"{name}: V9.65.0 keine Symbolzeile und keine Legendentabelle unter der Grafik", K("document.querySelectorAll('.rp-wsym').length") == 0 and K("document.querySelectorAll('#rp-legend .rp-cats li').length") == 0 and K("document.querySelectorAll('#rp-legend .rp-bar').length") == 0)
                 emp = K("[...document.querySelectorAll('.rp-empf li')].map((l) => l.textContent).join(' | ')")
                 pruefe(f"{name}: K6 Empfehlungen: ein bis drei Sätze, Licht wegen Sonnenuntergang (Attrappe)", 1 <= K("document.querySelectorAll('.rp-empf li').length") <= 3 and "Licht" in emp, emp)
                 wa = K("(document.querySelector('.rp-wanteil') || {}).textContent || ''")
-                pruefe(f"{name}: K6 Wind: Anteil Gegen-, Seiten-, Rückenwind in %", "Gegenwind" in wa and "seitlich" in wa and "Rückenwind" in wa and "%" in wa, wa)
+                pruefe(f"{name}: V9.70.0 Wind: Anteil Gegen- und Rückenwind in % steht an der Beschriftung im Diagramm (kein Text darunter)", wa == "" and "Gegenwind" in svgt and "Rückenwind" in svgt and "%" in svgt, svgt[:240])
                 K("document.getElementById('rp-wxz').scrollIntoView({block: 'end'}); document.getElementById('rp-legend').scrollIntoView({block: 'start'})"); seite.wait_for_timeout(200)
                 seite.screenshot(path=str(BILDER / f"{name}-4d-wetter-legende.png"))
                 pruefe(f"{name}: V9.65.0 Beschriftung in der Grafik: Rückenwind blau, Gegenwind rot, UV-Index als Stärke der UV-Strahlung", all(x in K("document.getElementById('rp-svg').textContent") for x in ("Rückenwind", "Gegenwind", "UV-Index (Stärke der UV-Strahlung)", "Wind km/h", "Temperatur °C", "Regen mm/h")), K("document.getElementById('rp-svg').textContent"))
@@ -300,7 +307,7 @@ def main():
                 pruefe(f"{name}: V9.65.0 Zum Mitnehmen und die Erklärung (UV, Blau/Rot) sind zugeklappt, nicht ausgeschrieben", K("(document.querySelector('.rp-empf') || {open: true}).open") is False and K("[...document.querySelectorAll('#rp-legend details.rp-i')].every((d) => !d.open)") is True and "Rückenwind" in K("document.getElementById('rp-legend').textContent"))
                 seite.focus("#rp-chart"); seite.keyboard.press("End"); seite.wait_for_timeout(300)
                 fl = K("document.getElementById('rp-flag').textContent")
-                pruefe(f"{name}: K6 Uhrzeit an der senkrechten Linie (Flagge: km · m · hh:mm)", bool(re.search(r"km .* · \d+ m · \d\d:\d\d", fl)), fl)
+                pruefe(f"{name}: K6 Uhrzeit an der senkrechten Linie (Flagge: km · m · hh:mm)", bool(re.search(r"km .* · \d+ m · [↗↘] [\d.,]+ % · \d\d:\d\d", fl)), fl)
                 # V9.60.0 wetter-grafik-1.0: im Wetter alle vier Kurven in einer Grafik (vier Streifen), der Reiter bestimmt nur die Einfärbung
                 pruefe(f"{name}: V9.60.0 Wetter-Grafik: vier Streifen (Temperatur, Regen, Wind, UV) in einem Diagramm", K("document.querySelectorAll('#rp-svg .ovbg').length") == 4 and K("document.querySelectorAll('#rp-svg .ovl').length") == 4 and K("document.getElementById('rp-chart').classList.contains('with-wx')") is True, K("[...document.querySelectorAll('#rp-svg .ovl')].map(t => t.textContent).join(' | ')"))
                 pruefe(f"{name}: V9.65.0 kein Streifen ist hervorgehoben (kein Reiter wählt einen aus)", K("document.querySelectorAll('#rp-svg .ovbg.ovon').length") == 0 and K("document.querySelectorAll('#rp-svg .ovl.on').length") == 0)
@@ -310,6 +317,13 @@ def main():
                 pruefe(f"{name}: V9.60.0 Tempo bleibt ein einzelner Streifen (ohne vier Wetterstreifen)", K("document.querySelectorAll('#rp-svg .ovbg').length") == 1 and K("document.getElementById('rp-chart').classList.contains('with-ov')") is True and K("document.getElementById('rp-chart').classList.contains('with-wx')") is False)
                 seite.click("#rpg-wetter"); seite.wait_for_timeout(300)
                 pruefe(f"{name}: V9.60.0 zurück im Wetter: wieder vier Streifen", K("document.querySelectorAll('#rp-svg .ovbg').length") == 4)
+                # V9.70.0 werte-im-graf-1.0: der Wert an der Cursor-Stelle steht im jeweiligen Streifen (Temperatur, Regen, Wind, UV)
+                seite.focus("#rp-chart"); seite.keyboard.press("End"); seite.keyboard.press("ArrowLeft"); seite.wait_for_timeout(300)
+                cv = K("[...document.querySelectorAll('#rp-svg .ovcv')].filter((t) => t.getAttribute('visibility') !== 'hidden').map((t) => t.textContent)")
+                pruefe(f"{name}: V9.70.0 werte-im-graf-1.0: am Cursor zeigt jeder der vier Streifen seinen Wert (Temperatur, Regen, Wind, UV)", len(cv) == 4 and all(x.strip() for x in cv) and "°C" in cv[0], str(cv))
+                pruefe(f"{name}: V9.70.0 Fahne am Cursor nennt km, Höhe und Steigung", bool(re.search(r"km .* · \d+ m · [↗↘] [\d.,]+ %", K("document.getElementById('rp-flag').textContent"))), K("document.getElementById('rp-flag').textContent"))
+                pruefe(f"{name}: V9.70.0 unter dem Wetter-Diagramm steht kein Textkasten mit Werten (Kopfzeile, Windanteile, Cursor-Info)", K("document.querySelectorAll('.rp-wkopf, .rp-wanteil').length") == 0 and not re.search(r"°C|mm/h|km/h|Ø|Gegenwind|Rückenwind", K("(document.getElementById('rp-info') || {}).textContent || ''")), K("(document.getElementById('rp-info') || {}).textContent || ''"))
+                seite.click("#rpg-wetter"); seite.wait_for_timeout(300)
                 K("document.getElementById('rp-chart').scrollIntoView({block: 'center'})"); seite.wait_for_timeout(200)
                 seite.screenshot(path=str(BILDER / f"{name}-4e-wetter-grafik.png"))
                 # V9.60.0 windpfeile-1.2: Zoom und Ausschnitt bestimmen die Zahl der Pfeile (nie weniger als das Grundraster)
@@ -467,7 +481,22 @@ def main():
             seite.click("#rp-magnet")
             seite.wait_for_timeout(600)
             pruefe(f"{name}: Magnet wieder an", K("window.RTUI.state().manual") is False)
-            pruefe(f"{name}: Schalter heisst wieder «… folgen» (je Sportart)", K("document.getElementById('rp-magnet').textContent.trim()") in ("Skirouten folgen", "Wanderwegen folgen", "Wegen folgen", "Strassen folgen", "Trails folgen"))
+            pruefe(f"{name}: Schalter heisst wieder «… folgen» (je Sportart)", K("document.getElementById('rp-magnet').textContent.replace('✓', '').trim()") in ("Skirouten folgen", "Wanderwegen folgen", "Wegen folgen", "Strassen folgen", "Trails folgen"))
+            # V9.70.0 anstiege-im-graf-1.0: Anstiege als nummerierte Marken im Profil, einzelner Anstieg aufklappbar, keine Tabelle offen
+            seite.click("#rpg-steigung"); seite.wait_for_timeout(400)
+            if K("window.RTUI.state().activeAnalysisTab") != "anstiege" and K("!!document.getElementById('rpt-anstiege')"): seite.click("#rpt-anstiege"); seite.wait_for_timeout(400)
+            pruefe(f"{name}: V9.70.0 Reiter «Anstiege» ist aktiv", K("window.RTUI.state().activeAnalysisTab") == "anstiege")
+            nm = K("document.querySelectorAll('#rp-svg .clb').length")
+            pruefe(f"{name}: V9.70.0 anstiege-im-graf-1.0: der Anstieg steht als nummerierte Marke im Profil", nm >= 1 and K("document.querySelector('#rp-svg .clb text').textContent.trim()") == "1", str(nm))
+            pruefe(f"{name}: V9.70.0 die Liste aller Anstiege ist zugeklappt (nicht ausgeschrieben)", K("(document.querySelector('#rp-legend details.rp-empf') || {open: true}).open") is False and K("document.querySelectorAll('#rp-legend table:not(details table)').length") == 0)
+            seite.screenshot(path=str(BILDER / f"{name}-4f-anstiege-vor.png"))
+            if nm:
+                K("document.querySelector('#rp-svg .clb').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 10, clientY: 10, pointerId: 1}))"); seite.wait_for_timeout(300)
+                karte = K("(document.getElementById('rp-clcard') || {}).textContent || ''")
+                pruefe(f"{name}: V9.70.0 Marke antippen: Karte mit Länge, Hm und Steigung des Anstiegs", "Anstieg" in karte and "%" in karte and "Hm" in karte.replace(" ", "") or "m" in karte and "Anstieg" in karte, karte)
+                pruefe(f"{name}: V9.70.0 Anstiegskarte hat «Auf der Karte zeigen»", K("!!document.querySelector('#rp-clcard [data-cz]')") is True)
+                K("document.getElementById('rp-clcard').scrollIntoView({block: 'center'})"); seite.wait_for_timeout(200)
+                seite.screenshot(path=str(BILDER / f"{name}-4g-anstiege-karte.png"))
 
             # Nur von Hand: widerruft alle drei, Magnet aus, bleibend
             seite.click("#rp-det-btn"); seite.wait_for_timeout(300)

@@ -25,11 +25,11 @@ test("windpfeile-1.2: ohne Karte und weit herausgezoomt bleibt es beim bisherige
   assert.equal(RT.windPositionsZoom(lang, { mpp: 0 }).length, 20); assert.equal(RT.windPositionsZoom(lang, { mpp: NaN }).length, 20);
 });
 
-test("windpfeile-1.2: hineingezoomt kommen Pfeile dazu, im Abstand von rund 40 Bildpunkten (V9.65.0: dichter), nie auf Start oder Ziel", () => {
+test("windpfeile-1.2: hineingezoomt kommen Pfeile dazu, im Abstand von rund 52 Bildpunkten (V9.70.0: wieder lichter), nie auf Start oder Ziel", () => {
   const r = synthRoute(30000, 90);            // 30 km
-  const P = RT.windPositionsZoom(r, { mpp: 20 });          // 40 px × 20 m = 0,8 km → 38 Pfeile
-  assert.equal(P.length, 38, "30 km bei 20 m je Bildpunkt");
-  const abst = P.slice(1).map((p, i) => p.d - P[i].d); near(Math.min(...abst), 30000 / 38, 5, "gleichmässig"); near(Math.max(...abst), 30000 / 38, 5);
+  const P = RT.windPositionsZoom(r, { mpp: 20 });          // 52 px × 20 m = 1,04 km → 29 Pfeile
+  assert.equal(P.length, 29, "30 km bei 20 m je Bildpunkt");
+  const abst = P.slice(1).map((p, i) => p.d - P[i].d); near(Math.min(...abst), 30000 / 29, 5, "gleichmässig"); near(Math.max(...abst), 30000 / 29, 5);
   assert.ok(P.every((p) => p.d > 0 && p.d < r.L), "nie auf Start/Ziel");
   assert.ok(P.every((p) => Math.abs(p.head - 90) < 1), "mit Fahrtrichtung (Ost)");
   assert.equal(RT.windPositions(r).length, 10, "Grundraster dieser Route");
@@ -47,7 +47,7 @@ test("windpfeile-1.2: nur Pfeile im Ausschnitt der Karte; Obergrenze je Ausschni
   assert.equal(RT.windPositionsZoom(r, { mpp: 20, bounds: [0, 0, 1, 1] }).length, 0, "Route ausserhalb: kein Pfeil");
   const lang = synthRoute(400000, 90);
   const viele = RT.windPositionsZoom(lang, { mpp: 1 });
-  assert.equal(viele.length, 220, "höchstens 220 je Ausschnitt (maxN)");
+  assert.equal(viele.length, 160, "höchstens 160 je Ausschnitt (maxN, V9.70.0)");
   assert.ok(viele.every((p, i) => i === 0 || p.d > viele[i - 1].d), "bleiben geordnet");
   assert.equal(RT.windPositionsZoom(lang, { mpp: 1, maxN: 40 }).length, 40);
 });
@@ -70,7 +70,7 @@ test("windpfeile-1.2: Planer zeichnet die Pfeile bei jedem Ausschnittwechsel neu
 test("wetter-grafik-1.0: im Wetter vier Streifen in einem Diagramm; Tempo bleibt ein Streifen", () => {
   const j = R("js/routen-ui.js");
   assert.match(j, /const WX_STREIFEN = \["temp", "regen", "wind", "sonne"\]/); assert.match(j, /function overlayStreifen\(\)/); assert.match(j, /function overlaySeries\(tab\)/);
-  assert.match(j, /Object\.assign\(o, \{ tab: t, on: false \}\)/, "V9.65.0: nichts mehr hervorgehoben, keine Unterreiter");
+  assert.match(j, /Object\.assign\(o, \{ tab: t, on: false, zus, anteil \}\)/, "V9.65.0: nichts mehr hervorgehoben, keine Unterreiter (V9.70.0: dazu Ø-Wert und Wind-Anteile in der Beschriftung)");
   for (const k of ["Temperatur °C", "Regen mm/h", "UV-Index (Stärke der UV-Strahlung)", "Wind km/h"]) assert.ok(j.includes(`kurz: "${k}"`), "Kurzbeschriftung " + k);
   assert.match(j, /ovs\.forEach\(\(ov, i\) =>/); assert.match(j, /const ovH = mehr \? 44 : ov \? 62 : 0, ovGap = mehr \? 8 : 0/);
   assert.match(j, /box\.classList\.toggle\("with-wx", mehr\)/); assert.match(j, /box\.classList\.toggle\("with-ov", !!ov && !mehr\)/);
@@ -88,5 +88,5 @@ test("Durchklick Planer prüft Wetter-Grafik und Zoom-Windpfeile; Anleitung und 
   assert.match(R("docs/anleitung/karte-routen.md"), /windpfeile-1\.2/); assert.match(R("docs/anleitung/karte-routen.md"), /wetter-grafik-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.60\.0/); assert.match(R("docs/anleitung/dateien.md"), /test_v9600\.cjs/);
   assert.match(R("CHANGELOG.md"), /V9\.60\.0/); assert.match(R("docs/offen-nach-v55.md"), /260\. \*\*V9\.60\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende)-/); assert.match(R("CLAUDE.md"), /test_v9600\.cjs/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf)-/); assert.match(R("CLAUDE.md"), /test_v9600\.cjs/);
 });

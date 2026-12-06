@@ -67,7 +67,7 @@ test("Prüfung vor dem Hochladen (tools/garmin_senden.py) nimmt den Lauf-Test mi
 });
 
 test("Doku und Datenschutz: Version in CHANGELOG, keine Termine oder Namen in Code und Tests", () => {
-  assert.match(R("CHANGELOG.md"), /^# Änderungen\s+## V9\.69\.0/);
+  assert.match(R("CHANGELOG.md"), /^# Änderungen\s+## V9\.(?:69|70)\.0/);
   assert.match(R("CHANGELOG.md"), /lauftest-wende-1\.0/);
   for (const f of ["js/v64.js", "js/v66.js", "tools/workouts.py"]) assert.ok(!/Giacomettistrasse|Natascha|2026-12-09|2026-12-17/.test(R(f)), f);
 });

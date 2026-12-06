@@ -272,9 +272,25 @@
     const m = MODAL.splice(i, 1)[0]; if (m.ov.style) m.ov.style.zIndex = ""; modalSetzen();
     if (m.vorher && m.vorher !== document.body && document.contains(m.vorher) && typeof m.vorher.focus === "function") { try { m.vorher.focus({ preventScroll: true }); } catch (e) {} }
   };
+  /** texte-kurz-1.0 (V9.70.0): lange Erklärabsätze (p.hint ab 110 Zeichen) in Blättern liegen hinter dem «i» (gleiche Form wie im Planer, `details.rp-i`);
+   *  Meldezeilen (mit id, role, aria-live oder data-…), Warnungen, Absätze mit Knöpfen/Links und kurze Hinweise bleiben sichtbar. Läuft beim Öffnen und bei jeder Änderung des Blatts. */
+  const KURZ_AB = 110;
+  V.kurz = function (root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll("p.hint").forEach((p) => {
+      // nur reine Erklärabsätze: genau class="hint", keine weiteren Merkmale (Meldezeilen tragen id, role, aria-live oder data-…), keine Knöpfe/Links darin
+      if (p.closest("details") || p.hidden || p.className.trim() !== "hint" || p.attributes.length !== 1 || p.querySelector("a, button, input, select, textarea") || p.textContent.trim().length < KURZ_AB) return;
+      const d = document.createElement("details"), sm = document.createElement("summary");
+      d.className = "rp-i"; d.dataset.auto = "1"; sm.textContent = "i"; sm.setAttribute("aria-label", "Erklärung"); sm.title = "Erklärung";
+      p.replaceWith(d); d.append(sm, p);
+    });
+  };
+  let kurzBeobachter = null;
   function oeffne(art, html) {
     const ov = $("v59-ov"); V._ovArt = art; ov.dataset.art = String(art || "");   // V9.3: Aussehen je Blatt (z. B. Tagesblatt)
     ov.innerHTML = `<div class="te-box" role="dialog" aria-modal="true" aria-labelledby="v59-ov-h">${html}</div>`;
+    V.kurz(ov);
+    if (typeof MutationObserver === "function" && !kurzBeobachter) { kurzBeobachter = new MutationObserver(() => V.kurz(ov)); kurzBeobachter.observe(ov, { childList: true, subtree: true }); }
     ov.hidden = false; document.body.classList.add("noscroll"); V.modalAuf(ov);
     ov.querySelectorAll("[data-x]").forEach((b) => (b.onclick = V.schliessen));
     ov.onclick = (e) => { if (e.target === ov) V.schliessen(); };

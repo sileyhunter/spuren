@@ -934,12 +934,15 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .rp-chart .ovl { font: 600 10px var(--f-body); fill: var(--muted); text-anchor: start; paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3px; stroke-linejoin: round; } .rp-chart .ovl.on { fill: var(--fg); font-weight: 700; }
 .rp-chart .ovv { font: 700 10.5px var(--f-body); fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3px; stroke-linejoin: round; }   /* V9.65.0: Höchst- und Tiefstwerte in der Kurve */
 .rp-chart .ovr { font: 700 10px var(--f-body); fill: var(--muted); text-anchor: end; paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3px; stroke-linejoin: round; } .rp-chart .ovs { stroke: var(--chart-zero); stroke-width: 1; stroke-dasharray: 3 3; }
+.rp-chart .ovcv { font: 700 11px var(--f-body); fill: var(--fg); paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; font-variant-numeric: tabular-nums; }   /* V9.70.0 werte-im-graf-1.0: Wert am Cursor im Streifen */
+.rp-chart .clb { cursor: pointer; } .rp-chart .clb circle { fill: var(--accent); stroke: var(--chart-bg); stroke-width: 2; } .rp-chart .clb text { font: 800 11px var(--f-body); fill: var(--accent-fg); text-anchor: middle; pointer-events: none; } .rp-chart .clb.on circle { stroke: var(--fg); stroke-width: 2.5; }   /* V9.70.0 anstiege-im-graf-1.0 */
+.rp-clcard { background: var(--surface-2); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-variant-numeric: tabular-nums; } .rp-cl-z { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 6px; color: var(--muted); font-size: 13px; } .rp-cl-z b { color: var(--fg); } .rp-cl-karte { min-height: 40px; }
 .rp-chart .via { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 3; opacity: .55; }
 .rp-chart .viac { fill: var(--chart-dot); stroke: var(--accent); stroke-width: 2; }
 .rp-chart .vial { font: 700 9.5px var(--f-body); fill: var(--fg); text-anchor: middle; }
 .rp-chart .cur line { stroke: var(--accent-2); stroke-width: 1.6; } .rp-chart .cur circle { fill: var(--chart-dot); stroke: var(--accent-2); stroke-width: 3; }
 .rp-flag { position: absolute; top: -4px; background: var(--fg); color: var(--bg); font: 600 11.5px/1 var(--f-body); padding: 5px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rp-info { background: var(--surface-2); border-radius: 10px; padding: 9px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; min-height: 40px; }
+.rp-info { padding: 2px 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }   /* V9.70.0: nur noch Knopf und Warnungen, keine graue Box */
 .rp-info-main { font-variant-numeric: tabular-nums; }
 .rp-info-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 12.5px; }
 .rp-info-sub b { color: var(--fg); }

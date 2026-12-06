@@ -29,9 +29,9 @@ test("Pin steht sofort beim Tippen (renderMarkers vor der Berechnung), mit Ring 
 /* ---------- 2. Route kräftiger, Windpfeile grösser und zahlreicher ---------- */
 test("Windpfeile: mehr und grösser (Grundraster, Abstand, Obergrenze)", () => {
   const rt = R("js/route.js");
-  assert.match(rt, /opt\.px \|\| 40\)/);
+  assert.match(rt, /opt\.px \|\| 52\)/, "V9.70.0: lichter (vorher 40)");
   assert.match(rt, /opt\.minStep \|\| 300,/);
-  assert.match(rt, /opt\.maxN \|\| 220/);
+  assert.match(rt, /opt\.maxN \|\| 160/, "V9.70.0: höchstens 160 (vorher 220)");
   assert.equal(RT.VERSIONS.wind, "windpfeile-1.1");
 });
 test("Steigungsfarben der Route sind kräftiger und im Hell- und Dunkelmodus gesetzt", () => {
@@ -218,7 +218,7 @@ test("Start: Daten werden früh geladen und beim Server nur nachgefragt (keine 5
 
 /* ---------- 10. Service Worker und Dokumentation ---------- */
 test("Service Worker: neuer Cache-Name für V9.65.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf)-2026-12-06"/);
 });
 test("Dokumentation: CHANGELOG, offene Punkte, Dateien, Karte und Routen, Prüfliste", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.65\.0 · 06\.12\.2026/);

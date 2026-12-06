@@ -59,7 +59,7 @@
       <h3 class="abschnitt">Typische Fehler</h3><ul class="sw-fehler">${u.fehler.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <h3 class="abschnitt">Hilfsmittel</h3><p class="sw-mit">${u.h.noetig.length || u.h.frei.length ? u.h.noetig.map((h) => geraet(h)).join("") + u.h.frei.map((h) => geraet(h, true)).join("") : "keine"}</p>
       ${S.ENDUCO[u.id] ? `<p class="hint">Aus deinen Enduco-Einheiten: ${String(S.ENDUCO[u.id][0]).replace(".", ",")} m Übung, dann die Bahn locker fertig schwimmen${S.ENDUCO[u.id][1] ? `; in der Abwechslung unter «${esc(S.ROTATION_NAME[S.ROTATION_KEYS.indexOf(S.ENDUCO[u.id][1])])}»` : "; nicht in der wöchentlichen Abwechslung"}.</p>` : ""}
-      <p class="hint">Schwerpunkt: ${u.s.map((k) => esc(S.SCHWERPUNKTE[k] || k)).join(", ")} · übliche Dosierung: ${esc(u.dos)} (${esc(S.VERSIONS.uebungen)}, eigene Beschreibung).</p>`;
+      <p class="hint voll">Schwerpunkt: ${u.s.map((k) => esc(S.SCHWERPUNKTE[k] || k)).join(", ")} · übliche Dosierung: ${esc(u.dos)} (${esc(S.VERSIONS.uebungen)}, eigene Beschreibung).</p>`;
   }
   /** Eine Übung als Blatt; zurueck() öffnet das vorige Blatt wieder. */
   U.uebungBlatt = function (id, zurueck) {

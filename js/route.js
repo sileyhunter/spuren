@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-2.0" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-3.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -246,6 +246,11 @@
     tiefe = tiefe || 0;
     if (tiefe >= opt.maxTiefe || RT.hav(a[0], a[1], b[0], b[1]) < opt.minLuft * (tiefe ? 0.6 : 1)) return null;
     const teil = async (p, q) => {
+      // teilen-3.0 (V9.70.0): ist eine Hälfte noch sehr lang, wird sie gleich weiter geteilt – der Versuch am Stück würde bis zur Zeitgrenze dauern und scheitern
+      if (opt.vorabLuft && tiefe + 1 < opt.maxTiefe && RT.hav(p[0], p[1], q[0], q[1]) > opt.vorabLuft) {
+        const t = await RT.teileStrecke(hole, kandidaten, p, q, opt, tiefe + 1);
+        if (t) return t;
+      }
       if (opt.zaehler.n >= opt.maxAnfragen) throw new RouteError("limit", "Zu viele Versuche für diesen Abschnitt.");
       opt.zaehler.n++;
       try { return await hole(p, q); }
@@ -1111,15 +1116,15 @@
     return Array.from({ length: n }, (_, i) => { const dd = route.L * (i + 0.5) / n, a = RT.at(route, dd); return { d: dd, lon: a.lon, lat: a.lat, head: P ? P.head[Math.min(P.n - 1, Math.max(0, a.k))] : null }; });
   };
   /** V9.60.0 windpfeile-1.2 (Silas am 5.12.2026: «die Windpfeile sind nicht zahlreich genug»): Pfeile nach Bildschirmabstand statt nach Streckenlänge.
-   *  opt.mpp = Meter je Bildpunkt der Karte, opt.px = Abstand der Pfeile in Bildpunkten (40), opt.bounds = [west, süd, ost, nord] (nur Pfeile im Ausschnitt),
-   *  opt.minStep = kleinster Abstand in Metern (300), opt.maxN = Obergrenze der Pfeile im Ausschnitt (220). Nie weniger als das bisherige Raster
+   *  opt.mpp = Meter je Bildpunkt der Karte, opt.px = Abstand der Pfeile in Bildpunkten (52; V9.65.0 war 40, V9.70.0 wieder lichter: «fast zu viele Pfeile»), opt.bounds = [west, süd, ost, nord] (nur Pfeile im Ausschnitt),
+   *  opt.minStep = kleinster Abstand in Metern (300), opt.maxN = Obergrenze der Pfeile im Ausschnitt (160; vorher 220). Nie weniger als das bisherige Raster
    *  (windPositions: höchstens 20): weit herausgezoomt bleibt es dabei; hineingezoomt kommen Pfeile dazu. Der Wind dazwischen kommt aus dem Wetterfeld
    *  (zwischen den Stützpunkten vektoriell interpoliert), es braucht keine weiteren Abfragen. */
   RT.windPositionsZoom = function (route, opt) {
     const base = RT.windPositions(route);
     opt = opt || {};
     if (!(opt.mpp > 0) || !(route.L > 0)) return base;
-    const stepM = Math.max(opt.minStep || 300, (opt.px || 40) * opt.mpp);
+    const stepM = Math.max(opt.minStep || 300, (opt.px || 52) * opt.mpp);
     const nAll = Math.min(2000, Math.ceil(route.L / stepM));
     if (nAll <= base.length) return base;
     const P = route.profile, b = opt.bounds, out = [];
@@ -1128,7 +1133,7 @@
       if (b && (a.lon < b[0] || a.lon > b[2] || a.lat < b[1] || a.lat > b[3])) continue;
       out.push({ d: dd, lon: a.lon, lat: a.lat, head: P ? P.head[Math.min(P.n - 1, Math.max(0, a.k))] : null });
     }
-    const maxN = opt.maxN || 220;
+    const maxN = opt.maxN || 160;
     if (out.length > maxN) { const f = out.length / maxN; return Array.from({ length: maxN }, (_, i) => out[Math.floor(i * f)]); }
     return out;
   };

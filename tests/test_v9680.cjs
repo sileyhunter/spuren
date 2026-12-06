@@ -202,7 +202,7 @@ test("Seite: Kandidaten (gemerkt, eigene Spuren, Pässe, Luftlinie), Merken und 
   assert.match(UI, /RT\.zuLangFehler\(e\) && my === job && teilenOk && !teilenVersucht/);
   assert.match(UI, /erfolg: \(p, q, k\) => log\.push\(\[p, q, k\]\)/, "Erfolge werden gesammelt …");
   assert.match(UI, /if \(t\) for \(const \[p, q, k\] of log\) if \(\(t\.geteilt \|\| \[\]\)\.some\(\(g\) => RT\.hav\(g\.lon, g\.lat, k\.lon, k\.lat\) < 3000\)\) merkerSchreiben\(p, q, k\)/, "… und nur gemerkt, wenn das Ganze gelang und der Punkt in der fertigen Strecke steckt");
-  assert.match(UI, /teilenOk && my === job && !CACHE\.has\(key\) && merkerLesen\(vias\[i\], vias\[i \+ 1\]\)\.length/, "Gemerktes: gleich geteilt rechnen");
+  assert.match(UI, /teilenOk && my === job && !CACHE\.has\(key\) && \(merkerLesen\(vias\[i\], vias\[i \+ 1\]\)\.length \|\| sehrLang\(vias\[i\], vias\[i \+ 1\]\)\)/, "Gemerktes (und V9.70.0: sehr lange Rad-Strecken): gleich geteilt rechnen");
   assert.match(UI, /gemerkter Punkt geht nicht mehr: weiter wie sonst/, "geht der gemerkte Punkt nicht mehr, gilt der alte Weg");
 });
 
@@ -225,11 +225,11 @@ test("Datenschutz: gemerkt wird nur im Gerät, Spuren werden nicht gesendet", ()
 });
 
 test("Versionen und Dokumentation", () => {
-  assert.equal(RT.VERSIONS.teilen, "teilen-2.0");
+  assert.equal(RT.VERSIONS.teilen, "teilen-3.0");   // V9.70.0: sehr lange Rad-Strecken werden gleich geteilt (vorher teilen-2.0)
   const cl = R("CHANGELOG.md"), offen = R("docs/offen-nach-v55.md"), dat = R("docs/anleitung/dateien.md"), kr = R("docs/anleitung/karte-routen.md"), cm = R("CLAUDE.md");
   assert.match(cl.split("\n").slice(0, 30).join("\n"), /V9\.68\.0 · 06\.12\.2026 · .*\(teilen-2\.0\)/);
   assert.match(offen, /\n268\./);
   assert.match(dat, /teilen-2\.0/); assert.match(kr, /teilen-2\.0/);
   assert.match(cm, /tests\/test_v9680\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v96\d0-[a-z-]+-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[67]\d0-[a-z-]+-2026-12-06"/);
 });
