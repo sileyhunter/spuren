@@ -1,7 +1,7 @@
 /* Ironman Notebook – Offline-Speicher (V5.3, Dateiliste V5.7, V8.1: js/v81.js, js/v81-ui.js, V8.1.1: js/verpflegung.js, js/verpflegung-ui.js, V8.2: js/v82.js, js/v82-ui.js, V8.3: js/v83.js, js/v83-ui.js, V8.5: js/v85.js, js/v85-ui.js, V9.1: js/v91.js, V9.2: js/v92.js, js/v92-ui.js, V7.0: js/v7.js, js/v7-ui.js; V7.3: js/v73.js, js/v73-ui.js, logo-einheit.jpg; V7.4: js/v74.js, js/v74-ui.js; V7.5: js/v75.js, js/v75-ui.js; V7.6: js/v76.js). Netz zuerst, bei fehlendem Netz die zuletzt geladene Fassung.
    Gespeichert werden nur die Seite, die Skripte, die verschlüsselte data.enc.json und (V5.6) bereits geöffnete, ebenfalls
    verschlüsselte Sekundenreihen aus serien/ und (V7.6.2) die verschlüsselten Fotos aus bilder/; Kartenkacheln und Fremddienste nie. */
-const CACHE = "notebook-v9650-planer-ruhig-2026-12-06";
+const CACHE = "notebook-v9660-start-schneller-2026-12-06";
 const SHELL = ["./", "index.html", "demo.html", "js/kompat.js", "js/zeit.js", "js/formkurve.js", "js/v5-ui.js", "js/v5-ausdauer.js", "js/v5-extra.js", "js/route.js", "js/karte-ebenen.js", "js/karte-cache.js", "js/karte-filter.js", "js/karte-heat.js", "js/jagd-wind.js", "js/strecke-garmin.js", "js/planer-schlank.js", "js/route-speichern.js", "js/route-wetter.js", "js/paesse.js", "js/route-spuren.js", "js/routen-ui.js", "js/training-route.js", "js/training-ui.js", "js/v53-extra.js", "js/v55.js", "js/v55-schwimmen.js", "js/analyse.js", "js/explorer.js", "js/v56.js", "js/eingang.js", "js/v59-logik.js", "js/v59.js", "js/v6.js", "js/zonen-ansicht.js", "js/v6-heute.js", "js/v6-plan.js", "js/v61.js", "js/v62.js", "js/v64.js", "js/wissen.js", "js/schwimmen.js", "js/schwimmen-ui.js", "js/lauf-uebungen.js", "js/lauf-uebungen-ui.js", "js/v64-ui.js", "js/v65.js", "js/v65-ui.js", "js/v66.js", "js/v66-ui.js", "js/v7.js", "js/v7-ui.js", "js/v73.js", "js/v73-ui.js", "js/v74.js", "js/v74-ui.js", "js/v75.js", "js/v75-ui.js", "js/v76.js", "js/v77.js", "js/v77-ui.js", "js/v78.js", "js/v78-ui.js", "js/trainingseffekt.js", "js/tagesform.js", "js/wochenurteil.js", "js/v81.js", "js/v81-ui.js", "js/verpflegung.js", "js/verpflegung-ui.js", "js/v82.js", "js/v82-ui.js", "js/v83.js", "js/v83-ui.js", "js/v85.js", "js/v85-ui.js", "js/v91.js", "js/v94.js", "js/v92.js", "js/v93.js", "js/v92-ui.js", "css/v6.css", "brouter/rennrad-asphalt.brf",
   "manifest.webmanifest", "manifest-demo.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "logo.jpg", "logo-kopf.jpg", "logo-einheit.jpg"];
 const CDN = ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/", "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/"];
@@ -27,6 +27,16 @@ self.addEventListener("activate", (e) => {
     await self.clients.claim();
   })());
 });
+// start-schneller-2.0 (V9.66.0): Netz zuerst wie bisher, aber
+// (1) kommt innerhalb von NETZ_MS keine Antwort (schwache Verbindung), antwortet die gespeicherte Kopie; die Anfrage läuft weiter und füllt den Speicher für den nächsten Start;
+// (2) in den Speicher wird nur geschrieben, wenn die Datei neu ist (ETag oder Last-Modified anders): sonst würden bei jedem Start rund 80 Dateien und die 5 MB Daten neu geschrieben.
+const NETZ_MS = 4000;
+const gleichWie = (a, b) => {
+  const ea = a.headers.get("etag"), eb = b.headers.get("etag");
+  if (ea && eb) return ea === eb;
+  const la = a.headers.get("last-modified"), lb = b.headers.get("last-modified");
+  return !!(la && lb && la === lb);
+};
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -35,8 +45,24 @@ self.addEventListener("fetch", (e) => {
   const cdn = CDN.some((p) => req.url.startsWith(p)) || u.host === "fonts.googleapis.com" || u.host === "fonts.gstatic.com";
   if (!same && !cdn) return;
   const key = same ? new Request(u.origin + u.pathname) : req;
-  e.respondWith(fetch(req).then((r) => {
-    if (r && (r.ok || r.type === "opaque")) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(key, cp)); }
+  const ausSpeicher = () => caches.match(key, { ignoreSearch: true }).then((m) => m || (req.mode === "navigate" ? caches.match("index.html") : null));
+  let schreiben = null;
+  const holen = fetch(req).then((r) => {
+    if (r && (r.ok || r.type === "opaque")) {
+      const cp = r.clone();       // gleich hier kopieren: später ist der Inhalt schon an die Seite gegangen
+      schreiben = caches.open(CACHE).then(async (c) => {
+        const vorhanden = r.type === "opaque" ? null : await c.match(key);
+        if (vorhanden && gleichWie(vorhanden, cp)) { try { if (cp.body) cp.body.cancel().catch(() => null); } catch (err) { /* schon geschlossen */ } return; }       // Kopie verwerfen, ohne auf die Seite zu warten
+        await c.put(key, cp);
+      }).catch(() => null);
+    }
     return r;
-  }).catch(() => caches.match(key, { ignoreSearch: true }).then((m) => m || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))));
+  });
+  e.waitUntil(holen.then(() => schreiben).catch(() => null));
+  e.respondWith(new Promise((antwort) => {
+    let fertig = false;
+    const zu = (r) => { if (!fertig) { fertig = true; clearTimeout(t); antwort(r); } };
+    const t = setTimeout(() => { ausSpeicher().then((m) => { if (m) zu(m); }).catch(() => null); }, NETZ_MS);
+    holen.then(zu, () => ausSpeicher().then((m) => zu(m || Response.error())).catch(() => zu(Response.error())));
+  }));
 });
