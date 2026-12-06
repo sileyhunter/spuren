@@ -40,7 +40,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -535,7 +535,7 @@
   const landTest = (e) => istTest(e) && e.sport !== "schwimm";                 // Rad-/Lauf-Stufentest: Regeln neben harten Einheiten an Land; der CSS-Test (Schwimmen) stört sie nicht
   V66.istTest = istTest;
   /** V9.2.1 umplanen-1.1: bindet der letzte Tag der Woche davor den Montag (harte Einheit an Land, Krafttraining, Aktivität draussen ab 2 h)? */
-  V66.vortagBindet = (L) => Array.isArray(L) && L.some((x) => x && ((hart(x) && (x.sport === "rad" || x.sport === "lauf")) || x.sport === "kraft" || (x.art === "draussen" && (x.dauer || 0) >= 120)));
+  V66.vortagBindet = (L) => Array.isArray(L) && L.some((x) => x && ((hart(x) && (x.sport === "rad" || x.sport === "lauf")) || x.sport === "kraft" || (x.art === "draussen" && (x.dauer || 0) >= 120) || landTest(x)));   // V9.73.0 testumfeld-1.0: auch ein Rad-/Lauf-Test am Sonntag davor (Erholung am Montag)
   /** V7.6 verfuegbarkeit-1.1: bevorzugte Tage für lange Einheiten (Planeinstellungen «pe-lang») → Liste der Wochentage oder null (keine Wahl). */
   const langTage = (opt, sport) => { const L = opt && opt.lang && opt.lang[sport]; return Array.isArray(L) && L.length ? L : null; };
   const PRIO = (e) => (istTest(e) ? -1 : hart(e) ? 0 : e.art === "lang" ? 1 : e.art === "koppel" ? 3 : 2);   // V9.27: Tests zuerst (sie brauchen den ruhigsten Tag)
@@ -583,7 +583,7 @@
    */
   V66.verteilen = function (tage, verf, opt) {
     opt = opt || {};
-    const P = { verschoben: [], gekuerzt: [], weg: [], hinweise: [], zweiHart: [], zusammen: [], dritte: [], tausch: [] };
+    const P = { verschoben: [], gekuerzt: [], weg: [], hinweise: [], zweiHart: [], zusammen: [], dritte: [], tausch: [], umfeld: [] };
     const T = (tage || []).map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).slice() }));
     if (!verf) return { tage: T, protokoll: P, geaendert: false };
     const V = T.map((t) => verf(t.date));
@@ -656,9 +656,10 @@
     const zaehl = (i) => belegt[i].filter((x) => x.art !== "koppel").length;
     const handTag = (i) => !!V[i] && V[i].quelle === "tag";
     const werktag = (i) => V66.wtNr(T[i].date) <= 5;
-    const regelGrund = (i, e, hartOk) => {
+    const regelGrund = (i, e, hartOk, testOk) => {
       if (!e || e.art === "koppel") return null;
       if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
+      if (!testOk) { const g = testGrund(i, e); if (g) return g; }                                                       // V9.73.0 testumfeld-1.0: ruhiges Umfeld um einen Rad-/Lauf-Test
       if (e.sport === "schwimm" && belegt[i].some((x) => x.sport === "schwimm")) return "nie zweimal Schwimmen am Tag";
       if (!hartOk && hart(e) && belegt[i].some((x) => stoert(x, e))) return "nicht zwei harte Einheiten am Tag";       // wie bisher: gleiche Sportart oder beide an Land; CSS neben hartem Rad ist die übliche Woche
       if (werktag(i) && !handTag(i) && zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";
@@ -669,6 +670,36 @@
     // −40; seit 1.1 stärker als der Vorteil eines gewählten Tags für lange Einheiten +80), zwei lange am Tag −50, Ruhetag ohne eingetragene Zeit −30.
     const hartLand = (x) => hart(x) && land(x);
     const neben = (i, e) => (land(e) && !!B(i) && B(i).some((x) => x !== e && hartLand(x)) ? 100 : hartAm(i, e) ? 20 : 0);
+    // V9.73.0 testumfeld-1.0 (Silas 6.12.2026: «am Abend vor dem Stufentest Intervalle ballern macht keinen Sinn … die Seite soll mitdenken»): ein Rad- oder Lauf-Stufentest
+    // (bis zur Ausbelastung, Laktat) braucht ein ruhiges Umfeld – das ist eine Regel, kein Abzug. Eigene Festlegung nach den üblichen Vorgaben der Leistungsdiagnostik
+    // (keine intensive Belastung 24 bis 48 h vorher, volle Kohlenhydratspeicher, Erholung des Herz-Kreislauf-Systems 24 bis 48 h nach hoher Intensität):
+    //   Tag vor dem Test: nichts Hartes und nichts Langes an Land; Testtag: nichts anderes Hartes oder Langes an Land; Tag danach: nichts Hartes an Land (erholen);
+    //   zwei Tage vor dem Test: keine harte Einheit derselben Sportart; zwei Tests nie an Tagen hintereinander. Schwimmen stört nicht (CSS neben dem Rad bleibt die übliche Woche).
+    // umfeld(i, e) → alle Verstösse, wenn e am Tag i stünde: [{ x (die andere Einheit), j (ihr Tag), grund }]
+    const SPN = { rad: "Rad", lauf: "Lauf" };
+    const langLand = (x) => !!x && x.art === "lang" && land(x);
+    const umfeld = (i, e) => {
+      const out = [], gibt = (j, f) => { const L = B(j); return L ? L.filter((x) => x !== e && f(x)) : []; }, tg = (j) => wtK(datum(j));
+      if (!e || e.art === "koppel") return out;
+      if (landTest(e)) {                                               // e ist selbst ein Test: das Umfeld muss ruhig sein
+        for (const j of [i - 1, i, i + 1]) for (const x of gibt(j, hartLand)) out.push({ x, j, grund: `neben «${x.titel}» (hart, ${tg(j)})` });
+        for (const x of gibt(i - 2, (y) => hartLand(y) && y.sport === e.sport)) out.push({ x, j: i - 2, grund: `«${x.titel}» (hart, ${tg(i - 2)}) zwei Tage davor` });
+        for (const j of [i - 1, i]) for (const x of gibt(j, langLand)) out.push({ x, j, grund: `neben «${x.titel}» (lang, ${tg(j)})` });
+        for (const j of [i - 1, i + 1]) for (const x of gibt(j, landTest)) out.push({ x, j, weich: true, grund: `${x.titel} (${tg(j)}) an Tagen hintereinander` });   // zwei Tests hintereinander: nur ein Abzug, keine Pflicht
+        return out;
+      }
+      const h = hartLand(e), l = langLand(e);
+      if (!h && !l) return out;
+      const w = h ? "Hartes" : "Langes";
+      for (const x of gibt(i, landTest)) out.push({ x, j: i, grund: `${x.titel} am ${tg(i)}: am Testtag nichts anderes ${w}` });
+      for (const x of gibt(i + 1, landTest)) out.push({ x, j: i + 1, grund: `${x.titel} am ${tg(i + 1)}: am Tag davor nichts ${w}` });
+      if (h) {
+        for (const x of gibt(i - 1, landTest)) out.push({ x, j: i - 1, grund: `${x.titel} am ${tg(i - 1)}: am Tag danach erholen` });
+        for (const x of gibt(i + 2, (y) => landTest(y) && y.sport === e.sport)) out.push({ x, j: i + 2, grund: `${x.titel} am ${tg(i + 2)}: zwei Tage davor keine harte ${SPN[e.sport] || ""}-Einheit` });
+      }
+      return out;
+    };
+    const testGrund = (i, e) => { const u = umfeld(i, e).filter((x) => !x.weich); return u.length ? u[0].grund : null; };
     // V9.27 anpassen-grenzen-1.0: «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan. opt.variante = 0: der beste (unverändert); > 0: eine
     // Alternative – lockere Einheiten werden zum Teil freigegeben und der Tageswert bekommt eine feste, reproduzierbare Abweichung (± 30, kleiner als jede
     // Regelstrafe ab 45); alle Grenzen (Zeit, Sportart, Tagesregeln, harte Einheiten) gelten in jeder Variante gleich.
@@ -680,7 +711,7 @@
     const scoreBasis = (p, i) => {
       const B = belegt[i], e = p.e; let s = -5 * Math.abs(i - p.von) - 10 * B.length - (B.length >= 2 ? 25 : 0);
       // V9.27: ein Test nicht neben einer harten Einheit an Land (Tag davor, selber Tag, Tag danach) und am liebsten nach einem freien Tag; umgekehrt dasselbe für harte Einheiten
-      if (istTest(e)) { if (landTest(e)) for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && hartLand(x))) s -= 100; if (!nb(i - 1).length) s += 10; }
+      if (istTest(e)) { if (landTest(e)) { for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && hartLand(x))) s -= 100; for (const j of [i - 1, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 60; } if (!nb(i - 1).length) s += 10; }   // V9.73.0: zwei Tests an Tagen hintereinander −60 (weich)
       else if (hartLand(e)) for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 100;
       if (B.some((x) => x.sport === e.sport)) s -= 45;
       if (hart(e)) { if (hartAm(i, e)) s -= 60; s -= neben(i - 1, e) + neben(i + 1, e); }
@@ -766,7 +797,8 @@
       // «Grundlage» (lockere Einheit derselben Sportart) in der Länge, die der beste Tag hergibt; die Frage kommt erst, wenn auch dafür kein Platz ist
       if (p.e.art === "lang" && !istEigen(p.e) && (sp === "rad" || sp === "lauf")) {
         const lk = sp === "rad" ? "rad_locker" : "lauf_locker", Bk = V66.bereich(lk);
-        const jj = Bk ? waehle(p, (j) => frei(j) && rest(j) >= Bk.min, true) : null;
+        const freiL = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e, false, true);      // V9.73.0: als «Grundlage» ist sie nicht mehr lang – das Umfeld eines Tests gilt dann nicht
+        const jj = Bk ? waehle(p, (j) => freiL(j) && rest(j) >= Bk.min, true) : null;
         if (jj != null) {
           const d = Math.min(p.e.dauer, Math.floor(rest(jj) / 5) * 5);
           const l = d >= V66.LANG_UMBENENNEN * p.e.dauer ? V66.einheit({ uid: p.e.uid || "lang-locker-" + T[p.von].date, vorlage: lk, dauer: d, quelle: "vorschlag" }, opt.ctxE || {}) : null;       // darunter fragt die Seite lieber (grosse Lücke)
@@ -775,6 +807,23 @@
             l.statt = p.e.statt || p.e.id;                                      // V9.26.3 loeschen-endgueltig-1.0: steht für die lange Einheit des Vorschlags (Löschen merkt sich diese)
             setzen(p, jj, l, false); KURZ.delete(l);
             P.gekuerzt[P.gekuerzt.length - 1].umbenannt = l.titel;
+            continue;
+          }
+        }
+      }
+      // V9.73.0 testumfeld-1.0: eine harte oder lange Einheit, die nur wegen eines Rad-/Lauf-Tests im Umfeld nirgends Platz hat, wird an ihrem Tag locker (kürzer, wie vor dem Test);
+      // sie «steht» weiter für die Einheit des Vorschlags (statt) – verschiebt Silas den Test, kommt die harte Einheit beim nächsten Umplanen zurück
+      if (!T[p.von].fest && !istEigen(p.e) && land(p.e) && (hart(p.e) || p.e.art === "lang") && !aktTag(p.von) && erlaubt(p.von, sp)) {
+        const g = testGrund(p.von, p.e);
+        if (g) {
+          const lk = sp === "rad" ? "rad_locker" : "lauf_locker", dd = Math.min(p.e.dauer, rest(p.von), sp === "rad" ? 60 : 40);
+          const l = dd >= 30 ? V66.einheit({ uid: p.e.uid || "test-locker-" + T[p.von].date, vorlage: lk, dauer: Math.floor(dd / 5) * 5, quelle: "vorschlag" }, opt.ctxE || {}) : null;
+          if (l && l.dauer <= rest(p.von)) {
+            if (ORD.has(p.e)) ORD.set(l, ORD.get(p.e));
+            l.statt = p.e.statt || p.e.id;
+            VON.set(l, p.von); belegt[p.von].push(l);
+            P.umfeld.push({ titel: p.e.titel, neu: l.titel, date: T[p.von].date, grund: g, von: p.e.dauer, nach: l.dauer });
+            if (k) P.weg.push({ titel: k.titel, date: T[p.von].date, grund: "gehört zur langen Ausfahrt", id: k.id, dauer: k.dauer, sport: k.sport, tl: tlVon(k) });
             continue;
           }
         }
@@ -917,7 +966,7 @@
     if (Zd && !Zd.aus && !Zd.vorsichtig && typeof Zd.tl === "function") {
       const Z = V66.ZIEL, tlZ = (e) => { try { const x = Zd.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
       const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && !e.z1 && land(e);
-      const ruhig = (j) => !T[j].fest && !testTag.has(j) && !belegt[j].some(istTest) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
+      const ruhig = (j) => !T[j].fest && !testTag.has(j) && !belegt[j].some(istTest) && !(!!B(j + 1) && B(j + 1).some(landTest)) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
         && !kraftNah(j) && !aktLang(j - 1) && !aktLang(j + 1);
       // die kleinste Menge Tempo (in Blöcken), mit der die Last wieder bei tl0 ± 10 % liegt
       const finden = (e, d, tl0) => {
@@ -964,6 +1013,17 @@
         zahl++;
       }
     }
+    // V9.73.0 testumfeld-1.0 – der Check: was um einen Rad-/Lauf-Test nicht ruhig ist und nicht geändert werden konnte (eigene oder feste Einheit, vergangener Tag, Woche davor oder
+    // kein anderer Tag), wird gemeldet – nie still. Jede Meldung beginnt mit «Testumfeld:» (der Bericht zeigt sie).
+    T.forEach((t, k) => belegt[k].filter(landTest).forEach((test) => {
+      for (const u of umfeld(k, test)) {
+        if (landTest(u.x) && u.j < k) continue;                                  // zwei Tests: nur einmal melden (vom früheren aus)
+        const fest = u.j < 0 ? "Woche davor" : T[u.j].fest ? (T[u.j].date < (opt.heute || "") ? "schon gemacht" : "Tag fest") : istEigen(u.x) ? "von dir gesetzt" : "kein anderer Tag passte";
+        const rel = u.j < k ? (k - u.j === 1 ? "am Tag davor" : "zwei Tage davor") : u.j > k ? "am Tag danach" : "am gleichen Tag";
+        P.hinweise.push(landTest(u.x) ? `Testumfeld: ${test.titel} (${wtK(t.date)}) und ${u.x.titel} (${wtK(datum(u.j))}) an Tagen hintereinander – der zweite misst müde, besser zwei Tage Abstand (${fest})`
+          : `Testumfeld: ${test.titel} am ${wtK(t.date)} – «${u.x.titel}» ${rel} (${wtK(datum(u.j))}, ${langLand(u.x) ? "lang" : "hart"}): ${fest} – die Messung wird dadurch unsicherer`);
+      }
+    }));
     // V9.11 tagesregel-1.0: ein Werktag, an dem du die Zeit von Hand gesetzt hast, darf mehr als 2 Einheiten haben – die Seite sagt es (nie still)
     T.forEach((t, i) => { if (t.fest || !werktag(i) || !handTag(i) || zaehl(i) <= V66.TAGESMAX || !belegt[i].some((x) => VON.has(x))) return;
       P.dritte.push({ date: t.date, n: zaehl(i) });
@@ -1009,6 +1069,7 @@
     for (const x of P.zusammen || []) out.push(`«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (nie zweimal Schwimmen am Tag)`);
     for (const x of P.weg) out.push(x.test ? `«${x.titel}» (${wtK(x.date)}) entfällt in dieser Woche: ${x.grund} – den Termin im Testkalender in eine passende Woche legen`
       : `«${x.titel}» (${wtK(x.date)}) entfällt: ${x.grund}`);
+    for (const x of P.umfeld || []) out.push(`«${x.titel}» am ${wtK(x.date)} durch «${x.neu}» ersetzt (${x.grund}${x.nach !== x.von ? `; ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)}` : ""})`);   // V9.73.0 testumfeld-1.0
     for (const x of P.dicht || []) out.push(V66.zielText("dicht", x));          // V9.5 zeit-intensitaet-1.0
     return out.concat(P.hinweise);
   };
@@ -1412,7 +1473,8 @@
     const erlaubt = (i, sp) => !V[i] || !V[i].sport || V[i].sport.includes(sp);
     const rest = (i) => kap(i) - T[i].einheiten.reduce((x, e) => x + (e.dauer || 0), 0);
     const offen = (i) => !T[i].fest && kap(i) > 0 && T[i].einheiten.some(zaehltZ);
-    const laengerbar = (e, i) => !!e && LAENGER.has(e.id) && !istEigen(e) && !e.dicht && !e.zusatz && erlaubt(i, e.sport) && !!V66.bereich(e.id) && tlE(e) != null;
+    const testNah = (i) => [i, i + 1].some((j) => !!T[j] && T[j].einheiten.some(landTest));         // V9.73.0 testumfeld-1.0: am Testtag und am Tag davor nichts verlängern oder dazufügen
+    const laengerbar = (e, i) => !!e && LAENGER.has(e.id) && !istEigen(e) && !e.dicht && !e.zusatz && !testNah(i) && erlaubt(i, e.sport) && !!V66.bereich(e.id) && tlE(e) != null;
     const Zs = T.map((t, i) => {
       if (!offen(i)) return null;
       const L = t.einheiten.filter((e) => laengerbar(e, i)).sort((a, b) => b.dauer - a.dauer || (a.sport === b.sport ? 0 : a.sport === "rad" ? -1 : 1));
@@ -1437,7 +1499,7 @@
       P.laenger.push({ date: T[z.i].date, id: z.e.id, titel: z.e.titel, sport: z.e.sport, uid: z.e.uid || null, von: z.e0.dauer, nach: z.e.dauer });
     // eine zusätzliche lockere Einheit (wie Enduco den Lauf zur Ausfahrt): die längste stösst an ihren Bereich, ≥ 45 min übrig
     const M = Z.minuten || {}, mSum = ["schwimm", "rad", "lauf"].reduce((x, k) => x + (isNum(M[k]) ? M[k] : 0), 0);
-    const reihe = Zs.filter((z) => z && z.rand && rest(z.i) >= V66.ZIEL.zusatzAb).sort((a, b) => rest(b.i) - rest(a.i) || a.i - b.i);
+    const reihe = Zs.filter((z) => z && z.rand && !testNah(z.i) && rest(z.i) >= V66.ZIEL.zusatzAb).sort((a, b) => rest(b.i) - rest(a.i) || a.i - b.i);
     for (const z of reihe) {
       if (raum <= 0 || !mSum) break;
       const plan = { schwimm: 0, rad: 0, lauf: 0 };

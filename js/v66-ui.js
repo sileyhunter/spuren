@@ -293,9 +293,9 @@
     const D = V92().diff(vorFolge.liste, nach.liste), g = V92().grundAus(mel), VOR = (K1 && K1.vorher) || [];
     // vom Montag weg, weil der Sonntag davor ihn bindet: dieser Grund zuerst
     const sonntag = V66().vortagBindet(VOR) ? (VOR.some((x) => x.sport === "kraft") ? "Krafttraining am Sonntag davor" : VOR.some((x) => x.art === "draussen") ? "lange Aktivität am Sonntag davor"
-      : "harte Einheit am Sonntag davor") : null;
+      : VOR.some((x) => V66().istTest(x) && x.sport !== "schwimm") ? "Stufentest am Sonntag davor" : "harte Einheit am Sonntag davor") : null;
     const grund = (titel, nachD) => (sonntag && D.verschoben.some((x) => x.titel === titel && x.nach === nachD && x.von === m1) ? sonntag : g(titel, nachD));
-    return V92().zeilen(D, grund).map((z) => "Nächste Woche: " + z);
+    return V92().zeilen(D, grund, V92().ersatzAus ? V92().ersatzAus(mel) : null).map((z) => "Nächste Woche: " + z);
   }
   /**
    * Zentral für alle Auslöser (umplanen-1.0): Verfügbarkeit (opt.vf, Einträge wie V66.vfEintrag) und Änderungen (opt.aktionen) anwenden, danach EINMAL die
@@ -371,10 +371,10 @@
     const ZB = V92().zielBericht ? V92().zielBericht(D0, vor.liste, nach.liste, V && V.ziel && V66().zielZeilen ? V66().zielZeilen(V.ziel) : []) : { D: D0, zeilen: [] }, D = ZB.D;
     // V9.27 anpassen-grenzen-1.0: das Trainingsrelevanteste zuerst – Tests, dann Schlüsseleinheiten und lange Einheiten, dann der Rest (stabil; eigene Festlegung)
     const rang = (z) => (/test/i.test(z) ? 0 : /VO2|Schwelle|Tempo|Intervall|Laktat|Lang|Schlüssel/i.test(z) ? 1 : 2);
-    const zeilen = ZB.zeilen.concat(V92().zeilen(D, V92().grundAus(V ? V.meldungen : []))).map((z, i) => ({ z, i })).sort((a, b) => rang(a.z) - rang(b.z) || a.i - b.i).map((x) => x.z);
+    const zeilen = ZB.zeilen.concat(V92().zeilen(D, V92().grundAus(V ? V.meldungen : []), V92().ersatzAus ? V92().ersatzAus(V ? V.meldungen : []) : null)).map((z, i) => ({ z, i })).sort((a, b) => rang(a.z) - rang(b.z) || a.i - b.i).map((x) => x.z);
     for (const b of (o && o.bestaetigt) || []) zeilen.unshift(`${V92().tag(b.date)}: ${V92().dauer(b.min)} – auf deine Bestätigung`);
     for (const z of (o && o.folge) || []) zeilen.push(z);                         // V9.2.1: was sich in der Woche danach geändert hat
-    const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche/.test(m));
+    const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche|^Testumfeld:/.test(m));   // V9.73.0: Testumfeld
     try { const h = heute(); if (h >= mo && h <= add(mo, 6)) { const x = tagVon(h), L = x ? uhrNochListe(h, x.t) : []; if (L.length) hinweise.unshift(`Auf der Uhr steht noch ${L.map((y) => `«${y}»`).join(", ")} – heute nicht mehr im Plan (die Uhr wird für heute nicht automatisch geändert).`); } } catch (e) { console.error(e); }
     return { mo, am: Date.now(), zeilen, hinweise, leer: D.leer && !zeilen.length, vorher: { tl: vor.tl, min: vor.min }, nachher: { tl: nach.tl, min: nach.min, offen: nach.tlOffen },
       fehlt: V && V.fehlt ? V.fehlt : null, wahl: V && V.wahl ? Object.assign({}, V.wahl) : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),

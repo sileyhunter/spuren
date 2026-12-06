@@ -81,4 +81,4 @@ test("Kachel-Vorschau: zwei neue Bilder, in dunkel und hell gleich lesbar (keine
   assert.ok(!/var\(--[a-z0-9-]+\)/.test((h.match(/\.kp-heat-jahr \{[^}]*\}/) || [""])[0]), "feste Farben wie bei .kp-heat");
 });
 
-test("Service Worker: neuer Cache-Name für V9.55.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg)-/));
+test("Service Worker: neuer Cache-Name für V9.55.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld)-/));

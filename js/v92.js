@@ -95,14 +95,24 @@
     return D;
   };
   /** Zeilen in Worten (Bericht und Tagesblatt). grund(titel, nach) → Grund des Verschiebens (aus dem Protokoll des Planers) oder null. */
-  V92.zeilen = function (D, grund) {
-    const out = [];
+  V92.zeilen = function (D, grund, ersatz) {
+    const out = [], neuGenutzt = new Set();
+    // V9.73.0 testumfeld-1.0: eine harte oder lange Einheit, die wegen eines Tests locker wurde, steht als eine Zeile mit Grund (statt «entfällt» und «neu»)
+    const ers = (x) => (ersatz || []).find((m) => m.titel === x.titel && m.tag === V92.kurz(x.date));
+    for (const x of D.weg) { const m = ers(x); if (!m) continue; const n = D.neu.find((y) => y.titel === m.neu && y.date === x.date && !neuGenutzt.has(y)); if (n) { neuGenutzt.add(n); x.ersetztDurch = n; } }
     for (const x of D.verschoben) { const g = grund ? grund(x.titel, x.nach) : null; out.push(`«${x.titel}» ${V92.kurz(x.von)} → ${V92.kurz(x.nach)}${x.dauer < x.vorher ? `, ${V92.dauer(x.dauer)} statt ${V92.dauer(x.vorher)}` : ""}${g ? ` (${g})` : ""}`); }
     for (const x of D.gekuerzt) if (!D.verschoben.some((v) => v.titel === x.titel && v.nach === x.date)) out.push(`«${x.titel}» am ${V92.kurz(x.date)} ${V92.dauer(x.nach)} statt ${V92.dauer(x.von)}`);
     for (const x of D.laenger) if (!D.verschoben.some((v) => v.titel === x.titel && v.nach === x.date)) out.push(`«${x.titel}» am ${V92.kurz(x.date)} ${V92.dauer(x.nach)} statt ${V92.dauer(x.von)}`);
-    for (const x of D.weg) out.push(`«${x.titel}» (${V92.kurz(x.date)}) entfällt`);
-    for (const x of D.neu) out.push(`«${x.titel}» neu am ${V92.kurz(x.date)}`);
+    for (const x of D.weg) {
+      if (x.ersetztDurch) { const m = ers(x), n = x.ersetztDurch; out.push(`«${x.titel}» am ${V92.kurz(x.date)} → «${n.titel}» ${V92.dauer(n.dauer)}${m && m.grund ? ` (${m.grund})` : ""}`); continue; }
+      out.push(`«${x.titel}» (${V92.kurz(x.date)}) entfällt`);
+    }
+    for (const x of D.neu) if (!neuGenutzt.has(x)) out.push(`«${x.titel}» neu am ${V92.kurz(x.date)}`);
     return out;
+  };
+  /** V9.73.0 testumfeld-1.0: Meldungen ««A» am Mi durch «B» ersetzt (Grund)» → [{ titel, tag, neu, grund }]. */
+  V92.ersatzAus = function (meldungen) {
+    return (meldungen || []).map((m) => /^«(.+?)» am (\S+) durch «(.+?)» ersetzt \((.+)\)$/.exec(String(m))).filter(Boolean).map((x) => ({ titel: x[1], tag: x[2], neu: x[3], grund: x[4] }));
   };
   /** Grund eines Verschiebens aus den Meldungen des Planers («… von Mi auf Do verschoben (Verfügbarkeit)»). */
   V92.grundAus = function (meldungen) {
