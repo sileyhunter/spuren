@@ -227,7 +227,7 @@ test("Datenschutz: gemerkt wird nur im Gerät, Spuren werden nicht gesendet", ()
 test("Versionen und Dokumentation", () => {
   assert.equal(RT.VERSIONS.teilen, "teilen-3.0");   // V9.70.0: sehr lange Rad-Strecken werden gleich geteilt (vorher teilen-2.0)
   const cl = R("CHANGELOG.md"), offen = R("docs/offen-nach-v55.md"), dat = R("docs/anleitung/dateien.md"), kr = R("docs/anleitung/karte-routen.md"), cm = R("CLAUDE.md");
-  assert.match(cl.split("\n").slice(0, 30).join("\n"), /V9\.68\.0 · 06\.12\.2026 · .*\(teilen-2\.0\)/);
+  assert.match(cl, /V9\.68\.0 · 06\.12\.2026 · .*\(teilen-2\.0\)/);
   assert.match(offen, /\n268\./);
   assert.match(dat, /teilen-2\.0/); assert.match(kr, /teilen-2\.0/);
   assert.match(cm, /tests\/test_v9680\.cjs/);

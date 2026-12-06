@@ -70,11 +70,11 @@
     let ov = $("ex"); if (!ov) { ov = document.createElement("div"); ov.id = "ex"; ov.className = "v5-overlay ex-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); document.body.appendChild(ov); }
     ov.hidden = false; document.body.classList.add("ex-offen"); if (window.V59 && window.V59.modalAuf) window.V59.modalAuf(ov);   // V6.4.4 (Audit D22)
     Object.assign(ST, { a, S: null, sel: null, cur: null, ints: null, vor: opt && opt.laktat ? opt.laktat : null });
-    ov.innerHTML = `<div class="te-box ex"><div class="te-head ex-head"><div><h2 id="ex-h" tabindex="-1">${esc(a.name)}</h2><div class="sub">${c.dateCH(a.date)} · ${esc((c.SPORTS[a.sport] || {}).label || a.sport)} · ${c.hmm(a.mv || a.dur)}${isNum(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${c.hmm(a.dur)})` : ""}${a.km ? ` · ${c.fmt(a.km, 1)} km` : ""}</div>${lvHtml(c, a)}${window.V81UI && window.V81UI.passtZu ? window.V81UI.passtZu(a) : ""}</div>
-      <button class="btn icon" id="ex-close" aria-label="Schliessen">×</button></div>${window.TE ? window.TE.karte(a, c.D) : ""}<div id="ex-rpe"></div>${notizHtml(c, a)}<div id="ex-body"><p class="hint"><span class="spin" aria-hidden="true"></span> Sekundenwerte werden geladen …</p></div></div>`;
+    ov.innerHTML = `<div class="te-box ex">${kopfHtml(c, a)}${window.V81UI && window.V81UI.passtZu ? window.V81UI.passtZu(a) : ""}${window.TE ? window.TE.karte(a, c.D) : ""}<div id="ex-nt"></div><div id="ex-rpe"></div>${notizHtml(c, a)}<div id="ex-body"><p class="hint"><span class="spin" aria-hidden="true"></span> Sekundenwerte werden geladen …</p></div></div>`;
     $("ex-close").onclick = EX.close; ov.setAttribute("aria-labelledby", "ex-h"); $("ex-h").focus({ preventScroll: true });
     ov.onclick = (e) => { if (e.target === ov) EX.close(); };
     if (window.RPE) RPE.karte($("ex-rpe"), a, !!(opt && opt.rpe));
+    if (window.V81UI && window.V81UI.karte) V81UI.karte($("ex-nt"), a, !!(opt && opt.rpe));      // V9.71.0 nachher-in-aktivitaet-1.0: RPE, Gefühl und Notiz in der Aktivität
     try { ST.S = await laden(a); }
     catch (e) { $("ex-body").innerHTML = `<p class="verdict ${e.art === "fehlt" ? "unsure" : "warn"}">${esc(e.message)}</p>${planHtml(a)}`; return; }
     if (ST.a !== a) return;
@@ -83,11 +83,27 @@
   };
   EX.close = function () { const ov = $("ex"); if (ov) { ov.hidden = true; ov.innerHTML = ""; if (window.V59 && window.V59.modalZu) window.V59.modalZu(ov); } document.body.classList.remove("ex-offen"); };
   /** V6.1 notizen-1.0: die Notiz der Aktivität aus Garmin, wörtlich (gespeichert je Garmin-ID). */
-  /** V7.1 laufvergleich-1.0: ob dieser Lauf für Puls-/Pace-Vergleiche taugt (mit Grund). */
+  /** V7.1 laufvergleich-1.0: ob dieser Lauf für Puls-/Pace-Vergleiche taugt (mit Grund). V9.71.0: als Chip im Kopf, ohne sichtbare Versionskennung (steht im title). → { chip, grund } */
   function lvHtml(c, a) {
-    if (!a || a.sport !== "lauf" || !window.FK || !FK.laufVergleichbar) return "";
+    if (!a || a.sport !== "lauf" || !window.FK || !FK.laufVergleichbar) return { chip: "", grund: "" };
     const r = FK.laufVergleichbar(a, { acts: c.D.activities });
-    return `<p class="ex-lv${r.ok ? "" : " nein"}">${r.ok ? "Für Puls- und Pace-Vergleiche geeignet" : "Für Puls- und Pace-Vergleiche nicht geeignet: " + esc(r.gruende.join("; "))} <small>(${esc(r.v)})</small></p>`;
+    return r.ok ? { chip: `<span class="ex-chip ex-lv ok" title="${esc(r.v)}">✓ Für Puls- und Pace-Vergleiche geeignet</span>`, grund: "" }
+      : { chip: `<span class="ex-chip ex-lv nein" title="${esc(r.v)}">Für Vergleiche nicht geeignet</span>`, grund: `<p class="ex-lv nein">Für Puls- und Pace-Vergleiche nicht geeignet: ${esc(r.gruende.join("; "))}</p>` };
+  }
+  /** V9.71.0 aktivitaet-enduco-1.0 (Vorlage enduco «Einheit»: Etikett, grosser Titel, Chips, Kennzahlen-Karte): Kopf der Aktivität. */
+  function kopfHtml(c, a) {
+    const W = window.V6, sp = (c.SPORTS[a.sport] || {}).label || a.sport, lv = lvHtml(c, a);
+    const tag = new Date(a.date + "T12:00:00").toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "short" });
+    const ic = W && W.sportIcon ? `<i class="ex-ic" aria-hidden="true">${W.sportIcon(a.sport, 16)}</i>` : "";
+    const sek = a.mv || a.dur, timer = isNum(a.mv) && a.dur - a.mv >= 300 ? `Timer ${c.hmm(a.dur)}` : "";
+    const kpi = [[c.hmm(sek), "Dauer", timer]];
+    if (isNum(a.km) && a.km > 0) kpi.push([`${c.fmt(a.km, 1)} km`, "Distanz", ""]);
+    if (isNum(a.tss) && a.tss > 0) kpi.push([String(Math.round(a.tss)), "TL", ""]);
+    return `<div class="te-head ex-head"><div class="ex-kopf"><span class="ex-etikett">${ic}Aktivität · ${esc(sp)}</span>
+        <h2 id="ex-h" tabindex="-1">${esc(a.name)}</h2>
+        <div class="ex-chips"><span class="ex-chip">${esc(tag)}</span><span class="ex-chip">${a.indoor ? "Indoor · " : ""}Garmin</span>${lv.chip}</div>${lv.grund}</div>
+      <button class="btn icon" id="ex-close" aria-label="Schliessen">×</button></div>
+      <div class="card ex-kpi" role="group" aria-label="Kennzahlen">${kpi.map(([w, l, z]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span>${z ? `<small>${esc(z)}</small>` : ""}</div>`).join("")}</div>`;
   }
   function notizHtml(c, a) {
     const n = a.gid && (c.D.garmin_notizen || {})[a.gid];

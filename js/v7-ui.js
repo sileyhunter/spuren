@@ -87,6 +87,7 @@
         <div class="ek-titel"><b>${esc(a.name || SPW[sp])}</b><span>${esc(SPW[sp] || "Training")} · Garmin${plan ? ` · Passt zu: ${esc(plan.titel)} (Mein Plan)` : ""}</span></div>
         <span class="v7-erledigt">${W.icon("check", 14)}erledigt</span>${window.TE ? window.TE.klein(a) : ""}</div>
       <div class="ek-zahlen">${z.map(([w, l]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join("")}</div>
+      ${window.V81UI && window.V81UI.notizKurz ? window.V81UI.notizKurz(a) : ""}
       <button type="button" class="ek-auf" data-ex="${esc(a.id)}" aria-label="Aktivität analysieren: ${esc(a.name || "")}"></button></div>`;
   };
   /** Klicks auf Karten von Mein Plan binden (öffnet die Einheit im Blatt von V66UI). */

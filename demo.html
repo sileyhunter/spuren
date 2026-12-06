@@ -4910,7 +4910,7 @@ const TABS = {
             <div class="cd-t"><b>${esc(a.name)}</b><small>${fmt(a.km, 1)} km · ${fmt(a.hm)} hm · ${hmm(effS(a))}${Number.isFinite(a.mv) && a.dur - a.mv >= 300 ? ` (Timer ${hmm(a.dur)})` : ""}${a.hr ? " · Ø " + a.hr + " bpm" : ""}${a.watt ? " · " + a.watt + " W" : ""} · TL ${fmt(a.tss)}${a._lt2vor ? " (LT2 des ersten Tests)" : ""}${window.TE && TE.klein(a, D) ? " · " + TE.klein(a, D, true) : ""}</small>
             ${Z91 && Z91.von.get(a.id) ? `<small>Passt zu: ${esc(Z91.von.get(a.id).titel)} (Mein Plan)</small>` : ""}
             ${a.wk ? `<small>Plan «${esc(a.wk.name || "")}»: ${a.wk.plan_s ? hmm(a.wk.plan_s) : a.wk.plan_m ? (a.wk.plan_m >= 2000 ? fmt(a.wk.plan_m / 1000, 1) + " km" : a.wk.plan_m + " m") : "Dauer offen"} geplant, ${hmm(a.wk.ist_s)} absolviert${a.wk.im_ziel != null ? ` · <b class="cd-ziel">${a.wk.im_ziel} % im Ziel</b>` : ""}</small>` : ""}</div>
-            <button class="btn ex-btn" data-ex="${esc(a.id)}">Analysieren</button></div>${window.V81UI ? V81UI.zeile(a) : ""}`;
+            <button class="btn ex-btn" data-ex="${esc(a.id)}">Analysieren</button></div>`;
         }
         if (e.p && H6 && W6) return H6.karteHTML("p:" + e.pi, true) + route(e);
         if (e.cls === "race") return `<div class="cd-rennen">${W6 ? W6.icon("flagge", 18) : ""}<b>${esc(e.title || e.text)}</b></div>`;

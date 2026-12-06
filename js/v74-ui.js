@@ -150,8 +150,10 @@
         <p class="aa-text">${esc(textVon(A))}</p>
         <div class="row aa-knoepfe"><button type="button" class="btn" data-aa="ignorieren">Ignorieren</button><button type="button" class="btn primary" data-aa="pruefen">Überprüfen ${W.icon("funken", 14)}</button></div>
         <p class="warn-t" data-aafehler hidden></p></div>`;
-    } else if (A && A.status === "vorsichtig" && A.trotzdem && ds === h && !A.offen) {
-      html += `<p class="hint aa-hinweis">${W.icon("ampel", 14)} Ampel: Vorsicht – heute wie geplant (deine Wahl). <button type="button" class="btn klein" data-aa="pruefen">Doch anpassen</button></p>`;
+    } else if (A && A.status === "vorsichtig" && ds === h && !A.offen) {
+      // ampel-still-1.0 (V9.71.0, Silas 6.12.: «der Text der Ampel soll verschwinden, Rückgängig brauche ich nicht – wenn ich mal entschieden habe, bleibt es so»):
+      // ist heute entschieden (angepasst oder «wie geplant»), steht auf Heute keine Karte und kein «Rückgängig» / «Doch anpassen» mehr; die Gründe zeigt die Kachel «Erholung».
+      // Die Frage «Heute lieber locker?» (oben) und der Ruhetag bei Krankheitszeichen bleiben.
     } else if (A && (A.status === "vorsichtig" || A.status === "krank")) {
       const knopf = ds === h ? `<div class="row aa-knoepfe"><button type="button" class="btn" data-aa="trotzdem" aria-pressed="${A.trotzdem}">${A.trotzdem ? "Doch anpassen" : A.status === "vorsichtig" ? "Rückgängig" : "Trotzdem wie geplant"}</button></div>` : "";
       const gr = A.gruende.length ? `<ul class="aa-gruende">${A.gruende.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : "";

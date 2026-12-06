@@ -53,8 +53,9 @@ test("Abnahme 1+2: Check-in «vorsichtig» → Plan bleibt, Vorschlag mit Grund;
   assert.ok(!hart(sim), "akzeptiert: heute locker");
   assert.equal(eintrag(sim).angenommen.an, true);
   assert.equal(A.stand(DI).offen, false);
-  assert.match(A.banner(DI, sim.plan(DI).t), /Rückgängig/, "angewendet: «Rückgängig» statt langer Text");
-  // Rückgängig
+  // V9.71.0 ampel-still-1.0: ist heute entschieden, steht keine Karte und kein «Rückgängig» mehr da – die Entscheidung bleibt
+  assert.equal(A.banner(DI, sim.plan(DI).t), "", "angewendet: keine Karte, kein Text, kein «Rückgängig»");
+  // Die Funktion «trotzdem» bleibt für Karten mit offener Frage und für Wiederherstellen (Tests, spätere Werkzeuge) erhalten
   assert.equal(await A.trotzdem(true), null); sim.S.neu();
   assert.ok(hart(sim), "Rückgängig: wieder wie geplant");
 });
@@ -68,7 +69,7 @@ test("Abnahme 3: Ignorieren → Plan bleibt, Karte weg, kommt beim nächsten Öf
   await A.pruefen(); sim.S.neu();
   assert.equal(A.stand(DI).offen, false, "gleiche Lage: keine neue Karte");
   const html = A.banner(DI, sim.plan(DI).t);
-  assert.doesNotMatch(html, /Heute lieber locker\?/); assert.match(html, /Doch anpassen/, "eine Zeile, falls er es sich anders überlegt");
+  assert.doesNotMatch(html, /Heute lieber locker\?/); assert.doesNotMatch(html, /Doch anpassen|Rückgängig/, "ampel-still-1.0: entschieden bleibt entschieden, nichts mehr anzeigen");
 });
 
 test("Abnahme 4: Krankheitszeichen → Ruhetag von selbst (die Ausnahme)", async () => {

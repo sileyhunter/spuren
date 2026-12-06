@@ -142,7 +142,7 @@ test("tools/workouts.py: Rad ab 160 W bis 400 W, Lauf 8 Stufen; schwellen.py mit
 
 /* ---------- Doku, Version, Stil ---------- */
 test("Version und Abnahme nachgeführt: Cache, CHANGELOG, offen Nr. 262, Anleitung, Testliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet)-/);
   assert.match(R("CHANGELOG.md"), /## V9\.62\.0 · /); assert.match(R("docs/offen-nach-v55.md"), /\b262\. \*\*V9\.62\.0/);
   assert.match(R("CLAUDE.md"), /test_v9620\.cjs/); assert.match(R("docs/anleitung/dateien.md"), /V9\.62\.0/); assert.match(R("docs/anleitung/laktat.md"), /160 W/); assert.match(R("docs/anleitung/technik.md"), /V9\.62\.0/);
 });

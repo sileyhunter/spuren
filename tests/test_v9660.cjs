@@ -142,7 +142,7 @@ test("Service Worker: fasst nur GET derselben Herkunft (und die erlaubten Karten
 });
 test("Service Worker: neuer Cache-Name für V9.66.0, Zeitlimit 4 s, Schreiben nur bei Änderung", () => {
   const q = R("sw.js");
-  assert.match(q, /const CACHE = "notebook-v9(?:6(?:60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf)-2026-12-06"/);
+  assert.match(q, /const CACHE = "notebook-v9(?:6(?:60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet)-2026-12-06"/);
   assert.match(q, /const NETZ_MS = 4000;/);
   assert.match(q, /gleichWie\(vorhanden, cp\)/);
   assert.match(q, /e\.waitUntil\(holen\.then\(\(\) => schreiben\)/);
