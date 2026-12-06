@@ -18,8 +18,8 @@ const planTage = (sim, mo) => Array.from({ length: 7 }, (_, i) => sim.plan(addDa
 
 test("Versionen und Liste der stillen Vorschläge", () => {
   assert.equal(V66.VERSIONS.leise, "anpassung-leise-1.0");
-  assert.equal(V83.VERSIONS.auto, "coach-auto-1.0");
-  assert.deepEqual(V83.AUTO, ["ausgefallen", "nachholen", "zeit", "umfang"]);
+  assert.match(V83.VERSIONS.auto, /^coach-auto-1\.\d$/);
+  for (const a of ["ausgefallen", "nachholen", "zeit", "umfang"]) assert.ok(V83.AUTO.includes(a), a);
   assert.ok(V83.AUTO.every((a) => V83.ANLASS.includes(a)));
   assert.ok(!V83.AUTO.includes("schmerz") && !V83.AUTO.includes("gang"), "Schmerzen und Tagesform bleiben eine Frage");
 });

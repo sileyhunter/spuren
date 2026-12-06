@@ -501,3 +501,8 @@ Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus de
 - **Erholungswoche:** `V74UI.autoErholung(montag)` ruft `V66UI.aendern(montag, { art: "erholung" })` einmal je Woche selbst auf, sobald `V74.serie` drei erreicht (vorsichtig oder krank). Aus: Erholungs-, Taper-, Rennwochen, «Nicht jetzt». Bei einem Speicherfehler bleibt die Karte «Woche anpassen?».
 - **Rennen als Anker:** Taper, Rennwoche und B-Rennen mit Mini-Taper und Erholungswoche danach bestehen seit V6.4 (`V64.woche`, `AN.saison`); unverändert.
 - Regel ändern = `pauseGrund` und `keinTraining` in `js/v66.js`, `V74UI.autoErholung`, `tests/test_v9760.cjs`.
+
+## Auffälliger Morgen und härtere Einheit gestern: von selbst (V9.77.0, coach-auto-1.1; Silas am 6.12.2026)
+- `V83.AUTO` enthält jetzt auch «morgen» und «last». `V83UI.autoAnnehmen()` nimmt Option 0 an: die harte Einheit mit der lockeren derselben Sportart an einem späteren Tag tauschen (`tauschen()` in `js/v83.js`), sonst die harte Einheit locker (`locker()`). Schmerzen («schmerz») und Tagesform («gang») bleiben eine Frage.
+- **Neue Zonen nach dem Laktattest:** nichts zu tun. Alle Ziele und der Versand rechnen live mit dem aktiven Zonenprofil (`TR().zonen(D.zonen).skalen`); die Bestätigung des Tests (B1) und die Freigabe des Profils bleiben von Hand (Datenqualität). Schon gesendete Einheiten behalten ihre alten Ziele bis zum erneuten Senden.
+- Regel ändern = `V83.AUTO`, `tests/test_v9770.cjs`.
