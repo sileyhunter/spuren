@@ -356,6 +356,17 @@ def main():
             if K("window.RTUI.route()"):
                 pruefe(f"{name}: Profil gezeichnet", K("document.getElementById('rp-svg').children.length") > 0)
             seite.screenshot(path=str(BILDER / f"{name}-5-details.png"))
+            # V9.63.0 Text-Diät: Erklärungen hinter «i», Einstellungen in einer zugeklappten Gruppe
+            if K("window.RTUI.route()"):
+                pruefe(f"{name}: V9.63.0 Text-Diät: Gruppe «Wetter, Dienste, Eigene Spuren» ist zu, Kopfzeile mindestens 44 px", K("(() => { const g = document.getElementById('rp-grp-set'); const r = g.firstElementChild.getBoundingClientRect(); return !g.hidden && !g.open && r.height >= 43.5 && !document.getElementById('rp-dienste').checkVisibility(); })()"), K("(() => { const g = document.getElementById('rp-grp-set'); return JSON.stringify({hidden: g.hidden, open: g.open, summe: g.firstElementChild.getBoundingClientRect().height, dienste: document.getElementById('rp-dienste').getBoundingClientRect().height}); })()"))
+                pruefe(f"{name}: V9.63.0 Text-Diät: kein Erklärabsatz liegt offen im Blatt (alle hinter einem «i»)", K("(() => { const p = [...document.querySelectorAll('#planner p.hint.erkl')]; return p.length > 0 && p.every((x) => x.closest('details.rp-i') && !x.closest('details.rp-i').open); })()"), K("document.querySelectorAll('#planner p.hint.erkl').length"))
+                pruefe(f"{name}: V9.63.0 Text-Diät: «i» hat eine Tippfläche von mindestens 44 × 44 px", K("(() => { const s = document.querySelector('#planner details.rp-i > summary'); if (!s) return false; s.scrollIntoView({block: 'center'}); const r = s.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; })()"))
+                K("(() => { const d = document.querySelector('#rp-details details.rp-i'); if (d) { d.scrollIntoView({block: 'center'}); d.querySelector('summary').click(); } })()")
+                seite.wait_for_timeout(200)
+                pruefe(f"{name}: V9.63.0 Text-Diät: «i» antippen zeigt den Text, nochmals antippen schliesst ihn", K("(() => { const d = document.querySelector('#rp-details details.rp-i[open]'); if (!d) return false; const sichtbar = d.querySelector('p.hint').checkVisibility() && d.querySelector('p.hint').getBoundingClientRect().height > 0; d.querySelector('summary').click(); return sichtbar && !d.open; })()"))
+            K("document.getElementById('rp-grp-set').open = true")
+            seite.wait_for_timeout(200)
+            pruefe(f"{name}: V9.63.0 Text-Diät: Gruppe aufgeklappt zeigt Wetter, Dienste, Eigene Spuren", K("['rp-dienste', 'rp-spuren'].every((i) => document.getElementById(i).checkVisibility() && document.getElementById(i).getBoundingClientRect().height > 0)"))
             # einzelner Widerruf: Wetter aus
             seite.click("#rp-dienste [data-dienst=wetter]")
             seite.wait_for_timeout(500)
@@ -514,6 +525,7 @@ def main():
             st_txt = K("document.getElementById('rp-status').textContent")
             pruefe(f"{name}: Hinweis nennt «aus eigener Spur» und dass eine alte Spur nichts über heute sagt", "aus eigener Spur" in st_txt and "nichts über Zugang" in st_txt, st_txt)
             K("document.getElementById('rp-det-btn').click()"); seite.wait_for_timeout(300)
+            K("document.getElementById('rp-grp-set').open = true"); seite.wait_for_timeout(100)
             chip = K("(document.querySelector('#rp-vias [data-hand=\"0\"]') || {}).textContent || ''")
             pruefe(f"{name}: Abschnitts-Knopf nennt «eigene Spur vom 14.2.2026»", "eigene Spur vom 14.2.2026" in chip, chip)
             pruefe(f"{name}: Schalter unter «Mehr» zeigt «an»", K("document.getElementById('rp-sp-sw').textContent.trim()") == "Eigenen Spuren folgen: an")

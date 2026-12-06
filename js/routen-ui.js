@@ -158,7 +158,7 @@
             <div class="row"><input type="search" id="rp-q" placeholder="Ort suchen, z. B. Paspels" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search">
               <select id="rp-qrole" aria-label="Nächster Punkt aus Karte oder Suche wird"><option value="auto">automatisch</option><option value="start">als Start</option><option value="ziel">als Ziel</option><option value="via">als Zwischenziel</option></select></div>
             <ul class="rp-qres" id="rp-qres" role="listbox" aria-label="Suchergebnisse" hidden></ul>
-            <p class="hint rp-qhint">Suche über swisstopo (api3.geo.admin.ch); gesendet wird nur der eingegebene Text.</p>
+            <p class="hint erkl rp-qhint">Suche über swisstopo (api3.geo.admin.ch); gesendet wird nur der eingegebene Text.</p>
           </div>
           <ol class="rp-vias" id="rp-vias" aria-label="Wegpunkte"></ol>
           <div class="rp-ski" id="rp-ski" hidden></div>
@@ -169,10 +169,12 @@
           <div class="rp-alt" id="rp-alt" hidden></div>
           <div class="rp-winter" id="rp-winter" hidden></div>
           <div class="rp-int" id="rp-int" hidden></div>
-          <div class="rp-arr" id="rp-arr"></div>
-          <div class="rp-wx" id="rp-wx"></div>
-          <div class="rp-dienste" id="rp-dienste"></div>
-          <div class="rp-spuren" id="rp-spuren"></div>
+          <details class="rp-grp" id="rp-grp-arr" hidden><summary>Ankunft an den Wegpunkten</summary><div class="rp-arr" id="rp-arr"></div></details>
+          <details class="rp-grp" id="rp-grp-set"><summary>Wetter, Dienste, Eigene Spuren</summary>
+            <div class="rp-wx" id="rp-wx"></div>
+            <div class="rp-dienste" id="rp-dienste"></div>
+            <div class="rp-spuren" id="rp-spuren"></div>
+          </details>
           <details class="rp-src" id="rp-srcbox"><summary>Herkunft, Methode, Annahmen</summary><div id="rp-src"></div></details>
         </div>
         <div class="sr-only" id="rp-live" aria-live="polite"></div>
@@ -233,10 +235,30 @@
       `;
   }
 
+  /** planer-text-diaet-1.0 (V9.62.0): Erklärtexte (p.hint.erkl) liegen hinter einem «i»; aufeinanderfolgende Absätze teilen sich eines.
+   *  Gruppen (details.rp-grp) ohne sichtbaren Inhalt werden ausgeblendet. Der Text bleibt im Dokument (nur zugeklappt). */
+  function erklaerungen(root) {
+    if (!root) return;
+    root.querySelectorAll("p.hint.erkl").forEach((p) => {
+      if (p.closest("details.rp-i")) return;
+      const vor = p.previousElementSibling;
+      if (vor && vor.matches("details.rp-i[data-auto]")) { vor.appendChild(p); return; }
+      const d = document.createElement("details"), sm = document.createElement("summary");
+      d.className = "rp-i"; d.dataset.auto = "1"; sm.textContent = "i"; sm.setAttribute("aria-label", "Erklärung"); sm.title = "Erklärung";
+      p.replaceWith(d); d.append(sm, p);
+    });
+    root.querySelectorAll("details.rp-grp").forEach((g) => {
+      const leer = ![...g.children].some((c) => c.tagName !== "SUMMARY" && !c.hidden && c.textContent.trim() !== "");
+      if (g.hidden !== leer) g.hidden = leer;
+    });
+  }
+
   function init(ctx) {
     C = ctx; RT = window.RT; FK = window.FK; map = ctx.map;
     BF = RT.gate(window.fetch.bind(window), 2);
     skeleton();
+    erklaerungen($("planner"));
+    new MutationObserver((rec) => { if (!rec.every((r) => r.target.closest && r.target.closest("#rp-svg"))) erklaerungen($("planner")); }).observe($("planner"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });   // planer-text-diaet-1.0
     // planer-schlank-1.0: zuletzt benutzte Sportart (Schlüssel sport2; der alte «sport» zählt nicht mehr), beim ersten Mal Skitour
     ST.sport = PS.startSport(S.get("sport2", null), Object.keys(RT.SPORTS));
     if (!RT.SPORTS[ST.sport]) ST.sport = "skitour";
@@ -1115,7 +1137,7 @@
       if (o.werte) return `<label class="rp-opt">${esc(o.label)} <select data-o="${k}">${o.werte.map((w) => `<option value="${w}" ${String(v) === w ? "selected" : ""}>T${w}</option>`).join("")}</select></label>`;
       return `<label class="rp-opt"><input type="checkbox" data-o="${k}" ${v ? "checked" : ""}> ${esc(o.label)}</label>`;
     });
-    $("rp-opts").innerHTML = `<p class="hint">${esc(def.text)}</p>${parts.length ? `<div class="row">${parts.join("")}</div>` : ""}`;
+    $("rp-opts").innerHTML = `<p class="hint erkl">${esc(def.text)}</p>${parts.length ? `<div class="row">${parts.join("")}</div>` : ""}`;
   }
   function renderVias() {
     const n = ST.vias.length;
@@ -1199,7 +1221,7 @@
   /** Untere Leiste: km · ↑ · ↓ · Zeit (planer-leiste-1.0). */
   function renderMini() {
     const box = $("rp-mini"); if (!box) return;
-    if (ST.busy) { box.innerHTML = `<span class="spin" aria-hidden="true"></span>Route wird berechnet …`; return; }
+    if (ST.busy) { box.innerHTML = `<span class="spin" role="img" aria-label="Route wird berechnet"></span>`; return; }
     if (ST.error) { box.innerHTML = `<span class="bad-t">Routing nicht möglich – Meldung oben</span>`; return; }
     if (!route) { box.textContent = ST.vias.length < 2 ? (ST.vias.length ? "Ziel antippen" : "Start antippen") : ""; return; }
     const ok = sim && !sim.unzureichend;
@@ -1259,7 +1281,7 @@
     if (tab === "anstiege") {
       const row = (c) => `<tr class="${ST.selectedClimb === c.id ? "on" : ""}"><td><button class="rp-cl" data-c="${c.id}" aria-pressed="${ST.selectedClimb === c.id}">km ${km(c.d0)}–${km(c.d1)}</button><small>${fmt(c.e0)}–${fmt(c.e1)} m ü. M.</small></td><td>${km(c.len)} km</td><td>${fmt(c.hm)} m</td><td>${fmt(c.mittel * 100, 1)} %</td><td>${c.max != null ? fmt(c.max * 100, 1) + " %" : `<span title="${esc(c.max_grund)}">–</span>`}</td></tr>`;
       const tbl = (list, title) => `<h4>${title} <small>${list.length}</small></h4>${list.length ? `<div class="tbl-wrap"><table class="t rp-tbl"><thead><tr><th>Abschnitt</th><th>Länge</th><th>Hm</th><th>Ø</th><th>Max.</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>` : `<p class="hint">Keine (Schwelle: ≥ 25 Hm und ≥ 2,5 % im Mittel).</p>`}`;
-      box.innerHTML = tbl(climbs.up, "Anstiege") + tbl(climbs.down, "Abfahrten") + `<p class="hint">Glättung: Höhe auf 20 m abgetastet, Mittel über 100 m; Wendepunkte ab 15 m Umkehr. Max. = steilste 100 m, nur bei genügend dichten Höhenpunkten.</p>`;
+      box.innerHTML = tbl(climbs.up, "Anstiege") + tbl(climbs.down, "Abfahrten") + `<p class="hint erkl">Glättung: Höhe auf 20 m abgetastet, Mittel über 100 m; Wendepunkte ab 15 m Umkehr. Max. = steilste 100 m, nur bei genügend dichten Höhenpunkten.</p>`;
       return;
     }
     if (TABS[tab].wetter && !field) {
@@ -1275,8 +1297,8 @@
     const total = rows.reduce((s, x) => s + x.pct, 0);
     box.innerHTML = (wb ? wb.kopf : "") + `<div class="rp-bar" aria-hidden="true">${rows.map((r) => `<span style="flex:${r.len};background:${(defs[r.cat] || UNK).color}" class="${ST.selectedCat === r.cat ? "on" : ""}"></span>`).join("")}</div>
       <ul class="rp-cats">${rows.map((r) => `<li><button data-k="${esc(r.cat)}" aria-pressed="${ST.selectedCat === r.cat}"><span class="sw" style="background:${(defs[r.cat] || UNK).color}"></span>${esc((defs[r.cat] || UNK).label)}<b>${km(r.len)} km</b><i>${fmt(r.pct, r.pct < 1 ? 1 : 0)} %</i></button></li>`).join("")}</ul>
-      ${tab === "zugang" ? `<p class="hint rp-def"><b>Was heisst «Erlaubt?»</b> ${esc(RT.ZUGANG_TEXT)}</p>` : ""}
-      <p class="hint">Summe ${fmt(total, 0)} %. ${TABS[tab].netz ? "Quelle: OSM-Merkmale der Routing-Antwort; ohne Angabe = unbekannt (nicht geraten); von Hand gezeichnete Stücke = nicht geprüft." : TABS[tab].wetter ? `Quelle: Open-Meteo, je Abschnitt zur geschätzten Durchfahrtszeit.${tab === "wind" ? windText() : tab === "sonne" ? " UV-Stufen nach WHO; nachts und im Winter ist der Index oft 0." : ""}` : tab === "tempo" ? "Quelle: Tempomodell unten." : tab === "hang" ? `Neigung des Geländes an der Linie und 20 m daneben (nicht der Steigung der Spur): ${esc(HANG.H.quelle)}. Klassen nach SLF: ab 30° steil (Lawinengelände), ab 35° sehr steil, ab 40° extrem steil; 25–30° als Hinweis, weil die Gradgrenzen Richtwerte sind und das Raster kurze Steilstufen glättet. Keine Lawinenbeurteilung.` : "Steigung je 20 m aus der geglätteten Höhe."} Antippen hebt alle Abschnitte hervor.</p>` + (wb ? wb.fuss : "");
+      ${tab === "zugang" ? `<p class="hint erkl rp-def"><b>Was heisst «Erlaubt?»</b> ${esc(RT.ZUGANG_TEXT)}</p>` : ""}
+      <p class="hint erkl">Summe ${fmt(total, 0)} %. ${TABS[tab].netz ? "Quelle: OSM-Merkmale der Routing-Antwort; ohne Angabe = unbekannt (nicht geraten); von Hand gezeichnete Stücke = nicht geprüft." : TABS[tab].wetter ? `Quelle: Open-Meteo, je Abschnitt zur geschätzten Durchfahrtszeit.${tab === "wind" ? windText() : tab === "sonne" ? " UV-Stufen nach WHO; nachts und im Winter ist der Index oft 0." : ""}` : tab === "tempo" ? "Quelle: Tempomodell unten." : tab === "hang" ? `Neigung des Geländes an der Linie und 20 m daneben (nicht der Steigung der Spur): ${esc(HANG.H.quelle)}. Klassen nach SLF: ab 30° steil (Lawinengelände), ab 35° sehr steil, ab 40° extrem steil; 25–30° als Hinweis, weil die Gradgrenzen Richtwerte sind und das Raster kurze Steilstufen glättet. Keine Lawinenbeurteilung.` : "Steigung je 20 m aus der geglätteten Höhe."} Antippen hebt alle Abschnitte hervor.</p>` + (wb ? wb.fuss : "");
   }
   /** V9.51.0 wetter-reihe-1.0: Schritte (je 20 m) mit Wetter zur Durchfahrtszeit für js/route-wetter.js. */
   function wetterSchritte() {
@@ -1308,7 +1330,7 @@
     const sy = `<ul class="rp-wsym" aria-label="Wetter entlang der Zeit">${cells.join("")}</ul>`;
     const wind = tab === "wind" && a.wind ? `<p class="rp-wanteil"><b>Wind auf der Strecke:</b> ${esc(RW.windAnteileText(a.wind))}</p>` : "";
     const em = a.empfehlungen.length ? `<div class="rp-empf" role="note"><b>Zum Mitnehmen</b><ul>${a.empfehlungen.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "";
-    return { kopf: `<p class="rp-wkopf">${esc(kopf)}</p>${sy}${wind}`, fuss: em + `<p class="hint">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein.${ST.sport === "skitour" ? " Wind gilt für 10 m über Boden; keine Lawinen- oder Schneeaussagen." : ""}</p>` };
+    return { kopf: `<p class="rp-wkopf">${esc(kopf)}</p>${sy}${wind}`, fuss: em + `<p class="hint erkl">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein.${ST.sport === "skitour" ? " Wind gilt für 10 m über Boden; keine Lawinen- oder Schneeaussagen." : ""}</p>` };
   }
   function windText() {
     const A = windArrowsNow(); if (!A.length) return field && sim && !sim.unzureichend ? " Karte: keine Windpfeile – Wind auf der ganzen Strecke unbekannt oder windstill." : "";
@@ -1335,10 +1357,10 @@
       res = `<div class="rp-res"><div><span>Bewegungszeit</span><b>${dur(sim.moving_s)}</b><small>${dur(band[0])}–${dur(band[1])}</small></div>
         <div><span>Ankunft</span><b>${clock(arr)}</b><small>${clock(ST.startUnix + band[0] * (1 + pz.share) + pw)}–${clock(ST.startUnix + band[1] * (1 + pz.share) + pw)}</small></div>
         <div><span>Ø ${def.art === "fuss" && ST.sport !== "wandern" ? "Pace" : "Tempo"}</span><b>${def.art === "fuss" && ST.sport !== "wandern" ? FK.pace(sim.moving_s / route.L * 1000) : fmt(route.L / sim.moving_s * 3.6, 1)}</b><small>${def.art === "fuss" && ST.sport !== "wandern" ? "min/km" : "km/h"}</small></div></div>
-        <p class="hint">${esc(sim.info.modell)}${sim.info.korrektur ? " · " + esc(sim.info.korrektur.text) : ""} · Band: ${esc(sim.fehler.quelle)} ±${fmt(sim.fehler.rel * 100)} %${sim.wind && sim.wind.status === "Prognose" ? ", Wind aus Prognose" : ""}. ${sim.info.hinweise.map(esc).join(" ")}</p>${windHinweis(sim)}`;
+        <p class="hint erkl">${esc(sim.info.modell)}${sim.info.korrektur ? " · " + esc(sim.info.korrektur.text) : ""} · Band: ${esc(sim.fehler.quelle)} ±${fmt(sim.fehler.rel * 100)} %${sim.wind && sim.wind.status === "Prognose" ? ", Wind aus Prognose" : ""}. ${sim.info.hinweise.map(esc).join(" ")}</p>${windHinweis(sim)}`;
     }
     const kOk = (m === "hf" && hfCal()) ? hfCal() : null;
-    const calNote = m === "hf" ? (kOk && kOk.ok ? `<p class="hint">Kalibrierung: ${kOk.n} Blöcke aus ${kOk.n_aktiv} Einheiten, Hold-out-Fehler ±${fmt(kOk.mae)} ${esc(kOk.einheit_fehler)} (ohne Puls ±${fmt(kOk.mae_konstant)})${kOk.schwach ? " – schwacher Zusammenhang" : ""}. Bereich ${fmt(kOk.x_bereich[0])}–${fmt(kOk.x_bereich[1])} bpm.</p>` : `<p class="hint">Unzureichende Daten für eine persönliche Puls-Kalibrierung.</p>`) : "";
+    const calNote = m === "hf" ? (kOk && kOk.ok ? `<p class="hint erkl">Kalibrierung: ${kOk.n} Blöcke aus ${kOk.n_aktiv} Einheiten, Hold-out-Fehler ±${fmt(kOk.mae)} ${esc(kOk.einheit_fehler)} (ohne Puls ±${fmt(kOk.mae_konstant)})${kOk.schwach ? " – schwacher Zusammenhang" : ""}. Bereich ${fmt(kOk.x_bereich[0])}–${fmt(kOk.x_bereich[1])} bpm.</p>` : `<p class="hint">Unzureichende Daten für eine persönliche Puls-Kalibrierung.</p>`) : "";
     const outside = m === "hf" && kOk && kOk.ok && (val < kOk.x_bereich[0] - 3 || val > kOk.x_bereich[1] + 3);
     box.innerHTML = `<div class="rp-int-head"><h3>Intensität</h3><div class="seg" role="group" aria-label="Eingabe">${def.modi.map((x) => `<button data-m="${x}" aria-pressed="${x === m}">${LAB[x]}</button>`).join("")}</div></div>
       <div class="rp-dial"><button class="btn icon" id="rp-minus" aria-label="weniger">−</button>
@@ -1400,7 +1422,7 @@
     box.hidden = false;
     const n = ST.vias.length;
     box.innerHTML = `<div class="rp-card rp-warncard"><b>Kein Weg bis ${L.length === 1 ? "Punkt " + viaLabel(L[0].i, n) : L.length + " Punkte"}</b>
-      <p class="hint">Die Route folgt den Wegen so weit wie möglich und endet am Wegende (roter Punkt auf der Karte); dein Punkt ist rot umrandet. Dazwischen zeichne ich keine Linie. Wenn du weiter willst: Lücke von Hand schliessen und mit weiteren Punkten präzisieren – dieser Teil ist dann «von Hand» (nicht geprüft, kein Weg, Gelände selbst beurteilen).</p>
+      <p class="hint erkl">Die Route folgt den Wegen so weit wie möglich und endet am Wegende (roter Punkt auf der Karte); dein Punkt ist rot umrandet. Dazwischen zeichne ich keine Linie. Wenn du weiter willst: Lücke von Hand schliessen und mit weiteren Punkten präzisieren – dieser Teil ist dann «von Hand» (nicht geprüft, kein Weg, Gelände selbst beurteilen).</p>
       <ul class="rp-gl">${L.map((g) => `<li><span>Punkt ${viaLabel(g.i, n)}: <b>${g.m >= 1000 ? km(g.m) + " km" : fmt(g.m) + " m"}</b> neben dem nächsten Weg${g.m > 1500 ? " – sehr weit, stimmt der Punkt?" : ""}</span><button class="btn" data-gap="${g.i}">Lücke von Hand schliessen</button></li>`).join("")}</ul></div>`;
     box.querySelectorAll("[data-gap]").forEach((b) => (b.onclick = () => {
       const g = L.find((x) => x.i === +b.dataset.gap); if (!g) return;
@@ -1419,7 +1441,7 @@
     const c = consent();
     if (!c.skirouten) {
       box.innerHTML = `<div class="rp-card"><b>Skitourenrouten von swisstopo/SAC nutzen?</b>
-        <p class="hint">Dann folgt die Linie zwischen deinen Punkten den hinterlegten Skitourenrouten (Karte «Skitouren»), wo es welche gibt. Dafür wird ein Rechteck um deine Punkte (Schweizer Koordinaten, ohne Namen oder Konto) an swisstopo (api3.geo.admin.ch) gesendet. Ohne Zustimmung bleibt die Linie von Hand gezeichnet.</p>
+        <p class="hint erkl">Dann folgt die Linie zwischen deinen Punkten den hinterlegten Skitourenrouten (Karte «Skitouren»), wo es welche gibt. Dafür wird ein Rechteck um deine Punkte (Schweizer Koordinaten, ohne Namen oder Konto) an swisstopo (api3.geo.admin.ch) gesendet. Ohne Zustimmung bleibt die Linie von Hand gezeichnet.</p>
         <div class="row"><button class="btn primary" id="rp-ski-ok">Zustimmen und Skitourenrouten nutzen</button></div></div>`;
       $("rp-ski-ok").onclick = () => { S.set("consent", Object.assign(consent(), { skirouten: true, skirouten_am: new Date().toISOString() })); overlay("skitouren", true); if (ST.vias.length >= 2) reroute(false); else renderSki(); };
       return;
@@ -1429,7 +1451,7 @@
     box.innerHTML = `<div class="rp-card"><b>Skitour: Linie aus Skitourenrouten, eigenen Spuren und von Hand</b>
       <p class="hint">${st}</p>
       ${inf.length ? `<ol class="rp-skil">${inf.map((x) => `<li><span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i, n)}</span>→<span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i + 1, n)}</span> ${x.ski ? `<b>Skitourenroute</b> ${esc(x.namen.join(", ") || "")} <small>${km(x.len)} km</small>` : x.spur ? `<b>${esc(window.RSP.text(x.spur, true))}</b> <small>${km(x.len)} km, nicht geprüft</small>` : `<b>von Hand</b> <small>${esc(x.grund.replace(/: von Hand$/, ""))}</small>`}</li>`).join("")}</ol>` : ""}
-      <p class="hint">Quelle: swisstopo-Ebene «Skitourenrouten» (mit dem SAC, jährlich auf Wildverträglichkeit geprüft) – nicht markiert und keine Aussage über Lawinen oder Verhältnisse; swisstopo übernimmt keine Haftung. Anschlüsse von deinem Punkt zur Route, eigene Spuren und Abschnitte ohne Route sind gestrichelt (nicht geprüft). Wo keine Skitourenroute trägt, folge ich einer deiner früheren Skitouren, wenn eine bei beiden Punkten höchstens 30 m daneben liegt (Schalter unter «Mehr»). Mit «→ von Hand» im Wegpunkt-Verzeichnis wählst du für einen Abschnitt bewusst deine eigene Linie.</p>
+      <p class="hint erkl">Quelle: swisstopo-Ebene «Skitourenrouten» (mit dem SAC, jährlich auf Wildverträglichkeit geprüft) – nicht markiert und keine Aussage über Lawinen oder Verhältnisse; swisstopo übernimmt keine Haftung. Anschlüsse von deinem Punkt zur Route, eigene Spuren und Abschnitte ohne Route sind gestrichelt (nicht geprüft). Wo keine Skitourenroute trägt, folge ich einer deiner früheren Skitouren, wenn eine bei beiden Punkten höchstens 30 m daneben liegt (Schalter unter «Mehr»). Mit «→ von Hand» im Wegpunkt-Verzeichnis wählst du für einen Abschnitt bewusst deine eigene Linie.</p>
       <div class="row"><button class="btn" id="rp-ski-ov">Karte: Skitourenrouten ${document.querySelector('[data-ov="skitouren"][aria-pressed="true"]') ? "ausblenden" : "einblenden"}</button><button class="btn" id="rp-hang-ov">Karte: Hangneigung über 30° ${document.querySelector('[data-ov="hang30"][aria-pressed="true"]') ? "ausblenden" : "einblenden"}</button></div></div>`;
     $("rp-ski-ov").onclick = () => { const on = !document.querySelector('[data-ov="skitouren"][aria-pressed="true"]'); overlay("skitouren", on); setTimeout(renderSki, 400); };
     $("rp-hang-ov").onclick = () => { const on = !document.querySelector('[data-ov="hang30"][aria-pressed="true"]'); overlay("hang30", on); setTimeout(renderSki, 400); };
@@ -1453,7 +1475,7 @@
     const kopf = `<b>Abfahrt ab «${esc(top)}»</b><p class="hint">Aufstieg bis km ${km(H.d)} über Forst- und Kieswege (${fmt(H.auf)} Hm). Abfahrt ${fmt(H.ab)} Hm bergab – wählbar:</p>`;
     if (!MTB.list) {
       box.innerHTML = `<div class="rp-card">${kopf}<div class="row"><button class="btn primary" id="rp-mtb-go" ${MTB.busy ? "disabled" : ""}>${MTB.busy ? '<span class="spin" aria-hidden="true"></span> Abfahrten werden gesucht …' : "Abfahrten prüfen (Singletrail, andere Strasse, gleicher Weg)"}</button></div>
-        ${MTB.fehler ? `<p class="verdict unsure">${esc(MTB.fehler)}</p>` : ""}<p class="hint">Je Abfahrt eine Anfrage an BRouter pro Abschnitt; Singletrail mit dem MTB-Profil (reine Fusswege gesperrt), andere Strasse mit Sperrpunkten auf deinem Aufstieg.</p></div>`;
+        ${MTB.fehler ? `<p class="verdict unsure">${esc(MTB.fehler)}</p>` : ""}<p class="hint erkl">Je Abfahrt eine Anfrage an BRouter pro Abschnitt; Singletrail mit dem MTB-Profil (reine Fusswege gesperrt), andere Strasse mit Sperrpunkten auf deinem Aufstieg.</p></div>`;
       const go = $("rp-mtb-go"); if (go) go.onclick = () => sucheAbfahrten(H);
       return;
     }
@@ -1469,7 +1491,7 @@
         <div class="rp-mo-k"><span>Erlaubt?</span>${erl}${K.einbahn_m > 20 ? ` · <span class="warn-t">Einbahn ${km(K.einbahn_m)} km</span>` : ""}</div></div>`; };
     box.innerHTML = `<div class="rp-card">${kopf}
       <div class="rp-mol">${MTB.list.map(z).join("")}</div>
-      <p class="hint">Grau auf der Karte (Buchstabe antippen = wählen). Trail = Pfade laut OSM, MTB-Skala S0–S5 aus OSM (fehlt oft: «keine Angabe», nie geraten). «Unklar» = Pfad ohne Velo-Angabe: kantonale Regel und Signalisation prüfen. ${MTB.list.some((o) => o.k === "gleich") ? "Gleicher Weg = dein Aufstieg rückwärts (Einbahnen werden gemeldet)." : ""}</p></div>`;
+      <p class="hint erkl">Grau auf der Karte (Buchstabe antippen = wählen). Trail = Pfade laut OSM, MTB-Skala S0–S5 aus OSM (fehlt oft: «keine Angabe», nie geraten). «Unklar» = Pfad ohne Velo-Angabe: kantonale Regel und Signalisation prüfen. ${MTB.list.some((o) => o.k === "gleich") ? "Gleicher Weg = dein Aufstieg rückwärts (Einbahnen werden gemeldet)." : ""}</p></div>`;
     box.querySelectorAll("[data-mtb]").forEach((b) => (b.onclick = () => waehleAbfahrt(b.dataset.mtb)));
   }
   function waehleAbfahrt(k) {
@@ -1530,7 +1552,7 @@
       <p class="hint">${esc(auto.text)}${auto.ruhig && auto.k !== "ruhig" && !auto.ruhig.gleich ? ` «Am ruhigsten» kostet ${auto.ruhig.plus >= 0 ? "+" : "−"}${fmt(Math.abs(auto.ruhig.plus))} % ${auto.ruhig.mass === "t" ? "Zeit" : "Distanz"}${auto.ruhig.ruhiger ? "" : " und ist hier nicht ruhiger"}.` : ""}${manuell ? " Du hast von Hand gewählt." : ""}</p>
       <div class="row"><label class="rp-opt">Ruhiger bis <select id="rp-tol" aria-label="Toleranz in Prozent mehr Fahrzeit">${[0, 5, 10, 15, 20, 30, 50].map((x) => `<option value="${x}" ${x === tol ? "selected" : ""}>+${x} %</option>`).join("")}</select> Zeit</label>
         ${manuell ? `<button class="btn" id="rp-var-auto">Automatisch wählen</button>` : ""}</div>
-      <p class="hint">Alle drei mit dem Rennradprofil ohne Gravel (asphaltiert oder Pflaster) und nur über Wege, die laut OSM für Velos erlaubt sind. «Am direktesten» achtet wenig auf Verkehr, «Velofreundlich» stark (asphaltierte Radwege wie ruhige Nebenstrassen), «Am ruhigsten» sehr stark – mit mehr Umweg. Grau auf der Karte mit D, V, R. Laut OSM erlaubt ist keine rechtliche Garantie – vor Ort gilt die Signalisation.</p></div>`;
+      <p class="hint erkl">Alle drei mit dem Rennradprofil ohne Gravel (asphaltiert oder Pflaster) und nur über Wege, die laut OSM für Velos erlaubt sind. «Am direktesten» achtet wenig auf Verkehr, «Velofreundlich» stark (asphaltierte Radwege wie ruhige Nebenstrassen), «Am ruhigsten» sehr stark – mit mehr Umweg. Grau auf der Karte mit D, V, R. Laut OSM erlaubt ist keine rechtliche Garantie – vor Ort gilt die Signalisation.</p></div>`;
     box.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => waehleOption("v:" + b.dataset.var)));
     $("rp-tol").onchange = (e) => {
       S.set("toleranz", +e.target.value);
@@ -1615,7 +1637,7 @@
     if (ALT.key !== sig) ALT = { key: sig, busy: false, list: null, chosen: null };
     if (!ALT.list) {
       box.innerHTML = `<div class="rp-card"><div class="row"><button class="btn" id="rp-alt-go" ${ALT.busy ? "disabled" : ""}>${ALT.busy ? '<span class="spin" aria-hidden="true"></span> Andere Routen werden gesucht …' : "Andere Routen"}</button></div>
-        <p class="hint">BRouter sucht bis zu zwei weitere Wege zwischen denselben Punkten (z. B. über einen anderen Pass) – gleiche Regeln wie oben${RT.SPORTS[ST.sport].profil ? ", nur asphaltiert (ohne zusätzlichen Gravel)" : ""}.</p></div>`;
+        <p class="hint erkl">BRouter sucht bis zu zwei weitere Wege zwischen denselben Punkten (z. B. über einen anderen Pass) – gleiche Regeln wie oben${RT.SPORTS[ST.sport].profil ? ", nur asphaltiert (ohne zusätzlichen Gravel)" : ""}.</p></div>`;
       const go = $("rp-alt-go"); if (go) go.onclick = () => sucheAlternativen();
       return;
     }
@@ -1627,7 +1649,7 @@
     const rows = [{ k: "0", label: "Vorschlag oben", route: basis, t: ALT.t0, maxEle: ALT.maxEle0, art: "haupt" }].concat(ALT.list);
     box.innerHTML = `<div class="rp-card"><b>Andere Routen</b>${ALT.list.length ? "" : " – BRouter fand keine deutlich andere Route."}
       <div class="tbl-wrap"><table class="t rp-vt"><tr><th>Route</th><th>Zeit</th><th>km</th><th>Hm</th><th title="höchster Punkt">max. m</th><th title="Anteil Hauptstrasse">Haupt&shy;str. %</th><th>Gravel km</th></tr>${rows.map((o, i) => zeile(o, i === 0 ? "1" : String(i + 1), o.route === route)).join("")}</table></div>
-      <p class="hint">Grau auf der Karte mit Nummer; antippen wählt. Doppelte Wege (≥ 85 % gleich) werden weggelassen. Je Route ${ST.vias.length - 1} Anfrage${ST.vias.length > 2 ? "n" : ""} an BRouter.</p></div>`;
+      <p class="hint erkl">Grau auf der Karte mit Nummer; antippen wählt. Doppelte Wege (≥ 85 % gleich) werden weggelassen. Je Route ${ST.vias.length - 1} Anfrage${ST.vias.length > 2 ? "n" : ""} an BRouter.</p></div>`;
     box.querySelectorAll("[data-alt]").forEach((b) => (b.onclick = () => { const k = b.dataset.alt; if (k === "0") { ALT.chosen = null; route = basis; ST.activeRouteId = route.id; afterRoute(false); } else waehleOption("a:" + k); }));
   }
   async function sucheAlternativen() {
@@ -1705,7 +1727,7 @@
     return `<div class="rp-hang"><b>Hangneigung entlang der Linie: ${H.max != null ? `steilste Stelle ${fmt(H.max)}°` : "unbekannt"}</b>
       ${w.length ? `<p class="hg-warn">⚠ ${w.length} Warnstelle${w.length === 1 ? "" : "n"} ab 30° (${km(H.ab30_m)} km)${H.ab35_m > 1 ? `, davon ${km(H.ab35_m)} km ab 35°` : ""}${H.ab40_m > 1 ? `, ${km(H.ab40_m)} km ab 40°` : ""}:</p>` : `<p class="hint">Keine Stelle ab 30° an der Linie erkannt (Raster ~25–30 m).</p>`}
       ${A.length ? `<ol class="rp-glist">${A.map((a, i) => (a.max >= 30 ? li(a, i) : "")).join("")}${h.length ? A.map((a, i) => (a.max < 30 ? li(a, i) : "")).join("") : ""}</ol>` : ""}
-      <p class="hint">Gelände an der Linie und je 20 m daneben, nicht die Steigung der Spur (eine flache Querung kann in einem 35°-Hang liegen). Grenzen nach SLF: ab 30° steil (Lawinengelände), ab 35° sehr steil, ab 40° extrem steil; 25–30° als Hinweis, weil Gradangaben Richtwerte sind und das Raster kurze Steilstufen glättet. Auch flacheres Gelände kann im Auslauf grosser Lawinen liegen. ${H.bekannt_pct < 99 ? `Auf ${fmt(100 - H.bekannt_pct)} % der Linie fehlt das Raster (unbekannt). ` : ""}<button class="lnk" id="rp-hg-tab">Als Ansicht im Profil</button></p></div>`;
+      <p class="hint erkl">Gelände an der Linie und je 20 m daneben, nicht die Steigung der Spur (eine flache Querung kann in einem 35°-Hang liegen). Grenzen nach SLF: ab 30° steil (Lawinengelände), ab 35° sehr steil, ab 40° extrem steil; 25–30° als Hinweis, weil Gradangaben Richtwerte sind und das Raster kurze Steilstufen glättet. Auch flacheres Gelände kann im Auslauf grosser Lawinen liegen. ${H.bekannt_pct < 99 ? `Auf ${fmt(100 - H.bekannt_pct)} % der Linie fehlt das Raster (unbekannt). ` : ""}<button class="lnk" id="rp-hg-tab">Als Ansicht im Profil</button></p></div>`;
   }
   /** Start und Pausen sichtbar über dem Profil (Primärbedienung, V5.5). */
   function renderWhen() {
@@ -1734,12 +1756,12 @@
     const P = route.profile, pz = pauseShare();
     const tAt = (d) => { const k = Math.min(P.n, Math.round(d / P.step)); return sim.t[k]; };
     const band = sim.band || [sim.moving_s, sim.moving_s], pl = pausenList();
-    box.innerHTML = `<h3>Ankunft an den Wegpunkten</h3><ol class="rp-arrl">${route.vias.map((v, i) => {
+    box.innerHTML = `<ol class="rp-arrl">${route.vias.map((v, i) => {
       const pv = RT.pauseBefore(pl.filter((q) => q.i < i), v.d), t = tAt(v.d) * (1 + pz.share), lo = t * band[0] / sim.moving_s, hi = t * band[1] / sim.moving_s;
       const w = field ? field(v.d, ST.startUnix + tAt(v.d) + pv, P.head[Math.min(P.n - 1, Math.round(v.d / P.step))]) : null;
       const halt = ((ST.pausen || [])[i] || 0);
       return `<li><span class="rp-pin sm${i === 0 ? " a" : i === route.vias.length - 1 ? " b" : ""}">${viaLabel(i, route.vias.length)}</span><span>km ${km(v.d)}</span><b>${clock(ST.startUnix + t + pv)}</b><small>${i ? clock(ST.startUnix + lo + pv) + "–" + clock(ST.startUnix + hi + pv) : tzd.format(new Date(ST.startUnix * 1000))}</small>${halt && i < route.vias.length - 1 && i > 0 ? `<small>Pause ${window.ZEIT.min(halt)}, weiter ${clock(ST.startUnix + t + pv + halt * 60)}</small>` : ""}${w ? `<small>${tempKurz(w)} · ${windKurz(w)}</small>` : ""}</li>`;
-    }).join("")}</ol>${pz.share ? `<p class="hint">Inklusive Pausen ${esc(pz.text)}, gleichmässig verteilt.</p>` : pl.length ? `<p class="hint">Pausen an Wegpunkten verschieben die späteren Durchfahrtszeiten und das Wetter dort.</p>` : ""}`;
+    }).join("")}</ol>${pz.share ? `<p class="hint erkl">Inklusive Pausen ${esc(pz.text)}, gleichmässig verteilt.</p>` : pl.length ? `<p class="hint erkl">Pausen an Wegpunkten verschieben die späteren Durchfahrtszeiten und das Wetter dort.</p>` : ""}`;
   }
   function renderWx() {
     renderSpWx(); renderWxz();
@@ -1756,8 +1778,8 @@
     const dmax = q.reduce((m, x) => Math.max(m, Math.abs(x.diff || 0)), 0);
     const st = ST.wetter;
     box.innerHTML = `<div class="rp-card"><b>Wetter entlang der Route</b> ${st.status === "laedt" ? '<span class="spin" aria-hidden="true"></span> wird geladen …' : ""}
-      <p class="hint">${st.status === "ok" ? `Open-Meteo-Prognose, Stand ${clock(st.t)}; ${wpts ? wpts.length : 0} Stützpunkte, je Abschnitt zur geschätzten Durchfahrtszeit (Zeitzone Europe/Zurich). Windrichtung = woher der Wind kommt; auf Fahrhöhe ×${String(RT.WIND_HEIGHT)} gerechnet. ${dmax > 250 ? `<b>Qualität eingeschränkt:</b> Modellgitter bis ${fmt(dmax)} m neben der Streckenhöhe (Berggelände).` : ""}` : st.status === "fehler" ? `Wetter nicht verfügbar: ${esc(st.msg)}` : st.status === "zuweit" ? "Start liegt mehr als 15 Tage voraus: keine Prognose." : ""}</p>
-      ${st.status === "ok" ? `<p class="hint">Karte: ${windKarte() ? "Windpfeile entlang der Route zur Durchfahrtszeit – der Pfeil zeigt, wohin der Wind weht; rot = Gegenwind, blau = Rückenwind, grau = seitlich (je ±5 km/h), grösser = stärker." : "Windpfeile ausgeblendet."}</p>` : ""}
+      <p class="hint erkl">${st.status === "ok" ? `Open-Meteo-Prognose, Stand ${clock(st.t)}; ${wpts ? wpts.length : 0} Stützpunkte, je Abschnitt zur geschätzten Durchfahrtszeit (Zeitzone Europe/Zurich). Windrichtung = woher der Wind kommt; auf Fahrhöhe ×${String(RT.WIND_HEIGHT)} gerechnet. ${dmax > 250 ? `<b>Qualität eingeschränkt:</b> Modellgitter bis ${fmt(dmax)} m neben der Streckenhöhe (Berggelände).` : ""}` : st.status === "fehler" ? `Wetter nicht verfügbar: ${esc(st.msg)}` : st.status === "zuweit" ? "Start liegt mehr als 15 Tage voraus: keine Prognose." : ""}</p>
+      ${st.status === "ok" ? `<p class="hint erkl">Karte: ${windKarte() ? "Windpfeile entlang der Route zur Durchfahrtszeit – der Pfeil zeigt, wohin der Wind weht; rot = Gegenwind, blau = Rückenwind, grau = seitlich (je ±5 km/h), grösser = stärker." : "Windpfeile ausgeblendet."}</p>` : ""}
       <div class="row"><button class="btn" id="rp-wx-re">Neu laden</button>${st.status === "ok" ? `<button class="btn" id="rp-wx-pf" aria-pressed="${windKarte()}">Windpfeile ${windKarte() ? "aus" : "ein"}</button>` : ""}<button class="btn" id="rp-wx-off">Wetter ausschalten</button></div></div>`;
     $("rp-wx-re").onclick = () => maybeWeather(true);
     const pf = $("rp-wx-pf"); if (pf) pf.onclick = () => { S.set("windkarte", !windKarte()); renderWx(); renderMap(); };
@@ -1919,7 +1941,7 @@
     const an = S.get("spuren", true) !== false, RSP = window.RSP;
     const n = RSP && C.D ? (C.D.activities || []).filter((a) => a && a.coords && a.coords.length > 1 && RSP.passt(ST.sport, a)).length : 0;
     box.innerHTML = `<div class="rp-card"><b>Eigenen Spuren folgen</b>
-      <p class="hint">Wo kein Weg gefunden wird (Skitour ohne Skitourenroute, Abschnitt von Hand), folgt die Linie einer deiner früheren Spuren der gleichen Sportart, wenn eine bei beiden Punkten höchstens 30 m daneben liegt und kein grosser Umweg ist. Gekennzeichnet «eigene Spur», nicht geprüft. Gerechnet im Gerät, nichts wird gesendet.${an ? ` Für ${esc(sportDef().label)} gibt es ${n} passende eigene Spur${n === 1 ? "" : "en"}.` : ""}</p>
+      <p class="hint erkl">Wo kein Weg gefunden wird (Skitour ohne Skitourenroute, Abschnitt von Hand), folgt die Linie einer deiner früheren Spuren der gleichen Sportart, wenn eine bei beiden Punkten höchstens 30 m daneben liegt und kein grosser Umweg ist. Gekennzeichnet «eigene Spur», nicht geprüft. Gerechnet im Gerät, nichts wird gesendet.${an ? ` Für ${esc(sportDef().label)} gibt es ${n} passende eigene Spur${n === 1 ? "" : "en"}.` : ""}</p>
       <div class="row"><button class="btn" id="rp-sp-sw" aria-pressed="${an}">Eigenen Spuren folgen: ${an ? "an" : "aus"}</button></div></div>`;
     $("rp-sp-sw").onclick = () => { S.set("spuren", S.get("spuren", true) === false); SPCACHE.clear(); renderSpuren(); live("Eigenen Spuren folgen: " + (S.get("spuren", true) === false ? "aus" : "an") + "."); if (ST.vias.length >= 2) reroute(false); };
   }

@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.63.0 · 06.12.2026 · Planer: Text-Diät, Erklärungen hinter einem «i» (planer-text-diaet-1.0)
+Silas am 5.12.2026 nach den Videos vom Planer: «Es hat einfach zu viele Texte auf der Seite, das macht sie unübersichtlich.» Befund im Projekt (`claude/befund-planer-text-wetter-05-12.md`, Punkt C); Wind und Wetter-Grafik waren V9.60.0.
+- **Erklärungen hinter «i»:** 22 reine Erklärabsätze im Planer (Beschreibung der Sportart, Quelle, Methode, Grenzwerte, «Glättung», Hangneigung nach SLF, Rennrad-Varianten, Skitouren-Quelle, Prognose, Wind-Karte, Pausen …) tragen die Klasse `hint erkl`; `erklaerungen()` legt sie nach jedem Neuzeichnen hinter ein kleines rundes «i» (26 px, Tippfläche 44 px). Antippen zeigt den Text, nochmals antippen schliesst ihn; Absätze direkt nacheinander teilen sich ein «i». Der Text bleibt im Dokument, ist nur zugeklappt.
+- **Bleibt sichtbar:** Zustimmungstexte (Wetter, BRouter, swisstopo, Datenschutz-Satz), Warnungen, Fehler, «Wegende wird gesucht …», Rest-Gravel am Wegpunkt, Empfehlung der Variante.
+- **Gruppen:** «Ankunft an den Wegpunkten» und «Wetter, Dienste, Eigene Spuren» sind zugeklappte Gruppen (Kopfzeile 44 px); die Behälter behalten ihre Kennungen, leere Gruppen verschwinden. «Herkunft, Methode, Annahmen» war schon zu.
+- **Doppeltes:** «Route wird berechnet …» steht nur noch im Statuskasten; im Fuss dreht nur noch der Spinner.
+- **Bewusst nicht geändert:** Legendentabelle und Symbolzeile im Wetter (Daten, nicht Erklärung), Intensität (Bedienelement), Fuss (Summenzeile, Start/Wetter, Knöpfe), Meldungen zu Gravel und Schieben, Rechenzeit der drei Varianten.
+- **Prüfung:** neu `tests/test_v9630.cjs` (7 Tests); `tools/durchklick_planer.py` 474 Schritte (Gruppe zu, kein Erklärabsatz offen, «i» auf und zu, Gruppe auf).
+
 ## V9.62.0 · 06.12.2026 · Stufentests als Vorlage: Rad ab 160 W, Lauf 8 Stufen, rote Laktat-Striche im Profil (stufentest-vorlage-1.0, fenster-ab-1.0)
 Silas am 5.12.2026: «Den Lauf-Stufentest kannst du auch vorbereiten. Gibt es die auch als Trainingsvorlage?» und «macht es Sinn, die unteren Stufen zu fahren? … damit die Tests vergleichbar bleiben». Teil B des Auftrags «Training planen: Z1, Intensität anschreiben, Tests als Vorlage».
 - **Eine Quelle (`V64.TEST_PROTOKOLL`, `V64.testSchritte`):** Rad: 10 min 120 W und 5 min 140 W Einfahren ohne Laktat, ab 160 W 5-min-Stufen mit Laktat (+20 W) bis zur Ausbelastung, Obergrenze 400 W, 10 min ausfahren (90 min bis zur Obergrenze). Lauf: 10 min einlaufen, 8 Stufen à 4:30 min von 10,3 bis 17,3 km/h (+1 km/h), nach jeder Stufe Pause mit Laktat (Taste, höchstens 2 min), 10 min auslaufen (70 min); die vorige Vorlage mit 9 Stufen bis 18,3 km/h war nicht zu erreichen. Die Dauer ist die Summe bis zur Obergrenze; der Test endet früher, wenn die Stufe nicht mehr zu halten ist (steht im Ablauf).

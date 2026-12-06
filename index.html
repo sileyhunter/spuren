@@ -730,6 +730,20 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-magnet.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .rp-details { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
 .rp-details > * { flex-shrink: 0; }
+/* planer-text-diaet-1.0 (V9.62.0): Erklärungen hinter einem «i», Gruppen zugeklappt */
+.rp-i { display: block; margin: 2px 0; }
+.rp-i > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -9px 0 -9px -9px; border: 0; background: radial-gradient(circle, var(--surface-2) 0 12px, var(--line) 12px 13px, transparent 13.5px); color: var(--muted); font: 600 13px/1 var(--f-body); }
+.rp-i > summary::-webkit-details-marker { display: none; }
+.rp-i[open] > summary { background: radial-gradient(circle, var(--fg) 0 13px, transparent 13.5px); color: var(--bg); }
+.rp-i > p.hint { margin: 6px 0 2px; }
+.rp-grp { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.rp-grp[hidden] { display: none; }
+.rp-grp > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 12px; font: 600 14px var(--f-body); }
+.rp-grp[open] > summary { border-bottom: 1px solid var(--line); }
+.rp-grp > :not(summary) { margin: 10px 12px; }
+.rp-grp > .rp-wx, .rp-grp > .rp-dienste, .rp-grp > .rp-spuren { margin-top: 10px; }
+.rp-grp .rp-card { border: 0; background: transparent; padding: 0; }
+.rp-grp > .rp-wx + .rp-dienste, .rp-grp > .rp-dienste + .rp-spuren { border-top: 1px solid var(--line); padding-top: 10px; }
 .rp-namerow { gap: 8px; }
 .rp-namerow input { flex: 1 1 160px; min-width: 0; }
 .rp-fuss { flex: none; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px calc(10px + var(--sab)); background: var(--surface); border-top: 1px solid var(--line); }
