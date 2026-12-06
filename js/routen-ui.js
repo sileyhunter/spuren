@@ -509,12 +509,7 @@
       el.addEventListener("click", (ev) => { ev.stopPropagation(); });
       markers.push(m);
     });
-    // teilen-1.0: Punkte, an denen ein zu langer Abschnitt automatisch geteilt wurde (klein, grau, nicht verschiebbar)
-    if (route) route.legs.forEach((l) => (l.geteilt || []).forEach((g) => {
-      const el = document.createElement("div");
-      el.className = "rp-pin teil"; el.setAttribute("role", "img"); el.setAttribute("aria-label", "Automatischer Zwischenpunkt" + (g.name ? " " + g.name : ""));
-      markers.push(new maplibregl.Marker({ element: el }).setLngLat([g.lon, g.lat]).addTo(map));
-    }));
+    // teilen-4.0 (V9.71.0): keine Ringe mehr für automatisch gesetzte Zwischenpunkte – sie lagen oft neben der Strecke und sagten nichts (Video 6.12.2026)
   }
   function renderCursorMap() {
     if (!map || !map.getSource("rt-cur") || !isOpen) return;
@@ -614,7 +609,7 @@
   const VORAB_M = 120000;
   const sehrLang = (a, b) => sportDef().art === "rad" && RT.hav(a[0], a[1], b[0], b[1]) > VORAB_M;
   async function legsFor(ep, eng, vias, opt) {
-    const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = (opt && opt.hand) || [], my = job;
+    const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = ((opt && opt.hand) || []).slice(), my = job;
     const teilenOk = !(opt && (opt.teilen === false || opt.alt || opt.nogos));
     /** Abschnitt i bei einem Zwischenpunkt teilen (Abschnitt oder null). Gemerkt wird nur, was in der fertigen Strecke steckt: gelang das Ganze nicht,
      *  bleibt auch eine gelungene Teilung eines Stücks davon ungemerkt. */
@@ -653,6 +648,11 @@
             } catch (e2) {
               if (e2 && e2.kind === "veraltet" && my === job && versuch === 0) continue;
             }
+          }
+          // kein-weg-1.0 (V9.71.0): meldet der Server «kein Wegnetz hier» (Berge ohne Weg), wird DIESER Abschnitt als gerade Linie gezeichnet und im Hinweis genannt;
+          // alle anderen Fehler (zu lang, Dienst gestört, kein Netz) bleiben Fehler. Der nächste Versuch routet wieder.
+          if (opt && opt.ersatz && my === job && RT.keinWegFehler(e)) {
+            try { const l = await handLegE(vias[i], vias[i + 1]); l.ersatz = true; legs[i] = l; hand[i] = true; if (opt.fort) opt.fort(); return; } catch (e3) { /* Linie nicht möglich: der Fehler bleibt */ }
           }
           errs.push({ i, e }); return;
         }
@@ -723,7 +723,7 @@
     const run = async (pid) => {
       const res = await Promise.allSettled(vs.map(async (v) => {
         const e = RT.engineVariant(ST.sport, ST.opts, v.k); if (pid) e.engine = pid;
-        return { k: v.k, label: v.label, eng: e, legs: await legsFor(ep, e, vias, { hand, fort, teilung }) };
+        return { k: v.k, label: v.label, eng: e, legs: await legsFor(ep, e, vias, { hand, fort, teilung, ersatz: true }) };
       }));
       const bad = res.find((r) => r.status === "rejected");
       if (bad) throw bad.reason;
@@ -762,7 +762,7 @@
     const fort = () => { fertig = Math.min(gesamt, fertig + 1); zeige(); };
     const teilung = () => { geteilt++; zeige(); };
     let res;
-    try { res = vs ? await routeVarianten(ep, vias, hand, fort, teilung) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { hand, fort, teilung }) }]; }
+    try { res = vs ? await routeVarianten(ep, vias, hand, fort, teilung) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { ersatz: true, hand, fort, teilung }) }]; }
     catch (f) {
       if (my !== job) return;
       ST.busy = false;
@@ -1408,7 +1408,9 @@
       const unk = surf.find((x) => x.cat === "unbekannt"); if (unk && unk.pct > 20) warn.push(`Belag zu ${fmt(unk.pct)} % unbekannt`);
       if (route.segs.some((s) => s.way === "autobahn")) warn.push("Autobahn in der Route – bitte melden, sollte nie vorkommen");
       route.vias.forEach((v, i) => { if (v.snap_m > SNAP_WARN && !istHand(i) && !istHand(i - 1) && sportDef().art !== "fuss") warn.push(`Punkt ${viaLabel(i, route.vias.length)} liegt ${fmt(v.snap_m)} m neben dem Weg (Route beginnt/endet am Weg)`); });
-      if (route.quellen && route.quellen.hand > 1) warn.push(`${km(route.quellen.hand)} km von Hand gezeichnet (kein Wegnetz, nicht geprüft)`);
+      const ersatz = route.legs.map((l, i) => (l.ersatz ? i : -1)).filter((i) => i >= 0);
+      ersatz.forEach((i) => warn.push(`Abschnitt ${viaLabel(i, route.vias.length)} → ${viaLabel(i + 1, route.vias.length)}: kein Weg gefunden, gerade Linie (nicht geprüft)`));    // kein-weg-1.0
+      if (route.quellen && route.quellen.hand > 1 && !(ersatz.length && !route.legs.some((l, i) => istHand(i)))) warn.push(`${km(route.quellen.hand)} km von Hand gezeichnet (kein Wegnetz, nicht geprüft)`);
       if (route.quellen && route.quellen.spur > 1) warn.push(`${km(route.quellen.spur)} km aus eigener Spur (nicht geprüft: Zugang, Gelände und Verhältnisse)`);
     } else if (route.quellen && route.quellen.spur > 1 && !(route.quellen.ski > 1)) warn.push(`${route.sport === "skitour" ? "Skitour: " : ""}${km(route.quellen.spur)} km aus eigener Spur, ${km(route.quellen.hand)} km von Hand – eine alte Spur sagt nichts über Zugang, Gelände, Lawinen oder Verhältnisse von heute`);
     else if (route.quellen && route.quellen.ski > 1) warn.push(`Skitour: ${km(route.quellen.ski)} km auf Skitourenrouten (swisstopo/SAC), ${route.quellen.spur > 1 ? km(route.quellen.spur) + " km aus eigener Spur, " : ""}${km(route.quellen.hand)} km von Hand – Gelände, Lawinen und Zugang nicht geprüft`);
@@ -1416,8 +1418,7 @@
     if (route.hoehe_fehlt) warn.push("Höhendaten fehlen teilweise");
     const pa = passHinweise(), tp = route.legs.flatMap((l) => l.geteilt || []);
     box.className = "rp-status" + (warn.length || pa.length || tp.length ? " warn" : " ok");
-    const teilName = (g) => (g.name ? esc(g.name) : g.art === "netz" ? `einen Punkt auf deiner Spur${g.spur && g.spur.date && window.RSP ? " vom " + esc(window.RSP.datum(g.spur.date)) : ""}` : "einen Zwischenpunkt (Mitte der Luftlinie)") + (g.gemerkt ? " (vom letzten Mal gemerkt)" : "");
-    const teilHtml = tp.length ? `<p class="rp-teil"><b>Automatisch geteilt:</b> der Server schaffte ${tp.length > 1 ? "lange Abschnitte" : "einen langen Abschnitt"} nicht am Stück. Die Route führt darum durch ${tp.map(teilName).join(", ")}. Eine andere Strecke: selbst ein Zwischenziel setzen.</p>` : "";
+    const teilHtml = tp.length ? `<p class="rp-teil">Lange Strecke in Teilen gerechnet.</p>` : "";
     const passHtml = pa.length ? `<p class="rp-pass"><b>Pässe:</b> ${pa.map((h) => esc(h.text)).join(" · ")} – <a href="${esc(window.RPASS.TCS)}" target="_blank" rel="noopener">aktueller Stand beim TCS</a> <small>(übliche Sperrzeiten laut TCS, kein aktueller Zustand)</small></p>` : "";
     box.innerHTML = (warn.length ? `<b>Hinweise:</b> ${warn.map(esc).join(" · ")}` : pa.length || tp.length ? "" : `Route über laut OSM erlaubte Wege berechnet (${esc(route.prov.routing)}, Profil ${esc(RT.profilName(route.engine))}). Das hängt von den Kartendaten ab und ist keine rechtliche Garantie.`) + teilHtml + passHtml;
   }
@@ -2340,7 +2341,7 @@
     };
     $("rp-loop").onclick = () => { if (ST.vias.length < 2) return; const a = ST.vias[0], b = ST.vias[ST.vias.length - 1]; if (a[0] === b[0] && a[1] === b[1]) return; const v = ST.vias.slice(); einfuegen(v, v.length, a.slice(), (ST.names || [])[0] || null); ST.handNach[v.length - 2] = null; setVias(v, "Rundtour", { fit: false }); };
     $("rp-undo").onclick = () => { if (!history.length) return; const h = history.pop(); if (Array.isArray(h)) { ST.vias = h; } else { ST.vias = h.vias; ST.names = h.names; ST.pausen = h.pausen; ST.handNach = h.handNach; } renderVias(); reroute(false); };
-    $("rp-new").onclick = () => { history.push({ vias: ST.vias.slice(), names: par("names"), pausen: par("pausen"), handNach: par("handNach") }); ST.vias = []; ST.names = []; ST.pausen = []; ST.wetterGespeichert = null; ST.handNach = []; ST.editId = null; ST.manual = false; $("pl-name").value = ""; $("pl-msg").textContent = ""; setAddMode(true); renderVias(); reroute(false); };
+    $("rp-new").onclick = () => { ST.manual = PS.istNurHand(consent()); renderMagnet(); history.push({ vias: ST.vias.slice(), names: par("names"), pausen: par("pausen"), handNach: par("handNach") }); ST.vias = []; ST.names = []; ST.pausen = []; ST.wetterGespeichert = null; ST.handNach = []; ST.editId = null; ST.manual = false; $("pl-name").value = ""; $("pl-msg").textContent = ""; setAddMode(true); renderVias(); reroute(false); };
     // V6.6 (Teil 0): «Rückgängig» und «Alle Punkte löschen» auch im eingeklappten Blatt (vorher nur unten in der Werkzeugzeile)
     $("rp-undo-k").onclick = () => $("rp-undo").click();
     $("rp-clear").onclick = () => {

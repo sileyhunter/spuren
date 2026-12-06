@@ -198,7 +198,7 @@ test("Stil: neue CSS ohne feste Farben, hell und dunkel über Variablen; Version
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(neu) && !/rgba?\(/.test(neu), "nur Variablen");
   assert.match(neu, /:root\[data-theme="light"\] \.zmarke/, "heller Modus eigens");
   assert.match(neu, /\.mp-ueber-karte \{[^}]*border-radius: 18px/);
-  assert.match(R("sw.js"), /notebook-v9(?:6(?:10-zone-stufe|20-stufentest|30-text-diaet|40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet)-/, "Service-Worker-Cache");
+  assert.match(R("sw.js"), /notebook-v9(?:6(?:10-zone-stufe|20-stufentest|30-text-diaet|40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg)-/, "Service-Worker-Cache");
   assert.match(R("CHANGELOG.md"), /V9\.61\.0/); assert.match(R("docs/offen-nach-v55.md"), /\b261\b/);
   assert.match(R("CLAUDE.md"), /test_v9610\.cjs/);
 });

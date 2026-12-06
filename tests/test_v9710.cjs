@@ -61,10 +61,10 @@ test("Kalender: Wochentitel wird nicht mehr abgeschnitten, Pillen mit zwei Sport
 });
 
 test("Doku und Datenschutz: CHANGELOG, offene Punkte, Testliste, Cache, Demo; keine echten Werte", () => {
-  assert.match(R("CHANGELOG.md"), /^# Änderungen\s+## V9\.71\.0 · 06\.12\.2026/); assert.match(R("CHANGELOG.md"), /nachher-in-aktivitaet-1\.0/);
+  assert.match(R("CHANGELOG.md"), /## V9\.71\.0 · 06\.12\.2026 · «Nach dem Training»/); assert.match(R("CHANGELOG.md"), /nachher-in-aktivitaet-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /\n271\. \*\*V9\.71\.0/);
   const cl = R("CLAUDE.md"); assert.ok(cl.includes("tests/test_v9710.cjs") && cl.includes("tools/durchklick_aktivitaet.py"));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9710-nachher-in-aktivitaet-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:710-nachher-in-aktivitaet|720-abstecher-weg)-/);
   assert.ok(!R("demo.html").includes("V81UI.zeile"), "Demo neu erzeugt (ohne die Leiste im Tagesblatt)");
   for (const f of ["js/v81-ui.js", "js/explorer.js", "tools/durchklick_aktivitaet.py"]) assert.ok(!/SPUREN_PW\s*=\s*\S/.test(R(f)), f + ": kein Passwort");
   assert.ok(/V9\.71\.0/.test(R("docs/anleitung/dateien.md")), "dateien.md führt V9.71.0");

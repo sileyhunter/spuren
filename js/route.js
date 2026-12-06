@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-3.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-4.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -218,11 +218,41 @@
     if (e.kind !== "dienst" && e.kind !== "netz") return false;
     return /zu lang|überlastet|killed|watchdog|timeout|Zeitüberschreitung/i.test(`${e.message || ""} ${e.detail || ""}`) && !/position not mapped|no track found|target island/i.test(`${e.detail || ""}`);
   };
-  /** Zwei aufeinanderfolgende Abschnitte zu einem zusammensetzen (am Zwischenpunkt höchstens 25 m Abstand, sonst null). */
+  /** Der Server meldet: hier gibt es kein Wegnetz (Punkt neben dem Wegnetz, keine Verbindung, Insel) – anders als «zu lang» oder «Dienst gestört». */
+  RT.keinWegFehler = function (e) {
+    if (!e || (e.kind !== "dienst" && e.kind !== "netz")) return false;
+    return /position not mapped|not mapped in existing datafile|no track found|target island/i.test(`${e.detail || ""} ${e.message || ""}`);
+  };
+  /** abstecher-weg-1.0 (V9.71.0): Liegt der Zwischenpunkt neben der eigentlichen Strecke (Seitenstrasse, Seitental), führt die erste Hälfte hinein und die zweite
+   *  auf demselben Weg wieder hinaus. Dieses Stück, das beide Hälften rückwärts gemeinsam haben, wird bei beiden weggelassen; die Route läuft dann ohne
+   *  Abstecher am Abzweig vorbei. Vergleich über die Punkte (BRouter gibt auf 6 Stellen gerundete OSM-Punkte zurück; gleiche Punkte = gleicher Weg, höchstens 3 m Abweichung).
+   *  Gibt { la, lb, laenge } (gekürzte Hälften, Länge EINES Wegs des Abstechers in m) oder null, wenn es keinen Abstecher gibt. */
+  RT.abstecherKuerzen = function (la, lb) {
+    const A = la.coords, B = lb.coords, n = A.length, m = B.length;
+    let j = 1;
+    while (j < n && j < m && RT.hav(A[n - 1 - j][0], A[n - 1 - j][1], B[j][0], B[j][1]) <= 3) j++;
+    const k = j - 1;                                    // so viele Schritte rückwärts gemeinsam (0 = kein Abstecher)
+    if (k < 1 || n - k < 2 || m - k < 2) return null;
+    let laenge = 0; for (let i = 0; i < k; i++) laenge += RT.hav(B[i][0], B[i][1], B[i + 1][0], B[i + 1][1]);
+    if (laenge < 20) return null;                       // ein paar Meter Schnörkel am Zwischenpunkt sind kein Abstecher
+    const len = (C, i0, i1) => { let d = 0; for (let i = i0; i < i1; i++) d += RT.hav(C[i][0], C[i][1], C[i + 1][0], C[i + 1][1]); return d; };
+    const clip = (edges, C, lo, hi) => edges.filter((x) => x.i1 > lo && x.i0 < hi).map((x) => {
+      const i0 = Math.max(x.i0, lo), i1 = Math.min(x.i1, hi), cut = i0 !== x.i0 || i1 !== x.i1;
+      return Object.assign({}, x, { i0: i0 - lo, i1: i1 - lo }, cut && isNum(x.dist) ? { dist: len(C, i0, i1) } : {});
+    });
+    const Lc = n - 1 - k;
+    const sub = (L, coords, edges) => Object.assign({}, L, { coords, edges, props: Object.assign({}, L.props, { trackLength: null, ascend: null, time: null }) });
+    return { la: sub(la, A.slice(0, Lc + 1), clip(la.edges, A, 0, Lc)), lb: sub(lb, B.slice(k), clip(lb.edges, B, k, m - 1)), laenge };
+  };
+  /** Zwei aufeinanderfolgende Abschnitte zu einem zusammensetzen (am Zwischenpunkt höchstens 25 m Abstand, sonst null). Ein Abstecher zum Zwischenpunkt
+   *  wird dabei weggelassen (abstecherKuerzen); der Zwischenpunkt trägt dann abseits: true und liegt nicht mehr auf der Route. */
   RT.legVerbinden = function (la, lb, punkt) {
     if (!la || !lb || !la.coords.length || !lb.coords.length) return null;
-    const e = la.coords[la.coords.length - 1], c = lb.coords[0], gap = RT.hav(e[0], e[1], c[0], c[1]);
+    let e = la.coords[la.coords.length - 1], c = lb.coords[0], gap = RT.hav(e[0], e[1], c[0], c[1]);
     if (gap > 25) return null;
+    let abseits = false;
+    const ab = RT.abstecherKuerzen(la, lb);
+    if (ab) { la = ab.la; lb = ab.lb; abseits = true; e = la.coords[la.coords.length - 1]; c = lb.coords[0]; gap = RT.hav(e[0], e[1], c[0], c[1]); }
     const skip = gap < 0.5 ? 1 : 0, off = la.coords.length - skip;
     const coords = la.coords.concat(lb.coords.slice(skip));
     const edges = la.edges.map((x) => Object.assign({}, x));
@@ -232,7 +262,7 @@
       if (i1 > i0) edges.push(Object.assign({}, x, { i0, i1 }));
     }
     const sum = (k) => (isNum(la.props[k]) && isNum(lb.props[k]) ? la.props[k] + lb.props[k] : null);
-    const teil = (la.geteilt || []).concat(punkt ? [{ lon: e[0], lat: e[1], name: punkt.name || null, art: punkt.art || null, gemerkt: !!punkt.gemerkt, spur: punkt.spur || null }] : [], lb.geteilt || []);
+    const teil = (la.geteilt || []).concat(punkt ? [{ lon: abseits ? punkt.lon : e[0], lat: abseits ? punkt.lat : e[1], name: punkt.name || null, art: punkt.art || null, gemerkt: !!punkt.gemerkt, spur: punkt.spur || null, abseits }] : [], lb.geteilt || []);
     return { coords, edges, props: Object.assign({}, la.props, { trackLength: sum("trackLength"), ascend: sum("ascend"), time: sum("time") }), url: la.url || lb.url || "", geteilt: teil };
   };
   /** Abschnitt a → b teilen. hole(p, q) = Promise<Abschnitt> (wirft RouteError), kandidaten(p, q) = Promise<[{ lon, lat, name, art }]> nach Eignung
@@ -542,6 +572,7 @@
       }
       legInfo.push({ i0: Math.max(0, base), i1: lon.length - 1, props: leg.props, url: leg.url || "" });
       if (leg.geteilt && leg.geteilt.length) legInfo[legInfo.length - 1].geteilt = leg.geteilt;      // teilen-1.0: automatisch gesetzte Zwischenpunkte
+      if (leg.ersatz) legInfo[legInfo.length - 1].ersatz = true;                                      // kein-weg-1.0: der Server fand hier kein Wegnetz, gerade Linie
     });
     for (const s of segs) { s.d0 = d[s.i0]; s.d1 = d[s.i1]; }
     const art = meta.sport && RT.SPORTS[meta.sport] ? RT.SPORTS[meta.sport].art : "rad";

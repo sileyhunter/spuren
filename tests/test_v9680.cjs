@@ -206,12 +206,9 @@ test("Seite: Kandidaten (gemerkt, eigene Spuren, Pässe, Luftlinie), Merken und 
   assert.match(UI, /gemerkter Punkt geht nicht mehr: weiter wie sonst/, "geht der gemerkte Punkt nicht mehr, gilt der alte Weg");
 });
 
-test("Seite: Hinweis nennt Pass, Spur mit Datum, Luftlinie und «vom letzten Mal gemerkt»", () => {
-  assert.match(UI, /einen Punkt auf deiner Spur/);
-  assert.match(UI, /window\.RSP\.datum\(g\.spur\.date\)/);
-  assert.match(UI, /\(vom letzten Mal gemerkt\)/);
-  assert.match(UI, /einen Zwischenpunkt \(Mitte der Luftlinie\)/);
-  assert.match(UI, /selbst ein Zwischenziel setzen/);
+test("Seite: Hinweis zur Teilung (seit V9.71.0 kurz, ohne Zwischenpunkte auf der Karte)", () => {
+  assert.match(UI, /Lange Strecke in Teilen gerechnet\./);
+  assert.doesNotMatch(UI, /einen Zwischenpunkt \(Mitte der Luftlinie\)/, "V9.71.0: keine Beschreibung der Zwischenpunkte mehr");
 });
 
 test("Datenschutz: gemerkt wird nur im Gerät, Spuren werden nicht gesendet", () => {
@@ -225,7 +222,7 @@ test("Datenschutz: gemerkt wird nur im Gerät, Spuren werden nicht gesendet", ()
 });
 
 test("Versionen und Dokumentation", () => {
-  assert.equal(RT.VERSIONS.teilen, "teilen-3.0");   // V9.70.0: sehr lange Rad-Strecken werden gleich geteilt (vorher teilen-2.0)
+  assert.match(RT.VERSIONS.teilen, /^teilen-[34]\.0$/);   // V9.70.0: sehr lange Rad-Strecken werden gleich geteilt (vorher teilen-2.0)
   const cl = R("CHANGELOG.md"), offen = R("docs/offen-nach-v55.md"), dat = R("docs/anleitung/dateien.md"), kr = R("docs/anleitung/karte-routen.md"), cm = R("CLAUDE.md");
   assert.match(cl, /V9\.68\.0 · 06\.12\.2026 · .*\(teilen-2\.0\)/);
   assert.match(offen, /\n268\./);

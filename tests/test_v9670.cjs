@@ -205,23 +205,20 @@ test("legsFor: bei «zu lang» wird geteilt, aber nicht bei Alternativen, Sperrf
 test("Fortschritt, Hinweis und Zwischenpunkte auf der Karte", () => {
   assert.match(UI, /eine lange Strecke wird geteilt, weil der Server sie nicht am Stück schafft/);
   assert.match(UI, /const teilung = \(\) => \{ geteilt\+\+; zeige\(\); \}/);
-  assert.match(UI, /legsFor\(ep, e, vias, \{ hand, fort, teilung \}\)/);
-  assert.match(UI, /<b>Automatisch geteilt:<\/b>/);
-  assert.match(UI, /selbst ein Zwischenziel setzen/, "ehrlicher Hinweis, dass die Strecke anders sein kann");
-  assert.match(UI, /rp-pin teil/);
-  assert.match(UI, /renderMarkers\(\);\s*\/\/ teilen-1\.0/);
+  assert.match(UI, /legsFor\(ep, e, vias, \{ hand, fort, teilung(?:, ersatz: true)? \}\)/);
   assert.match(HTML, /\.rp-pin\.teil \{[^}]*pointer-events: none/, "der kleine Punkt ist nur zum Ansehen");
   assert.doesNotMatch(HTML, /\.rp-pin\.teil[^}]*#[0-9a-fA-F]{3,6}/, "keine festen Farben");
+  assert.match(UI, /Lange Strecke in Teilen gerechnet\./, "V9.71.0: kurzer Hinweis"); assert.doesNotMatch(UI, /rp-pin teil/, "V9.71.0: keine Ringe auf der Karte");
   assert.match(UI, /passLage\(/);
   assert.match(UI, /const PASSLAGE = new Map\(\)/, "genaue Passlage nur einmal suchen");
 });
 
 test("Versionen und Dokumentation", () => {
-  assert.match(RT.VERSIONS.teilen, /^teilen-[123]\.0$/);
+  assert.match(RT.VERSIONS.teilen, /^teilen-[1234]\.0$/);
   const cl = R("CHANGELOG.md"), offen = R("docs/offen-nach-v55.md"), dat = R("docs/anleitung/dateien.md"), kr = R("docs/anleitung/karte-routen.md"), cm = R("CLAUDE.md");
   assert.match(cl, /V9\.67\.0 · 06\.12\.2026 · .*\(teilen-1\.0\)/);
   assert.match(offen, /\n267\./);
   assert.match(dat, /teilen-1\.0/); assert.match(kr, /teilen-1\.0/);
   assert.match(cm, /tests\/test_v9670\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg)-2026-12-06"/);
 });

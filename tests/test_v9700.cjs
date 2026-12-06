@@ -11,9 +11,9 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const UI = R("js/routen-ui.js");
 
 test("Kennungen: teilen-3.0, werte-im-graf-1.0, anstiege-im-graf-1.0, texte-kurz-1.0", () => {
-  assert.equal(RT.VERSIONS.teilen, "teilen-3.0"); assert.equal(RT.VERSIONS.werte, "werte-im-graf-1.0");
+  assert.match(RT.VERSIONS.teilen, /^teilen-[34]\.0$/, "teilen-3.0 (V9.70.0), seit V9.71.0 teilen-4.0"); assert.equal(RT.VERSIONS.werte, "werte-im-graf-1.0");
   assert.equal(RT.VERSIONS.anstiegeGraf, "anstiege-im-graf-1.0"); assert.equal(RT.VERSIONS.texte, "texte-kurz-1.0");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:700-werte-im-graf|710-nachher-in-aktivitaet)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg)-2026-12-06"/);
 });
 
 test("werte-im-graf-1.0: Wert am Cursor steht in jedem Streifen; Fahne mit km, Höhe, Steigung, Uhrzeit", () => {
