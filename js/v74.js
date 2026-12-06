@@ -18,7 +18,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
+  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
                                                                         // 1.2 (V8.3): Nachholen nur noch als Vorschlag (Tagescoach, js/v83.js), nie von selbst
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;

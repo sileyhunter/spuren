@@ -40,7 +40,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -699,6 +699,16 @@
       }
       return out;
     };
+    // V9.76.0 wiedereinstieg-1.0 (Silas 6.12.2026: «die Seite soll mitdenken»): nach einer Pause von drei oder mehr Tagen am Stück (Tage ohne Zeit oder ohne Sportart, in dieser Woche)
+    // sollen die ersten zwei Trainingstage nichts Hartes an Land sein – erst locker wieder hineinfinden. Nur eine weiche Regel (Abzug im Tageswert, nie ein Verbot): wer unter der Woche
+    // ohnehin nie Zeit hat, behält seine Schlüsseleinheiten am Wochenende; gibt es einen anderen Tag, geht die harte Einheit dorthin.
+    const keinTraining = (j) => j >= 0 && j < T.length && !!V[j] && (V[j].min === 0 || (Array.isArray(V[j].sport) && V[j].sport.length === 0));
+    const pauseVor = (j) => { let n = 0; for (let k = j - 1; k >= 0 && keinTraining(k); k--) n++; return n; };
+    const pauseGrund = (i, e) => {
+      if (!e || e.art === "koppel" || !hartLand(e) || keinTraining(i)) return null;
+      const n0 = pauseVor(i), n1 = i > 0 && !keinTraining(i - 1) ? pauseVor(i - 1) : 0, n = Math.max(n0, n1);
+      return n >= 3 ? `Wiedereinstieg nach ${n} Tagen ohne Training: die ersten zwei Tage locker` : null;
+    };
     const testGrund = (i, e) => { const u = umfeld(i, e).filter((x) => !x.weich); return u.length ? u[0].grund : null; };
     // V9.27 anpassen-grenzen-1.0: «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan. opt.variante = 0: der beste (unverändert); > 0: eine
     // Alternative – lockere Einheiten werden zum Teil freigegeben und der Tageswert bekommt eine feste, reproduzierbare Abweichung (± 30, kleiner als jede
@@ -714,6 +724,7 @@
       if (istTest(e)) { if (landTest(e)) { for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && hartLand(x))) s -= 100; for (const j of [i - 1, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 60; } if (!nb(i - 1).length) s += 10; }   // V9.73.0: zwei Tests an Tagen hintereinander −60 (weich)
       else if (hartLand(e)) for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 100;
       if (B.some((x) => x.sport === e.sport)) s -= 45;
+      if (pauseGrund(i, e)) s -= 40;                                                // V9.76.0 wiedereinstieg-1.0 (weich)
       if (hart(e)) { if (hartAm(i, e)) s -= 60; s -= neben(i - 1, e) + neben(i + 1, e); }
       if (land(e) && ((hart(e) && B.some((x) => x.art === "lang" && land(x))) || (e.art === "lang" && B.some((x) => hart(x) && land(x))))) s -= 120;
       if (e.art === "lang" && B.some((x) => x.art === "lang")) s -= 50;
@@ -739,6 +750,15 @@
     const offen = [];
     for (const p of L) {
       const i = p.von, sp = p.e.sport, k = p.koppel;
+      // V9.76.0 wiedereinstieg-1.0: eine harte Einheit direkt nach einer Pause geht auf einen sauberen späteren oder früheren Tag derselben Woche (kein harter Nachbar, keine lange Einheit
+      // dazu, höchstens ein paar Tage verschoben); gibt es keinen, bleibt sie, wo sie ist – die Pause allein ist nie ein Grund, eine Schlüsseleinheit fallen zu lassen
+      if (!k && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !istEigen(p.e) && pauseGrund(i, p.e)) {
+        // «sauber» sieht auch voraus: was an einem Tag oder seinen Nachbartagen noch auf seinen Platz wartet (hart an Land, lange Einheit an Land), zählt als belegt
+        const wartet = (j, f) => L.some((q) => q !== p && q.von === j && f(q.e));
+        const sauber = (j) => !wartet(j, (x) => land(x) && (hart(x) || x.art === "lang")) && !wartet(j - 1, hartLand) && !wartet(j + 1, hartLand);
+        const alt = waehle(p, (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e) && rest(j) >= p.e.dauer && !pauseGrund(j, p.e) && sauber(j) && scoreBasis(p, j) >= -45, false);
+        if (alt != null) { p.grund = "Wiedereinstieg nach der Pause"; setzen(p, alt, p.e, false); continue; }
+      }
       if (T[i].fest || !erlaubt(i, sp) || aktTag(i) || nachKraft(p.e, i) || regelGrund(i, p.e) || (!langOk(p.e, i) && langFrei(p)) || frei1(p)) {
         if (frei1(p) && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !nachKraft(p.e, i) && !regelGrund(i, p.e)) { p.freigabe = true; p.grund = "andere Verteilung"; offen.push(p); continue; }   // V9.27: Alternative
         p.grund = T[i].fest ? (T[i].date < (opt.heute || "") ? "Tag vorbei" : "Tag fest") : !erlaubt(i, sp) ? "Verfügbarkeit" : aktTag(i) ? "Tag der Aktivität draussen" : nachKraft(p.e, i) ? schonGrund(i) : regelGrund(i, p.e) || "Tag für lange Einheiten";   // V7.6.1: Grund in der Meldung

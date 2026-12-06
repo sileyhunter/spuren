@@ -204,11 +204,25 @@
   };
 
   /* ---------- «Woche anpassen?» ab dem dritten Tag «vorsichtig» in Folge ---------- */
+  /** erholung-auto-1.0: Rest der Woche einmal je Woche selbst als Erholungswoche rechnen. → "laeuft" | "fertig" | "fehler" (Zustand dieser Woche) */
+  const AUTO_ERH = new Map();
+  M.autoErholung = function (mo) {
+    if (!U66() || !U66().aendern) return "fehler";
+    if (!AUTO_ERH.has(mo)) {
+      AUTO_ERH.set(mo, "laeuft");
+      Promise.resolve(U66().aendern(mo, { art: "erholung" })).then((f) => { AUTO_ERH.set(mo, f ? "fehler" : "fertig"); if (f) console.error(f); neuZeichnen(); }, (e) => { console.error(e); AUTO_ERH.set(mo, "fehler"); neuZeichnen(); });
+    }
+    return AUTO_ERH.get(mo);
+  };
+  M.autoErholungZustand = (mo) => AUTO_ERH.get(mo) || null;
   /** Karte mit dem Vorschlag (nur heute, nicht in Erholungs-, Taper- oder Rennwochen, nicht nach «Nicht jetzt» in dieser Woche). */
   M.erholungKarte = function (ds, K) {
     if (!bereit() || ds !== heute() || !K || !K.w) return "";
     const mo = V64().montag(ds), n = V74().serie(M.stand, ds);
     if (n < V74().SERIE || K.w.erholung || K.w.taper || K.w.erholung_ab || K.w.tage.some((t) => t.rennen) || lsGet("sf.aa.nein") === mo) return "";
+    // V9.76.0 erholung-auto-1.0 (Silas 6.12.2026: «ich brauche keine Mitteilung … ich vertraue dir»): ab dem dritten Tag «vorsichtig» oder krank in Folge rechnet die Seite den Rest
+    // der Woche selbst als Erholungswoche; nur wenn das Speichern scheitert, bleibt die Karte mit dem Knopf stehen
+    if (M.autoErholung(mo) !== "fehler") return "";
     const W = V6();
     return `<div class="card aa-banner aa-erh" role="status"><div class="aa-kopf">${W.icon("ampel", 16)}<b>Seit ${n} Tagen Vorsicht</b></div>
       <p class="aa-text">Rest der Woche wie eine Erholungswoche rechnen? Weniger Stunden, nur eine kurze Schlüsseleinheit, Laufen und Schwimmen locker; gesperrte Tage bleiben. Es ändert sich erst, wenn du tippst.</p>
