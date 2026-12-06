@@ -110,7 +110,7 @@ test("Seite: Reiter Sonne/UV, UV-Farben, Kopfzeile, Symbole, Empfehlungen, Uhrze
   assert.match(ui, /flag\.textContent = `km \$\{km\(d\)\} · \$\{fmt\(a\.ele\)\} m` \+ \(fo && isNum\(fo\.t\)/, "Uhrzeit an der senkrechten Linie");
   for (const v of ["u0", "u3", "u6", "u8", "u11"]) assert.ok(css.includes(`--rp-uv-${v.slice(1)}:`), v);
   assert.ok(html.indexOf('src="js/route-wetter.js"') > html.indexOf('src="js/route-speichern.js"') && html.indexOf('src="js/route-wetter.js"') < html.indexOf('src="js/routen-ui.js"'), "geladen vor dem Planer");
-  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9(?:510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken)-/);
+  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9(?:510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz)-/);
   assert.ok(fs.existsSync(path.join(__dirname, "..", "js", "route-wetter.js")));
   assert.doesNotMatch(R("js/route-wetter.js"), /fetch\(|XMLHttpRequest|document\.|window\./, "rein: kein Netz, kein DOM");
 });

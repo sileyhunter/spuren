@@ -104,20 +104,43 @@
     }
     return out.sort((x, y) => x.faktor - y.faktor).slice(0, opt.max);
   };
-  /** Kandidaten für einen Zwischenpunkt, wenn ein Abschnitt zu lang für den Server ist (teilen-1.0): zuerst Pässe ungefähr zwischen a und b, die im
-   *  Monat (1–12) nicht üblicherweise gesperrt sind (kleinster Umweg zuerst), dann Punkte auf der Luftlinie bei 50 %, 42 % und 58 %.
-   *  Der Pass-Eintrag trägt die Koordinate der Tabelle; die Seite ersetzt sie vor dem Routen durch die genaue der swisstopo-Ortssuche. */
+  /** Wie gut eignet sich ein Punkt k als Zwischenpunkt zwischen a und b? Kleiner ist besser (teilen-2.0). Setzt sich zusammen aus
+   *  Umweg (4 × Mehrweg der Luftlinie über k: wer nicht auf dem Weg liegt, macht eine schlechte Route), Ungleichgewicht (0,3 × wie weit k
+   *  von der Mitte liegt: der Server schafft beide Hälften nur, wenn keine zu lang bleibt; eine zu lange Hälfte wird noch einmal geteilt), Art (Pass −0,12: echter Übergang; Punkt auf eigener Spur bis −0,08 je nach Zahl der Spuren: liegt auf einem
+   *  Weg, den der Server kennt; Mitte der Luftlinie +0,4: nicht geprüft, kann im See oder Fels liegen). Die Gewichte sind Annahmen,
+   *  nicht am echten Server abgestimmt. */
+  RP.teilPunktzahl = function (a, b, k) {
+    const L = RP.hav(a[0], a[1], b[0], b[1]), da = RP.hav(a[0], a[1], k.lon, k.lat), db = RP.hav(k.lon, k.lat, b[0], b[1]);
+    if (!(L > 0) || !(da + db > 0)) return Infinity;
+    let p = 4 * Math.max(0, (da + db) / L - 1) + 0.3 * Math.abs(da / (da + db) - 0.5) * 2;
+    if (k.art === "mitte") p += 0.4;
+    else if (k.art === "pass") p -= 0.12;
+    else if (k.art === "netz") p -= 0.08 * Math.min(k.n || 1, 4) / 4;
+    return p;
+  };
+  /** Kandidaten für einen Zwischenpunkt, wenn ein Abschnitt zu lang für den Server ist, nach Eignung geordnet (RP.teilPunktzahl):
+   *  Pässe ungefähr zwischen a und b, die im Monat (1–12) nicht üblicherweise gesperrt sind; Stellen auf eigenen Spuren (opt.netz aus
+   *  RSP.netzPunkte); Punkte auf der Luftlinie bei 50 %, 42 % und 58 %. Kandidaten, die weniger als 5 km auseinanderliegen, zählen einmal
+   *  (der bessere). Der Pass-Eintrag trägt die Koordinate der Tabelle; die Seite ersetzt sie vor dem Routen durch die genaue der swisstopo-Ortssuche. */
   RP.teilKandidaten = function (a, b, monat, opt) {
-    opt = Object.assign({ maxUmweg: 1.5, minAbstand: 10000, minLuft: 12000, max: 3, anteile: [0.5, 0.42, 0.58], mitPaessen: true }, opt || {});
-    const out = [];
+    opt = Object.assign({ maxUmweg: 1.5, minAbstand: 10000, minLuft: 12000, max: 6, anteile: [0.5, 0.42, 0.58], mitPaessen: true, netz: [], sperrAbstand: 5000 }, opt || {});
+    const roh = [];
     if (opt.mitPaessen) {
       for (const i of RP.ideen(a, b, { maxUmweg: opt.maxUmweg, minAbstand: opt.minAbstand, minLuft: opt.minLuft, max: 8 })) {
         if (RP.hinweis(i.pass, monat).stufe === "gesperrt") continue;
-        out.push({ lon: i.pass.lon, lat: i.pass.lat, name: i.pass.name, art: "pass", pass: i.pass.k });
-        if (out.length >= opt.max) break;
+        roh.push({ lon: i.pass.lon, lat: i.pass.lat, name: i.pass.name, art: "pass", pass: i.pass.k });
       }
     }
-    for (const f of opt.anteile) out.push({ lon: a[0] + (b[0] - a[0]) * f, lat: a[1] + (b[1] - a[1]) * f, name: null, art: "mitte" });
+    for (const n of opt.netz || []) if (n && isNum(n.lon) && isNum(n.lat)) roh.push({ lon: n.lon, lat: n.lat, name: null, art: "netz", n: n.n || 1, spur: n.spur || null });
+    for (const f of opt.anteile) roh.push({ lon: a[0] + (b[0] - a[0]) * f, lat: a[1] + (b[1] - a[1]) * f, name: null, art: "mitte" });
+    for (const k of roh) k.punkte = RP.teilPunktzahl(a, b, k);
+    roh.sort((x, y) => x.punkte - y.punkte);
+    const out = [];
+    for (const k of roh) {
+      if (!isFinite(k.punkte)) continue;
+      if (out.every((o) => RP.hav(o.lon, o.lat, k.lon, k.lat) >= opt.sperrAbstand)) out.push(k);
+      if (out.length >= opt.max) break;
+    }
     return out;
   };
   /** Gilt für diese Fehlermeldung der Tipp «Zwischenziel setzen»? (Server hat abgebrochen oder war zu langsam.) */

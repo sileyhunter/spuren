@@ -173,8 +173,10 @@ test("teileStrecke: höchstens 12 Anfragen für einen Abschnitt, auch wenn nie e
 test("teilKandidaten: Pässe zwischen den Punkten, in der Sperrzeit keine gesperrten, danach Punkte auf der Luftlinie", () => {
   const juli = RPASS.teilKandidaten(CHUR, REALP, 7);
   assert.ok(juli.some((k) => k.art === "pass"), "im Sommer Pässe dabei");
-  assert.equal(juli.filter((k) => k.art === "mitte").length, 3);
-  assert.ok(juli.indexOf(juli.find((k) => k.art === "mitte")) >= juli.filter((k) => k.art === "pass").length, "zuerst die Pässe");
+  assert.ok(juli.filter((k) => k.art === "mitte").length >= 1);
+  const pz = juli.map((k) => RPASS.teilPunktzahl(CHUR, REALP, k));
+  assert.deepEqual(pz.slice().sort((x, y) => x - y), pz, "nach Eignung geordnet (teilen-2.0: nicht mehr «Pässe zuerst», sondern die beste Punktzahl)");
+  assert.ok(juli.findIndex((k) => k.art === "pass") < juli.findIndex((k) => k.art === "mitte"), "ein Pass auf dem Weg kommt vor der Mitte der Luftlinie");
   for (let m = 1; m <= 12; m++) {
     for (const k of RPASS.teilKandidaten(CHUR, REALP, m)) {
       assert.ok(isFinite(k.lon) && isFinite(k.lat), "Koordinate vorhanden");
@@ -190,8 +192,9 @@ test("teilKandidaten: Pässe zwischen den Punkten, in der Sperrzeit keine gesper
 
 /* ---------- 5. Einbau in die Seite ---------- */
 test("legsFor: bei «zu lang» wird geteilt, aber nicht bei Alternativen, Sperrflächen oder einer verworfenen Berechnung", () => {
-  assert.match(UI, /RT\.zuLangFehler\(e\) && my === job && !\(opt && \(opt\.teilen === false \|\| opt\.alt \|\| opt\.nogos\)\)/);
-  assert.match(UI, /RT\.teileStrecke\(\(p, q\) => legHolen\(ep, eng, p, q, opt\), teilKandidaten, vias\[i\], vias\[i \+ 1\], \{ aktiv: \(\) => my === job \}\)/);
+  assert.match(UI, /const teilenOk = !\(opt && \(opt\.teilen === false \|\| opt\.alt \|\| opt\.nogos\)\)/);
+  assert.match(UI, /RT\.zuLangFehler\(e\) && my === job && teilenOk/);
+  assert.match(UI, /RT\.teileStrecke\(\(p, q\) => legHolen\(ep, eng, p, q, opt\), teilKandidaten, vias\[i\], vias\[i \+ 1\], \{ aktiv: \(\) => my === job[^}]* \}\)/);
   assert.match(UI, /CACHE\.set\(key, Promise\.resolve\(t\)\)/, "das zusammengesetzte Ergebnis kommt ins Zwischenlager");
   assert.match(UI, /async function legHolen\(/);
   assert.match(UI, /async function teilKandidaten\(/);
@@ -214,11 +217,11 @@ test("Fortschritt, Hinweis und Zwischenpunkte auf der Karte", () => {
 });
 
 test("Versionen und Dokumentation", () => {
-  assert.equal(RT.VERSIONS.teilen, "teilen-1.0");
+  assert.match(RT.VERSIONS.teilen, /^teilen-[12]\.0$/);
   const cl = R("CHANGELOG.md"), offen = R("docs/offen-nach-v55.md"), dat = R("docs/anleitung/dateien.md"), kr = R("docs/anleitung/karte-routen.md"), cm = R("CLAUDE.md");
-  assert.match(cl.split("\n").slice(0, 6).join("\n"), /V9\.67\.0 · 06\.12\.2026 · .*\(teilen-1\.0\)/);
+  assert.match(cl.split("\n").slice(0, 20).join("\n"), /V9\.67\.0 · 06\.12\.2026 · .*\(teilen-1\.0\)/);
   assert.match(offen, /\n267\./);
   assert.match(dat, /teilen-1\.0/); assert.match(kr, /teilen-1\.0/);
   assert.match(cm, /tests\/test_v9670\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9670-lange-strecken-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:70-lange-strecken|80-teilen-netz)-2026-12-06"/);
 });

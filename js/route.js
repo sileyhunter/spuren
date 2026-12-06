@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-1.0" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-2.0" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -232,13 +232,14 @@
       if (i1 > i0) edges.push(Object.assign({}, x, { i0, i1 }));
     }
     const sum = (k) => (isNum(la.props[k]) && isNum(lb.props[k]) ? la.props[k] + lb.props[k] : null);
-    const teil = (la.geteilt || []).concat(punkt ? [{ lon: e[0], lat: e[1], name: punkt.name || null, art: punkt.art || null }] : [], lb.geteilt || []);
+    const teil = (la.geteilt || []).concat(punkt ? [{ lon: e[0], lat: e[1], name: punkt.name || null, art: punkt.art || null, gemerkt: !!punkt.gemerkt, spur: punkt.spur || null }] : [], lb.geteilt || []);
     return { coords, edges, props: Object.assign({}, la.props, { trackLength: sum("trackLength"), ascend: sum("ascend"), time: sum("time") }), url: la.url || lb.url || "", geteilt: teil };
   };
   /** Abschnitt a → b teilen. hole(p, q) = Promise<Abschnitt> (wirft RouteError), kandidaten(p, q) = Promise<[{ lon, lat, name, art }]> nach Eignung
    *  geordnet. opt: maxTiefe 2 (bis zu vier Teile), maxVersuche 4 Kandidaten je Stufe, maxAnfragen 12 an den Server für diesen einen Abschnitt
    *  (der öffentliche Server wird geschont; ist das Mass voll, bleibt der ursprüngliche Fehler stehen), minLuft 25 km (kürzere Abschnitte werden
-   *  nicht geteilt; in der zweiten Stufe 60 %), aktiv() = false bricht ab. Ergebnis: zusammengesetzter Abschnitt oder null. «veraltet» und «abbruch» gehen durch. */
+   *  nicht geteilt; in der zweiten Stufe 60 %), aktiv() = false bricht ab, erfolg(a, b, punkt) meldet jede gelungene Teilung (auch der Hälften, teilen-2.0: zum Merken).
+   *  Ergebnis: zusammengesetzter Abschnitt oder null. «veraltet» und «abbruch» gehen durch. */
   RT.teileStrecke = async function (hole, kandidaten, a, b, opt, tiefe) {
     opt = Object.assign({ maxTiefe: 2, maxVersuche: 4, maxAnfragen: 12, minLuft: 25000, aktiv: () => true }, opt || {});
     if (!opt.zaehler) opt.zaehler = { n: 0 };                    // gilt für alle Stufen dieses einen Abschnitts (die Rekursion reicht opt weiter)
@@ -263,13 +264,43 @@
       try {
         const [la, lb] = await Promise.all([teil(a, m), teil(m, b)]);
         const leg = RT.legVerbinden(la, lb, k);
-        if (leg) return leg;
+        if (leg) { if (opt.erfolg) { try { opt.erfolg(a, b, k); } catch (x) { /* Merken darf das Teilen nie stören */ } } return leg; }
       } catch (e) {
         if (e && (e.kind === "veraltet" || e.kind === "abbruch")) throw e;
         /* dieser Zwischenpunkt geht nicht (kein Weg, zu weit vom Wegnetz, wieder zu lang): der nächste */
       }
     }
     return null;
+  };
+
+  /* ---------------- Gelungene Teilungen merken (teilen-2.0, V9.68.0) ----------------
+   * Der aussichtslose Versuch am Stück kostet bis zur Zeitgrenze (30 s). Was einmal geteilt gelang, wird je Abschnitt (Start und Ziel auf rund 1 km,
+   * Sportgruppe Rad oder zu Fuss) im Gerät gemerkt; beim nächsten Mal kommt dieser Zwischenpunkt zuerst und der Versuch am Stück entfällt.
+   * Reine Rechnung auf einem einfachen Objekt (die Seite legt es unter «teilmerker» ab): { "<Schlüssel>": { am: ms, p: [{lon,lat,name,art,spur}] } }. */
+  RT.MERKER = { TAGE: 14, MAX_EINTRAEGE: 20, MAX_PUNKTE: 3 };
+  RT.merkerSchluessel = function (a, b, gruppe) {
+    const r = (x) => (Math.round(x * 100) / 100).toFixed(2);
+    return [gruppe || "", r(a[0]), r(a[1]), r(b[0]), r(b[1])].join("|");
+  };
+  const merkerGueltig = (x) => !!x && isNum(x.lon) && isNum(x.lat) && x.lon >= -180 && x.lon <= 180 && x.lat >= -90 && x.lat <= 90;
+  /** Gemerkte Zwischenpunkte für diesen Abschnitt (neueste zuerst), nur wenn der Eintrag nicht älter als TAGE ist. Jeder trägt gemerkt: true. */
+  RT.merkerLesen = function (speicher, schluessel, jetzt) {
+    const e = speicher && typeof speicher === "object" ? speicher[schluessel] : null;
+    if (!e || !isNum(e.am) || !Array.isArray(e.p) || !(jetzt - e.am < RT.MERKER.TAGE * 864e5) || jetzt < e.am - 864e5) return [];
+    return e.p.filter(merkerGueltig).map((x) => ({ lon: x.lon, lat: x.lat, name: x.name || null, art: x.art || null, spur: x.spur || null, gemerkt: true }));
+  };
+  /** Neuen Zwischenpunkt eintragen (vorn), Doppelte auf 2 km zusammenfassen, alte Einträge verwerfen, höchstens MAX_EINTRAEGE. Gibt ein NEUES Objekt zurück. */
+  RT.merkerSchreiben = function (speicher, schluessel, punkt, jetzt) {
+    if (!merkerGueltig(punkt)) return Object.assign({}, speicher || {});
+    const neu = {}, alt = speicher && typeof speicher === "object" ? speicher : {};
+    for (const k of Object.keys(alt)) { const e = alt[k]; if (e && isNum(e.am) && jetzt - e.am < RT.MERKER.TAGE * 864e5 && Array.isArray(e.p)) neu[k] = e; }
+    const vorher = neu[schluessel] && Array.isArray(neu[schluessel].p) ? neu[schluessel].p.filter(merkerGueltig) : [];
+    const p = [{ lon: punkt.lon, lat: punkt.lat, name: punkt.name || null, art: punkt.art || null, spur: punkt.spur || null }]
+      .concat(vorher.filter((x) => RT.hav(x.lon, x.lat, punkt.lon, punkt.lat) >= 2000)).slice(0, RT.MERKER.MAX_PUNKTE);
+    neu[schluessel] = { am: jetzt, p };
+    const ks = Object.keys(neu).sort((x, y) => neu[y].am - neu[x].am);
+    for (const k of ks.slice(RT.MERKER.MAX_EINTRAEGE)) delete neu[k];
+    return neu;
   };
 
   /* ---------------- Anfragen schonen (anfragen-1.0) ----------------

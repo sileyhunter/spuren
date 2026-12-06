@@ -594,18 +594,45 @@
     if (!CACHE.has(key)) CACHE.set(key, RT.fetchLeg(BF, ep, eng, a, b, opt));
     try { return await CACHE.get(key); } catch (e) { CACHE.delete(key); throw e; }
   }
-  /** teilen-1.0: Kandidaten für den Zwischenpunkt (Pässe zwischen den Punkten, die zur geplanten Zeit nicht üblicherweise gesperrt sind; dann Mitte der Luftlinie). */
+  /** teilen-2.0: gelungene Teilungen merken (je Abschnitt, Rad oder zu Fuss, 14 Tage, nur im Gerät). */
+  const merkerGruppe = () => sportDef().art;
+  const merkerLesen = (a, b) => RT.merkerLesen(S.get("teilmerker", {}), RT.merkerSchluessel(a, b, merkerGruppe()), Date.now());
+  function merkerSchreiben(a, b, k) { try { S.set("teilmerker", RT.merkerSchreiben(S.get("teilmerker", {}), RT.merkerSchluessel(a, b, merkerGruppe()), k, Date.now())); } catch (e) { /* Merken ist nur eine Hilfe */ } }
+  /** teilen-1.0/2.0: Kandidaten für den Zwischenpunkt nach Eignung: Gemerktes zuerst, dann Stellen auf DEINEN Spuren (Wegnetz, das der Server kennt), Pässe, die zur
+   *  geplanten Zeit nicht üblicherweise gesperrt sind, und die Mitte der Luftlinie (RPASS.teilKandidaten, RSP.netzPunkte). */
   async function teilKandidaten(a, b) {
     const P = window.RPASS; if (!P) return [];
-    const k = P.teilKandidaten(a, b, new Date(ST.startUnix * 1000).getMonth() + 1, { mitPaessen: sportDef().art === "rad" });
-    for (const x of k) if (x.art === "pass") { const ll = await passLage(P.nach(x.pass)); x.lon = ll[0]; x.lat = ll[1]; }
-    return k;
+    const gemerkt = merkerLesen(a, b);
+    let netz = [];
+    try { if (spurenAn() && C.D) netz = window.RSP.netzPunkte(C.D.activities, ST.sport, a, b); } catch (e) { netz = []; }
+    const k = P.teilKandidaten(a, b, new Date(ST.startUnix * 1000).getMonth() + 1, { mitPaessen: sportDef().art === "rad", netz });
+    await Promise.all(k.map(async (x) => { if (x.art === "pass") { const ll = await passLage(P.nach(x.pass)); x.lon = ll[0]; x.lat = ll[1]; } }));
+    return gemerkt.concat(k.filter((x) => gemerkt.every((g) => P.hav(g.lon, g.lat, x.lon, x.lat) >= 3000)));
   }
   async function legsFor(ep, eng, vias, opt) {
     const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = (opt && opt.hand) || [], my = job;
+    const teilenOk = !(opt && (opt.teilen === false || opt.alt || opt.nogos));
+    /** Abschnitt i bei einem Zwischenpunkt teilen (Abschnitt oder null). Gemerkt wird nur, was in der fertigen Strecke steckt: gelang das Ganze nicht,
+     *  bleibt auch eine gelungene Teilung eines Stücks davon ungemerkt. */
+    const teilen = async (i) => {
+      if (opt && opt.teilung) opt.teilung();
+      const log = [];
+      const t = await RT.teileStrecke((p, q) => legHolen(ep, eng, p, q, opt), teilKandidaten, vias[i], vias[i + 1], { aktiv: () => my === job, erfolg: (p, q, k) => log.push([p, q, k]) });
+      if (t) for (const [p, q, k] of log) if ((t.geteilt || []).some((g) => RT.hav(g.lon, g.lat, k.lon, k.lat) < 3000)) merkerSchreiben(p, q, k);
+      return t;
+    };
     await Promise.all(legs.map(async (_, i) => {
       if (hand[i]) { legs[i] = await handLegE(vias[i], vias[i + 1]); if (opt && opt.fort) opt.fort(); return; }        // hand-1.0: kein Routing, deine Linie
       const key = [ep, eng.engine, JSON.stringify(eng.params), vias[i].join(","), vias[i + 1].join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|");
+      // teilen-2.0: was hier schon einmal nur geteilt gelang, gleich geteilt rechnen – der aussichtslose Versuch am Stück würde bis zur Zeitgrenze (30 s) dauern
+      let teilenVersucht = false;                       // wurde schon vollständig geteilt versucht, wird es nach einem Fehler am Stück nicht wiederholt
+      if (teilenOk && my === job && !CACHE.has(key) && merkerLesen(vias[i], vias[i + 1]).length) {
+        try {
+          const t = await teilen(i);
+          if (t) { CACHE.set(key, Promise.resolve(t)); legs[i] = t; if (opt && opt.fort) opt.fort(); return; }
+          teilenVersucht = true;
+        } catch (e0) { if (!(e0 && e0.kind === "veraltet")) teilenVersucht = true; /* gemerkter Punkt geht nicht mehr: weiter wie sonst (am Stück) */ }
+      }
       for (let versuch = 0; versuch < 2; versuch++) {
         try {
           if (!CACHE.has(key)) CACHE.set(key, RT.fetchLeg(BF, ep, eng, vias[i], vias[i + 1], opt));
@@ -615,10 +642,9 @@
         } catch (e) {
           CACHE.delete(key);
           if (e && e.kind === "veraltet" && my === job && versuch === 0) continue;     // eine ältere Berechnung wurde verworfen, diese hier gilt noch: noch einmal
-          if (RT.zuLangFehler(e) && my === job && !(opt && (opt.teilen === false || opt.alt || opt.nogos))) {       // teilen-1.0: zu lang für den Server → bei einem Zwischenpunkt teilen
+          if (RT.zuLangFehler(e) && my === job && teilenOk && !teilenVersucht) {       // teilen-1.0: zu lang für den Server → bei einem Zwischenpunkt teilen
             try {
-              if (opt && opt.teilung) opt.teilung();
-              const t = await RT.teileStrecke((p, q) => legHolen(ep, eng, p, q, opt), teilKandidaten, vias[i], vias[i + 1], { aktiv: () => my === job });
+              const t = await teilen(i);
               if (t) { CACHE.set(key, Promise.resolve(t)); legs[i] = t; if (opt && opt.fort) opt.fort(); return; }
             } catch (e2) {
               if (e2 && e2.kind === "veraltet" && my === job && versuch === 0) continue;
@@ -1318,7 +1344,8 @@
     if (route.hoehe_fehlt) warn.push("Höhendaten fehlen teilweise");
     const pa = passHinweise(), tp = route.legs.flatMap((l) => l.geteilt || []);
     box.className = "rp-status" + (warn.length || pa.length || tp.length ? " warn" : " ok");
-    const teilHtml = tp.length ? `<p class="rp-teil"><b>Automatisch geteilt:</b> der Server schaffte ${tp.length > 1 ? "lange Abschnitte" : "einen langen Abschnitt"} nicht am Stück. Die Route führt darum durch ${tp.map((g) => esc(g.name || "einen Zwischenpunkt (Mitte der Luftlinie)")).join(", ")}. Eine andere Strecke: selbst ein Zwischenziel setzen.</p>` : "";
+    const teilName = (g) => (g.name ? esc(g.name) : g.art === "netz" ? `einen Punkt auf deiner Spur${g.spur && g.spur.date && window.RSP ? " vom " + esc(window.RSP.datum(g.spur.date)) : ""}` : "einen Zwischenpunkt (Mitte der Luftlinie)") + (g.gemerkt ? " (vom letzten Mal gemerkt)" : "");
+    const teilHtml = tp.length ? `<p class="rp-teil"><b>Automatisch geteilt:</b> der Server schaffte ${tp.length > 1 ? "lange Abschnitte" : "einen langen Abschnitt"} nicht am Stück. Die Route führt darum durch ${tp.map(teilName).join(", ")}. Eine andere Strecke: selbst ein Zwischenziel setzen.</p>` : "";
     const passHtml = pa.length ? `<p class="rp-pass"><b>Pässe:</b> ${pa.map((h) => esc(h.text)).join(" · ")} – <a href="${esc(window.RPASS.TCS)}" target="_blank" rel="noopener">aktueller Stand beim TCS</a> <small>(übliche Sperrzeiten laut TCS, kein aktueller Zustand)</small></p>` : "";
     box.innerHTML = (warn.length ? `<b>Hinweise:</b> ${warn.map(esc).join(" · ")}` : pa.length || tp.length ? "" : `Route über laut OSM erlaubte Wege berechnet (${esc(route.prov.routing)}, Profil ${esc(RT.profilName(route.engine))}). Das hängt von den Kartendaten ab und ist keine rechtliche Garantie.`) + teilHtml + passHtml;
   }

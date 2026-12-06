@@ -66,6 +66,49 @@
     return out.slice(0, RSP.MAX_SPUREN);
   };
 
+  /** teilen-2.0 (V9.68.0): Dein eigenes Wegnetz als Hinweis, wo ein zu langer Abschnitt sinnvoll geteilt werden kann. Sucht Stellen auf DEINEN
+   *  Spuren der passenden Sportart in einem Streifen um die Luftlinie a–b (Breite höchstens 12 % der Länge, mindestens 5 km, nur das mittlere
+   *  Drittel bis Dreifünftel: t 0,2–0,8) und fasst sie in Zellen von 2 km zusammen. Eine Stelle, über die du schon gefahren bist, liegt auf einem
+   *  Weg, den der Server kennt und für diese Sportart zulässt (ein Punkt auf der Luftlinie kann dagegen im See oder Fels liegen). Je Zelle ein echter
+   *  Punkt einer Spur (der, der der Luftlinie am nächsten liegt) und die Zahl der verschiedenen Spuren, die dort durchführen.
+   *  Reine Rechnung im Gerät, nichts wird gesendet. Rückgabe [{lon, lat, t, quer, n, spur:{id,name,date}}], dichteste und beste zuerst, höchstens opt.max. */
+  RSP.netzPunkte = function (acts, planerSport, a, b, opt) {
+    const o = Object.assign({ zelle: 2000, tMin: 0.2, tMax: 0.8, max: 12, minLuft: 15000, maxSpuren: 1500 }, opt || {});
+    if (!RSP.REGELN[planerSport] || !a || !b || !isNum(a[0]) || !isNum(b[0])) return [];
+    const L = RT.hav(a[0], a[1], b[0], b[1]);
+    if (!(L >= o.minLuft)) return [];
+    const quer = isNum(o.quer) ? o.quer : Math.max(5000, 0.12 * L), g = grad((a[1] + b[1]) / 2);
+    const ax = a[0] * g.kx, ay = a[1] * g.ky, vx = b[0] * g.kx - ax, vy = b[1] * g.ky - ay, len = Math.hypot(vx, vy);
+    if (!(len > 0)) return [];
+    const dx = quer / g.kx, dy = quer / g.ky;
+    const r = [Math.min(a[0], b[0]) - dx, Math.min(a[1], b[1]) - dy, Math.max(a[0], b[0]) + dx, Math.max(a[1], b[1]) + dy];
+    const zellen = new Map();
+    let gesehen = 0;
+    for (const act of acts || []) {
+      if (!act || !act.coords || act.coords.length < 2 || !RSP.passt(planerSport, act)) continue;
+      const bb = bbox(act.coords);
+      if (bb[2] < r[0] || bb[0] > r[2] || bb[3] < r[1] || bb[1] > r[3]) continue;
+      if (++gesehen > o.maxSpuren) break;
+      const id = act.id != null ? String(act.id) : String(gesehen);
+      for (const p of act.coords) {
+        if (p[0] < r[0] || p[0] > r[2] || p[1] < r[1] || p[1] > r[3]) continue;
+        const px = p[0] * g.kx - ax, py = p[1] * g.ky - ay, along = (px * vx + py * vy) / len, t = along / len;
+        if (t < o.tMin || t > o.tMax) continue;
+        const q = (px * vy - py * vx) / len, qa = Math.abs(q);
+        if (qa > quer) continue;
+        const key = Math.floor(along / o.zelle) + "," + Math.floor(q / o.zelle);
+        let z = zellen.get(key);
+        if (!z) { z = { best: null, qa: Infinity, ids: new Set() }; zellen.set(key, z); }
+        z.ids.add(id);
+        if (qa < z.qa) { z.qa = qa; z.best = { lon: p[0], lat: p[1], t, quer: qa, spur: { id, name: act.name || "", date: act.date || "" } }; }
+      }
+    }
+    const out = [];
+    for (const z of zellen.values()) if (z.best) out.push(Object.assign({}, z.best, { n: z.ids.size }));
+    out.sort((x, y) => y.n - x.n || x.quer - y.quer);
+    return out.slice(0, o.max);
+  };
+
   /** Längs der Spur: Laufstrecke (m) bis zu jedem Punkt, in einem Zug gerechnet. */
   const laufstrecke = (pts) => { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + RT.hav(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])); return c; };
 
