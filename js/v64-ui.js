@@ -101,7 +101,8 @@
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
       aus: vorbei ? "vergangen" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : null } : null;
     const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
-      ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel }) : w);
+      ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel,
+      wetter: window.WP ? window.WP.karte() : null }) : w);                      // V9.78.0 wetter-plan-1.0: Noten der Tage (nur mit Zustimmung, nie in der Demo)
     const mitKraft = (roh) => {
       const D76 = window.V76;
       if (!D76 || !E75) return { roh, v: verteilt(roh) };

@@ -118,9 +118,10 @@
     const leer = !A.length && !E.length && !rennen;
     // V7.4 ampel-plan-1.0: Anpassung durch die Ampel (Gründe, ursprüngliche Einheit, «Trotzdem wie geplant») und «Woche anpassen?»
     let ampel = ""; try { ampel = window.V74UI && X ? window.V74UI.banner(day, X.t) + window.V74UI.erholungKarte(day, X.K) : ""; } catch (e) { console.error(e); }
+    let wetter = ""; try { wetter = window.WP && day === heuteISO() ? window.WP.karteHTML() : ""; } catch (e) { console.error(e); }          // V9.78.0 wetter-plan-1.0: einmalige Frage
     box.innerHTML = `<div class="ek-kopfzeile"><div><h2>Heutiges Training</h2>${st ? `<span class="ek-stand">${esc(st.text)}</span>` : ""}</div>
         <button type="button" class="btn" data-v6="optionen">Optionen ${V6().icon("plus", 18)}</button></div>
-      ${ampel}
+      ${ampel}${wetter}
       ${rennen ? `<div class="card ek-test v7-rennen">${V6().icon("flagge", 18)}<b>${esc(rennen.name)}</b><small>Renntag</small></div>` : ""}
       ${U ? A.map((a) => U.aktKarte(a, Z ? Z.von.get(a.id) : null)).join("") : ""}
       ${U ? karten.map((k) => k.erledigt ? U.einheitKarte(k.e, day, true).replace('class="card ek-karte v7-ek klein"', 'class="card ek-karte v7-ek klein v7-erl"') : U.einheitKarte(k.e, day) + (window.VPUI ? window.VPUI.zeile(day, k.e) : "")).join("") : ""}
@@ -130,7 +131,8 @@
       ${testHinweis(day)}`;
     binden(box);
     if (U) U.binden(box);
-    if (window.V74UI) { window.V74UI.binden(box); window.V74UI.pruefen(); }     // V7.4: Entscheid von heute speichern, wenn er sich geändert hat
+    if (window.V74UI) { window.V74UI.binden(box); window.V74UI.pruefen(); }
+    if (window.WP) window.WP.binden(box);     // V7.4: Entscheid von heute speichern, wenn er sich geändert hat
     const add = box.querySelector("[data-v7add]");
     if (add) add.onclick = () => { if (window.V66UI && window.V66UI.hinzufuegen) window.V66UI.hinzufuegen(day, () => V59().schliessen()); };
   }

@@ -192,6 +192,7 @@
     return { heute: h, montag: mo, vorschlag, roh, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
       vorher: K.vorher || null, vorherDatum: K.vorherDatum || null,                     // V9.2.1 umplanen-1.1: Sonntag davor bindet den Montag
       ziel: K.ziel || null,                                                              // V9.5 zeit-intensitaet-1.0: Verdichten und Zeit als Ziel wie im Vorschlag
+      wetter: window.WP ? window.WP.karte() : null,                                      // V9.78.0 wetter-plan-1.0
       tl: (e) => { try { return V66().schaetzung(e, BZ).tl; } catch (err) { return null; } },
       o: { phase: K.w.phase, css_s: K.css ? K.css.s : null, kurz: !!(K.w.taper || K.w.erholung) }, jetzt: new Date().toISOString(),
       erholung: K.erh || null, grund: a && a.art === "erholung" ? "Ampel: mehrere Tage «vorsichtig» (ampel-plan-1.0)" : null,

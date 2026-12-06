@@ -40,7 +40,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.0", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.0", wetter: "wetter-plan-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -528,6 +528,17 @@
   const istEigen = (e) => !!e && (e.quelle === "eigen" || e.quelle === "bibliothek" || !!e.gesperrt || !!e.anker);   // V7.3: gesperrte Einheit bleibt am Tag; V9.2: Anker auch
   const hart = (e) => !!e && (!!e.schluessel || e.art === "schluessel_s");
   V66.hart = hart;
+  /** V9.78.0 wetter-plan-1.0: Schwelle (Notenpunkte × Gewicht), höchstens so viele Änderungen je Woche, so viel Wochenwert darf eine Änderung kosten, höchstens so viele Tage weit. */
+  V66.WETTER = { schwelle: 30, max: 2, verlust: 30, tage: 3 };
+  /** Wie stark eine Einheit vom Wetter abhängt (0–1). Im Winter (November bis März) fährt Silas das Rad auf der Rolle: dann zählt das Wetter beim Laufen (lang 1, sonst 0,7);
+   *  im Sommer bei der langen Ausfahrt (1, andere Rad-Einheiten 0,3) und etwas beim Laufen (lang 0,5, sonst 0,3). Alles andere (Schwimmen, Kraft, Rolle) 0. */
+  V66.wetterGewicht = function (e, datum) {
+    if (!e || !datum) return 0;
+    const m = +String(datum).slice(5, 7), winter = m >= 11 || m <= 3;
+    if (e.sport === "lauf") return winter ? (e.art === "lang" ? 1 : 0.7) : (e.art === "lang" ? 0.5 : 0.3);
+    if (e.sport === "rad") return winter ? 0 : e.art === "lang" ? 1 : e.art === "koppel" ? 0 : 0.3;
+    return 0;
+  };
   /** V9.27 anpassen-grenzen-1.0 (Silas 29.11.2026): Tests (Stufentest, CSS-Test) sind keine festen Anker mehr – ein Test des Vorschlags geht auf einen Tag der Woche, an dem
    *  seine Sportart erlaubt und genug Zeit ist; fest bleibt nur, was Silas selbst gesetzt oder gesperrt hat (istEigen). */
   const istTest = (e) => !!e && (e.art === "test" || !!e.test);
@@ -977,6 +988,62 @@
         else if (j !== p.von) { const n = { titel: e.titel, von: T[p.von].date, nach: T[j].date }; P.verschoben.push(n); WEG.set(e, n); }
       } else belegt[i].push(e);
     }
+    // V9.78.0 wetter-plan-1.0 (Silas 6.12.2026: «das mit dem Wetter kann ja auch fürs Laufen gut sein – wenn ich im Winter ohnehin Rolle fahre, bevorzuge ich schönes Wetter beim Laufen»):
+    // opt.wetter = { "JJJJ-MM-TT": { n: 0–100 } } (Note des Tages, 100 = schön). Eine Einheit, die vom Wetter abhängt (V66.wetterGewicht: im Sommer die lange Ausfahrt, im Winter das Laufen),
+    // geht auf einen deutlich schöneren Tag der Woche (Note um mindestens V66.WETTER.schwelle besser), allein oder im Tausch mit einer anderen Einheit; höchstens V66.WETTER.max Änderungen.
+    // Nie: heute und morgen (Garmin ist schon gesendet), eigene, feste und ortsfeste Einheiten, Tests, lange Ausfahrt mit Koppellauf, Tage ohne Vorhersage; jeder Zieltag gilt wie beim Verschieben
+    // (Sportart, Zeit, Tagesregeln, Kraft, Aktivität draussen); nie mehr harte Tage hintereinander als vorher, und der Wochenwert sinkt nie um mehr als V66.WETTER.verlust.
+    P.wetter = [];
+    const WT = opt.wetter && typeof opt.wetter === "object" && opt.heute ? opt.wetter : null;
+    if (WT) {
+      const ab = add(opt.heute, 2), Wz = V66.WETTER;
+      const note = (i) => { const x = T[i] && WT[T[i].date]; return x && isNum(x.n) ? x.n : null; };
+      const beweglich = (e, i) => !T[i].fest && T[i].date >= ab && VON.has(e) && !istEigen(e) && !istOrtsfest(e) && !istTest(e) && e.art !== "koppel" && !belegt[i].some((x) => x.art === "koppel");
+      const wert = (e, i) => { const n = note(i); return n == null ? 0 : V66.wetterGewicht(e, T[i].date) * (n - 50); };
+      const gueltig = (e, j) => {                                        // e liegt schon auf Tag j
+        if (!passtNach(e, j) || (e.art === "lang" && !langOk(e, j))) return false;                  // bevorzugte Tage für lange Einheiten gelten weiter
+        const Lj = belegt[j];
+        return !(e.art === "lang" && land(e) && Lj.some((x) => x !== e && (hartLand(x) || (x.art === "lang" && land(x)))));
+      };
+      const umlegen = (e, j) => {
+        const r = WEG.get(e), grund = "schöneres Wetter";
+        if (r) { if (j === VON.get(e)) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(e); } else { r.nach = T[j].date; r.grund = grund; } }
+        else if (j !== VON.get(e)) { const n = { titel: e.titel, von: T[VON.get(e)].date, nach: T[j].date, grund }; P.verschoben.push(n); WEG.set(e, n); }
+      };
+      for (let runde = 0; runde < Wz.max; runde++) {
+        const w0 = wochenWert(), h0 = harteNachbarn(), r0 = T.map((t, i) => rest(i));
+        let best = null;
+        const pruefe = (e, i, j, f) => {                                   // e von i nach j, f (oder nichts) von j nach i
+          belegt[i].splice(belegt[i].indexOf(e), 1);
+          if (f) belegt[j].splice(belegt[j].indexOf(f), 1);
+          belegt[j].push(e); if (f) belegt[i].push(f);
+          try {
+            if (rest(i) < Math.min(0, r0[i]) || rest(j) < Math.min(0, r0[j])) return;
+            if (!gueltig(e, j) || (f && !gueltig(f, i))) return;
+            const g = wert(e, j) - wert(e, i) + (f ? wert(f, i) - wert(f, j) : 0);
+            if (g < Wz.schwelle || (best && g <= best.g)) return;
+            if (harteNachbarn() > h0 || wochenWert() < w0 - Wz.verlust) return;
+            best = { e, i, j, f, g };
+          } finally {
+            belegt[j].splice(belegt[j].indexOf(e), 1); if (f) belegt[i].splice(belegt[i].indexOf(f), 1);
+            belegt[i].push(e); if (f) belegt[j].push(f);
+          }
+        };
+        T.forEach((t, i) => belegt[i].slice().forEach((e) => {
+          if (!beweglich(e, i) || !V66.wetterGewicht(e, t.date) || note(i) == null) return;
+          T.forEach((u, j) => {
+            if (j === i || Math.abs(j - i) > Wz.tage || note(j) == null || u.fest || u.date < ab) return;
+            if (rest(j) >= e.dauer || kap(j) === Infinity) pruefe(e, i, j, null);
+            for (const f of belegt[j].slice()) if (beweglich(f, j)) pruefe(e, i, j, f);
+          });
+        }));
+        if (!best) break;
+        belegt[best.i].splice(belegt[best.i].indexOf(best.e), 1); belegt[best.j].push(best.e);
+        if (best.f) { belegt[best.j].splice(belegt[best.j].indexOf(best.f), 1); belegt[best.i].push(best.f); }
+        umlegen(best.e, best.j); if (best.f) umlegen(best.f, best.i);
+        P.wetter.push({ titel: best.e.titel, von: T[best.i].date, nach: T[best.j].date, getauscht: best.f ? best.f.titel : null, note: [note(best.i), note(best.j)] });
+      }
+    }
     // V9.5 zeit-intensitaet-1.0 (Verdichten, Silas' Punkt 3): bleibt nach Verschieben und Kürzen Last übrig, dieselbe Last (TL ± 10 %) in weniger Zeit
     // mit Anteilen Tempo (Z3, unter LT2) – nur lockere und lange Rad- und Laufeinheiten des Vorschlags, höchstens V66.ZIEL.maxDicht je Woche (mit denen an
     // festen Tagen), nie am Tag einer harten Einheit an Land oder daneben, nicht in den 48 h nach dem Krafttraining (Beine belastet, kraft-last-1.0) oder neben einer langen Aktivität draussen.
@@ -1115,10 +1182,10 @@
     const mitVerf = !!(verf && !verf.leer && w.tage.some((t) => verf(t.date)));
     // V7.7: ebenso mit einer Aktivität draussen (ihr Tag und die Nachbartage)
     const zwingt = !!((ctx && ctx.lang && (langTage(ctx, "rad") || langTage(ctx, "lauf"))) || w.tage.some((t) => (t.einheiten || []).some((e) => e.sport === "kraft" || e.art === "draussen"))
-      || V66.vortagBindet(ctx && ctx.vorher));
+      || V66.vortagBindet(ctx && ctx.vorher) || !!(ctx && ctx.wetter && ctx.heute && Object.keys(ctx.wetter).some((d) => w.tage.some((t) => t.date === d))));
     if (!mitVerf && !zwingt) return w;
     const r = V66.verteilen(w.tage.map((t) => Object.assign({}, t, { fest: false })), mitVerf ? verf : () => null, { o: bausteinO(w, ctx), lang: ctx && ctx.lang, ctxE: ctx && ctx.ctxE,
-      vorher: ctx && ctx.vorher, vorherDatum: ctx && ctx.vorherDatum, heute: ctx && ctx.heute, ziel: ctx && ctx.ziel && mitVerf ? ctx.ziel : null });          // V9.5: Verdichten; V9.40.0: heute für den Tausch
+      vorher: ctx && ctx.vorher, vorherDatum: ctx && ctx.vorherDatum, heute: ctx && ctx.heute, ziel: ctx && ctx.ziel && mitVerf ? ctx.ziel : null, wetter: ctx && ctx.wetter });          // V9.5: Verdichten; V9.40.0: heute für den Tausch
     if (!r.geaendert) return w;
     const out = Object.assign({}, w, { tage: r.tage.map((t) => { const c = Object.assign({}, t); delete c.fest; return c; }),
       verteilung: Object.assign({ v: V66.VERSIONS.verfuegbarkeit }, r.protokoll), hinweise: (w.hinweise || []).concat(V66.verteilText(r.protokoll)) });
@@ -1273,7 +1340,7 @@
     const T = tageW.map((d, i) => ({ date: d, wt: wtK(d), ruhetag: !rohAm(d).length, fest: fest(d),
       einheiten: bleibt[i].map(bau).filter(Boolean).concat(fest(d) ? [] : pool.filter((p) => !p.weg && p.i === i).map((p) => Object.assign({}, p.e))) }));
     const extra = pool.filter((p) => !p.weg && fest(tageW[p.i]) && !istOrtsfest(p.e)).map((p) => ({ e: Object.assign({}, p.e), von: p.i }));
-    const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante });
+    const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante, wetter: ctx.wetter });
     let tageR = r.tage;
     if (typeof ctx.abstimmen === "function") { try { tageR = ctx.abstimmen(tageR) || tageR; } catch (err) { tageR = r.tage; } }   // kraft-plan-1.1 Regel 2
     let zz = null;                                                                                  // V9.5: Zeit als Ziel nach dem Verteilen

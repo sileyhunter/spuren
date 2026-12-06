@@ -170,7 +170,7 @@ test("Abnahme Simulator: Lauf-Stufentest am Mi → hartes Laufen am Di (Tag davo
 
 test("Kein echter Wert, keine Datei ausser dem Planer geändert; Dokumentation und Cache-Name führen die Version", () => {
   const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan)-2026-12-0[67]"/);
   assert.match(R("CHANGELOG.md"), /V9\.72\.0/);
   assert.match(R("js/wissen.js"), /testumfeld-1\.0/);
   assert.match(R("docs/anleitung/plan.md"), /testumfeld-1\.0/);
