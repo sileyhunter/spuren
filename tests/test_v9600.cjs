@@ -25,15 +25,15 @@ test("windpfeile-1.2: ohne Karte und weit herausgezoomt bleibt es beim bisherige
   assert.equal(RT.windPositionsZoom(lang, { mpp: 0 }).length, 20); assert.equal(RT.windPositionsZoom(lang, { mpp: NaN }).length, 20);
 });
 
-test("windpfeile-1.2: hineingezoomt kommen Pfeile dazu, im Abstand von rund 60 Bildpunkten, nie auf Start oder Ziel", () => {
+test("windpfeile-1.2: hineingezoomt kommen Pfeile dazu, im Abstand von rund 40 Bildpunkten (V9.65.0: dichter), nie auf Start oder Ziel", () => {
   const r = synthRoute(30000, 90);            // 30 km
-  const P = RT.windPositionsZoom(r, { mpp: 20 });          // 60 px × 20 m = 1,2 km → 25 Pfeile
-  assert.equal(P.length, 25, "30 km bei 20 m je Bildpunkt");
-  const abst = P.slice(1).map((p, i) => p.d - P[i].d); near(Math.min(...abst), 1200, 5, "gleichmässig"); near(Math.max(...abst), 1200, 5);
+  const P = RT.windPositionsZoom(r, { mpp: 20 });          // 40 px × 20 m = 0,8 km → 38 Pfeile
+  assert.equal(P.length, 38, "30 km bei 20 m je Bildpunkt");
+  const abst = P.slice(1).map((p, i) => p.d - P[i].d); near(Math.min(...abst), 30000 / 38, 5, "gleichmässig"); near(Math.max(...abst), 30000 / 38, 5);
   assert.ok(P.every((p) => p.d > 0 && p.d < r.L), "nie auf Start/Ziel");
   assert.ok(P.every((p) => Math.abs(p.head - 90) < 1), "mit Fahrtrichtung (Ost)");
   assert.equal(RT.windPositions(r).length, 10, "Grundraster dieser Route");
-  assert.equal(RT.windPositionsZoom(r, { mpp: 1 }).length, 75, "kleinster Abstand 400 m: 30 km → 75");
+  assert.equal(RT.windPositionsZoom(r, { mpp: 1 }).length, 100, "kleinster Abstand 300 m: 30 km → 100");
   assert.equal(RT.windPositionsZoom(r, { mpp: 20, px: 120 }).length, 13, "Abstand in Bildpunkten einstellbar (120 px = 2,4 km → 13)");
   assert.equal(RT.windPositionsZoom(r, { mpp: 20, px: 600 }).length, 10, "weiter auseinander als das Grundraster: das Grundraster bleibt");
 });
@@ -47,7 +47,7 @@ test("windpfeile-1.2: nur Pfeile im Ausschnitt der Karte; Obergrenze je Ausschni
   assert.equal(RT.windPositionsZoom(r, { mpp: 20, bounds: [0, 0, 1, 1] }).length, 0, "Route ausserhalb: kein Pfeil");
   const lang = synthRoute(400000, 90);
   const viele = RT.windPositionsZoom(lang, { mpp: 1 });
-  assert.equal(viele.length, 150, "höchstens 150 je Ausschnitt (maxN)");
+  assert.equal(viele.length, 220, "höchstens 220 je Ausschnitt (maxN)");
   assert.ok(viele.every((p, i) => i === 0 || p.d > viele[i - 1].d), "bleiben geordnet");
   assert.equal(RT.windPositionsZoom(lang, { mpp: 1, maxN: 40 }).length, 40);
 });
@@ -70,14 +70,14 @@ test("windpfeile-1.2: Planer zeichnet die Pfeile bei jedem Ausschnittwechsel neu
 test("wetter-grafik-1.0: im Wetter vier Streifen in einem Diagramm; Tempo bleibt ein Streifen", () => {
   const j = R("js/routen-ui.js");
   assert.match(j, /const WX_STREIFEN = \["temp", "regen", "wind", "sonne"\]/); assert.match(j, /function overlayStreifen\(\)/); assert.match(j, /function overlaySeries\(tab\)/);
-  assert.match(j, /Object\.assign\(o, \{ tab: t, on: t === tab \}\)/, "der gewählte Reiter ist hervorgehoben");
-  for (const k of ["Temperatur °C", "Regen mm/h", "UV-Index", "Wind km/h (+ Rücken, − Gegen)"]) assert.ok(j.includes(`kurz: "${k}"`), "Kurzbeschriftung " + k);
-  assert.match(j, /ovs\.forEach\(\(ov, i\) =>/); assert.match(j, /const ovH = mehr \? 36 : ov \? 62 : 0, ovGap = mehr \? 6 : 0/);
+  assert.match(j, /Object\.assign\(o, \{ tab: t, on: false \}\)/, "V9.65.0: nichts mehr hervorgehoben, keine Unterreiter");
+  for (const k of ["Temperatur °C", "Regen mm/h", "UV-Index (Stärke der UV-Strahlung)", "Wind km/h"]) assert.ok(j.includes(`kurz: "${k}"`), "Kurzbeschriftung " + k);
+  assert.match(j, /ovs\.forEach\(\(ov, i\) =>/); assert.match(j, /const ovH = mehr \? 44 : ov \? 62 : 0, ovGap = mehr \? 8 : 0/);
   assert.match(j, /box\.classList\.toggle\("with-wx", mehr\)/); assert.match(j, /box\.classList\.toggle\("with-ov", !!ov && !mehr\)/);
   assert.match(j, /<line y1="\$\{pt\}" y2="\$\{pt \+ h \+ gap \+ ovAll\}"\/>/, "ein Cursor durch alle Streifen");
   assert.match(j, /aria-label="\$\{esc\(aktiv\.k === "wetter" \? "Karte einfärben nach" : aktiv\.label\)\}"/);
   const i = html().indexOf(".rp-chart.with-wx"); assert.ok(i > 0, "CSS für die höhere Grafik");
-  assert.match(html(), /\.rp-chart \.ovl \{/); assert.match(html(), /\.rp-chart \.ovbg\.ovon \{/);
+  assert.match(html(), /\.rp-chart \.ovl \{/); assert.doesNotMatch(html(), /\.rp-chart \.ovbg\.ovon \{/, "V9.65.0: keine hervorgehobene Ansicht mehr");
   const css = R("css/v6.css"); assert.equal((css.match(/--wx-temp:/g) || []).length, 2, "Temperaturfarbe hell und dunkel"); assert.equal((css.match(/--wx-uv:/g) || []).length, 2, "UV-Farbe hell und dunkel");
 });
 function html() { return R("index.html"); }
@@ -88,5 +88,5 @@ test("Durchklick Planer prüft Wetter-Grafik und Zoom-Windpfeile; Anleitung und 
   assert.match(R("docs/anleitung/karte-routen.md"), /windpfeile-1\.2/); assert.match(R("docs/anleitung/karte-routen.md"), /wetter-grafik-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.60\.0/); assert.match(R("docs/anleitung/dateien.md"), /test_v9600\.cjs/);
   assert.match(R("CHANGELOG.md"), /V9\.60\.0/); assert.match(R("docs/offen-nach-v55.md"), /260\. \*\*V9\.60\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch)-/); assert.match(R("CLAUDE.md"), /test_v9600\.cjs/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig)-/); assert.match(R("CLAUDE.md"), /test_v9600\.cjs/);
 });

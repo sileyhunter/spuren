@@ -8,6 +8,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest-demo.webmanifest">
+<script>/* start-schneller-1.0 (V9.65.0): die verschlüsselten Daten laden schon während die rund 80 Skripte geladen werden; «no-cache» = beim Server nachfragen, und ist alles unverändert, kommt keine neue Kopie (spart bei jedem Start rund 5 MB). */
+if (!/demo\.html/.test(location.pathname)) window.SPUREN_FRUEH = fetch("data.enc.json", { cache: "no-cache" }).catch(() => null);</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Notebook Demo">
@@ -750,12 +752,8 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-fuss .rp-mini { font-size: 14px; }
 /* wetter-reihe-1.0 (K6): Kopfzeile, Wettersymbole, Windanteile und Empfehlungen im Reiter Wetter */
 .rp-wkopf { margin: 6px 0 4px; font-weight: 600; font-size: 15px; }
-.rp-wsym { list-style: none; margin: 0 0 6px; padding: 0; display: flex; justify-content: space-between; gap: 4px; }
-.rp-wsym li { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
-.rp-wsym li span { font-size: 20px; line-height: 1.3; }
-.rp-wsym li b { font-weight: 600; color: var(--fg); font-size: 13px; }
 .rp-wanteil { margin: 2px 0 6px; font-size: 14px; }
-.rp-empf { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.rp-empf { margin: 8px 0 4px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; } .rp-empf > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .rp-empf[open] > ul { margin-bottom: 10px; }
 .rp-empf ul { margin: 4px 0 0; padding-left: 18px; }
 .rp-empf li { margin: 2px 0; }
 /* stufen-1.0: Stufe 1 = Start-Chip und Wetterzeile immer im Fuss; Stufe 2 = Profil mit fünf Gruppen; Stufe 3 = «Mehr» */
@@ -803,6 +801,10 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-pin { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mk-via); border: 3px solid var(--mk-a); color: var(--mk-via-fg);
   font: 700 13px/1 var(--f-body); box-shadow: 0 1px 4px var(--mk-shadow); cursor: grab; user-select: none; -webkit-user-select: none; }
 .rp-pin.a { background: var(--mk-a); color: var(--mk-fg); } .rp-pin.b { background: var(--mk-b); border-color: var(--mk-b); color: var(--mk-fg); }
+/* punkt-sofort-1.0: Ring beim Setzen (am Pseudo-Element, weil MapLibre den Pin selbst mit transform verschiebt) */
+.rp-pin.neu::after { content: ""; position: absolute; top: -3px; right: -3px; bottom: -3px; left: -3px; border-radius: 50%; border: 3px solid var(--mk-b); pointer-events: none; animation: rp-pin-ring .7s ease-out; }
+@keyframes rp-pin-ring { from { transform: scale(1); opacity: .95; } to { transform: scale(2.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rp-pin.neu::after { animation: none; opacity: 0; } }
 .rp-pin.sm { width: 24px; height: 24px; font-size: 12px; border-width: 2px; cursor: default; box-shadow: none; }
 .rp-tools .btn.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .rp-status { font-size: 13px; border-radius: 10px; padding: 0; }
@@ -833,7 +835,7 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-chart .sel { fill: none; stroke: var(--chart-sel); stroke-width: 3; }
 .rp-chart .selb { stroke: var(--chart-sel); stroke-width: 1; stroke-dasharray: 3 3; }
 .rp-chart .ov { fill: none; stroke: var(--chart-ov); stroke-width: 2; }
-.rp-chart.with-ov { height: 270px; } .rp-chart.with-wx { height: 332px; } .rp-chart .ovbg { fill: var(--chart-bg); } .rp-chart .g0 { stroke: var(--chart-zero); stroke-width: 1; }
+.rp-chart.with-ov { height: 270px; } .rp-chart.with-wx { height: 372px; } .rp-chart .ovbg { fill: var(--chart-bg); } .rp-chart .g0 { stroke: var(--chart-zero); stroke-width: 1; }
 .rp-chart .ovt { font: 600 11px var(--f-body); fill: var(--chart-note); text-anchor: middle; }
 .rp-when { gap: 8px; margin: 4px 0 6px; } .rp-when label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); flex: 1 1 140px; }
 .rp-pz { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); } .rp-pz select { width: auto; min-height: 36px; padding: 2px 6px; }
@@ -874,7 +876,9 @@ table.t.rp-vt td:first-child { min-width: 64px; } .rp-vt .rp-vbtn { margin-top: 
 .rp-qhint { margin: 0; font-size: 11px; }
 .rp-gravel { margin: 4px 0 8px; } .rp-card.ok { border-left: 4px solid var(--good); }
 .rp-glist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-.rp-gsec { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.rp-ideen { margin: 4px 0 8px; } .rp-ideen .row { display: inline-flex; flex-wrap: wrap; gap: 8px; vertical-align: middle; } .rp-pass { margin: 6px 0 0; } .rp-pass a { color: var(--accent); }
+.rp-grvbox { border-left: 4px solid var(--rp-gravel-markierung); } .rp-grvbox .rp-glist { margin: 6px 0; } .rp-gsec.on { background: var(--rp-gravel-markierung); color: var(--rp-gravel-rand); text-decoration: none; padding: 0 8px; border-radius: 6px; }
+.rp-gsec { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
 .rp-umf { border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .rp-alt { margin: 4px 0 8px; }
 .rp-altpin { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--mk-ring); background: var(--mk-standard); color: var(--mk-fg); font: 700 12px/1 system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 1px 4px var(--mk-shadow); cursor: pointer; padding: 0; }
@@ -927,7 +931,8 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 @media (max-width: 420px) { .tr-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-facts li { grid-template-columns: 1fr; gap: 0; } }
 .rp-chart .ova { font: 600 10.5px var(--f-body); fill: var(--chart-title); text-anchor: start; }
 .rp-chart .ovl { font: 600 10px var(--f-body); fill: var(--muted); text-anchor: start; paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3px; stroke-linejoin: round; } .rp-chart .ovl.on { fill: var(--fg); font-weight: 700; }
-.rp-chart .ovbg.ovon { stroke: var(--accent); stroke-width: 1.2; }   /* V9.60.0: Streifen, der Karte und Legende einfärbt */
+.rp-chart .ovv { font: 700 10.5px var(--f-body); fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3px; stroke-linejoin: round; }   /* V9.65.0: Höchst- und Tiefstwerte in der Kurve */
+.rp-chart .ovr { font: 700 10px var(--f-body); fill: var(--muted); text-anchor: end; paint-order: stroke; stroke: var(--chart-bg); stroke-width: 3px; stroke-linejoin: round; } .rp-chart .ovs { stroke: var(--chart-zero); stroke-width: 1; stroke-dasharray: 3 3; }
 .rp-chart .via { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 3; opacity: .55; }
 .rp-chart .viac { fill: var(--chart-dot); stroke: var(--accent); stroke-width: 2; }
 .rp-chart .vial { font: 700 9.5px var(--f-body); fill: var(--fg); text-anchor: middle; }
@@ -2194,6 +2199,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/planer-schlank.js"></script>
 <script src="js/route-speichern.js"></script>
 <script src="js/route-wetter.js"></script>
+<script src="js/paesse.js"></script>
 <script src="js/route-spuren.js"></script>
 <script src="js/routen-ui.js"></script>
 <script src="js/training-route.js"></script>
@@ -2299,7 +2305,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     let r = null, fehler = null;
     for (let i = 0; i < 3 && !payload; i++) {
       try {
-        r = await fetch("data.enc.json?t=" + Date.now(), { cache: "no-store" });
+        r = await ((i === 0 && window.SPUREN_FRUEH) || fetch("data.enc.json", { cache: "no-cache" }));       // start-schneller-1.0
         if (r.status === 404) break;
         if (!r.ok) throw new Error("HTTP " + r.status);
         payload = await r.json();

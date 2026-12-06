@@ -32,7 +32,7 @@
   --rp-weg-hand: #a7b0b8; --rp-weg-unbekannt: #b9bec4;
   --rp-zugang-ok: #2f8f83; --rp-zugang-unklar: #d9b36c; --rp-zugang-eingeschraenkt: #d9824a; --rp-zugang-schieben: #9b6fb0;
   --rp-zugang-verboten: #b4443a; --rp-zugang-ungeprueft: #c3c8cd;
-  --rp-steig-m8: #2c6e9b; --rp-steig-m4: #7fb2d6; --rp-steig-0: #4f5d6b; --rp-steig-4: #e0a458; --rp-steig-8: #d9694a; --rp-steig-12: #9c2f2a;
+  --rp-steig-m8: #00778a; --rp-steig-m4: #00a3c4; --rp-steig-0: #1f4fd8; --rp-steig-4: #f08a00; --rp-steig-8: #e04b1f; --rp-steig-12: #a31515;
   --rp-hang-0: #c9d3dc; --rp-hang-25: #e3c25a; --rp-hang-30: #e08a3c; --rp-hang-35: #c8502f; --rp-hang-40: #7d2a6b;
   --rp-temp-0: #4a6fa5; --rp-temp-5: #7aa6c2; --rp-temp-10: #9cc7b4; --rp-temp-15: #d9cf7f; --rp-temp-20: #e9a65d; --rp-temp-25: #d9694a; --rp-temp-30: #a63d2f;
   --rp-uv-0: #8fc98f; --rp-uv-3: #f2d44f; --rp-uv-6: #f09a3e; --rp-uv-8: #d9503f; --rp-uv-11: #8a4bb0;
@@ -44,7 +44,7 @@
   --wx-temp: #c9743a; --wx-uv: #b88a12;      /* V9.60.0 wetter-grafik-1.0: Temperaturlinie und UV-Fläche im Wetter-Diagramm */
   /* Karte (MapLibre): Entwurf, andere Routen, Auswahl, Lücke, Windpfeile, Profil-Cursor, Rand der Richtungspfeile */
   --rp-entwurf: #d9694a; --rp-alt-linie: #7f8c99; --rp-alt-umfahrung: #6f8a5a; --rp-auswahl-karte: #14222e; --rp-luecke: #b4443a;
-  --rp-windpfeil-gegen: #b4443a; --rp-windpfeil-rueck: #2c6e9b; --rp-windpfeil-seite: #5f6b76; --rp-cursor: #d9694a; --rp-pfeil-rand: rgba(31, 51, 71, .85);
+  --rp-gravel-markierung: #ffc400; --rp-gravel-rand: #3a2a00; --rp-windpfeil-gegen: #b4443a; --rp-windpfeil-rueck: #2c6e9b; --rp-windpfeil-seite: #5f6b76; --rp-cursor: #d9694a; --rp-pfeil-rand: rgba(31, 51, 71, .85);
 }
 :root[data-theme="light"] { --accent: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --te-an: #6d4ad6; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e3e9ee; --btn-back: #d5dde3; --sheet: #ffffff; --nav: #ffffff; --faint: #5f7082; --muted: #56687b; --accent-soft: #e6f2ef;
   /* V6.4.4 (Audit D8/D9): eine Zone, eine Farbe auch hell; Text mindestens 4,5 : 1 */

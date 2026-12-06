@@ -19,7 +19,7 @@
   const CACHE = new Map();
   // V5.6 Routenplaner: Varianten automatisch (varianten-2.0), Gravel-Meldung und Umfahrung (gravel-rt-1.0), andere Routen (alternativen-1.0)
   let VAR = { key: null, rows: null, wahl: null };                 // beide Rennrad-Varianten der aktuellen Wegpunkte
-  let GRV = { key: null, ok: false, busy: false, umf: null };       // Gravel: «für mich ok», Umfahrung (Route + Info)
+  let GRV = { key: null, ok: false, busy: false, umf: null, sel: null, offen: false };       // Gravel: «für mich ok», Umfahrung (Route + Info)
   let ALT = { key: null, busy: false, list: null, chosen: null };  // andere Routen
   let PROF = { ep: null, id: null, busy: null, fehler: null };     // eigenes Rennradprofil auf dem BRouter-Server
   // V5.8: MTB-Abfahrten (mtb-abfahrt-1.0), Skitourenrouten (skiroute-1.0), Hangneigung (hangneigung-1.0)
@@ -167,6 +167,7 @@
           <div class="rp-var" id="rp-var" hidden></div>
           <div class="rp-mtb" id="rp-mtb" hidden></div>
           <div class="rp-alt" id="rp-alt" hidden></div>
+          <div class="rp-ideen" id="rp-ideen" hidden></div>
           <div class="rp-winter" id="rp-winter" hidden></div>
           <div class="rp-int" id="rp-int" hidden></div>
           <details class="rp-grp" id="rp-grp-arr" hidden><summary>Ankunft an den Wegpunkten</summary><div class="rp-arr" id="rp-arr"></div></details>
@@ -327,6 +328,7 @@
     map.addSource("rt-cur", { type: "geojson", data: E });
     map.addSource("rt-wind", { type: "geojson", data: E });
     map.addSource("rt-alt", { type: "geojson", data: E });
+    map.addSource("rt-grv", { type: "geojson", data: E });         // gravel-ruhig-1.0: Gravel-Abschnitte als gelbe Streifen
     map.addSource("rt-hand", { type: "geojson", data: E });        // hand-1.0: Abschnitte ohne Wegnetz gestrichelt darüber
     map.addSource("rt-gap", { type: "geojson", data: E });         // wegende-1.0: Wegende und Punkt ohne Weg (keine Linie)
     // Richtungspfeile als kleines Bild (keine Schrift nötig)
@@ -345,18 +347,21 @@
     map.addLayer({ id: "rt-alt-case", type: "line", source: "rt-alt", layout: lay, paint: { "line-color": farbe(cv("mk-ring")), "line-width": 7, "line-opacity": 0.9 } });
     map.addLayer({ id: "rt-alt-line", type: "line", source: "rt-alt", layout: lay, paint: { "line-color": ["case", ["==", ["get", "art"], "umfahrung"], farbe(cv("rp-alt-umfahrung")), farbe(cv("rp-alt-linie"))], "line-width": 4, "line-opacity": 0.85 } });
     map.addLayer({ id: "rt-alt-hit", type: "line", source: "rt-alt", layout: lay, paint: { "line-color": "#000", "line-width": 22, "line-opacity": 0.001 } });     // unsichtbare Trefferfläche
-    map.addLayer({ id: "rt-case", type: "line", source: "rt", layout: lay, paint: { "line-color": farbe(cv("mk-ring")), "line-width": 9, "line-opacity": 0.95 } });
-    map.addLayer({ id: "rt-selcase", type: "line", source: "rt", layout: lay, filter: ["==", ["get", "sel"], 1], paint: { "line-color": farbe(cv("rp-auswahl-karte")), "line-width": 11 } });
+    map.addLayer({ id: "rt-case", type: "line", source: "rt", layout: lay, paint: { "line-color": farbe(cv("mk-ring")), "line-width": 10.5, "line-opacity": 0.95 } });
+    map.addLayer({ id: "rt-selcase", type: "line", source: "rt", layout: lay, filter: ["==", ["get", "sel"], 1], paint: { "line-color": farbe(cv("rp-auswahl-karte")), "line-width": 12.5 } });
     map.addLayer({ id: "rt-line", type: "line", source: "rt", layout: lay,
-      paint: { "line-color": ["get", "color"], "line-width": ["case", ["==", ["get", "sel"], 1], 6.5, 5], "line-opacity": ["case", ["==", ["get", "dim"], 1], 0.28, 1] } });
+      paint: { "line-color": ["get", "color"], "line-width": ["case", ["==", ["get", "sel"], 1], 8, 6.5], "line-opacity": ["case", ["==", ["get", "dim"], 1], 0.28, 1] } });
+    map.addLayer({ id: "rt-grv-dash", type: "line", source: "rt-grv", layout: { "line-join": "round", "line-cap": "butt" }, filter: ["==", ["get", "sel"], 0], paint: { "line-color": farbe(cv("rp-gravel-markierung")), "line-width": 4, "line-dasharray": [1.2, 1.2] } });
+    map.addLayer({ id: "rt-grv-case", type: "line", source: "rt-grv", layout: lay, filter: ["==", ["get", "sel"], 1], paint: { "line-color": farbe(cv("rp-gravel-rand")), "line-width": 17 } });
+    map.addLayer({ id: "rt-grv-sel", type: "line", source: "rt-grv", layout: lay, filter: ["==", ["get", "sel"], 1], paint: { "line-color": farbe(cv("rp-gravel-markierung")), "line-width": 11 } });
     map.addLayer({ id: "rt-hand", type: "line", source: "rt-hand", layout: { "line-join": "round", "line-cap": "butt" }, paint: { "line-color": farbe(cv("mk-ring")), "line-width": 2.6, "line-dasharray": [2, 2.2] } });
     map.addLayer({ id: "rt-arrows", type: "symbol", source: "rt", layout: { "symbol-placement": "line", "symbol-spacing": 90, "icon-image": "rt-arrow", "icon-size": 0.9, "icon-allow-overlap": true, "icon-ignore-placement": true } });
     map.addLayer({ id: "rt-gap", type: "circle", source: "rt-gap", paint: { "circle-radius": ["case", ["==", ["get", "art"], "ziel"], 17, 7], "circle-color": ["case", ["==", ["get", "art"], "ziel"], "rgba(0,0,0,0)", farbe(cv("rp-luecke"))],
       "circle-stroke-color": farbe(cv("rp-luecke")), "circle-stroke-width": ["case", ["==", ["get", "art"], "ziel"], 3, 2.5], "circle-stroke-opacity": 0.9 } });
     // Nur Bild, keine Schrift: der Kartenstil hat keine Glyphen (eine Textebene würde von MapLibre verworfen)
     map.addLayer({ id: "rt-wind", type: "symbol", source: "rt-wind", layout: { "icon-image": "rt-wind", "icon-rotate": ["get", "rot"], "icon-rotation-alignment": "map",
-      "icon-size": ["interpolate", ["linear"], ["get", "kmh"], 0, 0.6, 30, 1.15], "icon-allow-overlap": true, "icon-ignore-placement": true },
-      paint: { "icon-color": ["match", ["get", "art"], "gegen", farbe(cv("rp-windpfeil-gegen")), "rueck", farbe(cv("rp-windpfeil-rueck")), farbe(cv("rp-windpfeil-seite"))], "icon-halo-color": farbe(cv("mk-ring")), "icon-halo-width": 1.6 } });
+      "icon-size": ["interpolate", ["linear"], ["get", "kmh"], 0, 0.9, 30, 1.6], "icon-allow-overlap": true, "icon-ignore-placement": true },
+      paint: { "icon-color": ["match", ["get", "art"], "gegen", farbe(cv("rp-windpfeil-gegen")), "rueck", farbe(cv("rp-windpfeil-rueck")), farbe(cv("rp-windpfeil-seite"))], "icon-halo-color": farbe(cv("mk-ring")), "icon-halo-width": 2.2 } });
     map.on("moveend", () => renderWind(false));      // windpfeile-1.2: Zoom und Ausschnitt bestimmen, wie viele Pfeile es gibt
     map.addLayer({ id: "rt-hit", type: "line", source: "rt", layout: lay, paint: { "line-color": "#000", "line-width": 26, "line-opacity": 0.001 } });     // unsichtbare Trefferfläche
     map.addLayer({ id: "rt-cur-halo", type: "circle", source: "rt-cur", paint: { "circle-radius": 16, "circle-color": farbe(cv("rp-cursor")), "circle-opacity": 0.18 } });
@@ -430,8 +435,8 @@
     if (map.getSource("rt-gap")) map.getSource("rt-gap").setData({ type: "FeatureCollection", features: gf });
     // Windpfeile (windpfeile-1.1): mit Prognose immer entlang der Route (abschaltbar); Farbe = Gegen-, Rücken- oder Seitenwind
     renderWind(true);
-    const draft = !route && ST.vias.length > 1 && (drawn() || ST.error) ? ST.vias : null;
-    map.getSource("rt-draft").setData(draft && drawn() ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: draft } } : { type: "FeatureCollection", features: [] });
+    const draft = !route && ST.vias.length > 1 && (drawn() || ST.error || ST.busy) ? ST.vias : null;
+    map.getSource("rt-draft").setData(draft && (drawn() || ST.busy) ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: draft } } : { type: "FeatureCollection", features: [] });
     renderAltMap();
     renderMarkers();
     renderCursorMap();
@@ -476,17 +481,31 @@
   }
 
   function viaLabel(i, n) { return i === 0 ? "A" : i === n - 1 && n > 1 ? "B" : String(i); }
+  /** punkt-sofort-1.0 (V9.65.0): kleines Klopfen beim Setzen eines Punkts (iPhone: Schalter-Haptik von Safari, sonst Vibration; fehlt beides, bleibt der Ring). */
+  let haptikEl = null;
+  function haptik() {
+    try {
+      if (navigator.vibrate && !/iPhone|iPad/.test(navigator.userAgent)) { navigator.vibrate(14); return; }
+      if (!haptikEl) {
+        const l = document.createElement("label"), i = document.createElement("input");
+        l.setAttribute("aria-hidden", "true"); l.style.display = "none"; i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i);
+        document.head.appendChild(l); haptikEl = l;
+      }
+      haptikEl.click();
+    } catch (x) { /* keine Rückmeldung möglich: der Ring zeigt es trotzdem */ }
+  }
   function renderMarkers() {
     if (!map || !window.maplibregl || !isOpen) return;
     markers.forEach((m) => m.remove()); markers = [];
+    const puls = ST.puls; ST.puls = null;
     ST.vias.forEach((p, i) => {
       const el = document.createElement("div");
       const n = ST.vias.length, lab = viaLabel(i, n);
-      el.className = "rp-pin" + (i === 0 ? " a" : i === n - 1 && n > 1 ? " b" : "");
+      el.className = "rp-pin" + (i === 0 ? " a" : i === n - 1 && n > 1 ? " b" : "") + (puls === i ? " neu" : "");
       el.textContent = lab;
       el.setAttribute("role", "img"); el.setAttribute("aria-label", i === 0 ? "Start" : i === n - 1 ? "Ziel" : "Zwischenziel " + i);
       const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(p).addTo(map);
-      m.on("dragend", () => { const ll = m.getLngLat(); const v = ST.vias.slice(); v[i] = [+ll.lng.toFixed(6), +ll.lat.toFixed(6)]; setVias(v, "verschoben"); });
+      m.on("dragend", () => { const ll = m.getLngLat(); const v = ST.vias.slice(); v[i] = [+ll.lng.toFixed(6), +ll.lat.toFixed(6)]; setVias(v, "verschoben", { puls: i }); });
       el.addEventListener("click", (ev) => { ev.stopPropagation(); });
       markers.push(m);
     });
@@ -511,7 +530,7 @@
       const alt = own.length ? [] : map.queryRenderedFeatures(box, { layers: ["rt-alt-hit"] });
       if (alt.length && alt[0].properties && alt[0].properties.id) { waehleOption(alt[0].properties.id); return true; }
       const f = own;
-      if (f.length) { const p = RT.project(route, e.lngLat.lng, e.lngLat.lat, { near_d: ST.cursorDistance_m }); if (p) { setCursor(p.d, "karte"); return true; } }
+      if (f.length) { const p = RT.project(route, e.lngLat.lng, e.lngLat.lat, { near_d: ST.cursorDistance_m }); if (p) { setCursor(p.d, "karte"); gravelBei(p.d); return true; } }
     }
     if (ST.addMode || ST.vias.length < 2) { addPoint([+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)], null, takeRole()); return true; }
     if (route) setCursor(null, "karte");
@@ -532,7 +551,7 @@
       i = RT.einfuegeIndex(v, ll, lin); einfuegen(v, i, ll, name); why = "Zwischenziel eingefügt";
     }
     // Punkt-Modus bleibt an (V5.8): weitere Punkte einfach antippen; «Punkte: aus» zum reinen Ansehen
-    setVias(v, why, { fit: v.length === 2 });
+    setVias(v, why, { fit: v.length === 2, puls: i });
     const n = v.length;
     live(why === "Zwischenziel eingefügt" ? `Zwischenziel ${i} zwischen ${viaLabel(i - 1, n)} und ${viaLabel(i + 1, n)} eingefügt; Start und Ziel bleiben.` : why + ".");
   }
@@ -556,20 +575,30 @@
     clearSel(true);
     renderVias();
     setAddMode(ST.addMode);              // Knopf «＋ Punkt» / «＋ Zwischenziel» nachführen
+    if (opt && opt.puls != null) { ST.puls = opt.puls; haptik(); }
+    renderMarkers();                     // punkt-sofort-1.0: der Pin steht gleich, nicht erst nach der Berechnung
     reroute(opt && opt.fit);
   }
 
   /* ---------------- Routing ---------------- */
   /** Alle Abschnitte mit einem Profil routen (Cache je Abschnitt). Wirft {i, e, n, ok} mit dem ersten fehlerhaften Abschnitt. */
   async function legsFor(ep, eng, vias, opt) {
-    const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = (opt && opt.hand) || [];
+    const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = (opt && opt.hand) || [], my = job;
     await Promise.all(legs.map(async (_, i) => {
-      if (hand[i]) { legs[i] = await handLegE(vias[i], vias[i + 1]); return; }        // hand-1.0: kein Routing, deine Linie
+      if (hand[i]) { legs[i] = await handLegE(vias[i], vias[i + 1]); if (opt && opt.fort) opt.fort(); return; }        // hand-1.0: kein Routing, deine Linie
       const key = [ep, eng.engine, JSON.stringify(eng.params), vias[i].join(","), vias[i + 1].join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|");
-      try {
-        if (!CACHE.has(key)) CACHE.set(key, RT.fetchLeg(BF, ep, eng, vias[i], vias[i + 1], opt));
-        legs[i] = await CACHE.get(key);
-      } catch (e) { CACHE.delete(key); errs.push({ i, e }); }
+      for (let versuch = 0; versuch < 2; versuch++) {
+        try {
+          if (!CACHE.has(key)) CACHE.set(key, RT.fetchLeg(BF, ep, eng, vias[i], vias[i + 1], opt));
+          legs[i] = await CACHE.get(key);
+          if (opt && opt.fort) opt.fort();
+          return;
+        } catch (e) {
+          CACHE.delete(key);
+          if (e && e.kind === "veraltet" && my === job && versuch === 0) continue;     // eine ältere Berechnung wurde verworfen, diese hier gilt noch: noch einmal
+          errs.push({ i, e }); return;
+        }
+      }
     }));
     if (errs.length) { errs.sort((a, b) => a.i - b.i); throw { i: errs[0].i, e: errs[0].e, n: errs.length, ok: legs.map((l) => !!l) }; }
     if (hand.some(Boolean)) verbindeHand(legs, hand);
@@ -630,19 +659,17 @@
     return p;
   }
   /** Rennrad (varianten-3.0): alle drei Varianten mit dem eigenen Profil; fehlt es beim Server, einmal neu hinterlegen, sonst fastbike. */
-  async function routeVarianten(ep, vias, hand) {
-    const vs = RT.VARIANTEN[ST.sport];
-    // «Am ruhigsten» ist eine Zusatzvariante: fehlt sie (z. B. Zeitüberschreitung), gelten die anderen beiden wie bisher
+  async function routeVarianten(ep, vias, hand, fort) {
+    const vs = RT.VARIANTEN[ST.sport].filter((v) => v.k !== "ruhig");
+    // schnell-1.0 (V9.65.0): «Am ruhigsten» wird erst nach der Anzeige nachgerechnet (ruhigNachrechnen); fehlt sie, gelten die anderen beiden wie bisher
     const run = async (pid) => {
       const res = await Promise.allSettled(vs.map(async (v) => {
         const e = RT.engineVariant(ST.sport, ST.opts, v.k); if (pid) e.engine = pid;
-        return { k: v.k, label: v.label, eng: e, legs: await legsFor(ep, e, vias, { hand }) };
+        return { k: v.k, label: v.label, eng: e, legs: await legsFor(ep, e, vias, { hand, fort }) };
       }));
-      const bad = res.find((r, i) => r.status === "rejected" && vs[i].k !== "ruhig");
+      const bad = res.find((r) => r.status === "rejected");
       if (bad) throw bad.reason;
-      const ok = res.filter((r) => r.status === "fulfilled").map((r) => r.value);
-      if (!ok.length) throw res[0].reason;
-      return ok;
+      return res.map((r) => r.value);
     };
     let pid = await profilId(ST.sport, ep);
     try { return await run(pid); }
@@ -656,9 +683,10 @@
   }
   async function reroute(fit) {
     const my = ++job;
+    if (BF && BF.leere) BF.leere();                 // schnell-1.0: noch nicht gestartete Anfragen der vorigen Berechnung fallen weg
     ST.error = null; ST.legsOk = null; ST.wegende = null; ST.luecken = []; ST.fertig = false;
     route = null; sim = null; climbs = null; pieces = []; field = null; ST.wetter = { status: consent().wetter ? "warte" : "aus", msg: "" };
-    ALT = { key: null, busy: false, list: null, chosen: null }; GRV = { key: null, ok: false, busy: false, umf: null }; ALTPOS.clear();
+    ALT = { key: null, busy: false, list: null, chosen: null }; GRV = { key: null, ok: false, busy: false, umf: null, sel: null, offen: false }; ALTPOS.clear();
     if (MTB.key !== sigOf()) MTB = { key: null, busy: false, list: null, chosen: null, fehler: null };
     if (ST.vias.length < 2) { ST.busy = false; VAR = { key: null, rows: null, wahl: null }; renderAll(); return; }
     if (!ST.manual && PS.buendelOffen(consent())) { ST.busy = false; VAR = { key: null, rows: null, wahl: null }; showConsent(); renderAll(); return; }   // planer-schlank: einmal gebündelt fragen
@@ -667,9 +695,13 @@
     const c = consent();
     if (!c.routing) { ST.busy = false; showConsent(); renderAll(); return; }
     const ep = S.get("endpoint", RT.ENDPOINT), vias = ST.vias.slice(), vs = RT.VARIANTEN[ST.sport], hand = par("handNach").slice(0, vias.length - 1);
-    ST.busy = true; renderStatus(`Route wird berechnet … (${vias.length - 1} Abschnitt${vias.length > 2 ? "e" : ""}, ${esc(sportDef().label)}${vs ? ", direkteste, velofreundliche und ruhigste Variante" : ""}${hand.some(Boolean) ? ", Abschnitte von Hand ohne Routing" : ""})`);
+    ST.busy = true;
+    const gesamt = (vias.length - 1) * (vs ? vs.filter((v) => v.k !== "ruhig").length : 1); let fertig = 0;
+    const kopfTxt = `Route wird berechnet … (${vias.length - 1} Abschnitt${vias.length > 2 ? "e" : ""}, ${esc(sportDef().label)}${vs ? ", direkteste und velofreundliche Variante" : ""}${hand.some(Boolean) ? ", Abschnitte von Hand ohne Routing" : ""})`;
+    renderStatus(kopfTxt); renderMap();                 // punkt-sofort-1.0: gestrichelte Linie zwischen den Punkten, bis die Route da ist
+    const fort = () => { fertig = Math.min(gesamt, fertig + 1); if (my === job && ST.busy) renderStatus(`${kopfTxt}<br><small> ${fertig} von ${gesamt} Teilstrecken fertig</small>`); };
     let res;
-    try { res = vs ? await routeVarianten(ep, vias, hand) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { hand }) }]; }
+    try { res = vs ? await routeVarianten(ep, vias, hand, fort) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { hand, fort }) }]; }
     catch (f) {
       if (my !== job) return;
       ST.busy = false;
@@ -713,6 +745,26 @@
     ST.activeRouteId = route.id;
     ST.luecken = sportDef().art === "fuss" ? RT.luecken(route, SNAP_WARN).filter((x) => !istHand(x.i) && !istHand(x.i - 1)) : [];
     afterRoute(fit === true);
+    if (vs && VAR.rows) ruhigNachrechnen(my, ep, vias, hand, meta);
+  }
+  /** schnell-1.0: die «ruhigste» Variante kommt nach der Anzeige dazu (Tabelle und graue Linie ergänzen sich); scheitert sie, bleibt alles wie es ist. */
+  async function ruhigNachrechnen(my, ep, vias, hand, meta) {
+    const v = RT.VARIANTEN[ST.sport].find((x) => x.k === "ruhig"); if (!v || !VAR.rows) return;
+    const sig = sigOf();
+    try {
+      const e = RT.engineVariant(ST.sport, ST.opts, v.k); if (PROF.id && RT.SPORTS[ST.sport].profil) e.engine = PROF.id;
+      const legs = await legsFor(ep, e, vias, { hand });
+      if (my !== job || sigOf() !== sig || !VAR.rows || VAR.key !== sig) return;
+      const r = RT.buildRoute(legs, vias, Object.assign({}, meta, { engine: e.engine })); r.variante = v.k;
+      const inp = effortInput(), sv = RT.eta(r, inp), sh = RT.wayShare(r), g = RT.gravelAbschnitte(r);
+      const row = { k: v.k, label: v.label, eng: e, route: r, t: sv.unzureichend ? null : sv.moving_s, L: r.L, up: r.profile.up, gravel_m: g.gravel_m, haupt_pct: sh.haupt_pct, strasse_pct: sh.strasse_pct, verkehr_pct: sh.verkehr_pct, radweg_pct: sh.radweg_pct };
+      const cur = VAR.rows.find((x) => x.route === route) || VAR.rows[0];
+      row.doppelt = route !== r && RT.istDoppelt(route, r);
+      const rv = VAR.rows.find((x) => x.k === "velo");
+      if (rv && route !== r && !row.doppelt && RT.istDoppelt(r, rv.route)) row.doppelt = "velo";
+      VAR.rows.push(row);
+      if (cur) renderVar(); renderAltMap();
+    } catch (x) { /* ohne die ruhigste Variante geht alles weiter */ }
   }
   /** Skitour (skiroute-1.0): je Abschnitt Skitourenroute von swisstopo/SAC, wenn es eine in der Nähe gibt und du zugestimmt
    *  hast; sonst und auf deinen Wunsch («von Hand») die gerade Linie zwischen deinen Punkten. Grund je Abschnitt sichtbar. */
@@ -957,7 +1009,7 @@
     box.classList.toggle("with-ov", !!ov && !mehr); box.classList.toggle("with-wx", mehr);
     const W = Math.max(240, box.clientWidth), H = box.clientHeight || 190;
     // eigener Streifen unter dem Höhenprofil, gleiche km-Achse; V9.60.0 wetter-grafik-1.0: im Wetter vier schmale Streifen untereinander (ein gemeinsamer Cursor)
-    const ovH = mehr ? 36 : ov ? 62 : 0, ovGap = mehr ? 6 : 0, gap = ov ? (mehr ? 12 : 20) : 0, ovAll = ovs.length ? ovs.length * ovH + (ovs.length - 1) * ovGap : 0;
+    const ovH = mehr ? 44 : ov ? 62 : 0, ovGap = mehr ? 8 : 0, gap = ov ? (mehr ? 12 : 20) : 0, ovAll = ovs.length ? ovs.length * ovH + (ovs.length - 1) * ovGap : 0;
     const pl = 40, pr = 10, pt = 14, pb = 22, w = W - pl - pr, h = H - pt - pb - ovAll - gap;
     const P = route.profile, L = route.L;
     let e0 = P.min, e1 = P.max;
@@ -1014,7 +1066,13 @@
           s += `<path d="${dd}" class="ov"${strich ? ` style="stroke:${strich}"` : ""}/>`;
         }
       }
-      if (mehr) s += `<text x="${pl + 5}" y="${o0 + 11}" class="ovl${ov.on ? " on" : ""}">${esc(ov.kurz || ov.label)}${ov.luecke ? esc(ov.luecke) : ""}</text>`;
+      if (mehr && ov.schwelle && ov.schwelle.v < v1) s += `<line x1="${pl}" x2="${pl + w}" y1="${Yo(ov.schwelle.v).toFixed(1)}" y2="${Yo(ov.schwelle.v).toFixed(1)}" class="ovs"/><text x="${pl + w - 3}" y="${(Yo(ov.schwelle.v) - 3).toFixed(1)}" class="ovr">${esc(ov.schwelle.text)}</text>`;
+      if (mehr && ov.werte) for (const wv of ov.werte) {
+        const x = Math.max(pl + 12, Math.min(pl + w - 12, X(wv.d))), yv = Yo(wv.v), y = wv.oben ? Math.max(o0 + 21, yv - 3) : Math.min(o0 + ovH - 3, yv + 12);
+        s += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="ovv">${esc(wv.t)}</text>`;
+      }
+      if (mehr && ov.richtung) s += `<text x="${pl + w - 3}" y="${o0 + 11}" class="ovr" style="fill:${cv("rp-balken-rueck")}">Rückenwind ▲</text><text x="${pl + w - 3}" y="${o0 + ovH - 3}" class="ovr" style="fill:${cv("rp-balken-gegen")}">Gegenwind ▼</text>`;
+      if (mehr) s += `<text x="${pl + 5}" y="${o0 + 11}" class="ovl">${esc(ov.kurz || ov.label)}${ov.luecke ? esc(ov.luecke) : ""}</text>`;
     });
     // Zwischenziele
     route.vias.forEach((v, i) => { const x = X(v.d); s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${pt}" y2="${pt + h}" class="via"/><circle cx="${x.toFixed(1)}" cy="${pt + h}" r="7" class="viac"/><text x="${x.toFixed(1)}" y="${(pt + h + 3.5).toFixed(1)}" class="vial">${viaLabel(i, route.vias.length)}</text>`; });
@@ -1026,11 +1084,11 @@
   }
   const WX_STREIFEN = ["temp", "regen", "wind", "sonne"];
   /** V9.60.0 wetter-grafik-1.0: im Wetter alle vier Kurven in einer Grafik (Temperatur, Regen, Wind, UV als Streifen untereinander, gleiche km-Achse);
-   *  der gewählte Reiter bestimmt nur, was die Karte und die Legende einfärbt (`on`). Sonst höchstens ein Streifen (Tempo). */
+   *  V9.65.0 wetter-beschriftet-1.0: ohne Unterreiter, jeder Streifen trägt seine Beschriftung und Höchst-/Tiefstwerte in der Grafik. Sonst höchstens ein Streifen (Tempo). */
   function overlayStreifen() {
     const tab = ST.activeAnalysisTab;
     if (!route || !field || !sim || sim.unzureichend || !WX_STREIFEN.includes(tab)) { const o = route ? overlaySeries(tab) : null; return o ? [o] : []; }
-    return WX_STREIFEN.map((t) => { const o = overlaySeries(t); return o ? Object.assign(o, { tab: t, on: t === tab }) : null; }).filter(Boolean);
+    return WX_STREIFEN.map((t) => { const o = overlaySeries(t); return o ? Object.assign(o, { tab: t, on: false }) : null; }).filter(Boolean);
   }
   function overlaySeries(tab) {
     tab = tab || ST.activeAnalysisTab; const P = route.profile;
@@ -1054,11 +1112,21 @@
     const luecke = unbekannt ? ` · ${fmt(100 * unbekannt / N)} % unbekannt` : "";
     const vs = out.map((q) => q[1]).filter(isNum);
     if (!vs.length) return null;
-    if (tab === "temp") return { pts: out, min: Math.floor(Math.min(...vs) - 1), max: Math.ceil(Math.max(...vs) + 1), label: "Temperatur (°C) zur Durchfahrtszeit" + lueckeTxt, kurz: "Temperatur °C", luecke, strich: "wx-temp" };
-    if (tab === "regen") return { pts: out, bars: true, min: 0, max: Math.max(1, ...vs), label: "Niederschlag (mm/h) zur Durchfahrtszeit" + lueckeTxt, kurz: "Regen mm/h", luecke, trocken: !unbekannt && vs.every((v) => !v) };
-    if (tab === "sonne") return { pts: out, min: 0, max: Math.max(6, Math.ceil(Math.max(...vs)) + 1), label: "UV-Index zur Durchfahrtszeit (0 nachts)" + lueckeTxt, kurz: "UV-Index", luecke, strich: "wx-uv", flaeche: true };
+    /* Höchst- und Tiefstwerte als Zahl direkt in der Kurve (wetter-beschriftet-1.0) */
+    const extrem = (fmtT, mitMin) => {
+      const pk = out.filter((q) => isNum(q[1])); if (!pk.length) return [];
+      const hi = pk.reduce((a, q) => (q[1] > a[1] ? q : a)), lo = pk.reduce((a, q) => (q[1] < a[1] ? q : a)), r = [{ d: hi[0], v: hi[1], t: fmtT(hi[1]), oben: true }];
+      if (mitMin && lo !== hi && Math.abs(hi[1] - lo[1]) >= 0.5) r.push({ d: lo[0], v: lo[1], t: fmtT(lo[1]), oben: false });
+      return r;
+    };
+    if (tab === "temp") return { pts: out, min: Math.floor(Math.min(...vs) - 1), max: Math.ceil(Math.max(...vs) + 1), label: "Temperatur (°C) zur Durchfahrtszeit" + lueckeTxt, kurz: "Temperatur °C", luecke, strich: "wx-temp", werte: extrem((v) => fmt(v, 0) + "°", true) };
+    if (tab === "regen") return { pts: out, bars: true, min: 0, max: Math.max(1, ...vs), label: "Niederschlag (mm/h) zur Durchfahrtszeit" + lueckeTxt, kurz: "Regen mm/h", luecke, trocken: !unbekannt && vs.every((v) => !v), werte: Math.max(...vs) > 0 ? extrem((v) => fmt(v, v < 10 ? 1 : 0), false) : [] };
+    if (tab === "sonne") return { pts: out, min: 0, max: Math.max(6, Math.ceil(Math.max(...vs)) + 1), label: "UV-Index zur Durchfahrtszeit (0 nachts)" + lueckeTxt, kurz: "UV-Index (Stärke der UV-Strahlung)", luecke, strich: "wx-uv", flaeche: true, schwelle: { v: 3, text: "ab 3 Sonnenschutz" }, werte: Math.max(...vs) > 0 ? extrem((v) => fmt(v, 0), false) : [] };
     const m = Math.max(5, Math.ceil(Math.max(...vs.map(Math.abs)) / 5) * 5);
-    return { pts: out, bars: true, min: -m, max: m, ticks: [-m, 0, m], label: "Wind längs (km/h): + Rückenwind, − Gegenwind" + lueckeTxt, kurz: "Wind km/h (+ Rücken, − Gegen)", luecke };
+    const wv = []; const wmax = out.filter((q) => isNum(q[1])).reduce((a, q) => (q[1] > a[1] ? q : a)), wmin = out.filter((q) => isNum(q[1])).reduce((a, q) => (q[1] < a[1] ? q : a));
+    if (wmax[1] >= 1) wv.push({ d: wmax[0], v: wmax[1], t: "+" + fmt(wmax[1], 0), oben: true });
+    if (wmin[1] <= -1) wv.push({ d: wmin[0], v: wmin[1], t: "−" + fmt(-wmin[1], 0), oben: false });
+    return { pts: out, bars: true, min: -m, max: m, ticks: [-m, 0, m], label: "Wind längs (km/h): + Rückenwind, − Gegenwind" + lueckeTxt, kurz: "Wind km/h", luecke, richtung: true, werte: wv };
   }
   function niceTicks(a, b, n) {
     const span = b - a; if (span <= 0) return [a];
@@ -1190,7 +1258,8 @@
         : W.status === "gefunden" ? `<p><b>Der Weg endet ${km(W.rest)} km vor Punkt ${viaLabel(W.i + 1, ST.vias.length)}.</b> Bis dort kann ich routen; den Rest musst du von Hand ergänzen (Punkte setzen) – er wird nicht geprüft.</p><div class="row"><button class="btn primary" id="rp-we-ok">Bis zum Wegende routen, Rest von Hand</button></div>`
         : `<p class="hint">Auch auf dem Weg dorthin fand ich kein Wegende. Punkt ${viaLabel(W.i + 1, ST.vias.length)} näher an einen Weg setzen oder den Abschnitt von Hand zeichnen.</p>`;
       box.className = "rp-status err";
-      box.innerHTML = `<b>Routing nicht möglich${from ? " (Abschnitt " + from + ")" : ""}.</b> ${esc(ST.error.text)} Es wird keine Ersatzlinie gezeichnet.${ST.error.detail ? `<details><summary>Meldung des Dienstes</summary><code>${esc(ST.error.detail)}</code></details>` : ""}${weTxt}
+      const idTipp = window.RPASS && window.RPASS.zuLang(ST.error.text + " " + (ST.error.detail || "")) && ideenListe().length ? ` <b>Tipp: ein Zwischenziel auf halbem Weg hilft</b> – Vorschläge unten unter «Auch möglich».` : "";
+      box.innerHTML = `<b>Routing nicht möglich${from ? " (Abschnitt " + from + ")" : ""}.</b> ${esc(ST.error.text)}${idTipp} Es wird keine Ersatzlinie gezeichnet.${ST.error.detail ? `<details><summary>Meldung des Dienstes</summary><code>${esc(ST.error.detail)}</code></details>` : ""}${weTxt}
         <div class="row"><button class="btn" id="rp-retry">Erneut versuchen</button>${ST.error.abschnitt != null && !ST.manual ? `<button class="btn" id="rp-err-hand">Abschnitt ${from} von Hand zeichnen</button>` : ""}</div>`;
       $("rp-retry").onclick = () => reroute(false);
       const eh = $("rp-err-hand"); if (eh) eh.onclick = () => { const hn = par("handNach"); hn[ST.error.abschnitt] = true; ST.handNach = hn; setVias(ST.vias.slice(), "von Hand", { fit: false }); };
@@ -1203,7 +1272,7 @@
     if (!route.gezeichnet) {
       const acc = st("zugang"), surf = st("belag");
       for (const a of acc) if (a.cat !== "ok" && a.len >= 5) warn.push(`${(RT.ACCESS[a.cat] || { label: "Zugang unbekannt" }).label}: ${km(a.len)} km`);
-      if (ST.sport === "rennrad") { const G = RT.gravelAbschnitte(route); if (G.gravel_m >= 1 && !GRV.ok) warn.push(`Rennrad: ${km(G.gravel_m)} km Gravel – Abschnitte und Umfahrung siehe Meldung`); }
+      if (ST.sport === "rennrad") { const G = RT.gravelAbschnitte(route); if (G.gravel_m >= 1 && !GRV.ok) warn.push(`Rennrad: ${km(G.gravel_m)} km Gravel – siehe Warnung «Gravel-Abschnitte»`); }
       // V5.7: Ersatzprofil nie unbemerkt (das eigene Rennradprofil meidet Gravel stärker)
       if (RT.SPORTS[ST.sport] && RT.SPORTS[ST.sport].profil && route.engine && !/^custom_/.test(route.engine)) warn.push(`Eigenes Rennradprofil nicht verfügbar – berechnet mit dem Standardprofil «${route.engine}», das Gravel weniger meidet`);
       const unk = surf.find((x) => x.cat === "unbekannt"); if (unk && unk.pct > 20) warn.push(`Belag zu ${fmt(unk.pct)} % unbekannt`);
@@ -1215,8 +1284,15 @@
     else if (route.quellen && route.quellen.ski > 1) warn.push(`Skitour: ${km(route.quellen.ski)} km auf Skitourenrouten (swisstopo/SAC), ${route.quellen.spur > 1 ? km(route.quellen.spur) + " km aus eigener Spur, " : ""}${km(route.quellen.hand)} km von Hand – Gelände, Lawinen und Zugang nicht geprüft`);
     else warn.push("Von Hand gezeichnet: kein Wegnetz, keine Zugangsprüfung");
     if (route.hoehe_fehlt) warn.push("Höhendaten fehlen teilweise");
-    box.className = "rp-status" + (warn.length ? " warn" : " ok");
-    box.innerHTML = warn.length ? `<b>Hinweise:</b> ${warn.map(esc).join(" · ")}` : `Route über laut OSM erlaubte Wege berechnet (${esc(route.prov.routing)}, Profil ${esc(RT.profilName(route.engine))}). Das hängt von den Kartendaten ab und ist keine rechtliche Garantie.`;
+    const pa = passHinweise();
+    box.className = "rp-status" + (warn.length || pa.length ? " warn" : " ok");
+    const passHtml = pa.length ? `<p class="rp-pass"><b>Pässe:</b> ${pa.map((h) => esc(h.text)).join(" · ")} – <a href="${esc(window.RPASS.TCS)}" target="_blank" rel="noopener">aktueller Stand beim TCS</a> <small>(übliche Sperrzeiten laut TCS, kein aktueller Zustand)</small></p>` : "";
+    box.innerHTML = (warn.length ? `<b>Hinweise:</b> ${warn.map(esc).join(" · ")}` : pa.length ? "" : `Route über laut OSM erlaubte Wege berechnet (${esc(route.prov.routing)}, Profil ${esc(RT.profilName(route.engine))}). Das hängt von den Kartendaten ab und ist keine rechtliche Garantie.`) + passHtml;
+  }
+  /** paesse-1.0 (V9.65.0): Pässe, die die Route berührt und die zur geplanten Zeit üblicherweise gesperrt sind oder Schnee haben können. */
+  function passHinweise() {
+    if (!route || !window.RPASS || sportDef().art !== "rad") return [];
+    return window.RPASS.hinweise(route, new Date(ST.startUnix * 1000).getMonth() + 1);
   }
   /** Untere Leiste: km · ↑ · ↓ · Zeit (planer-leiste-1.0). */
   function renderMini() {
@@ -1263,16 +1339,17 @@
   const letzteAnsicht = {};                                           // je Gruppe die zuletzt gewählte Ansicht
   function renderTabs() {
     if (!tabPasst(ST.activeAnalysisTab, TABS[ST.activeAnalysisTab])) { ST.activeAnalysisTab = "hoehe"; buildPieces(); }
+    if (gruppeVon(ST.activeAnalysisTab).k === "wetter" && ST.activeAnalysisTab !== "temp") { ST.activeAnalysisTab = "temp"; buildPieces(); }     // wetter-beschriftet-1.0: keine Unterreiter, alle vier Kurven stehen in der Grafik
     const aktiv = gruppeVon(ST.activeAnalysisTab); letzteAnsicht[aktiv.k] = ST.activeAnalysisTab;
     const sicht = (g) => g.keys.filter((k) => tabPasst(k, TABS[k]));
     const gruppen = GRUPPEN.filter((g) => sicht(g).length);
     const knopf = (g) => {
       const vk = sicht(g), an = g === aktiv, einzel = vk.length === 1;
-      const rep = an ? ST.activeAnalysisTab : (vk.includes(letzteAnsicht[g.k]) ? letzteAnsicht[g.k] : vk[0]);
+      const rep = an ? ST.activeAnalysisTab : g.k === "wetter" ? "temp" : (vk.includes(letzteAnsicht[g.k]) ? letzteAnsicht[g.k] : vk[0]);
       return `<button role="tab" id="${einzel ? "rpt-" + vk[0] : "rpg-" + g.k}" aria-selected="${an}" aria-controls="rp-legend" data-t="${rep}" data-g="${g.k}">${esc(einzel ? TABS[vk[0]].label : g.label)}</button>`;
     };
     const vk = sicht(aktiv);
-    $("rp-tabs").innerHTML = gruppen.map(knopf).join("") + (vk.length > 1 ? `<div class="rp-subtabs" role="group" aria-label="${esc(aktiv.k === "wetter" ? "Karte einfärben nach" : aktiv.label)}">${vk.map((k) =>
+    $("rp-tabs").innerHTML = gruppen.map(knopf).join("") + (vk.length > 1 && aktiv.k !== "wetter" ? `<div class="rp-subtabs" role="group" aria-label="${esc(aktiv.k === "wetter" ? "Karte einfärben nach" : aktiv.label)}">${vk.map((k) =>
       `<button role="tab" id="rpt-${k}" aria-selected="${k === ST.activeAnalysisTab}" aria-controls="rp-legend" data-t="${k}">${esc(TABS[k].label)}</button>`).join("")}</div>` : "");
   }
   function renderLegend() {
@@ -1293,6 +1370,7 @@
     const defs = TABS[tab].cats();
     const order = Object.keys(defs);
     const wb = TABS[tab].wetter ? wetterBlock(tab) : null;           // V9.51.0 wetter-reihe-1.0: Kopfzeile, Symbole, Windanteile, Empfehlungen
+    if (wb) { box.innerHTML = wb.kopf + wb.fuss; return; }          // wetter-beschriftet-1.0: Zahlen und Beschriftung stehen in der Grafik, darunter nur die Kopfzeile
     const rows = stats.slice().sort((a, b) => (order.indexOf(a.cat) - order.indexOf(b.cat)) || b.len - a.len);
     const total = rows.reduce((s, x) => s + x.pct, 0);
     box.innerHTML = (wb ? wb.kopf : "") + `<div class="rp-bar" aria-hidden="true">${rows.map((r) => `<span style="flex:${r.len};background:${(defs[r.cat] || UNK).color}" class="${ST.selectedCat === r.cat ? "on" : ""}"></span>`).join("")}</div>
@@ -1312,25 +1390,17 @@
     }
     return out;
   }
-  /** Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h» mit Wettersymbolen entlang der Zeit; darunter Windanteile und höchstens drei Empfehlungen. */
+  /** Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h»; darunter Windanteile, aufklappbar «Zum Mitnehmen» und eine Erklärung hinter dem «i» (V9.65.0: keine Symbolzeile mehr). */
   function wetterBlock(tab) {
     const sch = wetterSchritte(); if (!sch.length) return null;
     const ende = endeUnix(), tag = field.sonnenTag ? field.sonnenTag(ST.startUnix) : null;
     const a = RW.auswerten(sch, { dauerS: isNum(ende) ? ende - ST.startUnix : null, laengeM: route.L, fahrS: sim.moving_s, sonne: tag, startUnix: ST.startUnix, endeUnix: ende,
       aufText: tag ? RS.uhr(tag.auf) : "", unterText: tag ? RS.uhr(tag.unter) : "" });
     const kopf = RW.kopfText(a.kopf, isNum(a.kopf.dauer_s) ? dur(a.kopf.dauer_s) : "");
-    // Symbole: sechs gleich lange Zeitabschnitte der Fahrt, je mit Uhrzeit, Symbol und Temperatur
-    const N = Math.min(6, Math.max(1, Math.floor(sch.length / 10))), cells = [];
-    for (let i = 0; i < N; i++) {
-      const s = sch[Math.min(sch.length - 1, Math.floor(((i + 0.5) * sch.length) / N))];
-      const nacht = !!(tag && isNum(s.unix) && (s.unix < tag.auf || s.unix > tag.unter));
-      const sy = RW.symbol(s, nacht);
-      cells.push(`<li><small>${esc(clock(s.unix))}</small><span aria-label="${esc(sy ? sy.text : "unbekannt")}">${sy ? sy.z : "–"}</span><b>${isNum(s.temp) ? fmt(s.temp, 0) + " °" : "–"}</b></li>`);
-    }
-    const sy = `<ul class="rp-wsym" aria-label="Wetter entlang der Zeit">${cells.join("")}</ul>`;
-    const wind = tab === "wind" && a.wind ? `<p class="rp-wanteil"><b>Wind auf der Strecke:</b> ${esc(RW.windAnteileText(a.wind))}</p>` : "";
-    const em = a.empfehlungen.length ? `<div class="rp-empf" role="note"><b>Zum Mitnehmen</b><ul>${a.empfehlungen.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "";
-    return { kopf: `<p class="rp-wkopf">${esc(kopf)}</p>${sy}${wind}`, fuss: em + `<p class="hint erkl">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein.${ST.sport === "skitour" ? " Wind gilt für 10 m über Boden; keine Lawinen- oder Schneeaussagen." : ""}</p>` };
+    const wind = a.wind ? `<p class="rp-wanteil">${esc(RW.windAnteileText(a.wind))}</p>` : "";
+    const em = a.empfehlungen.length ? `<details class="rp-empf"><summary>Zum Mitnehmen (${a.empfehlungen.length})</summary><ul>${a.empfehlungen.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "";
+    const erkl = `Blau = Rückenwind (schiebt), rot = Gegenwind (bremst), jeweils in Fahrtrichtung; auf der Karte zeigen die Pfeile, wohin der Wind weht. UV-Index = Stärke der UV-Strahlung (0–11+), nicht die Sonnenzeit; ab 3 lohnt sich Sonnenschutz, nachts ist er 0. Regen in mm pro Stunde.${ST.sport === "skitour" ? " Wind gilt für 10 m über Boden; keine Lawinen- oder Schneeaussagen." : ""}`;
+    return { kopf: `<p class="rp-wkopf">${esc(kopf)}</p>${wind}`, fuss: em + `<p class="hint erkl">Prognose (Open-Meteo), grobes Raster; im Gelände kann es anders sein. ${esc(erkl)}</p>` };
   }
   function windText() {
     const A = windArrowsNow(); if (!A.length) return field && sim && !sim.unzureichend ? " Karte: keine Windpfeile – Wind auf der ganzen Strecke unbekannt oder windstill." : "";
@@ -1472,7 +1542,7 @@
       return;
     }
     const top = ST.names && ST.names[H.via] ? ST.names[H.via] : "Punkt " + viaLabel(H.via, n);
-    const kopf = `<b>Abfahrt ab «${esc(top)}»</b><p class="hint">Aufstieg bis km ${km(H.d)} über Forst- und Kieswege (${fmt(H.auf)} Hm). Abfahrt ${fmt(H.ab)} Hm bergab – wählbar:</p>`;
+    const kopf = `<b>Abfahrt ab «${esc(top)}»</b><p class="hint">${("trail" in ST.opts ? ST.opts.trail : true) ? `Weg bis km ${km(H.d)} mit Singletrails (${fmt(H.auf)} Hm)` : `Aufstieg bis km ${km(H.d)} über Forst- und Kieswege (${fmt(H.auf)} Hm)`}. Abfahrt ${fmt(H.ab)} Hm bergab – wählbar:</p>`;
     if (!MTB.list) {
       box.innerHTML = `<div class="rp-card">${kopf}<div class="row"><button class="btn primary" id="rp-mtb-go" ${MTB.busy ? "disabled" : ""}>${MTB.busy ? '<span class="spin" aria-hidden="true"></span> Abfahrten werden gesucht …' : "Abfahrten prüfen (Singletrail, andere Strasse, gleicher Weg)"}</button></div>
         ${MTB.fehler ? `<p class="verdict unsure">${esc(MTB.fehler)}</p>` : ""}<p class="hint erkl">Je Abfahrt eine Anfrage an BRouter pro Abschnitt; Singletrail mit dem MTB-Profil (reine Fusswege gesperrt), andere Strasse mit Sperrpunkten auf deinem Aufstieg.</p></div>`;
@@ -1562,47 +1632,66 @@
     const a = $("rp-var-auto"); if (a) a.onclick = () => { ST.variantWahl = "auto"; const k = RT.waehleVariante(VAR.rows, toleranz()).k; ALT.chosen = null; route = VAR.rows.find((x) => x.k === k).route; ST.activeRouteId = route.id; afterRoute(false); };
   }
 
-  /* ---------- Gravel beim Rennrad (gravel-rt-1.0): Meldung je Abschnitt, «für mich ok» oder Umfahrung ---------- */
+  /** gravel-ruhig-1.0 (V9.65.0): die Abschnitte als gelbe Streifen auf der Karte; der angetippte ganz und dick, die anderen dünn gestrichelt. */
+  function gravelKarte(G) {
+    if (!map || !isOpen || !map.getSource("rt-grv")) return;
+    const f = [];
+    if (G && route) G.abschnitte.forEach((a, i) => f.push({ type: "Feature", properties: { sel: GRV.sel === i ? 1 : 0, i }, geometry: { type: "LineString", coordinates: RT.slice(route, a.d0, a.d1) } }));
+    map.getSource("rt-grv").setData({ type: "FeatureCollection", features: f });
+  }
+  /** Die Gravel-Abschnitte der aktuellen Rennrad-Route, sonst null. */
+  function gravelListe() {
+    if (!route || route.gezeichnet || sportDef().rad !== "rennrad" || ST.sport !== "rennrad") return null;
+    return RT.gravelAbschnitte(route);
+  }
+  /** Antippen der Route auf der Karte an einer Gravel-Stelle: der ganze Abschnitt wird markiert (Liste klappt auf). */
+  function gravelBei(d) {
+    const G = gravelListe(); if (!G || !G.abschnitte.length) return false;
+    const i = G.abschnitte.findIndex((a) => d >= a.d0 - 40 && d <= a.d1 + 40);
+    if (i < 0) return false;
+    GRV.sel = i; GRV.offen = true; renderGravel(); live(`Gravel-Abschnitt ${i + 1} markiert.`);
+    return true;
+  }
+  /* ---------- Gravel beim Rennrad (gravel-ruhig-1.0): EINE aufklappbare Warnung, Abschnitt antippen = ganzer Abschnitt auf der Karte ---------- */
   function renderGravel() {
     const box = $("rp-gravel"); if (!box) return;
-    if (!route || route.gezeichnet || sportDef().rad !== "rennrad" || ST.sport !== "rennrad") { box.hidden = true; return; }
-    const G = RT.gravelAbschnitte(route), sig = sigOf();
-    if (GRV.key !== sig) GRV = { key: sig, ok: false, busy: false, umf: null };
-    if (!G.abschnitte.length && !(GRV.umf && GRV.umf.route === route)) { box.hidden = true; return; }
-    box.hidden = false;
+    const G = gravelListe(), sig = sigOf();
+    if (!G) { box.hidden = true; gravelKarte(null); return; }
+    if (GRV.key !== sig) GRV = { key: sig, ok: false, busy: false, umf: null, sel: null, offen: false };
     const istUmf = GRV.umf && GRV.umf.route === route;
+    if (!G.abschnitte.length && !istUmf) { box.hidden = true; gravelKarte(null); return; }
+    box.hidden = false;
     if (!G.abschnitte.length && istUmf) {
+      gravelKarte(null);
       box.innerHTML = `<div class="rp-card ok"><b>Umfahrung ohne Gravel gewählt.</b> <button class="btn" id="rp-g-zur">Zurück zur Route mit Gravel</button></div>`;
       $("rp-g-zur").onclick = () => { const r = GRV.umf.vorher; GRV.umf.gewaehlt = false; if (r) { route = r; ST.activeRouteId = r.id; afterRoute(false); } };
       return;
     }
+    if (GRV.sel != null && !G.abschnitte[GRV.sel]) GRV.sel = null;
+    gravelKarte(G);
     const artTxt = (a) => Object.entries(a.arten).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${RT.GRAVEL_ARTEN[k]} ${fmt(v)} m`).join(", ");
     const wegTxt = (a) => Object.entries(a.wege).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => (RT.WAY[k] || RT.WAY.unbekannt).label).join(", ");
-    const sicher = G.sicher_m >= 1, nurUnklar = !sicher && G.unklar_m >= 1;
-    if (GRV.ok) {
-      box.innerHTML = `<div class="rp-card"><b>Gravel für dich ok:</b> ${km(G.gravel_m)} km in ${G.abschnitte.length} Abschnitt${G.abschnitte.length === 1 ? "" : "en"}. <button class="btn" id="rp-g-undo">Wieder melden</button></div>`;
-      $("rp-g-undo").onclick = () => { GRV.ok = false; renderGravel(); };
-      return;
-    }
+    const sicher = G.sicher_m >= 1;
     const U = GRV.umf, uRoute = U && U.route;
     let umfTxt = "";
-    if (GRV.busy) umfTxt = `<p class="hint"><span class="spin" aria-hidden="true"></span> Umfahrung wird gesucht (gesperrt werden nur die Gravel-Stücke) …</p>`;
-    else if (U && U.fehler && !uRoute) umfTxt = `<p class="verdict unsure">Umfahrung nicht möglich: ${esc(U.fehler)}</p>`;
+    if (GRV.busy) umfTxt = `<p class="hint"><span class="spin" role="img" aria-label="Umfahrung wird gesucht"></span> Umfahrung wird gesucht …</p>`;
+    else if (U && U.fehler && !uRoute) umfTxt = `<p class="hint">Umfahrung nicht möglich: ${esc(U.fehler)}</p>`;
     else if (uRoute) {
       const Gu = RT.gravelAbschnitte(uRoute), dt = isNum(U.t) && isNum(U.t0) ? U.t - U.t0 : null;
-      umfTxt = `<div class="rp-umf"><b>${Gu.gravel_m < 1 ? "Umfahrung ohne Gravel" : `Umfahrung mit weniger Gravel (${km(Gu.gravel_m)} km)`}:</b> ${uRoute.L >= route.L ? "+" : "−"}${km(Math.abs(uRoute.L - route.L))} km${isNum(dt) ? `, ${Math.abs(dt) < 60 ? "Zeit ±0 (unter 1 min)" : `${dt >= 0 ? "+" : "−"}${window.ZEIT.hms(Math.abs(dt))}`}` : ""}, ↑ ${fmt(uRoute.profile.up)} m
-        <div class="row"><button class="btn primary" id="rp-g-take">Umfahrung übernehmen</button><button class="btn" id="rp-g-show">Auf der Karte zeigen</button></div>
-        ${uRoute.snapMax > route.snapMax + 20 ? `<p class="hint">Ein Wegpunkt liegt selbst auf Gravel: Die Umfahrung beginnt bzw. endet ${fmt(uRoute.snapMax)} m daneben am nächsten erlaubten Weg.</p>` : ""}
-        ${Gu.gravel_m >= 1 && U.info && U.info.amWegpunkt.length ? `<p class="hint">Rest-Gravel liegt direkt an einem Wegpunkt – nur vermeidbar, wenn du den Punkt verschiebst.</p>` : ""}</div>`;
-    } else if (U && U.keine) umfTxt = `<p class="verdict unsure">Keine Umfahrung gefunden: ${esc(U.keine)}</p>`;
-    box.innerHTML = `<div class="rp-card rp-warncard"><b>${sicher ? `Gravel auf der Route: ${km(G.sicher_m)} km` : "Möglicherweise Gravel"}${G.unklar_m >= 1 ? `${sicher ? ", dazu " : ": "}${km(G.unklar_m)} km Feldweg ohne Belagsangabe` : ""}</b>
-      <p class="hint">${nurUnklar ? "OSM nennt hier keinen Belag – es kann Asphalt oder Gravel sein." : "Das Rennradprofil meidet Gravel; hier gab es keine vernünftige asphaltierte Verbindung."} Pflaster zählt nicht als Gravel.</p>
-      <ol class="rp-glist">${G.abschnitte.map((a, i) => `<li><button class="rp-gsec" data-g="${i}">km ${km(a.d0)}–${km(a.d1)}</button> <b>${fmt(a.gravel_m)} m</b> · ${esc(artTxt(a))}${wegTxt(a) ? " · " + esc(wegTxt(a)) : ""}${RT.amWegpunkt(route, a) ? " · <small>am Wegpunkt</small>" : ""}</li>`).join("")}</ol>
-      ${G.kurz ? `<p class="hint">Dazu ${G.kurz} kurze Stück${G.kurz === 1 ? "" : "e"} unter 15 m (${fmt(G.kurz_m)} m).</p>` : ""}
-      <div class="row"><button class="btn" id="rp-g-ok">Für mich ok</button><button class="btn" id="rp-g-umf" ${GRV.busy || uRoute ? "disabled" : ""}>Umfahrung zeigen</button></div>${umfTxt}</div>`;
-    box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const a = G.abschnitte[+b.dataset.g]; setCursor((a.d0 + a.d1) / 2, "liste"); fitCoords(RT.slice(route, Math.max(0, a.d0 - 150), Math.min(route.L, a.d1 + 150))); }));
-    $("rp-g-ok").onclick = () => { GRV.ok = true; renderGravel(); live("Gravel-Abschnitte als für dich ok markiert."); };
-    $("rp-g-umf").onclick = () => sucheUmfahrung();
+      umfTxt = `<div class="rp-umf"><b>${Gu.gravel_m < 1 ? "Ohne Gravel" : `Weniger Gravel (${km(Gu.gravel_m)} km)`}:</b> ${uRoute.L >= route.L ? "+" : "−"}${km(Math.abs(uRoute.L - route.L))} km${isNum(dt) ? `, ${Math.abs(dt) < 60 ? "Zeit ±0" : `${dt >= 0 ? "+" : "−"}${window.ZEIT.hms(Math.abs(dt))}`}` : ""}
+        <div class="row"><button class="btn primary" id="rp-g-take">Übernehmen</button><button class="btn" id="rp-g-show">Auf der Karte zeigen</button></div></div>`;
+    } else if (U && U.keine) umfTxt = `<p class="hint">Keine Umfahrung gefunden.</p>`;
+    box.innerHTML = `<details class="rp-grp rp-grvbox" id="rp-g-det"${GRV.offen ? " open" : ""}><summary><b>Achtung: ${sicher ? "Gravel-Abschnitte" : "Feldwege ohne Belagsangabe"}</b> · ${G.abschnitte.length} · ${km(G.sicher_m + G.unklar_m)} km</summary>
+      <ol class="rp-glist">${G.abschnitte.map((a, i) => `<li><button class="rp-gsec${GRV.sel === i ? " on" : ""}" data-g="${i}" aria-pressed="${GRV.sel === i}">km ${km(a.d0)}–${km(a.d1)}</button> <b>${fmt(a.gravel_m)} m</b> · ${esc(artTxt(a))}${wegTxt(a) ? " · " + esc(wegTxt(a)) : ""}${RT.amWegpunkt(route, a) ? " · <small>am Wegpunkt</small>" : ""}</li>`).join("")}</ol>
+      <div class="row"><button class="btn" id="rp-g-umf" ${GRV.busy || uRoute ? "disabled" : ""}>Umfahrung suchen</button></div>${umfTxt}</details>`;
+    const det = $("rp-g-det"); det.addEventListener("toggle", () => { GRV.offen = det.open; });
+    box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => {
+      const i = +b.dataset.g, a = G.abschnitte[i];
+      if (GRV.sel === i) { GRV.sel = null; renderGravel(); return; }       // zweites Antippen hebt die Markierung auf
+      GRV.sel = i; GRV.offen = true; renderGravel();
+      setCursor((a.d0 + a.d1) / 2, "liste"); fitCoords(RT.slice(route, Math.max(0, a.d0 - 150), Math.min(route.L, a.d1 + 150)));
+    }));
+    $("rp-g-umf").onclick = () => { GRV.offen = true; sucheUmfahrung(); };
     const tk = $("rp-g-take"); if (tk) tk.onclick = () => waehleOption("u");
     const sh = $("rp-g-show"); if (sh) sh.onclick = () => fitCoords(uRoute.lon.map((x, i) => [x, uRoute.lat[i]]).concat(route.lon.map((x, i) => [x, route.lat[i]])));
   }
@@ -1677,6 +1766,37 @@
     live(liste.length ? `${liste.length} andere Route${liste.length === 1 ? "" : "n"} gefunden, grau auf der Karte.` : "Keine deutlich andere Route gefunden.");
   }
 
+  /* ---------- Ideen über Pässe (paesse-1.0): Zwischenziel mit einem Tipp setzen ---------- */
+  function ideenListe() {
+    const P = window.RPASS;
+    if (!P || ST.vias.length < 2 || sportDef().art !== "rad") return [];
+    const a = ST.vias[0], b = ST.vias[ST.vias.length - 1];
+    const auf = route ? P.entlang(route).map((x) => x.pass.k) : [];
+    const gesetzt = P.PAESSE.filter((p) => ST.vias.some((v) => P.hav(v[0], v[1], p.lon, p.lat) <= P.RADIUS_M)).map((p) => p.k);
+    return P.ideen(a, b, { bekannt: auf.concat(gesetzt) });
+  }
+  function renderIdeen() {
+    const box = $("rp-ideen"); if (!box) return;
+    const L = ST.busy ? [] : ideenListe();
+    if (!L.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="rp-card"><b>Auch möglich:</b> <span class="row">${L.map((i) => `<button class="btn rp-idee" data-pass="${i.pass.k}" aria-label="Zwischenziel ${esc(i.pass.name)} setzen">über ${esc(i.pass.name)}</button>`).join("")}</span></div>`;
+    box.querySelectorAll("[data-pass]").forEach((b) => (b.onclick = () => { b.disabled = true; passZwischenziel(b.dataset.pass); }));
+  }
+  /** Den Pass mit seinem Namen bei swisstopo suchen (genaue Koordinate); antwortet die Suche nicht, gilt die Koordinate aus der Liste. */
+  async function passZwischenziel(k) {
+    const P = window.RPASS, p = P && P.nach(k); if (!p) return;
+    let ll = [p.lon, p.lat];
+    try {
+      const r = await fetch(RT.sucheUrl(p.suche || p.name, S.get("suche", RT.SUCHE)));
+      if (r.ok) {
+        const hit = RT.sucheErgebnisse(await r.json()).map((o) => ({ o, a: P.hav(o.lon, o.lat, p.lon, p.lat) })).filter((x) => x.a < 5000).sort((x, y) => x.a - y.a)[0];
+        if (hit) ll = [hit.o.lon, hit.o.lat];
+      }
+    } catch (e) { /* Suche nicht erreichbar: Koordinate aus der Liste */ }
+    addPoint(ll, p.name, "via");
+    if (map) map.easeTo({ center: ll, duration: reduce() ? 0 : 400 });
+  }
   /* ---------- Ortssuche (ortssuche-1.0, swisstopo): nur der eingegebene Text wird gesendet ---------- */
   let qTimer = null, qJob = 0;
   function sucheOrt(text) {
@@ -1847,7 +1967,7 @@
     $("pl-gpx").disabled = !route; $("pl-gpx").title = route ? "Teilen-Menü des Geräts" : "Erst nach erfolgreichem Routing";
     $("pl-gpx-dl").disabled = !route; $("rp-garmin").hidden = !route || !ST.fertig;
     $("pl-garmin").style.display = SG.UPLOAD_MOEGLICH ? "" : "none"; $("pl-garmin").disabled = !route; renderGarminStand();
-    renderGap(); renderSki(); renderLegChips(); renderGravel(); renderWhen(); renderVar(); renderMtb(); renderAlt(); renderWinter(); renderTabs(); renderLegend(); renderInt(); renderArr(); renderWx(); renderSrc();
+    renderGap(); renderSki(); renderLegChips(); renderGravel(); renderWhen(); renderVar(); renderMtb(); renderAlt(); renderIdeen(); renderWinter(); renderTabs(); renderLegend(); renderInt(); renderArr(); renderWx(); renderSrc();
     renderMap(); renderSpeichern();
     requestAnimationFrame(() => { drawChart(); renderInfo(); });
     if (C.onRouteChange) C.onRouteChange();
@@ -2417,7 +2537,7 @@
   }
   /** Teil 0b (K4): Schliessen nimmt alles von der Karte, was Planer und «Training → Route» gezeichnet haben; gespeicherte Routen
    *  (Ebene routes) bleiben. Der Stand bleibt erhalten und erscheint beim nächsten Öffnen wieder. */
-  const PLANER_QUELLEN = ["rt", "rt-cur", "rt-draft", "rt-alt", "rt-wind", "rt-hand", "rt-gap"];
+  const PLANER_QUELLEN = ["rt", "rt-cur", "rt-draft", "rt-alt", "rt-wind", "rt-hand", "rt-gap", "rt-grv"];
   function close() {
     isOpen = false; $("planner").hidden = true;
     const wrap = $("planner").parentElement; if (wrap) wrap.classList.remove("blatt-voll");

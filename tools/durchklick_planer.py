@@ -64,7 +64,7 @@ SPUR_EINFUEGEN = """(P) => { const A = P[0], B = P[1], n = 60, versatz = 0.0001;
     { id: 't-berg', sport: 'wandern', typ: 'Bergsteigen', date: '2026-06-02', name: 'Gipfel', coords: pts });
   return a.length; }"""
 
-IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", "rp-consent", "rp-train", "rp-status", "rp-gap", "rp-gravel", "rp-saverow", "pl-gpx",
+IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", "rp-consent", "rp-train", "rp-status", "rp-gap", "rp-gravel", "rp-ideen", "rp-saverow", "pl-gpx",
        "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-msg", "pl-gs-stand", "rp-garmin", "rp-details", "rp-dienste", "rp-opts", "rp-search", "rp-q", "rp-qrole", "rp-qres", "rp-vias",
        "pl-name", "pl-save", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-tabs", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-live",
        "rp-speichern", "rs-zurueck", "rs-start", "rs-start-hinweis", "rs-wetter", "rs-msg",
@@ -280,41 +280,36 @@ def main():
                     pruefe(f"{name}: ✕ ist im kleinen und halben Blatt weg (der Planen-Knopf schliesst)", K("getComputedStyle(document.getElementById('pl-close')).display") == "none" and K("window.RTUI.state().sheet") in ("min", "half"))
                 seite.screenshot(path=str(BILDER / f"{name}-4s-stufe1-start.png"))
                 seite.click("#rp-wxz-t"); seite.wait_for_timeout(500)
-                pruefe(f"{name}: Tippen auf die Wetterzeile zeigt die Wetter-Ansicht im Profil", K("window.RTUI.state().activeAnalysisTab") == "temp" and K("document.getElementById('rpt-temp').getAttribute('aria-selected')") == "true")
+                pruefe(f"{name}: Tippen auf die Wetterzeile zeigt die Wetter-Ansicht im Profil", K("window.RTUI.state().activeAnalysisTab") == "temp" and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true")
                 seite.screenshot(path=str(BILDER / f"{name}-4a-stufe2-wetter.png"))
                 gr = K("[...document.querySelectorAll('#rp-tabs > button[data-g]')].map(b => b.dataset.g)")
                 pruefe(f"{name}: Stufe 2: höchstens fünf Gruppen statt zehn Reiter", 2 <= len(gr) <= 5, str(gr))
-                pruefe(f"{name}: Gruppe «Wetter» zeigt Temperatur, Regen, Wind als zweite Reihe", K("[...document.querySelectorAll('#rp-tabs .rp-subtabs button')].map(b => b.dataset.t).join()") == "temp,regen,wind,sonne")
-                seite.click("#rpt-regen"); seite.wait_for_timeout(300)
-                pruefe(f"{name}: Regen-Ansicht wählbar, Gruppe bleibt «Wetter»", K("window.RTUI.state().activeAnalysisTab") == "regen" and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true")
+                pruefe(f"{name}: V9.65.0 Gruppe «Wetter» hat keine Unterreiter mehr (alle vier Kurven stehen in der Grafik)", K("document.querySelectorAll('#rp-tabs .rp-subtabs').length") == 0 and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true" and K("window.RTUI.state().activeAnalysisTab") == "temp")
                 # V9.51.0 wetter-reihe-1.0 (K6): Kopfzeile, Symbole, Windanteile, Empfehlungen, Reiter Sonne/UV, Uhrzeit an der Linie
                 kopf = K("(document.querySelector('.rp-wkopf') || {}).textContent || ''")
                 pruefe(f"{name}: K6 Kopfzeile «Dauer · Ø °C · Σ mm · Ø km/h»", ":" in kopf and "Ø" in kopf and "°C" in kopf and "Σ" in kopf and " mm" in kopf and "km/h" in kopf, kopf)
-                pruefe(f"{name}: K6 Wettersymbole entlang der Zeit (mit Uhrzeit und Temperatur)", 1 <= K("document.querySelectorAll('.rp-wsym li').length") <= 6 and ":" in K("document.querySelector('.rp-wsym li small').textContent"))
+                pruefe(f"{name}: V9.65.0 keine Symbolzeile und keine Legendentabelle unter der Grafik", K("document.querySelectorAll('.rp-wsym').length") == 0 and K("document.querySelectorAll('#rp-legend .rp-cats li').length") == 0 and K("document.querySelectorAll('#rp-legend .rp-bar').length") == 0)
                 emp = K("[...document.querySelectorAll('.rp-empf li')].map((l) => l.textContent).join(' | ')")
                 pruefe(f"{name}: K6 Empfehlungen: ein bis drei Sätze, Licht wegen Sonnenuntergang (Attrappe)", 1 <= K("document.querySelectorAll('.rp-empf li').length") <= 3 and "Licht" in emp, emp)
-                seite.click("#rpt-wind"); seite.wait_for_timeout(300)
                 wa = K("(document.querySelector('.rp-wanteil') || {}).textContent || ''")
                 pruefe(f"{name}: K6 Wind: Anteil Gegen-, Seiten-, Rückenwind in %", "Gegenwind" in wa and "seitlich" in wa and "Rückenwind" in wa and "%" in wa, wa)
                 K("document.getElementById('rp-wxz').scrollIntoView({block: 'end'}); document.getElementById('rp-legend').scrollIntoView({block: 'start'})"); seite.wait_for_timeout(200)
                 seite.screenshot(path=str(BILDER / f"{name}-4d-wetter-legende.png"))
-                seite.click("#rpt-sonne"); seite.wait_for_timeout(400)
-                pruefe(f"{name}: K6 Reiter «Sonne/UV» wählbar, Gruppe bleibt «Wetter»", K("window.RTUI.state().activeAnalysisTab") == "sonne" and K("document.getElementById('rpg-wetter').getAttribute('aria-selected')") == "true")
-                pruefe(f"{name}: K6 UV-Diagramm beschriftet und Legende mit UV-Stufen", "UV-Index" in K("document.getElementById('rp-svg').textContent") and "UV" in K("document.getElementById('rp-legend').textContent") and K("document.querySelectorAll('#rp-legend .rp-cats li').length") >= 1)
+                pruefe(f"{name}: V9.65.0 Beschriftung in der Grafik: Rückenwind blau, Gegenwind rot, UV-Index als Stärke der UV-Strahlung", all(x in K("document.getElementById('rp-svg').textContent") for x in ("Rückenwind", "Gegenwind", "UV-Index (Stärke der UV-Strahlung)", "Wind km/h", "Temperatur °C", "Regen mm/h")), K("document.getElementById('rp-svg').textContent"))
+                pruefe(f"{name}: V9.65.0 Höchst- und Tiefstwerte stehen als Zahl in der Kurve (Temperatur)", K("document.querySelectorAll('#rp-svg .ovv').length") >= 1 and "°" in K("[...document.querySelectorAll('#rp-svg .ovv')].map((t) => t.textContent).join(' ')"))
+                pruefe(f"{name}: V9.65.0 Zum Mitnehmen und die Erklärung (UV, Blau/Rot) sind zugeklappt, nicht ausgeschrieben", K("(document.querySelector('.rp-empf') || {open: true}).open") is False and K("[...document.querySelectorAll('#rp-legend details.rp-i')].every((d) => !d.open)") is True and "Rückenwind" in K("document.getElementById('rp-legend').textContent"))
                 seite.focus("#rp-chart"); seite.keyboard.press("End"); seite.wait_for_timeout(300)
                 fl = K("document.getElementById('rp-flag').textContent")
                 pruefe(f"{name}: K6 Uhrzeit an der senkrechten Linie (Flagge: km · m · hh:mm)", bool(re.search(r"km .* · \d+ m · \d\d:\d\d", fl)), fl)
                 # V9.60.0 wetter-grafik-1.0: im Wetter alle vier Kurven in einer Grafik (vier Streifen), der Reiter bestimmt nur die Einfärbung
                 pruefe(f"{name}: V9.60.0 Wetter-Grafik: vier Streifen (Temperatur, Regen, Wind, UV) in einem Diagramm", K("document.querySelectorAll('#rp-svg .ovbg').length") == 4 and K("document.querySelectorAll('#rp-svg .ovl').length") == 4 and K("document.getElementById('rp-chart').classList.contains('with-wx')") is True, K("[...document.querySelectorAll('#rp-svg .ovl')].map(t => t.textContent).join(' | ')"))
-                pruefe(f"{name}: V9.60.0 Der gewählte Reiter (UV) ist im Diagramm hervorgehoben, nur einer", K("document.querySelectorAll('#rp-svg .ovbg.ovon').length") == 1 and "UV" in K("(document.querySelector('#rp-svg .ovl.on') || {textContent: ''}).textContent"))
+                pruefe(f"{name}: V9.65.0 kein Streifen ist hervorgehoben (kein Reiter wählt einen aus)", K("document.querySelectorAll('#rp-svg .ovbg.ovon').length") == 0 and K("document.querySelectorAll('#rp-svg .ovl.on').length") == 0)
                 pruefe(f"{name}: V9.60.0 Profil bleibt lesbar (mindestens 90 px hoch) und die Cursor-Linie reicht durch alle Streifen", K("(() => { const bgs = [...document.querySelectorAll('#rp-svg .ovbg')]; const c = document.querySelector('#rp-cur line'); if (!bgs.length || !c) return false; const y0 = +bgs[0].getAttribute('y'), last = bgs[bgs.length - 1]; return y0 - 12 - 14 >= 90 && +c.getAttribute('y2') >= +last.getAttribute('y') + +last.getAttribute('height') - 1; })()") is True)
-                seite.click("#rpt-temp"); seite.wait_for_timeout(300)
-                pruefe(f"{name}: V9.60.0 Reiter Temperatur: gleiche vier Streifen, jetzt Temperatur hervorgehoben", K("document.querySelectorAll('#rp-svg .ovbg').length") == 4 and "Temperatur" in K("(document.querySelector('#rp-svg .ovl.on') || {textContent: ''}).textContent") and K("window.RTUI.state().activeAnalysisTab") == "temp")
+                pruefe(f"{name}: V9.65.0 Wetter: Temperatur färbt die Karte, vier Streifen im Diagramm", K("document.querySelectorAll('#rp-svg .ovbg').length") == 4 and K("window.RTUI.state().activeAnalysisTab") == "temp")
                 seite.click("#rpg-tempo" if K("!!document.getElementById('rpg-tempo')") else "#rpt-tempo"); seite.wait_for_timeout(300)
                 pruefe(f"{name}: V9.60.0 Tempo bleibt ein einzelner Streifen (ohne vier Wetterstreifen)", K("document.querySelectorAll('#rp-svg .ovbg').length") == 1 and K("document.getElementById('rp-chart').classList.contains('with-ov')") is True and K("document.getElementById('rp-chart').classList.contains('with-wx')") is False)
                 seite.click("#rpg-wetter"); seite.wait_for_timeout(300)
                 pruefe(f"{name}: V9.60.0 zurück im Wetter: wieder vier Streifen", K("document.querySelectorAll('#rp-svg .ovbg').length") == 4)
-                seite.click("#rpt-sonne"); seite.wait_for_timeout(300)
                 K("document.getElementById('rp-chart').scrollIntoView({block: 'center'})"); seite.wait_for_timeout(200)
                 seite.screenshot(path=str(BILDER / f"{name}-4e-wetter-grafik.png"))
                 # V9.60.0 windpfeile-1.2: Zoom und Ausschnitt bestimmen die Zahl der Pfeile (nie weniger als das Grundraster)

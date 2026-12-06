@@ -1,5 +1,5 @@
 #
-# Ironman Notebook – Rennrad ohne Gravel (rennrad-asphalt, gravel-rt-1.1)
+# Ironman Notebook – Rennrad ohne Gravel (rennrad-asphalt, gravel-rt-1.2)
 # Abgeleitet von fastbike.brf aus BRouter (https://github.com/abrensch/brouter, MIT-Lizenz,
 # Copyright (c) 2019 BRouter contributors). Zugangsregeln (Velo erlaubt, Autobahnen gesperrt) unverändert.
 # Änderungen gegenüber fastbike:
@@ -11,6 +11,10 @@
 #  5. avoid_mainroads (gravel-rt-1.1): Hauptstrassen ohne Radstreifen/Radweg zusätzlich verteuern – primary +0.6,
 #     secondary +0.35, tertiary +0.15 (× Wert). Wirkt auch ohne geschätzte Verkehrsklasse in den Kartendaten.
 #     Velofreundliche Variante: 1, schnellste: 0.
+#  6. gravel-rt-1.2 (Silas am 6.12.2026: «gravel fahre ich nie mit dem Rennrad»): «smoothness=good/excellent» gilt nur noch dann als
+#     befestigt, wenn gar kein surface-Tag da ist (vorher machte es auch Kies mit «smoothness=good» zum Asphalt); unbefestigte
+#     Radwege/Velowege 15 → 25, unbefestigte Nebenwege 10 → 20, tracktype=grade1 unbefestigt 3 → 12, Reitweg 5 → 20, offizielle
+#     Velowege ohne Belagsangabe 5 → 10. Kantonsstrassen bleiben bewusst die günstigere Wahl gegenüber Kies.
 # Zweck: Gravel nur, wenn es keine vernünftige asphaltierte Verbindung gibt; der Planer meldet verbleibende Abschnitte.
 #
 #
@@ -89,7 +93,7 @@ assign any_cycleroute
 assign nodeaccessgranted or any_cycleroute lcn=yes
 
 assign ispaved or surface=paved or surface=asphalt or surface=concrete or surface=paving_stones or surface=sett
-            or surface=cobblestone or surface=grass_paver or surface=metal or surface=wood or smoothness=excellent smoothness=good
+            or surface=cobblestone or surface=grass_paver or surface=metal or surface=wood and surface= or smoothness=excellent smoothness=good
 assign isunpaved not or ispaved or ( and surface= smoothness= ) ( and surface= smoothness=intermediate )
 assign cyclewaycost   = if prefer_cycleways then 1.0 else 1.3
 assign designatedcost = if prefer_cycleways then 1.0 else 1.2
@@ -279,22 +283,22 @@ assign costfactor
   switch or highway=primary highway=primary_link      1.2
   switch or highway=secondary highway=secondary_link  1.1
   switch or highway=tertiary highway=tertiary_link    1.0
-  switch    highway=unclassified                      switch isunpaved 10 1.1
+  switch    highway=unclassified                      switch isunpaved 20 1.1
   switch    highway=pedestrian                        switch hascycleway 1.3 5
   switch    highway=steps                             switch allow_steps 120 10000
   switch    route=ferry                               switch allow_ferries 5.67 10000
-  switch    highway=bridleway                         5
-  switch    highway=cycleway                          switch isunpaved 15 cyclewaycost
-  switch    isresidentialorliving                     switch isunpaved 10 1.2
-  switch    highway=service                           switch isunpaved 10 1.2
+  switch    highway=bridleway                         20
+  switch    highway=cycleway                          switch isunpaved 25 cyclewaycost
+  switch    isresidentialorliving                     switch isunpaved 20 1.2
+  switch    highway=service                           switch isunpaved 20 1.2
   switch or highway=track or highway=road or highway=path highway=footway
-   switch tracktype=grade1 switch isunpaved 3 1.2
+   switch tracktype=grade1 switch isunpaved 12 1.2
    switch tracktype=grade2 switch ispaved 1.2 10
    switch tracktype=grade3 10.0
    switch tracktype=grade4 20.0
    switch tracktype=grade5 30.0
    switch or bicycle=designated bicycle_road=yes switch isunpaved 15 designatedcost
-   switch ispaved 2.0 switch isunpaved 15.0 5.0
+   switch ispaved 2.0 switch isunpaved 25.0 10.0
   10.0
 
 # way priorities used for voice hint generation

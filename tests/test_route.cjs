@@ -218,9 +218,9 @@ test("Profil-Parameter für BRouter: Zahlen statt true/false, Optionen wechseln 
   const g = RT.engineFor("gravel", {});
   assert.equal(g.engine, "gravel"); assert.equal(g.params.prefer_unpaved_paths, "1"); assert.equal(g.params.processUnusedTags, "1");
   assert.equal(RT.engineFor("gravel", { schotter: false }).params.prefer_unpaved_paths, "0");
-  assert.equal(RT.engineFor("mtb", {}).engine, "gravel", "MTB standardmässig Forst-/Kieswege");
+  assert.equal(RT.engineFor("mtb", {}).engine, "mtb", "V9.65.0: MTB bevorzugt standardmässig Singletrails"); assert.equal(RT.engineFor("mtb", { trail: false }).engine, "gravel", "ohne Haken Forst-/Kieswege"); assert.equal(RT.engineFor("mtb", {}).params.prefer_unpaved_paths, undefined); assert.equal(RT.engineFor("mtb", {}).params.StrictNOBicycleaccess, "1");
   // mtb-abfahrt-1.0: «Technische Trails» gilt nicht mehr für die ganze Route – Aufstieg immer Gravel, Trails nur als Abfahrt
-  assert.equal(RT.engineFor("mtb", { technisch: true }).engine, "gravel", "alte Einstellung wirkt nicht mehr auf den Aufstieg");
+  assert.equal(RT.engineFor("mtb", { technisch: true }).engine, "mtb", "die alte Einstellung «technisch» ist ohne Wirkung; es gilt der Haken «Singletrails bevorzugen»");
   assert.equal(RT.MTB_TRAIL.engine, "mtb"); assert.equal(RT.MTB_TRAIL.params.StrictNOBicycleaccess, "1");
   assert.equal(RT.engineFor("wandern", { sac: "2" }).params.SAC_scale_limit, "2");
   assert.equal(RT.engineFor("skitour", {}), null, "Skitour: kein Routing");
@@ -331,7 +331,9 @@ test("Rennradprofil ohne Gravel: aus fastbike abgeleitet, Feinkies gilt als unbe
   assert.match(brf, /Abgeleitet von fastbike\.brf aus BRouter .*MIT/); assert.match(brf, /assign prefer_cycleways\s+= false/);
   const isp = /assign ispaved ([^\n]+\n[^\n]+)/.exec(brf)[1], isu = /assign isunpaved ([^\n]+)/.exec(brf)[1];
   assert.match(isp, /surface=cobblestone/); assert.match(isp, /surface=sett/); assert.doesNotMatch(isp + isu, /fine_gravel/, "Feinkies nirgends als befestigt");
-  assert.match(brf, /highway=cycleway\s+switch isunpaved 15 cyclewaycost/, "Radweg mit Kies wie unbefestigt");
+  assert.match(brf, /highway=cycleway\s+switch isunpaved 25 cyclewaycost/, "Radweg mit Kies wie unbefestigt (gravel-rt-1.2: 25)");
+  assert.match(isp, /surface=wood and surface= or smoothness=excellent smoothness=good/, "gravel-rt-1.2: smoothness good/excellent macht Kies nicht mehr zu Asphalt");
+  assert.match(brf, /tracktype=grade1 switch isunpaved 12 1\.2/); assert.match(brf, /highway=bridleway\s+20/); assert.match(brf, /switch ispaved 2\.0 switch isunpaved 25\.0 10\.0/);
   assert.match(brf, /tracktype=grade2 switch ispaved 1\.2 10/);
   assert.match(brf, /assign bikeaccess =/, "Zugangsregeln aus fastbike unverändert vorhanden");
   // echte Antworten: fastbike nimmt den Feinkies-Feldweg, rennrad-asphalt fährt auf befestigten Wegen
@@ -648,7 +650,7 @@ test("mtb-abfahrt-1.0: höchster Punkt, Sperrpunkte auf dem Aufstieg, Trail-Kenn
   const rr = RT.buildRoute([up1, back], [A, T, A], { sport: "mtb" });
   near(RT.einbahnGegen(rr, rr.vias[1].d, rr.L), rr.L - rr.vias[1].d, 2, "zurück gegen die Einbahn"); near(RT.einbahnGegen(rr, 0, rr.vias[1].d), 0, 0.1);
   const one = RT.legsZuEinem(RT.legsAusRoute(r)); assert.equal(one.coords.length, r.lon.length, "zusammengefügt ohne doppelte Punkte");
-  assert.equal(RT.SPORTS.mtb.engine, "gravel"); assert.equal(RT.engineFor("mtb", {}).params.prefer_unpaved_paths, "1", "Aufstieg: Kies bevorzugt");
+  assert.equal(RT.SPORTS.mtb.engine, "gravel"); assert.equal(RT.engineFor("mtb", { trail: false }).params.prefer_unpaved_paths, "1", "ohne Singletrails: Kies bevorzugt");
   assert.equal(RT.MTB_TRAIL.params.StrictNOBicycleaccess, "1", "Singletrail: reine Fusswege gesperrt");
   // zwei Abfahrten nach einem langen gemeinsamen Aufstieg: ganz verglichen «doppelt», nur die Abfahrten verglichen verschieden
   const A2 = [8.40, 47.00], Z = [8.53, 47.01];

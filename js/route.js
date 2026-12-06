@@ -16,9 +16,9 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const RT = {};
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
-    gravel: "gravel-rt-1.1", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
+    gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", wind: "windpfeile-1.1" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -45,9 +45,12 @@
     gravel: { label: "Gravel", art: "rad", rad: "gravel", engine: "gravel", modi: ["watt", "hf"], wert: { watt: 180, hf: 135 },
       optionen: { schotter: { label: "Schotter bevorzugen", param: "prefer_unpaved_paths", an: "1", aus: "0", standard: true } },
       text: "Schotter- und Forststrassen, ruhige Asphaltverbindungen; steile, unbefestigte Pfade gemieden." },
-    // mtb-abfahrt-1.0: Aufstieg immer über Forst- und Kieswege (Gravel-Profil); Abfahrt danach wählbar (gleicher Weg, Singletrail, andere Strasse)
+    // mtb-trail-1.0 (V9.65.0, Silas am 6.12.2026: «MTB müsste eher befahrbare Singletrails beinhalten, für Langstrecken nehme ich Gravel»):
+    // MTB bevorzugt standardmässig Singletrails (MTB-Profil, reine Fusswege gesperrt); ohne Haken wie bisher Forst- und Kieswege (Gravel-Profil).
+    // mtb-abfahrt-1.0: Abfahrt ab dem höchsten Punkt danach wählbar (gleicher Weg, Singletrail, andere Strasse).
     mtb: { label: "MTB", art: "rad", rad: "mtb", engine: "gravel", params: { prefer_unpaved_paths: "1" }, modi: ["watt", "hf"], wert: { watt: 170, hf: 135 },
-      text: "Aufstieg über Forst- und Kieswege (Gravel-Profil, Kies bevorzugt). Ab dem höchsten Punkt kannst du die Abfahrt wählen: gleicher Weg, Singletrail (MTB-Profil, reine Fusswege gesperrt) oder eine andere Strasse." },
+      optionen: { trail: { label: "Singletrails bevorzugen", engine: "mtb", entfernt: ["prefer_unpaved_paths"], params: { StrictNOBicycleaccess: "1", MTB_factor: "1.0" }, standard: true } },
+      text: "Befahrbare Singletrails und Naturwege (MTB-Profil, reine Fusswege gesperrt). Für lange Touren auf Forst- und Schotterstrassen nimm Gravel. Ohne Haken: Forst- und Kieswege wie bei Gravel." },
     laufen: { label: "Laufen", art: "fuss", engine: "hiking-mountain", params: { SAC_scale_limit: "1", SAC_scale_preferred: "0" }, modi: ["pace", "hf"], wert: { pace: 330, hf: 145 },
       text: "Fuss- und Wanderwege, ruhige Strassen; Bergwege über T1 ausgeschlossen." },
     trail: { label: "Trail", art: "fuss", engine: "hiking-mountain", params: { SAC_scale_limit: "3", SAC_scale_preferred: "2" }, modi: ["pace", "hf"], wert: { pace: 400, hf: 150 },
@@ -63,7 +66,7 @@
     let engine = S.engine; const params = Object.assign({}, S.params || {});
     for (const [k, o] of Object.entries(S.optionen || {})) {
       const v = opts && k in opts ? opts[k] : o.standard;
-      if (o.engine && v) { engine = o.engine; Object.assign(params, o.params || {}); }
+      if (o.engine && v) { engine = o.engine; for (const x of o.entfernt || []) delete params[x]; Object.assign(params, o.params || {}); }
       else if (o.param && o.werte) params[o.param] = String(v);
       else if (o.param) params[o.param] = v ? o.an : o.aus;
     }
@@ -217,6 +220,8 @@
     };
     const g = function () { const args = Array.from(arguments); return new Promise((res, rej) => { q.push({ args, res, rej }); next(); }); };
     g.stats = () => ({ laufend: n, wartend: q.length, gesamt: total, max });
+    /** schnell-1.0 (V9.65.0): Anfragen, die noch nicht gestartet sind, verwerfen (neue Berechnung gestartet) – laufende bleiben und füllen den Zwischenspeicher. */
+    g.leere = () => { const alt = q.splice(0); alt.forEach((j) => j.rej(new RouteError("veraltet", "Veraltet: eine neue Berechnung wurde gestartet."))); return alt.length; };
     return g;
   };
   /** Mehrere Punkte in einer Anfrage (Rundtouren-Vorschläge): eine Antwort für die ganze Linie. */
@@ -1008,15 +1013,15 @@
     return Array.from({ length: n }, (_, i) => { const dd = route.L * (i + 0.5) / n, a = RT.at(route, dd); return { d: dd, lon: a.lon, lat: a.lat, head: P ? P.head[Math.min(P.n - 1, Math.max(0, a.k))] : null }; });
   };
   /** V9.60.0 windpfeile-1.2 (Silas am 5.12.2026: «die Windpfeile sind nicht zahlreich genug»): Pfeile nach Bildschirmabstand statt nach Streckenlänge.
-   *  opt.mpp = Meter je Bildpunkt der Karte, opt.px = Abstand der Pfeile in Bildpunkten (60), opt.bounds = [west, süd, ost, nord] (nur Pfeile im Ausschnitt),
-   *  opt.minStep = kleinster Abstand in Metern (400), opt.maxN = Obergrenze der Pfeile im Ausschnitt (150). Nie weniger als das bisherige Raster
+   *  opt.mpp = Meter je Bildpunkt der Karte, opt.px = Abstand der Pfeile in Bildpunkten (40), opt.bounds = [west, süd, ost, nord] (nur Pfeile im Ausschnitt),
+   *  opt.minStep = kleinster Abstand in Metern (300), opt.maxN = Obergrenze der Pfeile im Ausschnitt (220). Nie weniger als das bisherige Raster
    *  (windPositions: höchstens 20): weit herausgezoomt bleibt es dabei; hineingezoomt kommen Pfeile dazu. Der Wind dazwischen kommt aus dem Wetterfeld
    *  (zwischen den Stützpunkten vektoriell interpoliert), es braucht keine weiteren Abfragen. */
   RT.windPositionsZoom = function (route, opt) {
     const base = RT.windPositions(route);
     opt = opt || {};
     if (!(opt.mpp > 0) || !(route.L > 0)) return base;
-    const stepM = Math.max(opt.minStep || 400, (opt.px || 60) * opt.mpp);
+    const stepM = Math.max(opt.minStep || 300, (opt.px || 40) * opt.mpp);
     const nAll = Math.min(2000, Math.ceil(route.L / stepM));
     if (nAll <= base.length) return base;
     const P = route.profile, b = opt.bounds, out = [];
@@ -1025,7 +1030,7 @@
       if (b && (a.lon < b[0] || a.lon > b[2] || a.lat < b[1] || a.lat > b[3])) continue;
       out.push({ d: dd, lon: a.lon, lat: a.lat, head: P ? P.head[Math.min(P.n - 1, Math.max(0, a.k))] : null });
     }
-    const maxN = opt.maxN || 150;
+    const maxN = opt.maxN || 220;
     if (out.length > maxN) { const f = out.length / maxN; return Array.from({ length: maxN }, (_, i) => out[Math.floor(i * f)]); }
     return out;
   };

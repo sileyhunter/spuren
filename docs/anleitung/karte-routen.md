@@ -156,3 +156,13 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - **Gruppen:** `details.rp-grp` (Kopfzeile 44 px, zu): `rp-grp-arr` («Ankunft an den Wegpunkten», um `#rp-arr`) und `rp-grp-set` («Wetter, Dienste, Eigene Spuren», um `#rp-wx`, `#rp-dienste`, `#rp-spuren`). Gruppen ohne sichtbaren Inhalt bekommen `hidden`. Neue Erklärabsätze: nur `erkl` an die Klasse hängen. Die Durchklicks öffnen `rp-grp-set` vor Klicks auf Dienste oder «Eigenen Spuren folgen».
 - **Fuss:** «Route wird berechnet …» im Statuskasten, im Fuss nur der Spinner (`aria-label`).
 - Prüfen: `node --test tests/test_v9630.cjs`; `python3 -I tools/durchklick_planer.py` (474 Schritte).
+
+## Planer ruhiger und schneller (V9.65.0, planer-ruhig-1.0; Silas am 6.12.2026)
+- **Pins:** erscheinen beim Tippen sofort (`renderMarkers()` vor der Berechnung), neuer Pin = Klasse `neu` (CSS-Ring) + `haptik()` (iOS 18+, versteckter Schalter in der Tipp-Geste). Nie `inset` im CSS, Ring nur als `::after` (MapLibre bewegt den Pin per `transform`).
+- **Gravel (nur Rennrad):** eine Warnung `details#rp-g-det`; Abschnitt antippen oder die Route an der Stelle antippen markiert den ganzen Abschnitt (Quelle `rt-grv`, Ebenen `rt-grv-dash`, `-case`, `-sel`; `PLANER_QUELLEN` enthält `rt-grv`). Keine Einzelhinweise mehr, die Umfahrung liegt im aufgeklappten Feld. Profil `brouter/rennrad-asphalt.brf` = `gravel-rt-1.2` (Glätte zählt nur ohne `surface`; unbefestigte Radwege Kosten 25). Wirkung ohne echte BRouter-Antwort nicht prüfbar.
+- **Wetter:** keine Unterreiter, vier beschriftete Streifen, Rückenwind ▲ blau / Gegenwind ▼ rot, UV-Index erklärt; «Zum Mitnehmen» und Erklärtexte hinter aufklappbaren Feldern.
+- **Berechnung:** `RT.gate().leere()` verwirft wartende Anfragen bei neuer Berechnung; die ruhigste Variante wird später nachgerechnet; Fortschritt «Teilstrecke n von m». Bricht der Server bei einer langen Strecke ab, kommt der Tipp «Zwischenziel setzen».
+- **MTB:** MTB-Profil mit Singletrails (Option `trail`, Standard an), ohne Haken wie Gravel. Lange Touren: Gravel.
+- **Pässe (`js/paesse.js`):** Hinweise zu üblichen Sperrmonaten (TCS-Übersicht vom 6.12.2026, KEIN Live-Stand, immer mit TCS-Link) und Ideen «über <Pass>» (Umweg ≤ 35 %, ≥ 8 km von Start und Ziel, Luftlinie ≥ 25 km). Neue Pässe: Eintrag in `RP.PAESSE` mit Sperrmonaten und Koordinate; der Zwischenziel-Tipp sucht die genaue Lage über die swisstopo-Ortssuche.
+- **Start:** `data.enc.json` wird im `<head>` mit `cache: "no-cache"` geholt (Nachfrage, 304 statt 5,3 MB); `tools/messen_start.py [index]` misst erster und zweiter Start.
+- Prüfen: `node --test tests/test_v9650.cjs`; `python3 -I tools/durchklick_planer.py` (474 Schritte).

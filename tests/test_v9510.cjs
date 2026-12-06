@@ -105,12 +105,12 @@ test("Seite: Reiter Sonne/UV, UV-Farben, Kopfzeile, Symbole, Empfehlungen, Uhrze
   const ui = R("js/routen-ui.js"), html = R("index.html"), sw = R("sw.js"), css = R("css/v6.css");
   assert.match(ui, /sonne: \{ label: "Sonne\/UV", cats: \(\) => defFrom\(UV\), wetter: true \}/);
   assert.match(ui, /keys: \["temp", "regen", "wind", "sonne"\]/);
-  assert.match(ui, /RW\.auswerten\(/); assert.match(ui, /RW\.symbol\(/); assert.match(ui, /RW\.kopfText\(/); assert.match(ui, /RW\.windAnteileText\(/);
+  assert.match(ui, /RW\.auswerten\(/); assert.doesNotMatch(ui, /RW\.symbol\(/, "V9.65.0: keine Symbolzeile mehr unter der Grafik"); assert.match(ui, /RW\.kopfText\(/); assert.match(ui, /RW\.windAnteileText\(/);
   assert.match(ui, /UV-Index zur Durchfahrtszeit/); assert.match(ui, /Wind gilt für 10 m über Boden/);
   assert.match(ui, /flag\.textContent = `km \$\{km\(d\)\} · \$\{fmt\(a\.ele\)\} m` \+ \(fo && isNum\(fo\.t\)/, "Uhrzeit an der senkrechten Linie");
   for (const v of ["u0", "u3", "u6", "u8", "u11"]) assert.ok(css.includes(`--rp-uv-${v.slice(1)}:`), v);
   assert.ok(html.indexOf('src="js/route-wetter.js"') > html.indexOf('src="js/route-speichern.js"') && html.indexOf('src="js/route-wetter.js"') < html.indexOf('src="js/routen-ui.js"'), "geladen vor dem Planer");
-  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9(?:510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch)-/);
+  assert.ok(sw.includes('"js/route-wetter.js"')); assert.match(sw, /const CACHE = "notebook-v9(?:510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig)-/);
   assert.ok(fs.existsSync(path.join(__dirname, "..", "js", "route-wetter.js")));
   assert.doesNotMatch(R("js/route-wetter.js"), /fetch\(|XMLHttpRequest|document\.|window\./, "rein: kein Netz, kein DOM");
 });
