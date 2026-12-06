@@ -2054,13 +2054,14 @@ import workouts  # noqa: E402
 _wl = workouts.garmin_lauf(workouts.lauftest("Stufentest Lauf bis Ausbelastung"))
 _sl = _wl["workoutSegments"][0]["workoutSteps"]
 _iv = [s for s in _sl if s["stepType"]["stepTypeKey"] == "interval"]
-check("V9.10/V9.62.0 Lauf-Stufentest: Name mit «IN · », Sportart Laufen, Einlaufen – 8 Stufen mit 7 Tastenpausen – Auslaufen",
-      _wl["workoutName"].startswith("IN · ") and _wl["sportType"]["sportTypeKey"] == "running" and len(_iv) == 8
-      and [s["stepType"]["stepTypeKey"] for s in _sl][:3] == ["warmup", "interval", "rest"] and _sl[-1]["stepType"]["stepTypeKey"] == "cooldown"
+check("V9.10/V9.62.0/V9.69.0 Lauf-Stufentest: Name mit «IN · », Sportart Laufen, Einlaufen – 8 Stufen (je zwei Hälften zum Wenden) mit 7 Tastenpausen – Auslaufen",
+      _wl["workoutName"].startswith("IN · ") and _wl["sportType"]["sportTypeKey"] == "running" and len(_iv) == 16 and len(_sl) == 25
+      and [s["stepType"]["stepTypeKey"] for s in _sl][:4] == ["warmup", "interval", "interval", "rest"] and _sl[-1]["stepType"]["stepTypeKey"] == "cooldown"
       and sum(1 for s in _sl if s["stepType"]["stepTypeKey"] == "rest" and s["endCondition"]["conditionTypeKey"] == "lap.button") == 7, str([s["stepType"]["stepTypeKey"] for s in _sl]))
-check("V9.10 Lauf-Stufentest: wie 12.12.2025 – 270 s je Stufe, Start 10,3 km/h, +1 km/h; Tempoziel in m/s (pace.zone) ± 0,06 um die Stufe, aufsteigend",
-      all(s["endConditionValue"] == 270.0 and s["targetType"]["workoutTargetTypeKey"] == "pace.zone" and s["targetValueOne"] < s["targetValueTwo"] for s in _iv)
-      and [round((s["targetValueOne"] + s["targetValueTwo"]) / 2 * 3.6, 1) for s in _iv] == [10.3, 11.3, 12.3, 13.3, 14.3, 15.3, 16.3, 17.3]
+check("V9.10/V9.69.0 Lauf-Stufentest: wie 12.12.2025 – 270 s je Stufe in zwei Hälften zu 135 s, Start 10,3 km/h, +1 km/h; Tempoziel in m/s (pace.zone) ± 0,06 um die Stufe, aufsteigend",
+      all(s["endConditionValue"] == 135.0 and s["targetType"]["workoutTargetTypeKey"] == "pace.zone" and s["targetValueOne"] < s["targetValueTwo"] for s in _iv)
+      and [round((_iv[i]["targetValueOne"] + _iv[i]["targetValueTwo"]) / 2 * 3.6, 1) for i in range(0, 16, 2)] == [10.3, 11.3, 12.3, 13.3, 14.3, 15.3, 16.3, 17.3]
+      and all(_iv[i]["targetValueOne"] == _iv[i + 1]["targetValueOne"] for i in range(0, 16, 2)) and sum(s["endConditionValue"] for s in _iv) == 8 * 270.0
       and [s["stepOrder"] for s in _sl] == list(range(1, len(_sl) + 1)), str([round((s["targetValueOne"] + s["targetValueTwo"]) / 2 * 3.6, 1) for s in _iv]))
 _ws = workouts.garmin_schwimm(workouts.css_test())
 _ss = _ws["workoutSegments"][0]["workoutSteps"]

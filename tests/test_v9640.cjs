@@ -43,22 +43,25 @@ test("Garmin Rad: 16 Schritte – Einfahren 120 und 140 W, 13 Stufen 160 bis 400
   assert.match(g.workout.description, /\[IN tr1 [0-9a-f]{16}\]$/); assert.ok(g.workout.description.length <= 460);
 });
 
-test("Garmin Lauf: 17 Schritte – Einlaufen, 8 Stufen ab 10,3 km/h (+1) à 4:30 mit Tempobereich, 7 Pausen mit Tastenende, Auslaufen", () => {
+test("Garmin Lauf (seit V9.69.0 mit Wende): 25 Schritte – Einlaufen, 8 Stufen ab 10,3 km/h (+1) je in zwei Hälften zu 2:15 mit Tempobereich, 7 Pausen mit Tastenende, Auslaufen", () => {
   const g = V66.garminWorkout(lauf(), SK, { date: "2026-12-12", uid: "tl1" });
   assert.ok(!g.fehler, g.fehler);
   const st = g.workout.workoutSegments[0].workoutSteps;
-  assert.equal(st.length, 17); assert.equal(g.workout.sportType.sportTypeKey, "running");
+  assert.equal(st.length, 25); assert.equal(g.workout.sportType.sportTypeKey, "running");
   assert.equal(st[0].stepType.stepTypeKey, "warmup"); assert.equal(st[0].endConditionValue, 600); assert.equal(st[0].targetType.workoutTargetTypeKey, "no.target");
   const stufen = st.filter((x) => x.stepType.stepTypeKey === "interval"), pausen = st.filter((x) => x.stepType.stepTypeKey === "recovery");
-  assert.equal(stufen.length, 8); assert.equal(pausen.length, 7);
+  assert.equal(stufen.length, 16); assert.equal(pausen.length, 7);
   stufen.forEach((x, i) => {
-    const v = (10.3 + i) / 3.6;
-    assert.equal(x.endConditionValue, 270); assert.equal(x.targetType.workoutTargetTypeKey, "pace.zone");
-    assert.ok(Math.abs((x.targetValueOne + x.targetValueTwo) / 2 - v) < 0.002, `Stufe ${i + 1}`); assert.ok(Math.abs(x.targetValueTwo - x.targetValueOne - 0.12) < 0.002);
+    const v = (10.3 + Math.floor(i / 2)) / 3.6;
+    assert.equal(x.endConditionValue, 135, "Hälfte 2:15"); assert.equal(x.targetType.workoutTargetTypeKey, "pace.zone");
+    assert.ok(Math.abs((x.targetValueOne + x.targetValueTwo) / 2 - v) < 0.002, `Stufe ${Math.floor(i / 2) + 1}`); assert.ok(Math.abs(x.targetValueTwo - x.targetValueOne - 0.12) < 0.002);
   });
+  assert.match(stufen[0].description, /erste Hälfte, dann wenden/); assert.match(stufen[1].description, /zweite Hälfte, zurück/);
   pausen.forEach((x) => { assert.deepEqual(x.endCondition, { conditionTypeId: 1, conditionTypeKey: "lap.button" }); assert.ok(!("endConditionValue" in x)); assert.equal(x.targetType.workoutTargetTypeKey, "no.target"); });
-  assert.deepEqual(st.map((x) => x.stepType.stepTypeKey).slice(1, 5), ["interval", "recovery", "interval", "recovery"], "Stufe, Pause, Stufe, Pause");
-  assert.equal(st[16].stepType.stepTypeKey, "cooldown");
+  assert.deepEqual(st.map((x) => x.stepType.stepTypeKey).slice(1, 7), ["interval", "interval", "recovery", "interval", "interval", "recovery"], "Stufe (2 Hälften), Pause, Stufe, Pause");
+  assert.equal(st[24].stepType.stepTypeKey, "cooldown"); assert.equal(st[23].stepType.stepTypeKey, "interval", "nach der letzten Stufe keine Pause");
+  assert.ok(st.every((x, i) => x.stepOrder === i + 1 && x.description.length > 0 && x.description.length <= 100));
+  assert.equal(stufen.reduce((a, x) => a + x.endConditionValue, 0), 8 * 270, "Dauer der Stufen wie vorher");
 });
 
 test("Die Prüfung vor dem Hochladen (tools/garmin_senden.py) nimmt beide Tests an und lehnt Tasten-Pausen am falschen Ort ab", () => {
@@ -69,9 +72,9 @@ test("Die Prüfung vor dem Hochladen (tools/garmin_senden.py) nimmt beide Tests 
   }
   const bad = (w, f) => { const c = JSON.parse(JSON.stringify(w)); f(c.workoutSegments[0].workoutSteps); return JSON.parse(py("print(json.dumps(g.workout_pruefen(W)))", c).stdout); };
   assert.ok(bad(G[0], (s) => { s[3].endCondition = { conditionTypeId: 1, conditionTypeKey: "lap.button" }; delete s[3].endConditionValue; }), "Rad: Taste nicht erlaubt");
-  assert.ok(bad(G[1], (s) => { s[2].endConditionValue = 90; }), "Lauf: Taste mit Dauer nicht erlaubt");
+  assert.ok(bad(G[1], (s) => { s[3].endConditionValue = 90; }), "Lauf: Taste mit Dauer nicht erlaubt");
   assert.ok(bad(G[1], (s) => { s[1].endCondition = { conditionTypeId: 1, conditionTypeKey: "lap.button" }; delete s[1].endConditionValue; }), "Lauf: Taste in einer Stufe (interval) nicht erlaubt");
-  assert.ok(bad(G[1], (s) => { s[2].targetType = { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }; s[2].targetValueOne = 2.5; s[2].targetValueTwo = 2.7; }), "Lauf: Taste mit Ziel nicht erlaubt");
+  assert.ok(bad(G[1], (s) => { s[3].targetType = { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }; s[3].targetValueOne = 2.5; s[3].targetValueTwo = 2.7; }), "Lauf: Taste mit Ziel nicht erlaubt");
 });
 
 test("Rücklese: die Pause mit Taste gilt als gleich, auch wenn Garmin keinen Wert oder null zurückgibt; ein anderes Ende fällt auf", () => {
@@ -79,8 +82,8 @@ test("Rücklese: die Pause mit Taste gilt als gleich, auch wenn Garmin keinen We
   const ist = (f) => { const c = JSON.parse(JSON.stringify(w)); f(c.workoutSegments[0].workoutSteps); return c; };
   const rueck = (c) => JSON.parse(py("print(json.dumps(g.rueck(W['soll'], W['ist'])))", { soll: w, ist: c }).stdout);
   assert.deepEqual(rueck(ist(() => {})), []);
-  assert.deepEqual(rueck(ist((s) => { s[2].endConditionValue = null; })), []);
-  assert.ok(rueck(ist((s) => { s[2].endCondition = { conditionTypeId: 2, conditionTypeKey: "time" }; s[2].endConditionValue = 120; })).length > 0);
+  assert.deepEqual(rueck(ist((s) => { s[3].endConditionValue = null; })), []);
+  assert.ok(rueck(ist((s) => { s[3].endCondition = { conditionTypeId: 2, conditionTypeKey: "time" }; s[3].endConditionValue = 120; })).length > 0);
   assert.ok(rueck(ist((s) => { s[1].endConditionValue = 200; })).length > 0, "eine Stufe mit anderer Dauer fällt weiter auf");
 });
 
@@ -110,5 +113,5 @@ test("Doku, Kennungen und Cache: V9.64.0 in CHANGELOG, offen Nr. 264, garmin.md 
   assert.match(R("CHANGELOG.md"), /## V9\.64\.0 ·[^\n]*tests-automatisch-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /264\. \*\*V9\.64\.0/);
   assert.match(R("docs/anleitung/garmin.md"), /tests-automatisch-1\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)-2026-12-06"/);
 });

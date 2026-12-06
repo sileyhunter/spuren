@@ -97,10 +97,11 @@
   /* ---------------- Stufentests als Vorlage (stufentest-vorlage-1.0, V9.62.0) ---------------- */
   /** Protokolle der beiden Stufentests: EINE Quelle für die Vorlage (Ablauf, Profil, Dauer) und für tools/workouts.py (tests/test_v9620.cjs vergleicht beide).
    *  Rad (Zwift, ERG): 10 min 120 W und 5 min 140 W ohne Laktat, ab 160 W 5-min-Stufen mit Laktat, +20 W bis zur Ausbelastung (Obergrenze 400 W), 10 min ausfahren.
-   *  Lauf: 10 min einlaufen, 8 Stufen à 4:30 min von 10,3 km/h in +1-km/h-Schritten (Start bleibt, damit die flachen ersten Stufen die Basis liefern), nach jeder Stufe Pause mit Laktat (Taste, höchstens 2 min), 10 min auslaufen. */
+   *  Lauf: 10 min einlaufen, 8 Stufen à 4:30 min von 10,3 km/h in +1-km/h-Schritten (Start bleibt, damit die flachen ersten Stufen die Basis liefern), nach jeder Stufe Pause mit Laktat (Taste, höchstens 2 min), 10 min auslaufen.
+   *  V9.69.0 lauftest-wende-1.0: jede Lauf-Stufe in zwei Hälften zu 2:15 (Piepton der Uhr zum Wenden, hin und zurück zum selben Punkt, z. B. zur Haustür, wo das Laktat gemessen wird); Dauer und Stufen bleiben. */
   V64.TEST_PROTOKOLL = {
     rad: { einfahren: [[10, 120], [5, 140]], ab: 160, schritt: 20, bis: 400, stufe_min: 5, aus_min: 10 },
-    lauf: { ein_min: 10, start: 10.3, schritt: 1, stufen: 8, stufe_min: 4.5, pause_min: 2, aus_min: 10 },
+    lauf: { ein_min: 10, start: 10.3, schritt: 1, stufen: 8, stufe_min: 4.5, wende: true, pause_min: 2, aus_min: 10 },
   };
   /** Schritte des Stufentests: [{ typ: "ein"|"stufe"|"pause"|"aus", min, w (Rad) | kmh (Laufen), lak (Laktat nach bzw. in der Stufe) }]. Dauer = Summe bis zur Obergrenze. */
   V64.testSchritte = function (sport) {
@@ -113,7 +114,7 @@
     } else {
       out.push({ typ: "ein", min: P.ein_min, lak: false });
       for (let n = 0; n < P.stufen; n++) {
-        out.push({ typ: "stufe", min: P.stufe_min, kmh: Math.round((P.start + n * P.schritt) * 10) / 10, lak: true });
+        out.push({ typ: "stufe", min: P.stufe_min, kmh: Math.round((P.start + n * P.schritt) * 10) / 10, lak: true, wende: P.wende === true });
         if (n < P.stufen - 1) out.push({ typ: "pause", min: P.pause_min, lak: false });
       }
       out.push({ typ: "aus", min: P.aus_min, lak: false });
@@ -131,8 +132,8 @@
   V64.testStufen = function (sport) {
     const rad = sport === "rad"; let n = 0;
     return V64.testSchritte(sport).map((st) => {
-      const o = { typ: st.typ, min: st.min, lak: st.lak, w: st.w, kmh: st.kmh, ziel: V64.testZiel(st) };
-      if (st.typ === "stufe") { n++; o.nr = n; o.text = rad ? `Stufe ${n}: Laktat in den letzten 30 s, weiterfahren` : `Stufe ${n}: danach Laktat messen`; }
+      const o = { typ: st.typ, min: st.min, lak: st.lak, w: st.w, kmh: st.kmh, ziel: V64.testZiel(st), wende: st.wende === true };
+      if (st.typ === "stufe") { n++; o.nr = n; o.text = rad ? `Stufe ${n}: Laktat in den letzten 30 s, weiterfahren` : (st.wende ? `Stufe ${n}: nach ${mmss(st.min * 30)} wenden (Piepton), danach Laktat messen` : `Stufe ${n}: danach Laktat messen`); }
       else if (st.typ === "ein") o.text = rad ? (st.w === 120 ? "Einfahren, kein Laktat" : "Einfahren, kein Laktat – ab der nächsten Stufe wird gemessen") : "Locker einlaufen";
       else if (st.typ === "pause") o.text = "Laktat messen, Taste drücken, wenn bereit (höchstens 2 min)";
       else o.text = rad ? "Locker ausfahren" : "Locker auslaufen";
@@ -366,7 +367,8 @@
       zweck: "LT1 und LT2 im Laufen neu bestimmen. Start bleibt bei 10,3 km/h: die flachen ersten Stufen liefern die Basis der Laktatkurve.",
       stufen: () => V64.testStufen("lauf"), teile: () => V64.testSchritte("lauf").map((x) => ["test", x.min]),
       ablauf: () => ["10 min locker einlaufen", "8 Stufen à 4:30 min von 10,3 km/h, je +1 km/h bis 17,3 km/h; nach jeder Stufe Pause für das Laktat, Taste drücken, wenn bereit (höchstens 2 min)",
-        "Bahn oder Laufband mit 1 % Steigung; Ende, sobald du die Stufe nicht mehr halten kannst (die Dauer oben gilt bis zur letzten Stufe)", "10 min locker auslaufen", "am Vortag locker"] },
+        "Jede Stufe in zwei Hälften zu 2:15: nach der ersten Hälfte piept die Uhr, dann wenden und zurücklaufen – so bist du am Ende jeder Stufe wieder am Ausgangspunkt (z. B. an der Haustür beim Laktat messen)",
+        "Draussen auf trockener, flacher Strecke, ohne Querungen; auf dem Laufband mit 1 % Steigung; Ende, sobald du die Stufe nicht mehr halten kannst (die Dauer oben gilt bis zur letzten Stufe)", "10 min locker auslaufen", "am Vortag locker"] },
     test_css: { sport: "schwimm", titel: "CSS-Test", art: "test", fix: 45, wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
       zweck: "Schwimm-Massstab nachführen: CSS = (Zeit 400 m − Zeit 200 m) ÷ 2 pro 100 m.", teile: (o) => [["test", o.d]],
       ablauf: () => ["15 min einschwimmen", "400 m maximal, danach 10 min locker", "200 m maximal", "ausschwimmen; beide Zeiten auf der Seite eintragen"] },

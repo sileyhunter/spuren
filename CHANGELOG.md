@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.69.0 · 06.12.2026 · Lauf-Stufentest mit Piepton zum Wenden (lauftest-wende-1.0)
+Silas am 6.12.2026: Den Lauf-Stufentest will er von zu Hause aus laufen (hin und zurück zur Haustür, dort Laktat messen), «Piepton bei der Mitte der Stufe, mit den gleichen Stufen jeweils»; als Vorlage, beliebig wiederholbar; Rad ohne Piepton (Rolle), beide von der Seite aus planbar.
+- **Protokoll (`V64.TEST_PROTOKOLL.lauf.wende`, `tools/workouts.py` `LAUF_TEST["wende"]`):** jede der 8 Lauf-Stufen (10,3 bis 17,3 km/h, +1 km/h) besteht aus zwei gleichen Hälften zu 2:15; der Schrittwechsel der Uhr piept = wenden. Stufen, Tempo, Pausen mit Taste und Dauer (70 min) bleiben. Das Rad bleibt unverändert (16 Schritte, kein Wendepunkt).
+- **Vorlage und Einheit (`js/v64.js`):** Stufentext «nach 2:15 wenden (Piepton), danach Laktat messen», Ablauf mit einer Zeile zu den zwei Hälften (am Ende jeder Stufe wieder am Ausgangspunkt, z. B. an der Haustür beim Laktat messen), draussen auf trockener, flacher Strecke, Laufband mit 1 % Steigung.
+- **Export (`V66.garminTest` in `js/v66.js`, `tools/workouts.py`):** der Lauf-Test geht mit 25 statt 17 Schritten nach Garmin (zwei Intervall-Schritte je Stufe, Tempobereich ±0,06 m/s in beiden); `garmin_senden.py` prüft und liest die Schritte wie bisher. `V66.VERSIONS.lauftest`.
+- **Auswertung:** die Laktat-Zuordnung nimmt die Stufe als Ganzes (270 s); `tools/workouts.py --protokolle` fasst die Hälften zu einer Stufe zusammen, damit JS und Python dasselbe Protokoll vergleichen.
+- Tests: neu `tests/test_v9690.cjs` (6 Tests); `tests/test_v9640.cjs` und `tests/test_tools.py` auf 25 Schritte und Hälften angepasst. Service-Worker-Cache neu benannt.
+- **Ehrlich:** nicht auf der Uhr gelaufen; ob der Schrittwechsel hörbar piept, hängt von den Ton-Einstellungen der Uhr ab (vor dem Test kurz prüfen).
+
 ## V9.68.0 · 06.12.2026 · Zwischenpunkte klüger wählen, gelungene Teilungen merken (teilen-2.0)
 Silas am 6.12.2026 auf die Frage, was als Nächstes kommt: «Teilen mit Wegnetz-Analyse».
 - **Dein Wegnetz als Hinweis (`RSP.netzPunkte` in `js/route-spuren.js`):** Beim Teilen sucht die Seite Stellen auf DEINEN eigenen Spuren der passenden Sportart in einem Streifen um die Luftlinie (Breite 12 % der Länge, mindestens 5 km; nur das mittlere Stück, t 0,2–0,8; Zellen von 2 km). Ein echter Punkt einer deiner Fahrten liegt auf einem Weg, den der Server kennt und für diese Sportart zulässt; ein Punkt auf der Luftlinie kann dagegen im See oder Fels liegen («Punkt zu weit vom Wegnetz» und verschwendete Anfragen). Je Zelle der Punkt, der der Luftlinie am nächsten liegt, und die Zahl der verschiedenen Spuren. Es rechnet im Gerät, es wird nichts gesendet; es gilt der Schalter «Eigene Spuren» (Mehr).

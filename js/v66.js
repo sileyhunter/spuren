@@ -1779,22 +1779,28 @@
    *  Text; «rpe» oder ohne Test: RPE im Text. → { steps, schritte, meter, pool, css, aufbau } oder { fehler }. */
   /* ----- Stufentests nach Garmin und Zwift (V9.64.0, tests-automatisch-1.0) ----- */
   V66.VERSIONS.tests = "tests-automatisch-1.0";
+  V66.VERSIONS.lauftest = "lauftest-wende-1.0";   // V9.69.0: Lauf-Stufe in zwei Hälften, Piepton zum Wenden
   V66.GARMIN_TEST = { tol_w: 2, tol_ms: 0.06 };      // Zielbereich wie in tools/workouts.py: ±2 W bzw. ±0,06 m/s (≈ ±0,2 km/h)
   /** Stufentest (e.stufen aus V64.testStufen) → Garmin-Schritte. Je Stufe ein Schritt mit Zeit und Zielbereich (Rad: Watt, Lauf: Tempo in m/s);
    *  Einfahren des Rades mit Watt-Ziel, Einlaufen und Ausfahren ohne Ziel; die Pause beim Laufen endet per Taste (Laktat, kein Zeitlimit).
    *  → { steps, schritte } */
   V66.garminTest = function (e) {
     const T = V66.GARMIN_TEST, rad = e.sport === "rad"; let nr = 0;
-    const steps = e.stufen.map((x) => {
+    const steps = [];
+    e.stufen.forEach((x) => {
       const typ = x.typ === "ein" ? "warmup" : x.typ === "aus" ? "cooldown" : x.typ === "pause" ? "recovery" : "interval";
-      const text = (x.typ === "stufe" && x.ziel ? `${x.ziel} · ${x.text}` : String(x.text || "")).slice(0, 100);
-      const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text };
-      if (x.typ === "pause") st.endCondition = { conditionTypeId: 1, conditionTypeKey: "lap.button" };
-      else Object.assign(st, { endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: Math.round(x.min * 60) });
-      if (rad && isNum(x.w)) Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "power.between" }, targetValueOne: x.w - T.tol_w, targetValueTwo: x.w + T.tol_w });
-      else if (!rad && isNum(x.kmh)) { const v = x.kmh / 3.6; Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }, targetValueOne: r3(v - T.tol_ms), targetValueTwo: r3(v + T.tol_ms) }); }
-      else st.targetType = KEIN_ZIEL;
-      return st;
+      // V9.69.0 (lauftest-wende-1.0): eine Lauf-Stufe mit Wendepunkt besteht aus zwei gleichen Hälften; der Schrittwechsel in der Mitte piept
+      const teile = !rad && x.typ === "stufe" && x.wende ? [[x.min * 30, `Stufe ${x.nr}, erste Hälfte, dann wenden`], [x.min * 30, `Stufe ${x.nr}, zweite Hälfte, zurück`]] : [[x.min * 60, null]];
+      teile.forEach(([sek, zusatz]) => {
+        const text = (zusatz ? `${x.ziel} · ${zusatz}` : x.typ === "stufe" && x.ziel ? `${x.ziel} · ${x.text}` : String(x.text || "")).slice(0, 100);
+        const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text };
+        if (x.typ === "pause") st.endCondition = { conditionTypeId: 1, conditionTypeKey: "lap.button" };
+        else Object.assign(st, { endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: Math.round(sek) });
+        if (rad && isNum(x.w)) Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "power.between" }, targetValueOne: x.w - T.tol_w, targetValueTwo: x.w + T.tol_w });
+        else if (!rad && isNum(x.kmh)) { const v = x.kmh / 3.6; Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }, targetValueOne: r3(v - T.tol_ms), targetValueTwo: r3(v + T.tol_ms) }); }
+        else st.targetType = KEIN_ZIEL;
+        steps.push(st);
+      });
     });
     return { steps, schritte: steps.length };
   };

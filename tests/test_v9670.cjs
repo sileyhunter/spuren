@@ -219,9 +219,9 @@ test("Fortschritt, Hinweis und Zwischenpunkte auf der Karte", () => {
 test("Versionen und Dokumentation", () => {
   assert.match(RT.VERSIONS.teilen, /^teilen-[12]\.0$/);
   const cl = R("CHANGELOG.md"), offen = R("docs/offen-nach-v55.md"), dat = R("docs/anleitung/dateien.md"), kr = R("docs/anleitung/karte-routen.md"), cm = R("CLAUDE.md");
-  assert.match(cl.split("\n").slice(0, 20).join("\n"), /V9\.67\.0 · 06\.12\.2026 · .*\(teilen-1\.0\)/);
+  assert.match(cl.split("\n").slice(0, 40).join("\n"), /V9\.67\.0 · 06\.12\.2026 · .*\(teilen-1\.0\)/);
   assert.match(offen, /\n267\./);
   assert.match(dat, /teilen-1\.0/); assert.match(kr, /teilen-1\.0/);
   assert.match(cm, /tests\/test_v9670\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:70-lange-strecken|80-teilen-netz)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:70-lange-strecken|80-teilen-netz|90-lauftest-wende)-2026-12-06"/);
 });

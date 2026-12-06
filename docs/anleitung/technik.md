@@ -12,4 +12,4 @@ einplanen oder an ein Gerät senden.** Mit Freigabe: `upload_workout` → `sched
 Der Referenzsatz (10 Einheiten mit Handwerten) liegt nur verschlüsselt in `data.json` unter `referenz`, nie offen im Repo.
 Jede Kennzahl hat eine Version (`versions`). Ändert sich eine Regel: Version erhöhen, `check_referenz.py` laufen lassen,
 Abweichungen Silas zeigen, erst dann neue Werte speichern.
-
+**Lauf-Stufentest mit Wendepunkt (V9.69.0, lauftest-wende-1.0):** jede der 8 Stufen besteht aus zwei Hälften zu 2:15 (zwei Intervall-Schritte, gleiches Tempoziel; der Schrittwechsel piept); `tools/workouts.py` `LAUF_TEST["wende"]` und `V64.TEST_PROTOKOLL.lauf.wende` müssen übereinstimmen (`tests/test_v9690.cjs`); das Rad bleibt ohne Wendepunkt.

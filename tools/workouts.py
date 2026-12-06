@@ -19,8 +19,9 @@ TOL = 2   # Garmin-Zielbereich ±2 W um die Stufenleistung
 # V9.62.0 stufentest-vorlage-1.0: die Protokolle der beiden Stufentests. EINE Quelle mit js/v64.js (V64.TEST_PROTOKOLL); tests/test_v9620.cjs vergleicht beide.
 # Rad: 10 min 120 W und 5 min 140 W ohne Laktat, ab 160 W 5-min-Stufen mit Laktat, +20 W bis zur Ausbelastung (Obergrenze 400 W), 10 min ausfahren.
 # Lauf: 10 min einlaufen, 8 Stufen à 4:30 min von 10,3 km/h in +1-km/h-Schritten (bis 17,3 km/h), nach jeder Stufe Pause mit Laktat (Taste, höchstens 2 min), 10 min auslaufen.
+# V9.69.0 lauftest-wende-1.0: jede Lauf-Stufe in zwei Hälften zu 2:15 (Schrittwechsel = Piepton der Uhr zum Wenden; hin und zurück zum selben Punkt).
 RAD_TEST = {"einfahren": ((600, 120), (300, 140)), "ab": 160, "schritt": 20, "bis": 400, "stufe_s": 300, "ausfahren_s": 600}
-LAUF_TEST = {"einlaufen_s": 600, "start_kmh": 10.3, "schritt_kmh": 1.0, "stufe_s": 270, "stufen": 8, "pause_max_s": 120, "auslaufen_s": 600}
+LAUF_TEST = {"einlaufen_s": 600, "start_kmh": 10.3, "schritt_kmh": 1.0, "stufe_s": 270, "wende": True, "stufen": 8, "pause_max_s": 120, "auslaufen_s": 600}
 
 
 def stufentest(name, start=RAD_TEST["ab"], schritt=RAD_TEST["schritt"], stufe_s=RAD_TEST["stufe_s"], bis=RAD_TEST["bis"],
@@ -89,13 +90,18 @@ LAUF_TOL_MS = 0.06     # Tempo-Zielbereich ±0,06 m/s (≈ ±0,2 km/h) um die St
 
 
 def lauftest(name, start_kmh=LAUF_TEST["start_kmh"], schritt_kmh=LAUF_TEST["schritt_kmh"], stufe_s=LAUF_TEST["stufe_s"], stufen=LAUF_TEST["stufen"],
-             einlaufen_s=LAUF_TEST["einlaufen_s"], auslaufen_s=LAUF_TEST["auslaufen_s"], hinweis=""):
+             einlaufen_s=LAUF_TEST["einlaufen_s"], auslaufen_s=LAUF_TEST["auslaufen_s"], wende=LAUF_TEST["wende"], hinweis=""):
     """Lauf-Stufentest wie 12.12.2025 (Start 10,3 km/h, +1 km/h, 270 s je Stufe, Laktat in einer Pause per Taste), aber bis zur Ausbelastung:
     mehr Stufen als bisher (V9.62.0: 8 Stufen bis 17,3 km/h; mehr gibt es nicht zu erreichen). Schritte: ("warmup"|"interval"|"rest"|"cooldown", dauer_s oder None (Taste), km/h oder None, Text)."""
     steps = [("warmup", einlaufen_s, None, f"Einlaufen {einlaufen_s // 60} min locker, Puls unter 140")]
     for n in range(stufen):
         v = round(start_kmh + n * schritt_kmh, 1)
-        steps.append(("interval", stufe_s, v, f"Stufe {n + 1}: {v:.1f} km/h ({int(3600 / v // 60)}:{int(round(3600 / v % 60)) % 60:02d}/km). Laktat nach der Stufe".replace(".", ",", 1)))
+        pace = f"{v:.1f} km/h ({int(3600 / v // 60)}:{int(round(3600 / v % 60)) % 60:02d}/km)".replace(".", ",", 1)
+        if wende:   # V9.69.0: zwei gleiche Hälften, der Schrittwechsel piept = Wendepunkt
+            steps.append(("interval", stufe_s // 2, v, f"Stufe {n + 1}, erste Hälfte, dann wenden: {pace}"))
+            steps.append(("interval", stufe_s // 2, v, f"Stufe {n + 1}, zweite Hälfte, zurück: {pace}"))
+        else:
+            steps.append(("interval", stufe_s, v, f"Stufe {n + 1}: {pace}. Laktat nach der Stufe"))
         if n < stufen - 1:
             steps.append(("rest", None, None, "Laktat messen, Taste drücken wenn bereit (höchstens 2 min)"))
     steps.append(("cooldown", auslaufen_s, None, "Auslaufen locker"))
@@ -176,8 +182,9 @@ ALL = [
                                                hinweis="10 min Einfahren bei 120 W und 5 min bei 140 W ohne Laktat, dann 5-min-Stufen ab 160 W (+20 W) bis zur Ausbelastung, Obergrenze 400 W. "
                                                        "Laktat in den letzten 30 s jeder Stufe; Abbruchzeit und Grund notieren.")),
     ("stufentest-lauf-bis-ausbelastung", lauftest("Stufentest Lauf bis Ausbelastung, 4:30 min, +1 km/h",
-                                                   hinweis="Wie 12.12.2025 (Start 10,3 km/h, +1 km/h, 4:30 min je Stufe, Laktat in der Pause nach jeder Stufe), diesmal 8 Stufen bis 17,3 km/h bis zur Ausbelastung: "
-                                                           "Stufe halten, solange es geht; Abbruchzeit, Stufe und Grund notieren. Bahn oder Laufband (1 % Steigung).")),
+                                                   hinweis="Wie 12.12.2025 (Start 10,3 km/h, +1 km/h, 4:30 min je Stufe, Laktat in der Pause nach jeder Stufe), diesmal 8 Stufen bis 17,3 km/h bis zur Ausbelastung. "
+                                                           "Jede Stufe in zwei Hälften zu 2:15: der Piepton der Uhr = wenden, zurück zum Ausgangspunkt, dort Laktat. "
+                                                           "Stufe halten, solange es geht; Abbruchzeit, Stufe und Grund notieren. Draussen trocken und flach, oder Laufband (1 % Steigung).")),
     ("css-test-400-200", css_test(hinweis="400 m und 200 m maximal, gleiches Becken (50 m); Zeiten im Tab Schwimmen eintragen.")),
 ]
 
@@ -185,7 +192,12 @@ ALL = [
 def protokolle():
     """Schritte beider Stufentests als [[Art, Sekunden oder None (Taste), Wert]] – tests/test_v9620.cjs vergleicht sie mit js/v64.js (V64.testSchritte)."""
     rad = [[k, d, w] for k, d, w, _ in dict(ALL)["stufentest-bis-ausbelastung"]["steps"]]
-    lauf = [[k, d, v] for k, d, v, _ in dict(ALL)["stufentest-lauf-bis-ausbelastung"]["steps"]]
+    lauf = []
+    for k, d, v, _ in dict(ALL)["stufentest-lauf-bis-ausbelastung"]["steps"]:
+        if lauf and k == "interval" and lauf[-1][0] == "interval" and lauf[-1][2] == v:
+            lauf[-1][1] += d      # V9.69.0: die zwei Hälften einer Stufe zählen hier als eine Stufe (wie in js/v64.js)
+        else:
+            lauf.append([k, d, v])
     return {"rad": rad, "lauf": lauf}
 
 
@@ -207,7 +219,7 @@ def main():
             print(f"{key}: {len(g['workoutSegments'][0]['workoutSteps'])} Schritte (1400 m, Bahn {int(g['poolLength'])} m)")
         else:
             dur = sum(s[1] or 0 for s in w["steps"])
-            print(f"{key}: {len(w['steps'])} Schritte, {dur // 60} min (ohne Tastenpausen), Stufen {[s[2] for s in w['steps'] if s[0] == 'interval']}")
+            print(f"{key}: {len(w['steps'])} Schritte, {dur // 60} min (ohne Tastenpausen), Stufen {list(dict.fromkeys(s[2] for s in w['steps'] if s[0] == 'interval'))}")
 
 
 if __name__ == "__main__":
