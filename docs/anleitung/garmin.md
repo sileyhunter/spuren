@@ -130,6 +130,12 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
   «ohne Ziel» darf als null oder no.target zurückkommen. Erstes echtes Senden einer Schwimm-Einheit: Rücklese im Chat zeigen und Silas bitten, auf der
   Fenix zu prüfen (Übungsname sichtbar, Hilfsmittel, Pausen, Bahnen); bis dahin nie behaupten, Schwimmen sei auf dem Gerät geprüft.
 
+## Stufentests automatisch (V9.64.0, tests-automatisch-1.0; Silas 6.12.2026: «die tests dürfen automatisch weiter gehen»)
+- Rad-Stufentest und Lauf-Stufentest (Vorlagen `test_rad`, `test_lauf`, Stufen in `e.stufen`) gehen wie jede andere Einheit: von Hand bis eine Woche voraus, automatisch am Vortag ab 23 Uhr; Rad zusätzlich als Zwift-Text (Warmup, Hauptteil, Cooldown). `V66.garminGrund` sperrt nur noch Tests ohne Stufen (CSS-Test beim Schwimmen: Test-Workouts).
+- Schritte: `V66.garminTest(e)`: Rad je Stufe Zeit und `power.between` ±2 W, Einfahren 120/140 W mit Ziel, Ausfahren ohne; Lauf je Stufe Zeit und `pace.zone` ±0,06 m/s (m/s), Einlaufen und Auslaufen ohne Ziel, dazwischen «recovery» mit `lap.button` (kein Wert, kein Ziel).
+- Prüfung vor dem Hochladen (`workout_pruefen`): Taste nur beim Laufen, nur als «recovery», nicht in einer Wiederholung, ohne `endConditionValue` und ohne Ziel. Rücklese (`rueck`): Art und Ende müssen stimmen, ein Wert wird nicht verlangt.
+- Die Test-Workouts aus `tools/workouts.py` (Datei, Knopf, Testkalender) bleiben für Tests, die nicht im Plan stehen (z. B. Schwimm-CSS-Test).
+
 ## Strecken an Garmin Connect (V9.14.0, gpx-export-2.0 / strecken-senden-1.0, Routen 7.2; Silas 13.11. und 24.11.2026)
 - **Was:** Eine im Routenplaner berechnete und gespeicherte Strecke kommt mit einem Tipp als **Strecke (Course) in Garmin Connect**, ohne Umweg über das Teilen-Menü. **Nur nach
   Garmin Connect, nie aufs Gerät:** «An Gerät senden» tippt Silas in Garmin Connect selbst. Ob Strecken von selbst auf Fenix und Edge synchronisieren, ist nicht geprüft.

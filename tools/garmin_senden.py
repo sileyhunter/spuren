@@ -45,6 +45,7 @@ SCHRITT_TYP_SCHWIMM = {1: "warmup", 2: "cooldown", 3: "interval", 4: "recovery",
 BECKEN = (25, 50)
 METER = {"unitId": 1, "unitKey": "meter", "factor": 100.0}
 KEIN_ZIEL = {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target"}
+TASTE = {"conditionTypeId": 1, "conditionTypeKey": "lap.button"}   # V9.64.0: Ende per Lap-Taste, nur für die Pause im Lauf-Stufentest
 PULS = {"workoutTargetTypeId": 4, "workoutTargetTypeKey": "heart.rate.zone"}
 CSS_OFFSET = {"workoutTargetTypeId": 17, "workoutTargetTypeKey": "swim.css.offset"}
 KRAUL = {"strokeTypeId": 6, "strokeTypeKey": "free"}
@@ -188,6 +189,12 @@ def workout_pruefen(w):
         t = x.get("stepType") or {}
         if SCHRITT_TYP.get(t.get("stepTypeId")) != t.get("stepTypeKey"):
             return "Schrittart ungültig"
+        if x.get("endCondition") == TASTE and not rad and not in_gruppe and t.get("stepTypeKey") == "recovery":
+            # V9.64.0 (tests-automatisch-1.0): Pause des Lauf-Stufentests, endet per Taste (Laktat messen); ohne Dauer, ohne Ziel
+            if "endConditionValue" in x or x.get("targetType") != KEIN_ZIEL:
+                return "Pause mit Taste: ohne Dauer und ohne Ziel"
+            zaehler["s"] += 120 * faktor
+            return None
         if x.get("endCondition") != {"conditionTypeId": 2, "conditionTypeKey": "time"} or not _num(x.get("endConditionValue")) or not 5 <= x["endConditionValue"] <= 36000:
             return "Schritt ohne Zeit (5 s bis 10 h)"
         zaehler["s"] += x["endConditionValue"] * faktor
@@ -660,7 +667,10 @@ def rueck(soll, ist):
             ab.append(f"Schritt {i}: {b[1]} statt {a[1]} Wiederholungen")
         if a[0] != "schritt":
             continue
-        if a[1:3] != b[1:3] or not _num(b[3]) or abs(b[3] - a[3]) > 1:
+        if a[2] == "lap.button":                                    # V9.64.0: Pause mit Taste – Art und Ende müssen stimmen, einen Wert gibt es nicht
+            if a[1:3] != b[1:3]:
+                ab.append(f"Schritt {i}: Art oder Ende")
+        elif a[1:3] != b[1:3] or not _num(b[3]) or abs(b[3] - a[3]) > 1:
             ab.append(f"Schritt {i}: Art, Dauer oder Strecke")
         if a[4] != b[4]:
             ab.append(f"Schritt {i}: Ziel {b[4]} statt {a[4]}")

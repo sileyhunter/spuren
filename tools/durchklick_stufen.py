@@ -138,6 +138,8 @@ def main():
                     pruefe(f"{name}: {sp} Einheit-Seite: {n_schr} Schritte (Einfahren, Stufen, Pausen, Ausfahren)", seite.locator(".v73-schritte > li.v73-s, .v73-s").count() == n_schr, str(seite.locator(".v73-s").count()))
                     ziele = seite.locator(".v73-ziel").all_inner_texts()
                     pruefe(f"{name}: {sp} Einheit-Seite: Zielwerte je Stufe", any("160 W" in z for z in ziele) if sp == "rad" else any("10,3 km/h" in z for z in ziele) and any("17,3 km/h" in z for z in ziele), str(ziele[:4]))
+                    pruefe(f"{name}: {sp} Einheit-Seite: der Test geht an Garmin wie jede Einheit (V9.64.0, keine Sperre «geht nicht an Garmin»)",
+                           "geht nicht an Garmin" not in seite.inner_text("body") and "Test-Workouts" not in seite.inner_text("body"))
                     pruefe(f"{name}: {sp} Einheit-Seite: Profil mit {n_lak} roten Strichen", seite.locator(".v73-ab svg.mit-lak line.profil-lak").count() == n_lak)
                     pruefe(f"{name}: {sp} Einheit-Seite ohne seitlichen Überlauf", seite.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
                     if name == "handy-dunkel":

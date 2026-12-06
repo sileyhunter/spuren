@@ -123,5 +123,5 @@ test("Seite: Modul vor der Oberfläche geladen, im Service Worker, Heute zeigt d
 test("Doku: Anleitung, Änderungsliste, offene Punkte, Service-Worker-Name", () => {
   assert.match(R("docs/anleitung/plan.md"), /wochenurteil-1\.0/); assert.match(R("docs/anleitung/plan.md"), /tagesform-beleg-1\.0/);
   assert.match(R("CHANGELOG.md"), /V9\.56\.0/); assert.match(R("docs/offen-nach-v55.md"), /255\. \*\*V9\.56\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch)-/);
 });

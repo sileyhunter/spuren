@@ -247,7 +247,8 @@ test("garmin-senden-1.0: was nicht gesendet wird, mit Grund; Auftrag mit Momenta
   const sw = V66.einheit({ uid: "s", vorlage: "schwimm_css", dauer: 60, quelle: "eigen" });
   assert.equal(V66.garminGrund(sw), null, "garmin-senden-1.1: Schwimmen wird gesendet (tests/test_v73.cjs)");
   assert.match(V66.garminWorkout(sw, SK, {}).fehler, /Schwimm-Einheit nicht berechenbar/, "ohne Schwimm-Einheit (opt.schwimm) nichts geraten");
-  assert.match(V66.garminGrund(V66.einheit({ uid: "t", vorlage: "test_rad", dauer: 60, quelle: "eigen" })), /Test/);
+  assert.equal(V66.garminGrund(V66.einheit({ uid: "t", vorlage: "test_rad", dauer: 60, quelle: "eigen" })), null, "V9.64.0 tests-automatisch-1.0: der Rad-Stufentest wird gesendet (tests/test_v9640.cjs)");
+  assert.equal(V66.garminGrund(V66.einheit({ uid: "t", vorlage: "test_lauf", dauer: 60, quelle: "eigen" })), null, "und der Lauf-Stufentest");
   assert.match(V66.garminGrund(V66.einheit({ uid: "k", vorlage: "kraft", dauer: 30, quelle: "eigen" })), /nur Rad, Laufen und Schwimmen/);
   const rad = V66.einheit({ uid: "r", vorlage: "rad_locker", dauer: 60, quelle: "eigen" });
   const bib = V66.einheit({ uid: "b", quelle: "bibliothek", wid: 42, sport: "rad", titel: "Beispiel", dauer: 45 });

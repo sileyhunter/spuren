@@ -129,7 +129,7 @@ test("Test-Vorlagen: im Planen-Ablauf gewählbar, Dauer fest (90 bzw. 70 min), E
   }
   assert.equal(V66.bereich("test_rad").std, 90); assert.equal(V66.bereich("test_lauf").std, 70); assert.equal(V66.bereich("test_rad").fest, true);
   const src = R("js/v66.js");
-  assert.equal((src.match(/Tests über die Test-Workouts \(Testkalender\)/g) || []).length, 2, "Export von Tests bleibt gesperrt (Entscheid steht aus)");
+  assert.equal((src.match(/Tests über die Test-Workouts \(Testkalender\)/g) || []).length, 2, "Die Sperre «Test-Workouts» gilt nur noch für Tests ohne Stufen (V9.64.0: Rad- und Lauf-Stufentest werden gesendet)");
 });
 
 /* ---------- B2: Werkzeuge ---------- */
@@ -142,7 +142,7 @@ test("tools/workouts.py: Rad ab 160 W bis 400 W, Lauf 8 Stufen; schwellen.py mit
 
 /* ---------- Doku, Version, Stil ---------- */
 test("Version und Abnahme nachgeführt: Cache, CHANGELOG, offen Nr. 262, Anleitung, Testliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:620-stufentest|630-text-diaet)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:620-stufentest|630-text-diaet|640-tests-automatisch)-/);
   assert.match(R("CHANGELOG.md"), /## V9\.62\.0 · /); assert.match(R("docs/offen-nach-v55.md"), /\b262\. \*\*V9\.62\.0/);
   assert.match(R("CLAUDE.md"), /test_v9620\.cjs/); assert.match(R("docs/anleitung/dateien.md"), /V9\.62\.0/); assert.match(R("docs/anleitung/laktat.md"), /160 W/); assert.match(R("docs/anleitung/technik.md"), /V9\.62\.0/);
 });

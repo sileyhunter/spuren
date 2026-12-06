@@ -403,7 +403,7 @@
     const sS = r.schlaf == null ? "Nacht fehlt" : r.sleepH != null ? window.ZEIT.std(r.sleepH) : "Schlafwert";
     const sB = r.belastungOffen ? "noch offen" : r.belastung == null ? "zu wenig Daten" : `${teil ? "bisher " : ""}${F.strainStufe(r.strain)} · Last ${C.fmt(r.tss, 0)}${r.tssAlltag != null && r.tssAlltag >= 0.5 ? ` (Alltag ${C.fmt(r.tssAlltag, 0)})` : ""}${F.alltagText(r.alltag, C.fmt, true) ? `<br>${C.esc(F.alltagText(r.alltag, C.fmt, true))}` : ""}`;
     box.hidden = false; STAND_C = C;
-    box.innerHTML = `<div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub">${tag === heute ? "Heute" : "Stand"}, ${C.dateCH(tag)}</div><div class="rg-standzeile">${standZeile(C, false)}</div></div></div>
+    box.innerHTML = `<div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub">${tag === heute ? `Heute, ${C.dateCH(tag)}` : `Stand ${C.dateCH(tag)} – die Morgenwerte von heute fehlen noch (Band mit der Garmin-App synchronisieren, das nächste Update holt sie)`}</div><div class="rg-standzeile">${standZeile(C, false)}</div></div></div>
       <div class="ringe klein">${ringStueck(C, e, F.zonenFarbe(e) || C.css("--muted"), "Erholung", sE)}${ringStueck(C, r.schlaf, WH.schlaf, "Schlaf", sS)}${ringStueck(C, r.strain, WH.belastung, "Belastung", sB, r.belastungOffen ? "offen" : null, r.strain == null ? null : { max: F.STRAIN_MAX, text: C.fmt(r.strain, 1), unit: "von 21" })}</div>
       <p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>${tagesformZeile(C, F, tag === heute)}${wochenZeile(C, F, tag === heute)}
       <div class="rg-fuss"><button type="button" class="btn rg-mehr" data-rg="mehr" aria-label="Verlauf der letzten Tage öffnen">Verlauf ›</button></div>`;

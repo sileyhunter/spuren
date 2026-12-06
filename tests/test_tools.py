@@ -2515,5 +2515,24 @@ check("Bibliothek: ohne Bahnlänge im Nachholen zählt «pool_versuche»; mit Ba
 _BI.einspielen(_dn, {"enduco_schritte": [{"wid": 501, "titel": "Schwimmen A", "sport": "swimming", "steps": [{"type": "interval"}], "pool_m": 25.0}]}, "2026-12-06")
 check("Bibliothek: Bahnlänge nachgetragen → nicht mehr offen", _wn["versionen"][-1].get("pool_m") == 25.0 and _BI.offen(_dn)["wids"] == [], str(_wn))
 
+# --- V9.64.0 Stufentests automatisch (tests-automatisch-1.0): Pause mit Taste im Lauf-Stufentest ------------------------------------------
+_lauf = {"workoutName": "Stufentest", "description": "Ironman Notebook · Mein Plan. [IN t-1 0123456789abcdef]", "sportType": {"sportTypeId": 1, "sportTypeKey": "running"},
+         "workoutSegments": [{"segmentOrder": 1, "sportType": {"sportTypeId": 1, "sportTypeKey": "running"}, "workoutSteps": [
+             {"type": "ExecutableStepDTO", "stepOrder": 1, "stepType": {"stepTypeId": 3, "stepTypeKey": "interval"}, "description": "Stufe 1",
+              "endCondition": {"conditionTypeId": 2, "conditionTypeKey": "time"}, "endConditionValue": 270.0,
+              "targetType": {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone"}, "targetValueOne": 2.8, "targetValueTwo": 2.92},
+             {"type": "ExecutableStepDTO", "stepOrder": 2, "stepType": {"stepTypeId": 4, "stepTypeKey": "recovery"}, "description": "Laktat messen",
+              "endCondition": {"conditionTypeId": 1, "conditionTypeKey": "lap.button"}, "targetType": {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target"}}]}]}
+_rad = copy.deepcopy(_lauf); _rad["sportType"] = _rad["workoutSegments"][0]["sportType"] = {"sportTypeId": 2, "sportTypeKey": "cycling"}
+_mitwert = copy.deepcopy(_lauf); _mitwert["workoutSegments"][0]["workoutSteps"][1]["endConditionValue"] = 90.0
+_stufe = copy.deepcopy(_lauf); _stufe["workoutSegments"][0]["workoutSteps"][0]["endCondition"] = {"conditionTypeId": 1, "conditionTypeKey": "lap.button"}; del _stufe["workoutSegments"][0]["workoutSteps"][0]["endConditionValue"]
+_ist = copy.deepcopy(_lauf); _ist["workoutSegments"][0]["workoutSteps"][1]["endConditionValue"] = None
+_zeit = copy.deepcopy(_lauf); _zeit["workoutSegments"][0]["workoutSteps"][1]["endCondition"] = {"conditionTypeId": 2, "conditionTypeKey": "time"}; _zeit["workoutSegments"][0]["workoutSteps"][1]["endConditionValue"] = 120.0
+check("V9.64.0 Prüfung: Pause mit Lap-Taste nur beim Laufen, nur als «recovery», ohne Dauer und ohne Ziel",
+      _GS38.workout_pruefen(_lauf) is None and _GS38.workout_pruefen(_rad) and _GS38.workout_pruefen(_mitwert) and _GS38.workout_pruefen(_stufe),
+      str((_GS38.workout_pruefen(_lauf), _GS38.workout_pruefen(_rad))))
+check("V9.64.0 Rücklese: Pause mit Taste gleich mit leerem Wert, andere Art oder anderes Ende fällt auf",
+      _GS38.rueck(_lauf, _ist) == [] and _GS38.rueck(_lauf, _lauf) == [] and _GS38.rueck(_lauf, _zeit), str(_GS38.rueck(_lauf, _zeit)))
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

@@ -30,7 +30,7 @@ function umgebung(opt) {
   if (opt.app !== false) win.APP = { showTab: (n) => geklickt.push(n) };
   let graf = null;
   const heute = new Date(LETZTER + "T12:00:00Z");
-  const C = { D: { days, activities, updated_lauf: opt.lauf || "Nacht-Update" }, today: heute, iso: (d) => d.toISOString().slice(0, 10),
+  const C = { D: { days: opt.ohneHeute ? days.map((d) => (d.date === LETZTER ? { date: d.date } : d)) : days, activities, updated_lauf: opt.lauf || "Nacht-Update" }, today: heute, iso: (d) => d.toISOString().slice(0, 10),
     css: (n) => ({ "--fg": "#eee", "--muted": "#999", "--f-display": "Barlow" }[n] || "#000"), fmt: (v, d) => Number(v).toFixed(d || 0), esc: (s) => String(s),
     dateCH: (iso) => iso.split("-").reverse().join("."), ringSVG: (f, c, big) => `<svg data-c="${c}">${big}</svg>`,
     chart: (id, cfg) => { graf = { id, cfg }; return {}; } };
@@ -207,6 +207,11 @@ test("Heute: kleine Karte mit drei Ringen, Satz und Weg zum Verlauf; Ampel und K
   box._btn.onclick(); assert.deepEqual(u.geklickt, ["erholung"], "der Knopf öffnet Analyse → Belastung und Erholung");
   const o = umgebung({ app: false }); o.V.ringeHeute(o.C); o.el("heute-ringe")._btn.onclick(); assert.equal(o.sandbox.location.hash, "#erholung", "ohne App bleibt der Link");
 });
+test("Heute (V9.64.0): fehlen die Morgenwerte von heute, sagt die Karte es mit dem Stand und dem Weg dahin (wie die Analyse-Seite)", () => {
+  const u = umgebung({ ohneHeute: true }); u.V.ringeHeute(u.C);
+  assert.match(u.els["heute-ringe"].innerHTML, /Stand 03\.12\.2026 – die Morgenwerte von heute fehlen noch \(Band mit der Garmin-App synchronisieren, das nächste Update holt sie\)/);
+  assert.doesNotMatch(u.els["heute-ringe"].innerHTML, /Heute, 04\.12\.2026/);
+});
 test("Heute: ohne Karte auf der Seite oder ohne Rechnung bricht nichts", () => {
   const u = umgebung(); delete u.els["heute-ringe"]; u.sandbox.document.getElementById = () => null;
   assert.doesNotThrow(() => u.V.ringeHeute(u.C)); assert.doesNotThrow(() => u.V.ringe(u.C));
@@ -233,6 +238,6 @@ test("Seite: Hinweistext nennt den neuen Graf, die Kennungen stehen darin", () =
 test("Nichts anderes geändert: Rechenregeln der Ringe gleich, Cache-Fassung neu", () => {
   const T = FK.ringeVerlauf(days, activities, LETZTER, 1, { aktBis: LETZTER });
   assert.equal(T[0].v, "ringe-1.2");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch)-/);
   assert.ok(R("sw.js").includes('"js/v55.js"'), "v55.js bleibt im Offline-Speicher");
 });

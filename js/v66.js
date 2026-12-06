@@ -1738,7 +1738,7 @@
   V66.garminGrund = function (e) {
     if (!e) return "keine Einheit";
     if (e.art === "bibliothek") return null;
-    if (e.art === "test") return "Tests über die Test-Workouts (Testkalender)";
+    if (e.art === "test" && !(Array.isArray(e.stufen) && e.stufen.length && (e.sport === "rad" || e.sport === "lauf"))) return "Tests über die Test-Workouts (Testkalender)";   // V9.64.0 tests-automatisch-1.0: Rad- und Lauf-Stufentest gehen wie jede Einheit
     if (e.art === "draussen") return "Aktivität draussen: nach Puls, ohne Workout (aktivitaet-plan-1.0)";
     if (e.sport === "schwimm") return e.art === "kurs" || e.id === "schwimm_kurs" ? "Schwimmkurs: Inhalt laut Kurs" : null;
     if (!GSPORT[e.sport]) return "nur Rad, Laufen und Schwimmen";
@@ -1777,6 +1777,27 @@
   };
   /** Schwimm-Einheit (SW.einheit, schwimmeinheit-1.0) → Garmin-Schritte. metrik «pace»: mit CSS-Test Nebenziel swim.css.offset und Tempo im
    *  Text; «rpe» oder ohne Test: RPE im Text. → { steps, schritte, meter, pool, css, aufbau } oder { fehler }. */
+  /* ----- Stufentests nach Garmin und Zwift (V9.64.0, tests-automatisch-1.0) ----- */
+  V66.VERSIONS.tests = "tests-automatisch-1.0";
+  V66.GARMIN_TEST = { tol_w: 2, tol_ms: 0.06 };      // Zielbereich wie in tools/workouts.py: ±2 W bzw. ±0,06 m/s (≈ ±0,2 km/h)
+  /** Stufentest (e.stufen aus V64.testStufen) → Garmin-Schritte. Je Stufe ein Schritt mit Zeit und Zielbereich (Rad: Watt, Lauf: Tempo in m/s);
+   *  Einfahren des Rades mit Watt-Ziel, Einlaufen und Ausfahren ohne Ziel; die Pause beim Laufen endet per Taste (Laktat, kein Zeitlimit).
+   *  → { steps, schritte } */
+  V66.garminTest = function (e) {
+    const T = V66.GARMIN_TEST, rad = e.sport === "rad"; let nr = 0;
+    const steps = e.stufen.map((x) => {
+      const typ = x.typ === "ein" ? "warmup" : x.typ === "aus" ? "cooldown" : x.typ === "pause" ? "recovery" : "interval";
+      const text = (x.typ === "stufe" && x.ziel ? `${x.ziel} · ${x.text}` : String(x.text || "")).slice(0, 100);
+      const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text };
+      if (x.typ === "pause") st.endCondition = { conditionTypeId: 1, conditionTypeKey: "lap.button" };
+      else Object.assign(st, { endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: Math.round(x.min * 60) });
+      if (rad && isNum(x.w)) Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "power.between" }, targetValueOne: x.w - T.tol_w, targetValueTwo: x.w + T.tol_w });
+      else if (!rad && isNum(x.kmh)) { const v = x.kmh / 3.6; Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }, targetValueOne: r3(v - T.tol_ms), targetValueTwo: r3(v + T.tol_ms) }); }
+      else st.targetType = KEIN_ZIEL;
+      return st;
+    });
+    return { steps, schritte: steps.length };
+  };
   V66.garminSchwimm = function (S, metrik) {
     if (!S || !Array.isArray(S.bloecke) || S.art === "kurs") return { fehler: "Schwimmkurs: Inhalt laut Kurs" };
     if (S.art === "test") return { fehler: "Tests über die Test-Workouts (Testkalender)" };
@@ -1903,6 +1924,18 @@
       const g = V66.garminZiel(x.key, "rad", S);
       return g ? { w: (g.lo + g.hi) / 2 } : null;      // Zwift nimmt bei einem Bereich die Mitte; Z5 ohne Obergrenze: Obergrenze = 115 % (V66.GARMIN_OFFEN)
     };
+    if (e.art === "test" && Array.isArray(e.stufen)) {                   // tests-automatisch-1.0: Rad-Stufentest, jede Stufe eine Zeile in Prozent der Zwift-FTP (= Watt)
+      const z = []; let cur = null, sek = 0;
+      for (const x of e.stufen) {
+        const w = isNum(x.w) ? x.w : top ? ((V66.RAMPE.watt_von + V66.RAMPE.watt_aus) / 2) * top : null;
+        if (!w) return { fehler: `Abschnitt «${x.text || x.typ}» ohne Watt-Ziel (Zonenprofil) – nichts geraten` };
+        const sektion = x.typ === "ein" ? "Warmup" : x.typ === "aus" ? "Cooldown" : "Hauptteil";
+        if (sektion !== cur) { if (z.length) z.push(""); z.push(sektion); cur = sektion; }
+        const s = Math.round(x.min * 60); sek += s;
+        z.push(`- ${dauerI(s)} ${pct(w)}%`);
+      }
+      return { text: z.join("\n"), schritte: e.stufen.length, dauer_s: sek };
+    }
     const zeilen = []; let n = 0, sek = 0, cur = null;
     const kopf = (name) => { if (zeilen.length) zeilen.push(""); zeilen.push(name); };
     const zeile = (x, k) => {
@@ -1953,6 +1986,15 @@
         : isNum(S.css_s) && metrik === "rpe" ? "Nach Anstrengung (RPE), wie gewählt." : "Noch ohne CSS-Test: nach Anstrengung (RPE).";
       const besch = [`Ironman Notebook · Mein Plan${o.date ? " · " + o.date : ""}.`, `${r.meter} m im ${r.pool}-m-Becken: ${r.aufbau}.`, ziel].join(" ").slice(0, 440) + tag(fassung);
       return { workout: Object.assign({ workoutName: name, description: besch }, kern), fassung, schritte: r.schritte, ohneZiel: 0, offen: false, css: !!r.css, meter: r.meter };
+    }
+    if (e.art === "test" && Array.isArray(e.stufen)) {                   // tests-automatisch-1.0: Stufentest mit seinen echten Stufen
+      const t = V66.garminTest(e);
+      if (t.schritte > V66.GARMIN_MAX_SCHRITTE) return { fehler: `zu viele Schritte (${t.schritte}, Garmin höchstens ${V66.GARMIN_MAX_SCHRITTE})` };
+      const kern = { workoutName: name, sportType: sport, workoutSegments: [{ segmentOrder: 1, sportType: sport, workoutSteps: t.steps }] };
+      const fassung = V66.fassung(JSON.stringify(kern));
+      let notiz = [e.zweck || "", (e.ablauf || []).join("; ")].filter(Boolean).join(" ").slice(0, 400);
+      if (!notiz) notiz = "Stufentest";
+      return { workout: Object.assign({ workoutName: name, description: notiz.slice(0, 440) + tag(fassung) }, { sportType: sport, workoutSegments: kern.workoutSegments }), fassung, schritte: t.schritte, ohneZiel: 0, offen: false };
     }
     const folge = V66.rampenFolge(V66.garminFolge(e.teile));            // rampen-1.0: Einfahren und Ausfahren als Rampe
     let nr = 0, ohneZiel = 0, offen = false, n = 0;
