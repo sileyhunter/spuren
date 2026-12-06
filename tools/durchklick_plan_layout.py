@@ -3,8 +3,9 @@
 Aufruf im Repository: python3 -I tools/durchklick_plan_layout.py [Ordner für Bilder]
 Chrome headless gegen demo.html (erfundene Daten, iPhone-Format dunkel), Gerüst wie tools/durchklick_stunden.py. Geprüft wird:
 1. Plan → Phase aufklappen: jede Woche zeigt Dauer und TL (nicht «NaN»/«undefined»), dieselben Zahlen wie V78UI.wochenZahlenFuer (= Wochenband im Kalender).
-2. Planeinstellungen → «Trainingsverfügbarkeit» öffnet den Standard-Editor: Titel, sieben Wochentage ohne Datum, ohne «Vergangen», ohne Schloss und Umschalter,
-   Erklärung eingeklappt; ein Regler geändert und gespeichert schreibt den Eintrag vf-wt-N (nicht vf-<Datum>).
+2. Planeinstellungen → «Standardwoche» öffnet den Standard-Editor: Titel, zwei Reiter (Standardwoche · Einzelne Woche), sieben Wochentage ohne Datum, ohne «Vergangen», ohne Schloss,
+   Erklärung eingeklappt; ein Regler geändert und gespeichert schreibt den Eintrag vf-wt-N (nicht vf-<Datum>). «Einzelne Woche» (Reiter oder eigene Zeile) öffnet die Woche mit ‹ ›;
+   eine von Hand geänderte Woche schreibt vf-<Datum>, der Standard bleibt unberührt, ein Tag ohne eigene Einstellung bleibt «Standard».
 3. «Woche einstellen» (Kalender): Wochenwechsel ‹ › ändert die KW; «Vergangen – nur lesen» steht höchstens einmal als Satz, nicht je Tag; Erklärung eingeklappt, kein
    Versionstext sichtbar; mit ungespeicherter Änderung wechselt ‹ › nicht, sondern meldet es.
 Fehler: Exit-Code 1 und Liste der Schritte."""
@@ -96,7 +97,8 @@ def main():
         n = seite.locator(".we-liste > li").count()
         pruefe("Standard-Editor: sieben Wochentage", n == 7, str(n))
         pruefe("Standard-Editor: kein «Vergangen»", seite.locator(".we-liste >> text=Vergangen").count() == 0)
-        pruefe("Standard-Editor: kein Schloss, kein Zustand, kein Umschalter", seite.locator("[data-welock], [data-wezst], [data-wemod], [data-wenav]").count() == 0)
+        pruefe("Standard-Editor: kein Schloss, kein Zustand, keine Wochennavigation", seite.locator("[data-welock], [data-wezst], [data-wemod], [data-wenav]").count() == 0)
+        pruefe("Standard-Editor: zwei Reiter, «Standardwoche» gewählt", seite.locator("[data-wetab]").count() == 2 and seite.locator("[data-wetab='standard'][aria-pressed='true']").count() == 1)
         pruefe("Standard-Editor: keine vergangene Zeile", seite.locator(".we-liste > li.vorbei").count() == 0)
         pruefe("Standard-Editor: Erklärung eingeklappt", seite.evaluate("() => { const d = document.querySelector('.we-info'); return !!d && !d.open; }"))
         tag0 = seite.locator(".we-liste > li").first.locator("b").first.inner_text()
@@ -120,6 +122,8 @@ def main():
         seite.wait_for_selector("[data-wenav]", timeout=8000)
         kw0 = seite.locator(".we-nav .sub").inner_text()
         pruefe("Woche einstellen: Kopf zeigt KW", kw0.startswith("KW"), kw0)
+        pruefe("Woche einstellen: Reiter «Einzelne Woche» gewählt, keine alten Chips", seite.locator("[data-wetab='woche'][aria-pressed='true']").count() == 1 and seite.locator("[data-wemod]").count() == 0)
+        pruefe("Woche einstellen: nennt die Standardwoche", "Standardwoche" in seite.locator("#v59-ov").inner_text())
         n_v = seite.locator(".we-liste >> text=Vergangen").count()
         pruefe("«Vergangen – nur lesen» nicht je Tag", n_v == 0, str(n_v))
         pruefe("Woche einstellen: Erklärung eingeklappt, kein Versionstext sichtbar",
@@ -143,6 +147,34 @@ def main():
         pruefe("mit ungespeicherter Änderung kein Wochenwechsel", seite.locator(".we-nav .sub").inner_text() == kw_vor)
         pruefe("… und eine Meldung", seite.locator("[data-wefehler]").inner_text().strip() != "")
         seite.screenshot(path=str(BILDER / "woche_einstellen_meldung.png"))
+
+        # 4. Zwei Felder in den Planeinstellungen: «Einzelne Woche» → nächste Woche von Hand, Standard bleibt
+        seite.evaluate("window.V66UI && 0; window.V59 && window.V59.schliessen && window.V59.schliessen()")
+        seite.wait_for_timeout(300)
+        seite.evaluate("window.V75UI.flow({ seite: 'allgemein' })")
+        seite.wait_for_selector("[data-pe='verfwoche']", timeout=8000)
+        pruefe("Planeinstellungen: zwei Felder «Standardwoche» und «Einzelne Woche»", seite.locator("[data-pe='verf']").count() == 1 and seite.locator("[data-pe='verfwoche']").count() == 1)
+        seite.locator("[data-pe='verfwoche']").click()
+        seite.wait_for_selector("[data-wenav]", timeout=8000)
+        pruefe("«Einzelne Woche» öffnet die Woche mit Wochenwechsel", seite.locator("#v59-ov-h").inner_text().strip() == "Woche einstellen")
+        # eine Woche weiter (garantiert ohne vergangene Tage), einen Tag von Hand setzen, speichern
+        seite.locator("[data-wenav='1']").click()
+        seite.wait_for_timeout(400)
+        vorher = seite.evaluate(VF_STAND)
+        li = seite.locator(".we-liste > li:not(.vorbei)").nth(1)
+        zst0 = li.locator("[data-wezst]").inner_text()
+        li.locator("[data-wer]").evaluate("(el) => { el.value = '4'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
+        zst1 = li.locator("[data-wezst]").inner_text()
+        pruefe("Tag ohne eigene Einstellung zeigt «Standard», nach der Änderung «Von Hand»", "tandard" in zst0 and "Hand" in zst1, f"{zst0} → {zst1}")
+        seite.locator("[data-weok]").click()
+        seite.wait_for_timeout(1200)
+        nachher = seite.evaluate(VF_STAND)
+        neu_ids = [e["id"] for e in nachher if e["id"] not in [v["id"] for v in vorher] or True]
+        tag = [e for e in nachher if e["id"].startswith("vf-2") and e["min"] == 60 and not e["entfernt"]]
+        pruefe("von Hand gesetzte Woche = Tageseintrag vf-<Datum>", len(tag) >= 1, str(nachher)[-300:])
+        std = [e for e in nachher if e["id"] == "vf-wt-3"]
+        pruefe("Standardwoche bleibt unberührt (vf-wt-3 weiter 1:30)", len(std) == 1 and std[0]["min"] == 90, str(std))
+        seite.screenshot(path=str(BILDER / "nach_einzelwoche.png"))
 
         pruefe("keine Konsolenfehler", not konsole, "; ".join(konsole[:3]))
         br.close()

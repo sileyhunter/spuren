@@ -223,5 +223,5 @@ test("Versionen und Dokumentation", () => {
   assert.match(offen, /\n267\./);
   assert.match(dat, /teilen-1\.0/); assert.match(kr, /teilen-1\.0/);
   assert.match(cm, /tests\/test_v9670\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:70-lange-strecken|80-teilen-netz|90-lauftest-wende)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-plan-layout)-2026-12-06"/);
 });

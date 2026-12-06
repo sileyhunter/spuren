@@ -25,6 +25,11 @@
   const imEnt = () => !!(M() && M().imEntwurf && M().imEntwurf());
 
   /* ---------------- woche-einstellen-1.0 ---------------- */
+  /** Woche, mit der «Einzelne Woche» beginnt: die laufende, solange noch mindestens drei Tage (inkl. heute) offen sind, sonst die nächste. */
+  N.startWoche = function () {
+    const h = heute(), mo = montag(h), offen = 7 - Math.round((Date.parse(h + "T12:00:00Z") - Date.parse(mo + "T12:00:00Z")) / 864e5);
+    return offen >= 3 ? mo : add(mo, 7);
+  };
   /** Blatt «Woche einstellen» für die Woche mo. opt = { zurueck, standard: true (aus den Planeinstellungen: eigener Editor «Standard je Wochentag», V9.70.0
    *  standard-editor-1.0 – ohne Woche, ohne vergangene Tage, ohne Sperre; gespeichert wird über die nächste Woche) } */
   N.wocheEinstellen = function (mo, opt) {
@@ -66,18 +71,23 @@
           <input type="range" class="we-r" min="0" max="${maxI(z) + 1}" step="1" value="${idx(z)}" data-wer aria-label="${esc(V92().tag(z.date))}: Trainingszeit, ganz links kein Training, ganz rechts offen" aria-valuetext="${esc(wert(z))}"></div>
           <button type="button" class="btn klein we-std" data-westd ${z.hand && S.modus === "woche" && !z.zurueck ? "" : "hidden"}>Zurück auf Standard</button>`}</li>`;
     };
-    const MODUS_TXT = { woche: "Gilt nur für diese Woche.", standard: "Ändert deinen Standard: gilt für diesen Wochentag in allen Wochen." };
+    // V9.70.1 zwei-felder-1.0 (Silas 6.12.2026): zwei Reiter in einem Blatt – «Standardwoche» (gilt für jede Woche) und «Einzelne Woche» (eine Kalenderwoche wählen und von Hand ändern;
+    // was nicht von Hand gesetzt ist, folgt der Standardwoche)
+    const TAB_TXT = { standard: "Gilt für jede Woche. Einzelne Wochen änderst du unter «Einzelne Woche»; sie folgen dieser Standardwoche, solange du dort nichts von Hand setzt.",
+      woche: "Ohne eigene Einstellung gilt deine Standardwoche («Standard»). Was du hier änderst, gilt nur in dieser Woche («Von Hand»)." };
+    const tabsHTML = `<div class="row we-modus" role="tablist" aria-label="Verfügbarkeit">
+        <button type="button" class="chip" role="tab" data-wetab="standard" aria-selected="${stdM}" aria-pressed="${stdM}">Standardwoche</button>
+        <button type="button" class="chip" role="tab" data-wetab="woche" aria-selected="${!stdM}" aria-pressed="${!stdM}">Einzelne Woche</button></div>
+      <p class="hint we-modustxt">${esc(TAB_TXT[stdM ? "standard" : "woche"])}</p>`;
     const kopfHTML = stdM
       ? `<div class="blatt-titel">${W.icon("kalender", 30)}<h2 id="v59-ov-h" tabindex="-1">Trainingsverfügbarkeit</h2>
-        <p class="sub">Standard je Wochentag – gilt für alle Wochen ab der nächsten. Die laufende Woche stellst du im Kalender mit «Woche einstellen» ein.</p></div>`
+        <p class="sub">Standard je Wochentag – gilt ab der nächsten Woche.</p></div>`
       : `<div class="blatt-titel">${W.icon("kalender", 30)}<h2 id="v59-ov-h" tabindex="-1">Woche einstellen</h2>
         <div class="we-nav"><button type="button" class="we-nb" data-wenav="-1" aria-label="Vorherige Woche">${W.icon("zurueck", 18)}</button>
           <p class="sub">KW ${W.isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}${imEnt() ? " · im Entwurf (✓ speichert)" : ""}</p>
           <button type="button" class="we-nb" data-wenav="1" aria-label="Nächste Woche">${W.icon("weiter", 18)}</button></div></div>`;
     const html = `${kopfHTML}
-      ${stdM ? "" : `<div class="row we-modus" role="radiogroup" aria-label="Gilt für"><button type="button" class="chip" role="radio" data-wemod="woche" aria-checked="${S.modus === "woche"}" aria-pressed="${S.modus === "woche"}">nur diese Woche</button>
-        <button type="button" class="chip" role="radio" data-wemod="standard" aria-checked="${S.modus === "standard"}" aria-pressed="${S.modus === "standard"}">jede Woche so</button></div>
-      <p class="hint we-modustxt" data-wemodtxt>${esc(MODUS_TXT[S.modus])}</p>${nVorbei ? `<p class="hint we-hint">Vergangene Tage (grau) kannst du nur lesen.</p>` : ""}`}
+      ${tabsHTML}${!stdM && nVorbei ? `<p class="hint we-hint">Vergangene Tage (grau) kannst du nur lesen.</p>` : ""}
       <ul class="we-liste">${zeilen.map(zeile).join("")}</ul>
       <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort.
         ${stdM ? `«Standard» ist deine Zeit für diesen Wochentag; ein Tag, den du von Hand gesetzt hast, geht vor. Gespeichert wird einmal über die nächste Woche (${esc(V66().VERSIONS.umplanen)}), alle späteren Wochen folgen von selbst.`
@@ -112,18 +122,18 @@
         zeig(li, z);
       };
     });
-    ov.querySelectorAll("[data-wemod]").forEach((b) => (b.onclick = () => {
-      S.modus = b.dataset.wemod;
-      ov.querySelectorAll("[data-wemod]").forEach((x) => { const an = x === b; x.setAttribute("aria-checked", String(an)); x.setAttribute("aria-pressed", String(an)); });
-      const mt = ov.querySelector("[data-wemodtxt]"); if (mt) mt.textContent = MODUS_TXT[S.modus];
-      ov.querySelectorAll("[data-we]").forEach((li) => { const z = zeilen[+li.dataset.we]; if (!z.vorbei && !z.rennen) zeig(li, z); });
-    }));
     const fehler = (t) => { const p = ov.querySelector("[data-wefehler]"); p.textContent = t || ""; p.hidden = !t; };
     const weiter = () => (opt.zurueck ? opt.zurueck() : V59().schliessen());
-    // Wochenwechsel ‹ ›: nur ohne ungespeicherte Änderungen (das Blatt wird neu aufgebaut)
+    // Wochenwechsel ‹ › und Reiter: nur ohne ungespeicherte Änderungen (das Blatt wird neu aufgebaut)
+    const ungespeichert = () => zeilen.some((z) => z.geaendert || z.zurueck || z.gesperrt !== z.gesperrt0);
     ov.querySelectorAll("[data-wenav]").forEach((b) => (b.onclick = () => {
-      if (zeilen.some((z) => z.geaendert || z.zurueck || z.gesperrt !== z.gesperrt0)) { fehler("Erst speichern oder abbrechen, dann die Woche wechseln."); return; }
+      if (ungespeichert()) { fehler("Erst speichern oder abbrechen, dann die Woche wechseln."); return; }
       N.wocheEinstellen(add(mo, 7 * +b.dataset.wenav), { zurueck: opt.zurueck });
+    }));
+    ov.querySelectorAll("[data-wetab]").forEach((b) => (b.onclick = () => {
+      const std = b.dataset.wetab === "standard"; if (std === stdM) return;
+      if (ungespeichert()) { fehler("Erst speichern oder abbrechen, dann wechseln."); return; }
+      N.wocheEinstellen(std ? mo : N.startWoche(), { zurueck: opt.zurueck, standard: std });
     }));
     ov.querySelector("[data-wez]").onclick = weiter;
     ov.querySelector("[data-weok]").onclick = async (ev) => {

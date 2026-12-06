@@ -42,10 +42,27 @@ test("Standard-Editor und Wochenblatt: eigener Modus, Wochenwechsel, kein Versio
   assert.match(s, /Erst speichern oder abbrechen, dann die Woche wechseln/);
 });
 
-test("Planeinstellungen «Trainingsverfügbarkeit» öffnet den Standard-Editor, der Kalender die gewählte Woche", () => {
-  assert.match(R("js/v75-ui.js"), /verfuegbarkeitWoche\(\(\) => seite\(i\), null, \{ standard: true \}\)/);
+test("Planeinstellungen: zwei Felder – «Standardwoche» öffnet den Standard-Editor, «Einzelne Woche» die Wochenansicht; der Kalender die gewählte Woche", () => {
+  const p = R("js/v75-ui.js");
+  assert.match(p, /verfuegbarkeitWoche\(\(\) => seite\(i\), null, \{ standard: true \}\)/);
+  assert.match(p, /data-pe="verf"`, ic\("kalender", 22\), "Standardwoche"/);
+  assert.match(p, /data-pe="verfwoche"`, ic\("kalender", 22\), "Einzelne Woche"/);
+  assert.match(p, /art === "verfwoche"/);
   assert.match(R("js/v66-ui.js"), /standard: !!\(opt && opt\.standard\)/);
   assert.match(R("js/v78-ui.js"), /verfuegbarkeitWoche\(null, ZS\.mo\)/);
+});
+
+test("Zwei Reiter im Blatt: «Standardwoche» und «Einzelne Woche»; keine alten Chips «nur diese Woche · jede Woche so»; Wochenstart ab drei offenen Tagen", () => {
+  const s = R("js/v92-ui.js");
+  assert.match(s, /zwei-felder-1\.0/); assert.match(s, /data-wetab="standard"/); assert.match(s, /data-wetab="woche"/);
+  assert.doesNotMatch(s, /data-wemod="woche"/); assert.doesNotMatch(s, /jede Woche so</);
+  assert.match(s, /Ohne eigene Einstellung gilt deine Standardwoche/);
+  assert.match(s, /return offen >= 3 \? mo : add\(mo, 7\)/);
+});
+
+test("Phasen ohne Mein Plan: Rückfall auf den Vorschlag (nicht leer), Beschriftung «Vorschlag»", () => {
+  const k = R("js/v78-ui.js");
+  assert.match(k, /was: "Vorschlag"/); assert.match(k, /w\.mo >= V78\(\)\.montag\(h\)/);
 });
 
 test("Phasen: Dauer und TL je Woche aus derselben Rechnung wie das Kalenderband (V78UI.wochenZahlenFuer)", () => {
@@ -53,7 +70,7 @@ test("Phasen: Dauer und TL je Woche aus derselben Rechnung wie das Kalenderband 
   assert.match(p, /data-kwz="\$\{esc\(w\.woche\)\}"/);
   assert.match(p, /window\.V78UI/); assert.match(p, /wochenZahlenFuer\(/); assert.match(p, /if \(auf\) wochenZahlenFuellen\(ul\)/);
   assert.match(k, /N\.wochenZahlenFuer = function/);
-  assert.match(k, /wochenZahlen\(woche\(V78\(\)\.montag\(m\)\), h\)/);          // gleiche Funktion wie das Band
+  assert.match(k, /const w = woche\(V78\(\)\.montag\(m\)\); let Z = wochenZahlen\(w, h\);/);          // gleiche Funktion wie das Band
   // die frühere Summe «absolviert · geplant» aus anderer Quelle ist weg
   assert.doesNotMatch(p, /absolviert`/); assert.doesNotMatch(p, /geplant`/);
   // TL-Anzeige wie im Kalender: «mind.» wird «≥»

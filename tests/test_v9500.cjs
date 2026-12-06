@@ -136,7 +136,7 @@ test("Wetter nur nach Einwilligung: Start-Chip und Wetterzeile fragen den Dienst
 
 test("Zwischenspeicher: neuer Name, keine neuen Dateien in der Schale", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v9(?:500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende)-2026-12-0[56]"/);
+  assert.match(sw, /const CACHE = "notebook-v9(?:500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-plan-layout)-2026-12-0[56]"/);
   const shell = (sw.match(/const SHELL = \[([\s\S]*?)\]/) || [])[1] || "";
   for (const f of shell.split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter((x) => x.startsWith("./js/") || x.startsWith("js/"))) assert.ok(fs.existsSync(path.join(__dirname, "..", f.replace(/^\.\//, ""))), f + " fehlt");
 });

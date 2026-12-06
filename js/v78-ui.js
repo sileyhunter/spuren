@@ -180,7 +180,17 @@
   N.wochenZahlenFuer = function (montage) {
     const out = new Map(); if (!bereit()) return out;
     const kc = ST.KC; ST.KC = new Map();
-    try { const h = heute(); for (const m of montage || []) { try { const Z = wochenZahlen(woche(V78().montag(m)), h); if (Z) out.set(m, Z); } catch (e) { console.error(e); } } }
+    try {
+      const h = heute();
+      for (const m of montage || []) {
+        try {
+          const w = woche(V78().montag(m)); let Z = wochenZahlen(w, h);
+          // Woche noch nicht in Mein Plan: der Vorschlag der Seite (gleiche Rechnung, nur anders benannt) – damit keine Zeile leer bleibt
+          if (!Z && w.kopf && w.kopf.planMin && w.mo >= V78().montag(h)) Z = { h: hmT(w.kopf.planMin), tl: `${w.kopf.tlOffen ? "mind. " : ""}${w.kopf.planTl}`, was: "Vorschlag" };
+          if (Z) out.set(m, Z);
+        } catch (e) { console.error(e); }
+      }
+    }
     finally { ST.KC = kc; }
     return out;
   };
