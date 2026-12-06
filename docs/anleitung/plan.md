@@ -488,3 +488,10 @@ Anlass: Silas setzte von Hand einen Stufentest auf den Donnerstag; die Einheiten
 - **Bericht:** `V92.ersatzAus(meldungen)` liest die «ersetzt»-Meldungen, `V92.zeilen(D, grund, ersatz)` macht daraus eine Zeile ««A» am Mi → «B» 1:00:00 (Grund)»; «Testumfeld:» steht in den Hinweisen (`berichtBauen`, `folgeZeilen`).
 - **Grenzen:** nur eigene Änderungen lösen das Umplanen aus; ein Test am Montag baut den Sonntag der Vorwoche nicht um (nur Meldung); ein hartes Rad weicht auch vor einem Lauf-Test (bewusst konservativ, offener Punkt 272 e).
 - Regel ändern = `V66.VERSIONS.testumfeld`, `umfeld()` in `js/v66.js`, `tests/test_v9730.cjs`, Wissensseite nachführen.
+
+## Anpassungen leise, Ausgefallenes selbst nachholen (V9.75.0, anpassung-leise-1.0, coach-auto-1.0; Silas am 6.12.2026: «ich brauche keine Mitteilung, wenn etwas angepasst wird, ich vertraue dir»)
+Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus den besten Plan und ändert ihn von selbst nach; er wird nur gefragt oder informiert, wenn er etwas entscheiden muss.
+- **Bericht leise:** `V92UI.berichtHTML()` zeigt die Karte «Woche neu geplant» nur bei `B.fehlt`, bei `B.hinweise` oder bei «Anpassen» (`B.wahl`); das Blatt der Verfügbarkeit (`tb-vf-re`) sagt «Gespeichert. Die Woche ist angepasst.» Der Planer und `V66UI.bericht()` bleiben, wie sie sind.
+- **Coach automatisch:** `V83UI.autoAnnehmen()` nimmt Vorschläge der Anlässe `V83.AUTO` (ausgefallen, nachholen, zeit, umfang) mit Option 0 an, eine Woche nach der anderen, und zeichnet nach jeder Annahme neu (Folgevorschläge). Fehler beim Speichern: der Vorschlag bleibt als Karte. Alle anderen Anlässe (schmerz, morgen, last, gang) bleiben Fragen, bis Lieferung 3 sie behandelt.
+- Die Ampel-Karte «Heute lieber locker?» und der Ruhetag bei Krankheitszeichen sind unverändert (V9.71.0 ampel-still-1.0).
+- Regel ändern = `V83.AUTO`, `V66.VERSIONS.leise`, `tests/test_v9750.cjs`.

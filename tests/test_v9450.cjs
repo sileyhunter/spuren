@@ -113,7 +113,7 @@ test("Nur Anzeige: kein anderes Modul liest garmin_te, die Werte fliessen in kei
   assert.equal((html.match(/TE\.klein\(a, D[,)]/g) || []).length >= 2, true, "Aktivitätenliste und Tagesblatt");
   assert.match(html, /<script src="js\/trainingseffekt\.js"><\/script>/);
   assert.match(R("sw.js"), /"js\/trainingseffekt\.js"/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4(50-trainingseffekt|60-thunderforest|61-ringe-graf|70-alltag|80-route-speichern|90-stand-balken|91-stundentakt|92-stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise)-/);
 });
 
 test("Stil: Farben der Skala hell und dunkel als Variablen, ⓘ-Knopf mit 44 px Tippfläche", () => {

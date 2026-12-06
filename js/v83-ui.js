@@ -103,6 +103,27 @@
     MEMO = null;
     return null;
   }
+  /* ---------------- coach-auto-1.0 (V9.75.0): die Seite nimmt Vorschläge zum Nachholen selbst an ----------------
+     Silas 6.12.2026: «ich brauche keine Mitteilung, wenn etwas angepasst wird … ich vertraue dir». Angenommen wird nacheinander (eine Woche nach der anderen) Option 0;
+     geht es nicht (Fehler beim Speichern), bleibt der Vorschlag als Frage stehen. Ein Vorschlag, der inzwischen nicht mehr gilt, ist kein Fehler. */
+  const AUTO_LAEUFT = new Set(), AUTO_FEHL = new Set();
+  let AUTO_KETTE = Promise.resolve();
+  const still = (p) => V83().AUTO.includes(p.anlass) && !AUTO_FEHL.has(p.id);
+  /** Nimmt alle offenen, stillen Vorschläge an. → Promise mit den IDs, die angenommen wurden (für Tests und die Anzeige). */
+  U.autoAnnehmen = function () {
+    if (!bereit()) return Promise.resolve([]);
+    const R = U.pruefen(); if (!R) return Promise.resolve([]);
+    const neu = R.vorschlaege.filter((p) => still(p) && !AUTO_LAEUFT.has(p.id));
+    const ok = [];
+    for (const p of neu) {
+      AUTO_LAEUFT.add(p.id);
+      AUTO_KETTE = AUTO_KETTE.then(async () => {
+        let f = null; try { f = await U.annehmen(p.id, 0); } catch (e) { console.error(e); f = "Ging nicht"; }
+        if (!f) ok.push(p.id); else if (f !== "Vorschlag nicht mehr aktuell") { AUTO_FEHL.add(p.id); AUTO_LAEUFT.delete(p.id); neuZeichnen(); }
+      });
+    }
+    return AUTO_KETTE.then(() => ok);
+  };
   const finde = (id) => { const R = U.pruefen(); return R ? R.vorschlaege.find((p) => p.id === id) || null : null; };
   /** tagescoach-1.1: Änderungen je Woche anwenden (Tauschen und Nachholen können die nächste Woche betreffen) – erst alle Wochen prüfen, dann speichern. */
   async function anwenden(aktionen) {
@@ -167,7 +188,9 @@
   U.heute = function () {
     const box = document.getElementById("coach"), card = document.getElementById("coach-card"); if (!box || !bereit()) return;
     const R = U.pruefen();
-    const kern = R && R.vorschlaege.length ? R.vorschlaege.map(vorschlagHTML).join("") : "", ok = zuletztHTML();
+    if (R) U.autoAnnehmen().catch((e) => console.error(e));
+    const Z = R ? R.vorschlaege.filter((p) => !still(p)) : [];
+    const kern = Z.length ? Z.map(vorschlagHTML).join("") : "", ok = zuletztHTML();
     if (!kern && !ok) { box.innerHTML = ""; if (card) card.hidden = true; return; }
     box.innerHTML = `${kern}${ok}<p id="co-status" class="warn-t" role="status" hidden></p>`;
     if (card) card.hidden = false;
@@ -176,7 +199,7 @@
   U.tag = function (ds) {
     if (!bereit()) return "";
     const R = U.pruefen(); if (!R) return "";
-    const L = R.vorschlaege.filter((p) => p.date === ds || p.optionen.some((o) => o.aktionen.some((a) => a.date === ds || a.nach === ds)));
+    const L = R.vorschlaege.filter((p) => !still(p) && (p.date === ds || p.optionen.some((o) => o.aktionen.some((a) => a.date === ds || a.nach === ds))));
     return L.length ? `<div class="co-tag"><h3 class="abschnitt">${V6().icon("coach", 16)} Vorschlag des Coaches</h3>${L.map(vorschlagHTML).join("")}</div>` : "";
   };
   document.addEventListener("click", async (ev) => {

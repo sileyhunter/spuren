@@ -68,5 +68,5 @@ test("Doku: Änderungsliste, offene Punkte, Dateien, Service-Worker-Name, Testli
   assert.match(R("CHANGELOG.md"), /V9\.59\.1/); assert.match(R("CHANGELOG.md"), /ro-warnung-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /259\. \*\*V9\.59\.1/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.59\.1/); assert.match(R("docs/anleitung/dateien.md"), /test_v9591\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout)-/); assert.match(R("CLAUDE.md"), /test_v9591\.cjs/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise)-/); assert.match(R("CLAUDE.md"), /test_v9591\.cjs/);
 });

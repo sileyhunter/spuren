@@ -197,6 +197,9 @@
   N.berichtHTML = function () {
     if (!bereit() || imEnt()) return "";
     const B = M().bericht(); if (!B || B.entwurf) return "";
+    // V9.75.0 anpassung-leise-1.0 (Silas 6.12.2026: «ich brauche keine Mitteilung, wenn etwas angepasst wird – ich vertraue dir»): die Karte erscheint nur noch, wenn Silas etwas
+    // entscheiden oder wissen muss (es fehlt Zeit, ein Hinweis wie «Testumfeld: …») oder wenn er selbst «Anpassen» gedrückt hat (Vorschlag n von m)
+    if (!B.fehlt && !(B.hinweise && B.hinweise.length) && !(B.wahl && B.wahl.von > 0)) return "";
     const W = V6(), lst = B.zeilen.slice(0, 3), mehr = B.zeilen.length - lst.length;
     const tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "", hm = (m) => window.ZEIT.min(Math.round(m));
     const st = isNum(B.vorher.min) && isNum(B.nachher.min) ? `${hm(B.vorher.min)} → ${hm(B.nachher.min)}` : "";

@@ -27,7 +27,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.1" } };
+  const V83 = { VERSIONS: { coach: "tagescoach-1.1", auto: "coach-auto-1.0" } };   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -54,6 +54,8 @@
   V83.TOLERANZ = 5;
   const LOCKER = { rad: "rad_locker", lauf: "lauf_locker", schwimm: "schwimm_locker" };
   V83.LOCKER = LOCKER;
+  /** V9.75.0 coach-auto-1.0: diese Vorschläge nimmt die Seite selbst an (Option 0, der Vorschlag des Coaches); alle anderen bleiben eine Frage (Schmerzen, Tagesform) */
+  V83.AUTO = ["ausgefallen", "nachholen", "zeit", "umfang"];
   const ANLASS = ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang"];
   V83.ANLASS = ANLASS;
   const ARTEN = ["tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1"];

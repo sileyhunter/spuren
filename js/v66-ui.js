@@ -597,8 +597,7 @@
       const ml = (L) => `<ul class="tb-vf-ml">${L.slice(0, 4).map((m) => `<li>${esc(m)}</li>`).join("")}${L.length > 4 ? `<li>… und ${L.length - 4} weitere</li>` : ""}</ul>`;
       // V9.2 umplanen-1.0: was sich durch diese Einstellung an der Woche geändert hat (Bericht), was fehlt, was über der Zeit steht
       const B = R.bericht && R.bericht.mo === montag(ds) ? R.bericht : null, wort = imEnt ? "Im Entwurf." : "Gespeichert.";
-      const keinen = `${wort} Es musste nichts verschoben werden – alle Einheiten passen zu deiner Verfügbarkeit.`;
-      const kopf = ds < heute() ? wort : B && B.zeilen.length ? `${wort} Woche neu geplant:${ml(B.zeilen)}` : keinen;
+      const kopf = ds < heute() ? wort : B && B.zeilen.length ? `${wort} Die Woche ist angepasst.` : wort;   // V9.75.0 anpassung-leise-1.0: keine Liste der Änderungen mehr
       const F = B && B.fehlt ? B.fehlt : null;
       const fehlt = F ? `<span class="warn-t">Es fehlen ${esc(V92() ? V92().dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))}. ${imEnt ? "Mit ✓ fragt die Seite, ob an einem Tag mehr trainiert werden darf." : "Beim Schliessen fragt die Seite, ob an einem Tag mehr trainiert werden darf."}</span>` : "";
       const hinw = B && B.hinweise && B.hinweise.length ? `<span class="hint">${B.hinweise.slice(0, 2).map(esc).join(" · ")}</span>` : "";
