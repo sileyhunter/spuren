@@ -94,6 +94,51 @@
   // teile(o) → ausgefaltete Abschnitte [[Schlüssel, Minuten], …]; ablauf(o) → Zeilen; o = { d (Minuten), kurz, phase, css_s }.
   const wdh = (n, teil, zwischen) => { const out = []; for (let i = 0; i < n; i++) { out.push(...teil); if (zwischen && i < n - 1) out.push(...zwischen); } return out; };
   const mitAus = (seq, ziel) => { const s = seq.reduce((a, x) => a + x[1], 0); return seq.concat([["z1", Math.max(5, ziel - s)]]); };
+  /* ---------------- Stufentests als Vorlage (stufentest-vorlage-1.0, V9.62.0) ---------------- */
+  /** Protokolle der beiden Stufentests: EINE Quelle für die Vorlage (Ablauf, Profil, Dauer) und für tools/workouts.py (tests/test_v9620.cjs vergleicht beide).
+   *  Rad (Zwift, ERG): 10 min 120 W und 5 min 140 W ohne Laktat, ab 160 W 5-min-Stufen mit Laktat, +20 W bis zur Ausbelastung (Obergrenze 400 W), 10 min ausfahren.
+   *  Lauf: 10 min einlaufen, 8 Stufen à 4:30 min von 10,3 km/h in +1-km/h-Schritten (Start bleibt, damit die flachen ersten Stufen die Basis liefern), nach jeder Stufe Pause mit Laktat (Taste, höchstens 2 min), 10 min auslaufen. */
+  V64.TEST_PROTOKOLL = {
+    rad: { einfahren: [[10, 120], [5, 140]], ab: 160, schritt: 20, bis: 400, stufe_min: 5, aus_min: 10 },
+    lauf: { ein_min: 10, start: 10.3, schritt: 1, stufen: 8, stufe_min: 4.5, pause_min: 2, aus_min: 10 },
+  };
+  /** Schritte des Stufentests: [{ typ: "ein"|"stufe"|"pause"|"aus", min, w (Rad) | kmh (Laufen), lak (Laktat nach bzw. in der Stufe) }]. Dauer = Summe bis zur Obergrenze. */
+  V64.testSchritte = function (sport) {
+    const P = V64.TEST_PROTOKOLL[sport], out = [];
+    if (!P) return out;
+    if (sport === "rad") {
+      for (const [min, w] of P.einfahren) out.push({ typ: "ein", min, w, lak: false });
+      for (let w = P.ab; w <= P.bis; w += P.schritt) out.push({ typ: "stufe", min: P.stufe_min, w, lak: true });
+      out.push({ typ: "aus", min: P.aus_min, lak: false });
+    } else {
+      out.push({ typ: "ein", min: P.ein_min, lak: false });
+      for (let n = 0; n < P.stufen; n++) {
+        out.push({ typ: "stufe", min: P.stufe_min, kmh: Math.round((P.start + n * P.schritt) * 10) / 10, lak: true });
+        if (n < P.stufen - 1) out.push({ typ: "pause", min: P.pause_min, lak: false });
+      }
+      out.push({ typ: "aus", min: P.aus_min, lak: false });
+    }
+    return out;
+  };
+  V64.testDauer = (sport) => Math.round(V64.testSchritte(sport).reduce((a, x) => a + x.min, 0));
+  /** Zielwert-Text eines Testschritts: «160 W» bzw. «11,3 km/h · 5:19 /km»; Ausfahren/Pause ohne Wert → null. */
+  V64.testZiel = function (st) {
+    if (isNum(st.w)) return `${st.w} W`;
+    if (isNum(st.kmh)) return `${String(st.kmh.toFixed(1)).replace(".", ",")} km/h · ${mmss(3600 / st.kmh)} /km`;
+    return null;
+  };
+  /** Stufen der Einheit für Liste, Profil und Einheit-Seite: Text je Schritt, Zielwert, Laktat-Marke. Der Test endet früher, wenn die Stufe nicht mehr zu halten ist. */
+  V64.testStufen = function (sport) {
+    const rad = sport === "rad"; let n = 0;
+    return V64.testSchritte(sport).map((st) => {
+      const o = { typ: st.typ, min: st.min, lak: st.lak, w: st.w, kmh: st.kmh, ziel: V64.testZiel(st) };
+      if (st.typ === "stufe") { n++; o.nr = n; o.text = rad ? `Stufe ${n}: Laktat in den letzten 30 s, weiterfahren` : `Stufe ${n}: danach Laktat messen`; }
+      else if (st.typ === "ein") o.text = rad ? (st.w === 120 ? "Einfahren, kein Laktat" : "Einfahren, kein Laktat – ab der nächsten Stufe wird gemessen") : "Locker einlaufen";
+      else if (st.typ === "pause") o.text = "Laktat messen, Taste drücken, wenn bereit (höchstens 2 min)";
+      else o.text = rad ? "Locker ausfahren" : "Locker auslaufen";
+      return o;
+    });
+  };
   const B = (V64.BAUSTEINE = {
     rad_locker: { sport: "rad", titel: "Grundlage", art: "locker", wissen: "zonen", quellen: ["seiler2010"],
       zweck: "Viel Zeit bei tiefer Belastung baut die aerobe Grundlage auf und ist gut erholbar – die Basis jedes Modells.",
@@ -312,12 +357,16 @@
       n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((3 * o.css_s + 30) / 60)), 2, 5) : null),
       teile(o) { const n = this.n(o) || 4, w = isNum(o.css_s) ? (3 * o.css_s + 30) / 60 : 6; return mitAus([["z2", 10]].concat(wdh(n, [["css", w]])), o.d); },
       ablauf(o) { const n = this.n(o); return ["10 min einschwimmen", n ? `${n} × 300 m in ${mmss(3 * o.css_s)} (dein CSS), 30 s Pause` : "3–4 × 300 m zügig, 30 s Pause (noch kein CSS-Test: Tempo nach Gefühl)", "Rest locker, 200 m ausschwimmen"]; } },
-    test_rad: { sport: "rad", titel: "Rad-Stufentest", art: "test", fix: 75, wissen: "laktat-messen", quellen: ["jamnick2018", "bentley2007"],
-      zweck: "LT1 und LT2 neu bestimmen und die Zonen nachführen.", teile: (o) => [["test", o.d]],
-      ablauf: () => ["Ablauf laut Protokoll im Testzentrum: Laktat in der letzten Minute jeder Stufe", "am Vortag locker, gleiche Mahlzeit wie beim letzten Test"] },
-    test_lauf: { sport: "lauf", titel: "Lauf-Stufentest", art: "test", fix: 60, wissen: "laktat-messen", quellen: ["jamnick2018", "bentley2007"],
-      zweck: "LT1 und LT2 im Laufen neu bestimmen.", teile: (o) => [["test", o.d]],
-      ablauf: () => ["Ablauf laut Protokoll im Testzentrum: Laktat am Ende jeder Stufe", "am Vortag locker"] },
+    test_rad: { sport: "rad", titel: "Rad-Stufentest", art: "test", fix: V64.testDauer("rad"), wissen: "laktat-messen", quellen: ["jamnick2018", "bentley2007"],
+      zweck: "LT1 und LT2 neu bestimmen und die Zonen nachführen. Laktat erst ab 160 W (darunter Einfahren), damit alle Tests vergleichbar bleiben.",
+      stufen: () => V64.testStufen("rad"), teile: () => V64.testSchritte("rad").map((x) => ["test", x.min]),
+      ablauf: () => ["10 min einfahren bei 120 W, dann 5 min bei 140 W (kein Laktat)", "ab 160 W Stufen à 5 min, je +20 W bis zur Ausbelastung (höchstens 400 W); Laktat in den letzten 30 s jeder Stufe, weiterfahren",
+        "Ende, sobald du die Stufe nicht mehr halten kannst: die Dauer oben gilt bis 400 W, der Test endet meist früher", "10 min locker ausfahren", "am Vortag locker, gleiche Mahlzeit wie beim letzten Test"] },
+    test_lauf: { sport: "lauf", titel: "Lauf-Stufentest", art: "test", fix: V64.testDauer("lauf"), wissen: "laktat-messen", quellen: ["jamnick2018", "bentley2007"],
+      zweck: "LT1 und LT2 im Laufen neu bestimmen. Start bleibt bei 10,3 km/h: die flachen ersten Stufen liefern die Basis der Laktatkurve.",
+      stufen: () => V64.testStufen("lauf"), teile: () => V64.testSchritte("lauf").map((x) => ["test", x.min]),
+      ablauf: () => ["10 min locker einlaufen", "8 Stufen à 4:30 min von 10,3 km/h, je +1 km/h bis 17,3 km/h; nach jeder Stufe Pause für das Laktat, Taste drücken, wenn bereit (höchstens 2 min)",
+        "Bahn oder Laufband mit 1 % Steigung; Ende, sobald du die Stufe nicht mehr halten kannst (die Dauer oben gilt bis zur letzten Stufe)", "10 min locker auslaufen", "am Vortag locker"] },
     test_css: { sport: "schwimm", titel: "CSS-Test", art: "test", fix: 45, wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
       zweck: "Schwimm-Massstab nachführen: CSS = (Zeit 400 m − Zeit 200 m) ÷ 2 pro 100 m.", teile: (o) => [["test", o.d]],
       ablauf: () => ["15 min einschwimmen", "400 m maximal, danach 10 min locker", "200 m maximal", "ausschwimmen; beide Zeiten auf der Seite eintragen"] },
@@ -488,6 +537,7 @@
     const e = { id, sport: b.sport, titel: b.titel, art: b.art, dauer: Math.round(dauer), teile, minuten, ablauf, zweck: b.zweck,
       quellen: b.quellen.slice(), wissen: b.wissen, kurz: !!oo.kurz, schluessel: b.art === "schluessel" };
     if (abc) { e.abc = abc; if (!e.quellen.includes("mcgowan2015")) e.quellen.push("mcgowan2015"); }
+    if (typeof b.stufen === "function") e.stufen = b.stufen.call(b, oo);          // V9.62.0 stufentest-vorlage-1.0: Stufen mit Zielwert und Laktat-Marke (Profil, Einheit-Seite, Export)
     // V9.21.0 fatmax-woche-1.0: die lockere Rad-Ausfahrt (Vorlage bleibt «rad_locker», damit Verlängern, Coach und Ersatz sie weiter kennen) mit der Hauptstrecke in FatMax statt breitem Z2
     if (oo.fatmax === true && id === "rad_locker" && isNum(oo.d) && oo.d >= 60) {
       const f = V64.einheit("rad_fatmax", { d: oo.d });

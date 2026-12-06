@@ -141,7 +141,9 @@
       const x = (b.x0 / total) * W, w = Math.max(1, (b.w / total) * W - gap), h = b.h * (H - 2);
       return `<rect x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" fill="${V6.ZONEN[b.key].farbe}"${b.ohneDauer ? ' fill-opacity=".45"' : ""}/>`;
     }).join("");
-    return `<svg class="profil${opt.gross ? " gross" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(opt.label || "Ablauf der Einheit: Breite = Dauer, Höhe und Farbe = Zone")}">${rects}</svg>`;
+    // stufentest-vorlage-1.0 (V9.62.0): rote senkrechte Striche an den Laktat-Messungen (p.marken = [{ x_s }])
+    const lak = (p.marken || []).map((m) => { const x = Math.max(1, Math.min(W - 1, (m.x_s / total) * W)); return `<line class="profil-lak" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="1" y2="${H}"/>`; }).join("");
+    return `<svg class="profil${opt.gross ? " gross" : ""}${lak ? " mit-lak" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(opt.label || "Ablauf der Einheit: Breite = Dauer, Höhe und Farbe = Zone")}${lak ? " Rote Striche: Laktat messen." : ""}">${rects}${lak}</svg>`;
   };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   V6.zchip = function (key) {

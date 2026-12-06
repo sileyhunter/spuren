@@ -302,9 +302,25 @@
   function chip(k) { const f = zFarbe(k); return `<span class="zchip" style="--zc:${f};background:${V6().rgba(f, 0.2)}">${esc(ZKURZ[k] || k)}</span>`; }
   function hauptKey(e) { let best = null; for (const [k] of e.teile) if (STUFE[k] != null && (best == null || STUFE[k] > STUFE[best])) best = k; return best; }
   /** Balkenprofil eines Vorschlags im Format von V6.profil (für V6.profilSVG). */
-  function profil(e) {
+  function profil(e, sk) {
+    if (Array.isArray(e.stufen) && e.stufen.length) return stufenProfil(e, sk);
     let t = 0; const balken = e.teile.map(([k, m]) => { const b = { x0: t, w: m * 60, d: m * 60, key: V64().FARBE[k] || "offen", h: Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((POS[k] ?? 1) / 5))) }; t += m * 60; return b; });
     return { balken, breite_s: t, dauer_s: t };
+  }
+  /** Stufentest (stufentest-vorlage-1.0, V9.62.0): Einfahren und Ausfahren niedrig, Stufen steigend in der Zonenfarbe ihres Zielwerts (nur mit Zonenprofil, sonst grau), rote Striche am Ende jeder Stufe (Laktat). */
+  function stufenProfil(e, sk) {
+    const V = V6(), n = e.stufen.filter((x) => x.typ === "stufe").length; let t = 0; const balken = [], marken = [];
+    for (const st of e.stufen) {
+      const s = st.min * 60; let key = st.typ === "stufe" ? "offen" : st.typ === "pause" ? "pause" : "z1";
+      if (st.typ === "stufe" && sk && V.skalaKey) {
+        const art = isNum(st.w) ? "watt" : "pace", wert = isNum(st.w) ? st.w : 3600 / st.kmh, k = V.skalaKey(e.sport, art), z = k && sk[k] ? V.zoneVon(wert, sk[k], art) : null;
+        if (z && V.ZONEN[z.key]) key = z.key;
+      }
+      balken.push({ x0: t, w: s, d: s, key, h: st.typ === "stufe" ? 0.3 + 0.7 * (st.nr / n) : st.typ === "pause" ? 0.12 : 0.22 });
+      if (st.lak) marken.push({ x_s: t + s - Math.min(15, s / 4) });
+      t += s;
+    }
+    return { balken, marken, breite_s: t, dauer_s: t };
   }
   function quelleLi(id) {
     const q = WS() && WS().QUELLEN[id]; if (!q) return "";
@@ -455,7 +471,7 @@
         <div><h2 id="v59-ov-h" tabindex="-1">${esc(e.titel)}</h2><p class="sub">${esc(tagText(t.date))} · ${e.quelle === "eigen" ? "eigene Einheit (Mein Plan)" : `Vorschlag «${esc(K.w.modellName)}»`}</p></div></div>
       <div class="kv ek-kv"><div><b>${hm(e.dauer)}</b><span>Dauer</span></div>${(e.sport === "rad" || e.sport === "lauf") && e.art !== "test" ? `<div><b>${window.ZEIT.min(ueber)}</b><span>über LT1</span></div>` : ""}${e.check ? `<div><b>Laktat</b><span>Kurzcheck</span></div>` : ""}</div>
       <h3 class="abschnitt">${W.icon("ablauf", 15)}Ablauf</h3>
-      ${swim ? window.SWUI.html(swim) : `${e.art !== "test" ? W.profilSVG(profil(e), { gross: true, h: 96, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Intensität" }) : ""}
+      ${swim ? window.SWUI.html(swim) : `${e.art !== "test" || e.stufen ? W.profilSVG(profil(e), { gross: true, h: 96, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Intensität" }) : ""}
       <ul class="mo-ablauf">${e.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`}
       ${ziele.length ? `<h3 class="abschnitt">${W.icon("fokus", 15)}Ziele</h3><ul class="mo-ziele">${ziele.map((z) => `<li>${chip(z.key)}<span>${z.text ? esc(z.text) : `<em>${esc(fehlt)}</em>`}</span></li>`).join("")}</ul>` : ""}
       <h3 class="abschnitt">Warum</h3><p class="ek-text">${esc(e.zweck)}</p>
@@ -468,7 +484,7 @@
     if (swim) window.SWUI.binden(ov, () => M.einheitE(e, date, opt), () => M.einheitE(e, date, opt));
     if (opt.nachher) opt.nachher(ov);
   };
-  M.profil = (e) => profil(e); M.chip = (k) => chip(k); M.hauptKey = (e) => hauptKey(e);
+  M.profil = (e, sk) => profil(e, sk); M.chip = (k) => chip(k); M.hauptKey = (e) => hauptKey(e);
 
   function modellZeichnen() {
     const box = $("mo-wahl"); if (!box) return;

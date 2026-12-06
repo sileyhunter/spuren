@@ -2054,13 +2054,13 @@ import workouts  # noqa: E402
 _wl = workouts.garmin_lauf(workouts.lauftest("Stufentest Lauf bis Ausbelastung"))
 _sl = _wl["workoutSegments"][0]["workoutSteps"]
 _iv = [s for s in _sl if s["stepType"]["stepTypeKey"] == "interval"]
-check("V9.10 Lauf-Stufentest: Name mit «IN · », Sportart Laufen, Einlaufen – 9 Stufen mit 8 Tastenpausen – Auslaufen",
-      _wl["workoutName"].startswith("IN · ") and _wl["sportType"]["sportTypeKey"] == "running" and len(_iv) == 9
+check("V9.10/V9.62.0 Lauf-Stufentest: Name mit «IN · », Sportart Laufen, Einlaufen – 8 Stufen mit 7 Tastenpausen – Auslaufen",
+      _wl["workoutName"].startswith("IN · ") and _wl["sportType"]["sportTypeKey"] == "running" and len(_iv) == 8
       and [s["stepType"]["stepTypeKey"] for s in _sl][:3] == ["warmup", "interval", "rest"] and _sl[-1]["stepType"]["stepTypeKey"] == "cooldown"
-      and sum(1 for s in _sl if s["stepType"]["stepTypeKey"] == "rest" and s["endCondition"]["conditionTypeKey"] == "lap.button") == 8, str([s["stepType"]["stepTypeKey"] for s in _sl]))
+      and sum(1 for s in _sl if s["stepType"]["stepTypeKey"] == "rest" and s["endCondition"]["conditionTypeKey"] == "lap.button") == 7, str([s["stepType"]["stepTypeKey"] for s in _sl]))
 check("V9.10 Lauf-Stufentest: wie 12.12.2025 – 270 s je Stufe, Start 10,3 km/h, +1 km/h; Tempoziel in m/s (pace.zone) ± 0,06 um die Stufe, aufsteigend",
       all(s["endConditionValue"] == 270.0 and s["targetType"]["workoutTargetTypeKey"] == "pace.zone" and s["targetValueOne"] < s["targetValueTwo"] for s in _iv)
-      and [round((s["targetValueOne"] + s["targetValueTwo"]) / 2 * 3.6, 1) for s in _iv] == [10.3, 11.3, 12.3, 13.3, 14.3, 15.3, 16.3, 17.3, 18.3]
+      and [round((s["targetValueOne"] + s["targetValueTwo"]) / 2 * 3.6, 1) for s in _iv] == [10.3, 11.3, 12.3, 13.3, 14.3, 15.3, 16.3, 17.3]
       and [s["stepOrder"] for s in _sl] == list(range(1, len(_sl) + 1)), str([round((s["targetValueOne"] + s["targetValueTwo"]) / 2 * 3.6, 1) for s in _iv]))
 _ws = workouts.garmin_schwimm(workouts.css_test())
 _ss = _ws["workoutSegments"][0]["workoutSteps"]
@@ -2073,6 +2073,60 @@ check("V9.10 CSS-Test: wie das Probe-Workout (400 ein, 4 × 50 m + 15 s, 2 min, 
 check("V9.10 Rad-Tests: Namen jetzt mit «IN · »; Stufen unverändert (120–300 W, +20 W)",
       workouts.garmin(dict(workouts.ALL)["stufentest-120-300"])["workoutName"].startswith("IN · ")
       and [s[2] for s in dict(workouts.ALL)["stufentest-120-300"]["steps"] if s[0] == "interval"] == list(range(120, 301, 20)))
+
+# ---------- V9.62.0 Stufentests als Vorlage (stufentest-vorlage-1.0, fenster-ab-1.0): Rad ab 160 W, Lauf 8 Stufen; Schwellen mit Fenster «ab» – erfundene Werte ----------
+_rt = dict(workouts.ALL)["stufentest-bis-ausbelastung"]
+_rg = workouts.garmin(_rt)["workoutSegments"][0]["workoutSteps"]
+check("V9.62.0 Rad-Stufentest: 10 min 120 W und 5 min 140 W Einfahren ohne Laktat, dann 13 Stufen 160–400 W à 5 min (+20 W), 10 min Ausfahren; Garmin ±2 W",
+      [(s[0], s[1], s[2]) for s in _rt["steps"][:3]] == [("warmup", 600, 120), ("warmup", 300, 140), ("interval", 300, 160)]
+      and [s[2] for s in _rt["steps"] if s[0] == "interval"] == list(range(160, 401, 20)) and _rt["steps"][-1][0] == "cooldown"
+      and len(_rg) == 16 and _rg[2]["targetValueOne"] == 158.0 and _rg[2]["targetValueTwo"] == 162.0, str(_rt["steps"][:4]))
+check("V9.62.0 Rad-Stufentest (.zwo): ftpOverride 100, erste Stufe 1,2 (= 120 W), Blutentnahme-Hinweis nur in den Stufen ab 160 W",
+      "<ftpOverride>100</ftpOverride>" in workouts.zwo(_rt) and 'Power="1.20"' in workouts.zwo(_rt)
+      and workouts.zwo(_rt).count("Gleich Blutentnahme") == 13, str(workouts.zwo(_rt).count("Gleich Blutentnahme")))
+check("V9.62.0 alter Rad-Test 120–300 W bleibt als Datei unverändert (10 Stufen, ein Einfahren)",
+      [s[2] for s in dict(workouts.ALL)["stufentest-120-300"]["steps"] if s[0] == "interval"] == list(range(120, 301, 20))
+      and sum(1 for s in dict(workouts.ALL)["stufentest-120-300"]["steps"] if s[0] == "warmup") == 1)
+_P = workouts.protokolle()
+check("V9.62.0 protokolle(): Rad 16 Schritte, Lauf 17 Schritte (8 Stufen, 7 Tastenpausen ohne Dauer)",
+      len(_P["rad"]) == 16 and len(_P["lauf"]) == 17 and sum(1 for k, d, v in _P["lauf"] if k == "rest" and d is None) == 7, str(len(_P["lauf"])))
+# Schwellen mit Fenster «ab»: erfundene Stufenfolge mit flacher Basis – SOMC, Basis + 0,5 und Dickhuth ändern sich nicht, log-log wandert nur wenig
+_xs = [120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340]
+_la = [1.2, 1.2, 1.2, 1.2, 1.2, 1.3, 1.6, 2.2, 3.1, 4.4, 6.0, 8.0]
+_alle, _ab = schwellen.methods(_xs, _la, True), schwellen.methods(_xs[2:], _la[2:], True)
+check("V9.62.0 Schwellen ab 160 W: SOMC, Basis + 0,5 und Dickhuth gleich wie mit allen Stufen; log-log wandert höchstens 15 W",
+      all(abs(_alle[k] - _ab[k]) < 0.05 for k in ("somc", "basis05", "dickhuth")) and abs(_alle["loglog"] - _ab["loglog"]) <= 15, str((_alle, _ab)))
+
+
+def _fenster_daten(protokoll, sport="rad", von=120, schritt=20, datum="2026-01-10", nr=""):
+    st = [{"w": w, "la": _la[i], "hr": 110 + 4 * i} for i, w in enumerate(range(von, von + schritt * len(_la), schritt))]
+    t = {"id": "fenster-t" + nr, "kind": "stufentest", "sport": sport, "date": datum, "stages": st, "ausbelastet": True}
+    if protokoll:
+        t["protokoll"] = protokoll
+    return {"activities": [], "stufen": [], "laktat_vorschau": [], "lactate": [t]}
+
+
+_f = schwellen.rechne(_fenster_daten("rad-stufen-120-20-5"))["tests"][0]
+_o = schwellen.rechne(_fenster_daten("labor-3min-40"))["tests"][0]
+_ohne = schwellen.rechne(_fenster_daten(None))["tests"][0]
+_vier = schwellen.rechne(_fenster_daten(None, schritt=40))["tests"][0]
+check("V9.62.0 Fenster ab 160 W: der Eintrag des Tests bleibt mit allen Stufen gerechnet (12), das Fenster steht daneben (10 Stufen, 2 darunter, Methoden)",
+      _f["n_stufen"] == 12 and _f["fenster"]["ab"] == 160 and _f["fenster"]["n_stufen"] == 10 and _f["fenster"]["unter_fenster"] == 2
+      and _f["methoden"]["somc"]["x"] == round(_alle["somc"], 1) and _f["fenster"]["methoden"]["somc"]["x"] == round(_ab["somc"], 1)
+      and abs(_f["fenster"]["methoden"]["loglog"]["x"] - _f["methoden"]["loglog"]["x"]) <= 15, str(_f.get("fenster")))
+check("V9.62.0 Fenster: bestätigter Test ohne Protokollangabe wird an Stufen von 20 W erkannt; Labor-Protokoll, Stufen von 40 W und Laufen ohne Fenster",
+      "fenster" in _ohne and "fenster" not in _o and "fenster" not in _vier and "fenster" not in schwellen.rechne(_fenster_daten("lauf-stufen", "lauf", 10))["tests"][0], str((_ohne.get("fenster"), _vier.get("fenster"))))
+_zwei = _fenster_daten("rad-stufen-120-20-5"); _zwei["lactate"].append(_fenster_daten("rad-stufen-120-20-5", datum="2026-03-10", nr="2")["lactate"][0])
+_v = schwellen.rechne(_zwei)["vergleiche"]
+check("V9.62.0 Vergleiche werden ab dem Fenster gerechnet (fenster_ab 160); gleiche Reihe zweimal → Unterschied 0",
+      len(_v) == 1 and _v[0]["fenster_ab"] == 160 and all(abs(m["diff"]) < 1e-9 for m in _v[0]["methoden"].values()), str(_v[0].get("fenster_ab") if _v else None))
+_dd = _fenster_daten("rad-stufen-120-20-5"); _dd0 = copy.deepcopy(_dd["lactate"]); schwellen.rechne(_dd)
+check("V9.62.0 rechne() ändert die gespeicherten Laktat-Daten nicht", _dd["lactate"] == _dd0)
+try:
+    schwellen._loglog([100 + 10 * i for i in range(8)], [1.0 + 1e-9 * i for i in range(8)]); _ueber = True
+except OverflowError:
+    _ueber = False
+check("V9.62.0 log-log: fast gleiche Steigungen (Überlauf in exp) stürzen nicht mehr ab", _ueber)
 
 # ---------- V9.14.0 Strecke an Garmin senden (tools/strecken_senden.py, strecken-senden-1.0; Routen 7.2) – erfundene Strecke, keine echte Route ----------
 import hashlib  # noqa: E402

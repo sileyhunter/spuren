@@ -554,7 +554,7 @@
     let st = null; try { const A = ds ? auftrag(ds) : null; st = ds ? V66().garminStand(e, ds, skalen(), gesendet(), A && (A.lokal ? Object.assign({ status: "offen" }, A.a) : A.a), swOpt(ds, K)) : null; } catch (err) { console.error(err); }
     const cm = ds && window.V83UI && window.V83UI.marke ? window.V83UI.marke(ds, e.uid) : null;   // V8.3: vom Coach geändert
     const q = e.kraft_plan ? (e.kraft_auto ? "Tag automatisch" : "fester Termin") : e.art === "draussen" ? "draussen" : e.art === "eigen" ? `eigen · RPE ${e.rpe}` : cm ? `Coach · ${cm}` : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
-    let prof = ""; try { prof = e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e), { h: 30 }) : ""; } catch (err) { prof = ""; }
+    let prof = ""; try { prof = e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e, skalen()), { h: 30 }) : ""; } catch (err) { prof = ""; }
     const z = [e.uhrzeit, window.V78 ? window.V78.zeile(e.dauer, S) : W.dauerText(e.dauer * 60), st ? STAND_WORT[st] : null].filter(Boolean).join(" · ");
     return `<button type="button" class="k4-e tb-e${e.quelle === "eigen" ? " eigen" : ""}" data-mpe="${esc(e.uid)}">
       <span class="mo-sp" style="--sp:${spFarbe(e.sport)}">${W.sportIcon(e.sport, 16)}</span>
@@ -1346,7 +1346,7 @@
     const einheitVon = (v) => V66().einheit({ uid: "x", vorlage: v.id, dauer: v.std, quelle: "eigen" }, x.K.ctxE);
     const profil = (v) => {
       const e = einheitVon(v);
-      return { prof: e && e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e), { h: 22 }) : "", marke: markeHtml(e) };
+      return { prof: e && e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e, skalen()), { h: 22 }) : "", marke: markeHtml(e) };
     };
     const zurueckHin = () => (direkt ? M.hinzufuegen(ds, zurueck) : stufenBlatt(ds, sp, zurueck));
     // «Über»: deine Grenzen der Zone dieser Stufe (V64.ziel; ohne passende Skala null – dann steht nur der Beschrieb)
@@ -1389,7 +1389,7 @@
       k("tl").textContent = isNum(S.tl) ? `${S.vollstaendig ? "" : "mind. "}${S.tl}` : "–";
       k("km").textContent = isNum(S.km) && S.km > 0 ? `${komma(S.km)} km` : "–";
       aufbauZeigen(ov.querySelector("[data-mpaufbau]"), aufbauText(e, ds, S.km));
-      ov.querySelector("[data-mpprof]").innerHTML = e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e), { gross: true, h: 90 }) : "";
+      ov.querySelector("[data-mpprof]").innerHTML = e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? W.profilSVG(P().profil(e, skalen()), { gross: true, h: 90 }) : "";
       ov.querySelector("[data-mpablauf]").innerHTML = (e.ablauf || []).map((a) => `<li>${esc(a)}</li>`).join("");
     };
     const ok = ov.querySelector("[data-mpok]");

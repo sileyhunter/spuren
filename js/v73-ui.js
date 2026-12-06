@@ -204,7 +204,7 @@
       if (U66() && U66().schwimmEinheit) S = U66().schwimmEinheit(e, Z.ds, K);
       else try { S = SW().einheit(SW().artVon(e.id), Object.assign({ css_m: SW().cssStrecke ? SW().cssStrecke(e.id) : null, min: e.dauer, css_s: css, pool, ref_s: SW().refTempo(C.D.activities), woche: SWUI().woche(Z.ds) }, window.V75UI ? window.V75UI.schwimmOpt() : {})); } catch (err) { console.error(err); }
       baum = V73().ausSchwimm(S);
-    } else baum = V73().ausTeilen(e);
+    } else baum = V73().ausTeilen(e, (wert, art) => { const k = V6().zoneVon && V6().skalaKey(e.sport, art), z = k && sk && sk[k] ? V6().zoneVon(wert, sk[k], art) : null; return z && V6().ZONEN[z.key] ? z.key : null; });
     const vorbei = Z.ds < heute();
     const nachgeholt = !!(e.ampel && e.ampel.nachgeholt && !e.ampel.von);    // V7.4: nachgeholte Einheit ändert sich mit der Ampel, nicht von Hand
     return { art: "plan", K, t, e, sport: e.sport, titel: e.titel, ds: Z.ds, uid: Z.uid, baum, S, wo, pr, sk, css, pool, swim, vorbei, nachgeholt,
@@ -333,15 +333,19 @@
   /** Balkenprofil aus den Schritten (Breite = Dauer, ohne Dauer nach Strecke), Höhe = Intensität, Farbe = Zone. */
   function profil() {
     if (X.wo && X.pr) return { p: X.pr, zeit: !X.pr.ohneDauer };
-    let t = 0, zeit = true; const balken = [];
-    const L = V73().flach(X.baum);
+    let t = 0, zeit = true; const balken = [], marken = [];
+    const L = V73().flach(X.baum), stufen = L.filter((s) => s.test).length;
     for (let i = 0; i < L.length; i++) {
       const s = L[i];
       const k = v6Key(s), w = isNum(s.s) && s.s > 0 ? s.s : isNum(s.m) && s.m > 0 ? s.m * 1.4 : 20;
       if (!(isNum(s.s) && s.s > 0) && s.art !== "bahn") zeit = false;
-      balken.push({ x0: t, w, d: w, key: k, h: Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((POS6[k] ?? 1) / 5))) }); t += w;
+      // stufentest-vorlage-1.0: Stufen steigen von Schritt zu Schritt, rote Striche am Ende jeder Stufe (Laktat)
+      const h = stufen ? (s.test ? 0.3 + 0.7 * ((s.stufe || 1) / stufen) : s.art === "erholung" ? 0.12 : 0.22) : Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((POS6[k] ?? 1) / 5)));
+      balken.push({ x0: t, w, d: w, key: k, h });
+      if (s.lak) marken.push({ x_s: t + w - Math.min(15, w / 4) });
+      t += w;
     }
-    return { p: { balken, breite_s: t, dauer_s: t }, zeit };
+    return { p: { balken, breite_s: t, dauer_s: t, marken }, zeit };
   }
   /** «Was mache ich?» (lauf-was-mache-ich-1.0): bei jeder Lauf-Einheit drei bis fünf Zeilen mit Reihenfolge und Zielwerten, ganz oben. */
   function wasMache() {

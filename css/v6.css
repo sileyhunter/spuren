@@ -1982,3 +1982,6 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .mp-grenzen { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .mp-grenzen span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .mp-grenzen b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* ---------- V9.62.0 stufentest-vorlage-1.0: rote Striche an den Laktat-Messungen im Profil der Stufentests (wie Enduco) ---------- */
+.profil .profil-lak { stroke: var(--bad); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }

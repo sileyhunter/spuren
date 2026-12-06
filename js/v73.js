@@ -159,8 +159,17 @@
     return out;
   };
   /** Einheit (V64.einheit/V66.einheit) → Baum aus Schritten und Blöcken (schritte-1.0). Ohne Abschnitte (Kraft, Mobility, Bibliothek): []. */
-  V73.ausTeilen = function (e) {
+  V73.ausTeilen = function (e, zoneVon) {
     if (!e || !Array.isArray(e.teile) || !e.teile.length || e.teile[0][0] === "ohne") return [];
+    // V9.62.0 stufentest-vorlage-1.0: Stufentests als einzelne Schritte (Einfahren, Stufen mit Zielwert, Pausen, Ausfahren); Zonenfarbe nur, wo das Profil sie kennt (zoneVon(Wert, Art) → Zone oder null)
+    if (Array.isArray(e.stufen) && e.stufen.length) {
+      return e.stufen.map((st) => {
+        const art = st.typ === "stufe" ? "test" : st.typ === "ein" ? "ein" : st.typ === "aus" ? "aus" : "erholung";
+        let zone = art === "ein" || art === "aus" ? "z1" : art === "erholung" ? "pause" : null;
+        if (st.typ === "stufe" && typeof zoneVon === "function") { try { zone = isNum(st.w) ? zoneVon(st.w, "watt") : isNum(st.kmh) ? zoneVon(3600 / st.kmh, "pace") : null; } catch (err) { zone = null; } }
+        return { typ: "s", zone: zone || null, s: Math.round(st.min * 60), art, text: st.text, ziel: st.ziel || null, lak: !!st.lak, stufe: st.typ === "stufe" ? st.nr : null, test: st.typ === "stufe" };
+      });
+    }
     const flach = [];
     for (const [k, m] of e.teile) {
       if (!isNum(m) || m <= 0) continue;
@@ -384,6 +393,18 @@
     const schritt = (s) => `${isNum(s.s) ? dk(s.s) + " " : ""}${wort(s)}${zt(s) ? ` · ${zt(s)}` : ""}`;
     const zeilen = [];
     const L = baum || [];
+    // V9.62.0 stufentest-vorlage-1.0: Stufentest in vier Zeilen (Einfahren, Stufen von … bis …, Ende, Ausfahren) statt jeder Stufe einzeln
+    const T = L.filter((n) => n.typ === "s" && n.test);
+    if (T.length) {
+      const kurz = (n) => String(n.ziel || "").split(" · ")[0], teil = (art) => L.filter((n) => n.typ === "s" && n.art === art);
+      const ein = teil("ein"), aus = teil("aus"), sum = (A) => A.reduce((a, n) => a + (n.s || 0), 0), rad = sport === "rad";
+      const einZiel = ein.map(kurz).filter(Boolean).join(", dann ");
+      zeilen.push(`${dk(sum(ein))} ${verb("ein")}${einZiel ? ` · ${einZiel}` : " · locker"}${rad ? " (kein Laktat)" : ""}`);
+      zeilen.push(`${T.length} Stufen à ${dk(T[0].s)} · ${kurz(T[0])} bis ${kurz(T[T.length - 1])}, ${rad ? "Laktat in den letzten 30 s" : "nach jeder Stufe Pause für das Laktat"}`);
+      zeilen.push("Ende, sobald du die Stufe nicht mehr halten kannst");
+      if (aus.length) zeilen.push(`${dk(sum(aus))} ${verb("aus")} · locker`);
+      return zeilen;
+    }
     for (let i = 0; i < L.length; i++) {
       const n = L[i];
       if (n.typ === "b") {

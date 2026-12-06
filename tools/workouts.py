@@ -16,9 +16,17 @@ from xml.sax.saxutils import escape
 
 TOL = 2   # Garmin-Zielbereich ±2 W um die Stufenleistung
 
+# V9.62.0 stufentest-vorlage-1.0: die Protokolle der beiden Stufentests. EINE Quelle mit js/v64.js (V64.TEST_PROTOKOLL); tests/test_v9620.cjs vergleicht beide.
+# Rad: 10 min 120 W und 5 min 140 W ohne Laktat, ab 160 W 5-min-Stufen mit Laktat, +20 W bis zur Ausbelastung (Obergrenze 400 W), 10 min ausfahren.
+# Lauf: 10 min einlaufen, 8 Stufen à 4:30 min von 10,3 km/h in +1-km/h-Schritten (bis 17,3 km/h), nach jeder Stufe Pause mit Laktat (Taste, höchstens 2 min), 10 min auslaufen.
+RAD_TEST = {"einfahren": ((600, 120), (300, 140)), "ab": 160, "schritt": 20, "bis": 400, "stufe_s": 300, "ausfahren_s": 600}
+LAUF_TEST = {"einlaufen_s": 600, "start_kmh": 10.3, "schritt_kmh": 1.0, "stufe_s": 270, "stufen": 8, "pause_max_s": 120, "auslaufen_s": 600}
 
-def stufentest(name, start=120, schritt=20, stufe_s=300, bis=300, einfahren_s=600, ausfahren_s=600, hinweis=""):
-    steps = [("warmup", einfahren_s, start, f"Einfahren {einfahren_s // 60} min bei {start} W")]
+
+def stufentest(name, start=RAD_TEST["ab"], schritt=RAD_TEST["schritt"], stufe_s=RAD_TEST["stufe_s"], bis=RAD_TEST["bis"],
+               einfahren=RAD_TEST["einfahren"], ausfahren_s=RAD_TEST["ausfahren_s"], hinweis=""):
+    """Rad-Stufentest: einfahren = ((Sekunden, Watt), …) ohne Laktat, danach Stufen ab «start» (Laktat in den letzten 30 s)."""
+    steps = [("warmup", sek, w, f"Einfahren {sek // 60} min bei {w} W") for sek, w in einfahren]
     w = start
     n = 1
     while w <= bis:
@@ -80,9 +88,10 @@ PREFIX = "IN · "
 LAUF_TOL_MS = 0.06     # Tempo-Zielbereich ±0,06 m/s (≈ ±0,2 km/h) um die Stufengeschwindigkeit
 
 
-def lauftest(name, start_kmh=10.3, schritt_kmh=1.0, stufe_s=270, stufen=9, einlaufen_s=600, auslaufen_s=600, hinweis=""):
+def lauftest(name, start_kmh=LAUF_TEST["start_kmh"], schritt_kmh=LAUF_TEST["schritt_kmh"], stufe_s=LAUF_TEST["stufe_s"], stufen=LAUF_TEST["stufen"],
+             einlaufen_s=LAUF_TEST["einlaufen_s"], auslaufen_s=LAUF_TEST["auslaufen_s"], hinweis=""):
     """Lauf-Stufentest wie 12.12.2025 (Start 10,3 km/h, +1 km/h, 270 s je Stufe, Laktat in einer Pause per Taste), aber bis zur Ausbelastung:
-    mehr Stufen als bisher. Schritte: ("warmup"|"interval"|"rest"|"cooldown", dauer_s oder None (Taste), km/h oder None, Text)."""
+    mehr Stufen als bisher (V9.62.0: 8 Stufen bis 17,3 km/h; mehr gibt es nicht zu erreichen). Schritte: ("warmup"|"interval"|"rest"|"cooldown", dauer_s oder None (Taste), km/h oder None, Text)."""
     steps = [("warmup", einlaufen_s, None, f"Einlaufen {einlaufen_s // 60} min locker, Puls unter 140")]
     for n in range(stufen):
         v = round(start_kmh + n * schritt_kmh, 1)
@@ -161,18 +170,29 @@ def garmin_schwimm(w):
 
 ALL = [
     ("kurzcheck-220", kurzcheck("Kurzcheck Rad 220 W (Laktat)")),
-    ("stufentest-120-300", stufentest("Stufentest Rad 120–300 W, 5 min, +20 W",
+    ("stufentest-120-300", stufentest("Stufentest Rad 120–300 W, 5 min, +20 W", start=120, bis=300, einfahren=((600, 120),),
                                       hinweis="Wie 4.12.2025 und 29.4.2026: 10 min Einfahren bei 120 W, dann 10 Stufen bis 300 W. Laktat in den letzten 30 s jeder Stufe.")),
-    ("stufentest-bis-ausbelastung", stufentest("Stufentest Rad bis Ausbelastung, 5 min, +20 W", bis=440,
-                                               hinweis="Gleiche erste 10 Stufen wie bisher, danach weiter in 20-W-Stufen, bis die Trittfrequenz nicht mehr zu halten ist; Abbruchzeit und Grund notieren.")),
+    ("stufentest-bis-ausbelastung", stufentest("Stufentest Rad ab 160 W bis Ausbelastung, 5 min, +20 W",
+                                               hinweis="10 min Einfahren bei 120 W und 5 min bei 140 W ohne Laktat, dann 5-min-Stufen ab 160 W (+20 W) bis zur Ausbelastung, Obergrenze 400 W. "
+                                                       "Laktat in den letzten 30 s jeder Stufe; Abbruchzeit und Grund notieren.")),
     ("stufentest-lauf-bis-ausbelastung", lauftest("Stufentest Lauf bis Ausbelastung, 4:30 min, +1 km/h",
-                                                   hinweis="Wie 12.12.2025 (Start 10,3 km/h, +1 km/h, 4:30 min je Stufe, Laktat in der Pause nach jeder Stufe), diesmal weiter bis zur Ausbelastung: "
+                                                   hinweis="Wie 12.12.2025 (Start 10,3 km/h, +1 km/h, 4:30 min je Stufe, Laktat in der Pause nach jeder Stufe), diesmal 8 Stufen bis 17,3 km/h bis zur Ausbelastung: "
                                                            "Stufe halten, solange es geht; Abbruchzeit, Stufe und Grund notieren. Bahn oder Laufband (1 % Steigung).")),
     ("css-test-400-200", css_test(hinweis="400 m und 200 m maximal, gleiches Becken (50 m); Zeiten im Tab Schwimmen eintragen.")),
 ]
 
 
+def protokolle():
+    """Schritte beider Stufentests als [[Art, Sekunden oder None (Taste), Wert]] – tests/test_v9620.cjs vergleicht sie mit js/v64.js (V64.testSchritte)."""
+    rad = [[k, d, w] for k, d, w, _ in dict(ALL)["stufentest-bis-ausbelastung"]["steps"]]
+    lauf = [[k, d, v] for k, d, v, _ in dict(ALL)["stufentest-lauf-bis-ausbelastung"]["steps"]]
+    return {"rad": rad, "lauf": lauf}
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--protokolle":
+        print(json.dumps(protokolle()))
+        return
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     for key, w in ALL:

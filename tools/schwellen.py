@@ -12,6 +12,10 @@ Regeln (V5):
   - Dmax und mod. Dmax nur, wenn der Test ausbelastet war (sonst «nicht erfüllt»);
   - keine Schwelle ausserhalb der gemessenen Stufen (keine Extrapolation);
   - Unsicherheit: Simulation mit dem Messfehler des Laktatgeräts, Standardabweichung max(0,15 mmol/l; 7,5 %).
+  - Fenster «ab» (V9.62.0, fenster-ab-1.0): Rad-Stufentests in 5-min-Stufen (Protokoll «rad-stufen…», bei bestätigten Tests ohne Angabe an Abständen von 20 W erkannt)
+    werden für die VERGLEICHE zwischen Tests nur ab FENSTER_AB["rad"] (160 W) gerechnet: die flachen ersten Stufen (120/140 W) sind beim neuen Protokoll nur Einfahren,
+    so sind alle Tests vergleichbar, auch die alten. Der Eintrag des Tests selbst (Methoden, LT1/LT2, Referenzwerte) bleibt mit allen Stufen gerechnet; die Rechnung ab dem Fenster
+    steht daneben unter «fenster». Rohdaten in D["lactate"] nie ändern. Laufen und Labor-Protokoll: kein Fenster (die flachen ersten Stufen liefern die Basis).
 
 Methoden
   somc      Erste Schwelle SOMC: letzte Stufe vor dem ersten Anstieg um mindestens 0,4 mmol/l (Stufenwert)
@@ -29,6 +33,7 @@ import random
 import sys
 
 VERSION = "schwellen-1.0"
+FENSTER_AB = {"rad": 160}   # fenster-ab-1.0: erste Stufe, die zählt (Watt); je Sportart, Laufen ohne Fenster
 N_SIM = 4000
 SEED = 20261107
 LT1_METHODS = ["somc", "basis05", "loglog"]
@@ -126,7 +131,10 @@ def _loglog(xs, la):
         k2, d2, e2 = fit(k - 1, n)
         if k2 <= k1:
             continue
-        xb = math.exp((d1 - d2) / (k2 - k1))
+        try:
+            xb = math.exp((d1 - d2) / (k2 - k1))
+        except OverflowError:                           # fast gleiche Steigungen: der Knick liegt weit ausserhalb der Stufen (V9.62.0)
+            continue
         if not (xs[0] <= xb <= xs[-1]):
             continue
         if best is None or e1 + e2 < best[0]:
@@ -184,6 +192,23 @@ def band(vals, n):
     return {"p10": _q(vals, .1), "p90": _q(vals, .9), "p025": _q(vals, .025), "p975": _q(vals, .975)}
 
 
+def fenster_ab(t, xs=None):
+    """Erste Stufe (x-Wert), die für diesen Test zählt, oder None (kein Fenster).
+    Gilt für Rad-Stufentests in 5-min-Stufen: Protokoll «rad-stufen…», bei bestätigten Tests ohne Protokollangabe an den Stufen erkannt (alle Abstände 20 W).
+    Nicht fürs Labor-Protokoll (Stufen von 40 W) und nicht fürs Laufen."""
+    ab = FENSTER_AB.get(t.get("sport"))
+    if ab is None:
+        return None
+    prot = str(t.get("protokoll") or "")
+    if prot.startswith("rad-stufen"):
+        return ab
+    if not prot and t.get("sport") == "rad" and xs and len(xs) >= 4:
+        d = [b - a for a, b in zip(sorted(xs), sorted(xs)[1:])]
+        if all(abs(x - 20) < 1e-6 for x in d):
+            return ab
+    return None
+
+
 def tests_from(D):
     """Stufentests mit Laktat: bestätigte zuerst, sonst Vorschau. Stufen aufsteigend."""
     out = []
@@ -217,7 +242,7 @@ def tests_from(D):
             prot = "labor-3min-40"
         elif v["sport"] == "lauf":
             prot = "lauf-stufen"
-        elif st and st.get("start") == 120 and st.get("schritt") == 20 and st.get("stufe_s") == 300:
+        elif st and st.get("start") in (120, 140, 160) and st.get("schritt") == 20 and st.get("stufe_s") == 300:   # V9.62.0: neues Protokoll beginnt mit 120/140 W Einfahren, Stufen ab 160 W
             prot = "rad-stufen-120-20-5"
         else:
             prot = "unbekannt"
@@ -230,6 +255,7 @@ def tests_from(D):
 def rechne(D):
     tests = []
     raw = {}
+    raw_ab = {}      # Simulationen ab dem Fenster (nur für die Vergleiche)
     for t in tests_from(D):
         st = [s for s in t["stufen"] if s["x"] is not None and s["la"] is not None]
         xs, la = [s["x"] for s in st], [s["la"] for s in st]
@@ -264,6 +290,17 @@ def rechne(D):
                 "band95": [round(b["p025"], 2), round(b["p975"], 2)] if b else None,
                 "rolle": METHOD_TEXT[k][2], "grund": reason,
                 "gueltig": ok and reason is None and k not in ORIENT}
+        ab = fenster_ab(t, xs)
+        if ab is not None:
+            st_ab = [s for s in st if s["x"] >= ab]
+            if len(st_ab) >= 4:
+                xa, lb = [s["x"] for s in st_ab], [s["la"] for s in st_ab]
+                ma = methods(xa, lb, t["ausbelastet"])
+                raw_ab[t["id"]] = simulate(xa, lb, t["ausbelastet"], key=t["id"] + "|ab")[2]
+                fm = {k: {"x": round(v, 1) if v is not None else None,
+                          "gueltig": v is not None and k not in ORIENT and not (k in ("moddmax", "dmax") and not t["ausbelastet"]) and not (k == "loglog" and len(st_ab) < 6)}
+                      for k, v in ma.items()}
+                entry["fenster"] = {"ab": ab, "einheit": "W", "n_stufen": len(st_ab), "unter_fenster": len(st) - len(st_ab), "methoden": fm}
         for lt, keys in (("lt1", LT1_METHODS), ("lt2", LT2_METHODS)):
             ok = [k for k in keys if entry["methoden"][k]["gueltig"]]
             if not ok:
@@ -292,10 +329,13 @@ def rechne(D):
         for a, b in zip(lst, lst[1:]):
             if a["test"] not in raw or b["test"] not in raw:
                 continue
-            sa, sb = raw[a["test"]][0], raw[b["test"]][0]
+            fa, fb = a.get("fenster"), b.get("fenster")      # fenster-ab-1.0: ein Test mit Fenster zählt im Vergleich ab dem Fenster
+            sa, sb = (raw_ab[a["test"]] if fa else raw[a["test"]][0]), (raw_ab[b["test"]] if fb else raw[b["test"]][0])
             row = {"sport": sport, "protokoll": prot, "von": a["test"], "bis": b["test"], "methoden": {}}
+            if fa or fb:
+                row["fenster_ab"] = (fa or fb)["ab"]
             for k in METHOD_TEXT:
-                ma, mb = a["methoden"].get(k, {}), b["methoden"].get(k, {})
+                ma, mb = (fa["methoden"] if fa else a["methoden"]).get(k, {}), (fb["methoden"] if fb else b["methoden"]).get(k, {})
                 if ma.get("x") is None or mb.get("x") is None:
                     continue
                 d = [y[k] - x[k] for x, y in zip(sa, sb) if x[k] is not None and y[k] is not None]
@@ -314,7 +354,7 @@ def main():
     D = json.load(open(path, encoding="utf-8"))
     S = rechne(D)
     for e in S["tests"]:
-        print(f"{e['datum']} {e['sport']:4s} {e['protokoll']:20s} {e['datenstatus']:9s} ausbelastet={e['ausbelastet']}")
+        print(f"{e['datum']} {e['sport']:4s} {str(e['protokoll'] or '–'):20s} {e['datenstatus']:9s} ausbelastet={e['ausbelastet']}")
         for k, m in e["methoden"].items():
             if m["x"] is None:
                 print(f"   {k:9s} –        {m['grund']}")

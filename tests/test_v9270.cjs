@@ -55,7 +55,7 @@ test("Abnahme 1: Samstag «nur Laufen» von Hand + Rad-Test am Samstag → der T
     assert.deepEqual(grenzenEingehalten(sim, W4), [], "Anpassen " + (i + 1));
     assert.ok(!plan(sim, sa).some((e) => sportVon(e) === "rad"), "Anpassen " + (i + 1) + ": kein Rad am Laufen-Samstag: " + zeig(sim, W4));
     assert.ok(tagMitTest(sim, W4, "test_rad"), "der Test bleibt in der Woche, auch wenn er nicht gekürzt wird");
-    assert.equal(plan(sim, tagMitTest(sim, W4, "test_rad")).find((e) => e.id === "test_rad").dauer, 75, "Test nicht gekürzt");
+    assert.equal(plan(sim, tagMitTest(sim, W4, "test_rad")).find((e) => e.id === "test_rad").dauer, V64.einheit("test_rad", {}).dauer, "Test nicht gekürzt (V9.62.0: Dauer fest 90 min aus dem Protokoll)");
   }
   assert.equal(await U.neuWoche(W4), null); sim.S.neu();
   assert.equal(verf(sim, sa).quelle, "wochentag", "«Neu»: die Tageseinstellung des Samstags ist weg, der Standard des Wochentags gilt");
