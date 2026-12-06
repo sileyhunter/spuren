@@ -212,4 +212,4 @@ test("Seite und Doku: Modul geladen, im Service Worker, Python kennt Anlass und 
   assert.ok(/V9\.52\.0/.test(R("CHANGELOG.md")));
 });
 
-test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller)-/));
+test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken)-/));

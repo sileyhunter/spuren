@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-1.0" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -204,6 +204,72 @@
     const leg = RT.parseBRouter(gj);
     leg.url = url.replace(/lonlats=[^&]*/, "lonlats=…").replace(/nogos=[^&]*/, "nogos=…");
     return leg;
+  };
+
+  /* ---------------- Lange Abschnitte automatisch teilen (teilen-1.0, V9.67.0) ----------------
+   * Silas am 6.12.2026: «bei diesem Fall ging es nicht ohne Zwischenziel». Bricht der Server einen langen Abschnitt ab oder braucht er zu lange,
+   * wird der Abschnitt bei einem Zwischenpunkt geteilt, jede Hälfte für sich berechnet (auch rekursiv) und zu EINEM Abschnitt zusammengesetzt –
+   * für alles danach (Wegpunkte, Gravel, Ankunftszeiten) sieht das aus wie ein ganz normaler Abschnitt. Nur im Fehlerfall: was am Stück
+   * gerechnet wird, bleibt unverändert. Reine Rechnung, die Anfragen und die Kandidaten kommen von aussen (Tests: Attrappen). */
+  /** Hat der Server abgebrochen oder zu lange gebraucht (so, dass ein kürzerer Abschnitt helfen kann)? */
+  RT.zuLangFehler = function (e) {
+    if (!e) return false;
+    if (e.kind === "timeout") return true;
+    if (e.kind !== "dienst" && e.kind !== "netz") return false;
+    return /zu lang|überlastet|killed|watchdog|timeout|Zeitüberschreitung/i.test(`${e.message || ""} ${e.detail || ""}`) && !/position not mapped|no track found|target island/i.test(`${e.detail || ""}`);
+  };
+  /** Zwei aufeinanderfolgende Abschnitte zu einem zusammensetzen (am Zwischenpunkt höchstens 25 m Abstand, sonst null). */
+  RT.legVerbinden = function (la, lb, punkt) {
+    if (!la || !lb || !la.coords.length || !lb.coords.length) return null;
+    const e = la.coords[la.coords.length - 1], c = lb.coords[0], gap = RT.hav(e[0], e[1], c[0], c[1]);
+    if (gap > 25) return null;
+    const skip = gap < 0.5 ? 1 : 0, off = la.coords.length - skip;
+    const coords = la.coords.concat(lb.coords.slice(skip));
+    const edges = la.edges.map((x) => Object.assign({}, x));
+    if (!skip) edges.push({ i0: la.coords.length - 1, i1: la.coords.length, tags: {}, nodeTags: {}, dist: null, ohne_meldung: true });
+    for (const x of lb.edges) {
+      const i0 = off + x.i0, i1 = off + x.i1;
+      if (i1 > i0) edges.push(Object.assign({}, x, { i0, i1 }));
+    }
+    const sum = (k) => (isNum(la.props[k]) && isNum(lb.props[k]) ? la.props[k] + lb.props[k] : null);
+    const teil = (la.geteilt || []).concat(punkt ? [{ lon: e[0], lat: e[1], name: punkt.name || null, art: punkt.art || null }] : [], lb.geteilt || []);
+    return { coords, edges, props: Object.assign({}, la.props, { trackLength: sum("trackLength"), ascend: sum("ascend"), time: sum("time") }), url: la.url || lb.url || "", geteilt: teil };
+  };
+  /** Abschnitt a → b teilen. hole(p, q) = Promise<Abschnitt> (wirft RouteError), kandidaten(p, q) = Promise<[{ lon, lat, name, art }]> nach Eignung
+   *  geordnet. opt: maxTiefe 2 (bis zu vier Teile), maxVersuche 4 Kandidaten je Stufe, maxAnfragen 12 an den Server für diesen einen Abschnitt
+   *  (der öffentliche Server wird geschont; ist das Mass voll, bleibt der ursprüngliche Fehler stehen), minLuft 25 km (kürzere Abschnitte werden
+   *  nicht geteilt; in der zweiten Stufe 60 %), aktiv() = false bricht ab. Ergebnis: zusammengesetzter Abschnitt oder null. «veraltet» und «abbruch» gehen durch. */
+  RT.teileStrecke = async function (hole, kandidaten, a, b, opt, tiefe) {
+    opt = Object.assign({ maxTiefe: 2, maxVersuche: 4, maxAnfragen: 12, minLuft: 25000, aktiv: () => true }, opt || {});
+    if (!opt.zaehler) opt.zaehler = { n: 0 };                    // gilt für alle Stufen dieses einen Abschnitts (die Rekursion reicht opt weiter)
+    tiefe = tiefe || 0;
+    if (tiefe >= opt.maxTiefe || RT.hav(a[0], a[1], b[0], b[1]) < opt.minLuft * (tiefe ? 0.6 : 1)) return null;
+    const teil = async (p, q) => {
+      if (opt.zaehler.n >= opt.maxAnfragen) throw new RouteError("limit", "Zu viele Versuche für diesen Abschnitt.");
+      opt.zaehler.n++;
+      try { return await hole(p, q); }
+      catch (e) {
+        if (!RT.zuLangFehler(e)) throw e;
+        const t = await RT.teileStrecke(hole, kandidaten, p, q, opt, tiefe + 1);
+        if (t) return t;
+        throw e;
+      }
+    };
+    let kand = [];
+    try { kand = (await kandidaten(a, b)) || []; } catch (e) { kand = []; }
+    for (const k of kand.slice(0, opt.maxVersuche)) {
+      if (!opt.aktiv() || opt.zaehler.n >= opt.maxAnfragen) return null;
+      const m = [k.lon, k.lat];
+      try {
+        const [la, lb] = await Promise.all([teil(a, m), teil(m, b)]);
+        const leg = RT.legVerbinden(la, lb, k);
+        if (leg) return leg;
+      } catch (e) {
+        if (e && (e.kind === "veraltet" || e.kind === "abbruch")) throw e;
+        /* dieser Zwischenpunkt geht nicht (kein Weg, zu weit vom Wegnetz, wieder zu lang): der nächste */
+      }
+    }
+    return null;
   };
 
   /* ---------------- Anfragen schonen (anfragen-1.0) ----------------
@@ -439,6 +505,7 @@
           quelle: e.quelle || leg.quelle || "osm", info: e.info || null });
       }
       legInfo.push({ i0: Math.max(0, base), i1: lon.length - 1, props: leg.props, url: leg.url || "" });
+      if (leg.geteilt && leg.geteilt.length) legInfo[legInfo.length - 1].geteilt = leg.geteilt;      // teilen-1.0: automatisch gesetzte Zwischenpunkte
     });
     for (const s of segs) { s.d0 = d[s.i0]; s.d1 = d[s.i1]; }
     const art = meta.sport && RT.SPORTS[meta.sport] ? RT.SPORTS[meta.sport].art : "rad";

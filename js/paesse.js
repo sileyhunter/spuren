@@ -104,6 +104,22 @@
     }
     return out.sort((x, y) => x.faktor - y.faktor).slice(0, opt.max);
   };
+  /** Kandidaten für einen Zwischenpunkt, wenn ein Abschnitt zu lang für den Server ist (teilen-1.0): zuerst Pässe ungefähr zwischen a und b, die im
+   *  Monat (1–12) nicht üblicherweise gesperrt sind (kleinster Umweg zuerst), dann Punkte auf der Luftlinie bei 50 %, 42 % und 58 %.
+   *  Der Pass-Eintrag trägt die Koordinate der Tabelle; die Seite ersetzt sie vor dem Routen durch die genaue der swisstopo-Ortssuche. */
+  RP.teilKandidaten = function (a, b, monat, opt) {
+    opt = Object.assign({ maxUmweg: 1.5, minAbstand: 10000, minLuft: 12000, max: 3, anteile: [0.5, 0.42, 0.58], mitPaessen: true }, opt || {});
+    const out = [];
+    if (opt.mitPaessen) {
+      for (const i of RP.ideen(a, b, { maxUmweg: opt.maxUmweg, minAbstand: opt.minAbstand, minLuft: opt.minLuft, max: 8 })) {
+        if (RP.hinweis(i.pass, monat).stufe === "gesperrt") continue;
+        out.push({ lon: i.pass.lon, lat: i.pass.lat, name: i.pass.name, art: "pass", pass: i.pass.k });
+        if (out.length >= opt.max) break;
+      }
+    }
+    for (const f of opt.anteile) out.push({ lon: a[0] + (b[0] - a[0]) * f, lat: a[1] + (b[1] - a[1]) * f, name: null, art: "mitte" });
+    return out;
+  };
   /** Gilt für diese Fehlermeldung der Tipp «Zwischenziel setzen»? (Server hat abgebrochen oder war zu langsam.) */
   RP.zuLang = (text) => /zu lang|überlastet|Zeitüberschreitung|abgebrochen|timeout/i.test(String(text || ""));
 

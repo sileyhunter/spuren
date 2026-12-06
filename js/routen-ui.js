@@ -509,6 +509,12 @@
       el.addEventListener("click", (ev) => { ev.stopPropagation(); });
       markers.push(m);
     });
+    // teilen-1.0: Punkte, an denen ein zu langer Abschnitt automatisch geteilt wurde (klein, grau, nicht verschiebbar)
+    if (route) route.legs.forEach((l) => (l.geteilt || []).forEach((g) => {
+      const el = document.createElement("div");
+      el.className = "rp-pin teil"; el.setAttribute("role", "img"); el.setAttribute("aria-label", "Automatischer Zwischenpunkt" + (g.name ? " " + g.name : ""));
+      markers.push(new maplibregl.Marker({ element: el }).setLngLat([g.lon, g.lat]).addTo(map));
+    }));
   }
   function renderCursorMap() {
     if (!map || !map.getSource("rt-cur") || !isOpen) return;
@@ -582,6 +588,19 @@
 
   /* ---------------- Routing ---------------- */
   /** Alle Abschnitte mit einem Profil routen (Cache je Abschnitt). Wirft {i, e, n, ok} mit dem ersten fehlerhaften Abschnitt. */
+  /** Ein Abschnitt über das gemeinsame Zwischenlager (gleiche Anfrage nur einmal), auch für die Hälften beim automatischen Teilen. */
+  async function legHolen(ep, eng, a, b, opt) {
+    const key = [ep, eng.engine, JSON.stringify(eng.params), a.join(","), b.join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|");
+    if (!CACHE.has(key)) CACHE.set(key, RT.fetchLeg(BF, ep, eng, a, b, opt));
+    try { return await CACHE.get(key); } catch (e) { CACHE.delete(key); throw e; }
+  }
+  /** teilen-1.0: Kandidaten für den Zwischenpunkt (Pässe zwischen den Punkten, die zur geplanten Zeit nicht üblicherweise gesperrt sind; dann Mitte der Luftlinie). */
+  async function teilKandidaten(a, b) {
+    const P = window.RPASS; if (!P) return [];
+    const k = P.teilKandidaten(a, b, new Date(ST.startUnix * 1000).getMonth() + 1, { mitPaessen: sportDef().art === "rad" });
+    for (const x of k) if (x.art === "pass") { const ll = await passLage(P.nach(x.pass)); x.lon = ll[0]; x.lat = ll[1]; }
+    return k;
+  }
   async function legsFor(ep, eng, vias, opt) {
     const legs = Array.from({ length: vias.length - 1 }, () => null), errs = [], hand = (opt && opt.hand) || [], my = job;
     await Promise.all(legs.map(async (_, i) => {
@@ -596,6 +615,15 @@
         } catch (e) {
           CACHE.delete(key);
           if (e && e.kind === "veraltet" && my === job && versuch === 0) continue;     // eine ältere Berechnung wurde verworfen, diese hier gilt noch: noch einmal
+          if (RT.zuLangFehler(e) && my === job && !(opt && (opt.teilen === false || opt.alt || opt.nogos))) {       // teilen-1.0: zu lang für den Server → bei einem Zwischenpunkt teilen
+            try {
+              if (opt && opt.teilung) opt.teilung();
+              const t = await RT.teileStrecke((p, q) => legHolen(ep, eng, p, q, opt), teilKandidaten, vias[i], vias[i + 1], { aktiv: () => my === job });
+              if (t) { CACHE.set(key, Promise.resolve(t)); legs[i] = t; if (opt && opt.fort) opt.fort(); return; }
+            } catch (e2) {
+              if (e2 && e2.kind === "veraltet" && my === job && versuch === 0) continue;
+            }
+          }
           errs.push({ i, e }); return;
         }
       }
@@ -659,13 +687,13 @@
     return p;
   }
   /** Rennrad (varianten-3.0): alle drei Varianten mit dem eigenen Profil; fehlt es beim Server, einmal neu hinterlegen, sonst fastbike. */
-  async function routeVarianten(ep, vias, hand, fort) {
+  async function routeVarianten(ep, vias, hand, fort, teilung) {
     const vs = RT.VARIANTEN[ST.sport].filter((v) => v.k !== "ruhig");
     // schnell-1.0 (V9.65.0): «Am ruhigsten» wird erst nach der Anzeige nachgerechnet (ruhigNachrechnen); fehlt sie, gelten die anderen beiden wie bisher
     const run = async (pid) => {
       const res = await Promise.allSettled(vs.map(async (v) => {
         const e = RT.engineVariant(ST.sport, ST.opts, v.k); if (pid) e.engine = pid;
-        return { k: v.k, label: v.label, eng: e, legs: await legsFor(ep, e, vias, { hand, fort }) };
+        return { k: v.k, label: v.label, eng: e, legs: await legsFor(ep, e, vias, { hand, fort, teilung }) };
       }));
       const bad = res.find((r) => r.status === "rejected");
       if (bad) throw bad.reason;
@@ -674,7 +702,7 @@
     let pid = await profilId(ST.sport, ep);
     try { return await run(pid); }
     catch (f) {
-      if (!pid || !f.e || !(f.e.status >= 500)) throw f;
+      if (!pid || !f.e || !(f.e.status >= 500) || RT.zuLangFehler(f.e)) throw f;     // teilen-1.0: «zu lang» ist kein Profilfehler
       pid = await profilId(ST.sport, ep, true);
       if (pid) { try { return await run(pid); } catch (f2) { if (!(f2.e && f2.e.status >= 500)) throw f2; } }
       PROF = { ep, id: null, fehler: "Der Server kennt das hinterlegte Rennradprofil nicht" };
@@ -699,9 +727,12 @@
     const gesamt = (vias.length - 1) * (vs ? vs.filter((v) => v.k !== "ruhig").length : 1); let fertig = 0;
     const kopfTxt = `Route wird berechnet … (${vias.length - 1} Abschnitt${vias.length > 2 ? "e" : ""}, ${esc(sportDef().label)}${vs ? ", direkteste und velofreundliche Variante" : ""}${hand.some(Boolean) ? ", Abschnitte von Hand ohne Routing" : ""})`;
     renderStatus(kopfTxt); renderMap();                 // punkt-sofort-1.0: gestrichelte Linie zwischen den Punkten, bis die Route da ist
-    const fort = () => { fertig = Math.min(gesamt, fertig + 1); if (my === job && ST.busy) renderStatus(`${kopfTxt}<br><small> ${fertig} von ${gesamt} Teilstrecken fertig</small>`); };
+    let geteilt = 0;
+    const zeige = () => { if (my === job && ST.busy) renderStatus(`${kopfTxt}<br><small> ${fertig} von ${gesamt} Teilstrecken fertig${geteilt ? " · eine lange Strecke wird geteilt, weil der Server sie nicht am Stück schafft" : ""}</small>`); };
+    const fort = () => { fertig = Math.min(gesamt, fertig + 1); zeige(); };
+    const teilung = () => { geteilt++; zeige(); };
     let res;
-    try { res = vs ? await routeVarianten(ep, vias, hand, fort) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { hand, fort }) }]; }
+    try { res = vs ? await routeVarianten(ep, vias, hand, fort, teilung) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { hand, fort, teilung }) }]; }
     catch (f) {
       if (my !== job) return;
       ST.busy = false;
@@ -851,6 +882,7 @@
     recomputeSim();
     buildPieces();
     renderAll();
+    renderMarkers();                    // teilen-1.0: automatische Zwischenpunkte
     if (fit) fitRoute();
     maybeWeather();
     maybeHang();
@@ -1284,10 +1316,11 @@
     else if (route.quellen && route.quellen.ski > 1) warn.push(`Skitour: ${km(route.quellen.ski)} km auf Skitourenrouten (swisstopo/SAC), ${route.quellen.spur > 1 ? km(route.quellen.spur) + " km aus eigener Spur, " : ""}${km(route.quellen.hand)} km von Hand – Gelände, Lawinen und Zugang nicht geprüft`);
     else warn.push("Von Hand gezeichnet: kein Wegnetz, keine Zugangsprüfung");
     if (route.hoehe_fehlt) warn.push("Höhendaten fehlen teilweise");
-    const pa = passHinweise();
-    box.className = "rp-status" + (warn.length || pa.length ? " warn" : " ok");
+    const pa = passHinweise(), tp = route.legs.flatMap((l) => l.geteilt || []);
+    box.className = "rp-status" + (warn.length || pa.length || tp.length ? " warn" : " ok");
+    const teilHtml = tp.length ? `<p class="rp-teil"><b>Automatisch geteilt:</b> der Server schaffte ${tp.length > 1 ? "lange Abschnitte" : "einen langen Abschnitt"} nicht am Stück. Die Route führt darum durch ${tp.map((g) => esc(g.name || "einen Zwischenpunkt (Mitte der Luftlinie)")).join(", ")}. Eine andere Strecke: selbst ein Zwischenziel setzen.</p>` : "";
     const passHtml = pa.length ? `<p class="rp-pass"><b>Pässe:</b> ${pa.map((h) => esc(h.text)).join(" · ")} – <a href="${esc(window.RPASS.TCS)}" target="_blank" rel="noopener">aktueller Stand beim TCS</a> <small>(übliche Sperrzeiten laut TCS, kein aktueller Zustand)</small></p>` : "";
-    box.innerHTML = (warn.length ? `<b>Hinweise:</b> ${warn.map(esc).join(" · ")}` : pa.length ? "" : `Route über laut OSM erlaubte Wege berechnet (${esc(route.prov.routing)}, Profil ${esc(RT.profilName(route.engine))}). Das hängt von den Kartendaten ab und ist keine rechtliche Garantie.`) + passHtml;
+    box.innerHTML = (warn.length ? `<b>Hinweise:</b> ${warn.map(esc).join(" · ")}` : pa.length || tp.length ? "" : `Route über laut OSM erlaubte Wege berechnet (${esc(route.prov.routing)}, Profil ${esc(RT.profilName(route.engine))}). Das hängt von den Kartendaten ab und ist keine rechtliche Garantie.`) + teilHtml + passHtml;
   }
   /** paesse-1.0 (V9.65.0): Pässe, die die Route berührt und die zur geplanten Zeit üblicherweise gesperrt sind oder Schnee haben können. */
   function passHinweise() {
@@ -1784,16 +1817,27 @@
     box.querySelectorAll("[data-pass]").forEach((b) => (b.onclick = () => { b.disabled = true; passZwischenziel(b.dataset.pass); }));
   }
   /** Den Pass mit seinem Namen bei swisstopo suchen (genaue Koordinate); antwortet die Suche nicht, gilt die Koordinate aus der Liste. */
+  const PASSLAGE = new Map();
+  async function passLage(p) {
+    const P = window.RPASS;
+    if (!PASSLAGE.has(p.k)) {
+      PASSLAGE.set(p.k, (async () => {
+        let ll = [p.lon, p.lat];
+        try {
+          const r = await fetch(RT.sucheUrl(p.suche || p.name, S.get("suche", RT.SUCHE)));
+          if (r.ok) {
+            const hit = RT.sucheErgebnisse(await r.json()).map((o) => ({ o, a: P.hav(o.lon, o.lat, p.lon, p.lat) })).filter((x) => x.a < 5000).sort((x, y) => x.a - y.a)[0];
+            if (hit) ll = [hit.o.lon, hit.o.lat];
+          }
+        } catch (e) { /* Suche nicht erreichbar: Koordinate aus der Liste */ }
+        return ll;
+      })());
+    }
+    return PASSLAGE.get(p.k);
+  }
   async function passZwischenziel(k) {
     const P = window.RPASS, p = P && P.nach(k); if (!p) return;
-    let ll = [p.lon, p.lat];
-    try {
-      const r = await fetch(RT.sucheUrl(p.suche || p.name, S.get("suche", RT.SUCHE)));
-      if (r.ok) {
-        const hit = RT.sucheErgebnisse(await r.json()).map((o) => ({ o, a: P.hav(o.lon, o.lat, p.lon, p.lat) })).filter((x) => x.a < 5000).sort((x, y) => x.a - y.a)[0];
-        if (hit) ll = [hit.o.lon, hit.o.lat];
-      }
-    } catch (e) { /* Suche nicht erreichbar: Koordinate aus der Liste */ }
+    const ll = await passLage(p);
     addPoint(ll, p.name, "via");
     if (map) map.easeTo({ center: ll, duration: reduce() ? 0 : 400 });
   }

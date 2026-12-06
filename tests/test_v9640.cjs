@@ -110,5 +110,5 @@ test("Doku, Kennungen und Cache: V9.64.0 in CHANGELOG, offen Nr. 264, garmin.md 
   assert.match(R("CHANGELOG.md"), /## V9\.64\.0 ·[^\n]*tests-automatisch-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /264\. \*\*V9\.64\.0/);
   assert.match(R("docs/anleitung/garmin.md"), /tests-automatisch-1\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:40-tests-automatisch|50-planer-ruhig|60-start-schneller)-2026-12-06"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v96(?:40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken)-2026-12-06"/);
 });

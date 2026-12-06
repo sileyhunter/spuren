@@ -802,6 +802,7 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
   font: 700 13px/1 var(--f-body); box-shadow: 0 1px 4px var(--mk-shadow); cursor: grab; user-select: none; -webkit-user-select: none; }
 .rp-pin.a { background: var(--mk-a); color: var(--mk-fg); } .rp-pin.b { background: var(--mk-b); border-color: var(--mk-b); color: var(--mk-fg); }
 /* punkt-sofort-1.0: Ring beim Setzen (am Pseudo-Element, weil MapLibre den Pin selbst mit transform verschiebt) */
+.rp-teil { margin: 6px 0 0; } .rp-pin.teil { width: 14px; height: 14px; min-width: 14px; padding: 0; border-radius: 50%; background: var(--mk-via); border: 3px solid var(--mk-a); box-shadow: 0 0 0 2px var(--mk-ring); pointer-events: none; cursor: default; }
 .rp-pin.neu::after { content: ""; position: absolute; top: -3px; right: -3px; bottom: -3px; left: -3px; border-radius: 50%; border: 3px solid var(--mk-b); pointer-events: none; animation: rp-pin-ring .7s ease-out; }
 @keyframes rp-pin-ring { from { transform: scale(1); opacity: .95; } to { transform: scale(2.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rp-pin.neu::after { animation: none; opacity: 0; } }
