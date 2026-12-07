@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.85.0 · 07.12.2026 · Routenleiste: kein doppeltes «h» mehr hinter der Dauer (einheit-doppelt-1.0)
+Der erste Lauf des Roboters mit Internet (GitHub) zeigte in der Leiste des Planers «41 min h» und «1 h 16 min h». Seit V9.79.0 (zeitformat-2.0) trägt die Dauer ihre Einheit selbst («2 h 3 min»); `renderMini` hängte weiter ein «h» an. Behoben in `js/routen-ui.js`; ebenso die Beschriftungen unter den Kennzahlen («Bewegung h» → «Bewegung», «Aufstieg h» → «Aufstieg»).
+- **Roboter:** neue Regel «Doppelte Einheit im Text» (der Selbsttest hat jetzt 11 eingebaute Fehler) und eine Prüfung im Ablauf mit Internet, dass BRouter wirklich geantwortet hat und die Strecke nicht auf «von Hand» zurückgefallen ist (mit den Antwortcodes im Bericht).
+- Cache-Name `notebook-v9850-einheit-roboter-2026-12-07`; die Cache-Regeln der älteren Tests sind jetzt offen für die ganze 9.8x-Reihe (`8[0-9]`), damit sie nicht bei jeder Version angepasst werden müssen.
+- Neu `tests/test_v9850.cjs` (4).
+
 ## V9.84.2 · 07.12.2026 · Roboter-Ablauf auf GitHub installiert ffmpeg (netz-lauf-1.0)
 Der erste Lauf auf GitHub (Rundgang und Antippen liefen durch) brach beim Kalender ab: Für die Videos fehlte die Playwright-Komponente ffmpeg. Der Ablauf installiert sie jetzt (`playwright install ffmpeg`, nur das kleine Videopaket; Chrome selbst ist auf dem Rechner vorhanden). Neu: eine Prüfung in `tests/test_v9840.cjs`.
 

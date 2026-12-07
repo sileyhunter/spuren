@@ -108,6 +108,10 @@ DETEKTOR = r"""(opt) => {
   // 6. Mini-Schrift, doppelte IDs
   let kf = 0; for (const e of document.body.querySelectorAll('*')) { if (kf > 2) break; if (!e.childNodes.length) continue; let own = ''; for (const c of e.childNodes) if (c.nodeType === 3) own += c.nodeValue; if (own.trim().length < 3) continue;
     if (parseFloat(getComputedStyle(e).fontSize) < 10 && sichtbar(e)) { kf++; add('Layout', 'hinweis', 'Schrift unter 10 px: ' + sel(e), '«' + own.trim().slice(0, 40) + '»', e, 'Schrift|' + sel(e)); } }
+  // 7. Doppelte Einheit («41 min h»: die Zeit trägt ihre Einheit schon)
+  let dq = 0; for (const e of document.body.querySelectorAll('*')) { if (dq > 2) break; if (!sichtbar(e) || e.childElementCount > 12) continue; const t = (e.innerText || '').replace(/\s+/g, ' ');
+    if (t.length > 160 || !/\d\s*min\s+h\b/.test(t)) continue; if ([...e.children].some((k) => /\d\s*min\s+h\b/.test((k.innerText || '').replace(/\s+/g, ' ')))) continue;
+    dq++; add('Inhalt', 'fehler', 'Doppelte Einheit im Text: ' + sel(e), '«' + t.match(/.{0,24}\d\s*min\s+h\b.{0,12}/)[0] + '»', e, 'Einheit|' + sel(e)); }
   const ids = {}; for (const e of document.querySelectorAll('[id]')) ids[e.id] = (ids[e.id] || 0) + 1; const dop = Object.keys(ids).filter((i) => ids[i] > 1 && !i.startsWith('__'));
   if (dop.length) add('Code', 'hinweis', 'IDs mehrfach vergeben: ' + dop.length + ' (z. B. #' + dop.slice(0, 3).join(', #') + ')', 'Jede ID darf nur einmal vorkommen; sonst trifft ein Anker/Skript das falsche Element. Betroffen: ' + dop.slice(0, 12).map((i) => '#' + i + ' ×' + ids[i]).join(', '), document.getElementById(dop[0]), 'ID|' + dop[0].replace(/[0-9a-z]+$/i, ''));
   return aus; }"""
@@ -785,7 +789,7 @@ def sz_strecken_netz(s):
         for name, p0, p1 in paare:
             with s.schritt(f"Strecke {sport}: {name}"):
                 anfragen = []
-                s.p.on("request", lambda rq: anfragen.append(rq.url) if ("brouter" in rq.url or "api3.geo.admin.ch" in rq.url) else None)
+                s.p.on("response", lambda rs: anfragen.append(f"{rs.request.method} {rs.status} {rs.url.split('//')[1][:60]}…{rs.url[-70:]}") if ("brouter" in rs.url or "api3.geo.admin.ch" in rs.url) else None)
                 s.p.goto("about:blank")
                 s.laden("karte")
                 s.p.wait_for_selector("#btn-plan", state="visible", timeout=8000)
@@ -820,7 +824,9 @@ def sz_strecken_netz(s):
                     if max_unbef is not None:
                         s.pruefe(f"{sport} {name}: höchstens {max_unbef} % unbefestigt", r["unbef"] <= max_unbef, f"{r['unbef']:.0f} % unbefestigt, {r['asphalt']:.0f} % Asphalt")
                     s.pruefe(f"{sport} {name}: Antwortzeit unter 40 s", sek < 40, f"{sek:.0f} s")
-                    s.rb.netz_zeilen.append(f"{sport} · {name}: {L / 1000:.1f} km (Luftlinie {luft / 1000:.1f}), ↑{(r['up'] or 0):.0f} m ↓{(r['down'] or 0):.0f} m, unbefestigt {r['unbef']:.0f} %, Asphalt {r['asphalt']:.0f} %, von Hand {r['hand']:.0f} %, Schnee {r['schnee']:.0f} %, {sek:.0f} s")
+                    if sport != "skitour":
+                        s.pruefe(f"{sport} {name}: BRouter hat geantwortet (nicht von Hand gezeichnet)", r["hand"] < 50, f"{r['hand']:.0f} % von Hand. Antworten: " + " | ".join(anfragen[:6]))
+                    s.rb.netz_zeilen.append(f"{sport} · {name}: {L / 1000:.1f} km (Luftlinie {luft / 1000:.1f}), ↑{(r['up'] or 0):.0f} m ↓{(r['down'] or 0):.0f} m, unbefestigt {r['unbef']:.0f} %, Asphalt {r['asphalt']:.0f} %, von Hand {r['hand']:.0f} %, Schnee {r['schnee']:.0f} %, {sek:.0f} s · Antworten: " + " | ".join(x.split(' ')[1] for x in anfragen[:8]))
                 s.lage(f"Strecke {sport} {name}", scroll=1)
                 if s.p.locator("#rp-det-btn").is_visible():
                     s.klick(s.p.locator("#rp-det-btn"))
@@ -948,10 +954,11 @@ SELBSTTEST_HTML = """<!doctype html><html><head><meta name="viewport" content="w
 <div><button style="width:14px;height:14px;padding:0"></button></div>
 <div style="position:relative;height:60px"><button style="position:absolute;left:20px;top:10px;width:120px;height:40px">Verdeckt</button><div style="position:absolute;left:0;top:0;width:200px;height:60px;background:rgba(255,0,0,.3)">Deckel</div></div>
 <div><button style="width:50px;overflow:hidden;white-space:nowrap;text-overflow:clip">Ein sehr langer Knopftext</button></div>
+<p>Dauer: <b>41 min</b> h</p>
 <div id="x">a</div><div id="x">b</div><span style="font-size:8px">winzige Schrift</span>
 <div style="margin-left:300px;width:200px;background:#343">ragt rechts hinaus</div>
 </body></html>"""
-ERWARTET = ["Seite scrollt seitlich", "Platzhalter im Text", "Bild lädt nicht", "Tippziel zu klein", "Knopf wird verdeckt", "Knopf ohne Beschriftung", "Text abgeschnitten", "IDs mehrfach", "Schrift unter 10 px", "ragt über den rechten Rand"]
+ERWARTET = ["Seite scrollt seitlich", "Platzhalter im Text", "Bild lädt nicht", "Tippziel zu klein", "Knopf wird verdeckt", "Knopf ohne Beschriftung", "Text abgeschnitten", "IDs mehrfach", "Doppelte Einheit", "Schrift unter 10 px", "ragt über den rechten Rand"]
 
 
 def selbsttest(rb):

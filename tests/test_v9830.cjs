@@ -14,7 +14,7 @@ test("bib-flaeche-1.0: Übungsname in der Bibliothek hat eine unsichtbare, minde
 test("Version und Doku: V9.83.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.83\.0 · 07\.12\.2026 · Übungsnamen in der Bibliothek haben eine grössere Tippfläche \(bib-flaeche-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n282\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9830-bib-flaeche-2026-12-07"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v98[0-9]0-[a-z-]+-2026-12-07"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9830\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.83\.0 \(Übungsnamen in der Bibliothek/);
   assert.doesNotMatch(R("tests/test_v9830.cjs"), /SPUREN_PW\s*=\s*\S+/);

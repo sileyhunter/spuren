@@ -1435,7 +1435,7 @@
     if (!route) { box.textContent = ST.vias.length < 2 ? (ST.vias.length ? "Ziel antippen" : "Start antippen") : ""; return; }
     const ok = sim && !sim.unzureichend;
     const l = PS.leiste({ laenge_m: route.L, auf_m: route.profile.up, ab_m: route.profile.down, zeit_s: ok ? sim.moving_s : null });
-    box.innerHTML = `<b>${esc(l.km)}</b> km · ↑ <b>${esc(l.auf)}</b> m · ↓ <b>${esc(l.ab)}</b> m · <b>${esc(l.zeit)}</b> h${route.gezeichnet ? " · " + (route.quellen && route.quellen.spur > 1 ? (route.quellen.hand > 1 ? "eigene Spur, von Hand" : "eigene Spur") : "von Hand") : ""}`;
+    box.innerHTML = `<b>${esc(l.km)}</b> km · ↑ <b>${esc(l.auf)}</b> m · ↓ <b>${esc(l.ab)}</b> m · <b>${esc(l.zeit)}</b>${route.gezeichnet ? " · " + (route.quellen && route.quellen.spur > 1 ? (route.quellen.hand > 1 ? "eigene Spur, von Hand" : "eigene Spur") : "von Hand") : ""}`;
   }
   function renderKpis() {
     const box = $("rp-kpis");
@@ -1444,7 +1444,7 @@
     const P = route.profile, ok = sim && !sim.unzureichend;
     const pz = pauseShare();
     box.innerHTML = `<div><b>${km(route.L)}</b><span>km</span></div><div><b>${fmt(P.up)}</b><span>m Aufstieg</span></div><div><b>${fmt(P.down)}</b><span>m Abstieg</span></div>
-      <div><b>${ok ? dur(sim.moving_s) : "–"}</b><span>${ok && sim.info.abfahrt_m ? "Aufstieg h" : "Bewegung h"}</span></div>
+      <div><b>${ok ? dur(sim.moving_s) : "–"}</b><span>${ok && sim.info.abfahrt_m ? "Aufstieg" : "Bewegung"}</span></div>
       <div><b>${ok ? (sportDef().art === "rad" || ST.sport === "wandern" || ST.sport === "skitour" ? fmt(route.L / sim.moving_s * 3.6, 1) : FK.pace(sim.moving_s / route.L * 1000)) : "–"}</b><span>${sportDef().art === "fuss" && ST.sport !== "wandern" ? "Ø /km" : "Ø km/h"}</span></div>
       <div><b>${ok ? dur(sim.moving_s * (1 + pz.share) + (pz.wegpunkte || 0)) : "–"}</b><span>mit Pausen</span></div>`;
   }
