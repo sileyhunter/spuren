@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.0", rennen: "rennen-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
@@ -36,6 +36,18 @@
   /* ---------------- Einstellungen (planeinstellungen-1.0) ---------------- */
   V75.STEIGERUNG = { min: 50, max: 150, schritt: 5, standard: 100, plus: 0.1, plus_min_h: 0.5 };
   V75.INDOOR_MAX_TAGE = 366;
+  /** V9.90.0 trainingslager-1.0 (Silas 7.12.2026: «du kannst das mit dem Trainingslager planen»): ein Zeitraum von … bis … mit mehr Umfang. Eigene Festlegungen (Training, nicht aus enduco):
+   *  mindestens 3 Tage, höchstens 28; Umfang 110–160 % der Woche (Standard 130 %, Schritte 5), in einer zweiten Lagerwoche nur die Hälfte des Zuschlags; höchstens 20 Stunden je Woche
+   *  (Silas: einzelne Wochen bis ca. 20 h); ab 5 Lagertagen folgt eine Erholungswoche (65 %), die Erholung im Lager selbst entfällt; in Taper-, B-Rennen- und Rennwochen kein Zuschlag. */
+  V75.LAGER = { min_tage: 3, max_tage: 28, umfang: { min: 110, max: 160, schritt: 5, standard: 130 }, max_h: 20, erholung_ab_tage: 5, zweite_woche: 0.5 };
+  /** V9.90.2 rennen-1.0 (Silas 7.12.2026: «ein Tool, mit dem man beim Eingeben der Wettkämpfe Distanz und Höhenmeter und die Zielzeit festlegen kann; am Anfang wird die Sportart gewählt»).
+   *  Sportart des Rennens → Felder: Triathlon (Schwimmen m, Rad km und Hm, Laufen km und Hm; Klassen Sprint/Olympisch/Halb/Lang nur als Vorgabe der Eingabe), Lauf, Trail, Rad, MTB (km, Hm),
+   *  Skitour (Aufstieg Hm, km optional), Schwimmen (m); überall Zielzeit optional. Rennen aus den Daten (config.races) bleiben, die Seite kann sie ergänzen, ändern und ausblenden. */
+  V75.RENNEN = { sportarten: ["triathlon", "lauf", "trail", "rad", "mtb", "ski", "schwimm"], prios: ["A", "B", "C"], max: 20,
+    namen: { triathlon: "Triathlon", lauf: "Lauf", trail: "Trailrun", rad: "Rad", mtb: "MTB", ski: "Skitour", schwimm: "Schwimmen" },
+    klassen: { sprint: { name: "Sprint", schwimm_m: 750, rad_km: 20, lauf_km: 5 }, olympisch: { name: "Olympisch", schwimm_m: 1500, rad_km: 40, lauf_km: 10 },
+      halb: { name: "Halbdistanz (70.3)", schwimm_m: 1900, rad_km: 90, lauf_km: 21.1 }, lang: { name: "Langdistanz", schwimm_m: 3800, rad_km: 180, lauf_km: 42.2 } },
+    grenzen: { name: [1, 60], short: [1, 20], schwimm_m: [50, 100000], rad_km: [1, 1000], lauf_km: [0.5, 300], km: [0.5, 1000], ski_km: [0.5, 200], hm: [0, 20000], ski_hm: [50, 20000], ziel_s: [60, 604800] } };
   V75.HILFSMITTEL = ["brett", "pullbuoy", "flossen", "paddles"];
   V75.STILE = ["ruecken", "brust"];                                      // Kraul ist immer dabei; Delfin plant die Seite nicht
   V75.START = ["fitness", "aufteilung"];                                 // basis-1.1: Start aus der Basis-Fitness oder «jetzt» × 20/50/30
@@ -45,7 +57,7 @@
   V75.KRAFT_MODUS = ["auto", "fest"];                                    // kraft-plan-1.1: Tag automatisch (aus den möglichen Tagen) oder fest
   const tageOk = (L) => Array.isArray(L) && L.every((x) => Number.isInteger(x) && x >= 1 && x <= 7) && new Set(L).size === L.length;
   V75.IDS = { start: "pe-start", basis_schwimm: "pe-basis-schwimm", basis_rad: "pe-basis-rad", basis_lauf: "pe-basis-lauf", steigerung: "pe-steigerung",
-    indoor_rad: "pe-indoor-rad", indoor_lauf: "pe-indoor-lauf", schwimm: "pe-schwimm", kraft: "pe-kraft", lang: "pe-lang", sportart: "pe-sportart", garmin: "pe-garmin" };
+    indoor_rad: "pe-indoor-rad", indoor_lauf: "pe-indoor-lauf", lager: "pe-lager", rennen: "pe-rennen", schwimm: "pe-schwimm", kraft: "pe-kraft", lang: "pe-lang", sportart: "pe-sportart", garmin: "pe-garmin" };
   /** V9.6 garmin-auto-1.0 (Auftrag W5, Silas 22.11./23.11.2026: bauen, aber nicht einschalten): automatisch an Garmin senden – «aus» (nichts Automatisches),
    *  «haekchen» (Standard = Verhalten bis V9.5: nur Tage mit Häkchen), «alle» (jeder Abend; schaltet nur Silas ein). «Senden ab» am Vortag 20:00–23:30 in 15-min-Schritten. */
   V75.GARMIN = { modi: ["aus", "haekchen", "alle"], ab_min: "20:00", ab_max: "23:30", standard: { modus: "haekchen", ab: "23:00" } };
@@ -70,7 +82,7 @@
   const montagVon = (iso) => add(iso, 1 - wtNr(iso));
   /** Standard: Start aus der Basis-Fitness (ab START_AB), keine eigene Fitness, 100 %, keine Indoor-Phase, alle Hilfsmittel, Bahnlänge wie bisher (Gerät
    *  bzw. Enduco), Kraul und Rücken, kein Anfänger-Modus. */
-  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null },
+  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, rennen: [],
     schwimm: { hilfsmittel: V75.HILFSMITTEL.slice(), pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false },   // V7.6.2 kurs-1.0
     kraft: { aktiv: false, modus: "auto", tage: [1, 2, 3, 4, 5, 6, 7], wt: null, uhrzeit: null, dauer: V75.KRAFT.dauer, notiz: null }, kraftWochen: {},
     lang: { rad: [], lauf: [] }, sportart: "triathlon", garmin: Object.assign({}, V75.GARMIN.standard), stand: {} });
@@ -129,6 +141,23 @@
         if (e.bis < e.von) return "Indoor-Phase: «bis» liegt vor «von»";
         if ((T(e.bis) - T(e.von)) / 864e5 + 1 > V75.INDOOR_MAX_TAGE) return "Indoor-Phase höchstens ein Jahr";
         return null;
+      case "pe-lager": {                                                   // V9.90.0 trainingslager-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
+        if (e.von == null && e.bis == null) return null;
+        if (!istDatum(e.von) || !istDatum(e.bis)) return "Trainingslager: von und bis als Datum";
+        if (e.bis < e.von) return "Trainingslager: «bis» liegt vor «von»";
+        const n = (T(e.bis) - T(e.von)) / 864e5 + 1;
+        if (n < V75.LAGER.min_tage) return "Trainingslager mindestens 3 Tage";
+        if (n > V75.LAGER.max_tage) return "Trainingslager höchstens 28 Tage";
+        const u = V75.LAGER.umfang;
+        if (e.umfang != null && !(Number.isInteger(e.umfang) && e.umfang >= u.min && e.umfang <= u.max && e.umfang % u.schritt === 0)) return "Umfang 110–160 % in 5er-Schritten";
+        return null;
+      }
+      case "pe-rennen": {                                                  // V9.90.2 rennen-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
+        if (!Array.isArray(e.liste) || e.liste.length > V75.RENNEN.max) return "Rennen: Liste mit höchstens 20 Einträgen";
+        const ids = new Set();
+        for (const r of e.liste) { const f = V75.rennenPruefen(r); if (f) return f; if (ids.has(r.rid)) return "Rennen: jede Kennung nur einmal"; ids.add(r.rid); }
+        return null;
+      }
       case "pe-schwimm":
         if (!teilmenge(e.hilfsmittel, V75.HILFSMITTEL)) return "unbekanntes Hilfsmittel";
         if (e.pool != null && e.pool !== 25 && e.pool !== 50) return "Bahnlänge 25 oder 50 m";
@@ -149,6 +178,82 @@
   /** Neuer Eintrag (für «Direkt speichern»). felder je ID wie in V75.pruefen. alt = bisher neueste Fassung derselben ID (V75.aktuell): bei Gruppen, die ab der
    *  nächsten Woche gelten, kommt die Fassung mit, die in der Woche des Speicherns gilt – alt selbst, wenn es vor dem Montag dieser Woche gespeichert wurde,
    *  sonst das, was alt schon mittrug. */
+  /* ---------------- Rennen (rennen-1.0) ---------------- */
+  const zahlIn = (x, g) => typeof x === "number" && isFinite(x) && x >= g[0] && x <= g[1];
+  const optIn = (x, g) => x == null || zahlIn(x, g);
+  /** Ein Eintrag der Rennliste: { rid, name, short, date, prio, sport, … } oder { rid: «c-<Datum>», weg: true } (Rennen aus den Daten ausblenden). → Fehlertext oder null. */
+  V75.rennenPruefen = function (r) {
+    const G = V75.RENNEN.grenzen;
+    if (!r || typeof r !== "object" || Array.isArray(r)) return "Rennen: kein Eintrag";
+    if (typeof r.rid !== "string" || !/^[a-z0-9-]{1,40}$/.test(r.rid)) return "Rennen: Kennung fehlt";
+    if (r.weg === true) return /^c-\d{4}-\d{2}-\d{2}$/.test(r.rid) ? null : "Rennen: ausblenden nur für Rennen aus den Daten";
+    if (typeof r.name !== "string" || r.name.trim().length < G.name[0] || r.name.length > G.name[1]) return "Rennen: Name 1–60 Zeichen";
+    if (typeof r.short !== "string" || r.short.trim().length < G.short[0] || r.short.length > G.short[1]) return "Rennen: Kurzname 1–20 Zeichen";
+    if (!istDatum(r.date)) return "Rennen: Datum fehlt";
+    if (!V75.RENNEN.prios.includes(r.prio)) return "Rennen: Priorität A, B oder C";
+    if (!V75.RENNEN.sportarten.includes(r.sport)) return "Rennen: Sportart wählen";
+    if (r.ziel_s != null && !(Number.isInteger(r.ziel_s) && zahlIn(r.ziel_s, G.ziel_s))) return "Rennen: Zielzeit zwischen 1 min und 7 Tagen";
+    switch (r.sport) {
+      case "triathlon":
+        if (r.klasse != null && !(r.klasse === "eigen" || V75.RENNEN.klassen[r.klasse])) return "Rennen: Klasse unbekannt";
+        if (!zahlIn(r.schwimm_m, G.schwimm_m)) return "Rennen: Schwimmstrecke in m (50–100000)";
+        if (!zahlIn(r.rad_km, G.rad_km)) return "Rennen: Radstrecke in km (1–1000)";
+        if (!zahlIn(r.lauf_km, G.lauf_km)) return "Rennen: Laufstrecke in km (0,5–300)";
+        if (!optIn(r.rad_hm, G.hm) || !optIn(r.lauf_hm, G.hm)) return "Rennen: Höhenmeter 0–20000";
+        return null;
+      case "schwimm":
+        return zahlIn(r.schwimm_m, G.schwimm_m) ? null : "Rennen: Schwimmstrecke in m (50–100000)";
+      case "ski":
+        if (!zahlIn(r.hm, G.ski_hm)) return "Rennen: Aufstieg in Hm (50–20000)";
+        return optIn(r.km, G.ski_km) ? null : "Rennen: Strecke in km (0,5–200)";
+      default:
+        if (!zahlIn(r.km, G.km)) return "Rennen: Strecke in km (0,5–1000)";
+        return optIn(r.hm, G.hm) ? null : "Rennen: Höhenmeter 0–20000";
+    }
+  };
+  V75.rennenId = (r) => "c-" + String(r && r.date);
+  /** Rennen aus den Daten (base: config.races) und die der Seite (liste: Einträge von pe-rennen) zusammen: gleiche Kennung ersetzt das Rennen aus den Daten, «weg» blendet es aus.
+   *  → nach Datum sortiert; jedes Rennen hat mindestens { rid, name, short, date, prio }, die Herkunft steht in quelle («daten» oder «seite»). Ungültige Einträge zählen nicht. */
+  V75.rennenAlle = function (base, liste) {
+    const out = new Map();
+    for (const r of Array.isArray(base) ? base : []) if (r && istDatum(r.date)) { const id = V75.rennenId(r); out.set(id, Object.assign({}, r, { rid: id, quelle: "daten" })); }
+    for (const r of Array.isArray(liste) ? liste : []) {
+      if (V75.rennenPruefen(r)) continue;
+      if (r.weg === true) { out.delete(r.rid); continue; }
+      const alt = out.get(r.rid), x = Object.assign({}, alt || {}, r, { quelle: "seite" });
+      if (alt) delete x.weg;
+      out.set(r.rid, x);
+    }
+    return [...out.values()].sort((a, b) => a.date.localeCompare(b.date) || a.rid.localeCompare(b.rid));
+  };
+  const zeitText = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.round(s % 60); return `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`; };
+  const minSek = (s) => { const m = Math.floor(s / 60), x = Math.round(s % 60); return x === 60 ? `${m + 1}:00` : `${m}:${String(x).padStart(2, "0")}`; };
+  const komma = (x, n) => (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toString().replace(".", ",");
+  /** Strecken und Zielwerte eines Rennens für die Anzeige: { etappen: [{ sport, text }], zeit, tempo: [Text] }. Rechnet nur, was eingegeben ist (nie geraten); Triathlon: Gesamtzeit ohne
+   *  Aufteilung, weil sie vom Rennen abhängt. */
+  V75.rennenKennzahlen = function (r) {
+    const o = { etappen: [], zeit: null, tempo: [] };
+    if (!r || !r.sport) return o;
+    const hm = (x) => (x != null && x > 0 ? ` · ↑ ${Math.round(x)} Hm` : "");
+    const z = Number.isInteger(r.ziel_s) && r.ziel_s > 0 ? r.ziel_s : null;
+    if (z) o.zeit = zeitText(z);
+    if (r.sport === "triathlon") {
+      o.etappen = [{ sport: "schwimm", text: `${komma(r.schwimm_m, 0)} m` }, { sport: "rad", text: `${komma(r.rad_km, 1)} km${hm(r.rad_hm)}` }, { sport: "lauf", text: `${komma(r.lauf_km, 1)} km${hm(r.lauf_hm)}` }];
+      if (z) o.tempo.push("Ziel " + zeitText(z) + " gesamt");
+    } else if (r.sport === "schwimm") {
+      o.etappen = [{ sport: "schwimm", text: `${komma(r.schwimm_m, 0)} m` }];
+      if (z) o.tempo.push(`${minSek(z / (r.schwimm_m / 100))} min/100 m`);
+    } else if (r.sport === "ski") {
+      o.etappen = [{ sport: "ski", text: `↑ ${Math.round(r.hm)} Hm${r.km != null ? ` · ${komma(r.km, 1)} km` : ""}` }];
+      if (z) o.tempo.push(`${Math.round(r.hm / (z / 3600))} Hm/h Aufstieg`);
+    } else {
+      const sp = r.sport === "mtb" ? "rad" : r.sport === "trail" ? "lauf" : r.sport;
+      o.etappen = [{ sport: sp, text: `${komma(r.km, 1)} km${hm(r.hm)}` }];
+      if (z && (r.sport === "rad" || r.sport === "mtb")) o.tempo.push(`${komma(r.km / (z / 3600), 1)} km/h`);
+      else if (z) { o.tempo.push(`${minSek(z / r.km)} min/km`); if (r.sport === "trail" && r.hm > 0) o.tempo.push(`${Math.round(r.hm / r.km)} Hm je km`); }
+    }
+    return o;
+  };
   V75.eintrag = (id, felder, jetzt, alt) => {
     const x = Object.assign({ id, v: V75.VERSIONS.einstellungen }, felder || {}, { geaendert: jetzt || new Date().toISOString() });
     delete x.vorher;
@@ -193,6 +298,8 @@
       else if (id.startsWith("pe-basis-")) E.basis[id.slice(9)] = isNum(x.wert) ? x.wert : null;
       else if (id === "pe-steigerung") E.steigerung = x.wert;
       else if (id === "pe-indoor-rad" || id === "pe-indoor-lauf") E.indoor[id === "pe-indoor-rad" ? "rad" : "lauf"] = x.von && x.bis ? { von: x.von, bis: x.bis } : null;
+      else if (id === "pe-rennen") E.rennen = x.liste.map((r) => Object.assign({}, r));
+      else if (id === "pe-lager") E.lager = x.von && x.bis ? { von: x.von, bis: x.bis, umfang: Number.isInteger(x.umfang) ? x.umfang : V75.LAGER.umfang.standard } : null;
       else if (id === "pe-schwimm") E.schwimm = { hilfsmittel: x.hilfsmittel.slice(), pool: x.pool === 25 || x.pool === 50 ? x.pool : null, stile: x.stile.slice(), anfaenger: x.anfaenger === true,
         kurs_bis: istDatum(x.kurs_bis) ? x.kurs_bis : null, kurs_nur: x.kurs_nur === true };
       else if (id === "pe-kraft") E.kraft = { aktiv: x.aktiv, modus: x.modus || "fest", tage: tageOk(x.tage) && x.tage.length ? x.tage.slice().sort() : [1, 2, 3, 4, 5, 6, 7],
@@ -284,7 +391,40 @@
   /** W = AN.saison(…).wochen (Woche 0 = laufende), basis = V75.basis(...), spitze = Stunden der Spitzenwoche (saison-1.2), st = Regler in %, A = Aufteilung.
    *  → je Woche { woche, phase, erholung, schwimm, rad, lauf (Stunden), summe (auf halbe Stunden), aufteilung (Anteile), roh: {schwimm, rad, lauf, summe}
    *  (vor Erholung und B-Rennen), gedeckelt (10 %-Grenze gegriffen) } */
-  V75.rampe = function (W, basis, spitze, st, A) {
+  /** V9.90.0 trainingslager-1.0: die Wochen der Saison (W = [{ woche (Montag), phase, erholung }]) mit dem Trainingslager L = { von, bis, umfang }.
+   *  → { wochen (neue Liste: Erholung im Lager entfällt, nach dem Lager Erholungswoche, keine zwei Erholungswochen hintereinander), info: Map Montag → { art: «lager»|«nach», faktor, tage, nr } }
+   *  Ohne gültiges Lager: { wochen: W, info: leer }. Taper-, B-Rennen- und Rennwochen bekommen nie einen Zuschlag (Rennen gehen vor). */
+  V75.lagerWochen = function (W, L) {
+    const info = new Map(), liste = Array.isArray(W) ? W : [];
+    if (!L || !istDatum(L.von) || !istDatum(L.bis) || V75.pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang })) return { wochen: liste, info };
+    const montag = (iso) => add(iso, 1 - wtNr(iso)), nTage = Math.round((T(L.bis) - T(L.von)) / 864e5) + 1;
+    const F = Number.isInteger(L.umfang) ? L.umfang / 100 : V75.LAGER.umfang.standard / 100;
+    const rennwoche = (w) => w.phase === "Taper" || String(w.phase || "").startsWith("B-Rennen");
+    const mo1 = montag(L.von), mo2 = montag(L.bis), nachMo = add(mo2, 7);
+    let nr = 0;
+    for (let mo = mo1; mo <= mo2; mo = add(mo, 7)) {
+      const a = L.von > mo ? L.von : mo, e = add(mo, 6), b = L.bis < e ? L.bis : e, tage = Math.round((T(b) - T(a)) / 864e5) + 1;
+      nr += 1;
+      let gewicht = 0;                                                       // die ersten 7 Lagertage voll, ab dem 8. Tag nur die Hälfte des Zuschlags
+      for (let k = Math.round((T(a) - T(L.von)) / 864e5), n = 0; n < tage; k++, n++) gewicht += k < 7 ? 1 : V75.LAGER.zweite_woche;
+      info.set(mo, { art: "lager", faktor: 1 + (F - 1) * gewicht / 7, tage, nr, von: a, bis: b });
+    }
+    if (nTage >= V75.LAGER.erholung_ab_tage) info.set(nachMo, { art: "nach", faktor: 1, tage: 0, nr: 0 });
+    const wochen = liste.map((w, i) => {
+      if (!w || typeof w.woche !== "string") return w;
+      const I = info.get(w.woche);
+      if (I && I.art === "lager") { const x = Object.assign({}, w, { erholung: false }); if (rennwoche(w)) { I.faktor = 1; I.rennen = true; } return x; }
+      if (I && I.art === "nach" && !rennwoche(w)) return Object.assign({}, w, { erholung: true });
+      return w;
+    });
+    // nach der Erholungswoche des Lagers keine zweite Erholungswoche gleich dahinter
+    const iN = wochen.findIndex((w) => w && w.woche === nachMo);
+    if (iN >= 0 && info.has(nachMo) && wochen[iN + 1] && wochen[iN + 1].erholung && !rennwoche(wochen[iN + 1])) wochen[iN + 1] = Object.assign({}, wochen[iN + 1], { erholung: false });
+    return { wochen, info };
+  };
+  V75.rampe = function (W, basis, spitze, st, A, lager) {
+    const LW = lager ? V75.lagerWochen(W, lager) : null;                      // V9.90.0 trainingslager-1.0
+    if (LW) W = LW.wochen;
     A = A || aufteilung();
     st = isNum(st) ? Math.max(V75.STEIGERUNG.min, Math.min(V75.STEIGERUNG.max, st)) : V75.STEIGERUNG.standard;
     const L = W || [], iT = L.findIndex((w) => w && w.phase === "Taper"), N = iT > 0 ? iT : L.length;
@@ -305,9 +445,16 @@
         fak = w.erholung ? 0.65 : String(w.phase || "").startsWith("B-Rennen") ? 0.5 : 1;
       }
       const h = {}; for (const s of SPORT) h[s] = Math.max(0, roh[s] * fak);
+      const LI = LW ? LW.info.get(w.woche) || null : null;
+      let lagerFaktor = null;
+      if (LI && LI.art === "lager" && LI.faktor > 1 && w.phase !== "Taper") {
+        const t0 = summe(h), t1 = Math.min(V75.LAGER.max_h, t0 * LI.faktor);
+        if (t1 > t0) { for (const s of SPORT) h[s] = t0 > 0 ? h[s] * t1 / t0 : h[s]; lagerFaktor = t0 > 0 ? t1 / t0 : null; }
+      }
       const tot = summe(h), anteile = {}; for (const s of SPORT) anteile[s] = tot > 0 ? h[s] / tot : A[s];
       return { woche: w.woche, phase: w.phase, erholung: !!w.erholung, schwimm: h.schwimm, rad: h.rad, lauf: h.lauf, summe: Math.round(tot * 2) / 2, aufteilung: anteile,
-        roh: Object.assign({ summe: summe(roh) }, roh), gedeckelt };
+        roh: Object.assign({ summe: summe(roh) }, roh), gedeckelt,
+        lager: LI ? { art: LI.art, faktor: lagerFaktor || 1, tage: LI.tage, nr: LI.nr, rennen: !!LI.rennen } : null };
     });
   };
   /** Kurzfassung für die Anzeige: ab welcher Woche die Spitze erreicht ist, Ø Zuwachs je Woche bis dahin bzw. bis zum Taper, gegriffene Grenze. */

@@ -549,7 +549,7 @@
     const blocks = ["rad", "lauf"].map((sp) => {
       const t = zvTest(sp);
       if (!t) return `<section class="zv-sp"><h3 class="abschnitt">${zvSport(sp)}</h3><p class="hint">Noch kein Stufentest mit Laktat: kein Vorschlag.</p></section>`;
-      const v = (VS[sp] = W.zonenVorschlag(t, ZV.wahl[sp], { namen }));
+      const v = (VS[sp] = W.zonenVorschlag(t, ZV.wahl[sp], { namen, basis }));
       const titel = `<h3 class="abschnitt">${zvSport(sp)} · Stufentest ${dch(t.datum)} <small>${esc(protName(t.protokoll))}</small></h3>
         <p class="zv-status">${V.badge(t.datenstatus === "bestätigt" ? "bestätigt" : "vorschau")} ${t.ausbelastet === false ? V.badge("nicht ausbelastet") : t.ausbelastet ? V.badge("ausbelastet") : ""}</p>`;
       if (!v.ok) return `<section class="zv-sp">${titel}<p class="hint keep">Kein Vorschlag: ${esc(v.grund)}.</p></section>`;
@@ -571,7 +571,7 @@
         }).join("");
         return `<div class="tablewrap"><table class="t zv-t" data-keine-liste><tr><th>${esc(zvMetrik(s))}</th><th>${esc(basis ? (offen ? "Bestätigt" : "Aktiv") : "Aktiv")}</th><th>Vorschlag</th></tr>${zeilen}</table></div>`;
       }).join("");
-      const warn = [];
+      const warn = (v.warnungen || []).map((w) => `<p class="verdict warn" role="status">${esc(w)}</p>`);      // stufentest-plausibel-1.0
       if (!v.bestaetigt) warn.push(`<p class="verdict warn">Die Laktatwerte dieses Tests sind noch Vorschau. Übernehmen geht erst, wenn du den Test in der Testbibliothek bestätigt hast (B1) und das Update ihn eingespielt hat.</p>`);
       if (basis && basis.gueltig_ab > t.datum && !(basis.methodik && basis.methodik.je_sportart && basis.methodik.je_sportart[sp] && basis.methodik.je_sportart[sp].test === t.test))
         warn.push(`<p class="hint keep">«${esc(basis.name)}» (gültig ab ${dch(basis.gueltig_ab)}) ist jünger als dieser Test. Übernimm den Vorschlag nur, wenn du sie ersetzen willst.</p>`);

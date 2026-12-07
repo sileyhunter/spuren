@@ -242,6 +242,12 @@
      - Unterzonen (FatMax, Sweet Spot) übernimmt der Vorschlag nicht; nie eine Schwelle ausserhalb der Stufen (kommt aus schwellen-1.0).
      ===================================================================== */
   V62.VERSIONS.zonenvorschlag = "zonenvorschlag-1.0";
+  /* V9.90.4 stufentest-plausibel-1.0 (Silas am 7.12.2026: «was passiert, wenn die Laktatwerte auf einmal schlecht sind, der Stufentest schlecht läuft – werden die Zonen richtig angepasst?»):
+     Ein Stufentest ändert die Zonen nie von selbst; der Vorschlag braucht deine Bestätigung. Neu prüft er, wie weit die Schwellen von den aktiven Zonen abweichen. Fällt LT2 um mindestens 5 %
+     oder LT1 um mindestens 8 % (bei Leistung und Tempo), warnt die Seite: ein müder Testtag sieht gleich aus wie ein echter Formverlust – Umfeld prüfen oder Test wiederholen. Ein Sprung
+     nach oben um 8 % und mehr bekommt eine Prüfung des Protokolls. Der Puls zählt nicht (er sagt nichts über die Form). */
+  V62.VERSIONS.plausibel = "stufentest-plausibel-1.0";
+  V62.PLAUSIBEL = { lt1_runter: 0.08, lt2_runter: 0.05, hoch: 0.08 };
   V62.ZONEN_SKALA = {
     hf: [[60, 72], [73, 82], [83, 87], [88, 92], [93, 100]],      // % HFmax je Zone 1–5
     vo2: [[50, 65], [66, 80], [81, 87], [88, 93], [94, 100]],     // % VO2max je Zone 1–5
@@ -326,8 +332,26 @@
     } else R.hinweise.push("Puls an LT1 oder LT2 fehlt im Test: Pulszonen bleiben unverändert.");
     if (l1.methoden.length === 1 && l1.alle.length === 1) R.hinweise.push("LT1 nur aus einer gültigen Methode.");
     if (l2.methoden.length === 1 && l2.alle.length === 1) R.hinweise.push("LT2 nur aus einer gültigen Methode" + (t.ausbelastet === false ? " (Test nicht ausbelastet: Dmax ungültig)." : "."));
+    R.warnungen = V62.plausibel(R.skalen, opt && opt.basis, t.sport);
     R.ok = true;
     return R;
+  };
+  /** Abweichung der neuen Schwellen von den aktiven Zonen (skalen: Skalen des Vorschlags, basis: aktives oder noch nicht eingespieltes Profil) → Liste von Warntexten. Nur Leistung (Rad) und Tempo (Lauf). */
+  V62.plausibel = function (skalen, basis, sport) {
+    const out = [], P = V62.PLAUSIBEL, alt = (basis && basis.skalen) || [], lauf = sport === "lauf";
+    for (const s of skalen || []) {
+      if (s.metrik === "puls") continue;
+      const a = alt.find((x) => x.key === s.key); if (!a) continue;
+      const ga = V62.grenzenListe(a), gn = V62.grenzenListe(s);
+      for (const [i, name, grenze] of [[1, "LT1", P.lt1_runter], [2, "LT2", P.lt2_runter]]) {
+        if (!isNum(ga[i]) || !isNum(gn[i]) || ga[i] <= 0 || gn[i] <= 0) continue;
+        const d = s.metrik === "pace" ? ga[i] / gn[i] - 1 : gn[i] / ga[i] - 1;       // positiv = schneller bzw. mehr Watt
+        const pct = Math.round(Math.abs(d) * 1000) / 10, wo = lauf ? "Tempo" : "Leistung";
+        if (d <= -grenze) out.push(`${name}-${wo} liegt ${komma(pct, 1)} % unter deinen aktiven Zonen. Das kann echter Formverlust sein, aber auch ein müder Testtag (Schlaf, Erholung und Last der Tage davor, Krankheit?). Prüf das Umfeld oder wiederhol den Test, bevor du die Zonen übernimmst – die aktiven Zonen bleiben bis zu deiner Bestätigung unverändert.`);
+        else if (d >= P.hoch) out.push(`${name}-${wo} liegt ${komma(pct, 1)} % über deinen aktiven Zonen. Ein so grosser Sprung kommt selten von der Form allein: gleiches Protokoll, gleiche Stufenlänge und Messung, ausgeruht und ausbelastet? Erst dann übernehmen.`);
+      }
+    }
+    return out;
   };
   const pickLt = (l) => ({ x: Math.round(l.x * 100) / 100, hf: isNum(l.hf) ? Math.round(l.hf * 10) / 10 : null, wahl: l.wahl, methoden: l.methoden, lo: l.lo, hi: l.hi });
   /** Neues Zonenprofil: Basis (aktives oder noch nicht eingespieltes Profil) mit den Skalen der bestätigten Vorschläge ersetzt.

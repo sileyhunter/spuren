@@ -14,9 +14,61 @@
   const lsGet = (k) => { try { return localStorage.getItem(lsKey(k)); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(lsKey(k)); else localStorage.setItem(lsKey(k), v); } catch (e) {} };
 
+  /* ======================= Profilbild (V9.90.1, profilbild-1.0) =======================
+   * Silas am 7.12.2026: «kannst du freischalten, dass ich ein Profilbild wählen kann». Der Kreis im Profilblatt war nur ein Symbol. Jetzt: antippen → Foto aus der Fotomediathek oder Kamera
+   * → mitten quadratisch zugeschnitten, auf 256 px verkleinert, als JPEG (ohne EXIF, ohne Ort) nur auf diesem Gerät gespeichert (localStorage «sf.profilbild»). Es gelangt nie ins Repository,
+   * nie in die Demo-Daten und nie in eine Sicherung. Das Bild ersetzt auch das Symbol oben rechts. */
+  const PB_KEY = "sf.profilbild", PB_PX = 256;
+  const profilbildHTML = (px) => { const b = lsGet(PB_KEY); return b && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b) ? `<img src="${b}" alt="" width="${PB_PX}" height="${PB_PX}">` : ico("person", px || 34); };
+  /** Datei → quadratisches JPEG (data-URL). Dreht nach EXIF, schneidet mittig zu. Wirft bei Nicht-Bildern. */
+  V.profilbildVerkleinern = async function (datei) {
+    if (!datei || !/^image\//.test(datei.type || "")) throw new Error("Das ist kein Bild.");
+    let bmp;
+    if (typeof createImageBitmap === "function") { try { bmp = await createImageBitmap(datei, { imageOrientation: "from-image" }); } catch (e) { bmp = null; } }
+    if (!bmp) {
+      bmp = await new Promise((ok, nein) => { const u = URL.createObjectURL(datei), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); nein(new Error("Das Bild lässt sich nicht lesen (HEIC? Als JPEG oder PNG versuchen).")); }; im.src = u; });
+    }
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, k = Math.min(w, h);
+    if (!(k > 0)) throw new Error("Das Bild ist leer.");
+    const cv = document.createElement("canvas"); cv.width = cv.height = PB_PX;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, PB_PX, PB_PX);
+    g.imageSmoothingQuality = "high"; g.drawImage(bmp, (w - k) / 2, (h - k) / 2, k, k, 0, 0, PB_PX, PB_PX);
+    if (bmp.close) bmp.close();
+    return cv.toDataURL("image/jpeg", 0.85);
+  };
+  /** Symbol oben rechts durch das Foto ersetzen (oder zurück). */
+  V.profilbildAnwenden = function () {
+    const b = document.getElementById("btn-einst"); if (!b) return;
+    if (!b.dataset.sym) b.dataset.sym = b.innerHTML;
+    const x = lsGet(PB_KEY), ok = x && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
+    b.classList.toggle("mit-foto", !!ok);
+    b.innerHTML = ok ? `<img class="kopf-foto" src="${x}" alt="" width="32" height="32">` : b.dataset.sym;
+  };
+  V.profilbildBinden = function (ov) {
+    const inp = ov.querySelector("#es-av-in"), msg = ov.querySelector("#es-av-msg"), kreis = ov.querySelector("#es-av"); if (!inp) return;
+    const sagen = (t, fehler) => { if (msg) { msg.textContent = t; msg.classList.toggle("down", !!fehler); } };
+    const knopf = ov.querySelector('[data-pb="wahl"]'); if (knopf) knopf.onclick = () => inp.click();
+    const weg = ov.querySelector('[data-pb="weg"]');
+    if (weg) weg.onclick = () => { lsSet(PB_KEY, null); V.profilbildAnwenden(); if (kreis) kreis.innerHTML = profilbildHTML(34); weg.remove(); if (knopf) knopf.textContent = "Foto wählen"; sagen("Foto entfernt."); };
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try {
+        sagen("Foto wird verkleinert …");
+        const url = await V.profilbildVerkleinern(f);
+        try { localStorage.setItem(lsKey(PB_KEY), url); } catch (e) { throw new Error("Auf diesem Gerät ist kein Platz zum Speichern (Seitendaten im Browser voll)."); }
+        V.profilbildAnwenden(); if (kreis) kreis.innerHTML = profilbildHTML(34);
+        if (knopf) knopf.textContent = "Foto ändern";
+        if (!ov.querySelector('[data-pb="weg"]') && knopf) { const w2 = document.createElement("button"); w2.className = "btn"; w2.type = "button"; w2.dataset.pb = "weg"; w2.textContent = "Entfernen"; knopf.after(w2); V.profilbildBinden(ov); }
+        sagen("Profilbild gespeichert (nur auf diesem Gerät).");
+      } catch (e) { sagen(e && e.message ? e.message : "Das Foto liess sich nicht übernehmen.", true); }
+      inp.value = "";
+    };
+  };
+
   V.init = function (ctx) {
     C = ctx;
     beobachten();
+    V.profilbildAnwenden();
     if (EG()) EG().beiStatus(() => { if ($("checkin")) V.checkin(); if (!$("v59-ov").hidden && V._ovArt === "einst") V.einstellungen(); });
     window.addEventListener("keydown", (e) => { const ex = document.getElementById("ex"); if (e.key === "Escape" && !$("v59-ov").hidden && !(ex && !ex.hidden)) V.schliessen(); });
   };
@@ -329,7 +381,9 @@
     // V9.3.3 W2c (wie Enduco: Kreis, Name, «Mitglied seit»): Kopf mit Datenstand statt Name – die Seite kennt keinen Namen, und keiner gehört in den Code
     const A0 = (C.D.activities || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
     const ov = oeffne("einst", `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Profil</h2><button class="btn" data-x>Schliessen</button></div>
-      <div class="es-profil"><span class="es-avatar" aria-hidden="true">${ico("person", 34)}</span><div><b>Dein Profil</b>
+      <div class="es-profil"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${profilbildHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
+        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}</div>
+        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Das Foto bleibt auf diesem Gerät, es wird nirgends gespeichert oder gesendet.</p><div><b>Dein Profil</b>
         <small>${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</small></div></div>
       <section class="es" id="es-training"><h3>Training</h3><ul class="v6-aktionen">
         ${zeile("plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang")}
@@ -367,6 +421,7 @@
         <label class="row"><input type="checkbox" data-erkl ${V.erklImmer() ? "checked" : ""}> <span>Erklärtexte, Regeln und Quellen immer zeigen (sonst hinter dem Knopf <b>i</b> je Karte)</span></label></section>
       <section class="es" id="es-aus"><h3>Ausgeblendete Karten</h3><p class="hint">Ausgeblendet heisst nicht gelöscht: Die Daten bleiben. Einblenden gilt für dieses Gerät.</p>
         <ul class="es-l">${karten.map((el) => `<li><label class="row"><input type="checkbox" data-ein="${esc(el.id)}" ${ein.has(el.id) ? "checked" : ""}> <span><b>${esc(titel(el))}</b><br><small>${esc(el.dataset.ausblendbar)}</small></span></label></li>`).join("") || "<li>Keine.</li>"}</ul></section>`);
+    V.profilbildBinden(ov);
     ov.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");
       if (v === "plan-einstellungen" && window.V75UI && window.V75UI.flow) { window.V75UI.flow({ zurueck: () => V.einstellungen() }); return; }   // V7.5.1: Blatt-Folge, «‹» zurück ins Profil

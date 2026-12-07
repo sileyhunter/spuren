@@ -34,6 +34,6 @@ test("Version und Doku: V9.88.1 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/offen-nach-v55.md"), /\n288\./);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.1 \(Roboter: Skitour-Diagnose/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9881\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v98(?:80-heute-schalter|83-brouter-bremse|84-bremse-watchdog|90-plan-anpassung|91-saison-danach|92-skitour-anschluss)-2026-12-07"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3}-[a-z-]+-2026-12-0[67]"/);
   assert.doesNotMatch(R("tests/test_v9881.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

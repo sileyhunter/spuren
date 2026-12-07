@@ -456,6 +456,60 @@ PE_START_IDS = ("pe-start", "pe-basis-schwimm", "pe-basis-rad", "pe-basis-lauf",
 PE_SPORTARTEN = ("triathlon", "rad", "lauf")            # V8.4.1 sportart-1.0 (wie V75.SPORTARTEN)
 
 
+def _rennen_pruefen(r):
+    """V9.90.2 rennen-1.0: ein Eintrag der Rennliste von pe-rennen (gleiche Regeln wie V75.rennenPruefen) → Fehlertext oder None."""
+    def zahl_in(x, g):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and g[0] <= x <= g[1]
+
+    def opt_in(x, g):
+        return x is None or zahl_in(x, g)
+
+    if not isinstance(r, dict):
+        return "Rennen: kein Eintrag"
+    rid = r.get("rid")
+    if not isinstance(rid, str) or not re.fullmatch(r"[a-z0-9-]{1,40}", rid):
+        return "Rennen: Kennung fehlt"
+    if r.get("weg") is True:
+        return None if re.fullmatch(r"c-\d{4}-\d{2}-\d{2}", rid) else "Rennen: ausblenden nur für Rennen aus den Daten"
+    name, short = r.get("name"), r.get("short")
+    if not isinstance(name, str) or len(name.strip()) < 1 or len(name) > 60:
+        return "Rennen: Name 1–60 Zeichen"
+    if not isinstance(short, str) or len(short.strip()) < 1 or len(short) > 20:
+        return "Rennen: Kurzname 1–20 Zeichen"
+    if not _pe_datum(r.get("date")):
+        return "Rennen: Datum fehlt"
+    if r.get("prio") not in ("A", "B", "C"):
+        return "Rennen: Priorität A, B oder C"
+    sport = r.get("sport")
+    if sport not in ("triathlon", "lauf", "trail", "rad", "mtb", "ski", "schwimm"):
+        return "Rennen: Sportart wählen"
+    z = r.get("ziel_s")
+    if z is not None and not (zahl_in(z, (60, 604800)) and float(z).is_integer()):
+        return "Rennen: Zielzeit zwischen 1 min und 7 Tagen"
+    if sport == "triathlon":
+        k = r.get("klasse")
+        if k is not None and k not in ("eigen", "sprint", "olympisch", "halb", "lang"):
+            return "Rennen: Klasse unbekannt"
+        if not zahl_in(r.get("schwimm_m"), (50, 100000)):
+            return "Rennen: Schwimmstrecke in m (50–100000)"
+        if not zahl_in(r.get("rad_km"), (1, 1000)):
+            return "Rennen: Radstrecke in km (1–1000)"
+        if not zahl_in(r.get("lauf_km"), (0.5, 300)):
+            return "Rennen: Laufstrecke in km (0,5–300)"
+        if not opt_in(r.get("rad_hm"), (0, 20000)) or not opt_in(r.get("lauf_hm"), (0, 20000)):
+            return "Rennen: Höhenmeter 0–20000"
+        return None
+    if sport == "schwimm":
+        return None if zahl_in(r.get("schwimm_m"), (50, 100000)) else "Rennen: Schwimmstrecke in m (50–100000)"
+    if sport == "ski":
+        if not zahl_in(r.get("hm"), (50, 20000)):
+            return "Rennen: Aufstieg in Hm (50–20000)"
+        return None if opt_in(r.get("km"), (0.5, 200)) else "Rennen: Strecke in km (0,5–200)"
+    if not zahl_in(r.get("km"), (0.5, 1000)):
+        return "Rennen: Strecke in km (0,5–1000)"
+    return None if opt_in(r.get("hm"), (0, 20000)) else "Rennen: Höhenmeter 0–20000"
+
+
 def _pe_datum(s):
     if not isinstance(s, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         return None
@@ -579,6 +633,36 @@ def planeinstellung_pruefen(e):
             return "Indoor-Phase: «bis» liegt vor «von»"
         if (bis - von).days + 1 > 366:
             return "Indoor-Phase höchstens ein Jahr"
+        return None
+    if i == "pe-rennen":                                 # V9.90.2 rennen-1.0 (gleiche Regeln wie js/v75.js: V75.rennenPruefen)
+        liste = e.get("liste")
+        if not isinstance(liste, list) or len(liste) > 20:
+            return "Rennen: Liste mit höchstens 20 Einträgen"
+        ids = set()
+        for r in liste:
+            f = _rennen_pruefen(r)
+            if f:
+                return f
+            if r["rid"] in ids:
+                return "Rennen: jede Kennung nur einmal"
+            ids.add(r["rid"])
+        return None
+    if i == "pe-lager":                                  # V9.90.0 trainingslager-1.0 (gleiche Regeln wie js/v75.js)
+        if e.get("von") is None and e.get("bis") is None:
+            return None
+        von, bis = _pe_datum(e.get("von")), _pe_datum(e.get("bis"))
+        if not von or not bis:
+            return "Trainingslager: von und bis als Datum"
+        if bis < von:
+            return "Trainingslager: «bis» liegt vor «von»"
+        n = (bis - von).days + 1
+        if n < 3:
+            return "Trainingslager mindestens 3 Tage"
+        if n > 28:
+            return "Trainingslager höchstens 28 Tage"
+        u = e.get("umfang")
+        if u is not None and not (zahl(u) and float(u).is_integer() and 110 <= u <= 160 and int(u) % 5 == 0):
+            return "Umfang 110–160 % in 5er-Schritten"
         return None
     if i == "pe-schwimm":
         if not teil(e.get("hilfsmittel"), PE_HILFSMITTEL):

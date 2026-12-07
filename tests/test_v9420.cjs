@@ -113,7 +113,7 @@ test("Seite: unteres Blatt mit Sport, Suche, Chips; «Meine Daten»-Knopf ist we
   assert.ok(suche > HTML.indexOf('id="unten"') && suche < HTML.indexOf('id="unten-chips"'), "die Suche steht in der unteren Zeile");
   assert.ok(HTML.includes("js/karte-filter.js"));
   assert.ok(R("sw.js").includes('"js/karte-filter.js"'));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:4\d+|5\d+|6\d+|7\d+|80\d+|81\d+|8\d\d+)-/);      // ab V9.43.0 (K4) heisst der Speicher «notebook-v9430-…»; V9.42.0 hiess «notebook-v9420-…»
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9\d{3,4}-/);      // ab V9.43.0 (K4) heisst der Speicher «notebook-v9430-…»; V9.42.0 hiess «notebook-v9420-…»
 });
 
 test("Seite: Filter-Blatt mit Histogramm, Mehr Filter und festem Fuss; alle bisherigen Filterfelder bleiben", () => {

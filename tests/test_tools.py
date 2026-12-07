@@ -2535,5 +2535,51 @@ check("V9.64.0 Prüfung: Pause mit Lap-Taste nur beim Laufen, nur als «recovery
 check("V9.64.0 Rücklese: Pause mit Taste gleich mit leerem Wert, andere Art oder anderes Ende fällt auf",
       _GS38.rueck(_lauf, _ist) == [] and _GS38.rueck(_lauf, _lauf) == [] and _GS38.rueck(_lauf, _zeit), str(_GS38.rueck(_lauf, _zeit)))
 
+# V9.90.0 trainingslager-1.0: pe-lager wie V75.pruefen (von, bis als Datum, 3–28 Tage, Umfang 110–160 in 5er-Schritten; beide None = kein Lager) – erfundene Werte
+_LG_FAELLE = [{"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-28", "umfang": 130}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-28"},
+              {"id": "pe-lager", "von": None, "bis": None}, {"id": "pe-lager", "von": "2027-02-13", "bis": None}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-14"},
+              {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-15", "umfang": 110}, {"id": "pe-lager", "von": "2027-02-01", "bis": "2027-02-28", "umfang": 130},
+              {"id": "pe-lager", "von": "2027-02-01", "bis": "2027-03-01", "umfang": 130}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 105},
+              {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 165}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 133},
+              {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": "130"}, {"id": "pe-lager", "von": "2027-02-30", "bis": "2027-03-05", "umfang": 130},
+              {"id": "pe-lager", "von": "2027-03-05", "bis": "2027-03-01", "umfang": 130}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 160.0},
+              {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": True}]
+_rlg = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
+                       json.dumps(_LG_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_lg_js = json.loads(_rlg.stdout or "[]")
+_lg_py = [merge_daily.planeinstellung_pruefen(e) for e in _LG_FAELLE]
+check("Trainingslager (pe-lager): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
+      len(_lg_js) == len(_LG_FAELLE) and [x is None for x in _lg_js] == [x is None for x in _lg_py], _rlg.stderr + str(list(zip(_lg_js, _lg_py))))
+check("Trainingslager (pe-lager): gültig nur mit Datum, 3–28 Tage, Umfang 110–160 in 5er-Schritten (oder ohne Umfang); beide leer = kein Lager",
+      [x is None for x in _lg_py] == [True, True, True, False, False, True, True, False, False, False, False, False, False, False, True, False], str(_lg_py))
+
+# V9.90.2 rennen-1.0: pe-rennen wie V75.pruefen (Rennliste je Sportart) – erfundene Rennen
+_R0 = {"rid": "r1", "name": "Testlauf", "short": "Testlauf", "date": "2027-05-01", "prio": "B", "sport": "lauf", "km": 21.1}
+_R_FAELLE = [{"id": "pe-rennen", "liste": []}, {"id": "pe-rennen", "liste": [_R0]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="trail", km=50, hm=3000, ziel_s=21600)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="rad", km=120, hm=None)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="mtb", km=60, hm=1800, ziel_s=14400.0)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="ski", hm=1200, km=None)]}, {"id": "pe-rennen", "liste": [dict(_R0, sport="ski", hm=20)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="schwimm", schwimm_m=3800)]}, {"id": "pe-rennen", "liste": [dict(_R0, sport="schwimm")]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="triathlon", klasse="halb", schwimm_m=1900, rad_km=90, rad_hm=900, lauf_km=21.1, lauf_hm=None, ziel_s=18317)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="triathlon", klasse="mega", schwimm_m=1900, rad_km=90, lauf_km=21.1)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, sport="triathlon", schwimm_m=1900, rad_km=90)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, km=0.2)]}, {"id": "pe-rennen", "liste": [dict(_R0, km=True)]}, {"id": "pe-rennen", "liste": [dict(_R0, hm=-1)]},
+             {"id": "pe-rennen", "liste": [dict(_R0, ziel_s=30)]}, {"id": "pe-rennen", "liste": [dict(_R0, ziel_s=3600.5)]}, {"id": "pe-rennen", "liste": [dict(_R0, ziel_s="3600")]},
+             {"id": "pe-rennen", "liste": [dict(_R0, prio="D")]}, {"id": "pe-rennen", "liste": [dict(_R0, sport="golf")]}, {"id": "pe-rennen", "liste": [dict(_R0, date="2027-02-30")]},
+             {"id": "pe-rennen", "liste": [dict(_R0, name="  ")]}, {"id": "pe-rennen", "liste": [dict(_R0, short="x" * 21)]}, {"id": "pe-rennen", "liste": [dict(_R0, rid="Gross")]},
+             {"id": "pe-rennen", "liste": [_R0, dict(_R0, name="Zweiter")]}, {"id": "pe-rennen", "liste": [{"rid": "c-2027-04-24", "weg": True}]},
+             {"id": "pe-rennen", "liste": [{"rid": "r1", "weg": True}]}, {"id": "pe-rennen", "liste": "keine"}, {"id": "pe-rennen"},
+             {"id": "pe-rennen", "liste": [dict(_R0, rid="r%d" % i) for i in range(21)]}, {"id": "pe-rennen", "liste": [dict(_R0, rid="r%d" % i) for i in range(20)]}]
+_rr = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
+                      json.dumps(_R_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_rn_js = json.loads(_rr.stdout or "[]")
+_rn_py = [merge_daily.planeinstellung_pruefen(e) for e in _R_FAELLE]
+check("Rennen (pe-rennen): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
+      len(_rn_js) == len(_R_FAELLE) and [x is None for x in _rn_js] == [x is None for x in _rn_py], _rr.stderr + str(list(zip(_rn_js, _rn_py))))
+check("Rennen (pe-rennen): gültig sind Liste, Lauf, Trail, Rad, MTB, Skitour, Schwimmen, Triathlon, ausblenden; Fehler bei falscher Strecke, Zielzeit, Priorität, Sportart, Datum, Name, Kennung",
+      [x is None for x in _rn_py] == [True, True, True, True, True, True, False, True, False, True, False, False, False, False, False, False, False, False, False, False, False, False, False,
+                                      False, False, True, False, False, False, False, True], str(_rn_py))
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

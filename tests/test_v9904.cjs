@@ -1,0 +1,86 @@
+/* V9.90.4 stufentest-plausibel-1.0 (Silas 7.12.2026: «was passiert, wenn die Laktatwerte auf einmal schlecht sind, der Stufentest schlecht läuft – werden die Zonen richtig angepasst?
+   wertet er die Stufentests richtig aus?»). Ein Stufentest ändert die Zonen nie von selbst; der Vorschlag braucht Silas' Bestätigung. Neu prüft er die Abweichung der neuen
+   Schwellen von den aktiven Zonen und warnt bei einem Einbruch oder Sprung. Alles mit erfundenen Tests. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const V62 = require("../js/v62.js");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+const rad = (lt1, lt2, o) => Object.assign({ test: "t-rad-" + lt1 + "-" + lt2, datum: "2026-12-01", sport: "rad", protokoll: "demo-rad", datenstatus: "bestätigt", ausbelastet: true,
+  stufen: [120, 160, 200, 240, 280, 320].map((x, i) => ({ x, la: [1, 1, 1.2, 1.8, 3, 5][i], hf: 110 + i * 10 })),
+  methoden: { a: { x: lt1, hf: 140 }, b: { x: lt2, hf: 165 } }, lt1: { lo: lt1, hi: lt1, methoden: ["a"] }, lt2: { lo: lt2, hi: lt2, methoden: ["b"] } }, o || {});
+const lauf = (lt1, lt2) => ({ test: "t-lauf", datum: "2026-12-01", sport: "lauf", protokoll: "demo-lauf", datenstatus: "bestätigt", ausbelastet: true,
+  stufen: [9, 10, 11, 12, 13, 14].map((x, i) => ({ x, hf: 135 + i * 9 })), methoden: { a: { x: lt1, hf: 150 }, b: { x: lt2, hf: 172 } }, lt1: { lo: lt1, hi: lt1, methoden: ["a"] }, lt2: { lo: lt2, hi: lt2, methoden: ["b"] } });
+const aktiv = (t) => ({ skalen: V62.zonenVorschlag(t, {}).skalen });
+
+test("Version und Grenzwerte: LT2 ab 5 %, LT1 ab 8 % tiefer, Sprung ab 8 % höher", () => {
+  assert.equal(V62.VERSIONS.plausibel, "stufentest-plausibel-1.0");
+  assert.deepEqual(V62.PLAUSIBEL, { lt1_runter: 0.08, lt2_runter: 0.05, hoch: 0.08 });
+});
+
+test("Ohne aktive Zonen oder bei gleichem Test: keine Warnung", () => {
+  const t = rad(200, 280);
+  assert.deepEqual(V62.zonenVorschlag(t, {}).warnungen, []);
+  assert.deepEqual(V62.zonenVorschlag(t, {}, { basis: null }).warnungen, []);
+  assert.deepEqual(V62.zonenVorschlag(t, {}, { basis: aktiv(t) }).warnungen, [], "unverändert");
+});
+
+test("Kleine Abweichung (LT2 −3 %, LT1 −4 %): keine Warnung – Messschwankung", () => {
+  const v = V62.zonenVorschlag(rad(192, 272), {}, { basis: aktiv(rad(200, 280)) });
+  assert.ok(v.ok); assert.deepEqual(v.warnungen, []);
+});
+
+test("LT2 bricht ein (300 → 280 W, −6,7 %): Warnung mit Hinweis auf Umfeld und Wiederholung; aktive Zonen bleiben", () => {
+  const v = V62.zonenVorschlag(rad(200, 280), {}, { basis: aktiv(rad(205, 300)) });
+  assert.equal(v.ok, true, "der Vorschlag selbst bleibt (Bestätigung entscheidet)");
+  assert.equal(v.warnungen.length, 1, v.warnungen.join("|"));
+  assert.match(v.warnungen[0], /^LT2-Leistung liegt 6,\d % unter deinen aktiven Zonen/);
+  assert.match(v.warnungen[0], /müder Testtag/); assert.match(v.warnungen[0], /wiederhol den Test/); assert.match(v.warnungen[0], /bleiben bis zu deiner Bestätigung unverändert/);
+});
+
+test("LT1 bricht ein (−10 %): eigene Warnung; beide zusammen zwei Warnungen", () => {
+  const nur1 = V62.zonenVorschlag(rad(180, 300), {}, { basis: aktiv(rad(200, 300)) });
+  assert.equal(nur1.warnungen.length, 1); assert.match(nur1.warnungen[0], /^LT1-Leistung liegt 10,0 % unter/);
+  const beide = V62.zonenVorschlag(rad(180, 270), {}, { basis: aktiv(rad(200, 300)) });
+  assert.equal(beide.warnungen.length, 2); assert.match(beide.warnungen[0], /^LT1/); assert.match(beide.warnungen[1], /^LT2/);
+});
+
+test("Sprung nach oben (+10 %): Prüfung des Protokolls statt Jubel", () => {
+  const v = V62.zonenVorschlag(rad(220, 330), {}, { basis: aktiv(rad(200, 300)) });
+  assert.equal(v.warnungen.length, 2); assert.match(v.warnungen[1], /^LT2-Leistung liegt 10,0 % über deinen aktiven Zonen/);
+  assert.match(v.warnungen[1], /gleiches Protokoll/); assert.match(v.warnungen[1], /ausbelastet/);
+  const klein = V62.zonenVorschlag(rad(208, 312), {}, { basis: aktiv(rad(200, 300)) });
+  assert.deepEqual(klein.warnungen, [], "+4 % ist normaler Fortschritt");
+});
+
+test("Laufen: Tempo (s/km) – langsamer ist schlechter, schneller besser; Text sagt «Tempo»", () => {
+  const alt = aktiv(lauf(11, 13.4)), schlecht = V62.zonenVorschlag(lauf(10, 12.5), {}, { basis: alt });
+  assert.ok(schlecht.ok); assert.equal(schlecht.warnungen.length, 2, schlecht.warnungen.join("|"));
+  assert.match(schlecht.warnungen[0], /^LT1-Tempo liegt .* % unter deinen aktiven Zonen/);
+  const gut = V62.zonenVorschlag(lauf(12, 14.5), {}, { basis: alt });
+  assert.ok(gut.warnungen.every((w) => /über deinen aktiven Zonen/.test(w)) && gut.warnungen.length === 2);
+});
+
+test("Puls zählt nicht: andere Pulsgrenzen allein lösen nie eine Warnung aus", () => {
+  const w = V62.plausibel([{ key: "rad_hf", metrik: "puls", zonen: [] }], { skalen: [{ key: "rad_hf", metrik: "puls", zonen: [] }] }, "rad");
+  assert.deepEqual(w, []);
+  assert.deepEqual(V62.plausibel(null, null, "rad"), []);
+});
+
+test("Seite: Warnungen stehen als Hinweis über dem Knopf «Zonen übernehmen» und werden dem Vorschlag mit dem aktiven Profil übergeben", () => {
+  const u = R("js/v5-ui.js");
+  assert.match(u, /W\.zonenVorschlag\(t, ZV\.wahl\[sp\], \{ namen, basis \}\)/);
+  assert.match(u, /\(v\.warnungen \|\| \[\]\)\.map\(\(w\) => `<p class="verdict warn" role="status">\$\{esc\(w\)\}<\/p>`\)/);
+});
+
+test("Dokumentation und Zwischenspeicher: V9.90.4", () => {
+  assert.match(R("CHANGELOG.md"), /V9\.90\.4/);
+  assert.match(R("docs/offen-nach-v55.md"), /stufentest-plausibel-1\.0/);
+  assert.match(R("docs/anleitung/laktat.md"), /stufentest-plausibel-1\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /stufentest-plausibel-1\.0/);
+  assert.match(R("CLAUDE.md"), /test_v9904/);
+  assert.match(R("sw.js"), /notebook-v9904-stufentest-plausibel-2026-12-07/);
+});

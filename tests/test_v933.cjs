@@ -27,7 +27,7 @@ test("Profil mit Kopf (Kreis, Datenstand) und ohne Namen im Code", () => {
   const s = lies("js/v59.js"), v6 = lies("js/v6.js");
   assert.match(s, /es-profil/); assert.match(s, /Trainingsdaten seit/); assert.match(s, /id="v59-ov-h" tabindex="-1">Profil<\/h2>/);
   assert.match(v6, /^\s*person: '/m);
-  const i = s.indexOf('<div class="es-profil">'), block = s.slice(i, i + 400);
+  const i = s.indexOf('<div class="es-profil">'), block = s.slice(i, i + 1400);
   assert.match(block, /Dein Profil/); assert.doesNotMatch(block, /Silas/, "kein Name im Profil-Kopf");
 });
 

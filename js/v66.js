@@ -517,6 +517,19 @@
     f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = kursTag;
     return f;
   };
+  /** V9.90.0 trainingslager-1.0: an Lagertagen (von … bis) hat der Tag Zeit für alle drei Sportarten – die Standardwoche (Alltag, Arbeit) gilt dort nicht. «Kein Training» und ein von dir
+   *  ausdrücklich gesetzter Tag mit Zeit und Sportarten (Eintrag für genau dieses Datum) gehen vor. lager = { von, bis }. */
+  V66.mitLager = function (verf, lager) {
+    if (!lager || !ISO_RE.test(String(lager.von || "")) || !ISO_RE.test(String(lager.bis || ""))) return verf;
+    const lagerTag = (d) => ISO_RE.test(String(d || "")) && d >= lager.von && d <= lager.bis;
+    const f = (d) => {
+      const v = verf ? verf(d) : null;
+      if (!lagerTag(d) || (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length) || v.art === "tag" || v.quelle === "tag"))) return v;
+      return Object.assign({ quelle: null, id: null }, v || {}, { min: null, sport: null, lager: true });
+    };
+    f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined; f.lagerTag = lagerTag;
+    return f;
+  };
   /** Kurztext: «1:30 h · Rad, Laufen», «kein Training», «Zeit offen · Schwimmen». */
   const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   V66.vfText = function (v) {

@@ -21,6 +21,10 @@
   Protobuf), Segmente aus `brouter-map-creator/src/test/resources/dreieich.osm.gz` + `srtm_38_0*.bef`, Server lokal starten;
   MapLibre/Chart.js aus den GitHub-Releases. Nie behaupten, brouter.de oder Open-Meteo live getestet zu haben, wenn sie gesperrt waren.
 
+## MTB: Anstiege über Pfade (V9.90.3, mtb-anstieg-1.0; Silas am 7.12.2026)
+- `RT.mtbAnstiege(route)` prüft Pfadabschnitte (`RT.pfadSeg`: Wegart Pfad/Fussweg oder MTB-Skala ohne Fahrweg) im Anstieg in 40-m-Fenstern aus dem geglätteten Höhenprofil: ab 12 % «schieben», ab 20 % oder MTB-Skala ≥ S3 bzw. SAC ≥ T3 «tragen» (`RT.MTB_ANSTIEG`); Abfahrten über Pfade: belegt (Skala bis S3) / ohne Beleg (keine Skala) / zu schwer. Von Hand, eigene Spur, Skitour zählen nicht.
+- `RT.mtbSperren` setzt Sperrpunkte (20 m) mitten auf die Stellen; `routen-ui.js` `mtbKorrigieren` rechnet bis zu zwei Runden mit `nogos` neu und übernimmt die Linie nur, wenn `RT.mtbBesser` (tragen dreifach, kein Umweg über 1,5× + 2 km). Nur bei MTB mit «Singletrails bevorzugen»; Fehler lassen die Route unverändert. Das MTB-Feld (`mtbHinweis`) nennt Stellen und Beleg der Abfahrten. BRouter-Verhalten selbst ist nur am Gerät prüfbar (offen 298).
+
 ## Planer V5.8 (Wünsche vom 9.11.2026)
 - Wegpunkte `wegpunkte-1.1`: Punkt-Modus bleibt an, keine Obergrenze; neuer Punkt zwischen die Wegpunkte, zwischen denen er auf der Linie liegt
   (gleich nahe Abschnitte ±10 m: kleinerer Umweg), ohne Linie kleinster Umweg. Ein Punkt in einem Abschnitt von Hand macht beide Teile von Hand.

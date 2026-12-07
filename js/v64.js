@@ -680,7 +680,11 @@
     const modell = Object.keys(V64.MODELLE).find((k) => V64.MODELLE[k] === M);
     const H = isNum(c.stunden) && c.stunden > 0 ? c.stunden : 8, phase = c.phase || "Grundlage", erh = !!c.erholung;
     const taper = phase === "Taper" || String(phase).startsWith("B-Rennen");
-    const A = c.aufteilung || V64.AUFTEILUNG, N = V64.anzahl(H), LANG = langFuer(phase, erh), hinweise = [];
+    // V9.90.0 trainingslager-1.0: in einer Lagerwoche (c.lager = Faktor > 1) längere lange Ausfahrt (+25 %) und längerer langer Lauf (+10 %, die Aufbau-Grenze bleibt), lockere Rad-Ausfahrt bis 2 h 30 min
+    // und – bleibt Rad-Zeit übrig – eine lockere Rad-Einheit am Montag (Doppeltag statt freiem Tag)
+    const lagerW = isNum(c.lager) && c.lager > 1 && !erh && !taper;
+    const LANG0 = langFuer(phase, erh), LANG = lagerW ? { rad: r15(LANG0.rad * 1.25), lauf: r5(LANG0.lauf * 1.1) } : LANG0;
+    const A = c.aufteilung || V64.AUFTEILUNG, N = V64.anzahl(H), hinweise = [];
     const min = { schwimm: H * 60 * A.schwimm, rad: H * 60 * A.rad, lauf: H * 60 * A.lauf };
     const o = (d, extra) => Object.assign({ d, phase, css_s: c.css_s, kurz: taper || erh }, extra || {});
     const tage = TAG.map((wt, i) => ({ date: add(woche, i), wt, ruhetag: false, notiz: null, einheiten: [] }));
@@ -776,7 +780,9 @@
     if (radLang < 60) { radLang = Math.max(45, r5(min.rad - radK.dauer)); if (radL) wenig("Wenig Rad-Stunden: keine lockere Ausfahrt unter der Woche"); radL = 0; }
     radLang = r15(Math.min(radLang, LANG.rad));
     let rest = min.rad - radK.dauer - radL - radLang;
-    if (rest >= 15 && radL) { const plus = Math.min(rest, 120 - radL); radL = r5(radL + plus); rest -= plus; }
+    if (rest >= 15 && radL) { const plus = Math.min(rest, (lagerW ? 150 : 120) - radL); radL = r5(radL + plus); rest -= plus; }
+    let radMo = 0;
+    if (lagerW && rest >= 45) { radMo = Math.min(90, r5(rest)); rest -= radMo; }
     if (rest >= 15) { gemeldet += r5(rest); wenig(`Rad: ${ZEIT.min(r5(rest))} nicht verteilt (längste Ausfahrt in dieser Phase höchstens ${ZEIT.min(LANG.rad)})`); }
     // Laufen: Schlüssel (Di; Erholungswoche: locker), lang (So), locker (Fr), Koppel (Sa, rennspezifisch, nicht in Erholungswochen)
     let laufK = erh ? V64.einheit("lauf_locker", o(Math.min(45, Math.max(30, r5(0.3 * min.lauf))))) : gewaehlt("lauf", M.schluessel.lauf, null);
@@ -801,6 +807,7 @@
     const sw = clamp(r5(min.schwimm / N.schwimm), 30, 75);
 
     tag("Mo").ruhetag = true;
+    if (radMo) { tag("Mo").einheiten.push(V64.einheit("rad_locker", o(radMo))); tag("Mo").ruhetag = false; }
     // V7.6.2 kurs-1.0: der Schwimmkurs nur bis zum letzten Kurstag (Planeinstellungen); danach am Dienstag lockeres Schwimmen
     const kursDi = !c.kurs_bis || add(woche, 1) <= c.kurs_bis;
     tag("Di").einheiten.push(laufK, V64.einheit(kursDi ? "schwimm_kurs" : "schwimm_locker", o(sw)));

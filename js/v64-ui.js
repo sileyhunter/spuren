@@ -68,14 +68,19 @@
     const D75 = U75 && U75.basisDaten ? U75.basisDaten(vorbei ? mo : V.montag(h)) : null;
     const ba = P75 && E75 ? P75.basis(vg, E75, AUF, D75) : null;
     const anteile = (b) => (b && b.summe > 0 ? { schwimm: b.schwimm.h / b.summe, rad: b.rad.h / b.summe, lauf: b.lauf.h / b.summe } : null);
-    let phase = "Grundlage", erholung = false, stunden = ba ? Math.round(ba.summe * 2) / 2 : vg.jetzt, ausSaison = false, aufteilung = anteile(ba), R = null;
+    let lagerW = null, phase = "Grundlage", erholung = false, stunden = ba ? Math.round(ba.summe * 2) / 2 : vg.jetzt, ausSaison = false, aufteilung = anteile(ba), R = null;
     if (S) {
       const i = S.wochen.findIndex((w) => w.woche === mo);
       if (i >= 0) {
         phase = S.wochen[i].phase; erholung = !!S.wochen[i].erholung; ausSaison = true;
-        if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF); stunden = R[i].summe; aufteilung = R[i].aufteilung; }
+        if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF, vorbei ? null : E75.lager); stunden = R[i].summe; aufteilung = R[i].aufteilung; erholung = !!R[i].erholung; lagerW = R[i].lager || null; }   // V9.90.0 trainingslager-1.0: Zuschlag im Lager, Erholung danach
         else stunden = AN().saisonStunden(S.wochen, vg.jetzt, vg.spitze)[i];
       }
+    } else if (!vorbei && E75 && E75.lager && P75 && P75.lagerWochen) {
+      // V9.90.0 trainingslager-1.0 ohne Saison (kein kommendes Rennen): die Woche allein – Zuschlag im Lager, Erholungswoche danach
+      const I = P75.lagerWochen([{ woche: mo, phase, erholung: false }], E75.lager).info.get(mo);
+      if (I && I.art === "lager" && I.faktor > 1) { stunden = Math.round(Math.min(P75.LAGER.max_h, stunden * I.faktor) * 2) / 2; lagerW = { art: "lager", faktor: I.faktor, tage: I.tage, nr: I.nr, rennen: false }; }
+      else if (I && I.art === "nach") { erholung = true; stunden = Math.round(stunden * 0.65 * 2) / 2; lagerW = { art: "nach", faktor: 1, tage: 0, nr: 0, rennen: false }; }
     }
     const wahl = V.wahl(wahlEintrag(), S && S.haupt ? S.haupt.date : null, mo), basisModell = V.modellFuer(wahl, mo);
     // V8.5 automatisch-1.0 (js/v85.js, js/v85-ui.js): mit «Automatisch» je Woche Verteilung und Zahl harter Einheiten an Land aus Phase, Zeit, Verträglichkeit
@@ -90,7 +95,9 @@
     const ctxE = { phase, css_s: css ? css.s : null, bibStufe: (wid) => (window.V65UI && window.V65UI.stufeWid ? window.V65UI.stufeWid(wid) : null) };
     // V7.6.2 kurs-1.0: an Kurstagen nur Schwimmen (Planeinstellungen → Schwimmen → Schwimmkurs)
     const KS = tri && E75 && E75.schwimm ? E75.schwimm : null;                       // sportart-1.0: Schwimmkurs nur im Triathlon
-    const verf = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;
+    const verf0 = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;
+    // V9.90.0 trainingslager-1.0: an Lagertagen Zeit für alle Sportarten (die Standardwoche gilt dort nicht)
+    const verf = !vorbei && E75 && E75.lager && E75.lager.von <= V.addDays(mo, 6) && E75.lager.bis >= mo && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
     // V7.6 kraft-plan-1.1 (js/v76.js): das Krafttraining aus den Planeinstellungen am passenden Tag. Den Tag wählt es an der schon verteilten Woche
     // (so steht jede Einheit an ihrem Tag); passt es dort (V76.passt), bleibt diese Woche, sonst wird mit dem Krafttraining neu verteilt (es belegt seine
     // Zeit, am Tag danach keine harte Einheit an Land). Regel 2 danach (V76.abstimmen). → { roh: unverteilt mit Krafttraining, v: verteilt }
@@ -133,7 +140,7 @@
     const mitAkt = (w) => (AK && AK.size ? window.V77.einplanen(w, AK, { ctxE }) : w);
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = V.laeufe(C.D.activities).concat(offset > 0 ? geplanteLaeufe(offset) : []);
-    const X0 = mitKraft(mitAkt(V.woche({ woche: mo, phase, erholung, stunden, aufteilung, modell, tests, rennen: rennen(), css_s: css ? css.s : null,
+    const X0 = mitKraft(mitAkt(V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, abwechslung: true, sportart: SA, harte, autoGrund }))), w0 = X0.roh;
     // V7.2 verfuegbarkeit-1.0 / eigenplan-1.1: ab der laufenden Woche nach deiner Verfügbarkeit verteilt (ganze Woche, unabhängig vom heutigen Tag).
     // Wochen ohne eigene Änderungen folgen ihr von selbst; ganz festgehaltene Wochen zeigen das Gespeicherte; ältere, nur teilweise gespeicherte
@@ -170,7 +177,12 @@
       }
       return ((wErh.tage.find((t) => t.date === d) || {}).einheiten) || [];
     };
-    return { w: wa, wPlan: w, w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
+    // V9.90.0 trainingslager-1.0: Hinweis zur Woche (Lagerwoche mit Zuschlag, Erholungswoche danach)
+    const lagerHinweis = !lagerW ? null : lagerW.art === "nach" ? "Erholungswoche nach dem Trainingslager: weniger Umfang, nur eine Schlüsseleinheit – der Körper nimmt die Lagerwochen jetzt auf."
+      : lagerW.rennen ? "Trainingslager in einer Rennwoche: kein Zuschlag, das Rennen geht vor."
+      : `Trainingslager (${lagerW.tage} Tag${lagerW.tage === 1 ? "" : "e"} in dieser Woche): ${lagerW.faktor > 1.005 ? "+" + Math.round((lagerW.faktor - 1) * 100) + " % Umfang, alle Sportarten haben Zeit" : "Umfang wie geplant (Grenze 20 h)"}.`;
+    const wH = lagerHinweis && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: [lagerHinweis].concat(wa.hinweise) }) : wa;
+    return { lagerW, w: wH, wPlan: w, w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
       vorher, vorherDatum,
       sportart: SA, aufteilung75: AUF, auto, autoIn, modell };
   }

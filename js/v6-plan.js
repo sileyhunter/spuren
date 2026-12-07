@@ -36,11 +36,20 @@
     const W = V6(), h = heuteISO(), tage = (iso) => Math.round((Date.parse(iso + "T12:00:00Z") - Date.parse(h + "T12:00:00Z")) / 86400000);
     const R = rennen().filter((r) => r.date >= h);
     box.innerHTML = R.length ? R.map((r) => {
-      const t = tage(r.date), d = W.distanzen(r.name);
+      // V9.90.2 rennen-1.0: Sportart, Strecke, Höhenmeter und Zielzeit, wenn eingetragen (Planeinstellungen → Rennen); sonst wie bisher aus dem Namen (70.3, Ironman, Marathon)
+      const t = tage(r.date), K = r.sport && window.V75 && window.V75.rennenKennzahlen ? window.V75.rennenKennzahlen(r) : null, d = K ? null : W.distanzen(r.name);
+      const et = K ? K.etappen : d ? d.map((x) => ({ sport: x.sport, text: `${String(x.km).replace(".", ",")} km` })) : null;
+      const ziel = K && K.zeit ? `<p class="pl-rk-ziel"><b>Ziel ${esc(K.zeit)}</b>${K.tempo.filter((x) => !/gesamt/.test(x)).map((x) => ` · ${esc(x)}`).join("")}</p>` : "";
       return `<div class="pl-rk${r.prio === "A" ? " a" : ""}"><div class="pl-rk-kopf"><span class="pl-flagge">${W.icon("flagge", 20)}</span><b>${esc(r.name)}</b><span class="pl-prio" title="${r.prio === "A" ? "Hauptrennen" : "Vorbereitungsrennen"}">${esc(r.prio)}</span></div>
         <div class="kv pl-rk-kv"><div><b>${Math.floor(t / 7)}</b><span>Wochen</span></div><div><b>${t}</b><span>Tage</span></div><div><b>${esc(dch(r.date))}</b><span>${esc(new Date(r.date + "T12:00:00").toLocaleDateString("de-CH", { weekday: "long" }))}</span></div></div>
-        ${d ? `<div class="pl-etappen">${d.map((x) => `<span><i style="--sp:var(--sp-${x.sport})">${W.sportIcon(x.sport, 15)}</i>${String(x.km).replace(".", ",")} km</span>`).join("")}</div>` : ""}</div>`;
+        ${et ? `<div class="pl-etappen">${et.map((x) => `<span><i style="--sp:var(--sp-${x.sport})">${W.sportIcon(x.sport, 15)}</i>${esc(x.text)}</span>`).join("")}</div>` : ""}${ziel}
+        ${window.V75UI && window.V75UI.rennenEdit && r.rid ? `<div class="row"><button type="button" class="btn" data-rn-edit="${esc(r.rid)}">${r.sport ? "Rennen ändern" : "Strecke und Zielzeit eintragen"}</button></div>` : ""}</div>`;
     }).join("") : `<p class="ek-ohne">Keine kommenden Rennen in den Daten.</p>`;
+    if (window.V75UI && window.V75UI.rennenEdit) {
+      box.insertAdjacentHTML("beforeend", `<div class="row"><button type="button" class="btn primary" data-rn-neu>+ Rennen eintragen</button></div>`);
+      box.querySelectorAll("[data-rn-edit]").forEach((b) => (b.onclick = () => window.V75UI.rennenEdit(b.dataset.rnEdit, () => P.zeichnen())));
+      const n = box.querySelector("[data-rn-neu]"); if (n) n.onclick = () => window.V75UI.rennenEdit(null, () => P.zeichnen());
+    }
   }
 
   /* ---------- Phasen als Zeitstrahl ---------- */

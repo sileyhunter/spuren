@@ -762,7 +762,10 @@
     const fort = () => { fertig = Math.min(gesamt, fertig + 1); zeige(); };
     const teilung = () => { geteilt++; zeige(); };
     let res;
-    try { res = vs ? await routeVarianten(ep, vias, hand, fort, teilung) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { ersatz: true, hand, fort, teilung }) }]; }
+    try { res = vs ? await routeVarianten(ep, vias, hand, fort, teilung) : [{ k: null, label: null, eng: RT.engineFor(ST.sport, ST.opts), legs: await legsFor(ep, RT.engineFor(ST.sport, ST.opts), vias, { ersatz: true, hand, fort, teilung }) }];
+      // mtb-anstieg-1.0: Anstiege über Pfade, die man schieben oder tragen müsste, nach Möglichkeit umfahren (Fehler hier ändern die Route nicht)
+      if (!vs && ST.sport === "mtb" && ("trail" in ST.opts ? ST.opts.trail : true)) { try { await mtbKorrigieren(res[0], ep, vias, hand, my); } catch (e) { console.error(e); } }
+    }
     catch (f) {
       if (my !== job) return;
       ST.busy = false;
@@ -783,6 +786,7 @@
       const rows = res.map((x) => {
         const r = RT.buildRoute(x.legs, vias, Object.assign({}, meta, { engine: x.eng.engine }));
         if (x.k) r.variante = x.k;
+        if (x.mtbKorrektur) r.mtbKorrektur = x.mtbKorrektur;
         const sv = RT.eta(r, inp), sh = RT.wayShare(r), g = RT.gravelAbschnitte(r);
         return { k: x.k, label: x.label, eng: x.eng, route: r, t: sv.unzureichend ? null : sv.moving_s, L: r.L, up: r.profile.up, gravel_m: g.gravel_m, haupt_pct: sh.haupt_pct, strasse_pct: sh.strasse_pct, verkehr_pct: sh.verkehr_pct, radweg_pct: sh.radweg_pct };
       });
@@ -1676,10 +1680,11 @@
     const sig = sigOf();
     if (MTB.key !== sig) MTB = { key: sig, busy: false, list: null, chosen: null, fehler: null };
     const basis = MTB.basis || route, H = RT.hoechsterPunkt(basis), n = ST.vias.length;
-    if (H.am_ende || H.ab < 30) { box.hidden = true; return; }
+    const hin = mtbHinweis();
+    if (H.am_ende || H.ab < 30) { box.innerHTML = hin; box.hidden = !hin; return; }
     box.hidden = false;
     if (H.via == null) {
-      box.innerHTML = `<div class="rp-card"><b>Abfahrt wählen</b><p class="hint">Höchster Punkt bei km ${km(H.d)} (${fmt(H.ele)} m ü. M.), danach ${fmt(H.ab)} Hm bergab. Setze ihn als Umkehrpunkt, dann prüfe ich die Abfahrt über Singletrail, eine andere Strasse oder den gleichen Weg.</p>
+      box.innerHTML = hin + `<div class="rp-card"><b>Abfahrt wählen</b><p class="hint">Höchster Punkt bei km ${km(H.d)} (${fmt(H.ele)} m ü. M.), danach ${fmt(H.ab)} Hm bergab. Setze ihn als Umkehrpunkt, dann prüfe ich die Abfahrt über Singletrail, eine andere Strasse oder den gleichen Weg.</p>
         <div class="row"><button class="btn primary" id="rp-mtb-top">Höchsten Punkt als Umkehrpunkt setzen</button></div></div>`;
       $("rp-mtb-top").onclick = () => { const v = ST.vias.slice(), ll = [+H.lon.toFixed(6), +H.lat.toFixed(6)]; einfuegen(v, RT.einfuegeIndex(v, ll, route), ll, "Höchster Punkt"); setVias(v, "Umkehrpunkt gesetzt", { fit: false }); };
       return;
@@ -1687,7 +1692,7 @@
     const top = ST.names && ST.names[H.via] ? ST.names[H.via] : "Punkt " + viaLabel(H.via, n);
     const kopf = `<b>Abfahrt ab «${esc(top)}»</b><p class="hint">${("trail" in ST.opts ? ST.opts.trail : true) ? `Weg bis km ${km(H.d)} mit Singletrails (${fmt(H.auf)} Hm)` : `Aufstieg bis km ${km(H.d)} über Forst- und Kieswege (${fmt(H.auf)} Hm)`}. Abfahrt ${fmt(H.ab)} Hm bergab – wählbar:</p>`;
     if (!MTB.list) {
-      box.innerHTML = `<div class="rp-card">${kopf}<div class="row"><button class="btn primary" id="rp-mtb-go" ${MTB.busy ? "disabled" : ""}>${MTB.busy ? '<span class="spin" aria-hidden="true"></span> Abfahrten werden gesucht …' : "Abfahrten prüfen (Singletrail, andere Strasse, gleicher Weg)"}</button></div>
+      box.innerHTML = hin + `<div class="rp-card">${kopf}<div class="row"><button class="btn primary" id="rp-mtb-go" ${MTB.busy ? "disabled" : ""}>${MTB.busy ? '<span class="spin" aria-hidden="true"></span> Abfahrten werden gesucht …' : "Abfahrten prüfen (Singletrail, andere Strasse, gleicher Weg)"}</button></div>
         ${MTB.fehler ? `<p class="verdict unsure">${esc(MTB.fehler)}</p>` : ""}<p class="hint erkl">Je Abfahrt eine Anfrage an BRouter pro Abschnitt; Singletrail mit dem MTB-Profil (reine Fusswege gesperrt), andere Strasse mit Sperrpunkten auf deinem Aufstieg.</p></div>`;
       const go = $("rp-mtb-go"); if (go) go.onclick = () => sucheAbfahrten(H);
       return;
@@ -1702,10 +1707,51 @@
         <div class="rp-mo-k">${km(K.L)} km · ↓ ${fmt(K.ab)} Hm · Trail ${fmt(K.trail_pct)} %${skala}</div>
         <div class="rp-mo-k"><span>Belag</span>${belag}</div>
         <div class="rp-mo-k"><span>Erlaubt?</span>${erl}${K.einbahn_m > 20 ? ` · <span class="warn-t">Einbahn ${km(K.einbahn_m)} km</span>` : ""}</div></div>`; };
-    box.innerHTML = `<div class="rp-card">${kopf}
+    box.innerHTML = hin + `<div class="rp-card">${kopf}
       <div class="rp-mol">${MTB.list.map(z).join("")}</div>
       <p class="hint erkl">Grau auf der Karte (Buchstabe antippen = wählen). Trail = Pfade laut OSM, MTB-Skala S0–S5 aus OSM (fehlt oft: «keine Angabe», nie geraten). «Unklar» = Pfad ohne Velo-Angabe: kantonale Regel und Signalisation prüfen. ${MTB.list.some((o) => o.k === "gleich") ? "Gleicher Weg = dein Aufstieg rückwärts (Einbahnen werden gemeldet)." : ""}</p></div>`;
     box.querySelectorAll("[data-mtb]").forEach((b) => (b.onclick = () => waehleAbfahrt(b.dataset.mtb)));
+  }
+  /** mtb-anstieg-1.0: was die Prüfung der Route gefunden hat (Anstiege über Pfade, Abfahrten über Pfade mit und ohne Beleg) – nichts geraten. */
+  function mtbHinweis() {
+    if (ST.sport !== "mtb" || !route || route.gezeichnet) return "";
+    const A = RT.mtbAnstiege(route), K = route.mtbKorrektur, trail = "trail" in ST.opts ? ST.opts.trail : true, teile = [];
+    if (A.stellen.length) {
+      const wo = A.stellen.slice(0, 4).map((st) => "km " + km(st.d0)).join(", ") + (A.stellen.length > 4 ? " …" : "");
+      const was = [A.tragen_m ? `tragen ${km(A.tragen_m)} km` : "", A.schieben_m ? `schieben ${km(A.schieben_m)} km` : ""].filter(Boolean).join(" · ");
+      teile.push(`<p class="verdict unsure"><b>Anstieg über Pfad:</b> ${A.stellen.length === 1 ? "eine Stelle" : A.stellen.length + " Stellen"} (${was}) bei ${wo}.${K && K.versucht ? " Eine Umfahrung wurde gesucht, BRouter fand keine bessere Linie." : ""}${trail ? " Mit «Singletrails bevorzugen» aus führt die Route über Forst- und Kieswege." : ""}</p>`);
+    } else if (K && K.versucht && K.vorher_m > 0) {
+      teile.push(`<p class="hint"><b>Anstiege fahrbar:</b> ${km(K.vorher_m)} km Anstieg über Pfade zum Schieben oder Tragen wurden umfahren${K.umweg_m > 50 ? ` (${K.umweg_m > 0 ? "+" : "−"}${km(Math.abs(K.umweg_m))} km)` : ""}.</p>`);
+    }
+    const F = A.abfahrt;
+    if (F.pfad_m > 50) {
+      const t = [["belegt (OSM-MTB-Skala bis S3)", F.belegt_m], ["ohne Beleg (keine Skala)", F.ohne_beleg_m], ["zu schwer (über S3)", F.zu_schwer_m]].filter((x) => x[1] > 20).map((x) => `${x[0]} ${km(x[1])} km`).join(" · ");
+      teile.push(`<p class="hint"><b>Abfahrten über Pfade:</b> ${t}. Ohne Skala heisst: OSM sagt nichts zur Befahrbarkeit, die Seite rät nicht.</p>`);
+    }
+    return teile.length ? `<div class="rp-card">${teile.join("")}</div>` : "";
+  }
+  /** mtb-anstieg-1.0: Route mit dem MTB-Profil prüfen; Pfadabschnitte im Anstieg, die man schieben oder tragen müsste, mit Sperrpunkten (höchstens zwei Runden) umfahren.
+   *  Die neue Linie gilt nur, wenn sie weniger Tragen und Schieben hat und nicht viel länger ist (RT.mtbBesser); sonst bleibt die erste. */
+  async function mtbKorrigieren(x, ep, vias, hand, my) {
+    const eng = x.eng, meta = { sport: "mtb", engine: eng.engine };
+    const r0 = RT.buildRoute(x.legs, vias, meta), A0 = RT.mtbAnstiege(r0), m0 = A0.tragen_m + A0.schieben_m;
+    const info = { versucht: false, runden: 0, stellen: A0.stellen.length, vorher_m: m0, nachher_m: m0, umweg_m: 0 };
+    x.mtbKorrektur = info;
+    if (!A0.stellen.length) return;
+    info.versucht = true;
+    let beste = { legs: x.legs, route: r0, A: A0 }, aktuell = beste, sperren = [];
+    const frei = vias.map((v) => [v[0], v[1]]);
+    for (let runde = 1; runde <= RT.MTB_ANSTIEG.runden && aktuell.A.stellen.length; runde++) {
+      sperren = sperren.concat(RT.mtbSperren(aktuell.route, aktuell.A.stellen, { frei }));
+      if (!sperren.length) break;
+      let legs; try { legs = await legsFor(ep, eng, vias, { hand, nogos: RT.nogoParam(sperren) }); } catch (e) { break; }
+      if (my !== job) return;
+      const r = RT.buildRoute(legs, vias, meta); if (r.unvollstaendig) break;
+      const A = RT.mtbAnstiege(r); info.runden = runde; aktuell = { legs, route: r, A };
+      if (RT.mtbBesser(beste.A, A, A0)) beste = aktuell;
+    }
+    x.legs = beste.legs; info.nachher_m = beste.A.tragen_m + beste.A.schieben_m; info.umweg_m = Math.round(beste.route.L - r0.L);
+    info.vorher_m = m0;
   }
   function waehleAbfahrt(k) {
     const o = MTB.list && MTB.list.find((x) => x.k === k); if (!o) return;

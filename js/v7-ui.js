@@ -323,6 +323,14 @@
   }
 
   /* ---------------- Plan: Übersicht und Werkzeuge ---------------- */
+  /** V9.90.2 rennen-1.0: Sportart, Strecke, Höhenmeter und Zielzeit des Rennens, wenn eingetragen (Planeinstellungen → Rennen); sonst nichts. */
+  function rennenZeile(r) {
+    try {
+      const V = window.V75, K = r && r.sport && V && V.rennenKennzahlen ? V.rennenKennzahlen(r) : null;
+      if (!K || !K.etappen.length) return "";
+      return `<p class="v7-held-s">${esc([V.RENNEN.namen[r.sport]].concat(K.etappen.map((e) => e.text)).concat(K.zeit ? ["Ziel " + K.zeit] : []).join(" · "))}</p>`;
+    } catch (e) { console.error(e); return ""; }
+  }
   function planKopfZeichnen() {
     const box = $("v7-plan-kopf"); if (!box || !bereit()) return;
     const W = V6(), t = heute(), mo = V7().montag(t);
@@ -338,7 +346,7 @@
     const p = planS > 0 ? Math.min(100, Math.round((100 * istSum) / planS)) : 0;
     box.innerHTML = `<div class="card v7-plan-held">
         ${A ? `<span class="v7-k-unter">${W.icon("flagge", 14)} Hauptrennen</span><h2 class="v7-held-t">${esc(A.name || A.short || "Rennen")}</h2>
-          <p class="v7-held-s">${esc(C.dateCH(A.date))}</p>` : `<h2 class="v7-held-t">Kein Rennen eingetragen</h2>`}
+          <p class="v7-held-s">${esc(C.dateCH(A.date))}</p>${rennenZeile(A)}` : `<h2 class="v7-held-t">Kein Rennen eingetragen</h2>`}
         ${jetzt ? `<p class="v7-held-ph"><b>${esc(jetzt.phase || "")}</b>${jetzt.phaseNr && jetzt.phaseN ? ` · Woche ${jetzt.phaseNr} von ${jetzt.phaseN}` : ""}${jetzt.erholung ? " · Erholungswoche" : ""}</p>` : ""}
         <div class="v7-held-kacheln">
           <div><span>Training</span><b>${std(istSum)} <small>/ ${std(planS)}</small></b><div class="v7-fort"><i style="width:${p}%"></i></div><small>diese Woche${planS ? ` · ${p} %` : ""}</small></div>

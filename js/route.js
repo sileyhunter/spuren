@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", wind: "windpfeile-1.1", teilen: "teilen-4.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", mtbanstieg: "mtb-anstieg-1.0", wind: "windpfeile-1.1", teilen: "teilen-4.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -1804,6 +1804,76 @@
     const h = RT.hm(route, d0, d1); o.ab = h.down; o.auf = h.up;
     o.einbahn_m = RT.einbahnGegen(route, d0, d1);
     return o;
+  };
+
+  /* ---------------- MTB: Anstiege über Pfade (mtb-anstieg-1.0) ----------------
+   * Silas am 7.12.2026: «Beim MTB nur Singletrails, die auch befahrbar sind – nicht Anstiege, bei denen das Rad getragen werden muss. Eigentlich Anstiege über Gravelstrassen,
+   * Abstiege dürfen über Singletrails; wenn belegt werden kann, dass andere diese Trails herunterfahren.» Das MTB-Profil von BRouter kennt keine Steigung und weiss nicht, ob man
+   * bergauf auf dem Pfad fahren kann. Darum prüft die Seite die berechnete Route: Pfadabschnitte im Anstieg (je 40 m Fenster aus dem Höhenprofil) gelten als «schieben» ab 12 %
+   * Steigung und als «tragen» ab 20 % oder bei MTB-Skala ≥ S3 bzw. SAC ≥ T3. Abfahrten über Pfade sind «belegt», wenn OSM eine MTB-Skala bis S3 angibt; ohne Skala «ohne Beleg»,
+   * über S3 «zu schwer» – nichts davon wird geraten. */
+  RT.MTB_ANSTIEG = { fenster: 40, schieben: 0.12, tragen: 0.2, min_hm: 4, skala_anstieg: 2, skala_abfahrt: 3, sac_max: 2, umweg_f: 1.5, umweg_m: 2000, runden: 2 };
+  RT.pfadSeg = (s) => !!s && (s.way === "pfad" || s.way === "fussweg" || ((s.tags || {})["mtb:scale"] != null && s.way !== "fahrweg" && s.way !== "nebenstrasse"));
+  /** Pfadabschnitte im Anstieg und Abfahrten über Pfade → { L, pfad_m, pfad_auf_hm, stellen: [{ d0, d1, L, auf, steigung, art: "schieben"|"tragen", skala, grund }], tragen_m, schieben_m,
+   *  abfahrt: { pfad_m, belegt_m, ohne_beleg_m, zu_schwer_m }, fahrbar }. Von Hand gezeichnete Abschnitte, eigene Spuren und Skitourenrouten zählen nicht (nicht geprüft). */
+  RT.mtbAnstiege = function (route, opt) {
+    const O = Object.assign({}, RT.MTB_ANSTIEG, opt || {});
+    const out = { L: route && route.L ? route.L : 0, pfad_m: 0, pfad_auf_hm: 0, stellen: [], tragen_m: 0, schieben_m: 0, abfahrt: { pfad_m: 0, belegt_m: 0, ohne_beleg_m: 0, zu_schwer_m: 0 }, fahrbar: true };
+    if (!route || !route.segs || !route.profile) return out;
+    const nr = (v) => { const x = v ? parseInt(String(v).slice(1), 10) : NaN; return isNum(x) ? x : null; };
+    const F = [];
+    for (const sg of route.segs) {
+      if (sg.quelle === "hand" || sg.quelle === "spur" || sg.quelle === "ski" || !RT.pfadSeg(sg)) continue;
+      const Ls = sg.d1 - sg.d0; if (!(Ls > 0)) continue;
+      const n = Math.max(1, Math.round(Ls / O.fenster)), skala = nr(sg.mtb), sac = nr(sg.sac);
+      for (let i = 0; i < n; i++) {
+        const a = sg.d0 + (Ls * i) / n, b = sg.d0 + (Ls * (i + 1)) / n, len = b - a, net = RT.at(route, b).ele - RT.at(route, a).ele, up = Math.max(0, net);   // Höhe aus dem geglätteten Profil, nicht aus Summen über Rasterschritte (die zählten an den Fenstergrenzen doppelt)
+        out.pfad_m += len; out.pfad_auf_hm += up;
+        const f = { a, b, len, up, skala, art: null, grund: null };
+        if (net >= 1) {                                           // Anstieg
+          const g = up / len;
+          if (g >= O.tragen) { f.art = "tragen"; f.grund = `${Math.round(g * 100)} % steil`; }
+          else if ((skala != null && skala > O.skala_anstieg) || (sac != null && sac > O.sac_max)) { f.art = "tragen"; f.grund = skala != null && skala > O.skala_anstieg ? `MTB-Skala S${skala}` : `SAC T${sac}`; }
+          else if (g >= O.schieben) { f.art = "schieben"; f.grund = `${Math.round(g * 100)} % steil`; }
+        } else if (net <= -1) {                                   // Abfahrt über Pfad
+          out.abfahrt.pfad_m += len;
+          if (skala == null) out.abfahrt.ohne_beleg_m += len; else if (skala > O.skala_abfahrt) out.abfahrt.zu_schwer_m += len; else out.abfahrt.belegt_m += len;
+        }
+        F.push(f);
+      }
+    }
+    let cur = null;
+    const zu = () => { if (cur && cur.auf >= O.min_hm) { cur.L = cur.d1 - cur.d0; cur.steigung = cur.auf / cur.L; out.stellen.push(cur); } cur = null; };
+    for (const f of F) {
+      if (!f.art) { zu(); continue; }
+      if (cur && f.a - cur.d1 > 1) zu();
+      if (!cur) cur = { d0: f.a, d1: f.b, auf: 0, art: f.art, skala: f.skala, grund: f.grund };
+      cur.d1 = f.b; cur.auf += f.up; if (f.art === "tragen" && cur.art !== "tragen") { cur.art = "tragen"; cur.grund = f.grund; }
+    }
+    zu();
+    for (const st of out.stellen) { if (st.art === "tragen") out.tragen_m += st.L; else out.schieben_m += st.L; }
+    out.fahrbar = out.stellen.length === 0;
+    return out;
+  };
+  /** Sperrpunkte (Kreise) mitten auf den Stellen, damit BRouter eine andere Linie sucht: bei langen Stellen zwei, nie näher als 80 m an den frei zu haltenden Punkten (Start, Ziel, Zwischenziele). */
+  RT.mtbSperren = function (route, stellen, opt) {
+    opt = Object.assign({ r: 20, max: 12, frei: [] }, opt || {});
+    const out = [];
+    for (const st of stellen || []) {
+      const ds = st.L > 150 ? [st.d0 + st.L / 3, st.d0 + (2 * st.L) / 3] : [st.d0 + st.L / 2];
+      for (const d of ds) {
+        const a = RT.at(route, d);
+        if (opt.frei.some((p) => RT.hav(p[0], p[1], a.lon, a.lat) < 80)) continue;
+        if (out.length < opt.max) out.push({ lon: a.lon, lat: a.lat, r: opt.r, d });
+      }
+    }
+    return out;
+  };
+  /** Ist die neue Route besser als die bisher beste (alt)? Tragen zählt dreifach, Schieben einfach; ein grosser Umweg gegenüber der ersten Route (ref; mehr als das 1,5-Fache plus 2 km) zählt nicht. */
+  RT.mtbBesser = function (alt, neu, ref) {
+    const O = RT.MTB_ANSTIEG, kost = (A) => 3 * A.tragen_m + A.schieben_m, L0 = (ref || alt).L;
+    if (neu.L > L0 * O.umweg_f + O.umweg_m) return false;
+    return kost(neu) < kost(alt);
   };
 
   /* ---------------- Wandern und Trail: Weg endet vor dem Punkt (wegende-1.0) ----------------

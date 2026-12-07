@@ -2284,8 +2284,15 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       if (m && m !== geladeneMarke) { const box = document.getElementById("neu-daten"); if (box) box.hidden = false; }
     } catch (e) {}
   };
+  /* V9.90.1 tageswechsel-1.0: «heute» wird beim Laden festgelegt. Bleibt die App über Nacht im Hintergrund, stand am Morgen noch der Vortag (Heute, KW, Plan, «Heute senden»).
+     Beim Zurückkehren (und alle 5 Minuten, solange sie offen ist) vergleichen wir mit dem Datum des Geräts; ist ein neuer Tag, lädt die Seite neu (merkt sich das Gerät das Passwort, bleibt sie entsperrt). */
+  const tagStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const ladeTag = tagStr();
+  const tagGewechselt = () => { try { if (tagStr() !== ladeTag && !window.SPUREN_KEIN_TAGWECHSEL) { location.reload(); return true; } } catch (e) {} return false; };
+  setInterval(() => { if (document.visibilityState === "visible") tagGewechselt(); }, 300000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
+    if (tagGewechselt()) return;
     try { if (window.V55 && window.V55.standAktualisieren) window.V55.standAktualisieren(); } catch (e) {}
     if (Date.now() - letztePruefung > 180000) { letztePruefung = Date.now(); neuePruefen(); }
   });
@@ -2400,6 +2407,10 @@ const RACES = IS_DEMO ? [
   { name: "Ironman 70.3 Jesolo", short: "Jesolo", date: "2027-04-24" },
   { name: "Ironman Hamburg", short: "Hamburg", date: "2027-06-06" },
 ];
+/* V9.90.2 rennen-1.0: die Rennliste gilt überall gleich – Rennen aus den Daten (config.races; ohne sie die Beispiele) plus die der Seite (Planeinstellungen → Rennen). Vorher zählten Kopfzeile, Zonen-Urteil und
+   Heute-Karte die fest eingebauten Beispiele, der Plan aber config.races. */
+const alleRennen = () => { const b = (D.config && D.config.races) || RACES; try { return window.V75UI && window.V75UI.rennenAlle ? window.V75UI.rennenAlle(b) : b; } catch (e) { return b; } };
+const zaehlerZeichnen = () => { const el = document.getElementById("countdowns"); if (el) el.innerHTML = alleRennen().filter((r) => daysTo(r.date) >= 0).map((r) => `<div>${esc(r.short || r.name)} <b>${daysTo(r.date)}</b> Tage</div>`).join(""); };
 const dateCH = (s) => pd(s).toLocaleDateString("de-CH");
 const dLabel = (s) => pd(s).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" });
 const hmm = (sec) => ZEIT.hms(sec);   // V9.79.0 zeitformat-2.0: Dauern wie enduco
@@ -2760,7 +2771,7 @@ const isUserItem = (id) => String(id).startsWith("u-");
    ===================================================================== */
 const daysTo = (s) => Math.round((pd(s) - today) / DAY);
 document.getElementById("banner").hidden = !D.demo;
-document.getElementById("countdowns").innerHTML = RACES.map((r) => `<div>${esc(r.short)} <b>${daysTo(r.date)}</b> Tage</div>`).join("");
+zaehlerZeichnen(); document.addEventListener("meinplan", zaehlerZeichnen);
 document.getElementById("stand").textContent = !D.demo && D.updated ? "Stand " + D.updated : "";
 
 const TAB_NAMES = ["karte", "heute", "kalender", "plan", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests",
@@ -4620,7 +4631,7 @@ function isoWeek(dt) { const d = new Date(dt); d.setHours(0, 0, 0, 0); d.setDate
 function v5Start() {
   if (!window.V5UI) return;
   V5_READY = V5UI.init({ D, chart, css, fmt, esc, dateCH, dLabel, pd, iso, today, SPORTS, IS_DEMO, hrsOf, effS, shareOrDownload, ACT_BY_ID, charts, mmss, hmm, ringSVG, weights,
-    planRoute: () => (window.RTUI ? window.RTUI.planRoute() : null), pmcHeute: () => FK.pmcMorgen(pmc(), iso(today)), pmc: () => pmc(), races: () => (D.config?.races || RACES), tests: () => testsWithStatus() }).then(() => { if (window.V59) V59.init(V5UI.C); }).catch((e) => console.error(e));
+    planRoute: () => (window.RTUI ? window.RTUI.planRoute() : null), pmcHeute: () => FK.pmcMorgen(pmc(), iso(today)), pmc: () => pmc(), races: () => alleRennen(), rennenBasis: () => (D.config?.races || RACES), tests: () => testsWithStatus() }).then(() => { if (window.V59) V59.init(V5UI.C); }).catch((e) => console.error(e));
 }
 const charts = {};
 if (window.Chart) {
@@ -4742,7 +4753,7 @@ const TABS = {
   heute: {
     draw() {
       document.getElementById("today-date").textContent = today.toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (D.updated ? " · Daten vom " + D.updated : "");
-      const racesEl = document.getElementById("races"); if (racesEl) racesEl.innerHTML = RACES.map((r) => { const d = daysTo(r.date); return `<div class="race"><span class="n">${esc(r.short)}</span><b class="d">${Math.floor(d / 7)} Wochen</b><small>${d} Tage · ${dateCH(r.date)}</small></div>`; }).join("");
+      const racesEl = document.getElementById("races"); if (racesEl) racesEl.innerHTML = alleRennen().map((r) => { const d = daysTo(r.date); return `<div class="race"><span class="n">${esc(r.short)}</span><b class="d">${Math.floor(d / 7)} Wochen</b><small>${d} Tage · ${dateCH(r.date)}</small></div>`; }).join("");
       const i = D.days.length - 1, d = D.days[i];
       if (!d) {
         document.getElementById("today-main").innerHTML = `<p class="hint">Noch keine Tageswerte. Sie kommen mit dem ersten Garmin-Update.</p>`;
@@ -5049,7 +5060,7 @@ const TABS = {
       const von = iso(weeks[0]), bis = iso(today), Z = D.zonen || [], name = SPORTS[sp].label;
       const S = FK.zoneSummary(D.activities, Z, sp, von, bis);
       const acts = D.activities.filter((a) => a.sport === sp && a.date >= von && a.date <= bis);
-      const nx = RACES.filter((r) => r.date >= bis).sort((x, y) => x.date.localeCompare(y.date))[0];
+      const nx = alleRennen().filter((r) => r.date >= bis).sort((x, y) => x.date.localeCompare(y.date))[0];
       let bereit = null; try { if (window.V5UI && V5UI.befinden) bereit = FK.readiness(D.days, D.activities, V5UI.befinden(), bis).status; } catch (e) {}
       const V = FK.zoneVerdict(S, { wettkampf: nx ? { name: nx.short, tage: Math.round((pd(nx.date) - today) / DAY) } : null, bereitschaft: bereit,
         einheitenProWoche: acts.length / n, stundenProWoche: acts.reduce((s, a) => s + hrsOf(a), 0) / n, sportName: name });
@@ -5479,7 +5490,7 @@ function testplanSeite() {
   const leer = { vorschlaege: [], konflikte: [] };
   if (!window.V62 || !window.AN || !window.V6) return leer;
   try {
-    const heute = iso(today), rennen = V6.rennenPrio((D.config && D.config.races) || RACES), S = AN.saison(heute, rennen);
+    const heute = iso(today), rennen = V6.rennenPrio(alleRennen()), S = AN.saison(heute, rennen);
     if (!S) return leer;
     const lac = D.lactate || [], st = (D.schwellen && D.schwellen.tests) || [];
     const stufen = (sp) => [...lac.filter((l) => l.kind === "stufentest" && (l.sport || "rad") === sp).map((l) => ({ date: l.date, ausbelastet: l.ausbelastet })),
@@ -5499,7 +5510,7 @@ function testAbgleich(tests) {
   if (!window.V62 || !V62.abgleich) return [];
   try {
     const planTests = (mo) => (window.V7UI && V7UI.meinPlanWoche ? V7UI.meinPlanWoche(mo) : []).filter((x) => x && x.e && x.e.test).map((x) => ({ date: x.date, kind: x.e.test, sport: x.sport }));
-    return V62.abgleich(tests, { heute: iso(today), verf: window.V64UI && V64UI.verfuegbarkeit ? V64UI.verfuegbarkeit() : null, sperren: tpSperren(), rennen: window.V6 ? V6.rennenPrio((D.config && D.config.races) || RACES) : [], planTests });
+    return V62.abgleich(tests, { heute: iso(today), verf: window.V64UI && V64UI.verfuegbarkeit ? V64UI.verfuegbarkeit() : null, sperren: tpSperren(), rennen: window.V6 ? V6.rennenPrio(alleRennen()) : [], planTests });
   } catch (e) { console.error(e); return []; }
 }
 function drawTests() {                         // Testkalender (seit V6.0.2 unter Plan)
@@ -5535,7 +5546,7 @@ function tpExtra() {
 
 function calEvents(ds) {
   const ev = [];
-  (D.config?.races || RACES).forEach((r) => { if (r.date === ds) ev.push({ cls: "race", text: r.short || r.name, title: r.name }); });
+  alleRennen().forEach((r) => { if (r.date === ds) ev.push({ cls: "race", text: r.short || r.name, title: r.name }); });
   testsWithStatus().forEach((t) => { if (t.date === ds) ev.push({ cls: "test", text: (t.done ? "✓ " : "") + testName(t) + (t.status === "vorschlag" && !t.done ? " (Vorschlag)" : ""), title: t.note || "" }); });
   (D.lactate || []).forEach((l) => { if (l.date === ds && !(D.tests || []).some((t) => t.kind === l.kind && Math.abs(pd(l.date) - pd(t.date)) <= 4 * DAY)) ev.push({ cls: "test", text: "✓ " + KIND[l.kind], title: l.block || "" }); });
   cssTests().forEach((c) => { if (!c.geschaetzt && c.datum === ds && !(D.tests || []).some((t) => t.kind === "css" && Math.abs(pd(c.datum) - pd(t.date)) <= 4 * DAY)) ev.push({ cls: "test", text: "✓ CSS-Test", title: Number.isFinite(FK.css(c.t400, c.t200)) ? `CSS ${mmss(FK.css(c.t400, c.t200))} /100 m` : "" }); });

@@ -353,6 +353,7 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .kv.pl-rk-kv { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kv.pl-rk-kv div:last-child b { font-size: 19px; }
 .pl-etappen { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; }
+.pl-rk-ziel { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); } .pl-rk-ziel b { color: var(--fg); font-variant-numeric: tabular-nums; }
 .pl-etappen span { display: inline-flex; align-items: center; gap: 6px; }
 .pl-etappen i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--sp); background: var(--surface);
   background: color-mix(in srgb, var(--sp) 18%, transparent); }
@@ -1183,6 +1184,15 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-regler input[type="range"]:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 10px; }
 .pe-text { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .pe-daten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 10px; }
+/* V9.90.2 rennen-1.0: Sportart-Chips, Felder mit Einheit, Zielzeit in drei Feldern */
+.pe-chips { border: 0; padding: 0; margin: 6px 0 10px; display: flex; flex-wrap: wrap; gap: 8px; } .pe-chips legend { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 6px; float: left; width: 100%; }
+.pe-chip { position: relative; } .pe-chip input { position: absolute; opacity: 0; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.pe-chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: 600 14px/1 var(--f-body); }
+.pe-chip input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); } .pe-chip input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pe-einheit { display: flex; align-items: center; gap: 6px; color: var(--muted); } .pe-einheit input { flex: 1 1 auto; min-width: 0; }
+.rn-zeit { grid-template-columns: repeat(3, 1fr); } [data-rn-felder] .pe-daten + .pe-daten { margin-top: 0; }
+[data-rn-felder] select, .pe-daten select { min-height: 44px; padding: 8px 10px; font: inherit; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 12px; }
+
 .pe-daten label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .pe-daten input { min-height: 44px; padding: 8px 10px; font: inherit; color: var(--fg); }
 .pe-check > span svg { color: transparent; border: 2px solid var(--line-2); border-radius: 6px; }
@@ -1942,6 +1952,12 @@ body.k4-edit .kal-v7.k4 .k4-r-kopf { display: none; }
 #woche-card .wl-phase { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .es-profil { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 18px; text-align: center; }
 .es-profil .es-avatar { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); }
+.es-profil .es-avatar { overflow: hidden; } .es-profil .es-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.es-profil .es-avatar-w { position: relative; display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.es-profil .es-av-plus { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-fg); font: 700 18px/1 var(--f-display); border: 2px solid var(--surface); }
+.es-profil .es-av-k { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.es-profil .es-av-hint { margin: 0; font-size: 12px; max-width: 28em; } .es-profil .es-av-hint.down { color: var(--bad-text); }
+.kopf-knopf.mit-foto { padding: 0; } .kopf-knopf .kopf-foto { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; border: 1px solid var(--line); }
 .es-profil b { display: block; font-size: 20px; }
 .es-profil small { color: var(--muted); }
 

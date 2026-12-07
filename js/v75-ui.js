@@ -80,7 +80,7 @@
     if (!bereit()) return null;
     const K = kontext(); if (!K || !K.S || !K.vg || !K.basis75) return null;
     const { E, ab, ba } = basisAb(K, sel); if (!ba) return null;
-    const A = V75().aufteilungFuer(E.sportart), R1 = (x) => V75().rampe(K.S.wochen, ba, K.vg.spitze, x, A);
+    const A = V75().aufteilungFuer(E.sportart), R1 = (x) => V75().rampe(K.S.wochen, ba, K.vg.spitze, x, A, E.lager);
     const R0 = K.rampe && K.rampe.length ? K.rampe[0] : null, mix = (R) => R.map((r, i) => (i === 0 && R0 ? R0 : r));
     const Rneu = R1(E.steigerung);
     return { R: mix(Rneu), Rneu, lo: mix(R1(V75().STEIGERUNG.min)), hi: mix(R1(V75().STEIGERUNG.max)), S: K.S, spitze: K.vg.spitze, jetzt: K.vg.jetzt,
@@ -174,6 +174,144 @@
     seite(isNum(i) && i >= 0 && i < SEITEN.length ? i : 0);
   };
   M.oeffnen = M.flow;
+  /* ---------- V9.90.2 rennen-1.0: Rennen mit Sportart, Strecke, Höhenmetern und Zielzeit ---------- */
+  /** Alle Rennen: die aus den Daten (config.races) plus die dieses Geräts und der Daten aus «pe-rennen» (V75.rennenAlle). Ohne bereite Seite die Rennen aus den Daten unverändert. */
+  M.rennenAlle = function (base) {
+    try { const E = bereit() ? M.einstellungen() : null; return E && V75().rennenAlle ? V75().rennenAlle(base, E.rennen) : Array.isArray(base) ? base : []; } catch (e) { console.error(e); return Array.isArray(base) ? base : []; }
+  };
+  /** Die Rennen ohne die der Seite: wie in index.html (config.races, ohne sie die eingebauten Beispiele der Demo). */
+  const basis = () => { try { return (C.rennenBasis ? C.rennenBasis() : (C.D.config && C.D.config.races)) || []; } catch (e) { return []; } };
+  const rennenListe = () => { const E = M.einstellungen(); return (E && E.rennen) || []; };
+  function rennenSatz() {
+    const L = M.rennenAlle(basis()).filter((r) => r.date >= heute()).slice(0, 3);
+    return L.length ? L.map((r) => `${r.short || r.name} ${tagKurz(r.date)}${r.prio ? " (" + r.prio + ")" : ""}`).join(" · ") : "keine kommenden Rennen – Rennen mit Sportart, Strecke und Zielzeit eintragen";
+  }
+  const RN_NAME = () => V75().RENNEN.namen;
+  const RN_PRIO = { A: "Hauptrennen", B: "wichtiges Vorbereitungsrennen", C: "Test- oder Spassrennen" };
+  /** Eine Zeile je Rennen: Sportart, Strecke, Zielzeit. */
+  function rennenKurz(r) {
+    const K = V75().rennenKennzahlen(r), teile = [RN_NAME()[r.sport] || null].concat(K.etappen.map((e) => e.text)).filter(Boolean);
+    if (K.zeit) teile.push("Ziel " + K.zeit);
+    return teile.join(" · ") || "Sportart und Strecke fehlen noch";
+  }
+  M.rennenKurz = rennenKurz;
+  function rennenBlatt(i, zur) {
+    const L = M.rennenAlle(basis());
+    const zeilen = L.map((r) => `<li><button type="button" data-rn="${esc(r.rid)}"><span><b>${esc(r.name)}</b><small>${esc(tagLang(r.date))} · ${esc(r.prio || "B")} · ${esc(rennenKurz(r))}</small></span>${pfeil()}</button></li>`).join("");
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Rennen</h2>
+        <p class="sub">Datum und Priorität steuern den Plan (Aufbau, Taper, Erholung). Sportart, Strecke, Höhenmeter und Zielzeit zeigen dir, worauf du trainierst und mit welchem Tempo.</p></div>
+      <ul class="v6-aktionen pe-liste">${zeilen || `<li class="mp-leer">Noch kein Rennen eingetragen.</li>`}</ul>
+      <p class="pe-meldung" data-pe-msg hidden></p>
+      <div class="row"><button type="button" class="btn primary" data-rn-neu${L.length >= V75().RENNEN.max ? " disabled" : ""}>+ Rennen hinzufügen</button></div>
+      <p class="hint">${esc(V75().VERSIONS.rennen)}: Rennen, die schon in deinen Daten stehen, kannst du ergänzen (Strecke, Zielzeit), ändern oder ausblenden; neue gelten sofort im Plan. Höchstens ${V75().RENNEN.max} Rennen.
+        Der Wochenplan bleibt auf Schwimmen, Rad und Laufen ausgelegt – andere Sportarten legen Datum, Priorität und Zielwerte fest, ersetzen aber nicht den Triathlon-Plan.</p>${fuss("")}`);
+    ov.querySelectorAll("[data-rn]").forEach((b) => (b.onclick = () => rennenEdit(i, b.dataset.rn, zur)));
+    ov.querySelector("[data-rn-neu]").onclick = () => rennenEdit(i, null, zur);
+    if (zur) ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
+    return ov;
+  }
+  const zahlLesen = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : null; };
+  /** Zielzeit aus den drei Feldern (Std, Min, Sek) → Sekunden oder null (alle leer). */
+  const zielLesen = (h, m, s) => { const a = [h, m, s].map((x) => zahlLesen(x)); if (a.every((x) => x == null)) return null; return Math.round((a[0] || 0) * 3600 + (a[1] || 0) * 60 + (a[2] || 0)); };
+  function rennenFelder(sport, r) {
+    const v = (k) => (r && r[k] != null ? esc(String(r[k]).replace(".", ",")) : ""), num = (k, titel, einheit, extra) => `<label>${esc(titel)}<span class="pe-einheit"><input type="text" inputmode="decimal" data-rf="${k}" value="${v(k)}" ${extra || ""}> ${esc(einheit)}</span></label>`;
+    if (sport === "triathlon") {
+      const K = V75().RENNEN.klassen, kl = (r && r.klasse) || "eigen";
+      return `<label>Distanzklasse<select data-rf-klasse>${Object.keys(K).map((k) => `<option value="${k}"${kl === k ? " selected" : ""}>${esc(K[k].name)}</option>`).join("")}<option value="eigen"${kl === "eigen" ? " selected" : ""}>Eigene Strecken</option></select></label>
+        <div class="pe-daten">${num("schwimm_m", "Schwimmen", "m")}${num("rad_km", "Rad", "km")}${num("rad_hm", "Rad aufwärts", "Hm")}</div><div class="pe-daten">${num("lauf_km", "Laufen", "km")}${num("lauf_hm", "Laufen aufwärts", "Hm")}</div>`;
+    }
+    if (sport === "schwimm") return `<div class="pe-daten">${num("schwimm_m", "Strecke", "m")}</div>`;
+    if (sport === "ski") return `<div class="pe-daten">${num("hm", "Aufstieg", "Hm")}${num("km", "Strecke (freiwillig)", "km")}</div>`;
+    return `<div class="pe-daten">${num("km", "Strecke", "km")}${num("hm", "Höhenmeter aufwärts", "Hm")}</div>`;
+  }
+  /** Blatt zum Eintragen oder Ändern: zuerst die Sportart, dann die passenden Felder. rid = null → neues Rennen. zur = was «‹» tut (sonst zurück zur Liste). */
+  function rennenEdit(i, rid, zur) {
+    const L = M.rennenAlle(basis()), alt = rid ? L.find((r) => r.rid === rid) : null;
+    const R0 = alt ? Object.assign({}, alt) : { sport: null, prio: "B", date: "", name: "", short: "" };
+    const ausDaten = !!alt && /^c-\d{4}-\d{2}-\d{2}$/.test(alt.rid);        // Rennen aus den Daten (auch ergänzt): nicht löschen, sondern ausblenden – sonst käme es in der alten Fassung zurück
+    const z0 = Number.isInteger(R0.ziel_s) ? R0.ziel_s : null, zh = z0 != null ? Math.floor(z0 / 3600) : "", zm = z0 != null ? Math.floor((z0 % 3600) / 60) : "", zs = z0 != null ? z0 % 60 : "";
+    const sportChips = V75().RENNEN.sportarten.map((k) => `<label class="pe-chip"><input type="radio" name="rn-sport" value="${k}"${R0.sport === k ? " checked" : ""}><span>${esc(RN_NAME()[k])}</span></label>`).join("");
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">${alt ? "Rennen ändern" : "Neues Rennen"}</h2>
+        <p class="sub">${ausDaten ? "Dieses Rennen steht in deinen Daten. Was du hier einträgst, ergänzt es." : "Zuerst die Sportart, dann passen sich die Felder an."}</p></div>
+      <fieldset class="pe-chips"><legend>Sportart</legend>${sportChips}</fieldset>
+      <div data-rn-felder>${R0.sport ? rennenFelder(R0.sport, R0) : `<p class="hint">Wähle oben die Sportart.</p>`}</div>
+      <label>Name<input type="text" data-rn-name maxlength="60" value="${esc(R0.name || "")}" placeholder="z. B. Ironman 70.3 Kraichgau"></label>
+      <div class="pe-daten"><label>Kurzname<input type="text" data-rn-short maxlength="20" value="${esc(R0.short || "")}" placeholder="z. B. Kraichgau"></label><label>Datum<input type="date" data-rn-date value="${esc(R0.date || "")}"></label></div>
+      <label>Priorität<select data-rn-prio>${["A", "B", "C"].map((p) => `<option value="${p}"${R0.prio === p ? " selected" : ""}>${p} – ${esc(RN_PRIO[p])}</option>`).join("")}</select></label>
+      <fieldset class="pe-chips"><legend>Zielzeit (freiwillig)</legend><div class="pe-daten rn-zeit"><label>Std<input type="text" inputmode="numeric" data-rz="h" value="${zh}"></label><label>Min<input type="text" inputmode="numeric" data-rz="m" value="${zm}"></label><label>Sek<input type="text" inputmode="numeric" data-rz="s" value="${zs}"></label></div></fieldset>
+      <p class="ek-text" data-rn-tempo role="status" aria-live="polite"></p>
+      <p class="warn-t" data-pef hidden></p>${fuss(`${alt ? `<button type="button" class="btn" data-rn-weg>${ausDaten ? "Ausblenden" : "Löschen"}</button>` : ""}${okKnopf()}`)}`);
+    const zurueck = () => (zur ? zur() : rennenBlatt(i));      // vom Plan aus: «‹» schliesst und kehrt zum Plan zurück, aus den Planeinstellungen: zur Liste
+    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zurueck));
+    const wert = (k) => { const e = ov.querySelector(`[data-rf="${k}"]`); return e ? zahlLesen(e.value) : null; };
+    const sportNun = () => { const c = ov.querySelector('input[name="rn-sport"]:checked'); return c ? c.value : null; };
+    const lesen = () => {
+      const sp = sportNun(), r = { sport: sp, name: ov.querySelector("[data-rn-name]").value.trim(), short: ov.querySelector("[data-rn-short]").value.trim(), date: ov.querySelector("[data-rn-date]").value,
+        prio: ov.querySelector("[data-rn-prio]").value, ziel_s: zielLesen(ov.querySelector('[data-rz="h"]').value, ov.querySelector('[data-rz="m"]').value, ov.querySelector('[data-rz="s"]').value) };
+      if (sp === "triathlon") { r.klasse = ov.querySelector("[data-rf-klasse]") ? ov.querySelector("[data-rf-klasse]").value : "eigen"; r.schwimm_m = wert("schwimm_m"); r.rad_km = wert("rad_km"); r.rad_hm = wert("rad_hm"); r.lauf_km = wert("lauf_km"); r.lauf_hm = wert("lauf_hm"); }
+      else if (sp === "schwimm") r.schwimm_m = wert("schwimm_m");
+      else if (sp === "ski") { r.hm = wert("hm"); r.km = wert("km"); }
+      else if (sp) { r.km = wert("km"); r.hm = wert("hm"); }
+      return r;
+    };
+    const tempo = () => {
+      const el = ov.querySelector("[data-rn-tempo]"), r = lesen(), f = r.sport ? V75().rennenPruefen(Object.assign({ rid: "x" }, r)) : "Sportart wählen";
+      if (!r.sport || !r.ziel_s) { el.textContent = r.ziel_s ? "" : "Mit einer Zielzeit rechnet die Seite dir das Tempo aus."; return; }
+      if (f && /Strecke|Aufstieg|Radstrecke|Laufstrecke|Schwimmstrecke/.test(f)) { el.textContent = "Strecke eintragen, dann siehst du das Zieltempo."; return; }
+      const K = V75().rennenKennzahlen(r); el.textContent = K.tempo.length ? "Ziel: " + K.tempo.join(" · ") + "." : "";
+    };
+    const felderNeu = () => {
+      const sp = sportNun(), cur = lesen(); if (!sp) return;
+      ov.querySelector("[data-rn-felder]").innerHTML = rennenFelder(sp, Object.assign({}, R0.sport === sp ? R0 : {}, cur, sp === "triathlon" && !cur.klasse ? { klasse: "halb" } : {}));
+      if (sp === "triathlon" && ov.querySelector("[data-rf-klasse]")) klasseSetzen(ov.querySelector("[data-rf-klasse]").value, true);
+      bindFelder(); tempo();
+    };
+    const klasseSetzen = (k, nurLeer) => {
+      const K = V75().RENNEN.klassen[k]; if (!K) return;
+      for (const f of ["schwimm_m", "rad_km", "lauf_km"]) { const e = ov.querySelector(`[data-rf="${f}"]`); if (e && (!nurLeer || e.value === "")) e.value = String(K[f]).replace(".", ","); }
+    };
+    function bindFelder() {
+      ov.querySelectorAll("[data-rf]").forEach((e) => (e.oninput = () => { const sel = ov.querySelector("[data-rf-klasse]"); if (sel && /^(schwimm_m|rad_km|lauf_km)$/.test(e.dataset.rf)) sel.value = "eigen"; tempo(); }));
+      const sel = ov.querySelector("[data-rf-klasse]"); if (sel) sel.onchange = () => { klasseSetzen(sel.value, false); tempo(); };
+    }
+    ov.querySelectorAll('input[name="rn-sport"]').forEach((x) => (x.onchange = felderNeu));
+    ov.querySelectorAll("[data-rz]").forEach((x) => (x.oninput = tempo));
+    bindFelder(); tempo();
+    const speichern = async (neueListe, ok) => {
+      const fe = ov.querySelector("[data-pef]");
+      if (neueListe.length > V75().RENNEN.max) { fe.textContent = "Höchstens 20 Rennen."; fe.hidden = false; return; }
+      ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      const f = await sichern("pe-rennen", { liste: neueListe });
+      if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); fe.textContent = f + "."; fe.hidden = false; return; }
+      toast(ok);
+      if (zur) { zur(); } else rennenBlatt(i);
+    };
+    const ohneAlt = () => rennenListe().filter((x) => x.rid !== (alt ? alt.rid : null));
+    const weg = ov.querySelector("[data-rn-weg]");
+    if (weg) weg.onclick = () => speichern(ohneAlt().concat(ausDaten ? [{ rid: alt.rid, weg: true }] : []), ausDaten ? "Rennen ausgeblendet." : "Rennen gelöscht.");
+    ov.querySelector("[data-peok]").onclick = () => {
+      const r = lesen(), fe = ov.querySelector("[data-pef]");
+      if (!r.sport) { fe.textContent = "Sportart wählen."; fe.hidden = false; return; }
+      r.rid = alt ? alt.rid : "r" + Date.now().toString(36);
+      for (const k of Object.keys(r)) if (r[k] == null || r[k] === "") delete r[k];
+      if (r.ziel_s == null) delete r.ziel_s;
+      const f = V75().rennenPruefen(r);
+      if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
+      speichern(ohneAlt().concat([r]), alt ? "Rennen gespeichert." : "Rennen hinzugefügt.");
+    };
+    return ov;
+  }
+  /** Von aussen (Plan → Rennen): ein Rennen ändern oder ein neues eintragen; «‹» und Speichern schliessen das Blatt. */
+  M.rennenEdit = function (rid, nachher) {
+    if (!bereit()) return;
+    const zu = () => { V59().schliessen(); if (typeof nachher === "function") nachher(); };
+    rennenEdit(0, rid || null, zu);
+  };
+  /** V9.90.0 trainingslager-1.0: Satz zur Zeile «Trainingslager». */
+  function lagerSatz(E) {
+    const L = E.lager;
+    return L ? `${tagLang(L.von)} bis ${tagLang(L.bis)} – ${L.umfang} % Umfang, danach Erholungswoche` : "keines – Zeitraum mit mehr Umfang festlegen, die Wochen davor und danach passen sich an";
+  }
   function indoorSatz(E, sport) {
     const p = E.indoor[sport];
     return p ? `${tagLang(p.von)} bis ${tagLang(p.bis)} – ${sport === "rad" ? "Rad-Einheiten auf der Rolle" : "Läufe auf dem Laufband"}`
@@ -202,6 +340,8 @@
           ${zeile(`data-pe="verf"`, ic("kalender", 22), "Standardwoche", vt || "Zeit und Sportarten je Wochentag – gilt für jede Woche")}
           ${zeile(`data-pe="verfwoche"`, ic("kalender", 22), "Einzelne Woche", "Eine Kalenderwoche wählen und von Hand ändern – sonst gilt die Standardwoche")}
           ${zeile(`data-pe="lang"`, ic("uhr", 22), "Tage für lange Einheiten", langText(E.lang))}
+          ${zeile(`data-pe="rennen"`, ic("flagge", 22), "Rennen", rennenSatz())}
+          ${zeile(`data-pe="lager"`, ic("flagge", 22), "Trainingslager", lagerSatz(E))}
           ${zeile(`data-pe="tests"`, ic("tacho", 22), "Leistungstests", "Testkalender – die Seite schlägt die Termine vor")}
           ${zeile(`data-pe="garmin"`, ic("geraet", 22), "Garmin senden", garminText(E))}</ul>
         <p class="hint">Die Standardwoche gilt für jede Woche; unter «Einzelne Woche» änderst du eine Woche von Hand (einen Tag auch im Tagesblatt). Die Tage für lange Einheiten gelten ab der nächsten Woche.
@@ -316,7 +456,7 @@
     if (art === "verfwoche") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), window.V92UI && window.V92UI.startWoche ? window.V92UI.startWoche() : null); return; }   // V9.74.0 zwei-felder-1.0
     if (art === "verf") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), null, { standard: true }); return; }   // V7.6.1 verfuegbarkeit-1.1; V9.2 «Woche einstellen», jede Woche so
     if (art === "tests") { V59().schliessen(); if (window.APP && window.APP.showTab) window.APP.showTab("plan-tests"); else location.hash = "#plan-tests"; return; }
-    const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "stile" ? stileBlatt(i)
+    const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "rennen" ? rennenBlatt(i) : art === "lager" ? lagerBlatt(i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "stile" ? stileBlatt(i)
       : art === "kraft" ? kraftBlatt(i) : art === "kraftwoche" ? kraftWocheBlatt(sport, i) : art === "lang" ? langBlatt(i) : art === "kurs" ? kursBlatt(i)
       : art === "sportart" ? sportartBlatt(i) : art === "garmin" ? garminBlatt(i) : null;
     if (!ov) return;
@@ -374,6 +514,44 @@
     };
     const zur = ov.querySelector("[data-pe-ber]");
     if (zur) zur.onclick = () => speichernUnd(ov, i, "pe-basis-" + sport, { wert: null }, `Basis-Fitness ${SPORT_NAME[sport]} wieder berechnet – gilt ab der Woche vom ${ab}.`);
+    return ov;
+  }
+  /** V9.90.0 trainingslager-1.0: Zeitraum, Umfang, Wirkung auf die Wochen (Vorschau aus V75.lagerWochen). */
+  function lagerBlatt(i) {
+    const E = M.einstellungen(), p = E.lager, U = V75().LAGER.umfang, wahl = [];
+    for (let u = U.min; u <= U.max; u += U.schritt) wahl.push(u);
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingslager</h2>
+        <p class="sub">Eine Zeit mit mehr Training: Der Plan hebt den Umfang an, gibt allen Sportarten Zeit und plant danach eine Erholungswoche.</p></div>
+      <div class="pe-daten"><label>von<input type="date" data-pev value="${esc(p ? p.von : heute())}"></label><label>bis<input type="date" data-peb value="${esc(p ? p.bis : "")}"></label></div>
+      <div class="pe-daten"><label>Umfang<select data-peu>${wahl.map((u) => `<option value="${u}"${(p ? p.umfang : U.standard) === u ? " selected" : ""}>${u} %</option>`).join("")}</select></label></div>
+      <p class="ek-text" data-pe-wirkung></p>
+      <p class="hint">${esc(V75().VERSIONS.lager)} (eigene Festlegung, Training): mindestens 3, höchstens 28 Tage; die ersten 7 Lagertage voll, danach die Hälfte des Zuschlags; höchstens 20 Stunden je Woche;
+        ab 5 Tagen folgt eine Erholungswoche, die Erholung im Lager entfällt; Tage mit «kein Training» bleiben frei; in Taper- und Rennwochen bleibt der Umfang. Die Einheiten verteilt der Plan wie sonst – du kannst sie wie gewohnt ändern.</p>
+      <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn" data-pe-weg>Kein Trainingslager</button>` : ""}${okKnopf()}`)}`);
+    const lesen = () => ({ von: ov.querySelector("[data-pev]").value, bis: ov.querySelector("[data-peb]").value, umfang: +ov.querySelector("[data-peu]").value });
+    const vorschau = () => {
+      const L = lesen(), el = ov.querySelector("[data-pe-wirkung]"), K = kontext();
+      if (!L.von || !L.bis) { el.textContent = "Wähle von und bis, dann siehst du hier, welche Wochen sich ändern."; return; }
+      const f = V75().pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang });
+      if (f) { el.textContent = f + "."; return; }
+      const LW = V75().lagerWochen((K && K.S && K.S.wochen) || [], L), teile = [];
+      for (const [mo, I] of LW.info) {
+        if (I.art === "lager") teile.push(`Woche vom ${tagLang(mo)}: ${I.tage} Lagertag${I.tage === 1 ? "" : "e"}, ${I.faktor > 1.005 ? "+" + Math.round((I.faktor - 1) * 100) + " % Umfang" : "Umfang bleibt (Rennwoche)"}`);
+        else teile.push(`Woche vom ${tagLang(mo)}: Erholungswoche`);
+      }
+      el.textContent = teile.join(" · ") + ".";
+    };
+    ov.querySelectorAll("[data-pev],[data-peb],[data-peu]").forEach((x) => (x.onchange = vorschau)); vorschau();
+    const weg = ov.querySelector("[data-pe-weg]");
+    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { von: null, bis: null }, "Trainingslager entfernt.");
+    ov.querySelector("[data-peok]").onclick = () => {
+      const L = lesen(), fe = ov.querySelector("[data-pef]");
+      if (!L.von || !L.bis) { fe.textContent = "Von und bis wählen."; fe.hidden = false; return; }
+      const f = V75().pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang });
+      if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
+      if (p && p.von === L.von && p.bis === L.bis && p.umfang === L.umfang) { seite(i); return; }
+      speichernUnd(ov, i, "pe-lager", L, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`);
+    };
     return ov;
   }
   function indoorBlatt(sport, i) {
