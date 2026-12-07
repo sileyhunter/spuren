@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.88.1 · 07.12.2026 · Roboter: Skitour-Diagnose, lesbare Planer-Fehler, Sonde mit Wiederholungen (netz-lauf-1.3)
+Lauf mit Internet nach V9.88.0 (nur Strecken): **Skitour Parkplatz St. Martin → Piz Titschal** fiel wieder auf «von Hand» zurück (4.4 km Luftlinie, 100 % von Hand), obwohl swisstopo mit 200 antwortete; der Roboter sagte aber nicht, warum. Und **Rennrad Zürich Enge–Meilen** schlug auf dem Desktop einmal an: eine der beiden Varianten («velofreundlich») bekam von BRouter «400», der Planer gibt dann die ganze Route auf (die iPhone-Läufe desselben Laufs gingen mit 200 durch), im Bericht stand nur «[object Object]».
+- **Roboter:** Fehlertexte des Planers lesbar (`e.text · e.detail` statt «[object Object]»), bis zu 4 Anfragen mit vollem Antworttext (330 Zeichen).
+- **Skitour-Diagnose (skitour-diagnose-1.0):** im Lauf mit Internet fragt der Roboter swisstopo selbst (gleiche Anfrage wie die Seite) und schreibt in den Bericht: Anzahl Objekte im Ausschnitt, ihre Namen, Abstand der nächsten Skitourenroute zu Start und Ziel (der Planer schliesst nur bis 150 m an) und den Grund je Abschnitt.
+- **Sonde (rennrad-varianten-1.0):** `tools/brouter_probe.py` fragt «schnell», «velo» und «ruhig» für Zürich Enge–Meilen je achtmal hintereinander; so sieht man, ob ein «400» zufällig oder immer kommt.
+- Neu `tests/test_v9881.cjs`. Seite unverändert (Cache bleibt `notebook-v9880-heute-schalter-2026-12-07`).
+
 ## V9.88.0 · 07.12.2026 · Heute kompakter, Analyse mit Schalter, Dunkel/Hell besser treffbar (erholung-kompakt-1.0, analyse-schalter-1.0, einstellungen-thema-1.0)
 Drei Vorschläge aus dem Roboter-Lauf, von Silas freigegeben («Ja, umsetzen»), mit Bildern «Stand jetzt» und «Vorschlag» vorab gezeigt.
 - **Heute (erholung-kompakt-1.0):** Die Karte «Erholung, Schlaf, Belastung» zeigt die drei Ringe und zwei Knöpfe. Die drei Textzeilen (Einordnung, Tagesform, Woche) stehen hinter dem neuen Knopf «Einordnung ▾» und gehen nicht verloren; der Zustand bleibt beim Neuzeichnen, beim Neuladen ist alles zu. Karte im iPhone-Format ca. 295 statt 481 Pixel hoch, «Check-in» und «Heutiges Training» liegen im ersten Bildschirm. `js/v55.js` (`V.ringeHeute`), `css/v6.css`.

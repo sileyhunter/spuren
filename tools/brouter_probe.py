@@ -58,6 +58,16 @@ def main():
     ex = "&profile:consider_traffic=0.5&profile:prefer_cycleways=1&profile:avoid_mainroads=1"
     for name, a, b in PAARE:
         print(f"{name:32}{route(pid, a, b, ex) if pid else '-'}")
+    wiederholung(pid)
+
+
+def wiederholung(pid, n=8):
+    """rennrad-varianten-1.0: dieselbe Strecke mehrmals je Variante – zeigt, ob ein «400» zufällig kommt (Server) oder immer (Strecke/Profil)."""
+    a, b = (8.5310, 47.3640), (8.6370, 47.2700)
+    v = [("schnell", "&profile:consider_traffic=0.1&profile:prefer_cycleways=0&profile:avoid_mainroads=0"), ("velo", "&profile:consider_traffic=0.5&profile:prefer_cycleways=1&profile:avoid_mainroads=1"), ("ruhig", "&profile:consider_traffic=1&profile:prefer_cycleways=1&profile:avoid_mainroads=1")]
+    print(f"\nZürich Enge → Meilen, je Variante {n}× hintereinander (eigenes Profil):")
+    for name, ex in v:
+        print(f"{name:8}" + " | ".join(route(pid, a, b, ex) if pid else "-" for _ in range(n)))
 
 
 if __name__ == "__main__":

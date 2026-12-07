@@ -734,7 +734,7 @@ def sz_strecken(s):
             except Exception:
                 pass
             s.p.wait_for_timeout(500)
-            r = s.p.evaluate("(() => { const r = window.RTUI.route(); const e = window.RTUI.state().error; return { route: !!r, L: r ? r.L : null, up: r && r.profile ? r.profile.up : null, fehler: e ? String(e.message || e) : null, mini: (document.getElementById('rp-mini') || {}).textContent || '' }; })()")
+            r = s.p.evaluate("(() => { const r = window.RTUI.route(); const e = window.RTUI.state().error; return { route: !!r, L: r ? r.L : null, up: r && r.profile ? r.profile.up : null, fehler: e ? (e.text ? e.text + (e.detail ? ' · ' + e.detail : '') : String(e.message || e)) : null, mini: (document.getElementById('rp-mini') || {}).textContent || '' }; })()")
             if sport == "skitour":
                 s.pruefe("skitour: fragt swisstopo (Skitourenrouten) und nicht BRouter", bool(s.mock["swisstopo"]) and not s.mock["brouter"], f"swisstopo={len(s.mock['swisstopo'])}, brouter={len(s.mock['brouter'])}")
             else:
@@ -787,11 +787,22 @@ def luftlinie_m(a, b):
 
 
 NETZ_AUSWERTUNG = """(() => { const r = window.RTUI.route(), e = window.RTUI.state().error;
-  if (!r) return { route: false, fehler: e ? String(e.message || e) : null };
+  if (!r) return { route: false, fehler: e ? (e.text ? e.text + (e.detail ? ' · ' + e.detail : '') : String(e.message || e)) : null };
   const segs = r.segs || [], L = r.L || 1, teil = (re) => segs.filter((q) => re.test(String(q.surface))).reduce((x, q) => x + (q.d1 - q.d0), 0);
   return { route: true, L: r.L, up: r.profile ? r.profile.up : null, down: r.profile ? r.profile.down : null, segs: segs.length,
            unbef: 100 * teil(/kies|natur|unbefestigt/) / L, asphalt: 100 * teil(/asphalt/) / L, hand: 100 * teil(/hand/) / L, schnee: 100 * teil(/schnee/) / L,
            mini: (document.getElementById('rp-mini') || {}).textContent || '' }; })()"""
+
+
+# Skitour (skitour-diagnose-1.0): was swisstopo bei den beiden Punkten wirklich liefert (Anzahl Objekte, nächste Route je Punkt in m, Grund je Abschnitt)
+SKI_DIAGNOSE = """(async () => { try { const vias = window.RTUI.state().vias, bb = RT.skiBbox(vias, 1500), seen = new Map(); let seiten = 0;
+  for (let page = 0; page < 4; page++) { const js = await (await fetch(RT.skiIdentifyUrl(bb, page * 50))).json(); const res = (js && js.results) || []; seiten++;
+    for (const f of RT.skiFeatures(js)) if (!seen.has(f.id)) seen.set(f.id, f); if (res.length < 50) break; }
+  const netz = RT.skiNetz([...seen.values()]), r = window.RTUI.route();
+  return { seiten, n: seen.size, namen: [...seen.values()].slice(0, 5).map((f) => f.name), leer: !!netz.leer,
+    snap: vias.map((v) => { const q = netz.leer ? null : RT.skiSnap(netz, v[0], v[1], 20000); return q ? Math.round(q.d) : null; }),
+    grund: ((r && r.skiInfo) || []).map((x) => x.grund || (x.ski ? 'Skitourenroute ' + (x.namen || []).join(' + ') : '')) }; }
+  catch (e) { return { fehler: String(e.message || e) }; } })()"""
 
 
 def sz_strecken_netz(s):
@@ -826,7 +837,7 @@ def sz_strecken_netz(s):
                 luft = luftlinie_m(p0, p1)
                 info = f"{name}: Luftlinie {luft / 1000:.1f} km, {len(anfragen)} Anfragen, {sek:.0f} s"
                 if not r["route"]:
-                    s.pruefe(f"{sport} {name}: Route kam an ({info})", False, str(r.get("fehler")) + " · Anfragen: " + "; ".join(a[:140] for a in anfragen[:3]))
+                    s.pruefe(f"{sport} {name}: Route kam an ({info})", False, str(r.get("fehler")) + " · Anfragen: " + "; ".join(a[:330] for a in anfragen[:4]))
                 else:
                     L = r["L"] or 0
                     s.pruefe(f"{sport} {name}: Länge plausibel ({info}, Route {L / 1000:.1f} km)", 0.9 * luft <= L <= 4 * luft + 500, f"Route {L / 1000:.2f} km gegen Luftlinie {luft / 1000:.2f} km")
@@ -837,6 +848,9 @@ def sz_strecken_netz(s):
                     if sport != "skitour":
                         s.pruefe(f"{sport} {name}: BRouter hat geantwortet (nicht von Hand gezeichnet)", r["hand"] < 50, f"{r['hand']:.0f} % von Hand. Antworten: " + " | ".join(anfragen[:6]))
                     s.rb.netz_zeilen.append(f"{sport} · {name}: {L / 1000:.1f} km (Luftlinie {luft / 1000:.1f}), ↑{(r['up'] or 0):.0f} m ↓{(r['down'] or 0):.0f} m, unbefestigt {r['unbef']:.0f} %, Asphalt {r['asphalt']:.0f} %, von Hand {r['hand']:.0f} %, Schnee {r['schnee']:.0f} %, {sek:.0f} s · Antworten: " + " | ".join(x.split(' ')[1] for x in anfragen[:8]))
+                if sport == "skitour":
+                    dg = s.p.evaluate(SKI_DIAGNOSE)
+                    s.rb.netz_zeilen.append(f"skitour · {name} · swisstopo: " + (f"Fehler {dg['fehler']}" if dg.get("fehler") else f"{dg['n']} Objekte im Ausschnitt ({', '.join(dg['namen']) or '–'}), nächste Skitourenroute: Start {dg['snap'][0]} m, Ziel {dg['snap'][-1]} m (Anschluss höchstens 150 m); Grund: {' | '.join(dg['grund']) or '–'}"))
                 s.lage(f"Strecke {sport} {name}", scroll=1)
                 if s.p.locator("#rp-det-btn").is_visible():
                     s.klick(s.p.locator("#rp-det-btn"))
