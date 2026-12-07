@@ -1,5 +1,8 @@
 # Änderungen
 
+## V9.84.1 · 07.12.2026 · Leck-Prüfung kennt die Bot-Adresse des Roboter-Ablaufs (netz-lauf-1.0)
+`tools/leck_pruefen.py` meldete in `.github/workflows/roboter.yml` die Standard-Absenderadresse des GitHub-Bots (`actions@users.noreply.github.com`) als E-Mail-Adresse. Sie gehört zu keiner Person und steht jetzt in der Erlaubnisliste `EMAIL_OK`; jede andere Adresse wird weiter gemeldet. Gelernt: den Push immer nur nach bestandener Leck-Prüfung auslösen (Befehl mit `&&` verketten, nicht mit `;`). Neu: eine Prüfung in `tests/test_v9840.cjs`.
+
 ## V9.84.0 · 07.12.2026 · Roboter mit Internet: echte Strecken und GitHub-Ablauf (netz-lauf-1.0)
 Der Roboter kam bisher ohne Internet aus (Karte und Diagramme fehlten, Strecken nur mit einer aufgezeichneten Antwort). Jetzt gibt es einen Lauf mit Internet.
 - **`tools/roboter.py --netz`:** BRouter, swisstopo (Skitourenrouten), Open-Meteo und Chart.js werden wirklich erreicht; nur die Karte (MapLibre, Kacheln) bleibt Attrappe. Der Ablauf «strecken» fragt dann je Sportart (Rennrad, Gravel, MTB, Wandern, Laufen, Trailrun, Skitour) zwei echte, öffentliche Orte in den Alpen und im Mittelland und prüft: Route kommt an, Länge im Verhältnis zur Luftlinie, Aufstieg/Abstieg sind Zahlen, Rennrad höchstens 15 % unbefestigt, Antwortzeit unter 40 s. Der Bericht listet je Strecke Länge, Höhenmeter, Belag-Anteile und Zeit.

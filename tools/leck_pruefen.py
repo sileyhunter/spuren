@@ -18,7 +18,7 @@ import sys
 AUSNAHMEN = re.compile(r"^(data\.enc\.json|serien/|eingang/|tests/fixtures/)|\.(png|jpg|jpeg|bin|ico|gz)$")
 STICHWORT_SCHWELLE = re.compile(r"LT1|LT2|FTP|LTHR|Schwelle|schwelle|ftp|lt2|lt1", re.I)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-EMAIL_OK = {"noreply@anthropic.com"}
+EMAIL_OK = {"noreply@anthropic.com", "actions@users.noreply.github.com"}      # Absender von Claude-Commits und des GitHub-Bots im Roboter-Ablauf (keine Person)
 EMAIL_DOMAIN_OK = (".invalid", "@example.com", "@example.org")
 
 

@@ -33,6 +33,12 @@ test("netz-lauf-1.0: GitHub-Ablauf läuft nur auf Abruf oder auf dem Zweig robot
   assert.match(y, /roboter-bericht/);
 });
 
+test("netz-lauf-1.0: die Leck-Prüfung erlaubt nur die Bot-Adresse, nicht beliebige Adressen", () => {
+  const py = R("tools/leck_pruefen.py");
+  assert.match(py, /EMAIL_OK = \{"noreply@anthropic\.com", "actions@users\.noreply\.github\.com"\}/);
+  assert.match(R(".github/workflows/roboter.yml"), /user\.email "actions@users\.noreply\.github\.com"/);
+});
+
 test("Version und Doku: V9.84.0 in CHANGELOG, offene Punkte, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.84\.0 · 07\.12\.2026 · Roboter mit Internet: echte Strecken und GitHub-Ablauf \(netz-lauf-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n283\./);
