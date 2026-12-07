@@ -46,6 +46,7 @@ jobs:
           [ -z "$NUR" ] && NUR=$(printf '%s' "$NACHRICHT" | grep -o 'roboter-nur: [a-z,]*' | head -1 | cut -d' ' -f2)
           ABLAEUFE="${NUR:-rundgang,antippen,kalender,plan,laktat,training,strecken}"
           set -o pipefail
+          if [ "$ABLAEUFE" = "probe" ]; then python3 -I tools/brouter_probe.py 2>&1 | tee work/log.txt; exit "${PIPESTATUS[0]}"; fi
           python3 -I tools/roboter.py --netz --nur "$ABLAEUFE" --antippen-geraete iphone-dunkel,iphone-hell,desktop --zeit 1200 --ordner work/roboter/netz 2>&1 | tee work/log.txt
       - name: Bericht ablegen (Zweig roboter-bericht)
         if: always()

@@ -1,5 +1,9 @@
 # Änderungen
 
+## V9.87.0 · 07.12.2026 · BRouter-Sonde für das Rennradprofil (netz-lauf-1.2)
+Der Lauf mit Internet zeigte: Rennrad-Strecken ab Zürich (HB → Meilen, HB → Rapperswil) bekommen von BRouter «no track found at pass=0» (HTTP 400) und fallen auf «von Hand» zurück, während Thusis → Lenzerheide, Gravel, MTB, Wandern, Laufen und Trailrun aus denselben Gegenden gehen. Die neue Sonde `tools/brouter_probe.py` (nur Standardbibliothek) lädt das Profil `brouter/rennrad-asphalt.brf` hoch und fragt dieselben Strecken mit fastbike, trekking, gravel und dem eigenen Profil ab; so sieht man, ob das Profil oder der Startpunkt schuld ist. Start im GitHub-Ablauf: Commit auf `roboter-lauf` mit «roboter-nur: probe» in der Nachricht; Ergebnis in `log.txt` im Zweig `roboter-bericht`.
+- Neu `tests/test_v9870.cjs` (3). Seite unverändert (Cache bleibt `notebook-v9860-plan-einheit-2026-12-07`).
+
 ## V9.86.0 · 07.12.2026 · Plan-Aufbau: kein doppeltes «h» bei der Wochenzeit; Roboter-Lauf liest Fehlertexte (einheit-doppelt-1.1, netz-lauf-1.1)
 Der zweite Lauf mit Internet fand dieselbe Art Fehler an einer weiteren Stelle: Im Plan (Aufbau, Wochenverlauf) stand bei Rad «0 min h diese Woche · Spitze 8 h 20 min h». Die Zeit trägt ihre Einheit schon (zeitformat-2.0), die Zeile hängte ein «h» an. Jetzt steht «0 min diese Woche · Spitze 8 h 20 min»; Laufen (km) und Schwimmen (m) behalten ihre Einheit.
 - **Roboter, Lauf mit Internet:** der Bericht nennt bei Fehlern von BRouter und swisstopo den Antworttext (zuerst: Rennrad Zürich–Rapperswil bekam «HTTP 400» und fiel auf «von Hand» zurück); ein zweites Rennrad-Paar (Zürich HB–Meilen) kommt dazu.
