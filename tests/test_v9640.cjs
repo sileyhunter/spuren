@@ -113,5 +113,5 @@ test("Doku, Kennungen und Cache: V9.64.0 in CHANGELOG, offen Nr. 264, garmin.md 
   assert.match(R("CHANGELOG.md"), /## V9\.64\.0 ·[^\n]*tests-automatisch-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /264\. \*\*V9\.64\.0/);
   assert.match(R("docs/anleitung/garmin.md"), /tests-automatisch-1\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter)-2026-12-0[67]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:40-tests-automatisch|50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse)-2026-12-0[67]"/);
 });

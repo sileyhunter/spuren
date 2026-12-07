@@ -801,7 +801,9 @@ SKI_DIAGNOSE = """(async () => { try { const vias = window.RTUI.state().vias, bb
   const netz = RT.skiNetz([...seen.values()]), r = window.RTUI.route();
   return { seiten, n: seen.size, namen: [...seen.values()].slice(0, 5).map((f) => f.name), leer: !!netz.leer,
     snap: vias.map((v) => { const q = netz.leer ? null : RT.skiSnap(netz, v[0], v[1], 20000); return q ? Math.round(q.d) : null; }),
-    grund: ((r && r.skiInfo) || []).map((x) => x.grund || (x.ski ? 'Skitourenroute ' + (x.namen || []).join(' + ') : '')) }; }
+    grund: ((r && r.skiInfo) || []).map((x) => x.grund || (x.ski ? 'Skitourenroute ' + (x.namen || []).join(' + ') : '')),
+    // skitour-anschluss-1.0: was der Planer mit grösserem Anschluss (150 m heute) bei Start und Ziel fände
+    mit: [150, 300, 500].map((m) => { const p = netz.leer || vias.length < 2 ? null : RT.skiPfad(netz, vias[0], vias[vias.length - 1], { maxSnap: m }); return m + ' m: ' + (!p ? '–' : p.ok ? 'Route ' + (p.len / 1000).toFixed(1) + ' km über ' + ((p.namen || []).slice(0, 4).join(' + ') || 'Skitourenroute') : p.grund); }) }; }
   catch (e) { return { fehler: String(e.message || e) }; } })()"""
 
 
@@ -850,7 +852,7 @@ def sz_strecken_netz(s):
                     s.rb.netz_zeilen.append(f"{sport} · {name}: {L / 1000:.1f} km (Luftlinie {luft / 1000:.1f}), ↑{(r['up'] or 0):.0f} m ↓{(r['down'] or 0):.0f} m, unbefestigt {r['unbef']:.0f} %, Asphalt {r['asphalt']:.0f} %, von Hand {r['hand']:.0f} %, Schnee {r['schnee']:.0f} %, {sek:.0f} s · Antworten: " + " | ".join(x.split(' ')[1] for x in anfragen[:8]))
                 if sport == "skitour":
                     dg = s.p.evaluate(SKI_DIAGNOSE)
-                    s.rb.netz_zeilen.append(f"skitour · {name} · swisstopo: " + (f"Fehler {dg['fehler']}" if dg.get("fehler") else f"{dg['n']} Objekte im Ausschnitt ({', '.join(dg['namen']) or '–'}), nächste Skitourenroute: Start {dg['snap'][0]} m, Ziel {dg['snap'][-1]} m (Anschluss höchstens 150 m); Grund: {' | '.join(dg['grund']) or '–'}"))
+                    s.rb.netz_zeilen.append(f"skitour · {name} · swisstopo: " + (f"Fehler {dg['fehler']}" if dg.get("fehler") else f"{dg['n']} Objekte im Ausschnitt ({', '.join(dg['namen']) or '–'}), nächste Skitourenroute: Start {dg['snap'][0]} m, Ziel {dg['snap'][-1]} m (Anschluss höchstens 150 m); Grund: {' | '.join(dg['grund']) or '–'}; mit grösserem Anschluss: {' / '.join(dg['mit'])}"))
                 s.lage(f"Strecke {sport} {name}", scroll=1)
                 if s.p.locator("#rp-det-btn").is_visible():
                     s.klick(s.p.locator("#rp-det-btn"))

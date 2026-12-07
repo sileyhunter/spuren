@@ -185,6 +185,9 @@
     ext.addEventListener("abort", () => ctl.abort(), { once: true });
   };
   /** Einen Abschnitt routen. fetchFn = window.fetch (Tests: eigener Server). */
+  /** brouter-bremse-1.0: Der öffentliche Server (brouter.de) antwortet bei vielen Anfragen kurz hintereinander mit «403 Please, retry later!» (auch 429/503 mit «retry»/«later»). */
+  RT.bremseFehler = function (status, text) { return (status === 403 || status === 429 || status === 503) && /retry|try again|too many|later/i.test(String(text || "")); };
+  RT.WARTEN_MS = [1200, 2500];      // Pausen vor dem 2. und 3. Versuch (höchstens zwei Wiederholungen)
   RT.fetchLeg = async function (fetchFn, endpoint, eng, a, b, opt) {
     const url = RT.brouterUrl(endpoint, eng, a, b, opt);
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -198,6 +201,12 @@
       throw new RouteError(aborted ? "timeout" : "netz", aborted ? "Zeitüberschreitung beim Routing-Server." : RT.explainError(0, ""), String(e && e.message || e));
     } finally { if (timer) clearTimeout(timer); }
     const text = await res.text();
+    // brouter-bremse-1.0 (V9.88.3): bremst der Server kurz («403 Please, retry later!»), nach einer Pause noch höchstens zweimal fragen, statt die ganze Route aufzugeben
+    const versuch = (opt && opt.versuch) || 0;
+    if (!res.ok && RT.bremseFehler(res.status, text) && versuch < RT.WARTEN_MS.length && !(opt && opt.signal && opt.signal.aborted)) {
+      await new Promise((r) => setTimeout(r, RT.WARTEN_MS[versuch]));
+      return RT.fetchLeg(fetchFn, endpoint, eng, a, b, Object.assign({}, opt, { versuch: versuch + 1 }));
+    }
     if (!res.ok) { const er = new RouteError("dienst", RT.explainError(res.status, text, eng.engine), `HTTP ${res.status}: ${text.slice(0, 300) || "(ohne Text)"}`); er.status = res.status; throw er; }
     let gj;
     try { gj = JSON.parse(text); } catch (e) { throw new RouteError("format", "Antwort des Routing-Servers ist kein GeoJSON.", text.slice(0, 200)); }
