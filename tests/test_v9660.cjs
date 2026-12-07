@@ -142,7 +142,7 @@ test("Service Worker: fasst nur GET derselben Herkunft (und die erlaubten Karten
 });
 test("Service Worker: neuer Cache-Name für V9.66.0, Zeitlimit 4 s, Schreiben nur bei Änderung", () => {
   const q = R("sw.js");
-  assert.match(q, /const CACHE = "notebook-v9(?:6(?:60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse|884-bremse-watchdog|890-plan-anpassung)-2026-12-0[67]"/);
+  assert.match(q, /const CACHE = "notebook-v9(?:6(?:60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse|884-bremse-watchdog|890-plan-anpassung|891-saison-danach)-2026-12-0[67]"/);
   assert.match(q, /const NETZ_MS = 4000;/);
   assert.match(q, /gleichWie\(vorhanden, cp\)/);
   assert.match(q, /e\.waitUntil\(holen\.then\(\(\) => schreiben\)/);

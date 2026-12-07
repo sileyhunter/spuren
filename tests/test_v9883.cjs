@@ -50,7 +50,7 @@ test("fetchLeg: echte Fehler und Abbruch werden nicht wiederholt", async () => {
 test("Version und Doku: V9.88.3 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.88\.3 · 07\.12\.2026 · Routenplaner: kurze Bremse von brouter\.de abfangen \(brouter-bremse-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n290\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v98(?:83-brouter-bremse|84-bremse-watchdog|90-plan-anpassung)-2026-12-07"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v98(?:83-brouter-bremse|84-bremse-watchdog|90-plan-anpassung|91-saison-danach)-2026-12-07"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9883\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.3 \(Routenplaner: kurze Bremse/);
   assert.doesNotMatch(R("tests/test_v9883.cjs"), /SPUREN_PW\s*=\s*\S+/);

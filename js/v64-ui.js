@@ -49,6 +49,11 @@
     const V = V64(), h = heuteISO(), mo = V.addDays(V.montag(h), 7 * offset), vorbei = offset < 0;
     let S = saison();
     if (vorbei) { try { S = AN().saison(mo, rennen()); } catch (e) { console.error(e); S = null; } }
+    // V9.89.1 saison-danach-1.0: eine Woche nach dem nächsten Hauptrennen (A), wenn später noch ein A-Rennen kommt: die Saison, die dann gilt (wie bei vergangenen Wochen mit dem Stand
+    // vom Montag) – so stehen Erholung nach dem Rennen und der Aufbau zum nächsten Ziel schon in der Vorschau, nicht erst, wenn die Zeit gekommen ist
+    if (!vorbei && S && Array.isArray(S.wochen) && S.wochen.length && mo > S.wochen[S.wochen.length - 1].woche) {
+      try { const S2 = AN().saison(mo, rennen()); if (S2) S = S2; } catch (e) { console.error(e); }
+    }
     // Audit V6.4 B7: vergangene Wochen mit dem Stand vom Montag (V64.stand)
     const st = V.stand(mo, h, C.tests ? C.tests() : [], window.V56 && window.V56.saisonLokal ? window.V56.saisonLokal(C) : {});
     // V7.5 Planeinstellungen (js/v75.js): Stunden je Sportart von deiner Basis zur Spitze (basis-1.1, steigerung-1.0). Vergangene Wochen mit den

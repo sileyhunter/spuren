@@ -93,7 +93,7 @@ test("Abnahme Simulator: drei Tage «vorsichtig» – die Seite stellt den Rest 
 });
 
 test("Doku und Zwischenspeicher", () => {
-  assert.match(R("sw.js"), /notebook-v9(?:7[6-9]|8[0-9])[034]-/);
+  assert.match(R("sw.js"), /notebook-v9(?:7[6-9]|8[0-9])[0-9]-/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.76\.0/);
   assert.match(R("docs/anleitung/plan.md"), /wiedereinstieg-1\.0/);
   assert.match(R("docs/anleitung/plan.md"), /erholung-auto-1\.0/);
