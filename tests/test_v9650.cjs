@@ -218,7 +218,7 @@ test("Start: Daten werden früh geladen und beim Server nur nachgefragt (keine 5
 
 /* ---------- 10. Service Worker und Dokumentation ---------- */
 test("Service Worker: neuer Cache-Name für V9.65.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start)-2026-12-0[67]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:6(?:50-planer-ruhig|60-start-schneller|70-lange-strecken|80-teilen-netz|90-lauftest-wende)|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift)-2026-12-0[67]"/);
 });
 test("Dokumentation: CHANGELOG, offene Punkte, Dateien, Karte und Routen, Prüfliste", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.65\.0 · 06\.12\.2026/);

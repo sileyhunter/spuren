@@ -90,8 +90,10 @@ DETEKTOR = r"""(opt) => {
   // 5. Bedienelemente: zu klein, ohne Beschriftung, verdeckt
   const bed = [...document.body.querySelectorAll('button,a[href],summary,[role=button],[role=tab],select,input:not([type=hidden])')].filter(sichtbar);
   const gruppe = {};
+  // Tippfläche = Kasten des Elements, vergrössert um einen absolut gelegten ::before/::after (unsichtbare Trefferfläche, z. B. .ltm im Laktat-Diagramm)
+  const tippGroesse = (e, r) => { let w = r.width, h = r.height; for (const ps of ['::before', '::after']) { const c = getComputedStyle(e, ps); if (c.content !== 'none' && c.position === 'absolute') { w = Math.max(w, parseFloat(c.width) || 0); h = Math.max(h, parseFloat(c.height) || 0); } } return Math.min(w, h); };
   for (const e of bed) { const r = rect(e), s = getComputedStyle(e); if (s.display === 'inline' && e.tagName === 'A') continue;
-    if (opt.touch && Math.min(r.width, r.height) < 24 && Math.min(r.width, r.height) > 2) { const g = sel(e); (gruppe[g] = gruppe[g] || []).push(e); } }
+    if (opt.touch && Math.min(r.width, r.height) > 2 && Math.min(r.width, r.height) < 24 && tippGroesse(e, r) < 24) { const g = sel(e); (gruppe[g] = gruppe[g] || []).push(e); } }
   for (const g in gruppe) { const e = gruppe[g][0], r = rect(e); add('Bedienung', 'hinweis', 'Tippziel zu klein (' + Math.round(r.width) + '×' + Math.round(r.height) + ' px): ' + g, gruppe[g].length + '× vorhanden, z. B. «' + txt(e) + '»', e, 'Tippziel|' + g); }
   for (const e of bed) { if (e.tagName === 'BUTTON' && !txt(e) && !e.querySelector('img[alt]:not([alt=""])') && !e.getAttribute('title')) add('Bedienung', 'hinweis', 'Knopf ohne Beschriftung: ' + sel(e), 'weder Text noch aria-label noch title', e, 'Name|' + sel(e)); }
   const ov = document.querySelector('#v59-ov:not([hidden])'); let vk = 0;

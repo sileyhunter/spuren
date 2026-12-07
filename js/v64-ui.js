@@ -579,7 +579,7 @@
   }
   function quelleVoll(id) {
     const q = WS().QUELLEN[id], l = WS().link(id);
-    return `<li id="ws-q-${esc(id)}"><span class="ws-qa">${esc(q.a)} (${q.j}).</span> ${esc(q.t)}. <i>${esc(q.q)}</i>.
+    return `<li data-quelle="${esc(id)}"><span class="ws-qa">${esc(q.a)} (${q.j}).</span> ${esc(q.t)}. <i>${esc(q.q)}</i>.
       ${l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${q.doi ? "doi:" + esc(q.doi) : "Dokument"}</a>` : `<span class="ws-ohne">${esc(q.ohneDoi || "")}</span>`}
       <span class="ws-kern">${esc(q.kern)}</span></li>`;
   }

@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.82.0 · 07.12.2026 · Funde des Roboters: Quellen-IDs, Beschriftungen ab 10 px, Tippflächen (quellen-ids-1.0, schrift-10-1.0, tippflaeche-1.0)
+Langer Lauf des Test-Roboters am 7.12.2026 (972 Schritte, drei Geräte, alle Abläufe): ein echter Fehler (in V9.81.0 behoben) und acht Hinweise. Davon sind jetzt erledigt:
+- **Doppelte IDs in «Wissen» (`quellen-ids-1.0`, `js/v64-ui.js`):** die Quellenliste setzte `id="ws-q-…"` je Eintrag; dieselbe Quelle steht in mehreren Kapiteln, so kamen 93 mehrfach vergebene IDs zusammen. Niemand sprang auf diese IDs; jetzt `data-quelle="…"`. Aussehen und Verhalten unverändert.
+- **Beschriftungen nicht unter 10 px (`schrift-10-1.0`):** «Ebenen» und die Beschriftung der runden Kartenknöpfe (`.rund`, 9,5 → 10 px), die Achsen im Plan-Diagramm (`.pl-ax`, «0 h», 9,5 → 10 px) und «(von–bis)» in der Aktivität (`.klein10`, 9,6 → 10 px). Der Unterschied beträgt ein halbes Pixel.
+- **Tippflächen (`tippflaeche-1.0`, `tools/roboter.py`):** die Laktat-Markierungen `.ltm` (LT1, LT2) meldete der Roboter als «10×56 px» und «3×56 px». Sie haben eine unsichtbare Trefferfläche (`::after`, 18 px je Seite); der Roboter zählt sie jetzt mit. Das war ein Fehlalarm, an der Seite ändert sich nichts.
+- **Bleibt zur Entscheidung bei Silas:** `.bib-ue` (Übungsname in der Bibliothek, Link-Knopf 141×22 px) und die 13×13-px-Kontrollkästchen. Beides ändert das Aussehen und wird mit Vorher/Nachher gezeigt.
+- Tests: neu `tests/test_v9820.cjs` (4); ältere Testdateien kennen den neuen Cache-Namen `notebook-v9820-quellen-schrift-2026-12-07`.
+
 ## V9.81.0 · 07.12.2026 · «Einzelne Woche» öffnet sich auch direkt aus dem Plan (woche-start-1.0)
 Fund des Test-Roboters beim langen Lauf (7.12.2026, alle drei Geräte): Plan → Plan verwalten → «Einzelne Woche» warf `Cannot read properties of null (reading 'iso')`, das Blatt öffnete sich nicht. Ursache: `V92UI.startWoche()` (js/v92-ui.js) las `C.today`, bevor `C` gesetzt war; gesetzt wird `C` erst in `bereit()`. Wer die Seite direkt im Plan öffnete und zuerst «Einzelne Woche» antippte, kam so nicht weiter (wer vorher eine andere Funktion von `V92UI` aufgerufen hatte, bemerkte nichts).
 - **Korrektur (`woche-start-1.0`):** `startWoche()` prüft zuerst `bereit()` und gibt sonst `null` zurück; der Aufrufer reicht `null` weiter, die Gegenseite nimmt ihre eigene Startwoche. Sonst ändert sich nichts: die Woche beginnt mit der laufenden, solange noch mindestens drei Tage offen sind, sonst mit der nächsten.

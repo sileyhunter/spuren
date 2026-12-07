@@ -46,7 +46,7 @@ test("Was bleibt: Pace, Uhrzeiten und Zeitpunkte in der Aufzeichnung stehen weit
   assert.match(ex, /const hmsL = \(s\) =>/, "Laktat-Position «bei 1:10:00» bleibt");
   assert.match(ex, /const hms = \(s\) =>/, "Zeitachse der Aufzeichnung bleibt");
   assert.match(ex, /const dur = \(s\) => \(isNum\(s\) \? window\.ZEIT\.hms\(s\) : "–"\);/, "Dauern im Explorer wie enduco");
-  assert.match(ex, /\["Dauer <small>\(von–bis\)<\/small>", dur\(s\.dauer\)\]/);
+  assert.match(ex, /\["Dauer <small class=\\"klein10\\">\(von–bis\)<\/small>", dur\(s\.dauer\)\]/);
   assert.match(R("js/v59.js"), /const hms = \(s\) => \{ s = Math\.round\(s \|\| 0\); return Math\.floor\(s \/ 3600\)/, "Laktat-Blatt: Position bleibt h:mm:ss");
 });
 
@@ -77,7 +77,7 @@ test("Doku und Datenschutz: CHANGELOG (ehrlich zur Rundung), offene Punkte, Test
   assert.match(cl, /ganze Minuten/); assert.match(cl, /Positionen/);
   assert.match(R("docs/offen-nach-v55.md"), /\n278\. \*\*V9\.79\.0/);
   const k = R("CLAUDE.md"); assert.ok(k.includes("tests/test_v9790.cjs"));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:79|8[01])0-[a-z-]+-2026-12-0[67]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:79|8[012])0-[a-z-]+-2026-12-0[67]"/);
   assert.ok(/V9\.79\.0/.test(R("docs/anleitung/dateien.md")), "dateien.md führt V9.79.0");
   assert.ok(!R("demo.html").includes("Zeitformat h:mm:ss"), "Demo aus der aktuellen index.html erzeugt");
   for (const f of ["js/zeit.js", "tests/test_v9790.cjs", "tools/durchklick_lauf.py"]) assert.ok(!/SPUREN_PW\s*=\s*\S/.test(R(f)), f + ": kein Passwort");
