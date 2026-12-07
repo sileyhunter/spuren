@@ -31,7 +31,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Pakete
-        run: pip install playwright pillow
+        run: |
+          pip install playwright pillow
+          python3 -m playwright install ffmpeg
       - name: Roboter (nur Demo, mit Internet)
         id: lauf
         continue-on-error: true

@@ -39,6 +39,10 @@ test("netz-lauf-1.0: die Leck-Prüfung erlaubt nur die Bot-Adresse, nicht belieb
   assert.match(R(".github/workflows/roboter.yml"), /user\.email "actions@users\.noreply\.github\.com"/);
 });
 
+test("netz-lauf-1.0: der GitHub-Ablauf installiert das Videopaket von Playwright (ohne ffmpeg bricht der Kalender ab)", () => {
+  assert.match(R(".github/workflows/roboter.yml"), /python3 -m playwright install ffmpeg/);
+});
+
 test("Version und Doku: V9.84.0 in CHANGELOG, offene Punkte, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.84\.0 · 07\.12\.2026 · Roboter mit Internet: echte Strecken und GitHub-Ablauf \(netz-lauf-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n283\./);

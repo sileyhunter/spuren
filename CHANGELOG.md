@@ -1,5 +1,8 @@
 # Änderungen
 
+## V9.84.2 · 07.12.2026 · Roboter-Ablauf auf GitHub installiert ffmpeg (netz-lauf-1.0)
+Der erste Lauf auf GitHub (Rundgang und Antippen liefen durch) brach beim Kalender ab: Für die Videos fehlte die Playwright-Komponente ffmpeg. Der Ablauf installiert sie jetzt (`playwright install ffmpeg`, nur das kleine Videopaket; Chrome selbst ist auf dem Rechner vorhanden). Neu: eine Prüfung in `tests/test_v9840.cjs`.
+
 ## V9.84.1 · 07.12.2026 · Leck-Prüfung kennt die Bot-Adresse des Roboter-Ablaufs (netz-lauf-1.0)
 `tools/leck_pruefen.py` meldete in `.github/workflows/roboter.yml` die Standard-Absenderadresse des GitHub-Bots (`actions@users.noreply.github.com`) als E-Mail-Adresse. Sie gehört zu keiner Person und steht jetzt in der Erlaubnisliste `EMAIL_OK`; jede andere Adresse wird weiter gemeldet. Gelernt: den Push immer nur nach bestandener Leck-Prüfung auslösen (Befehl mit `&&` verketten, nicht mit `;`). Neu: eine Prüfung in `tests/test_v9840.cjs`.
 
