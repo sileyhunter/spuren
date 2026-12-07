@@ -546,7 +546,7 @@
     const reihe = (name, sp, werte, fmt, einheit) => {
       const max = Math.max(0, ...werte), n = werte.length;
       const bars = werte.map((v, i) => `<i class="${i === n - 1 ? "jetzt" : ""}" style="height:${max > 0 ? Math.max(v > 0 ? 5 : 0, Math.round((v / max) * 100)) : 0}%"></i>`).join("");
-      return `<div class="ab-reihe"><div class="ab-rk"><span class="ab-rn" style="--sp:${spFarbe(sp)}">${W.sportIcon(sp, 15)}${esc(name)}</span><span class="ab-rw"><b>${fmt(werte[n - 1])}</b> ${einheit} diese Woche · Spitze ${fmt(max)} ${einheit}</span></div>
+      return `<div class="ab-reihe"><div class="ab-rk"><span class="ab-rn" style="--sp:${spFarbe(sp)}">${W.sportIcon(sp, 15)}${esc(name)}</span><span class="ab-rw"><b>${fmt(werte[n - 1])}</b>${einheit ? " " + einheit : ""} diese Woche · Spitze ${fmt(max)}${einheit ? " " + einheit : ""}</span></div>
         <div class="ab-bars" style="--sp:${spFarbe(sp)}" role="img" aria-label="${esc(name)} je Woche, letzte ${n} Wochen: ${werte.map((v) => fmt(v)).join(", ")} ${einheit}">${bars}</div></div>`;
     };
     const Wk = A.wochen;
@@ -556,7 +556,7 @@
       <h3 class="abschnitt">Sprünge der letzten 12 Wochen</h3>
       ${sprLi ? `<ul class="ab-liste">${sprLi}</ul>` : `<p class="ab-leer">Kein Lauf mehr als 10 % über dem längsten der 30 Tage davor.</p>`}
       <h3 class="abschnitt">Verlauf, 12 Wochen</h3>
-      <div class="ab-verlauf">${reihe("Laufen", "lauf", Wk.map((w) => w.lauf_km), km1, "km")}${reihe("Schwimmen", "schwimm", Wk.map((w) => w.schwimm_m), tausend, "m")}${reihe("Rad", "rad", Wk.map((w) => w.rad_h * 60), hm, "h")}
+      <div class="ab-verlauf">${reihe("Laufen", "lauf", Wk.map((w) => w.lauf_km), km1, "km")}${reihe("Schwimmen", "schwimm", Wk.map((w) => w.schwimm_m), tausend, "m")}${reihe("Rad", "rad", Wk.map((w) => w.rad_h * 60), hm, "")}
         <div class="ab-achse"><span>vor 11 Wochen</span><span>diese Woche</span></div></div>
       <div class="row mo-knoepfe"><button type="button" class="btn" data-wissen="aufbau">Aufbau erklärt</button></div>
       <p class="hint">${esc(V.VERSIONS.aufbau)} nach Frandsen et al. 2025: jeder Lauf gegen den längsten Lauf der 30 Tage davor (Distanz; frühere Läufe am selben Tag zählen mit). Die Raten stammen aus einer Beobachtungsstudie mit über 5000 Läuferinnen und Läufern und sagen über einen einzelnen Lauf nichts Sicheres. Geplante Läufe: Distanz aus den Pace-Zielen der Schritte geschätzt (≈); offene Schritte zählen nicht. Schwimmen und Rad: keine geprüfte Grenze – der Verlauf zeigt, wie schnell du steigerst. Der Wochenvorschlag hält die Grenze selbst ein (${esc(V.VERSIONS.woche)}).</p>`;

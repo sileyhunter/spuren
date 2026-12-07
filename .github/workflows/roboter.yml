@@ -39,8 +39,11 @@ jobs:
         continue-on-error: true
         env:
           NUR: ${{ inputs.nur }}
+          NACHRICHT: ${{ github.event.head_commit.message }}
         run: |
           mkdir -p work
+          # Push auf roboter-lauf: steht «roboter-nur: strecken,plan» in der Commit-Nachricht, laufen nur diese Abläufe (schneller)
+          [ -z "$NUR" ] && NUR=$(printf '%s' "$NACHRICHT" | grep -o 'roboter-nur: [a-z,]*' | head -1 | cut -d' ' -f2)
           ABLAEUFE="${NUR:-rundgang,antippen,kalender,plan,laktat,training,strecken}"
           set -o pipefail
           python3 -I tools/roboter.py --netz --nur "$ABLAEUFE" --antippen-geraete iphone-dunkel,iphone-hell,desktop --zeit 1200 --ordner work/roboter/netz 2>&1 | tee work/log.txt

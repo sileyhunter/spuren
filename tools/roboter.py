@@ -758,7 +758,7 @@ def sz_strecken(s):
 # Echte Strecken (netz-lauf-1.0): je Sportart zwei öffentliche Orte in den Alpen und im Mittelland (keine privaten Adressen). Prüft, ob BRouter/swisstopo wirklich antworten und ob das Ergebnis plausibel ist.
 # (Gruppe, Unterknopf, Sportart, [(Name, Start lng/lat, Ziel lng/lat), …], höchster Anteil unbefestigt in %, tiefster Anteil unbefestigt in %)
 STRECKEN_NETZ = [
-    ("rad", "rennrad", "rennrad", [("Thusis–Lenzerheide", (9.4393, 46.6978), (9.5560, 46.7284)), ("Zürich–Rapperswil", (8.5402, 47.3779), (8.8223, 47.2266))], 15, None),
+    ("rad", "rennrad", "rennrad", [("Thusis–Lenzerheide", (9.4393, 46.6978), (9.5560, 46.7284)), ("Zürich HB–Meilen", (8.5402, 47.3779), (8.6370, 47.2700)), ("Zürich–Rapperswil", (8.5402, 47.3779), (8.8223, 47.2266))], 15, None),
     ("rad", "gravel", "gravel", [("Zürich Enge–Albis", (8.5310, 47.3640), (8.5218, 47.2943)), ("Bad Ragaz–Maienfeld", (9.5025, 47.0000), (9.5300, 47.0030))], None, None),
     ("rad", "mtb", "mtb", [("Flims–Trin", (9.2711, 46.8333), (9.3150, 46.8310)), ("Davos–Schatzalp", (9.8370, 46.7957), (9.8212, 46.7937))], None, None),
     ("wandern", None, "wandern", [("Davos Dorf–Schatzalp", (9.8450, 46.8030), (9.8212, 46.7937)), ("Pontresina–Muottas Muragl", (9.9014, 46.4912), (9.9030, 46.5000))], None, None),
@@ -766,6 +766,13 @@ STRECKEN_NETZ = [
     ("laufen", "trail", "trail", [("Pontresina–Lej da Staz", (9.9014, 46.4912), (9.8820, 46.4960)), ("Flims–Caumasee", (9.2711, 46.8333), (9.2830, 46.8400))], None, None),
     ("skitour", None, "skitour", [("Flüelapass–Schwarzhorn", (9.9457, 46.7466), (9.9890, 46.7340)), ("Arosa–Weisshorn", (9.6730, 46.7790), (9.6860, 46.7970))], None, None),
 ]
+
+
+def antworttext(rs):
+    try:
+        return " ".join(rs.text().split())[:200]
+    except Exception as e:
+        return f"(Text nicht lesbar: {type(e).__name__})"
 
 
 def luftlinie_m(a, b):
@@ -789,7 +796,7 @@ def sz_strecken_netz(s):
         for name, p0, p1 in paare:
             with s.schritt(f"Strecke {sport}: {name}"):
                 anfragen = []
-                s.p.on("response", lambda rs: anfragen.append(f"{rs.request.method} {rs.status} {rs.url.split('//')[1][:60]}…{rs.url[-70:]}") if ("brouter" in rs.url or "api3.geo.admin.ch" in rs.url) else None)
+                s.p.on("response", lambda rs: anfragen.append(f"{rs.request.method} {rs.status} {rs.url.split('//')[1][:60]}…{rs.url[-70:]}" + ("" if rs.status < 400 else " ⇒ " + antworttext(rs))) if ("brouter" in rs.url or "api3.geo.admin.ch" in rs.url) else None)
                 s.p.goto("about:blank")
                 s.laden("karte")
                 s.p.wait_for_selector("#btn-plan", state="visible", timeout=8000)

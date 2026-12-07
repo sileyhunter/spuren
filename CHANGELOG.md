@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.86.0 · 07.12.2026 · Plan-Aufbau: kein doppeltes «h» bei der Wochenzeit; Roboter-Lauf liest Fehlertexte (einheit-doppelt-1.1, netz-lauf-1.1)
+Der zweite Lauf mit Internet fand dieselbe Art Fehler an einer weiteren Stelle: Im Plan (Aufbau, Wochenverlauf) stand bei Rad «0 min h diese Woche · Spitze 8 h 20 min h». Die Zeit trägt ihre Einheit schon (zeitformat-2.0), die Zeile hängte ein «h» an. Jetzt steht «0 min diese Woche · Spitze 8 h 20 min»; Laufen (km) und Schwimmen (m) behalten ihre Einheit.
+- **Roboter, Lauf mit Internet:** der Bericht nennt bei Fehlern von BRouter und swisstopo den Antworttext (zuerst: Rennrad Zürich–Rapperswil bekam «HTTP 400» und fiel auf «von Hand» zurück); ein zweites Rennrad-Paar (Zürich HB–Meilen) kommt dazu.
+- **GitHub-Ablauf:** auf dem Zweig `roboter-lauf` genügt «roboter-nur: strecken» in der Commit-Nachricht, um nur diese Abläufe zu fahren (3 statt 20 Minuten).
+- Cache-Name `notebook-v9860-plan-einheit-2026-12-07`.
+- Neu `tests/test_v9860.cjs` (3).
+
 ## V9.85.0 · 07.12.2026 · Routenleiste: kein doppeltes «h» mehr hinter der Dauer (einheit-doppelt-1.0)
 Der erste Lauf des Roboters mit Internet (GitHub) zeigte in der Leiste des Planers «41 min h» und «1 h 16 min h». Seit V9.79.0 (zeitformat-2.0) trägt die Dauer ihre Einheit selbst («2 h 3 min»); `renderMini` hängte weiter ein «h» an. Behoben in `js/routen-ui.js`; ebenso die Beschriftungen unter den Kennzahlen («Bewegung h» → «Bewegung», «Aufstieg h» → «Aufstieg»).
 - **Roboter:** neue Regel «Doppelte Einheit im Text» (der Selbsttest hat jetzt 11 eingebaute Fehler) und eine Prüfung im Ablauf mit Internet, dass BRouter wirklich geantwortet hat und die Strecke nicht auf «von Hand» zurückgefallen ist (mit den Antwortcodes im Bericht).

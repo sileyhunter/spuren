@@ -16,7 +16,7 @@ test("netz-lauf-1.0: echte Strecken für alle sieben Sportarten, je zwei Orte, n
   const py = R("tools/roboter.py");
   const block = py.slice(py.indexOf("STRECKEN_NETZ = ["), py.indexOf("def luftlinie_m"));
   for (const sport of ["rennrad", "gravel", "mtb", "wandern", "laufen", "trail", "skitour"]) assert.match(block, new RegExp(`"${sport}", \\[`), sport);
-  assert.equal((block.match(/\(\"[^"]+\", \(\d/g) || []).length, 14);   // 7 Sportarten x 2 Orte
+  assert.ok((block.match(/\(\"[^"]+\", \(\d/g) || []).length >= 14);   // mindestens 7 Sportarten x 2 Orte
   assert.doesNotMatch(block, /Giacometti|Chur\b/);                          // keine Wohnadresse und nichts Privates
 });
 
