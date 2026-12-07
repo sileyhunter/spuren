@@ -165,6 +165,7 @@ class Roboter:
         self.befunde, self.galerie, self.sitzungen = collections.OrderedDict(), [], []
         self.schritte, self.nr, self.fehlerbilder = 0, 0, 0
         self.aussen = collections.Counter()
+        self.netz_zeilen = []          # netz-lauf-1.0: eine Zeile je echter Strecke für den Bericht
         self.start = time.time()
         class Leise(socketserver.ThreadingTCPServer):
             daemon_threads = True
@@ -236,6 +237,8 @@ class Sitzung:
             return route.fulfill(status=200, content_type="text/css", body="")
         if "wmts.geo.admin.ch" in u:
             return route.fulfill(status=200, content_type="image/png", body=PNG)
+        if s.rb.args.netz:             # netz-lauf-1.0: alles ausser der Karte geht wirklich ins Netz (nur Demo-Daten, nie echte)
+            return route.continue_()
         if s.mock is not None:         # strecken-1.0: BRouter antwortet mit der echten Testantwort aus tests/fixtures, swisstopo bleibt zu; jede Anfrage wird gemerkt
             kopf = {"access-control-allow-origin": "*"}
             if "brouter.de" in u:
@@ -692,6 +695,8 @@ def sz_strecken(s):
     """Strecken je Sportart (strecken-1.0): Planer öffnen, Sportart wählen, Start und Ziel setzen, Einwilligung geben, Route anzeigen lassen, Details öffnen.
     Geprüft wird die Bedienung und die Zusammenarbeit: richtiges BRouter-Profil und richtige Parameter je Sportart, Zahlen endlich und grösser als 0, nichts Abgeschnittenes.
     NICHT geprüft (geht ohne Internet nicht): ob BRouter eine gute Strecke findet. Dazu liefert der Roboter eine echte, aufgezeichnete Antwort (tests/fixtures), für jede Sportart dieselbe."""
+    if s.rb.args.netz:
+        return sz_strecken_netz(s)
     fx = json.loads((ROOT / "tests" / "fixtures" / "brouter_dreieich_wandern.json").read_text(encoding="utf-8"))
     punkte = fx["punkte"]
     s.mock = dict(brouter=[], swisstopo=[], antwort=json.dumps(fx["antworten"][0]))
@@ -744,6 +749,83 @@ def sz_strecken(s):
                 s.p.wait_for_timeout(500)
                 s.lage(f"Strecke {sport} Details", scroll=2)
     s.mock = None
+
+
+# Echte Strecken (netz-lauf-1.0): je Sportart zwei öffentliche Orte in den Alpen und im Mittelland (keine privaten Adressen). Prüft, ob BRouter/swisstopo wirklich antworten und ob das Ergebnis plausibel ist.
+# (Gruppe, Unterknopf, Sportart, [(Name, Start lng/lat, Ziel lng/lat), …], höchster Anteil unbefestigt in %, tiefster Anteil unbefestigt in %)
+STRECKEN_NETZ = [
+    ("rad", "rennrad", "rennrad", [("Thusis–Lenzerheide", (9.4393, 46.6978), (9.5560, 46.7284)), ("Zürich–Rapperswil", (8.5402, 47.3779), (8.8223, 47.2266))], 15, None),
+    ("rad", "gravel", "gravel", [("Zürich Enge–Albis", (8.5310, 47.3640), (8.5218, 47.2943)), ("Bad Ragaz–Maienfeld", (9.5025, 47.0000), (9.5300, 47.0030))], None, None),
+    ("rad", "mtb", "mtb", [("Flims–Trin", (9.2711, 46.8333), (9.3150, 46.8310)), ("Davos–Schatzalp", (9.8370, 46.7957), (9.8212, 46.7937))], None, None),
+    ("wandern", None, "wandern", [("Davos Dorf–Schatzalp", (9.8450, 46.8030), (9.8212, 46.7937)), ("Pontresina–Muottas Muragl", (9.9014, 46.4912), (9.9030, 46.5000))], None, None),
+    ("laufen", "laufen", "laufen", [("Zürichsee Bürkliplatz–Zürichhorn", (8.5412, 47.3660), (8.5517, 47.3535)), ("Luzern Seebrücke–Verkehrshaus", (8.3080, 47.0500), (8.3400, 47.0520))], None, None),
+    ("laufen", "trail", "trail", [("Pontresina–Lej da Staz", (9.9014, 46.4912), (9.8820, 46.4960)), ("Flims–Caumasee", (9.2711, 46.8333), (9.2830, 46.8400))], None, None),
+    ("skitour", None, "skitour", [("Flüelapass–Schwarzhorn", (9.9457, 46.7466), (9.9890, 46.7340)), ("Arosa–Weisshorn", (9.6730, 46.7790), (9.6860, 46.7970))], None, None),
+]
+
+
+def luftlinie_m(a, b):
+    import math
+    p1, p2 = math.radians(a[1]), math.radians(b[1])
+    dl = math.radians(b[0] - a[0])
+    x = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 12742000 * math.asin(math.sqrt(x))
+
+
+NETZ_AUSWERTUNG = """(() => { const r = window.RTUI.route(), e = window.RTUI.state().error;
+  if (!r) return { route: false, fehler: e ? String(e.message || e) : null };
+  const segs = r.segs || [], L = r.L || 1, teil = (re) => segs.filter((q) => re.test(String(q.surface))).reduce((x, q) => x + (q.d1 - q.d0), 0);
+  return { route: true, L: r.L, up: r.profile ? r.profile.up : null, down: r.profile ? r.profile.down : null, segs: segs.length,
+           unbef: 100 * teil(/kies|natur|unbefestigt/) / L, asphalt: 100 * teil(/asphalt/) / L, hand: 100 * teil(/hand/) / L, schnee: 100 * teil(/schnee/) / L,
+           mini: (document.getElementById('rp-mini') || {}).textContent || '' }; })()"""
+
+
+def sz_strecken_netz(s):
+    for gruppe, unter, sport, paare, max_unbef, min_unbef in STRECKEN_NETZ:
+        for name, p0, p1 in paare:
+            with s.schritt(f"Strecke {sport}: {name}"):
+                anfragen = []
+                s.p.on("request", lambda rq: anfragen.append(rq.url) if ("brouter" in rq.url or "api3.geo.admin.ch" in rq.url) else None)
+                s.p.goto("about:blank")
+                s.laden("karte")
+                s.p.wait_for_selector("#btn-plan", state="visible", timeout=8000)
+                s.klick(s.p.locator("#btn-plan"))
+                s.p.wait_for_timeout(500)
+                s.klick(s.p.locator(f"#rp-sport2 [data-g={gruppe}]"))
+                s.p.wait_for_timeout(300)
+                if unter:
+                    s.klick(s.p.locator(f"#rp-sports [data-s={unter}]"))
+                    s.p.wait_for_timeout(300)
+                for p in (p0, p1):
+                    s.p.evaluate("(p) => window.RTUI.mapClick({ lngLat: { lng: p[0], lat: p[1] }, point: { x: 0, y: 0 } })", list(p))
+                    s.p.wait_for_timeout(300)
+                if s.p.evaluate("(() => { const c = document.getElementById('rp-consent'); return !!c && !c.hidden; })()"):
+                    s.klick(s.p.locator("#rp-ok"))
+                t0 = time.time()
+                try:
+                    s.p.wait_for_function("window.RTUI.route() || window.RTUI.state().error", timeout=60000)
+                except Exception:
+                    pass
+                sek = time.time() - t0
+                s.p.wait_for_timeout(800)
+                r = s.p.evaluate(NETZ_AUSWERTUNG)
+                luft = luftlinie_m(p0, p1)
+                info = f"{name}: Luftlinie {luft / 1000:.1f} km, {len(anfragen)} Anfragen, {sek:.0f} s"
+                if not r["route"]:
+                    s.pruefe(f"{sport} {name}: Route kam an ({info})", False, str(r.get("fehler")) + " · Anfragen: " + "; ".join(a[:140] for a in anfragen[:3]))
+                else:
+                    L = r["L"] or 0
+                    s.pruefe(f"{sport} {name}: Länge plausibel ({info}, Route {L / 1000:.1f} km)", 0.9 * luft <= L <= 4 * luft + 500, f"Route {L / 1000:.2f} km gegen Luftlinie {luft / 1000:.2f} km")
+                    s.pruefe(f"{sport} {name}: Aufstieg und Abstieg sind Zahlen", isinstance(r["up"], (int, float)) and isinstance(r["down"], (int, float)), f"up={r['up']} down={r['down']}")
+                    if max_unbef is not None:
+                        s.pruefe(f"{sport} {name}: höchstens {max_unbef} % unbefestigt", r["unbef"] <= max_unbef, f"{r['unbef']:.0f} % unbefestigt, {r['asphalt']:.0f} % Asphalt")
+                    s.pruefe(f"{sport} {name}: Antwortzeit unter 40 s", sek < 40, f"{sek:.0f} s")
+                    s.rb.netz_zeilen.append(f"{sport} · {name}: {L / 1000:.1f} km (Luftlinie {luft / 1000:.1f}), ↑{(r['up'] or 0):.0f} m ↓{(r['down'] or 0):.0f} m, unbefestigt {r['unbef']:.0f} %, Asphalt {r['asphalt']:.0f} %, von Hand {r['hand']:.0f} %, Schnee {r['schnee']:.0f} %, {sek:.0f} s")
+                s.lage(f"Strecke {sport} {name}", scroll=1)
+                if s.p.locator("#rp-det-btn").is_visible():
+                    s.klick(s.p.locator("#rp-det-btn"))
+                    s.p.wait_for_timeout(500)
+                    s.lage(f"Strecke {sport} {name} Details", scroll=2)
 
 
 def sz_bestehende(rb):
@@ -810,6 +892,9 @@ def schreibe_bericht(rb, geraete, ablaeufe):
          f"- Geräte: {', '.join(geraete)} · Abläufe: {', '.join(ablaeufe)}", f"- {rb.schritte} Schritte in {sek / 60:.1f} min · **{len(fehler)} Fehler**, {len(hinweise)} Hinweise",
          f"- Fremddienste, die die Seite erreichen wollte (abgefangen): {', '.join(f'{h} ({n}×)' for h, n in rb.aussen.most_common(8)) or 'keine'}"]
     z += [f"- {b['titel']}" for b in infos]
+    if rb.args.netz:
+        z.append("- **Lauf mit Internet (--netz):** BRouter, swisstopo, Open-Meteo und Chart.js waren echt erreichbar; nur die Karte (MapLibre, Kacheln) ist eine Attrappe.")
+        z += ["", "## Echte Strecken", ""] + [f"- {t}" for t in rb.netz_zeilen]
     if not rb.cdn_ok:
         z.append("- **Grenze dieses Laufs:** Chart.js (cdnjs) war nicht erreichbar, darum zeigen Ansichten mit Diagrammen «Diagramme konnten nicht geladen werden»; die Karte ist eine Attrappe ohne Kacheln. Das sind keine Fehler der Seite. Mit Internet (z. B. auf dem eigenen Rechner oder in GitHub Actions) erscheinen die Diagramme.")
     z.append("")
@@ -896,6 +981,7 @@ def main():
     ap.add_argument("--kinder", type=int, default=6, help="Einträge je geöffnetem Blatt bei «antippen»")
     ap.add_argument("--ansichten", default="", help="bei rundgang/antippen nur diese Ansichten, z. B. karte,laktat (nach einer Korrektur schnell prüfen)")
     ap.add_argument("--ohne-video", action="store_true")
+    ap.add_argument("--netz", action="store_true", help="Lauf mit Internet (netz-lauf-1.0): BRouter, swisstopo, Open-Meteo, Chart.js echt durchlassen; nur die Karte (MapLibre, Kacheln) bleibt Attrappe. Der Ablauf «strecken» fragt dann echte Strecken in mehreren Gegenden")
     ap.add_argument("--selbsttest", action="store_true", help="Roboter an einer Seite mit eingebauten Fehlern prüfen (kein Lauf gegen die Demo)")
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)

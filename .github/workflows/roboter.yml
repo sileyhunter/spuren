@@ -1,0 +1,82 @@
+# Roboter mit Internet (netz-lauf-1.0): derselbe Test-Roboter wie lokal (tools/roboter.py), aber auf einem GitHub-Rechner MIT Internet.
+# Er läuft nur gegen demo.html (erfundene Daten). Es gibt KEIN Passwort und kein Secret in diesem Ablauf; die echten, verschlüsselten Daten werden nie angefasst.
+# Starten: (a) GitHub → Actions → «Roboter mit Internet» → Run workflow, oder (b) einen Commit auf den Zweig «roboter-lauf» schieben.
+# Ergebnis: Zweig «roboter-bericht» (Bericht, Bilder der Fehler, Kontaktbögen, Strecken-Bilder; wird bei jedem Lauf ersetzt) und das ZIP als Artefakt (14 Tage).
+name: Roboter mit Internet (Demo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      nur:
+        description: "Abläufe, mit Komma getrennt (leer = alle ausser «bestehende»)"
+        required: false
+        default: ""
+  push:
+    branches: [roboter-lauf]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: roboter
+  cancel-in-progress: false
+
+jobs:
+  roboter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pakete
+        run: pip install playwright pillow
+      - name: Roboter (nur Demo, mit Internet)
+        id: lauf
+        continue-on-error: true
+        env:
+          NUR: ${{ inputs.nur }}
+        run: |
+          mkdir -p work
+          ABLAEUFE="${NUR:-rundgang,antippen,kalender,plan,laktat,training,strecken}"
+          set -o pipefail
+          python3 -I tools/roboter.py --netz --nur "$ABLAEUFE" --antippen-geraete iphone-dunkel,iphone-hell,desktop --zeit 1200 --ordner work/roboter/netz 2>&1 | tee work/log.txt
+      - name: Bericht ablegen (Zweig roboter-bericht)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out=work/roboter/netz
+          mkdir -p /tmp/bericht
+          cp "$out"/bericht.md "$out"/bericht.json "$out"/PROMPT.md /tmp/bericht/ 2>/dev/null || true
+          cp "$out"/kontaktbogen-*.jpg /tmp/bericht/ 2>/dev/null || true
+          cp work/log.txt /tmp/bericht/ 2>/dev/null || true
+          [ -d "$out/fehler" ] && cp -r "$out/fehler" /tmp/bericht/ || true
+          for d in "$out"/galerie/*/strecken; do
+            [ -d "$d" ] || continue
+            g=$(basename "$(dirname "$d")")
+            mkdir -p "/tmp/bericht/galerie/$g"
+            cp -r "$d" "/tmp/bericht/galerie/$g/"
+          done
+          echo "Lauf $GITHUB_RUN_ID, Stand $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +%Y-%m-%dT%H:%MZ)" > /tmp/bericht/LAUFINFO.txt
+          cd /tmp/bericht
+          git init -q -b roboter-bericht
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Roboter-Bericht (Demo, mit Internet), Lauf $GITHUB_RUN_ID"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" roboter-bericht
+      - name: ZIP als Artefakt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roboter-netz
+          path: work/roboter/netz.zip
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Rot, wenn der Roboter Fehler gefunden hat
+        if: steps.lauf.outcome == 'failure'
+        run: |
+          echo "Der Roboter hat Fehler gefunden: Bericht im Zweig roboter-bericht."
+          exit 1

@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.84.0 · 07.12.2026 · Roboter mit Internet: echte Strecken und GitHub-Ablauf (netz-lauf-1.0)
+Der Roboter kam bisher ohne Internet aus (Karte und Diagramme fehlten, Strecken nur mit einer aufgezeichneten Antwort). Jetzt gibt es einen Lauf mit Internet.
+- **`tools/roboter.py --netz`:** BRouter, swisstopo (Skitourenrouten), Open-Meteo und Chart.js werden wirklich erreicht; nur die Karte (MapLibre, Kacheln) bleibt Attrappe. Der Ablauf «strecken» fragt dann je Sportart (Rennrad, Gravel, MTB, Wandern, Laufen, Trailrun, Skitour) zwei echte, öffentliche Orte in den Alpen und im Mittelland und prüft: Route kommt an, Länge im Verhältnis zur Luftlinie, Aufstieg/Abstieg sind Zahlen, Rennrad höchstens 15 % unbefestigt, Antwortzeit unter 40 s. Der Bericht listet je Strecke Länge, Höhenmeter, Belag-Anteile und Zeit.
+- **GitHub-Ablauf `.github/workflows/roboter.yml`:** läuft nur gegen `demo.html` (erfundene Daten), **ohne Passwort und ohne Secret**. Start: GitHub → Actions → «Roboter mit Internet» → Run workflow, oder ein Commit auf den Zweig `roboter-lauf`. Ergebnis: Zweig `roboter-bericht` (Bericht, Fehlerbilder, Kontaktbögen, Strecken-Bilder; wird bei jedem Lauf ersetzt) und das ZIP als Artefakt (14 Tage). Rot, wenn der Roboter Fehler findet.
+- Die Seite selbst ist unverändert (Cache-Name bleibt `notebook-v9830-bib-flaeche-2026-12-07`).
+- Neu `tests/test_v9840.cjs` (4).
+
 ## V9.83.0 · 07.12.2026 · Übungsnamen in der Bibliothek haben eine grössere Tippfläche (bib-flaeche-1.0)
 Der Roboter meldete die Übungsnamen in der Bibliothek (`.bib-ue`, Link-Knopf 141×22 px) als zu kleines Tippziel. Jede Zeile ist 132 px hoch und die Namen stehen weit auseinander; deshalb bekommt der Knopf eine unsichtbare Trefferfläche (`::after`, je 12 px oben und unten, je 6 px seitlich), zusammen mindestens 44 px hoch. Aussehen und Anordnung bleiben genau gleich, Nachbarn werden nicht überdeckt. Dasselbe Verfahren wie bei den Laktat-Markierungen (`.ltm::after`).
 - Neu `tests/test_v9830.cjs` (2); ältere Testdateien kennen den Cache-Namen `notebook-v9830-bib-flaeche-2026-12-07`.
