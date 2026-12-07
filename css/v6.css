@@ -660,7 +660,8 @@ section.view:has(> nav.unter) * { scroll-margin-top: 66px; }
 .bib-svg { width: 100%; height: auto; display: block; margin-top: 4px; }
 .bib-vers, .bib-lauf { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
 .bib-lauf { list-style: none; padding-left: 0; } .bib-lauf li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.bib-ue { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.bib-ue { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); text-align: left; cursor: pointer; position: relative; text-decoration: underline; text-underline-offset: 2px; }
+.bib-ue::after { content: ""; position: absolute; left: -6px; right: -6px; top: -12px; bottom: -12px; }   /* bib-flaeche-1.0: Tippfläche mind. 44 px hoch, Aussehen unverändert */
 .bib-se summary { cursor: pointer; color: var(--muted); font-size: 13.5px; padding: 8px 0; }
 .bib-leg { margin-top: 6px; } .bib-leg b { font-size: 12px; font-weight: 650; color: var(--muted); margin-right: 2px; } .bib-leg i.rund { border-radius: 50%; }
 /* V6.5 Wahl je Tag (planwahl-1.0) */

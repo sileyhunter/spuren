@@ -1,5 +1,9 @@
 # Änderungen
 
+## V9.83.0 · 07.12.2026 · Übungsnamen in der Bibliothek haben eine grössere Tippfläche (bib-flaeche-1.0)
+Der Roboter meldete die Übungsnamen in der Bibliothek (`.bib-ue`, Link-Knopf 141×22 px) als zu kleines Tippziel. Jede Zeile ist 132 px hoch und die Namen stehen weit auseinander; deshalb bekommt der Knopf eine unsichtbare Trefferfläche (`::after`, je 12 px oben und unten, je 6 px seitlich), zusammen mindestens 44 px hoch. Aussehen und Anordnung bleiben genau gleich, Nachbarn werden nicht überdeckt. Dasselbe Verfahren wie bei den Laktat-Markierungen (`.ltm::after`).
+- Neu `tests/test_v9830.cjs` (2); ältere Testdateien kennen den Cache-Namen `notebook-v9830-bib-flaeche-2026-12-07`.
+
 ## V9.82.0 · 07.12.2026 · Funde des Roboters: Quellen-IDs, Beschriftungen ab 10 px, Tippflächen (quellen-ids-1.0, schrift-10-1.0, tippflaeche-1.0)
 Langer Lauf des Test-Roboters am 7.12.2026 (972 Schritte, drei Geräte, alle Abläufe): ein echter Fehler (in V9.81.0 behoben) und acht Hinweise. Davon sind jetzt erledigt:
 - **Doppelte IDs in «Wissen» (`quellen-ids-1.0`, `js/v64-ui.js`):** die Quellenliste setzte `id="ws-q-…"` je Eintrag; dieselbe Quelle steht in mehreren Kapiteln, so kamen 93 mehrfach vergebene IDs zusammen. Niemand sprang auf diese IDs; jetzt `data-quelle="…"`. Aussehen und Verhalten unverändert.
