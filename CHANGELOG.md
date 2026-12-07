@@ -1,5 +1,8 @@
 # Änderungen
 
+## V9.87.1 · 07.12.2026 · Rennrad ab Zürich: Ursache war der Testpunkt, nicht das Profil (netz-lauf-1.2)
+Die BRouter-Sonde (V9.87.0) hat die Meldung «Rennrad ab Zürich: no track found» geklärt: Der Startpunkt Zürich HB (Bahnhofsareal) ist für **jedes** Profil unbefahrbar (fastbike, trekking, gravel und das eigene Rennradprofil antworten alle mit «no track found at pass=0»); ab Zürich Enge, Oerlikon, Thusis und Davos routen alle vier Profile. Das eigene Profil `rennrad-asphalt` ist also in Ordnung, an der Seite ändert sich nichts. Der Roboter nutzt jetzt Zürich Enge als Start. Hinweis aus der Sonde: brouter.de antwortet bei vielen Anfragen kurz hintereinander mit «403 Please, retry later!» (Begrenzung des öffentlichen Servers).
+
 ## V9.87.0 · 07.12.2026 · BRouter-Sonde für das Rennradprofil (netz-lauf-1.2)
 Der Lauf mit Internet zeigte: Rennrad-Strecken ab Zürich (HB → Meilen, HB → Rapperswil) bekommen von BRouter «no track found at pass=0» (HTTP 400) und fallen auf «von Hand» zurück, während Thusis → Lenzerheide, Gravel, MTB, Wandern, Laufen und Trailrun aus denselben Gegenden gehen. Die neue Sonde `tools/brouter_probe.py` (nur Standardbibliothek) lädt das Profil `brouter/rennrad-asphalt.brf` hoch und fragt dieselben Strecken mit fastbike, trekking, gravel und dem eigenen Profil ab; so sieht man, ob das Profil oder der Startpunkt schuld ist. Start im GitHub-Ablauf: Commit auf `roboter-lauf` mit «roboter-nur: probe» in der Nachricht; Ergebnis in `log.txt` im Zweig `roboter-bericht`.
 - Neu `tests/test_v9870.cjs` (3). Seite unverändert (Cache bleibt `notebook-v9860-plan-einheit-2026-12-07`).

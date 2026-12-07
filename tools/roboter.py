@@ -758,7 +758,7 @@ def sz_strecken(s):
 # Echte Strecken (netz-lauf-1.0): je Sportart zwei öffentliche Orte in den Alpen und im Mittelland (keine privaten Adressen). Prüft, ob BRouter/swisstopo wirklich antworten und ob das Ergebnis plausibel ist.
 # (Gruppe, Unterknopf, Sportart, [(Name, Start lng/lat, Ziel lng/lat), …], höchster Anteil unbefestigt in %, tiefster Anteil unbefestigt in %)
 STRECKEN_NETZ = [
-    ("rad", "rennrad", "rennrad", [("Thusis–Lenzerheide", (9.4393, 46.6978), (9.5560, 46.7284)), ("Zürich HB–Meilen", (8.5402, 47.3779), (8.6370, 47.2700)), ("Zürich–Rapperswil", (8.5402, 47.3779), (8.8223, 47.2266))], 15, None),
+    ("rad", "rennrad", "rennrad", [("Thusis–Lenzerheide", (9.4393, 46.6978), (9.5560, 46.7284)), ("Zürich Enge–Meilen", (8.5310, 47.3640), (8.6370, 47.2700)), ("Zürich Enge–Rapperswil", (8.5310, 47.3640), (8.8223, 47.2266))], 15, None),
     ("rad", "gravel", "gravel", [("Zürich Enge–Albis", (8.5310, 47.3640), (8.5218, 47.2943)), ("Bad Ragaz–Maienfeld", (9.5025, 47.0000), (9.5300, 47.0030))], None, None),
     ("rad", "mtb", "mtb", [("Flims–Trin", (9.2711, 46.8333), (9.3150, 46.8310)), ("Davos–Schatzalp", (9.8370, 46.7957), (9.8212, 46.7937))], None, None),
     ("wandern", None, "wandern", [("Davos Dorf–Schatzalp", (9.8450, 46.8030), (9.8212, 46.7937)), ("Pontresina–Muottas Muragl", (9.9014, 46.4912), (9.9030, 46.5000))], None, None),
