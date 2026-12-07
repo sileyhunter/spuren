@@ -102,6 +102,15 @@ def main():
             seite.goto(f"http://127.0.0.1:{port}/demo.html#heute")
             seite.wait_for_selector("#heute-ringe .rg", state="attached", timeout=15000)
             seite.wait_for_timeout(500)
+            # V9.88.0 erholung-kompakt-1.0: die Einordnung (Satz, Tagesform, Woche) ist zu, die Karte niedrig; «Einordnung ▾» öffnet sie
+            zu = seite.evaluate("""() => { const t = document.getElementById('rg-text'), b = document.querySelector('#heute-ringe [data-rg=text]');
+              return { zu: !!t && t.hidden, aria: b && b.getAttribute('aria-expanded'), hoehe: Math.round(document.getElementById('heute-ringe').getBoundingClientRect().height) }; }""")
+            pruefe(f"{s}: Heute: Einordnung zu, Karte höchstens 340 px hoch", zu["zu"] and zu["aria"] == "false" and zu["hoehe"] <= 340, str(zu))
+            seite.locator("#heute-ringe [data-rg='text']").click()
+            seite.wait_for_timeout(300)
+            auf = seite.evaluate("""() => { const t = document.getElementById('rg-text'), b = document.querySelector('#heute-ringe [data-rg=text]'), r = t.getBoundingClientRect();
+              return { auf: !t.hidden && r.height > 20, aria: b.getAttribute('aria-expanded'), text: b.textContent.trim() }; }""")
+            pruefe(f"{s}: Heute: «Einordnung» öffnet die Zeilen", auf["auf"] and auf["aria"] == "true" and auf["text"].startswith("Einordnung ▴"), str(auf))
             h = seite.evaluate("""() => { const b = document.getElementById('heute-ringe'), r = b.getBoundingClientRect();
               return { sichtbar: !b.hidden && r.height > 0, ringe: b.querySelectorAll('.rg').length, satz: (b.querySelector('.rg-satz') || {}).innerText || '', knopf: !!b.querySelector('[data-rg=mehr]'),
                 rechts: r.right, fenster: innerWidth, doc: document.documentElement.scrollWidth, kacheln: !!document.getElementById('heute-kacheln'), checkin: !!document.getElementById('checkin-card'),

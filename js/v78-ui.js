@@ -644,7 +644,7 @@
     return `<svg class="k4-fit" viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Fitness je Woche, gemessen und mit dem Plan fortgeschrieben">${band}
       <line x1="${hx}" y1="4" x2="${hx}" y2="${H0 - 6}" style="stroke:var(--line);stroke-width:1"/>${linie(g, false)}${linie(p0, true)}
       ${sel ? `<circle cx="${X(sel.d)}" cy="${Y(sel.f)}" r="4.5" style="fill:var(--fg)"/>` : ""}${ziel ? `<circle cx="${X(ziel.d)}" cy="${Y(ziel.f)}" r="4.5" style="fill:var(--race)"/>` : ""}
-      <text x="${hx}" y="${H0 - 1}" text-anchor="middle" style="fill:var(--muted);font-size:9px">heute</text></svg>`;
+      <text x="${hx}" y="${H0 - 1}" text-anchor="middle" style="fill:var(--muted);font-size:10px">heute</text></svg>`;
   }
   function balken(L, max, bereich) {
     const p = (x) => Math.max(0, Math.min(100, (100 * x) / max));

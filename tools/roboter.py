@@ -91,7 +91,10 @@ DETEKTOR = r"""(opt) => {
   const bed = [...document.body.querySelectorAll('button,a[href],summary,[role=button],[role=tab],select,input:not([type=hidden])')].filter(sichtbar);
   const gruppe = {};
   // Tippfläche = Kasten des Elements, vergrössert um einen absolut gelegten ::before/::after (unsichtbare Trefferfläche, z. B. .ltm im Laktat-Diagramm)
-  const tippGroesse = (e, r) => { let w = r.width, h = r.height; for (const ps of ['::before', '::after']) { const c = getComputedStyle(e, ps); if (c.content !== 'none' && c.position === 'absolute') { w = Math.max(w, parseFloat(c.width) || 0); h = Math.max(h, parseFloat(c.height) || 0); } } return Math.min(w, h); };
+  const tippGroesse = (e, r) => { let w = r.width, h = r.height; for (const ps of ['::before', '::after']) { const c = getComputedStyle(e, ps); if (c.content !== 'none' && c.position === 'absolute') { w = Math.max(w, parseFloat(c.width) || 0); h = Math.max(h, parseFloat(c.height) || 0); } }
+    // Radio und Kontrollkästchen in einer Beschriftung: die ganze Zeile ist die Tippfläche (tippflaeche-label-1.0)
+    if (e.tagName === 'INPUT' && /^(radio|checkbox)$/.test(e.type)) { const l = e.closest('label'); if (l) { const lr = l.getBoundingClientRect(); w = Math.max(w, lr.width); h = Math.max(h, lr.height); } }
+    return Math.min(w, h); };
   for (const e of bed) { const r = rect(e), s = getComputedStyle(e); if (s.display === 'inline' && e.tagName === 'A') continue;
     if (opt.touch && Math.min(r.width, r.height) > 2 && Math.min(r.width, r.height) < 24 && tippGroesse(e, r) < 24) { const g = sel(e); (gruppe[g] = gruppe[g] || []).push(e); } }
   for (const g in gruppe) { const e = gruppe[g][0], r = rect(e); add('Bedienung', 'hinweis', 'Tippziel zu klein (' + Math.round(r.width) + '×' + Math.round(r.height) + ' px): ' + g, gruppe[g].length + '× vorhanden, z. B. «' + txt(e) + '»', e, 'Tippziel|' + g); }
@@ -764,7 +767,7 @@ STRECKEN_NETZ = [
     ("wandern", None, "wandern", [("Davos Dorf–Schatzalp", (9.8450, 46.8030), (9.8212, 46.7937)), ("Pontresina–Muottas Muragl", (9.9014, 46.4912), (9.9030, 46.5000))], None, None),
     ("laufen", "laufen", "laufen", [("Zürichsee Bürkliplatz–Zürichhorn", (8.5412, 47.3660), (8.5517, 47.3535)), ("Luzern Seebrücke–Verkehrshaus", (8.3080, 47.0500), (8.3400, 47.0520))], None, None),
     ("laufen", "trail", "trail", [("Pontresina–Lej da Staz", (9.9014, 46.4912), (9.8820, 46.4960)), ("Flims–Caumasee", (9.2711, 46.8333), (9.2830, 46.8400))], None, None),
-    ("skitour", None, "skitour", [("Flüelapass–Schwarzhorn", (9.9457, 46.7466), (9.9890, 46.7340)), ("Arosa–Weisshorn", (9.6730, 46.7790), (9.6860, 46.7970))], None, None),
+    ("skitour", None, "skitour", [("Parkplatz St. Martin–Piz Titschal", (9.0616, 46.7413), (9.0304, 46.7082)), ("Arosa–Weisshorn", (9.6730, 46.7790), (9.6860, 46.7970))], None, None),
 ]
 
 

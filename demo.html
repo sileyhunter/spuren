@@ -4956,6 +4956,18 @@ const TABS = {
       document.getElementById("z-sport").innerHTML = ["rad", "lauf", "schwimm"].map((k) => `<option value="${k}">${SPORTS[k].label}</option>`).join("");
       document.getElementById("z-sport").addEventListener("change", () => { this.zones(); if (window.V53 && window.V5UI) V5_READY.then(() => V53.zonesMonth && V53.zonesMonth(V5UI.C)); });
       document.getElementById("z-range").addEventListener("change", () => this.zones());
+      (() => {   // analyse-schalter-1.0 (V9.88.0): Zeitraum als Schalter, Sportart als Pille; die beiden Auswahlfelder bleiben die Quelle der Werte
+        const rng = document.getElementById("z-range"), sp = document.getElementById("z-sport"), reihe = rng && rng.parentNode;
+        if (!rng || !sp || !reihe || rng.dataset.schalter) return;
+        rng.dataset.schalter = "1"; rng.classList.add("z-versteckt"); reihe.classList.add("z-bedienung");
+        const kurz = { 4: "4 W", 12: "12 W", 26: "26 W", 52: "1 J" };
+        const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Zeitraum");
+        seg.innerHTML = [...rng.options].map((o) => `<button type="button" data-w="${o.value}" aria-pressed="false" aria-label="${o.text}">${kurz[o.value] || o.text}</button>`).join("");
+        const sync = () => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.w === rng.value)));
+        seg.addEventListener("click", (e) => { const b = e.target.closest("button[data-w]"); if (!b) return; rng.value = b.dataset.w; rng.dispatchEvent(new Event("change")); sync(); });
+        const pille = document.createElement("span"); pille.className = "z-pille-wrap"; reihe.insertBefore(pille, sp); pille.appendChild(sp); sp.classList.add("z-pille");
+        reihe.insertBefore(seg, pille); sync();
+      })();
       document.getElementById("v-metric").addEventListener("change", () => this.volume());
       document.getElementById("v-sport").innerHTML = `<option value="">Alle Sportarten</option>` + ["rad", "lauf", "schwimm", "wandern", "ski", "andere"].map((k) => `<option value="${k}">${SPORTS[k].label}</option>`).join("");
       document.getElementById("v-sport").addEventListener("change", () => this.volume());

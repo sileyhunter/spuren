@@ -24,7 +24,7 @@ test("netz-lauf-1.1: Fehlertexte von BRouter im Bericht, Abläufe per Commit-Nac
 test("Version und Doku: V9.86.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.86\.0 · 07\.12\.2026 · Plan-Aufbau: kein doppeltes «h» bei der Wochenzeit; Roboter-Lauf liest Fehlertexte \(einheit-doppelt-1\.1, netz-lauf-1\.1\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n285\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9860-plan-einheit-2026-12-07"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v98(?:60-plan-einheit|80-heute-schalter)-2026-12-07"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9860\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.86\.0 \(Plan-Aufbau/);
   assert.doesNotMatch(R("tests/test_v9860.cjs"), /SPUREN_PW\s*=\s*\S+/);

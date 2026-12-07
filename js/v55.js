@@ -396,6 +396,7 @@
       } catch (e) { console.error(e); ziel.innerHTML = `<p class="hint">Beleg nicht berechenbar.</p>`; }
     }, 30);
   }
+  let RG_TEXT_OFFEN = false;   // erholung-kompakt-1.0: bleibt beim Neuzeichnen erhalten, beim Neuladen der Seite zu
   V.ringeHeute = function (C) {
     const box = $("heute-ringe"); if (!box || !window.FK) return;
     const { F, heute, tag, r } = ringeBasis(C, 1), WH = F.WHOOP, e = r.erholung, teil = F.tagLaeuft(C.D) && r.date === heute;
@@ -405,8 +406,11 @@
     box.hidden = false; STAND_C = C;
     box.innerHTML = `<div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub">${tag === heute ? `Heute, ${C.dateCH(tag)}` : `Stand ${C.dateCH(tag)} – die Morgenwerte von heute fehlen noch (Band mit der Garmin-App synchronisieren, das nächste Update holt sie)`}</div><div class="rg-standzeile">${standZeile(C, false)}</div></div></div>
       <div class="ringe klein">${ringStueck(C, e, F.zonenFarbe(e) || C.css("--muted"), "Erholung", sE)}${ringStueck(C, r.schlaf, WH.schlaf, "Schlaf", sS)}${ringStueck(C, r.strain, WH.belastung, "Belastung", sB, r.belastungOffen ? "offen" : null, r.strain == null ? null : { max: F.STRAIN_MAX, text: C.fmt(r.strain, 1), unit: "von 21" })}</div>
-      <p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>${tagesformZeile(C, F, tag === heute)}${wochenZeile(C, F, tag === heute)}
-      <div class="rg-fuss"><button type="button" class="btn rg-mehr" data-rg="mehr" aria-label="Verlauf der letzten Tage öffnen">Verlauf ›</button></div>`;
+      <div class="rg-text" id="rg-text"${RG_TEXT_OFFEN ? "" : " hidden"}><p class="rg-satz">${C.esc(F.erholungSatz(r))}</p>${tagesformZeile(C, F, tag === heute)}${wochenZeile(C, F, tag === heute)}</div>
+      <div class="rg-fuss"><button type="button" class="btn rg-einordnung" data-rg="text" aria-expanded="${RG_TEXT_OFFEN}" aria-controls="rg-text">${RG_TEXT_OFFEN ? "Einordnung ▴" : "Einordnung ▾"}</button><button type="button" class="btn rg-mehr" data-rg="mehr" aria-label="Verlauf der letzten Tage öffnen">Verlauf ›</button></div>`;
+    // erholung-kompakt-1.0 (Silas 7.12.2026): die drei Sätze (Einordnung, Tagesform, Woche) stehen hinter «Einordnung», damit Check-in und «Heutiges Training» im ersten Bildschirm liegen
+    const tb = box.querySelector("[data-rg='text']"), tx = box.querySelector("#rg-text");
+    if (tb && tx) tb.onclick = () => { RG_TEXT_OFFEN = !RG_TEXT_OFFEN; tx.hidden = !RG_TEXT_OFFEN; tb.setAttribute("aria-expanded", String(RG_TEXT_OFFEN)); tb.textContent = RG_TEXT_OFFEN ? "Einordnung ▴" : "Einordnung ▾"; };
     const wd = box.querySelector("details.rg-woche"); if (wd) wd.ontoggle = () => { if (wd.open && !wd.dataset.beleg) { wd.dataset.beleg = "1"; wochenBeleg(C, wd); } };
     const zeige = () => { if (window.APP && window.APP.showTab) window.APP.showTab("erholung"); else location.hash = "#erholung"; };
     box.querySelector("[data-rg='mehr']").onclick = () => { RG.fokus = null; V.ringe(C); zeige(); };   // der Verlauf wird mit dem gewählten Fokus neu gezeichnet, bevor er erscheint

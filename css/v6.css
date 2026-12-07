@@ -2057,3 +2057,24 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .k4-r-p:has(.k4-r-ic + .k4-r-ic) .k4-kugel { width: 5px; height: 5px; } .k4-r-p:has(.k4-r-ic + .k4-r-ic) .k4-kugel:nth-child(n+3) { display: none; }
 .k4-tag.vorbei .k4-tk b { font-weight: 600; }
 .klein10 { font-size: 10px; }                                                   /* schrift-10-1.0: «(von–bis)» nicht unter 10 px */
+
+/* ===== V9.88.0 (Silas 7.12.2026: «Ja, umsetzen») ===== */
+/* erholung-kompakt-1.0: Karte «Erholung, Schlaf, Belastung» in Heute, Einordnung hinter einem Knopf */
+.rg-fuss { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+.rg-text[hidden] { display: none; }
+/* analyse-schalter-1.0: Zeitraum als Schalter (4 W / 12 W / 26 W / 1 J), Sportart als Pille; die Auswahlfelder bleiben die Quelle der Werte */
+.z-bedienung { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; width: 100%; }
+.z-bedienung .seg { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; width: auto; }
+.z-bedienung .seg button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 2px; white-space: nowrap; font: 600 12.5px var(--f-body, system-ui); }
+#z-range.z-versteckt { display: none; }
+.z-pille-wrap { position: relative; flex: 0 0 104px; display: inline-flex; }
+.z-pille-wrap::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 12px; color: var(--bg); }
+#z-sport.z-pille { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; min-height: 40px; border: 0; border-radius: 999px; padding: 0 26px 0 12px; background: var(--fg); color: var(--bg); font: 700 13px var(--f-body, system-ui); }
+/* einstellungen-thema-1.0: «Dunkel» und «Hell» als gut treffbare Zeilen */
+.es-thema label.row { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+/* schrift-10-1.0: Einheit im Verlaufsdiagramm (Explorer) nicht unter 10 px */
+.ex-lab small { font-size: 10px; }
+/* tippflaeche-label-1.0: Status «protokolliert / nicht protokolliert» (Ausdauer-Eingabe) als 36-Pixel-Zeile */
+fieldset.seg2 label { min-height: 36px; }
+/* tippflaeche-label-1.0: Optionen im Planer (z. B. «Schotter erlauben») als 36-Pixel-Zeile */
+.rp-opt { min-height: 36px; }

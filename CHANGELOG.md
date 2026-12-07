@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.88.0 · 07.12.2026 · Heute kompakter, Analyse mit Schalter, Dunkel/Hell besser treffbar (erholung-kompakt-1.0, analyse-schalter-1.0, einstellungen-thema-1.0)
+Drei Vorschläge aus dem Roboter-Lauf, von Silas freigegeben («Ja, umsetzen»), mit Bildern «Stand jetzt» und «Vorschlag» vorab gezeigt.
+- **Heute (erholung-kompakt-1.0):** Die Karte «Erholung, Schlaf, Belastung» zeigt die drei Ringe und zwei Knöpfe. Die drei Textzeilen (Einordnung, Tagesform, Woche) stehen hinter dem neuen Knopf «Einordnung ▾» und gehen nicht verloren; der Zustand bleibt beim Neuzeichnen, beim Neuladen ist alles zu. Karte im iPhone-Format ca. 295 statt 481 Pixel hoch, «Check-in» und «Heutiges Training» liegen im ersten Bildschirm. `js/v55.js` (`V.ringeHeute`), `css/v6.css`.
+- **Analyse (analyse-schalter-1.0):** Zeitraum als Schalter «4 W / 12 W / 26 W / 1 J» statt Auswahlfeld, Sportart als Pille. Die beiden Auswahlfelder (`#z-range`, `#z-sport`) bleiben unsichtbar bzw. in der Pille die Quelle der Werte; alle bisherigen Abläufe (`change`) laufen unverändert. Dunkel und hell geprüft. `index.html` (`training.init`), `css/v6.css`.
+- **Einstellungen (einstellungen-thema-1.0):** die Zeilen «Dunkel (Standard)» und «Hell» sind 36 statt 21 Pixel hoch. `css/v6.css`.
+- **Beschriftungen ab 10 px (schrift-10-1.0):** zwei Hinweise des Roboters: «bpm» im Verlaufsdiagramm der Aktivität (`.ex-lab small`, vorher ca. 9 px) und «heute» in der Wochengrafik des Kalenders (`js/v78-ui.js`, vorher 9 px).
+- **Roboter:** der Skitour-Test im Lauf mit Internet nutzt jetzt eine echte Tour (Parkplatz St. Martin → Piz Titschal) statt geratener Orte. `tools/roboter.py` (`STRECKEN_NETZ`).
+- **Roboter, Tippflächen (tippflaeche-label-1.0):** ein Radiofeld oder Kontrollkästchen in einer Beschriftung gilt mit der ganzen Zeile als Tippfläche (bisher meldete der Roboter die 20-Pixel-Felder «kombiniert» im Planmodell als Hinweis, obwohl die Zeile antippbar ist). Dazu das Feld «Status» (protokolliert / nicht protokolliert) in der Ausdauer-Eingabe: Zeile 36 Pixel hoch (`css/v6.css`, `fieldset.seg2 label`). Ebenso die Optionen im Planer (`.rp-opt`, z. B. «Schotter»).
+- Neu `tests/test_v9880.cjs`. Cache `notebook-v9880-heute-schalter-2026-12-07`.
+
 ## V9.87.1 · 07.12.2026 · Rennrad ab Zürich: Ursache war der Testpunkt, nicht das Profil (netz-lauf-1.2)
 Die BRouter-Sonde (V9.87.0) hat die Meldung «Rennrad ab Zürich: no track found» geklärt: Der Startpunkt Zürich HB (Bahnhofsareal) ist für **jedes** Profil unbefahrbar (fastbike, trekking, gravel und das eigene Rennradprofil antworten alle mit «no track found at pass=0»); ab Zürich Enge, Oerlikon, Thusis und Davos routen alle vier Profile. Das eigene Profil `rennrad-asphalt` ist also in Ordnung, an der Seite ändert sich nichts. Der Roboter nutzt jetzt Zürich Enge als Start. Hinweis aus der Sonde: brouter.de antwortet bei vielen Anfragen kurz hintereinander mit «403 Please, retry later!» (Begrenzung des öffentlichen Servers).
 
