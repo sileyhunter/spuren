@@ -1498,7 +1498,7 @@
    * Quelle: swisstopo-Ebene «Skitourenrouten» (ch.swisstopo-karto.skitouren, mit dem SAC) über die identify-Schnittstelle
    * von geo.admin.ch (LV95, höchstens 50 Objekte je Anfrage). Netz: Punkte innerhalb 12 m zusammengelegt, Linienenden bis
    * 20 m an nahe Linien angeschlossen. Zwischen zwei Punkten: kürzester Weg im Netz zwischen den Stellen, die ihnen am
-   * nächsten liegen (höchstens 150 m daneben); der kurze Anschluss vom Punkt zur Linie ist «von Hand». Kein Netz in der Nähe
+   * nächsten liegen (höchstens 300 m daneben, skitour-anschluss-2.0); der kurze Anschluss vom Punkt zur Linie ist «von Hand». Kein Netz in der Nähe
    * oder Umweg grösser als 1,8 × Luftlinie + 800 m: der Abschnitt bleibt von Hand – mit Grund, nie still. */
   RT.SKI_LAYER = "ch.swisstopo-karto.skitouren";
   RT.SKI_IDENTIFY = "https://api3.geo.admin.ch/rest/services/api/MapServer/identify";
@@ -1618,7 +1618,7 @@
     return best;
   };
   RT.skiPfad = function (netz, a, b, opt) {
-    opt = Object.assign({ maxSnap: 150, faktor: 1.8, plus: 800 }, opt || {});
+    opt = Object.assign({ maxSnap: 300, faktor: 1.8, plus: 800 }, opt || {});     // V9.89.2 skitour-anschluss-2.0: 150 → 300 m (Entscheid Silas 7.12.2026; Anschlussstück bleibt «von Hand», gestrichelt)
     const luft = RT.hav(a[0], a[1], b[0], b[1]);
     if (!netz || netz.leer) return { ok: false, grund: "keine Skitourenroute im Ausschnitt" };
     const sa = RT.skiSnap(netz, a[0], a[1], opt.maxSnap), sb = RT.skiSnap(netz, b[0], b[1], opt.maxSnap);

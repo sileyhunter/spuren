@@ -60,7 +60,7 @@ test("Ferienwoche (Kein Training Mo–So): die Woche bleibt leer, die Woche dana
 test("Version und Doku: V9.89.1 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.89\.1 · 07\.12\.2026 · Vorschau nach dem ersten A-Rennen, Szenarien Rennen\/Ferien\/Krankheit \(saison-danach-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n293\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9891-saison-danach-2026-12-07"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:891-saison-danach|892-skitour-anschluss)-2026-12-07"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9891\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.89\.1 \(Vorschau nach dem ersten A-Rennen/);
   assert.match(R("docs/anleitung/plan.md"), /saison-danach-1\.0/);

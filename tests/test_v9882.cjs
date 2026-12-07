@@ -9,10 +9,10 @@ test("skitour-anschluss-1.0: der Roboter rechnet mit 150, 300 und 500 m Anschlus
   assert.match(py, /mit grösserem Anschluss: \{' \/ '\.join\(dg\['mit'\]\)\}/);
 });
 
-test("Der Planer bleibt unverändert: Anschluss höchstens 150 m (Entscheid steht bei Silas)", () => {
+test("Der Planer schliesst bis 300 m an (Entscheid Silas 7.12.2026, V9.89.2 skitour-anschluss-2.0; vorher 150 m)", () => {
   const js = R("js/route.js");
-  assert.match(js, /opt = Object\.assign\(\{ maxSnap: 150, faktor: 1\.8, plus: 800 \}, opt \|\| \{\}\);/);
-  assert.match(js, /höchstens 150 m daneben/);
+  assert.match(js, /opt = Object\.assign\(\{ maxSnap: 300, faktor: 1\.8, plus: 800 \}, opt \|\| \{\}\);/);
+  assert.match(js, /höchstens 300 m daneben/);
 });
 
 test("Version und Doku: V9.88.2 in CHANGELOG, offene Punkte, Anleitung, Testliste; Cache unverändert", () => {
@@ -20,6 +20,6 @@ test("Version und Doku: V9.88.2 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/offen-nach-v55.md"), /\n289\./);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.2 \(Roboter: Skitour-Diagnose mit grösserem Anschluss/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9882\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v98(?:80-heute-schalter|83-brouter-bremse|84-bremse-watchdog|90-plan-anpassung|91-saison-danach)-2026-12-07"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v98(?:80-heute-schalter|83-brouter-bremse|84-bremse-watchdog|90-plan-anpassung|91-saison-danach|92-skitour-anschluss)-2026-12-07"/);
   assert.doesNotMatch(R("tests/test_v9882.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

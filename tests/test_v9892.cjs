@@ -1,0 +1,46 @@
+/* V9.89.2 skitour-anschluss-2.0 (Silas 7.12.2026: «ja, er darf das bei den Skirouten»): Der Skitour-Planer schliesst einen Punkt bis 300 m neben der Skitourenroute an (vorher 150 m).
+   Das Anschlussstück bleibt «von Hand» (gestrichelt), die Route selbst bleibt die Skitourenroute. Beispiel nach dem Fall aus dem Roboter-Bericht (Start rund 240 m neben der Route, Ziel nah): alle Werte erfunden. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const RT = require("../js/route.js");
+const R = (p) => fs.readFileSync(p, "utf8");
+
+// erfundene Route: Tal → Gipfel, 3 km Ost-West-Linie bei 46.600 N
+const route = { id: "1", name: "Testgipfel", lines: [RT.densify([[9.400, 46.600], [9.420, 46.600], [9.440, 46.600]], 80)] };
+const dLat = (m) => m / 110540;
+
+test("skitour-anschluss-2.0: Start 240 m neben der Route wird angeschlossen, Anschluss von Hand, vorher 150 m nicht", () => {
+  const N = RT.skiNetz([route]);
+  const a = [9.405, 46.600 + dLat(240)], b = [9.435, 46.600 + dLat(7)];
+  const neu = RT.skiPfad(N, a, b);
+  assert.ok(neu.ok, neu.grund);
+  assert.ok(neu.snapA > 200 && neu.snapA < 280, "Anschluss " + neu.snapA);
+  assert.deepEqual(neu.namen, ["Testgipfel"]);
+  const alt = RT.skiPfad(N, a, b, { maxSnap: 150 });
+  assert.ok(!alt.ok && /näher als 150 m beim ersten Punkt/.test(alt.grund));
+  const leg = RT.skiLeg(a, b, neu);
+  assert.deepEqual(leg.edges.map((e) => e.quelle), ["hand", "ski", "hand"], "Anschluss am Start von Hand, Mitte Skitourenroute");
+  const Rt = RT.buildRoute([leg], [a, b], { sport: "skitour" });
+  assert.ok(Rt.quellen.ski > 2000 && Rt.quellen.hand > 200 && Rt.quellen.hand < 320);
+});
+
+test("skitour-anschluss-2.0: weiter als 300 m bleibt «von Hand» mit Grund; die Grenze steht im Planer", () => {
+  const N = RT.skiNetz([route]);
+  const a = [9.405, 46.600 + dLat(340)], b = [9.435, 46.600 + dLat(7)];
+  const p = RT.skiPfad(N, a, b);
+  assert.ok(!p.ok && /näher als 300 m beim ersten Punkt/.test(p.grund));
+  assert.match(R("js/route.js"), /opt = Object\.assign\(\{ maxSnap: 300, faktor: 1\.8, plus: 800 \}, opt \|\| \{\}\);/);
+});
+
+test("Version und Doku: V9.89.2 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache", () => {
+  assert.match(R("CHANGELOG.md"), /## V9\.89\.2 · 07\.12\.2026 · Skitour: Anschluss bis 300 m \(skitour-anschluss-2\.0\)/);
+  assert.match(R("docs/offen-nach-v55.md"), /\n294\./);
+  assert.match(R("docs/offen-nach-v55.md"), /289\. \*\*V9\.88\.2 Skitour-Anschluss \(skitour-anschluss-1\.0\):\*\* Entscheid Silas/);
+  assert.match(R("docs/anleitung/karte-routen.md"), /skitour-anschluss-2\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.89\.2 \(Skitour: Anschluss bis 300 m/);
+  assert.match(R("CLAUDE.md"), /tests\/test_v9892\.cjs/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9892-skitour-anschluss-2026-12-07"/);
+  assert.doesNotMatch(R("tests/test_v9892.cjs"), /SPUREN_PW\s*=\s*\S+/);
+});

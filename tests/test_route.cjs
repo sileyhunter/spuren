@@ -570,7 +570,7 @@ test("skiroute-1.0: Netz aus Linien (T-Anschluss), kürzester Weg, Anschluss von
   assert.ok(R.gezeichnet && R.quellen.ski > 1000 && R.quellen.hand < 120);
   assert.equal(R.segs.find((s) => s.quelle === "ski").way, "skiroute");
   assert.match(RT.gpx(R, "Ski"), /Skitourenrouten swisstopo\/SAC/);
-  const weit = RT.skiPfad(N, [9.30, 46.55], b); assert.ok(!weit.ok && /näher als 150 m/.test(weit.grund));
+  const weit = RT.skiPfad(N, [9.30, 46.55], b); assert.ok(!weit.ok && /näher als 300 m/.test(weit.grund));
   const getrennt = RT.skiPfad(N, a, [9.605, 46.705]); assert.ok(!getrennt.ok && /hängen nicht zusammen/.test(getrennt.grund));
   // Umweg: zwei Punkte nah beieinander, die Linie dazwischen macht eine weite Schlaufe
   // Schlaufe, deren Ende 9 m neben dem Anfang liegt: Punkte werden zusammengelegt, der kurze Weg führt über diese Stelle
