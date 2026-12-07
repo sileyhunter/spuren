@@ -772,7 +772,7 @@
       : ["vo2", "z5", "anaerob", "neuro", "sprint"].includes(hk) ? D.BLOCK_TEXT.vo2 : ["z4", "sweet"].includes(hk) ? D.BLOCK_TEXT.z3o : hk === "z3" ? D.BLOCK_TEXT.z3
         : "Gleichmässig und ruhig: die Wiederholungen sollen sich gleich anfühlen; in den Pausen locker bleiben.");
     const ov = blatt("v73-block", `<p class="v73-ueber klein">${b.wdh} × Wiederholung</p><h2 id="v59-ov-h" tabindex="-1" class="v73-blatt-h">${esc(b.name)}</h2>
-      <div class="kv ek-kv"><div><b>${b.wdh} ×</b><span>Wiederholungen</span></div>${isNum(dauer) ? `<div><b>${esc(V6().dauerText(dauer))}</b><span>Block</span></div>` : ""}${m ? `<div><b>${m.toLocaleString("de-CH")} m</b><span>Strecke</span></div>` : ""}</div>
+      <div class="kv ek-kv"><div><b>${b.wdh} ×</b><span>Wiederholungen</span></div>${isNum(dauer) ? `<div><b>${esc(V6().blockText(dauer))}</b><span>Block</span></div>` : ""}${m ? `<div><b>${m.toLocaleString("de-CH")} m</b><span>Strecke</span></div>` : ""}</div>
       <p class="ek-text">${esc(satz)}</p>${b.ohneLetzte ? `<p class="hint">Nach der letzten Wiederholung folgt keine Erholung.</p>` : ""}
       <h3 class="abschnitt">Schritte des Blocks</h3><ol class="v73-schritte">${b.schritte.map((k) => knotenHTML(k, 1)).join("")}</ol>${fuss()}`);
     ov.querySelectorAll("[data-v73b]").forEach((x) => (x.onclick = () => blockBlatt(BL[+x.dataset.v73b])));

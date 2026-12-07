@@ -158,9 +158,9 @@
   /* ---------- Einheit als Blatt ---------- */
   function schrittZeile(s, e) {
     const W = V6(), z = W.schrittZone(s, e.wo, TR().zonen(C.D.zonen).skalen), farbe = z ? W.ZONEN[z.key].farbe : W.ZONEN.offen.farbe;
-    const dauer = isNum(s.dauer_s) ? W.dauerText(s.dauer_s) : isNum(s.distanz_m) ? W.distanzText(s.distanz_m) : "offen";
+    const dauer = isNum(s.dauer_s) ? W.blockText(s.dauer_s) : isNum(s.distanz_m) ? W.distanzText(s.distanz_m) : "offen";
     const zusatz = [];
-    if (!isNum(s.dauer_s) && isNum(s.dauer_est)) zusatz.push("≈ " + W.dauerText(s.dauer_est));
+    if (!isNum(s.dauer_s) && isNum(s.dauer_est)) zusatz.push("≈ " + W.blockText(s.dauer_est));
     if (s.cad && isNum(s.cad.lo) && isNum(s.cad.hi) && s.cad.hi > 0) zusatz.push(`Kadenz ${Math.round(s.cad.lo)}–${Math.round(s.cad.hi)}`);
     const name = e.sport === "schwimm" ? W.schrittName(s.text) : null;
     const ziel = W.zielText(s, e.wo);

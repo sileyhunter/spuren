@@ -120,7 +120,7 @@ test("Name der Kopie nach der Namenstabelle, Zonenprofil: Zone nur, wenn der gan
 test("Aufbau lesbar: Rad mit Zone, Ziel, Kadenz und Wiederholung; Summe nur aus bekannten Zeiten", () => {
   const A = V65.aufbau(RAD, { zone: (art, lo, hi) => V66.zoneVon("rad", art, lo, hi, SK) });
   assert.deepEqual(A.zeilen.map((z) => [z.ebene, z.text]), [
-    [0, "10 min · Einfahren · 101–180 W"], [0, "3×"], [1, "4:01 min · Belastung · Z5 · 300–350 W · Kadenz 90–120"], [1, "2 min · Erholung · 101–180 W"], [0, "5 min · Ausfahren · 101–180 W"]]);
+    [0, "10 min · Einfahren · 101–180 W"], [0, "3×"], [1, "4 min 1 sek · Belastung · Z5 · 300–350 W · Kadenz 90–120"], [1, "2 min · Erholung · 101–180 W"], [0, "5 min · Ausfahren · 101–180 W"]]);
   assert.equal(A.dauer_s, 600 + 3 * (241 + 120) + 300);
   const L = V65.aufbau(LAUF, { zone: (art, lo, hi) => V66.zoneVon("lauf", art, lo, hi, SK) });
   assert.equal(L.zeilen[0].text, "5 min · Einlaufen · 5:45–8:46/km");        // 2,9 m/s = 5:45, 1,9 m/s = 8:46 (über mehrere Zonen: keine Zone)
@@ -128,19 +128,19 @@ test("Aufbau lesbar: Rad mit Zone, Ziel, Kadenz und Wiederholung; Summe nur aus 
   const inZ3 = V65.aufbau({ sport: "lauf", steps: [{ type: "interval", end_condition: "time", end_condition_value: 600, target_type: "speed.zone", target_value_low: 3.1, target_value_high: 3.3 }] },
     { zone: (art, lo, hi) => V66.zoneVon("lauf", art, lo, hi, SK) });
   assert.equal(inZ3.zeilen[0].text, "10 min · Belastung · Z3 · 5:03–5:23/km");
-  assert.match(L.zeilen[2].text, /^60 s · Erholung · Puls 110–130$/);
+  assert.match(L.zeilen[2].text, /^1 min · Erholung · Puls 110–130$/);
   assert.equal(L.zeilen.some((z) => z.wdh), false, "«1×» ohne Gruppenzeile");
 });
 
 test("Aufbau Schwimmen: Strecke, Übung, Bereich, Stil, Hilfsmittel, Pause; Übungen und Hilfsmittel getrennt; keine Dauer geraten", () => {
   const A = V65.aufbau(SCHW);
-  assert.deepEqual(A.zeilen.map((z) => z.text), ["100 m · Warm Up · Recovery", "2×", "50 m · Enten-Paddeln · Endurance · Brust · Flossen", "Pause 5 s", "50 m · Locker", "100 m · Cool Down · Recovery · Pull-Buoy"]);
+  assert.deepEqual(A.zeilen.map((z) => z.text), ["100 m · Warm Up · Recovery", "2×", "50 m · Enten-Paddeln · Endurance · Brust · Flossen", "Pause 5 sek", "50 m · Locker", "100 m · Cool Down · Recovery · Pull-Buoy"]);
   assert.equal(A.meter, 100 + 2 * 50 + 50 + 100); assert.equal(A.dauer_s, null);
   assert.deepEqual(A.uebungen, ["Enten-Paddeln"]); assert.deepEqual(A.hilfsmittel, ["Flossen", "Pull-Buoy"]);
 });
 
-test("Dauer kurz: unter 2 min in Sekunden, ganze Minuten, m:ss, ab 2 h mit Stunden", () => {
-  assert.deepEqual([45, 120, 437, 3600, 5400, 7200, 7500].map(V65.dauerKurz), ["45 s", "2 min", "7:17 min", "60 min", "90 min", "2 h 00 min", "2 h 05 min"]);
+test("Dauer kurz (zeitformat-2.0): Sekunden, Minuten, Minuten mit Sekunden, Stunden mit Minuten – genau wie enduco", () => {
+  assert.deepEqual([45, 120, 437, 3600, 5400, 7200, 7500].map(V65.dauerKurz), ["45 sek", "2 min", "7 min 17 sek", "1 h", "1 h 30 min", "2 h", "2 h 5 min"]);
   assert.equal(V65.dauerKurz(null), "");
 });
 

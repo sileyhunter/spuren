@@ -133,7 +133,7 @@
     const rad = sport === "rad"; let n = 0;
     return V64.testSchritte(sport).map((st) => {
       const o = { typ: st.typ, min: st.min, lak: st.lak, w: st.w, kmh: st.kmh, ziel: V64.testZiel(st), wende: st.wende === true };
-      if (st.typ === "stufe") { n++; o.nr = n; o.text = rad ? `Stufe ${n}: Laktat in den letzten 30 s, weiterfahren` : (st.wende ? `Stufe ${n}: nach ${mmss(st.min * 30)} wenden (Piepton), danach Laktat messen` : `Stufe ${n}: danach Laktat messen`); }
+      if (st.typ === "stufe") { n++; o.nr = n; o.text = rad ? `Stufe ${n}: Laktat in den letzten 30 s, weiterfahren` : (st.wende ? `Stufe ${n}: nach ${ZEIT.block(st.min * 30)} wenden (Piepton), danach Laktat messen` : `Stufe ${n}: danach Laktat messen`); }
       else if (st.typ === "ein") o.text = rad ? (st.w === 120 ? "Einfahren, kein Laktat" : "Einfahren, kein Laktat – ab der nächsten Stufe wird gemessen") : "Locker einlaufen";
       else if (st.typ === "pause") o.text = "Laktat messen, Taste drücken, wenn bereit (höchstens 2 min)";
       else o.text = rad ? "Locker ausfahren" : "Locker auslaufen";

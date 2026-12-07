@@ -82,7 +82,7 @@
 
   /* Untere Leiste: km · ↑ · ↓ · Zeit */
   const dez = (n, d) => Number(n).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d });
-  PS.zeit = (s) => (!isNum(s) || s < 0 ? null : ZEIT.hms(s));   // V9.29.0 zeitformat-1.0: h:mm:ss
+  PS.zeit = (s) => (!isNum(s) || s < 0 ? null : ZEIT.hms(s));   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   PS.leiste = function (r) {
     if (!r || !isNum(r.laenge_m)) return null;
     const km = r.laenge_m / 1000;

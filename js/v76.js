@@ -30,7 +30,7 @@
   V76.LOCKER_MAX = 60;                                                    // Regel 2: lockere Einheit an Land am Krafttag höchstens 60 min
   V76.ABSTAND_H = 6;                                                      // Regel 2: Kraft mindestens 6 h nach einer harten Einheit
   /** «1:30 h» bzw. «45 min» */
-  V76.dauerText = (min) => ZEIT.min(min);   // V9.29.0 zeitformat-1.0: h:mm:ss
+  V76.dauerText = (min) => ZEIT.min(min);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   const land = (e) => !!e && (e.sport === "rad" || e.sport === "lauf");
   const hart = (e) => !!e && (V66.hart ? V66.hart(e) : !!e.schluessel);
   const istTest = (e) => !!e && (e.art === "test" || !!e.test);

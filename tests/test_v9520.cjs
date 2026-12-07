@@ -128,11 +128,11 @@ test("müde: der Coach schlägt die Grundlage heute im oberen Z1 vor, 20 min lä
   assert.match(p.titel, /Heute: «Grundlage \(FatMax\)» lieber ruhig im oberen Z1\?/);
   assert.match(p.grund[0], /Tagesform heute müde \(Erholung der Nacht 28 % \(tief\)/); assert.match(p.grund[0], /120–150 W/); assert.match(p.grund[0], /15 min länger/); assert.match(p.grund[0], /morgen steht «.*» an/);
   assert.ok(p.grund.some((g) => /harten Einheiten bleiben im Plan/.test(g)));
-  assert.equal(o.art, "z1"); assert.match(o.titel, /«Grundlage \(Z1\)» 1:30:00 statt «Grundlage \(FatMax\)» 1:15:00/);
+  assert.equal(o.art, "z1"); assert.match(o.titel, /«Grundlage \(Z1\)» 1 h 30 min statt «Grundlage \(FatMax\)» 1 h 15 min/);
   assert.equal(o.aktionen[0].art, "ersetzen"); assert.equal(o.aktionen[0].einheit.vorlage, "rad_locker"); assert.equal(o.aktionen[0].einheit.dauer, 90); assert.equal(o.aktionen[0].einheit.z1, true);
   assert.equal(o.rueck[0].einheit.fatmax, true, "Zurückholen bringt die FatMax-Fassung wieder");
   assert.equal(V66.einheitPruefen(o.aktionen[0].einheit), null);
-  assert.match(o.markiert[0].vorher, /statt «Grundlage \(FatMax\)» 1:15:00 \(Tagesform müde\)/);
+  assert.match(o.markiert[0].vorher, /statt «Grundlage \(FatMax\)» 1 h 15 min \(Tagesform müde\)/);
   // die harte Einheit morgen bleibt: der Vorschlag fasst nur die Grundlage an
   assert.ok(p.optionen.length === 1 && o.aktionen.length === 1);
 });
@@ -212,4 +212,4 @@ test("Seite und Doku: Modul geladen, im Service Worker, Python kennt Anlass und 
   assert.ok(/V9\.52\.0/.test(R("CHANGELOG.md")));
 });
 
-test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan)-/));
+test("Service Worker: neuer Cache-Name für V9.52.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco)-/));

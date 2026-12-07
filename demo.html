@@ -2402,7 +2402,7 @@ const RACES = IS_DEMO ? [
 ];
 const dateCH = (s) => pd(s).toLocaleDateString("de-CH");
 const dLabel = (s) => pd(s).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" });
-const hmm = (sec) => ZEIT.hms(sec);   // V9.29.0 zeitformat-1.0: überall h:mm:ss
+const hmm = (sec) => ZEIT.hms(sec);   // V9.79.0 zeitformat-2.0: Dauern wie enduco
 const mmss = (s) => { const m = Math.floor(s / 60), r = Math.round(s % 60); return r === 60 ? `${m + 1}:00` : `${m}:${String(r).padStart(2, "0")}`; };
 const SKEY = window.SPUREN_DEMO ? "demo." : "";      // die Demo speichert getrennt von der echten Seite
 const store = {

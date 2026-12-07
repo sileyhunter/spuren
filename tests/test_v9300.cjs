@@ -89,7 +89,7 @@ test("testabgleich-1.0: Sonderfälle ohne Absturz (ohne Einstellungen, kaputte W
   assert.equal(V62.VERSIONS.abgleich, "testabgleich-1.0");
 });
 
-test("zeitformat-1.0 Nachtrag: Start je Sportart in der Wochenstunden-Seite steht überall als h:mm:ss (kein Dezimal-Rest)", () => {
+test("zeitformat-1.0 Nachtrag: Start je Sportart in der Wochenstunden-Seite steht überall über ZEIT.std (kein Dezimal-Rest)", () => {
   const v56 = fs.readFileSync(__dirname + "/../js/v56.js", "utf8");
   // V9.70.0 wochenstunden-kacheln-1.0: der Satz ist eine Kachel «Verteilung» (Schwimmen · Rad · Laufen), jede Stundenzahl weiter über ZEIT.std
   assert.match(v56, /\["schwimm", "Schwimmen", BA\.schwimm\.h\], \["rad", "Rad", BA\.rad\.h\], \["lauf", "Laufen", BA\.lauf\.h\]/);

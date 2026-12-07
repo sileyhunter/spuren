@@ -778,11 +778,13 @@ section.view > .v7-kopf + .dash { padding-top: 6px; }
 .v7-k-unter { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
 .v7-k-zahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
 .v7-k-zahlen div { display: flex; flex-direction: column; min-width: 0; }
-.v7-k-zahlen b { font: 700 21px/1.15 var(--f-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.v7-k-zahlen b { font: 700 clamp(16px, 4.6vw, 21px)/1.15 var(--f-display); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* V9.79.0 zeitformat-2.0: «7 h 57 min» bricht nicht um */
 .v7-k-zahlen b small { font: 500 12px var(--f-body); color: var(--muted); }
 .v7-k-zahlen span { font-size: 11.5px; color: var(--muted); }
 .v7-k-fuss { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .v7-k-fuss i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
+.v7-k-eintrag { white-space: nowrap; }
+.v7-k-eintrag i { margin: 0 5px 0 0; }   /* V9.73.0: Punkt und «Laufen 1 h 49 min» bleiben zusammen */
 .v7-k-text, .v7-k-leer { margin: 0; font-size: 13.5px; color: var(--muted); }
 .v7-mini { width: 100%; height: 44px; display: block; }
 .v7-seg, .v7-stapel { display: flex; gap: 2px; height: 10px; border-radius: 6px; overflow: hidden; }
@@ -798,9 +800,9 @@ section.view > .v7-kopf + .dash { padding-top: 6px; }
 .v7-pill.warn { background: var(--warn-bg); color: var(--warn-text); }
 .v7-h2 { margin: 0; }
 .v7-paar { display: flex; flex-direction: column; gap: 6px; }
-.v7-paar > div { display: grid; grid-template-columns: 74px minmax(0, 1fr) 64px; align-items: center; gap: 8px; }
+.v7-paar > div { display: grid; grid-template-columns: 68px minmax(0, 1fr) 82px; align-items: center; gap: 8px; }
 .v7-paar span { font-size: 12px; color: var(--muted); }
-.v7-paar b { font: 600 13px var(--f-body); text-align: right; font-variant-numeric: tabular-nums; }
+.v7-paar b { font: 600 13px var(--f-body); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v7-b { display: block; height: 10px; border-radius: 5px; background: var(--f); min-width: 2px; }
 .v7-b.soll { background: transparent; box-shadow: inset 0 0 0 2px var(--f); }
 .v7-sp { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -1930,8 +1932,9 @@ body.k4-edit .kal-v7.k4 .k4-r-kopf { display: none; }
 .v7-held-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
 .v7-held-kacheln > div { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .v7-held-kacheln span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.v7-held-kacheln b { font-size: 22px; font-weight: 700; }
+.v7-held-kacheln b { font-size: 20px; font-weight: 700; }   /* V9.79.0 zeitformat-2.0: «6 h 36 min / 9 h 1 min» – der zweite Teil bleibt zusammen */
 .v7-held-kacheln b small, .v7-held-kacheln > div > small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.v7-held-kacheln b small { white-space: nowrap; }
 .v7-held-kacheln .v7-fort { margin: 4px 0 0; height: 6px; background: var(--line); }
 .v7-held-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .v7-held-knoepfe .btn { margin: 0; justify-content: center; }

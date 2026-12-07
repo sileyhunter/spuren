@@ -334,7 +334,7 @@ test("kurs-1.0: nach dem letzten Kurstag lockeres Schwimmen statt Kurs; an Kurst
   const vf = V66.verfuegbarkeit([V66.vfEintrag({ wt: 2 }, { min: 165, sport: null }, "2026-11-17T10:00:00Z"), V66.vfEintrag({ date: "2026-12-08" }, { min: 0, sport: [] }, "2026-11-17T10:00:00Z")]);
   const k = V66.mitKurs(vf, { nur: true, bis: "2026-12-15" });
   assert.deepEqual([k("2026-12-01").min, k("2026-12-01").sport, k("2026-12-01").kurs], [165, ["schwimm"], true]);
-  assert.equal(V66.vfText(k("2026-12-01")), "2:45:00 · Schwimmen (Schwimmkurs)");
+  assert.equal(V66.vfText(k("2026-12-01")), "2 h 45 min · Schwimmen (Schwimmkurs)");
   assert.equal(k("2026-12-08").min, 0, "kein Training geht vor");
   assert.deepEqual(k("2026-12-22").sport, null, "nach dem Kurs wieder alle Sportarten");
   assert.equal(k("2026-12-02"), null, "nur dienstags (Mittwoch ohne Eintrag bleibt offen)");

@@ -91,7 +91,7 @@ def main():
         pruefe("Lauf-ABC ist ein aufklappbarer Abschnitt", d.count() == 1)
         pruefe("Lauf-ABC ist standardmässig zu", seite.evaluate("() => !document.querySelector('details[data-v73abc]').open"))
         kopf = d.locator("summary").inner_text()
-        pruefe("Kopfzeile nennt Lauf-ABC, Dauer und Zahl der Übungen", "Lauf-ABC" in kopf and "Übungen" in kopf and ":" in kopf, kopf)
+        pruefe("Kopfzeile nennt Lauf-ABC, Dauer und Zahl der Übungen", "Lauf-ABC" in kopf and "Übungen" in kopf and "7 min 30 sek" in kopf, kopf)
         pruefe("Die Übungen sind zu, aber nicht aus dem Dokument", d.locator("[data-v73lu]").count() >= 5)
         seite.screenshot(path=str(BILDER / "hart-zu.png"))
         d.locator("summary").click()

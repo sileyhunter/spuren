@@ -13,6 +13,7 @@
   if (node) module.exports = TR; else root.TR = TR;
 })(typeof self !== "undefined" ? self : this, function (RT, FK) {
   "use strict";
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.79.0 zeitformat-2.0
   const TR = {};
   TR.VERSIONS = { workout: "workout-1.1", vorschlag: "trainingsroute-1.2", dauer: "dauer-1.0", intervalle: "intervall-rt-1.0",
     wetter: "wetteroptimiert-1.0", ruhig: "ruhig-1.0", licht: "tageslicht-1.0", auswertung: "auswertung-rt-1.0", abbrechen: "abbrechen-1.0" };
@@ -203,7 +204,7 @@
   /** Ablauf als kurzer Text, Wiederholungen zusammengefasst («4 × (6:00 @ 315–360 W / 6:00 @ 71–200 W)»). */
   TR.strukturText = function (wo) {
     const fmtZ = (s) => { const z = s.ziel; if (!z) return "frei"; if (z.art === "watt") return `${Math.round(z.lo)}–${Math.round(z.hi)} W`; if (z.art === "hf") return `${Math.round(z.lo)}–${Math.round(z.hi)} bpm`; return `${FK.pace(z.lo)}–${FK.pace(z.hi)} /km`; };
-    const dauer = (s) => (isNum(s.dauer_s) ? mmss(s.dauer_s) : isNum(s.distanz_m) ? `${(s.distanz_m / 1000).toFixed(1)} km` : "offen");
+    const dauer = (s) => (isNum(s.dauer_s) ? ZEIT.block(s.dauer_s) : isNum(s.distanz_m) ? `${(s.distanz_m / 1000).toFixed(1)} km` : "offen");
     const one = (s) => (s.typ === "warmup" || s.typ === "cooldown" ? `${dauer(s)} ${(wo.sport === "lauf" ? TYP_LAUF : TR.TYP_TEXT)[s.typ]} (${fmtZ(s)})` : `${dauer(s)} @ ${fmtZ(s)}`);
     const out = [];
     for (let i = 0; i < wo.schritte.length;) {

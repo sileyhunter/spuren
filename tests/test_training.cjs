@@ -43,7 +43,7 @@ test("Workout: Enduco-VO2max (Garmin-Form) – Wiederholungen aufgefaltet, Modus
   assert.equal(Math.round(wo.intens), 320);
   assert.equal(wo.art, "intervalle");
   assert.equal(wo.tol, 0.1);
-  assert.match(TR.strukturText(wo), /4 × \(6:00 @ 300–340 W \/ 6:00 @ 80–190 W\)/);
+  assert.match(TR.strukturText(wo), /4 × \(6 min @ 300–340 W \/ 6 min @ 80–190 W\)/);
 });
 test("Workout: Fatmax-Lauf (Tempo in m/s) – Pace, Grundlage, ±5 %; Neuro-Sprints = Dauertraining", () => {
   const wo = TR.workout(FATMAX, { zonen: Z });

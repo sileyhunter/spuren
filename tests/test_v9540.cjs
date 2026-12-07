@@ -79,10 +79,10 @@ test("müde, Freitag «Lauf locker»: Vorschlag im oberen Z1, gleich lang, mit Z
   assert.match(p.grund[0], /Tagesform heute müde/); assert.match(p.grund[0], /der Lauf im oberen Z1 \(6:25–6:55\/km\)/); assert.ok(!/länger/.test(p.grund[0]), "kein Zuschlag beim Laufen");
   assert.ok(p.grund.some((g) => /Puls mehr als die Pace/.test(g) && /kein Zuschlag/.test(g)));
   assert.ok(p.grund.some((g) => /harten Einheiten bleiben im Plan/.test(g)));
-  assert.equal(o.art, "z1"); assert.match(o.titel, /«Lauf locker \(Z1\)» 0:45:00 statt «Lauf locker» 0:45:00/);
+  assert.equal(o.art, "z1"); assert.match(o.titel, /«Lauf locker \(Z1\)» 45 min statt «Lauf locker» 45 min/);
   const a = o.aktionen[0]; assert.equal(a.art, "ersetzen"); assert.equal(a.einheit.vorlage, "lauf_locker"); assert.equal(a.einheit.dauer, 45); assert.equal(a.einheit.z1, true);
   assert.ok(!o.rueck[0].einheit.z1); assert.equal(V66.einheitPruefen(a.einheit), null);
-  assert.match(o.markiert[0].vorher, /statt «Lauf locker» 0:45:00 \(Tagesform müde\)/);
+  assert.match(o.markiert[0].vorher, /statt «Lauf locker» 45 min \(Tagesform müde\)/);
 });
 
 test("Sonntag: der lange Lauf – nur müde; mittel genügt nicht; frisch nie", () => {
@@ -133,6 +133,6 @@ for e in json.load(sys.stdin): print("ok" if tagescoach.pruefen(e) is None else 
 test("Seite und Doku: Hinweis auf Heute nennt Rad und Lauf, Anleitung, Service-Worker-Name", () => {
   assert.match(R("js/v55.js"), /Die lockere Einheit \(Rad oder Lauf\) kann heute ruhiger sein/);
   assert.match(R("docs/anleitung/plan.md"), /z1-lauf-1\.0/); assert.match(R("CHANGELOG.md"), /V9\.54\.0/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan)-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco)-/);
   assert.match(R("docs/offen-nach-v55.md"), /253\. \*\*V9\.54\.0/);
 });

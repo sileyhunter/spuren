@@ -24,8 +24,8 @@
   V92.tag = (iso) => TAG[wtNr(iso) - 1];
   V92.kurz = (iso) => KURZ[wtNr(iso) - 1];
   const abstand = (a, b) => Math.abs(Math.round((Date.parse(a + "T12:00:00Z") - Date.parse(b + "T12:00:00Z")) / 864e5));
-  /** Dauer als h:mm:ss (V9.29.0 zeitformat-1.0; vorher wie im Auftrag «40 min», «1 h», «5 h 40»). */
-  V92.dauer = function (min) { return ZEIT.min(Math.round(min || 0)); };   // V9.29.0 zeitformat-1.0: h:mm:ss (vorher «40 min», «1 h», «5 h 40»)
+  /** Dauer wie enduco: «40 min», «1 h», «5 h 40 min» (V9.79.0 zeitformat-2.0; dazwischen V9.29.0 h:mm:ss). */
+  V92.dauer = function (min) { return ZEIT.min(Math.round(min || 0)); };   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min») (vorher «40 min», «1 h», «5 h 40»)
   /** Mehr-Zeit-Grenze, ab der zusätzlich «verteilt» angeboten wird (eigene Festlegung). */
   V92.GROSS = 60;
 

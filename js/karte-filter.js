@@ -51,7 +51,7 @@
   /* ---------- Texte ---------- */
   KF.zaehlText = (n) => { const x = Math.max(0, Math.round(Number(n) || 0)); return x === 1 ? "1 Aktivität" : x + " Aktivitäten"; };
   const tausend = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, "’");
-  /** «128 Aktivitäten · 4’520 km · 210:15:00» (Zeit als h:mm:ss, zeitformat-1.0). */
+  /** «128 Aktivitäten · 4’520 km · 210 h 15 min» (Zeit wie enduco, zeitformat-2.0). */
   KF.kennzeile = (n, km, sek) => KF.zaehlText(n) + " · " + tausend(isNum(km) ? km : 0) + " km · " + (ZEIT ? ZEIT.hms(isNum(sek) ? sek : 0) : "–");
   /** Chip «Länge»/«Höhe»: leer = keine Grenze. */
   KF.bereichText = function (min, max, einheit) {

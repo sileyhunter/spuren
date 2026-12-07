@@ -120,13 +120,9 @@
     }
     return [...M.values()].sort((a, b) => String(b.zuletzt || "").localeCompare(String(a.zuletzt || "")) || String(a.titel).localeCompare(String(b.titel)));
   };
-  V65.dauerKurz = function (s) {
-    if (!isNum(s) || s < 0) return "";
-    s = Math.round(s);
-    if (s < 120) return `${s} s`;
-    if (s % 60 === 0) return s >= 7200 ? `${Math.floor(s / 3600)} h ${String((s % 3600) / 60).padStart(2, "0")} min` : `${s / 60} min`;
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`;
-  };
+  const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : (typeof window !== "undefined" ? window.ZEIT : null);
+  /** Dauer eines Schritts: «45 sek», «2 min», «7 min 17 sek», «1 h», «2 h 5 min» (V9.79.0 zeitformat-2.0; vorher «45 s», «7:17 min», «2 h 05 min»). */
+  V65.dauerKurz = function (s) { return !isNum(s) || s < 0 ? "" : ZEIT.block(s); };
   const mmss = (s) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
   const ART_WORT = { rad: { warmup: "Einfahren", cooldown: "Ausfahren" }, lauf: { warmup: "Einlaufen", cooldown: "Auslaufen" } };
   const ART_ALLG = { warmup: "Aufwärmen", cooldown: "Ausklingen", interval: "Belastung", recovery: "Erholung", rest: "Erholung", other: "Übung" };
@@ -161,7 +157,7 @@
       }
       const w = isNum(s.end_condition_value) ? s.end_condition_value : null;
       if (sport === "schwimm") {
-        if (s.end_condition === "fixed.rest" || s.type === "rest" && s.end_condition !== "distance") { if (w != null) zeilen.push({ ebene, text: `Pause ${Math.round(w)} s`, pause: true }); if (w != null) dauer += w * mal; return; }
+        if (s.end_condition === "fixed.rest" || s.type === "rest" && s.end_condition !== "distance") { if (w != null) zeilen.push({ ebene, text: `Pause ${V65.dauerKurz(Math.round(w))}`, pause: true }); if (w != null) dauer += w * mal; return; }
         const p = V65.schrittText(s.description), name = p ? p.name : (s.description || "").trim();
         const geraet = s.equipment_type && s.equipment_type !== "none" ? V65.HILFSMITTEL[s.equipment_type] || s.equipment_type : null;
         if (geraet) hilf.add(geraet);

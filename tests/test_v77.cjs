@@ -48,7 +48,7 @@ test("aktivitaet-plan-1.0: Skitour 5 h Z2 ersetzt zuerst die lange Ausfahrt, dan
   const d = x.draussen[0];
   assert.equal(d.ersatz, 300); assert.equal(d.ersetzt + d.zusatz, 300);
   assert.equal(vorher - radMin(x), d.ersetzt, "genau so viel Rad weniger");
-  assert.match(x.hinweise[x.hinweise.length - 1], /Skitour am Sa \(5:00:00, Z2\) ersetzt .*Rad.*aktivitaet-plan-1\.0/);
+  assert.match(x.hinweise[x.hinweise.length - 1], /Skitour am Sa \(5 h, Z2\) ersetzt .*Rad.*aktivitaet-plan-1\.0/);
   // Laufen bleibt unberührt
   const lauf = (u) => u.tage.flatMap((t) => t.einheiten.filter((e) => e.sport === "lauf").map((e) => e.id + e.dauer)).join();
   assert.equal(lauf(x), lauf(w));

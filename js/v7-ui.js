@@ -17,7 +17,7 @@
   const bereit = () => { C = UI() && UI().C; return !!(C && V6() && V7()); };
   const heute = () => C.iso(C.today);
   const dt = (s) => V6().dauerText(Math.max(0, Math.round(s || 0)));
-  const std = (s) => window.ZEIT.hms(s || 0);   // V9.29.0 zeitformat-1.0: h:mm:ss
+  const std = (s) => window.ZEIT.hms(s || 0);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   const vz = (n) => (n > 0 ? "+" : n < 0 ? "−" : "±");
   const dkurz = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
   const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen", kraft: "Kraft", mobility: "Mobility", andere: "Andere" };
@@ -148,7 +148,7 @@
     const html = [
       karte("umfang", "kalender", "Trainingsumfang", `<span class="v7-k-unter">Diese Woche</span>
         <div class="v7-k-zahlen"><div><b>${std(u.s)}</b><span>Dauer</span></div><div><b>${Math.round(u.km)} km</b><span>Distanz</span></div><div><b>${Math.round(u.hm)} m</b><span>Höhenmeter</span></div></div>
-        ${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].map((k) => `<i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}`).join(" ")}</span>`),
+        ${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`),
       karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">Rad und Laufen · letzte 4 Wochen</span>
         <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>locker</span></div><div><b>${I.pct[1]} %</b><span>mittel</span></div><div><b>${I.pct[2]} %</b><span>hart</span></div></div>
         ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}

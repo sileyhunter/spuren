@@ -610,7 +610,7 @@
     else text = `${A.pct[0]} % locker, ${A.pct[1]} % mittel, ${A.pct[2]} % hart – von ${fmtH(P.s)} Pulszeit in ${P.n} Einheiten (${P.wochen} Wochen).`;
     return { v: FK.VERSIONS.zonen, status, text, hypothese, gruende, anteile: A, kontext: ctx };
   };
-  const fmtH = (s) => ZEIT_.hms(s);   // V9.29.0 zeitformat-1.0: h:mm:ss
+  const fmtH = (s) => ZEIT_.hms(s);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   FK.fmtH = fmtH;
   /**
    * Bereitschaft für einen Tag. days: [{date, hrv, rhr, sleepH, sleepScore}], befinden: [{date, muede, muskel, stress, krank:[…], nachtdienst}]

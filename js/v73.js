@@ -56,7 +56,7 @@
   };
 
   /* ---------------- Hilfen ---------------- */
-  const dauerKurz = (s) => (!isNum(s) ? "" : ZEIT.hms(s >= 600 ? Math.round(s / 60) * 60 : s));      // V9.29.0 zeitformat-1.0: h:mm:ss (vorher «30 s», «5:30 min», «1:10 h»)
+  const dauerKurz = (s) => (!isNum(s) ? "" : ZEIT.block(s));      // V9.79.0 zeitformat-2.0: genau wie enduco («30 sek», «5 min 30 sek», «1 h 10 min»); V9.29.0 war h:mm:ss
   V73.dauerKurz = dauerKurz;
   const istRuhe = (n) => n && n.typ === "s" && (n.key === "z1" || n.key === "pause");
   function gleich(a, b) {

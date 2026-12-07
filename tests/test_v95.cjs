@@ -74,7 +74,7 @@ test("Abnahme W4 Verdichten: knappe Woche → Einheit kürzer und eine Stufe hö
   assert.ok(tl(sa) >= 0.9 * voll && tl(sa) <= 1.1 * voll, `TL ${tl(sa).toFixed(1)} gegen ${voll.toFixed(1)} (± 10 %)`);
   assert.ok(tl(sa0) < 0.9 * voll, "gekürzt allein verlöre mehr als 10 %");
   assert.equal(r.protokoll.dicht.length, 1);
-  assert.match(V66.verteilText(r.protokoll).join("\n"), /Samstag Rad: 2:30:00 statt 3:00:00, dafür mit Anteilen Tempo – gleiche Last/);
+  assert.match(V66.verteilText(r.protokoll).join("\n"), /Samstag Rad: 2 h 30 min statt 3 h, dafür mit Anteilen Tempo – gleiche Last/);
   assert.ok(!V66.verteilText(r.protokoll).some((m) => /Lange Ausfahrt» am Sa 150 statt 180/.test(m)), "keine doppelte Zeile «gekürzt»");
   // die kleinste Menge Tempo: ein Block weniger reichte nicht
   const weniger = V66.einheit({ uid: "x", vorlage: "rad_lang", dauer: 150, quelle: "vorschlag", dicht: { z3: sa.dicht.z3 - 10 } });
@@ -144,7 +144,7 @@ test("Zeit als Ziel: längste lockere Einheit länger, nie über die Zeit des Ta
   assert.equal(r.tage[4].einheiten[0].dauer, 45, "Laufen wird nie länger (Aufbau-Grenze)");
   assert.equal(r.tage[2].einheiten.find((x) => x.id === "schwimm_locker").dauer, 30, "die längste lockere Einheit, nicht die kürzere");
   assert.ok(r.protokoll.laenger.some((x) => x.date === d(2) && x.von === 60));
-  assert.match(V66.zielText("laenger", r.protokoll.laenger.find((x) => x.date === d(2))), /^Mittwoch: Rad \+ \d+:\d\d:\d\d, die Zeit war da$/);
+  assert.match(V66.zielText("laenger", r.protokoll.laenger.find((x) => x.date === d(2))), /^Mittwoch: Rad \+ (?:\d+ h(?: \d+ min)?|\d+ min(?: \d+ sek)?|\d+ sek), die Zeit war da$/);
   // Obergrenze schon erreicht: nichts
   assert.equal(V66.zeitZiel(T, v, { tl, tlMax: vor, minuten: {} }).geaendert, false);
   // ohne Zeitgrenze (offen) oder ohne Last: nichts
@@ -208,7 +208,7 @@ test("Abnahme W4 Zeit als Ziel (Simulator): Tag mit viel Zeit → längste locke
   assert.ok(summe(mi) <= 180, "nie über die Zeit des Tages");
   assert.ok(tlPlan(sim) <= K(sim).ziel.tlMax, `Wochenlast ${tlPlan(sim)} ≤ Obergrenze ${K(sim).ziel.tlMax}`);
   const B = U.bericht();
-  assert.ok(B.zeilen.some((z) => /^Mittwoch: Rad \+ \d+:\d\d:\d\d, die Zeit war da$/.test(z)), JSON.stringify(B.zeilen));
+  assert.ok(B.zeilen.some((z) => /^Mittwoch: Rad \+ (?:\d+ h(?: \d+ min)?|\d+ min(?: \d+ sek)?|\d+ sek), die Zeit war da$/.test(z)), JSON.stringify(B.zeilen));
   assert.ok(!B.zeilen.some((z) => /«Grundlage» am Mi .* statt/.test(z)), "keine zweite Zeile für dieselbe Verlängerung");
   const ids = new Set(((sim.S.inbox.data || {}).verfuegbarkeit || []).map((x) => x.id));
   assert.equal((sim.D.plan_verfuegbarkeit || []).length + ids.size, nVf, "nichts Neues «von Hand» eingetragen");
@@ -261,7 +261,7 @@ test("Abnahme W4 Verdichten (Simulator): knappe Woche → Bericht nennt die Verd
   const dicht = sim.win.V66.schaetzung(lang, BZ).tl;
   assert.ok(dicht >= 0.9 * voll && dicht <= 1.1 * voll, `TL ${dicht} gegen ${voll} (± 10 %)`);
   const B = U.bericht();
-  assert.ok(B.zeilen.some((z) => /^Samstag Rad: \d+:\d\d:\d\d statt \d+:\d\d:\d\d, dafür mit Anteilen Tempo – gleiche Last/.test(z)), JSON.stringify(B.zeilen));
+  assert.ok(B.zeilen.some((z) => /^Samstag Rad: (?:\d+ h(?: \d+ min)?|\d+ min(?: \d+ sek)?|\d+ sek) statt (?:\d+ h(?: \d+ min)?|\d+ min(?: \d+ sek)?|\d+ sek), dafür mit Anteilen Tempo – gleiche Last/.test(z)), JSON.stringify(B.zeilen));
   assert.ok(!B.fehlt, "nichts fehlt – darum keine Frage");
   const mitDicht = zeig(sim);
   // ↶
@@ -298,7 +298,7 @@ test("Bericht: V92.zielBericht nimmt die blosse Änderung weg und nennt nur Neue
   const ZL = V66.zielZeilen({ laenger: [{ date: d(2), id: "rad_locker", titel: "Grundlage", sport: "rad", von: 60, nach: 85 }],
     dicht: [{ date: d(5), vonDatum: d(5), id: "rad_lang", titel: "Lange Ausfahrt", neu: "Lange Ausfahrt mit Tempo", sport: "rad", von: 180, nach: 150, z3: 20 }] });
   const r = V92.zielBericht(D, vor, nach, ZL);
-  assert.deepEqual(r.zeilen, ["Mittwoch: Rad + 0:25:00, die Zeit war da", "Samstag Rad: 2:30:00 statt 3:00:00, dafür mit Anteilen Tempo – gleiche Last"]);
+  assert.deepEqual(r.zeilen, ["Mittwoch: Rad + 25 min, die Zeit war da", "Samstag Rad: 2 h 30 min statt 3 h, dafür mit Anteilen Tempo – gleiche Last"]);
   assert.deepEqual(V92.zeilen(r.D), [], "keine doppelten Zeilen");
   assert.deepEqual(V92.zielBericht(V92.diff(nach, nach), nach, nach, ZL).zeilen, [], "schon so geplant: nichts Neues");
 });

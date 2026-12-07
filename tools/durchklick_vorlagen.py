@@ -114,7 +114,7 @@ def main():
         auf = seite.locator(".mp-aufbau li").all_inner_texts()
         pruefe("Aufbau zeigt Strecke, Übung, Hilfsmittel und Pause", any("Enten-Paddeln" in t and "Flossen" in t and "50 m" in t for t in auf) and any(t.startswith("Pause 5 s") for t in auf) and "2×" in auf, str(auf))
         kopf = seite.locator("#v59-ov-h + .sub").inner_text()
-        pruefe("Detail nennt Summe (Dauer, Strecke, Becken)", "0:30:00" in kopf and "300 m" in kopf and "25-m-Becken" in kopf, kopf)
+        pruefe("Detail nennt Summe (Dauer, Strecke, Becken)", "30 min" in kopf and "300 m" in kopf and "25-m-Becken" in kopf, kopf)
         detail = seite.locator(".mp-neu, .v59-ov").last.inner_text() if seite.locator(".mp-neu, .v59-ov").count() else seite.locator("body").inner_text()
         pruefe("Detail nennt die Übung und das Hilfsmittel", "Enten-Paddeln" in detail and "Hilfsmittel: Flossen" in detail, detail[:300])
         pruefe("Detail ohne seitliches Überlaufen", seite.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))

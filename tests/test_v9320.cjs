@@ -64,10 +64,10 @@ test("lauf-was-mache-ich-1.0: harter Lauf – einlaufen, Lauf-ABC, Serie mit Zie
   assert.equal(V73.VERSIONS.wasmache, "lauf-was-mache-ich-1.0");
   const z = hms(V64.einheit("lauf_vo2", {}));
   assert.ok(z.length >= 3 && z.length <= 5, String(z.length));
-  assert.match(z[0], /^0:10:00 einlaufen/); assert.match(z[1], /^Lauf-ABC · Koordination · 0:07:30 · 6 Übungen$/);
-  assert.match(z[2], /^4 × 0:04:00 hart \(4:30\/km\) \/ 0:03:00 locker traben$/); assert.match(z[z.length - 1], /auslaufen/);
+  assert.match(z[0], /^10 min einlaufen/); assert.match(z[1], /^Lauf-ABC · Koordination · 7 min 30 sek · 6 Übungen$/);
+  assert.match(z[2], /^4 × 4 min hart \(4:30\/km\) \/ 3 min locker traben$/); assert.match(z[z.length - 1], /auslaufen/);
   const t = hms(V64.einheit("lauf_tempo", {}));
-  assert.match(t[1], /Beweglichkeit · 0:06:00 · 5 Übungen/); assert.match(t[2], /zügig \(5:25\/km\)/);
+  assert.match(t[1], /Beweglichkeit · 6 min · 5 Übungen/); assert.match(t[2], /zügig \(5:25\/km\)/);
 });
 
 test("lauf-was-mache-ich-1.0: lockerer Lauf ohne Lauf-ABC; ohne Zielwert steht «locker»; Radfahren sagt einfahren", () => {

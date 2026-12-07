@@ -70,7 +70,7 @@
     };
   };
 
-  /** «1:30:00» / «0:50:00» (Minuten; V9.29.0 zeitformat-1.0, vorher «1 h 30» / «50 min»). */
+  /** «1 h 30 min» / «50 min» (Minuten; V9.79.0 zeitformat-2.0, dazwischen V9.29.0 «1:30:00»). */
   V91.dauerText = (min) => {
     if (!isNum(min) || min <= 0) return "";
     return ZEIT.min(Math.round(min));

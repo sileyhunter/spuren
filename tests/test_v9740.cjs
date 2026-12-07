@@ -20,9 +20,10 @@ test("Standard speichern: der Editor schreibt den Standard des Wochentags (wt), 
   assert.ok(e.every((x) => !("date" in x.ziel)));
 });
 
-test("Zeitformat bleibt h:mm:ss (zeitformat-1.0, Wunsch vom 2.12.2026): Sekunden werden NICHT entfernt", () => {
-  assert.equal(ZE.std(2.5), "2:30:00"); assert.equal(ZE.hms(9000), "2:30:00");
-  assert.match(R("js/zeit.js"), /zeitformat-1\.0/);
+test("Zeitformat: seit V9.79.0 wie enduco (zeitformat-2.0, Wunsch vom 6.12.2026 – ersetzt h:mm:ss vom 2.12.2026): «2 h 30 min», Blöcke «5 min 30 sek»", () => {
+  assert.equal(ZE.std(2.5), "2 h 30 min"); assert.equal(ZE.hms(9000), "2 h 30 min");
+  assert.equal(ZE.block(330), "5 min 30 sek");
+  assert.match(R("js/zeit.js"), /zeitformat-2\.0/);
 });
 
 test("Standard-Editor und Wochenblatt: eigener Modus, Wochenwechsel, kein Versionstext im Blatt, «Vergangen» nicht je Tag", () => {

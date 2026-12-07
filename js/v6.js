@@ -150,8 +150,10 @@
     const z = V6.ZONEN[key] || V6.ZONEN.offen;
     return `<span class="zchip" style="--zc:${z.farbe};background:${V6.rgba(z.farbe, 0.2)}">${z.kurz ? z.kurz + "·" : ""}${esc(z.name)}</span>`;
   };
-  /** Dauer als «1:15:00», «0:36:00», «0:05:30», «0:00:45» (V9.29.0 zeitformat-1.0; vorher «1:15 h», «36 min» – V6.6, Teil 0: nie «m» für Minuten, beim Schwimmen las sich «56m» wie Meter). */
-  V6.dauerText = function (s) { return isNum(s) ? ZEIT.hms(s >= 600 ? Math.round(s / 60) * 60 : s) : "–"; };      // V9.29.0 zeitformat-1.0: überall h:mm:ss (vorher «1:15 h», «36 min», «45 s»); Rundung wie bisher: ab 10 min auf ganze Minuten
+  /** Gesamtdauer wie enduco: «1 h 18 min», «36 min», «7 min 30 sek» – ab 10 min auf ganze Minuten (V9.79.0 zeitformat-2.0; V9.29.0 zeitformat-1.0 war h:mm:ss). */
+  V6.dauerText = function (s) { return isNum(s) ? ZEIT.hms(s) : "–"; };
+  /** Block oder Schritt innerhalb einer Einheit, genau: «6 min», «5 min 30 sek», «45 sek», «1 h 5 min» (nie gerundet). */
+  V6.blockText = function (s) { return isNum(s) ? ZEIT.block(s) : "–"; };
   const fmtMs = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   V6.distanzText = (m) => (!isNum(m) ? "–" : m >= 1000 ? `${(m / 1000).toFixed(m % 1000 ? 1 : 0).replace(".", ",")} km` : `${Math.round(m)} m`);
   /** Zieltext eines Schritts: «220–240 W», «5:00–5:21 /km», «135–145 bpm», Schwimmen «2:22 /100 m»; ohne Ziel null. */

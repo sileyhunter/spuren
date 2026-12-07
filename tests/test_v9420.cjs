@@ -53,8 +53,8 @@ test("Texte: Zahl, Kennzeile (h:mm:ss), Bereich", () => {
   assert.equal(KF.zaehlText(1), "1 Aktivität");
   assert.equal(KF.zaehlText(0), "0 Aktivitäten");
   assert.equal(KF.zaehlText(1234), "1234 Aktivitäten");
-  assert.equal(KF.kennzeile(128, 4520.4, 756900), "128 Aktivitäten · 4’520 km · 210:15:00");
-  assert.equal(KF.kennzeile(0, null, null), "0 Aktivitäten · 0 km · 0:00:00");
+  assert.equal(KF.kennzeile(128, 4520.4, 756900), "128 Aktivitäten · 4’520 km · 210 h 15 min");
+  assert.equal(KF.kennzeile(0, null, null), "0 Aktivitäten · 0 km · 0 min");
   assert.equal(KF.bereichText(null, null, "km"), "");
   assert.equal(KF.bereichText(20, null, "km"), "ab 20 km");
   assert.equal(KF.bereichText(null, 80, "hm"), "bis 80 hm");

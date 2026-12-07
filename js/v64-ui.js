@@ -20,7 +20,7 @@
   const heuteISO = () => C.iso(C.today);
   const dkurz = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
   const dch = (iso) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
-  const hm = (min) => window.ZEIT.min(min);   // V9.29.0 zeitformat-1.0: h:mm:ss
+  const hm = (min) => window.ZEIT.min(min);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   const komma = (x) => String(x).replace(".", ",");
   const tagText = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
   const SPORT_WORT = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen", wandern: "Wandern", ski: "Ski", kraft: "Kraft", andere: "Training" };

@@ -34,9 +34,9 @@ print(json.dumps({"wende": w.LAUF_TEST["wende"], "n": len(l), "iv": [s[1] for s 
   assert.deepEqual(o.iv, Array(16).fill(135));
 });
 
-test("Einheit: Stufentext nennt das Wenden nach 2:15, der Ablauf beschreibt die zwei Hälften; das Rad bleibt unverändert", () => {
+test("Einheit: Stufentext nennt das Wenden nach 2 min 15 sek, der Ablauf beschreibt die zwei Hälften; das Rad bleibt unverändert", () => {
   const l = lauf(), s = l.stufen.filter((x) => x.typ === "stufe");
-  assert.ok(s.every((x) => x.wende === true && /nach 2:15 wenden \(Piepton\), danach Laktat messen/.test(x.text)));
+  assert.ok(s.every((x) => x.wende === true && /nach 2 min 15 sek wenden \(Piepton\), danach Laktat messen/.test(x.text)));
   const ab = l.ablauf.join(" ");
   assert.match(ab, /zwei Hälften zu 2:15/); assert.match(ab, /piept die Uhr/); assert.match(ab, /Haustür/); assert.match(ab, /8 Stufen à 4:30 min.*10,3 km\/h.*17,3 km\/h/);
   const r = rad(); assert.ok(r.stufen.filter((x) => x.typ === "stufe").every((x) => !x.wende && !/wenden/.test(x.text)));

@@ -50,7 +50,7 @@ test("eigenplan-1.0: hinzufügen, Dauer, verschieben, entfernen – vergangene u
   assert.equal(E.tage["2026-11-19"].einheiten.length, vorDo + 1, "Vorschlag des Tages übernommen, eigene dazu");
   assert.ok(E.tage["2026-11-19"].einheiten.slice(0, vorDo).every((s) => s.quelle === "vorschlag"));
   assert.match(V66.aendern(E, { art: "hinzufuegen", date: "2026-11-17", einheit: { vorlage: "kraft", dauer: 30 } }, ctx).fehler, /vergangen/);
-  assert.match(V66.aendern(E, { art: "hinzufuegen", date: "2026-11-19", einheit: { vorlage: "kraft", dauer: 300 } }, ctx).fehler, /0:15:00–3:00:00/);
+  assert.match(V66.aendern(E, { art: "hinzufuegen", date: "2026-11-19", einheit: { vorlage: "kraft", dauer: 300 } }, ctx).fehler, /15 min–3 h/);
   assert.match(V66.aendern(E, { art: "hinzufuegen", date: "2026-11-24", einheit: { vorlage: "kraft", dauer: 30 } }, ctx).fehler, /nicht in dieser Woche/);
   // sperren → nichts mehr ändern, entsperren → wieder
   E = V66.aendern(E, { art: "sperren", date: "2026-11-19" }, ctx).eintrag;
@@ -177,7 +177,7 @@ test("eigenplan-1.0 / vergleich-1.3: bearbeitete Woche – Stunden und Verteilun
   assert.deepEqual(w.vorschlag_minuten, w0.minuten, "der unveränderte Vorschlag bleibt dabei");
   assert.equal(w.zonen.offen, 100, "Bibliothek ohne bekannte Ziele: offen, nicht gezählt");
   assert.ok(w.zonen.hart > w0.zonen.hart, "hinzugefügte VO2max-Einheit zählt hart");
-  assert.match(w.pruefung.text, /1:40:00 aus der Bibliothek/);
+  assert.match(w.pruefung.text, /1 h 40 min aus der Bibliothek/);
   const bib = w.tage.find((t) => t.date === "2026-11-20").einheiten.filter((e) => e.art === "bibliothek");
   assert.deepEqual(bib.map((e) => e.stufe), ["alles", "offen"], "Stufe laut Titel, sonst offen – nie geraten");
   const wb = V66.meinPlan(w0, E, { bibStufe: (wid) => (wid === 8 ? "schwelle" : null) });
@@ -294,7 +294,7 @@ test("verfuegbarkeit-1.0: Einträge prüfen, Tag vor Wochentag, zurücksetzen, K
   assert.equal(f("2026-11-20"), null); assert.equal(f.leer, false);
   const g = VF([V66.vfEintrag({ date: "2026-11-19" }, { min: 30, sport: ["rad"] }, J)], [V66.vfEintrag({ date: "2026-11-19" }, null, J)]);
   assert.equal(g("2026-11-19"), null, "zurückgesetzt"); assert.equal(g.leer, true);
-  assert.equal(V66.vfText({ min: 90, sport: ["rad", "lauf"] }), "1:30:00 · Rad, Laufen");
+  assert.equal(V66.vfText({ min: 90, sport: ["rad", "lauf"] }), "1 h 30 min · Rad, Laufen");
   assert.equal(V66.vfText({ min: null, sport: null }), "Zeit offen · alle Sportarten");
   assert.equal(V66.vfText({ min: 0, sport: null }), "kein Training");
 });

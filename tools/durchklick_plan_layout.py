@@ -108,7 +108,7 @@ def main():
         r = seite.locator(".we-liste > li").nth(2).locator("[data-wer]")
         r.evaluate("(el) => { el.value = '6'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
         wert = seite.locator(".we-liste > li").nth(2).locator("[data-wewert]").inner_text()
-        pruefe("Standard-Editor: Regler zeigt 1:30:00", wert.strip() == "1:30:00", wert)
+        pruefe("Standard-Editor: Regler zeigt 1 h 30 min", wert.strip() == "1 h 30 min", wert)
         seite.locator("[data-weok]").click()
         seite.wait_for_timeout(1200)
         vf = seite.evaluate(VF_STAND)

@@ -24,7 +24,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ic = (n, s) => (V6() ? V6().icon(n, s || 20) : "");
   const komma = (x, d) => String(Math.round(x * Math.pow(10, d == null ? 1 : d)) / Math.pow(10, d == null ? 1 : d)).replace(".", ",");
-  const hm = (h) => window.ZEIT.std(h);   // V9.29.0 zeitformat-1.0: h:mm:ss
+  const hm = (h) => window.ZEIT.std(h);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   const SPORT_NAME = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   const IM_SPORT = { schwimm: "im Schwimmen", rad: "auf dem Rad", lauf: "im Laufen" };
   const HM_NAME = { brett: "Brett (Kickboard)", pullbuoy: "Pullbuoy", flossen: "Flossen", paddles: "Paddles" };

@@ -16,6 +16,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const f0 = (x) => (isNum(x) ? Math.round(x).toLocaleString("de-CH") : "–"), f1 = (x) => (isNum(x) ? (Math.round(x * 10) / 10).toFixed(1) : "–");
   const hms = (s) => { if (!isNum(s)) return "–"; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+  const dur = (s) => (isNum(s) ? window.ZEIT.hms(s) : "–");   // V9.79.0 zeitformat-2.0: Dauern wie enduco («1 h 18 min»); hms/hmsL bleiben für Positionen in der Aufzeichnung
   /** V9.26.1: Zeit immer als h:mm:ss – «1:10» heisst bei hms() 1 min 10 s, in den Laktat-Angaben wurde das als 1 h 10 gelesen. */
   const hmsL = (s) => { if (!isNum(s)) return "–"; s = Math.round(s); return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
   const pace = (sPerKm) => (isNum(sPerKm) ? `${Math.floor(sPerKm / 60)}:${String(Math.round(sPerKm % 60)).padStart(2, "0")}` : "–");
@@ -221,7 +222,7 @@
   function zeilen(s, sport) {
     // V6.4.4 (Audit D15): sagen, was gezählt wird – Zeitspanne mit Pausen gegen Bewegungszeit (wie im Kopf); Leistung aus den 2-s-Werten
     const pausen = isNum(s.bewegt) && s.dauer - s.bewegt >= 60;
-    const r = [["Dauer <small>(von–bis)</small>", hms(s.dauer)], ["Bewegungszeit", pausen ? hms(s.bewegt) : null], ["Strecke", isNum(s.strecke) ? `${f1(s.strecke / 1000)} km` : null]];
+    const r = [["Dauer <small>(von–bis)</small>", dur(s.dauer)], ["Bewegungszeit", pausen ? dur(s.bewegt) : null], ["Strecke", isNum(s.strecke) ? `${f1(s.strecke / 1000)} km` : null]];
     if (isNum(s.w)) r.push(["Ø Leistung <small>(2-s-Werte)</small>", `${f0(s.w)} W`], ["NP", `${f0(s.np)} W`], ["Max", `${f0(s.wmax)} W`]);
     if (isNum(s.hr)) r.push(["Ø Puls", `${f0(s.hr)} bpm`], ["Puls Anfang → Ende", `${f0(s.hrA)} → ${f0(s.hrE)} bpm`], ["Max Puls", `${f0(s.hrmax)} bpm`]);
     if (isNum(s.drift)) r.push(["Drift", `${f1(s.drift)} %`]); else if (s.driftGrund) r.push(["Drift", `<small>${s.driftGrund}</small>`]);
@@ -246,7 +247,7 @@
     const S = ST.S, I = ST.ints;
     $("ex-int-q").textContent = I.quelle;
     $("ex-int").innerHTML = I.liste.length ? `<div class="tablewrap"><table class="t ex-it"><tr><th>#</th><th>Zeit</th><th>Dauer</th><th>${S.w ? "Ø W" : "Pace"}</th><th>Ø Puls</th><th></th></tr>${I.liste.map((x, k) => { const s = AN.stats(S, x.i0, x.i1);
-        return `<tr><td><button class="btn ex-sel-i" data-k="${k}">${k + 1}</button></td><td>${hms(S.t[x.i0])}</td><td>${hms(s.dauer)}</td><td>${S.w ? f0(s.w) : pace(s.pace)}</td><td>${f0(s.hr)}</td><td><button class="btn" data-rm="${k}" aria-label="Intervall ${k + 1} entfernen">×</button></td></tr>`; }).join("")}</table></div>`
+        return `<tr><td><button class="btn ex-sel-i" data-k="${k}">${k + 1}</button></td><td>${hms(S.t[x.i0])}</td><td>${dur(s.dauer)}</td><td>${S.w ? f0(s.w) : pace(s.pace)}</td><td>${f0(s.hr)}</td><td><button class="btn" data-rm="${k}" aria-label="Intervall ${k + 1} entfernen">×</button></td></tr>`; }).join("")}</table></div>`
       : `<p class="hint">Keine Intervalle erkannt. Abschnitt markieren und «Als Intervall» tippen.</p>`;
     const P = AN.pausen(S);
     $("ex-int").insertAdjacentHTML("beforeend", `<p class="hint">${P.length ? `Pausen: ${P.slice(0, 8).map((p) => `${hms(p.von)} (${hms(p.bis - p.von)}, ${p.art})`).join(" · ")}${P.length > 8 ? " …" : ""}` : "Keine Pausen ≥ 30 s."}${I.quelle === "von Hand korrigiert" ? ' <button class="btn" id="ex-int-auto">Automatisch neu</button>' : ""}</p>`);
