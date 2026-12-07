@@ -27,6 +27,7 @@
   /* ---------------- woche-einstellen-1.0 ---------------- */
   /** Woche, mit der «Einzelne Woche» beginnt: die laufende, solange noch mindestens drei Tage (inkl. heute) offen sind, sonst die nächste. */
   N.startWoche = function () {
+    if (!bereit()) return null;                                             // woche-start-1.0: direkt aus «Plan verwalten» ist C noch nicht gesetzt (Roboter, 7.12.2026)
     const h = heute(), mo = montag(h), offen = 7 - Math.round((Date.parse(h + "T12:00:00Z") - Date.parse(mo + "T12:00:00Z")) / 864e5);
     return offen >= 3 ? mo : add(mo, 7);
   };
