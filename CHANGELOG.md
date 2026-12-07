@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.89.0 · 07.12.2026 · Plan-Anpassung: Nachholen wirkt, Abbruch, Krankheit (plan-anpassung-1.0)
+Silas am 7.12.2026: «der Plan muss intuitiv planen – kannst du alle Szenarien abchecken?» Ich habe im Simulator (erfundener Athlet, `tests/sim`) rund 20 Szenarien über vier Wochen durchgespielt (Einheit ausgelassen, verkürzt, abgebrochen, Aktivität von Hand nachgetragen, zusätzliche Aktivität, Sportart getauscht, krank, von Hand verschobene und gesperrte Einheiten) und dazu 120 zufällige Läufe mit festen Prüfregeln (keine zwei harten Landtage hintereinander, Zeit je Tag, Tagesregel). Gefunden und behoben:
+- **Nachholen tat nichts (nachholen-eigen-1.0):** Nahm die Seite «Gestern ausgefallen: … am Fr nachholen?» selbst an, rechnete der Planer die Woche neu und warf den Ersatz wieder weg (`quelle: "vorschlag"` statt «eigen»). Die ausgefallene Schlüsseleinheit kam nie zurück. `js/v66.js` (`umplanen`, Fall «ersetzen»).
+- **Nachtrag nimmt das Nachholen zurück:** Trägt Silas die Einheit am Mittag nach (Uhr vergessen, Sync später), nimmt die Seite ihre eigene Annahme zurück (Status «zurueck»), sonst stünde die Einheit doppelt im Plan. `js/v83-ui.js` (`U.abgleich`).
+- **Abgebrochene harte Einheit (abbruch-1.0):** Eine Intervall-Einheit, die klar zu kurz gemacht wurde (unter 60 % der Dauer und unter 40 % der Last, ohne Lastwert unter 50 % der Dauer, nur ab 20 min Plan), gilt wie eine ausgefallene: «Gestern abgebrochen: … (25 von 60 min) – am Fr nachholen?». `js/v83.js` (`V83.abgebrochen`, `V83.ABBRUCH`).
+- **Nach Krankheit nichts aufholen (kein-aufholen-krank-1.0):** Mit Krankheitszeichen in den letzten drei Tagen nimmt der Coach weder Ausgefallenes noch «Umfang erhöhen» an. Vorher verlängerte er am Krankheitstag den Lauf.
+- **Der Tag nach Krankheitszeichen ist «vorsichtig» (nach-krank-1.0):** Ein Vorschlag wie sonst bei «vorsichtig» (Akzeptieren oder Ignorieren), kein Zwang; zählt allein nicht für «Woche anpassen?». `js/v74.js` (`V74.entscheid`, `gesternKrank`), `js/v74-ui.js`.
+- **Simulator:** neuer Haken `nachAmpel` (wie im Browser nimmt die Seite nach dem Ampel-Entscheid die stillen Vorschläge an). `tests/sim/lauf.cjs`.
+- Neu `tests/test_v9890.cjs`. Cache `notebook-v9890-plan-anpassung-2026-12-07`.
+
 ## V9.88.4 · 07.12.2026 · Routenplaner: Bremse auch bei «killed by thread-priority-watchdog», drei Wiederholungen (brouter-bremse-1.1)
 Der bestätigende Lauf nach V9.88.3 zeigte die eigentliche Ursache der zufälligen Rennrad-Fehler: brouter.de brach beide Varianten mit «HTTP 400: operation killed by thread-priority-watchdog after 0 seconds» ab, der Server war überlastet. Der Planer hielt das für «zu lang» (Meldung «Zwischenziele setzen oder später erneut versuchen»). Jetzt gilt auch ein solcher Abbruch **nach 0 bis 3 Sekunden** als Bremse; ein wirklich zu langer Abschnitt wird erst nach Sekunden abgebrochen und geht wie bisher in das Teilen (teilen-1.0). Wiederholt wird höchstens dreimal nach 1,5 s, 3 s und 5 s. `js/route.js` (`RT.bremseFehler`, `RT.WARTEN_MS`), `tests/test_v9883.cjs`, `tests/test_v9884.cjs`. Cache `notebook-v9884-bremse-watchdog-2026-12-07`.
 

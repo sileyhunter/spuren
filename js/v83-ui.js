@@ -23,12 +23,22 @@
   U.marke = (ds, uid) => (bereit() && ds && uid ? V83().marke(U.entscheide(), ds, uid) : null);
 
   /* ---------------- Lage ---------------- */
+  /** Geplante Last (TL ≈) einer Einheit, wie sie die Seite anzeigt – oder null. */
+  function tlVon(e, K) {
+    let tl = null;
+    try { const bz = V66().bezug(K.skalen, K.css ? K.css.s : null), q = U66() && U66().lastGeplant ? U66().lastGeplant(e, bz) : V66().schaetzung(e, bz); tl = isNum(q.tl) ? q.tl : null; } catch (err) { console.error(err); }
+    return tl;
+  }
+  /** V9.89.0 abgebrochen-1.0: was an einem Tag gemacht wurde (Sportart, Minuten, Last je Aktivität) und die geplante Last der Einheiten – für «ausgefallen oder abgebrochen». */
+  function tagDaten(ist, einheiten, K) {
+    const tl = {}; for (const e of einheiten || []) if (e && e.uid && ["rad", "lauf", "schwimm"].includes(e.sport)) { const x = tlVon(e, K); if (x != null) tl[e.uid] = x; }
+    return { erledigt: ist.map((a) => a.sport), erledigtDetail: ist.map((a) => ({ sport: a.sport, min: (isNum(a.mv) ? a.mv : a.dur || 0) / 60, tss: isNum(a.tss) ? a.tss : null })), tl };
+  }
   function geplantVon(a, K, t) {
     const L = t ? (t.einheiten || []).filter((e) => e.sport === a.sport) : [];
     if (!L.length) return null;
     const mv = (isNum(a.mv) ? a.mv : a.dur || 0) / 60, e = L.slice().sort((x, y) => Math.abs((x.dauer || 0) - mv) - Math.abs((y.dauer || 0) - mv))[0];
-    let tl = null;
-    try { const bz = V66().bezug(K.skalen, K.css ? K.css.s : null), q = U66() && U66().lastGeplant ? U66().lastGeplant(e, bz) : V66().schaetzung(e, bz); tl = isNum(q.tl) ? q.tl : null; } catch (err) { console.error(err); }
+    const tl = tlVon(e, K);
     return { uid: e.uid, titel: e.titel, tl, stufe: e.minuten ? (e.minuten.hart > 0 ? "hart" : e.minuten.mittel > 0 ? "mittel" : "locker") : V83().hart(e) ? "hart" : "locker" };
   }
   let REAKT = null;
@@ -56,8 +66,9 @@
       const ist = (C.D.activities || []).filter((a) => a && a.date === d && zaehlt(a));
       // tagescoach-1.1: Phase und Erholungswoche (längste Einheit, V64.LANG), Aufbau-Grenze fürs Laufen (aufbau-1.2); erledigt je Aktivität (für ausgefallen)
       let lg = null; try { lg = V64().laufGrenze ? V64().laufGrenze(laeufe, d, h) : null; } catch (e) { console.error(e); }
+      const td = tagDaten(ist, i === -1 ? t.einheiten : [], k);                // nur für gestern: geplante Last der Einheiten (ausgefallen oder abgebrochen)
       tage.push({ date: d, mo, einheiten: t.einheiten || [], plan: (tp && tp.einheiten) || [], gesperrt: !!t.gesperrt, rennen: !!t.rennen, vorbei: d < h,
-        verf: typeof k.verf === "function" ? k.verf(d) : null, ampel: t.ampel || null, ctx: k.ctxE || {}, erledigt: ist.map((a) => a.sport),
+        verf: typeof k.verf === "function" ? k.verf(d) : null, ampel: t.ampel || null, ctx: k.ctxE || {}, erledigt: ist.map((a) => a.sport), erledigtDetail: td.erledigtDetail, tl: td.tl,
         phase: k.w.phase || null, erholung: !!k.w.erholung, schonung: !!(k.w.erholung || k.w.taper || (k.w.tage || []).some((x) => x.rennen)), laufGrenze: lg });
       if (i <= 0) for (const a of ist) {
         const hart = V82() && V82().art && Array.isArray(a.hh) ? (() => { try { return V82().art(a, C.D.zonen, h) === "hart"; } catch (e) { return null; } })() : null;
@@ -109,19 +120,43 @@
   const AUTO_LAEUFT = new Set(), AUTO_FEHL = new Set();
   let AUTO_KETTE = Promise.resolve();
   const still = (p) => V83().AUTO.includes(p.anlass) && !AUTO_FEHL.has(p.id);
-  /** Nimmt alle offenen, stillen Vorschläge an. → Promise mit den IDs, die angenommen wurden (für Tests und die Anzeige). */
+  /** V9.89.0 nachtrag-abgleich-1.0 (Silas 7.12.2026: Aktivitäten, die von Hand oder verspätet eingetragen werden): hat die Seite eine ausgefallene oder abgebrochene harte Einheit
+   *  nachgeholt und taucht für diesen Tag danach doch eine passende Aktivität auf (Uhr nicht dabei, Garmin-Sync verspätet, von Hand nachgetragen), nimmt sie das Nachholen zurück –
+   *  sonst stünde die Schlüsseleinheit zweimal im Plan. Nur, solange alle betroffenen Tage noch nicht vorbei sind; ein Rückweg, der nicht mehr geht, bleibt, wie er ist.
+   *  → IDs der zurückgenommenen Entscheide */
+  const ABGLEICH_FEHL = new Set();
+  U.abgleich = async function () {
+    if (!bereit()) return [];
+    const h = heute(), zaehlt = (a) => !FK() || !FK().zaehltSport || FK().zaehltSport(a), weg = [];
+    for (const e of U.entscheide().values()) {
+      if (e.status !== "angenommen" || e.anlass !== "ausgefallen" || !(e.date < h) || ABGLEICH_FEHL.has(e.id)) continue;
+      if (!(e.rueck || []).every((a) => a.date >= h && (!a.nach || a.nach >= h))) continue;
+      const uid = e.id.slice(`co-${e.date}-ausgefallen-`.length);
+      let k = null; try { k = P().kontextFuer(V64().montag(e.date)); } catch (err) { console.error(err); }
+      const t = k && k.w ? (k.w.tage || []).find((x) => x.date === e.date) : null;
+      if (!t || t.rennen || !(t.einheiten || []).some((x) => x.uid === uid)) continue;
+      const ist = (C.D.activities || []).filter((a) => a && a.date === e.date && zaehlt(a));
+      const g = Object.assign({ einheiten: t.einheiten || [], rennen: false }, tagDaten(ist, t.einheiten, k));
+      if (V83().ausgefallen(g).some((x) => x.U.uid === uid)) continue;           // fehlt weiterhin
+      weg.push(e.id);
+    }
+    const ok = [];
+    for (const id of weg) { let f = null; try { f = await U.zurueck(id); } catch (err) { console.error(err); f = "Ging nicht"; } if (f) ABGLEICH_FEHL.add(id); else ok.push(id); }
+    return ok;
+  };
+  /** Nimmt alle offenen, stillen Vorschläge an (vorher: Nachholen zurücknehmen, das durch nachgetragene Aktivitäten hinfällig wurde). → Promise mit den IDs, die angenommen wurden (für Tests und die Anzeige). */
   U.autoAnnehmen = function () {
     if (!bereit()) return Promise.resolve([]);
-    const R = U.pruefen(); if (!R) return Promise.resolve([]);
-    const neu = R.vorschlaege.filter((p) => still(p) && !AUTO_LAEUFT.has(p.id));
     const ok = [];
-    for (const p of neu) {
-      AUTO_LAEUFT.add(p.id);
-      AUTO_KETTE = AUTO_KETTE.then(async () => {
+    AUTO_KETTE = AUTO_KETTE.then(async () => {
+      await U.abgleich();
+      const R = U.pruefen(); if (!R) return;
+      for (const p of R.vorschlaege.filter((x) => still(x) && !AUTO_LAEUFT.has(x.id))) {
+        AUTO_LAEUFT.add(p.id);
         let f = null; try { f = await U.annehmen(p.id, 0); } catch (e) { console.error(e); f = "Ging nicht"; }
         if (!f) ok.push(p.id); else if (f !== "Vorschlag nicht mehr aktuell") { AUTO_FEHL.add(p.id); AUTO_LAEUFT.delete(p.id); neuZeichnen(); }
-      });
-    }
+      }
+    });
     return AUTO_KETTE.then(() => ok);
   };
   const finde = (id) => { const R = U.pruefen(); return R ? R.vorschlaege.find((p) => p.id === id) || null : null; };

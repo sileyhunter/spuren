@@ -27,7 +27,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.1", auto: "coach-auto-1.1" } };   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.1", auto: "coach-auto-1.1", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -62,6 +62,11 @@
   // tagescoach-1.1 (eigene Festlegungen): Umfang nachholen ab 20 fehlenden Minuten, mindestens 15 und höchstens die Hälfte der Einheit mehr;
   // Schmerzen an diesen Orten bremsen das Laufen (leicht: 70 % der Dauer, 3 Tage; deutlich: 2 Tage ohne Laufen; anhaltend = 3 der letzten 5 Check-ins)
   V83.UMFANG = { min_defizit: 20, min_plus: 15, max_anteil: 0.5 };
+  // V9.89.0 abgebrochen-1.0 (Silas 7.12.2026: «wenn ein Training nicht richtig ausgeführt wird, muss der Plan intuitiv planen»): eine harte Einheit zählt auch dann als
+  // ausgefallen, wenn nur ein Bruchteil gemacht wurde – weniger als 60 % der geplanten Dauer UND (bei bekannter geplanter Last) weniger als 40 % der Last,
+  // ohne bekannte Last weniger als 50 % der Dauer. Bewusst streng: ein zu lockerer oder verkürzter, aber echter Versuch ist kein Ausfall (das Nachholen ersetzt eine
+  // lockere Einheit durch eine harte, ein Fehlalarm würde die Woche härter machen); die Zonen allein (Pulsverteilung) reichen dafür nicht.
+  V83.ABBRUCH = { dauer: 0.6, dauer_ohne_last: 0.5, last: 0.4, min_dauer: 20 };
   V83.SCHMERZ = { orte: ["Fuss", "Achilles/Wade", "Schienbein", "Knie", "Hüfte/Leiste", "Oberschenkel"], leicht: 0.7, tage_leicht: 3, tage_deutlich: 2, anhaltend: 3, fenster: 5 };
   V83.ARTEN = ARTEN;
   const AKTIONEN = ["verschieben", "ersetzen", "dauer", "entfernen", "hinzufuegen"];
@@ -126,6 +131,41 @@
       const sw = (x, u, n) => (x && isNum(x.swc) ? `, deine tägliche Schwankung ±${zahl(x.swc, n)} ${u}` : "");
       if (hAb || hStark) out.gruende.push(`HRV heute ${vz(H.abw, 0)} % gegenüber den 7 Tagen davor${sw(H, "%", 0)}`);
       if (rAuf || rStark) out.gruende.push(`Ruhepuls heute ${vz(R.abw, 0)} bpm gegenüber den 7 Tagen davor${sw(R, "bpm", 1)}`);
+    }
+    return out;
+  };
+
+  /* ---------------- Ausgefallen oder abgebrochen ---------------- */
+  /** Eine geplante harte Einheit U und die Aktivitäten ihrer Sportart am selben Tag: war es nur ein Bruchteil? a = { min, tss } (Summe der Aktivitäten dieser Sportart),
+   *  tl = geplante Last der Einheit (oder null). */
+  V83.abgebrochen = function (U, a, tl) {
+    if (!U || !a || !isNum(U.dauer) || U.dauer < V83.ABBRUCH.min_dauer || !isNum(a.min)) return false;
+    const L = V83.ABBRUCH;
+    if (isNum(tl) && tl > 0 && isNum(a.tss)) return a.min < L.dauer * U.dauer && a.tss < L.last * tl;
+    return a.min < L.dauer_ohne_last * U.dauer;
+  };
+  /** Welche harten Einheiten eines Tages gelten als ausgefallen? g = { einheiten, erledigt: [Sportart je Aktivität], erledigtDetail: [{ sport, min, tss }], tl: { uid: Last } }.
+   *  Je Aktivität zählt eine Einheit derselben Sportart als gemacht (wie bisher, auch lockere); gemacht, aber nur ein Bruchteil (V83.abgebrochen) → trotzdem ausgefallen.
+   *  → [{ U, abgebrochen, min, plan }] */
+  V83.ausgefallen = function (g) {
+    const out = [];
+    if (!g || g.rennen) return out;
+    const frei = (g.erledigt || []).map((sp, i) => ({ sp, a: ((g.erledigtDetail || [])[i]) || null }));
+    const gleiche = (sp) => (g.einheiten || []).filter((e) => e.sport === sp && !fest(e) && ["rad", "lauf", "schwimm"].includes(e.sport)).length;
+    const summe = (sp) => (g.erledigtDetail || []).filter((x) => x && x.sport === sp).reduce((s, x) => ({ min: s.min + (isNum(x.min) ? x.min : 0), tss: s.tss + (isNum(x.tss) ? x.tss : 0) }), { min: 0, tss: 0 });
+    for (const U of g.einheiten || []) {
+      if (!["rad", "lauf", "schwimm"].includes(U.sport) || fest(U)) continue;
+      const k = frei.findIndex((x) => x.sp === U.sport);
+      if (k >= 0) {
+        const m = frei.splice(k, 1)[0];
+        if (V83.hart(U) && m.a) {
+          const a = gleiche(U.sport) === 1 ? summe(U.sport) : { min: m.a.min, tss: m.a.tss };     // eine Einheit dieser Sportart: alles, was an dem Tag dafür gemacht wurde (auch zwei Teile)
+          if (V83.abgebrochen(U, a, g.tl ? g.tl[U.uid] : null)) out.push({ U, abgebrochen: true, min: Math.round(a.min), plan: U.dauer });
+        }
+        continue;
+      }
+      if (!V83.hart(U)) continue;
+      out.push({ U, abgebrochen: false });
     }
     return out;
   };
@@ -437,20 +477,21 @@
     }
     out.geprueft.push(akt ? `${akt} ${akt === 1 ? "Einheit" : "Einheiten"} von gestern und heute gegen den Plan` : "keine neue Einheit seit gestern");
 
+    // V9.89.0 krank-kein-aufholen-1.0: Krankheitszeichen im Check-in (heute oder in den 3 Tagen davor) → nichts nachholen und keinen Umfang aufholen; was in den kranken Tagen
+    // ausfiel, bleibt weg (die Ampel und der Wiedereinstieg bauen die Woche danach wieder auf). Vorher holte die Seite am Krankheitstag selbst Minuten nach.
+    const krankNah = (L.befinden || []).some((b) => b && Array.isArray(b.krank) && b.krank.length && b.date >= add(h, -3) && b.date <= h)
+      || ((L.ampelHeute && L.ampelHeute.status === "krank") || [-1, 0].some((i) => { const x = T[idx.get(add(h, i))]; return !!x && !!x.ampel && x.ampel.status === "krank"; }));
     // 2b) Ausgefallen (tagescoach-1.1): Schlüsseleinheit von gestern ohne Aktivität derselben Sportart → nachholen (auch in der nächsten Woche)
-    const g = T[idx.get(add(h, -1))];
+    const g = krankNah ? null : T[idx.get(add(h, -1))];
     let aus = 0;
     const nachgeholt = {};                                                    // Minuten, die als Schlüsseleinheit nachgeholt werden (zählen nicht nochmals ins Umfang-Defizit)
     if (g && !g.rennen) {
-      const frei = (g.erledigt || []).slice();
-      for (const U of g.einheiten) {
-        if (!["rad", "lauf", "schwimm"].includes(U.sport) || fest(U)) continue;
-        const k = frei.indexOf(U.sport); if (k >= 0) { frei.splice(k, 1); continue; }
-        if (!V83.hart(U)) continue;
+      for (const { U, abgebrochen, min } of V83.ausgefallen(g)) {                // V9.89.0: auch eine abgebrochene harte Einheit (nur ein Bruchteil gemacht)
         aus++;
-        const r = nachholen(T, U, g, h); if (!r) { out.hinweise.push(`Gestern ausgefallen: «${U.titel}» – in den nächsten Tagen passt kein Platz an Stelle einer lockeren Einheit.`); continue; }
+        const was = abgebrochen ? `Gestern abgebrochen: «${U.titel}» (${dauerT(min)} von ${dauerT(U.dauer)})` : `Gestern ausgefallen: «${U.titel}»`;
+        const r = nachholen(T, U, g, h); if (!r) { out.hinweise.push(`${was} – in den nächsten Tagen passt kein Platz an Stelle einer lockeren Einheit.`); continue; }
         nachgeholt[U.sport] = (nachgeholt[U.sport] || 0) + (U.dauer || 0);
-        vorschlag("ausgefallen", g, U, `Gestern ausgefallen: «${U.titel}» – am ${V83.wt(r.z.date)}${r.z.mo !== g.mo ? " (nächste Woche)" : ""} nachholen?`,
+        vorschlag("ausgefallen", g, U, `${was} – am ${V83.wt(r.z.date)}${r.z.mo !== g.mo ? " (nächste Woche)" : ""} nachholen?`,
           [`Am ${V83.wt(r.z.date)} passt sie an die Stelle von «${r.X.titel}» (${dauerT(r.X.dauer)}): keine harte Einheit daneben, genug Zeit.`,
             "Nur wenn du dich frisch fühlst – an jenem Morgen entscheidet wieder die Ampel."], [r.o]);
         const p = out.vorschlaege.find((x) => x.anlass === "ausgefallen" && x.uid === U.uid && x.date === g.date); if (p) p.mo = r.z.mo;
@@ -458,7 +499,7 @@
     }
 
     // 2c) Umfang (tagescoach-1.1): fehlen in der laufenden Woche bisher Minuten gegenüber Mein Plan → eine kommende lockere oder lange Einheit verlängern
-    const WB = L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
+    const WB = !krankNah && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
     if (WB) for (const sp of ["rad", "lauf", "schwimm"]) {
       const def = Math.round((WB.plan[sp] || 0) - (WB.ist[sp] || 0) - (nachgeholt[sp] || 0));
       if (def < V83.UMFANG.min_defizit) continue;

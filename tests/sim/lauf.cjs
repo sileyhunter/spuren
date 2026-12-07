@@ -109,6 +109,8 @@ function simulator(opt) {
       const antwort = haken.ampel ? haken.ampel(d, st0) : "akzeptieren";
       if (antwort === "akzeptieren" || antwort === "ignorieren") { await S.win.V74UI.trotzdem(antwort === "ignorieren"); S.neu(); }
     }
+    // V9.89 nachAmpel: wie im Browser, wo die Seite nach dem Ampel-Entscheid die stillen Coach-Vorschläge selbst annimmt (V83UI.autoAnnehmen, jede Annahme zeichnet neu)
+    if (haken.nachAmpel) { await haken.nachAmpel(d, sim); S.neu(); }
     // V8.3 Tagescoach: Vorschläge nach dem Öffnen der Seite; ein Szenario nimmt sie über haken.coach an (Liste von IDs bzw. { id, option })
     let coach = S.win.V83UI && S.win.V83UI.pruefen ? S.win.V83UI.pruefen() : null;
     const coachLog = (R) => (R ? R.vorschlaege.map((p) => ({ id: p.id, anlass: p.anlass, date: p.date, uid: p.uid, titel: p.titel, grund: p.grund, arten: p.optionen.map((o) => o.art) })) : []);

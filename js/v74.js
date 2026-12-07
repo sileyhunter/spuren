@@ -18,7 +18,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
+  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", nachKrank: "nach-krank-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
                                                                         // 1.2 (V8.3): Nachholen nur noch als Vorschlag (Tagescoach, js/v83.js), nie von selbst
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,6 +43,7 @@
   V74.morgenwerte = (days, datum) => (days || []).some((d) => d && d.date === datum && ((isNum(d.sleepH) && d.sleepH > 0) || (isNum(d.hrv) && d.hrv > 0)));
   /** Entscheid aus der Ampel (FK.readiness) → { v, date, status «wie_geplant»|«vorsichtig»|«krank», ampel, gruende, morgenwerte, hinweis }.
    *  opt = { morgenwerte (bool), datum }. Ohne Morgenwerte zählt nur der Check-in: Krankheitszeichen = «krank», Befinden «belastet» = «vorsichtig». */
+  V74.NACH_KRANK = "Gestern Krankheitszeichen angegeben – heute locker wieder einsteigen";
   V74.entscheid = function (r, opt) {
     const o = opt || {}, mw = !!o.morgenwerte;
     const out = { v: V74.VERSIONS.ampelplan, date: (r && r.datum) || o.datum || null, status: "wie_geplant", ampel: r ? r.status : "nicht beurteilbar",
@@ -52,6 +53,14 @@
     if (krank && krank.length) {
       out.status = "krank"; out.gruende = [`Krankheitszeichen angegeben (${krank.join(", ")})`];
       out.hinweis = "Ruhetag. Bei Fieber oder allgemeinen Symptomen pausieren und ärztlich abklären.";
+      return out;
+    }
+    // V9.89.0 nach-krank-1.0: der Tag nach Krankheitszeichen ist «vorsichtig» (ein Vorschlag: Akzeptieren oder Ignorieren wie sonst bei «vorsichtig») – nach Fieber oder Infekt
+    // nicht gleich wieder hart; zählt nicht zur Serie für «Woche anpassen?» (V74.serie), die nur echte Signale zählt
+    if (o.gesternKrank) {
+      out.status = "vorsichtig"; out.gruende = [V74.NACH_KRANK];
+      if (mw && r.status === "vorsichtig") out.gruende = out.gruende.concat(A.filter((x) => x.w >= 4).map((x) => x.txt).slice(0, 2));
+      if (!mw) out.hinweis = "Morgenwerte von heute fehlen noch – bis dahin zählt nur der Check-in.";
       return out;
     }
     if (!mw) {
@@ -237,7 +246,7 @@
     let n = 0;
     for (let i = 0; i < (max || 21); i++) {
       let s = null; try { s = stand(add(heute, -i)); } catch (e) { s = null; }
-      if (s && (s.status === "vorsichtig" || s.status === "krank")) n++; else break;
+      if (s && (s.status === "vorsichtig" || s.status === "krank")) { if (!(s.gruende || []).includes(V74.NACH_KRANK) || (s.gruende || []).length > 1) n++; } else break;   // V9.89.0: der Tag nach Krankheitszeichen zählt nicht allein, hält die Serie aber nicht an
     }
     return n;
   };

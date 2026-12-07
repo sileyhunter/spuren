@@ -390,6 +390,10 @@
         f = V66.einheitPruefen(s); if (f) break;
         // V9.2 umplanen-1.0: die neue Einheit steht weiter für die ersetzte Vorschlags-Einheit (sonst käme diese beim Umplanen zurück)
         const war = stehtFuer(L[i]); if (war && war !== s.vorlage) s.statt = war;
+        // V9.89.0 nachholen-eigen-1.0: Ersetzt eine Einheit einer anderen Vorlage die bisherige (angenommenes Nachholen einer ausgefallenen Schlüsseleinheit), ist sie
+        // eigen – als «Vorschlag» wäre sie kein Anker, und das Umplanen davor verwarf sie gleich wieder (der Vorschlag galt als angenommen, im Plan änderte sich nichts).
+        // Das Zurückholen (die ersetzte Einheit selbst, gleiche Vorlage wie `statt`) bleibt ein Vorschlag.
+        if (s.quelle === "vorschlag" && !(war && war === s.vorlage)) s.quelle = "eigen";
         L[i] = s;
         break;
       }
@@ -2220,6 +2224,7 @@
   };
   /* ----- Enduco-Vorlagen (V9.39.0, enduco-vorlagen-1.0) ----- */
   V66.VERSIONS.vorlagen = "enduco-vorlagen-1.0";
+  V66.VERSIONS.nachholen = "nachholen-eigen-1.0";   // V9.89.0: ein Ersatz, den der Coach einsetzt (z. B. ausgefallene Einheit nachholen), überlebt das Neuberechnen
   const BIB_TYP = { warmup: 1, cooldown: 2, interval: 3, recovery: 4, rest: 5, other: 7 };
   const BIB_ENDE = { time: 2, distance: 3, "fixed.rest": 8 };
   const BIB_STIL = { free: FREE, backstroke: { strokeTypeId: 2, strokeTypeKey: "backstroke" }, breaststroke: { strokeTypeId: 3, strokeTypeKey: "breaststroke" } };
