@@ -285,6 +285,7 @@ html, body { touch-action: manipulation; }
 .wind-label { background: rgba(255,255,255,.94); color: #111; font: 700 11px/1 var(--f-body, sans-serif); padding: 2px 5px; border-radius: 4px; pointer-events: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .map-wrap.punkt-modus .wind-blatt, .map-wrap.planning .wind-blatt { display: none; }
 .map-wrap.wind-offen #unten, .map-wrap.wind-offen .legend { display: none; }      /* wind-unten-1.0: das Wind-Blatt steht ganz unten, das untere Blatt (Sport, Suche) und die Legende warten, bis es zu ist */
+@media (max-width: 760px) { .map-wrap:has(#layers:not([hidden])) .legend { display: none; } }      /* legende-ebenen-1.0 (Roboter-Fund 6.12.2026): am Handy lag die Legende «Häufigkeit» über «Farben der Heatmap» im offenen Ebenen-Blatt; solange das Blatt offen ist, weicht sie */
 .rund[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 /* V9.41.0 karte-start-1.0: Startbild mit fünf Bedienelementen: Suche oben links; Ebenen, Meine Daten und Planen (Hauptknopf) als Spalte rechts; darunter Standort
    (der Kompass kommt nur bei gedrehter Karte dazu). Zoom ± entfällt. Alle Knöpfe der Bibliothek mindestens 44 px. */

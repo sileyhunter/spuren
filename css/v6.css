@@ -1810,9 +1810,9 @@ body.k4-edit .kal-v7.k4 #kal-meldung, body.k4-edit .kal-v7.k4 #kal-bericht { ord
 /* Bearbeiten: Beschriftungen ohne Umbruch, Tageskopf mit Status in einer Zeile, Schloss am Tag schlicht */
 .k4-wkk-l { font-size: 13px; }
 .k4-wkk-l span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.kal-v7.k4 .k4-tk b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.kal-v7.k4 .k4-tk { flex-wrap: nowrap; }
-.kal-v7.k4 .k4-tk > span { flex: none; }
+.kal-v7.k4 .k4-tk b { white-space: nowrap; flex: 0 0 auto; max-width: 100%; }     /* kalender-tagkopf-1.0 (Vergleich mit enduco, 6.12.2026): der Tagestitel bleibt ganz lesbar … */
+.kal-v7.k4 .k4-tk { flex-wrap: wrap; row-gap: 2px; }                                   /* … die rechte Gruppe (Dauer, Wert, ⋯) rutscht bei Platzmangel in eine zweite Zeile */
+.kal-v7.k4 .k4-tk > span { flex: none; margin-left: auto; }
 .kal-v7.k4 .k4-tlock { width: 34px; height: 34px; min-height: 34px; padding: 0; background: none; border: 0; box-shadow: none; color: var(--wk-text2); display: grid; place-items: center; }
 .kal-v7.k4 .k4-tlock[aria-pressed="true"] { color: var(--wk-text); }
 /* Tagesblatt: Sportart-Pille weiss mit dunklen Symbolen (Vorlage) */

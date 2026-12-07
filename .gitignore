@@ -19,3 +19,4 @@ garmin-verlauf*.json
 *.jpeg
 !icon-*.png
 !logo*.jpg
+*.webm
