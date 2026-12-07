@@ -1,5 +1,8 @@
 # Änderungen
 
+## V9.88.4 · 07.12.2026 · Routenplaner: Bremse auch bei «killed by thread-priority-watchdog», drei Wiederholungen (brouter-bremse-1.1)
+Der bestätigende Lauf nach V9.88.3 zeigte die eigentliche Ursache der zufälligen Rennrad-Fehler: brouter.de brach beide Varianten mit «HTTP 400: operation killed by thread-priority-watchdog after 0 seconds» ab, der Server war überlastet. Der Planer hielt das für «zu lang» (Meldung «Zwischenziele setzen oder später erneut versuchen»). Jetzt gilt auch ein solcher Abbruch **nach 0 bis 3 Sekunden** als Bremse; ein wirklich zu langer Abschnitt wird erst nach Sekunden abgebrochen und geht wie bisher in das Teilen (teilen-1.0). Wiederholt wird höchstens dreimal nach 1,5 s, 3 s und 5 s. `js/route.js` (`RT.bremseFehler`, `RT.WARTEN_MS`), `tests/test_v9883.cjs`, `tests/test_v9884.cjs`. Cache `notebook-v9884-bremse-watchdog-2026-12-07`.
+
 ## V9.88.3 · 07.12.2026 · Routenplaner: kurze Bremse von brouter.de abfangen (brouter-bremse-1.0)
 Fund des Roboters: Der öffentliche Server brouter.de antwortet bei vielen Anfragen kurz hintereinander mit «403 Please, retry later!» (Sonde: drei von acht Anfragen). Der Planer rechnete beim Rennrad zwei Varianten und gab die **ganze Route** auf, sobald nur eine davon so abgewiesen wurde (im Lauf auf dem Desktop einmal passiert). Jetzt fragt `RT.fetchLeg` nach einer Pause (1,2 s, dann 2,5 s) höchstens zweimal nach, aber nur bei 403/429/503 mit «retry», «later», «try again» oder «too many»; alle anderen Fehler («no track found», «not mapped», «zu lang» …) gehen wie vorher sofort durch. Bei einem Abbruch durch den Nutzer wird nicht wiederholt. `js/route.js` (`RT.bremseFehler`, `RT.WARTEN_MS`, `fetchLeg`), `tests/test_v9883.cjs`. Cache `notebook-v9883-brouter-bremse-2026-12-07`.
 

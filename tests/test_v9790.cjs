@@ -77,7 +77,7 @@ test("Doku und Datenschutz: CHANGELOG (ehrlich zur Rundung), offene Punkte, Test
   assert.match(cl, /ganze Minuten/); assert.match(cl, /Positionen/);
   assert.match(R("docs/offen-nach-v55.md"), /\n278\. \*\*V9\.79\.0/);
   const k = R("CLAUDE.md"); assert.ok(k.includes("tests/test_v9790.cjs"));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:79|8[0-9])[03]-[a-z-]+-2026-12-0[67]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:79|8[0-9])[034]-[a-z-]+-2026-12-0[67]"/);
   assert.ok(/V9\.79\.0/.test(R("docs/anleitung/dateien.md")), "dateien.md führt V9.79.0");
   assert.ok(!R("demo.html").includes("Zeitformat h:mm:ss"), "Demo aus der aktuellen index.html erzeugt");
   for (const f of ["js/zeit.js", "tests/test_v9790.cjs", "tools/durchklick_lauf.py"]) assert.ok(!/SPUREN_PW\s*=\s*\S/.test(R(f)), f + ": kein Passwort");

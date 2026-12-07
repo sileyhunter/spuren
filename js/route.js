@@ -185,9 +185,15 @@
     ext.addEventListener("abort", () => ctl.abort(), { once: true });
   };
   /** Einen Abschnitt routen. fetchFn = window.fetch (Tests: eigener Server). */
-  /** brouter-bremse-1.0: Der öffentliche Server (brouter.de) antwortet bei vielen Anfragen kurz hintereinander mit «403 Please, retry later!» (auch 429/503 mit «retry»/«later»). */
-  RT.bremseFehler = function (status, text) { return (status === 403 || status === 429 || status === 503) && /retry|try again|too many|later/i.test(String(text || "")); };
-  RT.WARTEN_MS = [1200, 2500];      // Pausen vor dem 2. und 3. Versuch (höchstens zwei Wiederholungen)
+  /** brouter-bremse-1.0/1.1: Der öffentliche Server (brouter.de) bremst bei vielen Anfragen kurz hintereinander mit «403 Please, retry later!» (auch 429/503 mit «retry»/«later»)
+   *  und bricht überlastet sofort ab: «400 operation killed by thread-priority-watchdog after 0 seconds». Beides hilft eine kurze Pause; ein wirklich zu langer Abschnitt
+   *  wird erst nach Sekunden abgebrochen (dann gilt weiter teilen-1.0). */
+  RT.bremseFehler = function (status, text) {
+    const t = String(text || "");
+    if (status === 403 || status === 429 || status === 503) return /retry|try again|too many|later/i.test(t);
+    return status === 400 && /killed by thread-priority-watchdog after [0-3] seconds/i.test(t);
+  };
+  RT.WARTEN_MS = [1500, 3000, 5000];      // Pausen vor dem 2., 3. und 4. Versuch (höchstens drei Wiederholungen)
   RT.fetchLeg = async function (fetchFn, endpoint, eng, a, b, opt) {
     const url = RT.brouterUrl(endpoint, eng, a, b, opt);
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -201,7 +207,7 @@
       throw new RouteError(aborted ? "timeout" : "netz", aborted ? "Zeitüberschreitung beim Routing-Server." : RT.explainError(0, ""), String(e && e.message || e));
     } finally { if (timer) clearTimeout(timer); }
     const text = await res.text();
-    // brouter-bremse-1.0 (V9.88.3): bremst der Server kurz («403 Please, retry later!»), nach einer Pause noch höchstens zweimal fragen, statt die ganze Route aufzugeben
+    // brouter-bremse-1.1 (V9.88.4): bremst oder überlastet der Server kurz («403 Please, retry later!», «killed by thread-priority-watchdog after 0 seconds»), nach einer Pause noch höchstens dreimal fragen, statt die ganze Route aufzugeben
     const versuch = (opt && opt.versuch) || 0;
     if (!res.ok && RT.bremseFehler(res.status, text) && versuch < RT.WARTEN_MS.length && !(opt && opt.signal && opt.signal.aborted)) {
       await new Promise((r) => setTimeout(r, RT.WARTEN_MS[versuch]));

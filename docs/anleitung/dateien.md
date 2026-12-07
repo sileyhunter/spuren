@@ -357,3 +357,4 @@
 - **V9.88.1 (Roboter: Skitour-Diagnose, lesbare Planer-Fehler, Sonde mit Wiederholungen; netz-lauf-1.3):** `tools/roboter.py` (`SKI_DIAGNOSE`, Fehlertext), `tools/brouter_probe.py` (`wiederholung`), `tests/test_v9881.cjs`. Seite unverändert.
 - **V9.88.2 (Roboter: Skitour-Diagnose mit grösserem Anschluss; skitour-anschluss-1.0):** `tools/roboter.py` (`SKI_DIAGNOSE`: `mit`), `tests/test_v9882.cjs`. Seite unverändert.
 - **V9.88.3 (Routenplaner: kurze Bremse von brouter.de abfangen; brouter-bremse-1.0):** `js/route.js` (`RT.bremseFehler`, `RT.WARTEN_MS`, `fetchLeg`), `tests/test_v9883.cjs`, Cache `notebook-v9883-brouter-bremse-2026-12-07`.
+- **V9.88.4 (Routenplaner: Bremse auch bei Watchdog-Abbruch, drei Wiederholungen; brouter-bremse-1.1):** `js/route.js` (`RT.bremseFehler`, `RT.WARTEN_MS`), `tests/test_v9884.cjs`, Cache `notebook-v9884-bremse-watchdog-2026-12-07`.

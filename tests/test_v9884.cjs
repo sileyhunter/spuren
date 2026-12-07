@@ -1,0 +1,44 @@
+// V9.88.4 Routenplaner: Bremse auch bei «killed by thread-priority-watchdog after 0 seconds» (brouter-bremse-1.1). Attrappen, keine Anfragen ins Netz.
+// Aufruf: node --test tests/test_v9884.cjs
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
+const RT = require("../js/route.js");
+const R = (p) => fs.readFileSync(p, "utf8");
+const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "brouter_dreieich_rennrad_hin.json"), "utf8"));
+const A = FX.punkte[0], B = FX.punkte[FX.punkte.length - 1], eng = () => RT.engineFor("rennrad");
+
+test("bremseFehler: schneller Watchdog-Abbruch (0 bis 3 s) ist eine Bremse, ein langer nicht", () => {
+  assert.equal(RT.bremseFehler(400, "operation killed by thread-priority-watchdog after 0 seconds\n"), true);
+  assert.equal(RT.bremseFehler(400, "operation killed by thread-priority-watchdog after 3 seconds"), true);
+  assert.equal(RT.bremseFehler(400, "operation killed by thread-priority-watchdog after 30 seconds"), false);   // wirklich zu lang: teilen-1.0
+  assert.equal(RT.bremseFehler(400, "no track found at pass=0"), false);
+  assert.equal(RT.bremseFehler(500, "operation killed by thread-priority-watchdog after 0 seconds"), false);
+});
+
+test("Pausen: höchstens drei Wiederholungen nach 1,5 s, 3 s und 5 s", () => {
+  assert.deepEqual(RT.WARTEN_MS, [1500, 3000, 5000]);
+});
+
+test("fetchLeg: ein kurzer Watchdog-Abbruch wird abgewartet, die Route kommt", async () => {
+  const alt = RT.WARTEN_MS.slice(); RT.WARTEN_MS.splice(0, RT.WARTEN_MS.length, 1, 1, 1);
+  try {
+    let n = 0;
+    const f = async () => (++n < 3 ? { ok: false, status: 400, text: async () => "operation killed by thread-priority-watchdog after 0 seconds\n" } : { ok: true, status: 200, text: async () => JSON.stringify(FX.antworten[0]) });
+    const leg = await RT.fetchLeg(f, "http://x", eng(), A, B);
+    assert.equal(n, 3); assert.ok(leg);
+  } finally { RT.WARTEN_MS.splice(0, RT.WARTEN_MS.length, ...alt); }
+});
+
+test("fetchLeg: ein langer Watchdog-Abbruch wird sofort gemeldet und gilt weiter als «zu lang» (Teilen)", async () => {
+  let n = 0; const f = async () => { n++; return { ok: false, status: 400, text: async () => "operation killed by thread-priority-watchdog after 30 seconds" }; };
+  await assert.rejects(RT.fetchLeg(f, "http://x", eng(), A, B), (e) => RT.zuLangFehler(e));
+  assert.equal(n, 1);
+});
+
+test("Version und Doku: V9.88.4 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
+  assert.match(R("CHANGELOG.md"), /## V9\.88\.4 · 07\.12\.2026 · Routenplaner: Bremse auch bei «killed by thread-priority-watchdog», drei Wiederholungen \(brouter-bremse-1\.1\)/);
+  assert.match(R("docs/offen-nach-v55.md"), /\n291\./);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9884-bremse-watchdog-2026-12-07"/);
+  assert.match(R("CLAUDE.md"), /tests\/test_v9884\.cjs/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.4 \(Routenplaner: Bremse auch bei Watchdog-Abbruch/);
+  assert.doesNotMatch(R("tests/test_v9884.cjs"), /SPUREN_PW\s*=\s*\S+/);
+});
