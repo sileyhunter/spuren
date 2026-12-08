@@ -135,6 +135,7 @@
     })());
     return BILD.get(key);
   }
+  (window.V73UI = window.V73UI || {}).bildLaden = bildLaden;   // plan-enduco-1.0: auch die Bildkarte im Plan (Schlüssel «plan»)
   /** Nach dem Zeichnen: Bild nachladen und einblenden, wenn es noch nicht da war. */
   function bildEinsetzen(key) {
     if (!key || BILD_OK.has(key)) return;

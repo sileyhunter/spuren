@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.95.0 · 08.12.2026 · Plan-Seite im Aufbau wie enduco, Etappe 1 (plan-enduco-1.0, design-1.2)
+Silas am 8.12.2026: Der Plan-Bereich soll aussehen wie auf seinen enduco-Bildern. Eigene Grafiken und Texte.
+- **Plan-Seite:** dunkle Bildkarte (Rennen, ein Punkt je Woche, Strecke, Tage bis zum Rennen, Kapsel mit Distanzklasse), Chips «Plan verwalten» und «Sonderphase», Karten «Fortschritt» und «Training», Phasen als senkrechter Balken mit «Alle anzeigen».
+- **Fortschritt:** absolvierte ÷ geplante Stunden der letzten abgeschlossenen Wochen mit vollständigem Plan (höchstens vier, aus dem Planvergleich).
+- **Sonderphase:** Trainingslager und Spass-/Trainingsrennen (C vorgewählt). Trainingspause folgt in Etappe 3.
+- **Umgezogen:** «Plan verwalten» ist ein Blatt, die Saisonübersicht liegt hinter der Karte «Training», Strecken und Zielzeit stehen auf der Rennseite.
+- **Darstellung:** neu «Automatisch (wie iPhone)» als Standard; helles Design fast weiss, schwarze Schrift, Karten mit Schatten.
+- Foto der Bildkarte: verschlüsselt in `bilder/` unter dem Schlüssel `plan` (ohne Foto dunkler Verlauf, nie in der Demo).
+- Neu `tests/test_v9950.cjs`. Cache `notebook-v9950-plan-enduco-2026-12-08`. iPhone-Prüfung: offen 306.
+
 ## V9.94.0 · 08.12.2026 · MTB: Abfahrt schon selbst gefahren? · Planer-Blatt ruhiger (mtb-selbst-1.0, planer-blatt-2.0)
 Auftrag Silas (7.12.2026): «belegt» soll aus eigenen Spuren kommen; die beiden Planer-Vorschläge und das MTB-Verfahren am 8.12. mit «du kannst weiterfahren» freigegeben.
 - **Selbst gefahren (mtb-selbst-1.0):** Abfahrten über Pfade werden mit deinen Mountainbike-Aufzeichnungen verglichen: höchstens 30 m daneben, in Abfahrtsrichtung, je Stück von höchstens etwa 300 m zu mindestens 80 %. Das MTB-Feld sagt «selbst gefahren x km (zuletzt …), nicht selbst gefahren y km» und für den Rest, was OSM sagt; die Abfahrtskarten haben eine Zeile «Gefahren». Eine nur bergauf gefahrene Strecke zählt nicht. Alles rechnet im Gerät, nichts wird gesendet. Die Route selbst ändert sich dadurch nicht.

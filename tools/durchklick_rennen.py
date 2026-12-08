@@ -131,8 +131,12 @@ def main():
         s.wait_for_selector("#v7-plan-kopf .v7-plan-held", timeout=8000)
         s.wait_for_timeout(400)
         kopf = s.locator("#v7-plan-kopf").inner_text()
-        pruefe("Plan-Kopf (Hauptrennen): Triathlon · 3800 m · 180 km · 42,2 km · Ziel 10:00:00", "Triathlon" in kopf and "3800 m" in kopf and "180 km" in kopf and "42,2 km" in kopf and "Ziel 10:00:00" in kopf, kopf[:300])
+        pruefe("Plan-Bildkarte (Hauptrennen): 226 km und Kapsel LANG", "226 km" in kopf and "LANG" in kopf, kopf[:300])
         s.screenshot(path=str(BILDER / "plan-kopf-hauptrennen.png"))
+        s.locator("#v7-plan-kopf .v7-plan-held").click()
+        s.wait_for_timeout(600)
+        liste = s.locator("#pl-rennen").inner_text()
+        pruefe("Bildkarte führt zu den Rennen mit Strecken und Zielzeit", "3800 m" in liste and "180 km" in liste and "Ziel 10:00:00" in liste, liste[:400])
         s.evaluate("location.hash = '#plan-rennen'")
         s.wait_for_timeout(600)
 

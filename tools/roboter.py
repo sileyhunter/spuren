@@ -671,6 +671,7 @@ def sz_plan(s):
         s.tippe(s.p.locator(".pl-ph-k").first)
         s.lage("Phase")
     durchgehen(s, "plan", lambda: s.klick(s.p.get_by_role("button", name="Plan verwalten").first), "Plan verwalten", cap=8)
+    durchgehen(s, "plan", lambda: s.klick(s.p.get_by_role("button", name="Sonderphase").first), "Sonderphase", cap=4)
     durchgehen(s, "heute", lambda: s.klick(s.p.locator("#btn-einst")), "Einstellungen", cap=8)
 
 

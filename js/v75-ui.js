@@ -225,9 +225,9 @@
     return `<div class="pe-daten">${num("km", "Strecke", "km")}${num("hm", "Höhenmeter aufwärts", "Hm")}</div>`;
   }
   /** Blatt zum Eintragen oder Ändern: zuerst die Sportart, dann die passenden Felder. rid = null → neues Rennen. zur = was «‹» tut (sonst zurück zur Liste). */
-  function rennenEdit(i, rid, zur) {
+  function rennenEdit(i, rid, zur, vor) {
     const L = M.rennenAlle(basis()), alt = rid ? L.find((r) => r.rid === rid) : null;
-    const R0 = alt ? Object.assign({}, alt) : { sport: null, prio: "B", date: "", name: "", short: "" };
+    const R0 = alt ? Object.assign({}, alt) : Object.assign({ sport: null, prio: "B", date: "", name: "", short: "" }, vor || {});
     const ausDaten = !!alt && /^c-\d{4}-\d{2}-\d{2}$/.test(alt.rid);        // Rennen aus den Daten (auch ergänzt): nicht löschen, sondern ausblenden – sonst käme es in der alten Fassung zurück
     const z0 = Number.isInteger(R0.ziel_s) ? R0.ziel_s : null, zh = z0 != null ? Math.floor(z0 / 3600) : "", zm = z0 != null ? Math.floor((z0 % 3600) / 60) : "", zs = z0 != null ? z0 % 60 : "";
     const sportChips = V75().RENNEN.sportarten.map((k) => `<label class="pe-chip"><input type="radio" name="rn-sport" value="${k}"${R0.sport === k ? " checked" : ""}><span>${esc(RN_NAME()[k])}</span></label>`).join("");
@@ -302,10 +302,15 @@
     return ov;
   }
   /** Von aussen (Plan → Rennen): ein Rennen ändern oder ein neues eintragen; «‹» und Speichern schliessen das Blatt. */
-  M.rennenEdit = function (rid, nachher) {
+  M.rennenEdit = function (rid, nachher, vor) {
     if (!bereit()) return;
     const zu = () => { V59().schliessen(); if (typeof nachher === "function") nachher(); };
-    rennenEdit(0, rid || null, zu);
+    rennenEdit(0, rid || null, zu, vor);
+  };
+  /** Von aussen (Plan → Sonderphase): Trainingslager. «‹» auf dem ersten Blatt und Speichern führen mit zurueck() dorthin zurück. */
+  M.lager = function (zurueck) {
+    if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
+    lagerBlatt(0, zurueck);
   };
   /** V9.90.0 trainingslager-1.0: Satz zur Zeile «Trainingslager». */
   function lagerSatz(E) {
@@ -519,21 +524,23 @@
     return ov;
   }
   /** V9.92.0 trainingslager-1.1: Liste der Lager (wie bei den Rennen). Ohne Lager gleich das Eingabeblatt. */
-  function lagerBlatt(i) {
+  function lagerBlatt(i, aussen) {
     const L = M.einstellungen().lager || [];
-    if (!L.length) return lagerEdit(i, null, () => seite(i));
+    if (!L.length) return lagerEdit(i, null, aussen || (() => seite(i)), aussen);
+    const liste = () => (aussen ? lagerBlatt(i, aussen) : unterBlatt("lager", null, i));
     const zeilen = L.map((l, k) => `<li><button type="button" data-lg="${k}"><span><b>${esc(tagLang(l.von))} bis ${esc(tagLang(l.bis))}</b><small>${l.umfang} % Umfang${l.bis < heute() ? " · vorbei" : ""}</small></span>${pfeil()}</button></li>`).join("");
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingslager</h2>
         <p class="sub">Zeiten mit mehr Training: Der Plan hebt den Umfang an, gibt allen Sportarten Zeit und plant danach eine Erholungswoche.</p></div>
       <ul class="v6-aktionen pe-liste pe-text">${zeilen}</ul>
       <div class="row"><button type="button" class="btn primary" data-lg-neu${L.length >= V75().LAGER.max ? " disabled" : ""}>+ Trainingslager hinzufügen</button></div>
       <p class="hint">${esc(V75().VERSIONS.lager)}: höchstens ${V75().LAGER.max} Lager, ohne Überschneidung.</p>${fuss("")}`);
-    ov.querySelectorAll("[data-lg]").forEach((b) => (b.onclick = () => lagerEdit(i, +b.dataset.lg, () => unterBlatt("lager", null, i))));
-    ov.querySelector("[data-lg-neu]").onclick = () => lagerEdit(i, null, () => unterBlatt("lager", null, i));
+    ov.querySelectorAll("[data-lg]").forEach((b) => (b.onclick = () => lagerEdit(i, +b.dataset.lg, liste, aussen)));
+    ov.querySelector("[data-lg-neu]").onclick = () => lagerEdit(i, null, liste, aussen);
+    if (aussen) ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = aussen));
     return ov;
   }
   /** Ein Lager eintragen (k = null) oder ändern: Zeitraum, Umfang, Wirkung auf die Wochen (Vorschau aus V75.lagerWochen). zur = was «‹» tut. */
-  function lagerEdit(i, k, zur) {
+  function lagerEdit(i, k, zur, aussen) {
     const E = M.einstellungen(), alle = E.lager || [], p = k == null ? null : alle[k] || null, U = V75().LAGER.umfang, wahl = [];
     for (let u = U.min; u <= U.max; u += U.schritt) wahl.push(u);
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingslager</h2>
@@ -562,14 +569,14 @@
     ov.querySelectorAll("[data-pev],[data-peb],[data-peu]").forEach((x) => (x.onchange = vorschau)); vorschau();
     ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
     const weg = ov.querySelector("[data-pe-weg]");
-    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { liste: andere }, "Trainingslager entfernt.", andere.length ? () => unterBlatt("lager", null, i) : null);
+    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { liste: andere }, "Trainingslager entfernt.", aussen || (andere.length ? () => unterBlatt("lager", null, i) : null));
     ov.querySelector("[data-peok]").onclick = () => {
       const L = lesen(), fe = ov.querySelector("[data-pef]");
       if (!L.von || !L.bis) { fe.textContent = "Von und bis wählen."; fe.hidden = false; return; }
       const f = pruefen(L);
       if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
       if (p && p.von === L.von && p.bis === L.bis && p.umfang === L.umfang) { zur(); return; }
-      speichernUnd(ov, i, "pe-lager", { liste: V75().lagerListe(andere.concat([L])) }, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`);
+      speichernUnd(ov, i, "pe-lager", { liste: V75().lagerListe(andere.concat([L])) }, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`, aussen);
     };
     return ov;
   }

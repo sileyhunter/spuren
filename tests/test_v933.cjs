@@ -8,11 +8,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const lies = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
-test("Plan-Kopf wie Enduco: Kacheln Training und Bis zum Rennen, Knöpfe Kalender und Plan verwalten", () => {
+test("Plan-Kopf (seit V9.95.0 plan-enduco-1.0): Chips «Plan verwalten» und «Sonderphase», Karten Fortschritt und Training", () => {
   const s = lies("js/v7-ui.js");
-  assert.match(s, /v7-held-kacheln/); assert.match(s, /<span>Training<\/span>/); assert.match(s, /<span>Bis zum Rennen<\/span>/);
-  assert.match(s, /data-planv/); assert.match(s, /V75UI\.flow\(\)/);
-  assert.doesNotMatch(s, /Mein Plan diese Woche<\/span>/, "die drei Zahlen sind zwei Kacheln geworden");
+  assert.match(s, /data-planv/); assert.match(s, /data-sonder/); assert.match(s, /data-fort/); assert.match(s, /data-train/);
+  assert.match(s, /V75UI\.flow\(\{ zurueck:/);
 });
 
 test("Diese Woche: Phase unter dem Titel (nicht als einklappbarer Erklärtext), langer Hinweis weg", () => {
@@ -33,5 +32,5 @@ test("Profil mit Kopf (Kreis, Datenstand) und ohne Namen im Code", () => {
 
 test("CSS für die neuen Teile", () => {
   const c = lies("css/v6.css");
-  for (const k of [".v7-held-kacheln", ".v7-held-knoepfe", "#woche-card .wl-phase", ".es-profil", ".es-avatar"]) assert.ok(c.includes(k), k);
+  for (const k of [".pk-paar", ".ph-chips", "#woche-card .wl-phase", ".es-profil", ".es-avatar"]) assert.ok(c.includes(k), k);
 });

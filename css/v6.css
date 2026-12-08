@@ -16,7 +16,8 @@
   --mon-fit: #6ce0a4; --mon-erm: #27bdd8; --mon-form: #4f69f8;
   --st-ueberl-hoch: #e8503a; --st-ueberl: #fdc22b; --st-prod: #6ce0a4; --st-erh: #7ab4fa; --st-erho: #6a59ea; --st-verlust: #f9a71a;
   --race: #f5520c; --c7-1: #27d7ce; --c7-2: #5fd6a0; --c7-3: #9bd36f; --c7-4: #d8c94f; --c7-5: #f2a23a; --c7-6: #ef6f4a; --c7-7: #e93b63; --ci1: #2bd6cc; --ci2: #7bd18a; --ci3: #d6c35f; --ci4: #f4922c; --ci5: #e8405f;
-  --r-card: 20px; --r-sheet: 26px;
+  --r-card: 18px;
+  --pl-gruen: #8ce292; --pl-rennen: #eb5829; --pl-lager: #6ce58a; --pl-lager-fg: #0b3d1a; --pl-saeule: #6a63e6; --pl-weiss: #ffffff; --pl-schwarz: #000000; --pl-held-a: #3b3b42; --pl-held-b: #141417; --pl-held-licht: #5b5b66; --r-sheet: 26px;
   /* design-1.1 (Teil 0b, 13.11.2026): Planer und Trainingsrouten – Farben nur über Variablen, auch in SVG und auf der Karte.
      Hier stehen die Farben, die in beiden Designs gleich sind: Daten (Belag, Wegart, Zugang, Steigung, Hangneigung, Wetter,
      Tempo) und Marker. Die Karte hat eigene Grundkarten (hell, dunkel, Luftbild) – darum hängen diese nicht vom Design ab.
@@ -46,7 +47,10 @@
   --rp-entwurf: #d9694a; --rp-alt-linie: #7f8c99; --rp-alt-umfahrung: #6f8a5a; --rp-auswahl-karte: #14222e; --rp-luecke: #b4443a;
   --rp-gravel-markierung: #ffc400; --rp-gravel-rand: #3a2a00; --rp-windpfeil-gegen: #b4443a; --rp-windpfeil-rueck: #2c6e9b; --rp-windpfeil-seite: #5f6b76; --rp-cursor: #d9694a; --rp-pfeil-rand: rgba(31, 51, 71, .85);
 }
-:root[data-theme="light"] { --accent: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --te-an: #6d4ad6; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e3e9ee; --btn-back: #d5dde3; --sheet: #ffffff; --nav: #ffffff; --faint: #5f7082; --muted: #56687b; --accent-soft: #e6f2ef;
+:root[data-theme="light"] {
+  /* design-1.2 (plan-enduco-1.0): helle Grundfarben nach Silas' Bildern – fast weisse Seite, weisse Karten mit weichem Schatten, schwarze Schrift, graue Zweitknöpfe */
+  --bg: #fdfdfd; --surface: #ffffff; --surface-2: #f2f2f3; --line: #ececee; --line-2: #d5d5d9; --fg: #0b0b0c; --shadow: 0 4px 22px rgba(0, 0, 0, .07);
+  --accent: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --te-an: #6d4ad6; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e5e5e5; --btn-back: #e5e5e5; --sheet: #ffffff; --nav: #ffffff; --faint: #66666b; --muted: #5b5b60; --accent-soft: #e6f2ef;
   /* V6.4.4 (Audit D8/D9): eine Zone, eine Farbe auch hell; Text mindestens 4,5 : 1 */
   --z1: rgba(90, 73, 226, .22); --z2: rgba(79, 105, 248, .22); --z3: rgba(39, 189, 216, .28); --z4: rgba(108, 224, 164, .34); --z5: rgba(253, 194, 43, .36);
   /* design-1.1: Planer, «Training → Route», Diagramme (helle Werte nur hier) */
@@ -97,7 +101,7 @@ header.top { background: var(--bg); border-bottom: 0; }
 
 /* ---------- Karten, Titel, Abschnittstitel, Kennzahlen ---------- */
 .card { background: var(--surface); border: 0; border-radius: var(--r-card); padding: 18px; box-shadow: none; gap: 12px; }
-:root[data-theme="light"] .card { border: 1px solid var(--line); }
+:root[data-theme="light"] .card { border: 0; box-shadow: 0 4px 22px rgba(0, 0, 0, .07); }
 .card h2 { font: 600 17px/1.3 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .card h2.big { font-size: 26px; }
 .card .sub, .card-head .sub { color: var(--muted); }
@@ -118,7 +122,7 @@ header.top { background: var(--bg); border-bottom: 0; }
 .btn:disabled { opacity: .45; filter: none; }
 .btn.gross { min-height: 48px; padding: 12px 22px; font-size: 16px; }
 .btn svg { width: 18px; height: 18px; }
-.btn-zurueck { width: 52px; height: 52px; flex: none; border: 0; border-radius: 16px; background: var(--btn-back); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+.btn-zurueck { width: 56px; height: 56px; flex: none; border: 0; border-radius: 16px; background: var(--btn-back); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 .btn-zurueck svg { width: 22px; height: 22px; }
 .lnk { color: var(--accent); }
 input, select, textarea { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line-2); border-radius: 10px; }
@@ -164,7 +168,7 @@ nav.unter button[aria-pressed="true"] { background: var(--fg); border: 0; color:
 .blatt-fuss { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0 2px;
   background: linear-gradient(to top, var(--sheet) 70%, transparent); margin-top: 4px; }
 .blatt-titel { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin: 4px 0 6px; }
-.blatt-titel svg { width: 34px; height: 34px; }
+.blatt-titel > svg { width: 56px; height: 56px; padding: 14px; border-radius: 50%; background: var(--surface-2); flex: none; }
 .blatt-titel h2 { margin: 0; font: 650 22px/1.2 var(--f-body); }
 @media (max-width: 700px) {
   .v5-overlay { place-items: end center; padding: 0; overflow: hidden; }
@@ -344,7 +348,7 @@ nav.unter::-webkit-scrollbar { display: none; }
 nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-rennen { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
 .pl-rk { display: flex; flex-direction: column; gap: 12px; background: var(--surface-2); border-radius: 16px; padding: 14px; }
-:root[data-theme="light"] .pl-rk { background: var(--bg); }
+:root[data-theme="light"] .pl-rk { background: var(--surface-2); }
 .pl-rk-kopf { display: flex; align-items: center; gap: 10px; } .pl-rk-kopf b { font-size: 17px; flex: 1; min-width: 0; }
 .pl-flagge { color: var(--race); display: inline-grid; place-items: center; }
 .pl-prio { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px; display: inline-grid; place-items: center; font: 700 13px/1 var(--f-body);
@@ -357,18 +361,6 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-etappen span { display: inline-flex; align-items: center; gap: 6px; }
 .pl-etappen i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--sp); background: var(--surface);
   background: color-mix(in srgb, var(--sp) 18%, transparent); }
-.pl-zeit { list-style: none; margin: 0; padding: 0; position: relative; display: flex; flex-direction: column; gap: 4px; }
-.pl-zeit::before { content: ""; position: absolute; left: 13px; top: 18px; bottom: 18px; width: 2px; background: var(--line-2); }
-.pl-ph { position: relative; }
-.pl-ph-k { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; text-align: left;
-  background: transparent; border: 0; border-radius: 14px; padding: 10px 8px 10px 0; color: var(--fg); font: inherit; cursor: pointer; }
-.pl-ph-k > svg { color: var(--faint); transition: transform .15s; } .pl-ph.offen .pl-ph-k > svg { transform: rotate(180deg); }
-.pl-punkt { justify-self: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 0 4px var(--surface); position: relative; z-index: 1; }
-.pl-ph.vorbei { opacity: .55; }
-.pl-ph.aktiv .pl-ph-k { background: var(--surface-2); padding-left: 0; }
-.pl-ph.aktiv .pl-punkt { width: 20px; height: 20px; box-shadow: 0 0 0 4px var(--surface-2), 0 0 0 6px var(--good); }
-.pl-ph-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .pl-ph-t b { font-size: 16px; } .pl-ph-t small { color: var(--muted); font-size: 12.5px; }
-.pl-jetzt { font: 700 11px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: #0b0b0c; background: var(--good); border-radius: 999px; padding: 5px 8px; }
 .pl-wochen { list-style: none; margin: 2px 0 8px 38px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .pl-wochen li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
 .pl-wochen li.jetzt { box-shadow: inset 3px 0 0 var(--good); }
@@ -376,9 +368,6 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-w-h b { color: var(--fg); font-weight: 600; } .pl-w-h small { font-size: 11px; margin-left: 2px; }
 .pl-tag { font-style: normal; font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 6px; }
 .pl-tag.erh { background: rgba(122, 180, 250, .16); color: var(--zc-fatmax); } .pl-tag.rennen { background: rgba(245, 82, 12, .18); color: var(--race); }
-.pl-ziel { display: grid; grid-template-columns: 28px auto auto 1fr; gap: 10px; align-items: center; padding: 8px 0; position: relative; }
-.pl-ziel .pl-flagge { justify-self: center; background: var(--surface); position: relative; z-index: 1; padding: 2px 0; }
-.pl-ziel b { font-size: 15px; } .pl-ziel small { color: var(--muted); font-size: 12.5px; justify-self: end; }
 .pl-chart { display: block; width: 100%; height: auto; }
 .pl-chart .pl-grid { stroke: var(--line); stroke-width: 1; } .pl-chart .pl-ax { font: 500 10px var(--f-body); fill: var(--faint); }
 .pl-chart .pl-ax.jetzt { fill: var(--race); font-weight: 700; } .pl-chart .pl-jetzt-bg { fill: var(--surface-2); }
@@ -435,7 +424,7 @@ nav.unter { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14
 .zliste li.unter::before { display: none; }
 .zliste .zl-n { display: inline-flex; align-items: center; gap: 6px; } .zliste .zl-n b { color: var(--zc); color: color-mix(in srgb, var(--zc) 62%, #fff); }
 .zliste .zl-w { font-variant-numeric: tabular-nums; white-space: nowrap; }
-:root[data-theme="light"] .zliste li { background: var(--bg); } :root[data-theme="light"] .zliste .zl-n b { color: color-mix(in srgb, var(--zc) 55%, #000); }
+:root[data-theme="light"] .zliste li { background: var(--surface-2); } :root[data-theme="light"] .zliste .zl-n b { color: color-mix(in srgb, var(--zc) 55%, #000); }
 /* V6.1 Daten: Verpflegung aus Garmin-Notizen (Vorschau), Datenlage je Wert */
 .fu-pv { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 8px; }
 .fu-pv li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
@@ -835,13 +824,6 @@ table.t.v7-zt td small { display: block; color: var(--muted); font-size: 11px; }
 #v7-pv { display: flex; flex-direction: column; gap: 12px; }
 
 /* Plan: Übersicht oben */
-.v7-plan-held { background: linear-gradient(140deg, var(--accent-soft), var(--surface) 62%); gap: 10px; }
-.card .v7-held-t { margin: 0; font: 700 24px/1.15 var(--f-body); }
-.v7-held-s, .v7-held-ph { margin: 0; color: var(--muted); font-size: 13.5px; }
-.v7-held-ph b { color: var(--fg); }
-.v7-fort { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
-.v7-fort i { display: block; height: 100%; background: var(--good); border-radius: 4px; }
-.v7-held-k { align-self: flex-start; }
 .v7-labor-intro p { margin: 0; color: var(--muted); }
 
 /* Heute: Mein Plan und erledigte Aktivitäten */
@@ -1944,15 +1926,6 @@ body.k4-edit .kal-v7.k4 .k4-r-kopf { display: none; }
 .pe-feld select { font: inherit; color: var(--fg); background: transparent; border: 0; text-align: right; }
 
 /* ---------- V9.3.3 W2c (enduco-look-1.0): Plan-Kopf, Diese Woche, Profil ---------- */
-.v7-held-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
-.v7-held-kacheln > div { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.v7-held-kacheln span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.v7-held-kacheln b { font-size: 20px; font-weight: 700; }   /* V9.79.0 zeitformat-2.0: «6 h 36 min / 9 h 1 min» – der zweite Teil bleibt zusammen */
-.v7-held-kacheln b small, .v7-held-kacheln > div > small { font-size: 13px; font-weight: 500; color: var(--muted); }
-.v7-held-kacheln b small { white-space: nowrap; }
-.v7-held-kacheln .v7-fort { margin: 4px 0 0; height: 6px; background: var(--line); }
-.v7-held-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.v7-held-knoepfe .btn { margin: 0; justify-content: center; }
 #woche-card .wl-phase { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .es-profil { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 18px; text-align: center; }
 .es-profil .es-avatar { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); }
@@ -2098,3 +2071,65 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 fieldset.seg2 label { min-height: 36px; }
 /* tippflaeche-label-1.0: Optionen im Planer (z. B. «Schotter erlauben») als 36-Pixel-Zeile */
 .rp-opt { min-height: 36px; }
+
+/* ======================================================================================================================
+   plan-enduco-1.0 (Etappe 1, 8.12.2026): Plan-Seite im Aufbau nach Silas' enduco-Bildern – eigene Grafiken und Texte
+   ====================================================================================================================== */
+#view-plan > .v7-kopf { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* Titel nur für Vorlesehilfen */
+#v7-plan-kopf { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.v7-plan-held { position: relative; overflow: hidden; width: 100%; min-height: 210px; border: 0; border-radius: var(--r-card); padding: 20px 16px 18px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; color: var(--pl-weiss); font-family: var(--f-body);
+  background: radial-gradient(120% 90% at 85% 0%, var(--pl-held-licht) 0%, transparent 55%), linear-gradient(160deg, var(--pl-held-a) 0%, var(--pl-held-b) 100%); }
+.v7-plan-held.bild { background: linear-gradient(180deg, color-mix(in srgb, var(--pl-schwarz) 25%, transparent) 0%, color-mix(in srgb, var(--pl-schwarz) 70%, transparent) 100%), var(--hero-bild) var(--hero-pos, 50% 40%) / cover no-repeat; }
+.ph-ober { font: 600 12px/1.2 var(--f-body); letter-spacing: .02em; text-transform: uppercase; color: color-mix(in srgb, var(--pl-weiss) 72%, transparent); }
+.ph-name { font: 700 22px/1.2 var(--f-body); overflow-wrap: anywhere; }
+.ph-punkte { display: flex; justify-content: space-between; gap: 2px; align-items: center; min-width: 0; margin: 4px 0; }
+.ph-punkte i { flex: 0 1 5px; min-width: 0; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--pl-weiss) 30%, transparent); }
+.ph-punkte i.war { background: var(--pl-gruen); }
+.ph-ziel { display: flex; align-items: center; gap: 10px; font: 500 14px/1.3 var(--f-body); }
+.ph-flagge { width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--pl-rennen); display: grid; place-items: center; }
+.ph-kapsel { position: absolute; top: 16px; right: 16px; min-width: 58px; height: 86px; padding: 0 8px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--pl-weiss) 55%, transparent); background: color-mix(in srgb, var(--pl-schwarz) 55%, transparent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.ph-kapsel span { display: flex; gap: 1px; } .ph-kapsel b { font: 700 15px/1 var(--f-display); letter-spacing: .04em; }
+.ph-chips { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; }
+.ph-chip { flex: none; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 16px; border: 0; border-radius: 12px; background: var(--btn-2); color: var(--fg); font: 600 14.5px/1.2 var(--f-body); cursor: pointer; }
+.ph-plus { width: 18px; height: 18px; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; font: 700 15px/1 var(--f-body); }
+.pk-paar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.card.pk { grid-column: auto; gap: 6px; padding: 16px 14px 12px; text-align: left; align-items: stretch; color: var(--fg); font-family: var(--f-body); cursor: pointer; }
+.pk-t { display: flex; align-items: center; gap: 6px; } .pk-t b { flex: 1; min-width: 0; font: 700 12px/1.2 var(--f-body); letter-spacing: .02em; text-transform: uppercase; }
+.pk-wert { margin-top: 10px; font: 700 21px/1.2 var(--f-body); } .pk-wert small { font: 600 13px/1.2 var(--f-body); white-space: nowrap; }
+.pk-sub { color: var(--muted); font-size: 13px; }
+.pk-linien { width: 100%; height: auto; margin-top: auto; overflow: visible; }
+.pk-linien path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.pk-linien .pk-soll { stroke: var(--line-2); } .pk-linien .pk-ist { stroke: var(--pl-rennen); } .pk-linien .pk-punkt { fill: var(--pl-rennen); }
+.pk-linien .pk-leer { stroke: var(--line-2); stroke-width: 2; stroke-dasharray: 2 6; }
+.pk-leg i.s { background: var(--line-2); } .pk-leg i.i { background: var(--pl-rennen); }
+.pk-saeulen { display: flex; align-items: flex-end; gap: 3px; height: 52px; margin-top: auto; }
+.pk-saeulen i { flex: 1 1 0; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, var(--line-2), transparent); }
+.pk-saeulen i.war { background: linear-gradient(180deg, var(--pl-saeule), color-mix(in srgb, var(--pl-saeule) 15%, transparent)); }
+.card h2.pl-titel { display: flex; align-items: center; gap: 8px; font: 700 12px/1.2 var(--f-body); letter-spacing: .02em; text-transform: uppercase; }
+.pl-titel span { width: 14px; height: 12px; border-top: 5px solid currentColor; border-bottom: 5px solid currentColor; border-radius: 2px; }
+.pl-zeit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pl-zeit.kurz > .pl-mehr { display: none; }
+.pl-st { position: relative; padding-left: 40px; }
+.pl-st::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 26px; background: var(--surface-2); }
+.pl-st:first-child::before { border-radius: 13px 13px 0 0; }
+.pl-st:last-child::before, .pl-zeit.kurz > .pl-st:has(+ .pl-mehr)::before { border-radius: 0 0 13px 13px; }
+.pl-st.war::before { background: var(--pl-gruen); }
+.pl-st.aktiv::after { content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 48px; border-radius: 0 0 13px 13px; background: var(--pl-gruen); }
+.pl-st.aktiv:first-child::after { border-radius: 13px; }
+.pl-ph-k, .pl-zk { width: 100%; min-height: 62px; display: grid; grid-template-columns: minmax(0, 1fr) 18px; gap: 10px; align-items: center; text-align: left; padding: 8px 0; border: 0; background: none; color: var(--fg); font-family: var(--f-body); cursor: pointer; }
+.pl-ph-k > svg { color: var(--fg); transition: transform .15s; } .pl-ph.offen .pl-ph-k > svg { transform: rotate(90deg); }
+.pl-ph-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .pl-ph-t b { font-size: 16px; } .pl-ph-t small { color: var(--muted); font-size: 13px; }
+.pl-marke { position: absolute; z-index: 1; left: 9px; top: 27px; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.pl-st.war .pl-marke:not(.flagge) { background: var(--pl-weiss); }
+.pl-st.aktiv .pl-marke { left: 9px; top: 25px; width: 0; height: 0; border-radius: 0; background: none; border-left: 11px solid var(--pl-weiss); border-top: 6.5px solid transparent; border-bottom: 6.5px solid transparent; }
+.pl-marke.flagge { left: 1px; top: 19px; width: 24px; height: 24px; background: var(--pl-rennen); color: var(--pl-weiss); display: grid; place-items: center; }
+.pl-alle { width: 100%; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-items: center; padding: 0 0 0 40px; border: 0; background: none; color: var(--fg); font: 600 16px/1.2 var(--f-body); text-align: left; cursor: pointer; }
+.pl-alle b { font-weight: 600; }
+.sp-liste { list-style: none; margin: 8px 0 4px; padding: 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.sp-liste button { width: 100%; min-height: 58px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 14px; align-items: center; text-align: left; border: 0; background: none; color: var(--fg); font: 600 16px/1.2 var(--f-body); cursor: pointer; }
+.sp-liste b { font-weight: 600; }
+.sp-k { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--pl-weiss); }
+.sp-k.lager { background: var(--pl-lager); color: var(--pl-lager-fg); } .sp-k.rennen { background: var(--pl-rennen); }
+.card.sp-info { gap: 8px; } :root:not([data-theme="light"]) .card.sp-info { background: var(--surface); } .sp-info h3 { margin: 0; font: 650 16px/1.3 var(--f-body); } .sp-info p { margin: 0; color: var(--muted); }

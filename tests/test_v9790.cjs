@@ -66,7 +66,7 @@ test("Darstellung: lange Zeiten brechen nicht mitten in «7 h 57 min» um (Planv
   assert.match(css, /\.v7-k-zahlen b \{[^}]*white-space: nowrap/);
   assert.match(css, /\.v7-paar b \{[^}]*white-space: nowrap/);
   assert.match(css, /\.v7-paar > div \{ display: grid; grid-template-columns: 68px minmax\(0, 1fr\) 82px;/);
-  assert.match(css, /\.v7-held-kacheln b small \{ white-space: nowrap; \}/);
+  assert.match(css, /\.pk-wert small \{[^}]*white-space: nowrap/);
   assert.match(css, /\.v7-k-eintrag \{ white-space: nowrap; \}/);
   assert.match(R("js/v7-ui.js"), /<span class="v7-k-eintrag"><i style="background:\$\{spVar\(k\)\}"><\/i>\$\{SPW\[k\]\} \$\{std\(u\[k\]\)\}<\/span>/);
 });

@@ -306,6 +306,7 @@
   /* ---------------- Symbole (eigene, Linien 1,8 px) ---------------- */
   const svg = (inner, w) => `<svg viewBox="0 0 24 24" width="${w || 20}" height="${w || 20}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   V6.ICON = {
+    zelt: '<path d="M12 4.5 3.5 19.5h17L12 4.5ZM12 12.5l-3.4 7M12 12.5l3.4 7"/>',
     rad: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9.5 9h6l3 7.5M9.5 9 12 16.5h-1M14 6h2.5"/>',
     lauf: '<circle cx="14.5" cy="4.5" r="1.8"/><path d="m8 21 3-6 3 3v4M7 11l3-3 4 1 2 4 3 1M11 15l-1-4"/>',
     schwimm: '<circle cx="16.5" cy="7.5" r="1.8"/><path d="M3 12.5 9 9l3 2.5 3-1.5M2 17c2 0 2-1.4 4-1.4s2 1.4 4 1.4 2-1.4 4-1.4 2 1.4 4 1.4 2-1.4 4-1.4"/>',

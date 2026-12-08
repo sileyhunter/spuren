@@ -32,6 +32,9 @@
 - Eine Zone, eine Farbe: nur über `--zc-…` (css/v6.css) bzw. `V6.ZONEN`; Sportarten `--sp-…`, Monitoring `--mon-…`, Rennen und heute `--race`.
   Dunkel ist Standard, «Hell» je Gerät (`sf.theme`). Neue Blätter über `V59.blatt(art, html)` mit `.blatt-titel`, `.blatt-fuss` (Zurück links
   `.btn-zurueck`, Hauptaktion rechts `.btn.primary`), Kennzahlen als `.kv`, Abschnittstitel als `.abschnitt`.
+- **plan-enduco-1.0 / design-1.2 (V9.95.0, Silas 8.12.2026, nach seinen hellen enduco-Bildern; ersetzt den Plan-Kopf aus enduco-look-1.0):** Plan = Bildkarte, Chips «Plan verwalten» (Blatt) und «Sonderphase» (Blatt),
+  Karten «Fortschritt» (Planvergleich: Ist ÷ Plan der letzten höchstens vier vollständigen Wochen) und «Training» (öffnet `plan-saison` mit der Saisonübersicht), Phasen als Balken (letztes Rennen, laufende Phase, Nächstes, «Alle anzeigen»).
+  Darstellung «Automatisch (wie iPhone)» ist Standard (`sf.theme` leer; «hell»/«dunkel» fest). Farben der Plan-Seite als `--pl-…`. Keine Fotos, Logos oder Texte von enduco.
 - **Heute (V7 heute-7.0):** nur Kacheln, Begrüssung mit Check-in, Heutiges Training und Diese Woche. Heutiges Training = erledigte Garmin-Aktivitäten von
   heute und die Einheiten aus Mein Plan (Balkenprofil aus ihren Teilen, profil-teile-1.0); keine Enduco-Workouts, kein «Neu von Enduco». Die übrigen
   Karten (Ringe, Bereitschaft, Gefühl, Verlauf) stehen unter Analyse → Belastung und Erholung (`#erholung`). Seit V9.46.1 steht die kleine Fassung der Ringe-Karte (drei Ringe, ein Satz, «Verlauf ›») zusätzlich auf «Heute» unter den Kacheln (`#heute-ringe`, `ringe-heute-1.0`); der Graf der grossen Karte ist seit `ringe-graf-1.0` im WHOOP-Stil mit wählbarem Tag.

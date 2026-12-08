@@ -322,51 +322,150 @@
     box.querySelectorAll("[data-pvz]").forEach((b) => (b.onclick = () => { lsSet("sf.pv.zonen", b.dataset.pvz); planvergleichZeichnen(); }));
   }
 
-  /* ---------------- Plan: Übersicht und Werkzeuge ---------------- */
-  /** V9.90.2 rennen-1.0: Sportart, Strecke, Höhenmeter und Zielzeit des Rennens, wenn eingetragen (Planeinstellungen → Rennen); sonst nichts. */
-  function rennenZeile(r) {
-    try {
-      const V = window.V75, K = r && r.sport && V && V.rennenKennzahlen ? V.rennenKennzahlen(r) : null;
-      if (!K || !K.etappen.length) return "";
-      return `<p class="v7-held-s">${esc([V.RENNEN.namen[r.sport]].concat(K.etappen.map((e) => e.text)).concat(K.zeit ? ["Ziel " + K.zeit] : []).join(" · "))}</p>`;
-    } catch (e) { console.error(e); return ""; }
+  /* ---------------- Plan (plan-enduco-1.0, Auftrag «Plan im Layout wie enduco», Etappe 1, 8.12.2026) ----------------
+     Bildkarte mit Wochenpunkten und Rennen, Chips «Plan verwalten» und «Sonderphase», Karten «Fortschritt» und «Training».
+     Aufbau nach Silas' Bildern, Texte, Symbole und Grafiken eigen. Gerechnet wird nichts Neues: Fortschritt aus dem Planvergleich, Training aus Mein Plan. */
+  const tageBis = (d, t) => Math.round((Date.parse(d + "T12:00:00Z") - Date.parse(t + "T12:00:00Z")) / 864e5);
+  const alleRennen = () => { try { return V6().rennenPrio(C.races ? C.races() : []); } catch (e) { console.error(e); return []; } };
+  /** Gesamtstrecke in km und Wort für die Kapsel – nur aus eingetragenen Werten oder einem festen Format im Namen, nie geraten. */
+  M.rennenStrecke = function (r) {
+    if (!r) return null;
+    let sport = r.sport || null, km = null;
+    if (sport === "triathlon") km = (r.schwimm_m || 0) / 1000 + (r.rad_km || 0) + (r.lauf_km || 0);
+    else if (sport === "schwimm") km = (r.schwimm_m || 0) / 1000;
+    else if (sport) km = r.km || null;
+    else {
+      const d = V6().distanzen(r.name);
+      if (d) { km = d.reduce((x, e) => x + e.km, 0); sport = d.length > 1 ? "triathlon" : d[0].sport; }
+    }
+    if (!sport) return null;
+    km = km > 0 ? Math.round(km * 10) / 10 : null;
+    const nah = (x) => km != null && Math.abs(km - x) < x * 0.03;
+    let wort = null;
+    if (sport === "triathlon") wort = nah(226) ? "LANG" : nah(113) ? "MITTEL" : nah(51.5) ? "OLYMP." : nah(25.75) ? "SPRINT" : null;
+    else if (sport === "lauf") wort = nah(42.2) ? "MARATHON" : null;
+    if (!wort && km != null) wort = `${String(Math.round(km)).replace(".", ",")} KM`;
+    return { sport, km, wort };
+  };
+  const kmText = (km) => (km == null ? null : `${String(km >= 100 ? Math.round(km) : km).replace(".", ",")} km`);
+  /** Fortschritt: absolvierte ÷ geplante Stunden der letzten vier abgeschlossenen Wochen mit vollständigem Plan (Planvergleich). */
+  M.fortschritt = function () {
+    const R = M.planvergleichDaten(12); if (!R) return null;
+    const alle = R.wochen.filter((w) => w.abgeschlossen && w.soll.n > 0 && w.diff_pct != null), L = alle.slice(-4);
+    const soll = L.reduce((x, w) => x + w.soll.stunden, 0), ist = L.reduce((x, w) => x + w.ist.stunden, 0);
+    return { pct: soll > 0 ? Math.round((100 * ist) / soll) : null, L, alle, soll, ist };
+  };
+  /** Zwei geglättete Linien: geplant (grau) und absolviert (Rennfarbe, Punkt am Ende). */
+  function linien(L, w, h) {
+    if (!L || L.length < 2) return `<svg class="pk-linien" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="2" x2="${w - 2}" y1="${h - 8}" y2="${h - 8}" class="pk-leer"/></svg>`;
+    const max = Math.max(...L.map((x) => Math.max(x.soll.stunden, x.ist.stunden)), 1), min = Math.min(...L.map((x) => Math.min(x.soll.stunden, x.ist.stunden))) * 0.8;
+    const X = (i) => 4 + (i * (w - 10)) / (L.length - 1), Y = (v) => h - 5 - ((v - min) / Math.max(1, max - min)) * (h - 12);
+    const pfad = (vals) => vals.map((v, i) => { if (!i) return `M${X(0).toFixed(1)} ${Y(v).toFixed(1)}`; const m = ((X(i - 1) + X(i)) / 2).toFixed(1);
+      return `C${m} ${Y(vals[i - 1]).toFixed(1)} ${m} ${Y(v).toFixed(1)} ${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; }).join("");
+    const I = L.map((x) => x.ist.stunden);
+    return `<svg class="pk-linien" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${pfad(L.map((x) => x.soll.stunden))}" class="pk-soll"/><path d="${pfad(I)}" class="pk-ist"/>
+      <circle cx="${X(I.length - 1).toFixed(1)}" cy="${Y(I[I.length - 1]).toFixed(1)}" r="4" class="pk-punkt"/></svg>`;
+  }
+  /** 17 Säulen: acht Wochen zurück (absolviert), diese und acht kommende (Mein Plan). */
+  function saeulen(t) {
+    if (!window.V6P || !V64()) return "";
+    const m0 = V64().montag(t), MP = []; for (let k = 0; k <= 8; k++) MP.push(...M.meinPlanWoche(V64().addDays(m0, 7 * k)));
+    const D = window.V6P.wochenDaten(C.D.activities, MP, t, 8, 8, (p) => p.dur_s, []);
+    const wert = (r, i) => ["schwimm", "rad", "lauf"].reduce((x, s) => x + r.ist[s] + (i < 8 ? 0 : r.plan[s]), 0);
+    const max = Math.max(1, ...D.map(wert));
+    return `<span class="pk-saeulen" aria-hidden="true">${D.map((r, i) => `<i class="${i < 8 ? "war" : "kommt"}" style="height:${Math.max(4, Math.round((100 * wert(r, i)) / max))}%"></i>`).join("")}</span>`;
+  }
+  /** Wochenpunkte vom Beginn des Aufbaus bis zur Rennwoche: ab der Woche nach dem letzten Rennen, spätestens ab Beginn der Saisonrechnung. */
+  function punkte(t, A) {
+    let S = null; try { S = AN() ? AN().saison(t, alleRennen()) : null; } catch (e) { console.error(e); }
+    const mo = V7().montag(t), ziel = V7().montag(A.date), vor = alleRennen().filter((r) => r.date < t).pop();
+    const kand = [mo];
+    if (S && S.alle && S.alle.length) kand.push(S.alle[0].woche);
+    if (vor && tageBis(t, vor.date) <= 366) kand.push(V7().addDays(V7().montag(vor.date), 7));
+    const start = kand.sort()[0], n = Math.round(tageBis(ziel, start) / 7) + 1, fertig = Math.max(0, Math.round(tageBis(mo, start) / 7));
+    if (n < 2 || n > 110) return "";
+    return `<span class="ph-punkte" role="img" aria-label="Woche ${Math.min(n, fertig + 1)} von ${n}">${Array.from({ length: n }, (_, i) => `<i${i < fertig ? ' class="war"' : ""}></i>`).join("")}</span>`;
   }
   function planKopfZeichnen() {
     const box = $("v7-plan-kopf"); if (!box || !bereit()) return;
     const W = V6(), t = heute(), mo = V7().montag(t);
-    let R = []; try { R = W.rennenPrio(C.races ? C.races() : []).filter((r) => r.date >= t); } catch (e) { console.error(e); }
-    const A = R.find((r) => r.prio === "A") || R[0] || null;
-    let S = null; try { S = AN() ? AN().saison(t, W.rennenPrio(C.races ? C.races() : [])) : null; } catch (e) { console.error(e); }
-    const jetzt = S ? (S.alle || S.wochen || []).find((w) => w.woche === mo) : null;
+    const R = alleRennen().filter((r) => r.date >= t), A = R.find((r) => r.prio === "A") || R[0] || null;
     const mp = M.meinPlanWoche(mo).filter((x) => ["schwimm", "rad", "lauf"].includes(x.sport));
-    const planS = mp.reduce((s, x) => s + x.dur_s, 0);
-    const istS = V7().wochenUmfang(C.D.activities, t, 1)[0];
-    const istSum = istS.schwimm + istS.rad + istS.lauf;
-    const tage = A ? Math.round((Date.parse(A.date + "T12:00:00Z") - Date.parse(t + "T12:00:00Z")) / 864e5) : null;
-    const p = planS > 0 ? Math.min(100, Math.round((100 * istSum) / planS)) : 0;
-    box.innerHTML = `<div class="card v7-plan-held">
-        ${A ? `<span class="v7-k-unter">${W.icon("flagge", 14)} Hauptrennen</span><h2 class="v7-held-t">${esc(A.name || A.short || "Rennen")}</h2>
-          <p class="v7-held-s">${esc(C.dateCH(A.date))}</p>${rennenZeile(A)}` : `<h2 class="v7-held-t">Kein Rennen eingetragen</h2>`}
-        ${jetzt ? `<p class="v7-held-ph"><b>${esc(jetzt.phase || "")}</b>${jetzt.phaseNr && jetzt.phaseN ? ` · Woche ${jetzt.phaseNr} von ${jetzt.phaseN}` : ""}${jetzt.erholung ? " · Erholungswoche" : ""}</p>` : ""}
-        <div class="v7-held-kacheln">
-          <div><span>Training</span><b>${std(istSum)} <small>/ ${std(planS)}</small></b><div class="v7-fort"><i style="width:${p}%"></i></div><small>diese Woche${planS ? ` · ${p} %` : ""}</small></div>
-          ${A ? `<div><span>Bis zum Rennen</span><b>${Math.floor(tage / 7)} <small>Wochen</small></b><small>${tage} Tage</small></div>` : ""}</div>
-        <div class="row v7-held-knoepfe"><button type="button" class="btn v7-held-k" data-ziel="kalender">${W.icon("kalender", 16)} Kalender</button>
-          <button type="button" class="btn v7-held-k" data-planv>${W.icon("regler", 16)} Plan verwalten</button></div></div>`;
-    box.querySelector("[data-ziel]").onclick = () => geh("kalender");
-    box.querySelector("[data-planv]").onclick = () => (window.V75UI && window.V75UI.flow ? window.V75UI.flow() : geh("plan-einstellungen"));   // V9.3.3 W2c (enduco-look-1.0) wie Enduco «Plan verwalten»
+    const planS = mp.reduce((s, x) => s + x.dur_s, 0), istS = V7().wochenUmfang(C.D.activities, t, 1)[0], istSum = istS.schwimm + istS.rad + istS.lauf;
+    const E = A ? M.rennenStrecke(A) : null, tage = A ? tageBis(A.date, t) : null;
+    const wann = tage === 0 ? "Heute" : tage === 1 ? "Morgen" : `In ${tage} Tagen`;
+    const kapsel = E && E.wort ? `<span class="ph-kapsel" aria-hidden="true"><span>${(E.sport === "triathlon" ? ["schwimm", "rad", "lauf"] : [E.sport]).map((k) => W.sportIcon(k, 12)).join("")}</span><b>${esc(E.wort)}</b></span>` : "";
+    let F = null; try { F = M.fortschritt(); } catch (e) { console.error(e); }
+    box.innerHTML = `<button type="button" class="v7-plan-held" data-held>${kapsel}
+        <span class="ph-ober">Dein Trainingsplan</span>
+        <span class="ph-name">${esc(A ? A.name || A.short || "Rennen" : "Noch kein Rennen")}</span>
+        ${A ? punkte(t, A) : ""}
+        <span class="ph-ziel"><span class="ph-flagge">${W.icon("flagge", 14)}</span><span>${A ? esc([A.short || A.name, E ? kmText(E.km) : null, wann].filter(Boolean).join(" · ")) : "Rennen eintragen, dann entsteht der Plan"}</span></span></button>
+      <div class="ph-chips"><button type="button" class="ph-chip" data-planv>${W.icon("regler", 18)}<span>Plan verwalten</span></button>
+        <button type="button" class="ph-chip" data-sonder><span class="ph-plus" aria-hidden="true">+</span><span>Sonderphase</span></button></div>
+      <div class="pk-paar">
+        <button type="button" class="card pk" data-fort><span class="pk-t">${W.icon("trend", 16)}<b>Fortschritt</b>${W.icon("weiter", 18)}</span>
+          <span class="pk-wert">${F && F.pct != null ? `${F.pct} <small>%</small>` : "–"}</span>
+          <span class="pk-sub">${F && F.pct != null ? "Ist vs. Plan" : "noch keine Woche mit Plan"}</span>${linien(F && F.alle, 160, 52)}</button>
+        <button type="button" class="card pk" data-train><span class="pk-t">${W.icon("status", 16)}<b>Training</b>${W.icon("weiter", 18)}</span>
+          <span class="pk-wert">${std(istSum)} <small>/ ${std(planS)}</small></span>
+          <span class="pk-sub">Diese Woche</span>${saeulen(t)}</button></div>`;
+    box.querySelector("[data-held]").onclick = () => (A ? geh("plan-rennen") : window.V75UI && window.V75UI.rennenEdit(null, () => M.neu()));
+    box.querySelector("[data-planv]").onclick = () => M.planVerwalten();
+    box.querySelector("[data-sonder]").onclick = () => M.sonderphase();
+    box.querySelector("[data-fort]").onclick = () => fortschrittBlatt();
+    box.querySelector("[data-train]").onclick = () => geh("plan-saison");
+    // eigenes Foto (verschlüsselt in bilder/, Schlüssel «plan»); ohne Foto bleibt der dunkle Verlauf. Nie in der Demo.
+    if (!window.SPUREN_DEMO && window.V73UI && window.V73UI.bildLaden) window.V73UI.bildLaden("plan").then((o) => {
+      const h = o && box.querySelector(".v7-plan-held"); if (!h) return;
+      h.style.setProperty("--hero-bild", `url('${o.url}')`); h.style.setProperty("--hero-pos", o.pos); h.classList.add("bild");
+    });
   }
-  function planWerkzeugeZeichnen() {
-    const box = $("v7-plan-werkzeuge"); if (!box || !bereit()) return;
+  const blattFuss = (zeichen, label) => `<div class="blatt-fuss"><button type="button" class="btn-zurueck" data-zu aria-label="${label}">${V6().icon(zeichen, 22)}</button></div>`;
+  /** Blatt «Plan verwalten»: alles, was früher unten auf der Plan-Seite stand. */
+  M.planVerwalten = function () {
+    if (!bereit() || !V59()) return;
     const W = V6(), L = [["plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang"],
       ["plan-rennen", "flagge", "Rennen", "Haupt- und Vorbereitungsrennen mit Strecken"],
       ["plan-modell", "intervall", "Trainingsmodell", "Polarisiert, pyramidal, rennspezifisch – Intensität je Sportart"],
       ["plan-stunden", "status", "Wochenstunden", "Vorschlag je Woche aus deinen Wochen, Erholung und Taper"],
       ["plan-aufbau", "lauf", "Aufbau-Check", "Laufumfang ohne Sprünge steigern"],
       ["plan-tests", "ampel", "Testkalender", "Stufentests, Laktat-Kurzchecks und CSS-Tests"]];
-    box.innerHTML = `<h2 class="v7-abschnitt">Plan verwalten</h2><ul class="v6-aktionen v7-liste">${L.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
-    // V7.5.1: die Planeinstellungen sind ein Blatt (Folge Laufen → Rad → Schwimmen → Trainingsumfang), keine eigene Ansicht
-    box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => (b.dataset.ziel === "plan-einstellungen" ? window.V75UI && window.V75UI.flow() : geh(b.dataset.ziel))));
+    const ov = V59().blatt("planv", `<div class="blatt-titel">${W.icon("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Plan verwalten</h2></div>
+      <ul class="v6-aktionen v7-liste">${L.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>
+      ${blattFuss("schliessen", "Schliessen")}`);
+    ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
+    ov.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
+      // V7.5.1: die Planeinstellungen sind ein Blatt (Folge Laufen → Rad → Schwimmen → Trainingsumfang), keine eigene Ansicht
+      if (b.dataset.ziel === "plan-einstellungen") { if (window.V75UI) window.V75UI.flow({ zurueck: () => M.planVerwalten() }); return; }
+      V59().schliessen(); geh(b.dataset.ziel);
+    }));
+  };
+  /** Blatt «Sonderphase»: Zeiten und Rennen, auf die sich der Plan einstellen soll. */
+  M.sonderphase = function () {
+    if (!bereit() || !V59()) return;
+    const W = V6();
+    const ov = V59().blatt("sonder", `<h2 id="v59-ov-h" class="sr-only" tabindex="-1">Sonderphase</h2>
+      <ul class="sp-liste"><li><button type="button" data-sp="lager"><span class="sp-k lager">${W.icon("zelt", 20)}</span><b>Trainingslager</b>${pfeil()}</button></li>
+        <li><button type="button" data-sp="rennen"><span class="sp-k rennen">${W.icon("flagge", 20)}</span><b>Spass-/Trainingsrennen</b>${pfeil()}</button></li></ul>
+      <div class="card sp-info"><h3>Plane voraus</h3><p>Trag Lager und Rennen früh ein. Im Lager plant die Seite mehr Umfang und danach eine Erholungswoche. Ein C-Rennen bekommt keinen Taper.</p></div>
+      ${blattFuss("schliessen", "Schliessen")}`);
+    ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
+    ov.querySelector('[data-sp="lager"]').onclick = () => window.V75UI && window.V75UI.lager(() => { M.neu(); M.sonderphase(); });
+    ov.querySelector('[data-sp="rennen"]').onclick = () => window.V75UI && window.V75UI.rennenEdit(null, () => M.neu(), { prio: "C" });
+  };
+  function fortschrittBlatt() {
+    if (!bereit() || !V59()) return;
+    const W = V6(), F = M.fortschritt();
+    const zeilen = F && F.L.length ? F.L.map((w) => `<tr><td>KW ${W.isoWoche(w.mo)}</td><td>${std(w.soll.stunden)}</td><td>${std(w.ist.stunden)}</td></tr>`).join("") : "";
+    const ov = V59().blatt("fort", `<div class="blatt-titel">${W.icon("trend", 34)}<h2 id="v59-ov-h" tabindex="-1">Fortschritt</h2>
+        <p class="sub">${F && F.pct != null ? `${F.pct} % vom Plan absolviert` : "Noch keine abgeschlossene Woche mit vollständigem Plan."}</p></div>
+      ${F && F.alle.length > 1 ? `${linien(F.alle, 320, 110)}<p class="v7-vl-leg pk-leg"><i class="s"></i>geplant <i class="i"></i>absolviert</p>` : ""}
+      ${zeilen ? `<table class="t" data-keine-liste><tr><th>Woche</th><th>geplant</th><th>absolviert</th></tr>${zeilen}</table>` : ""}
+      <p class="ek-text">Absolvierte Stunden geteilt durch geplante Stunden der letzten abgeschlossenen Wochen mit vollständigem Plan, höchstens vier (Schwimmen, Rad, Laufen). Geplant ist Mein Plan, wenn du die Woche gespeichert hattest, sonst der Enduco-Plan aus dem Garmin-Kalender.</p>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-zu aria-label="Schliessen">${W.icon("schliessen", 22)}</button><button type="button" class="btn primary" data-pv>Planvergleich</button></div>`);
+    ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
+    ov.querySelector("[data-pv]").onclick = () => { V59().schliessen(); geh("planvergleich"); };
   }
 
   /* ---------------- Labor (Expertenbereich) ---------------- */
@@ -392,7 +491,7 @@
   window.addEventListener("resize", kopfHoehe); setTimeout(kopfHoehe, 50);
 
   /* ---------------- Ansicht gezeigt / neu zeichnen ---------------- */
-  const ZEICHNER = { analyse: analyseZeichnen, planvergleich: planvergleichZeichnen, plan: () => { planKopfZeichnen(); planWerkzeugeZeichnen(); }, labor: laborZeichnen };
+  const ZEICHNER = { analyse: analyseZeichnen, planvergleich: planvergleichZeichnen, plan: planKopfZeichnen, labor: laborZeichnen };
   M.gezeigt = function (name) {
     kopfHoehe();
     const f = ZEICHNER[name]; if (!f) return;

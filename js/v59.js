@@ -416,8 +416,9 @@
       <h3 class="es-gruppe">Darstellung</h3>
       <section class="es" id="es-bed"><h3>Design und Erklärtexte</h3>
         <div class="es-thema" role="radiogroup" aria-label="Darstellung"><span>Darstellung</span>
-          <label class="row"><input type="radio" name="es-thema" value="dunkel" ${lsGet("sf.theme") === "hell" ? "" : "checked"}> Dunkel (Standard)</label>
-          <label class="row"><input type="radio" name="es-thema" value="hell" ${lsGet("sf.theme") === "hell" ? "checked" : ""}> Hell</label></div>
+          <label class="row"><input type="radio" name="es-thema" value="auto" ${["hell", "dunkel"].includes(lsGet("sf.theme")) ? "" : "checked"}> Automatisch (wie iPhone)</label>
+          <label class="row"><input type="radio" name="es-thema" value="hell" ${lsGet("sf.theme") === "hell" ? "checked" : ""}> Hell</label>
+          <label class="row"><input type="radio" name="es-thema" value="dunkel" ${lsGet("sf.theme") === "dunkel" ? "checked" : ""}> Dunkel</label></div>
         <label class="row"><input type="checkbox" data-erkl ${V.erklImmer() ? "checked" : ""}> <span>Erklärtexte, Regeln und Quellen immer zeigen (sonst hinter dem Knopf <b>i</b> je Karte)</span></label></section>
       <section class="es" id="es-aus"><h3>Ausgeblendete Karten</h3><p class="hint">Ausgeblendet heisst nicht gelöscht: Die Daten bleiben. Einblenden gilt für dieses Gerät.</p>
         <ul class="es-l">${karten.map((el) => `<li><label class="row"><input type="checkbox" data-ein="${esc(el.id)}" ${ein.has(el.id) ? "checked" : ""}> <span><b>${esc(titel(el))}</b><br><small>${esc(el.dataset.ausblendbar)}</small></span></label></li>`).join("") || "<li>Keine.</li>"}</ul></section>`);
@@ -438,7 +439,7 @@
       if (a === "weg") { E.schluesselEntfernen(); V.einstellungen(); return; }
       b.disabled = false;
     }));
-    ov.querySelectorAll('input[name="es-thema"]').forEach((r) => (r.onchange = () => { lsSet("sf.theme", r.value === "hell" ? "hell" : null); location.reload(); }));
+    ov.querySelectorAll('input[name="es-thema"]').forEach((r) => (r.onchange = () => { lsSet("sf.theme", r.value === "auto" ? null : r.value); location.reload(); }));
     const ek = ov.querySelector("[data-erkl]");
     if (ek) ek.onchange = () => { lsSet("sf.erkl.immer", ek.checked ? "1" : null); const v = document.querySelector("section.view:not([hidden])"); if (v) V.ansicht(v.id.slice(5)); };
     ov.querySelectorAll("[data-ein]").forEach((cb) => (cb.onchange = () => {

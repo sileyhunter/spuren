@@ -74,6 +74,11 @@
     const seg = W.phasenSegmente(L, h), R = rennen();
     const ART = window.V66 ? window.V66.wochenart(S.alle || S.wochen) : new Map();   // V6.6 wochenblatt-1.0: Belastung 1–3, Erholung, Taper, Rennwoche
     const items = [];
+    // plan-enduco-1.0: senkrechter Balken – erledigt grün, ▶ = jetzt, Flagge = Rennen. Sichtbar sind das letzte Rennen, die laufende Phase und das Nächste.
+    const rennZeile = (r, war) => `<li class="pl-st pl-ziel${r.prio === "A" ? " a" : ""}${war ? " war" : ""}"><button type="button" class="pl-zk" data-plrennen><span class="pl-marke flagge" aria-hidden="true">${W.icon("flagge", 14)}</span>
+        <span class="pl-ph-t"><b>${esc(r.short || r.name)}</b><small>1 Tag · ${esc(dch(r.date))} · ${esc(r.prio)}-Rennen</small></span>${W.icon("weiter", 18)}</button></li>`;
+    const letztes = R.filter((r) => r.date < h && r.date < (seg[0] ? seg[0].von : h)).pop();
+    if (letztes) items.push(rennZeile(letztes, true));
     seg.forEach((s) => {
       const [name, farbe] = P.PHASE[s.phase] || [s.phase, "--muted"], n = s.wochen.length;
       const wa = s.aktiv ? s.wochen.find((w) => h >= w.woche && h <= FK().addDays(w.woche, 6)) : null;
@@ -85,16 +90,21 @@
           <span class="pl-w-tags">${art ? `<em class="pl-tag${art.art === "erholung" ? " erh" : ""}">${esc(art.text)}</em>` : w.erholung ? `<em class="pl-tag erh">Erholung</em>` : ""}${(w.rennen || []).map((x) => `<em class="pl-tag rennen">${esc(x)}</em>`).join("")}</span>
           <span class="pl-w-h" data-kwz="${esc(w.woche)}"></span></li>`;
       }).join("");
-      items.push(`<li class="pl-ph${s.aktiv ? " aktiv" : ""}${s.bis < h ? " vorbei" : ""}" style="--ph:var(${farbe})">
-        <button type="button" class="pl-ph-k" aria-expanded="false"><span class="pl-punkt" aria-hidden="true"></span>
-          <span class="pl-ph-t"><b>${esc(name)}</b><small>${esc(dch(s.von))} – ${esc(dch(s.bis))} · ${s.aktiv && !wiText ? "noch " : ""}${n} ${n === 1 ? "Woche" : "Wochen"}${wiText}</small></span>
-          ${s.aktiv ? `<span class="pl-jetzt">jetzt</span>` : ""}${W.icon("runter", 18)}</button>
+      items.push(`<li class="pl-st pl-ph${s.aktiv ? " aktiv" : ""}${s.bis < h ? " war" : ""}" style="--ph:var(${farbe})">
+        <button type="button" class="pl-ph-k" aria-expanded="false"><span class="pl-marke" aria-hidden="true"></span>
+          <span class="pl-ph-t"><b>${esc(name)}${s.aktiv ? `<span class="sr-only"> (jetzt)</span>` : ""}</b><small>${s.aktiv && !wiText ? "noch " : ""}${n} ${n === 1 ? "Woche" : "Wochen"}${wiText} · ${esc(dkurz(s.von))} – ${esc(dch(s.bis))}</small></span>
+          ${W.icon("weiter", 18)}</button>
         <ul class="pl-wochen" hidden>${wochen}</ul></li>`);
-      for (const r of R) if (r.date >= s.von && r.date <= s.bis)
-        items.push(`<li class="pl-ziel${r.prio === "A" ? " a" : ""}"><span class="pl-flagge">${W.icon("flagge", 18)}</span><b>${esc(r.short || r.name)}</b><span class="pl-prio">${esc(r.prio)}</span><small>${esc(dch(r.date))}</small></li>`);
+      for (const r of R) if (r.date >= s.von && r.date <= s.bis) items.push(rennZeile(r, r.date < h));
     });
-    box.innerHTML = `<ol class="pl-zeit">${items.join("")}</ol>
+    const iA = items.findIndex((x) => x.startsWith(`<li class="pl-st pl-ph aktiv`)), bis = (iA < 0 ? 0 : iA) + 1;     // bis und mit dem Nächsten
+    const sicht = items.map((x, i) => (i > bis ? x.replace('<li class="pl-st ', '<li class="pl-st pl-mehr ') : x)), mehr = items.length > bis + 1;
+    box.innerHTML = `<ol class="pl-zeit${mehr ? " kurz" : ""}">${sicht.join("")}</ol>
+      ${mehr ? `<button type="button" class="pl-alle" aria-expanded="false"><b>Alle anzeigen</b>${W.icon("weiter", 18)}</button>` : ""}
       <p class="hint">Phasen rückwärts ab ${esc(S.haupt.name)} (${esc(S.regel)}): ${esc(S.annahmen)}. Vorschlag zur Orientierung – Mein Plan führt, Enduco steht als Referenz daneben. Wochenstunden überall gleich gezählt: nur Schwimmen, Rad und Laufen; «absolviert» = Bewegungszeit, «geplant» = Mein Plan (Krafttraining und andere Sportarten stehen in eigenen Zeilen).</p>`;
+    const alle = box.querySelector(".pl-alle");
+    if (alle) alle.onclick = () => { const kurz = box.querySelector(".pl-zeit").classList.toggle("kurz"); alle.setAttribute("aria-expanded", String(!kurz)); alle.querySelector("b").textContent = kurz ? "Alle anzeigen" : "Weniger anzeigen"; };
+    box.querySelectorAll("[data-plrennen]").forEach((b) => (b.onclick = () => window.APP && window.APP.showTab("plan-rennen")));
     // V6.6 wochenblatt-1.0: jede KW antippen → Wochenblatt (Wochenart, Stunden, TL ≈, Schlüsseleinheiten)
     box.querySelectorAll("[data-kwblatt]").forEach((li) => { li.onclick = () => window.V66UI.wochenblatt(li.dataset.kwblatt);
       li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.V66UI.wochenblatt(li.dataset.kwblatt); } }; });

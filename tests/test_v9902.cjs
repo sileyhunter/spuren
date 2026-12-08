@@ -156,7 +156,7 @@ test("Verdrahtung: eine Rennliste für Kopfzeile, Zonen-Urteil, Heute-Karte, Sai
   assert.match(ui, /data-pe="rennen"/); assert.match(ui, /art === "rennen" \? rennenBlatt\(i\)/);
   assert.match(ui, /sichern\("pe-rennen", \{ liste:/);
   assert.match(ui, /const ausDaten = !!alt && \/\^c-\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(alt\.rid\)/, "Rennen aus den Daten (auch ergänzt) werden ausgeblendet, nicht gelöscht");
-  assert.match(R("js/v7-ui.js"), /function rennenZeile\(r\)/); assert.match(R("js/v7-ui.js"), /\$\{rennenZeile\(A\)\}/);
+  assert.match(R("js/v7-ui.js"), /geh\("plan-rennen"\)/);   // seit V9.95.0 stehen Strecke und Zielzeit auf der Rennseite, die Bildkarte führt dorthin
   const pl = R("js/v6-plan.js");
   assert.match(pl, /data-rn-edit/); assert.match(pl, /data-rn-neu/); assert.match(pl, /rennenKennzahlen/);
   assert.match(R("tools/merge_daily.py"), /pe-rennen/);
@@ -169,6 +169,6 @@ test("Dokumentation und Zwischenspeicher: Version, Änderungsliste, offene Punkt
   assert.match(R("docs/anleitung/plan.md"), /rennen-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /rennen-1\.0|durchklick_rennen/);
   assert.match(R("CLAUDE.md"), /test_v9902/);
-  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren)-2026-12-0[78]/);
+  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco)-2026-12-0[78]/);
   assert.ok(fs.existsSync(require("node:path").join(__dirname, "..", "tools", "durchklick_rennen.py")));
 });

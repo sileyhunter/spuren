@@ -15,9 +15,16 @@ if (!/demo\.html/.test(location.pathname)) window.SPUREN_FRUEH = fetch("data.enc
 <meta name="apple-mobile-web-app-title" content="Notebook Demo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
-<script>/* V6.0 design-1.0: dunkel als Standard, «Hell» in den Einstellungen (vor dem ersten Zeichnen setzen) */
-try { if (localStorage.getItem((/demo\.html$/.test(location.pathname) ? "demo." : "") + "sf.theme") === "hell") { document.documentElement.dataset.theme = "light";
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f4f7f9"); } } catch (e) {}</script>
+<script>/* design-1.2 (plan-enduco-1.0): «Automatisch» wie das iPhone ist Standard, «Hell» und «Dunkel» in den Einstellungen (vor dem ersten Zeichnen setzen) */
+try { (function () {
+  var wahl = localStorage.getItem((/demo\.html$/.test(location.pathname) ? "demo." : "") + "sf.theme"), mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+  function setze() {
+    var hell = wahl === "hell" || (wahl !== "dunkel" && !!mq && mq.matches), d = document.documentElement;
+    if (hell) d.dataset.theme = "light"; else delete d.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", hell ? "#fdfdfd" : "#000000");
+  }
+  setze(); if (mq && mq.addEventListener && wahl !== "hell" && wahl !== "dunkel") mq.addEventListener("change", setze);
+})(); } catch (e) {}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css">
 <style>
@@ -1574,18 +1581,22 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     <div class="dash">
       <div class="v6-voll" id="v7-plan-kopf"></div>
       <div class="card w12" id="pl-phasen-card">
-        <div class="card-head"><div><h2>Phasen</h2><div class="sub">Vom heutigen Stand bis zum Hauptrennen – antippen zeigt die Wochen</div></div></div>
+        <div class="card-head"><h2 class="pl-titel"><span aria-hidden="true"></span>Trainingsphasen</h2></div>
         <div id="pl-phasen"></div>
       </div>
-      <div class="card w12" id="pl-wochen-card">
-        <div class="card-head"><div><h2>Saisonübersicht</h2><div class="sub">Stunden je Woche und Sportart: absolviert und Mein Plan bis zum Hauptrennen</div></div></div>
-        <div id="pl-wochen"></div>
-      </div>
-      <div class="v6-voll" id="v7-plan-werkzeuge"></div>
     </div>
   </section>
 
   <!-- ================= PLAN: Unteransichten (V7) ================= -->
+
+  <section class="view" id="view-plan-saison" role="region" aria-label="Training" hidden>
+    <div class="dash">
+      <div class="card w12" id="pl-wochen-card">
+        <div class="card-head"><div><h2>Saisonübersicht</h2><div class="sub">Stunden je Woche und Sportart: absolviert und Mein Plan bis zum Hauptrennen</div></div></div>
+        <div id="pl-wochen"></div>
+      </div>
+    </div>
+  </section>
 
   <section class="view" id="view-plan-rennen" role="region" aria-label="Rennen" hidden>
     <div class="dash">
@@ -2788,24 +2799,24 @@ document.getElementById("banner").hidden = !D.demo;
 zaehlerZeichnen(); document.addEventListener("meinplan", zaehlerZeichnen);
 document.getElementById("stand").textContent = !D.demo && D.updated ? "Stand " + D.updated : "";
 
-const TAB_NAMES = ["karte", "heute", "kalender", "plan", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests",
+const TAB_NAMES = ["karte", "heute", "kalender", "plan", "plan-saison", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests",
   "analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen",
   "labor", "wissen", "bibliothek"];
 /* V7 navigation-7.0 (Vorlage enduco, Auftrag V7 vom 14.11.2026): fünf Bereiche in der Leiste (unten, ab 1024 px als Seitenleiste links).
    Erste Ebene einfach (Heute, Kalender, Plan, Analyse-Start mit Karten, Outdoor); Einzelheiten öffnen als eigene Ansicht mit «Zurück» oben
    links statt Unterleisten. Das Labor (Expertenbereich mit Wissen und Enduco-Datenbestand) öffnet über das Profil oben rechts.
    Karten wurden zwischen Ansichten verschoben, ihre IDs blieben: QUELLEN nennt die Ansicht, deren Zeichnen sie füllt. */
-const GRUPPEN = { heute: ["heute"], kalender: ["kalender"], plan: ["plan", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests"],
+const GRUPPEN = { heute: ["heute"], kalender: ["kalender"], plan: ["plan", "plan-saison", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests"],
   analyse: ["analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen"],
   karte: ["karte"], profil: ["labor", "wissen", "bibliothek"] };
-const ELTERN = { "plan-rennen": ["plan", "Rennen"], "plan-modell": ["plan", "Trainingsmodell"], "plan-aufbau": ["plan", "Aufbau-Check"],
+const ELTERN = { "plan-saison": ["plan", "Training"], "plan-rennen": ["plan", "Rennen"], "plan-modell": ["plan", "Trainingsmodell"], "plan-aufbau": ["plan", "Aufbau-Check"],
   "plan-stunden": ["plan", "Wochenstunden"], "plan-tests": ["plan", "Testkalender"],
   umfang: ["analyse", "Trainingsumfang"], intensitaet: ["analyse", "Intensitätsverteilung"], erholung: ["analyse", "Belastung und Erholung"],
   leistung: ["analyse", "Leistungsentwicklung"], laktat: ["analyse", "Laktat und Schwellen"], planvergleich: ["analyse", "Planvergleich"],
   ausdauer: ["analyse", "Ausdauer und Verpflegung"], tagebuch: ["analyse", "Aktivitäten"], schwimmen: ["analyse", "Schwimmen"],
   koerper: ["analyse", "Körper und Energie"], reaktionen: ["analyse", "Deine Reaktionen"], labor: [null, "Labor"], wissen: ["labor", "Wissen"], bibliothek: ["labor", "Enduco-Datenbestand"] };
 const QUELLEN = { umfang: ["training"], intensitaet: ["training"], erholung: ["heute", "training"], leistung: ["training"], tagebuch: ["training"],
-  labor: ["training", "kalender", "plan"], "plan-rennen": ["plan"], "plan-modell": ["plan"], "plan-aufbau": ["plan"], "plan-stunden": ["plan"], "plan-tests": ["plan"] };
+  labor: ["training", "kalender", "plan"], "plan-saison": ["plan"], "plan-rennen": ["plan"], "plan-modell": ["plan"], "plan-aufbau": ["plan"], "plan-stunden": ["plan"], "plan-tests": ["plan"] };
 const ALIAS = { training: "umfang", fortschritt: "umfang", zonen: "laktat", outdoor: "karte" };   // alte Links (z. B. aus dem Morgen-Briefing) bleiben gültig
 const TOP_TITEL = { plan: "Plan", analyse: "Analyse" };
 const gruppeVon = (name) => Object.keys(GRUPPEN).find((g) => GRUPPEN[g].includes(name)) || "heute";
