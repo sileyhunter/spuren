@@ -170,7 +170,7 @@ test("Abnahme Simulator: Lauf-Stufentest am Mi → hartes Laufen am Di (Tag davo
 
 test("Kein echter Wert, keine Datei ausser dem Planer geändert; Dokumentation und Cache-Name führen die Version", () => {
   const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse|884-bremse-watchdog|890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide)-2026-12-0[678]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse|884-bremse-watchdog|890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause)-2026-12-0[678]"/);
   assert.match(R("CHANGELOG.md"), /V9\.72\.0/);
   assert.match(R("js/wissen.js"), /testumfeld-1\.0/);
   assert.match(R("docs/anleitung/plan.md"), /testumfeld-1\.0/);

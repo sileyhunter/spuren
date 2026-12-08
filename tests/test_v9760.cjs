@@ -30,7 +30,7 @@ const V3 = [frei(0), frei(0), frei(0), frei(120), frei(120), frei(240), frei(240
 const WDICHT = [[], [], [], [["rad_vo2", 60]], [["lauf_vo2", 50]], [["rad_lang", 180]], [["lauf_lang", 80]]];
 
 test("Versionen", () => {
-  assert.equal(V66.VERSIONS.wiedereinstieg, "wiedereinstieg-1.0");
+  assert.equal(V66.VERSIONS.wiedereinstieg, "wiedereinstieg-1.1");
   assert.equal(V74.VERSIONS.erholungAuto, "erholung-auto-1.0");
 });
 

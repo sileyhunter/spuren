@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.93.0 · 08.12.2026 · Zwei offene Planungspunkte (offen 293 b und c)
+Silas am 8.12.2026: «falls noch was offen ist kannst du das fertig machen». Trainingsregeln von Claude.
+- **Wiedereinstieg über den Montag (wiedereinstieg-1.1):** Gehen Ferien (von Hand auf «keine Zeit») übers Wochenende, sind die ersten zwei Tage danach locker, auch wenn sie in die neue Woche fallen. Freie Tage der Standardwoche zählen nicht.
+- **Ohne kommendes Rennen (rhythmus-ohne-rennen-1.0):** jede vierte Woche bleibt Erholungswoche, gezählt ab dem letzten Rennen.
+- **Behoben:** Ein Trainingslager nach dem letzten Rennen erschien in der Vorschau nicht.
+- Neu `tests/test_v9930.cjs`. Cache `notebook-v9930-pause-2026-12-08`. iPhone-Prüfung: offen 304.
+
 ## V9.92.0 · 08.12.2026 · Sechs Entscheide aus dem Szenarien-Test
 Silas am 8.12.2026: «du kannst weitermachen» (offen 302). Trainingsregeln von Claude.
 - **Rennwoche:** Tage ohne Zeit bleiben leer. Nach einem B-Rennen unter der Woche 1 Tag frei, nach einem A-Rennen 2, danach locker und gekürzt (rennwoche-3.0).

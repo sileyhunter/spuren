@@ -580,3 +580,4 @@ Nur offene Punkte. Erledigtes steht in `CHANGELOG.md` und `docs/AUDIT_V55.md`.
 302. **Erledigt mit V9.92.0** (Silas am 8.12.2026: «du kannst weitermachen»): Rennwoche ohne Zeit, Zonen zurückholen, mehrere Trainingslager, Auffüllen nach B-Rennen, Wochenziel-Deckel, Hinweis bei zu leichter Einheit.
 303. **V9.92.0, iPhone-Prüfung** (App zweimal schliessen und öffnen): Plan → Planeinstellungen → Rennen (Zeilen lesbar) und Trainingslager (zwei eintragen, eines löschen); Analyse → Laktat → «Vorherige Zonen wiederherstellen» (nur sichtbar, wenn es ein früheres Profil mit anderen Grenzen gibt; Blatt ansehen, nicht bestätigen).
 
+304. **V9.93.0 (293 b und c erledigt), iPhone-Prüfung:** Plan → Verfügbarkeit: Freitag bis Sonntag einer Woche auf 0 setzen; in der Woche danach steht am Montag und Dienstag nichts Hartes. Danach die Tage wieder auf Standard stellen.

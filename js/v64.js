@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -683,6 +683,15 @@
     const a1 = R.find((r) => r.prio === "A" && in_(r, -7, -1)), a2 = R.find((r) => r.prio === "A" && in_(r, -14, -8)), b1 = R.find((r) => r.prio === "B" && in_(r, -7, -1));
     const x = a1 || a2 || b1;
     return x ? { stufe: a1 ? "frei" : "leicht", a: !!(a1 || a2), rennwoche, name: x.short || x.name } : null;
+  };
+  /** V9.93.0 rhythmus-ohne-rennen-1.0 (eigene Festlegung): ohne kommendes A- oder B-Rennen (also ohne Saisonplan) bleibt der Rhythmus 3:1. Gezählt ab der Woche des
+   *  letzten Rennens (Woche 1 danach ist die Erholung nach dem Rennen, dann jede vierte: 5, 9, …), ohne jedes Rennen ab einem festen Montag – so wandert die
+   *  Erholungswoche nie mit. → true, wenn die Woche ab montagISO eine Erholungswoche ist. */
+  V64.ohneRennenErholung = function (rennen, woche) {
+    const R = (rennen || []).filter((r) => r && r.date && r.prio !== "C").map((r) => r.date).sort();
+    if (R.some((d) => d >= woche)) return false;
+    const letzte = R[R.length - 1], n = Math.round((Date.parse(woche + "T12:00:00Z") - Date.parse((letzte ? montag(letzte) : "2024-01-01") + "T12:00:00Z")) / 6048e5);
+    return letzte ? n > 1 && n % 4 === 1 : ((n % 4) + 4) % 4 === 3;
   };
   /** ctx: { woche (Montag), phase, erholung, stunden, modell (schon aufgelöst), tests [{date, kind, sport}], rennen [{date, name, short, prio}],
    *  css_s, aufteilung, intensitaet {schwimm, rad, lauf}, laeufe (V64.laeufe der absolvierten Läufe), heute, skalen (für aufbau-1.1) }. → { v, woche, modell, phase, erholung, stunden, tage [{date, wt, ruhetag, notiz, einheiten}], minuten, tid, pruefung, hinweise } */

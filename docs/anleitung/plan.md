@@ -498,7 +498,7 @@ Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus de
 - Regel ändern = `V83.AUTO`, `V66.VERSIONS.leise`, `tests/test_v9750.cjs`.
 
 ## Wiedereinstieg nach einer Pause und Erholungswoche von selbst (V9.76.0, wiedereinstieg-1.0, erholung-auto-1.0; Silas am 6.12.2026: «ich vertraue dir»)
-- **Wiedereinstieg:** `pauseGrund(i, e)` in `V66.verteilen`. Ein Tag zählt als «ohne Training», wenn die Verfügbarkeit 0 min oder keine Sportart erlaubt. Nach drei oder mehr solchen Tagen am Stück (nur Tage dieser Woche) wird eine harte Einheit an Land an den ersten zwei Tagen danach auf einen sauberen Tag verschoben (Runde 1 von `verteilen`: kein harter Nachbar, keine lange Einheit an Land, `scoreBasis` ≥ −45, auch Einheiten, die noch auf ihren Platz warten, zählen); gibt es keinen, bleibt sie – eine Schlüsseleinheit fällt wegen einer Pause nie weg. Eigene und feste Einheiten ändert der Planer nie; Schwimmen, Kraft und Einheiten mit Koppellauf sind ausgenommen. Zusätzlich −40 im Tageswert (`scoreBasis`) für Pausentage.
+- **Wiedereinstieg:** `pauseGrund(i, e)` in `V66.verteilen`. Ein Tag zählt als «ohne Training», wenn die Verfügbarkeit 0 min oder keine Sportart erlaubt. Nach drei oder mehr solchen Tagen am Stück (Woche davor: siehe wiedereinstieg-1.1 unten) wird eine harte Einheit an Land an den ersten zwei Tagen danach auf einen sauberen Tag verschoben (Runde 1 von `verteilen`: kein harter Nachbar, keine lange Einheit an Land, `scoreBasis` ≥ −45, auch Einheiten, die noch auf ihren Platz warten, zählen); gibt es keinen, bleibt sie – eine Schlüsseleinheit fällt wegen einer Pause nie weg. Eigene und feste Einheiten ändert der Planer nie; Schwimmen, Kraft und Einheiten mit Koppellauf sind ausgenommen. Zusätzlich −40 im Tageswert (`scoreBasis`) für Pausentage.
 - **Erholungswoche:** `V74UI.autoErholung(montag)` ruft `V66UI.aendern(montag, { art: "erholung" })` einmal je Woche selbst auf, sobald `V74.serie` drei erreicht (vorsichtig oder krank). Aus: Erholungs-, Taper-, Rennwochen, «Nicht jetzt». Bei einem Speicherfehler bleibt die Karte «Woche anpassen?».
 - **Rennen als Anker:** Taper, Rennwoche und B-Rennen mit Mini-Taper und Erholungswoche danach bestehen seit V6.4 (`V64.woche`, `AN.saison`); unverändert.
 - Regel ändern = `pauseGrund` und `keinTraining` in `js/v66.js`, `V74UI.autoErholung`, `tests/test_v9760.cjs`.
@@ -548,4 +548,9 @@ Die Trainingsregeln hat Claude festgelegt; Test `tests/test_v9920.cjs`.
 - **Kein Nachholen von Umfang** in Taper- und Rennwochen (`V83.pruefen`, `taper`).
 - **Mehrere Trainingslager (trainingslager-1.1):** `pe-lager` speichert `{ liste: [{von, bis, umfang}] }` (höchstens `V75.LAGER.max` = 6, ohne Überschneidung; die alte Einzelform wird weiter gelesen, `V75.lagerListe`); `merge_daily.planeinstellung_pruefen` prüft gleich. Zwei Lager in derselben Woche zählen zusammen.
 - **Zonen zurückholen (zonen-zurueck-1.0):** siehe `laktat.md`.
+
+## Pause über den Montag und Rhythmus ohne Rennen (V9.93.0, 8.12.2026; offen 293 b und c)
+Regeln von Claude; Test `tests/test_v9930.cjs`.
+- **wiedereinstieg-1.1:** die Pause (drei Tage ohne Training) darf in der Woche davor beginnen. Dort zählen nur Tage, die Silas selbst auf «keine Zeit» gesetzt hat (`quelle` «tag»), nie freie Tage der Standardwoche; ein Training am Sonntag ist schon der erste Tag nach der Pause.
+- **rhythmus-ohne-rennen-1.0 (`V64.ohneRennenErholung`, `kontext` in `js/v64-ui.js`):** ohne Saisonplan (kein A-/B-Rennen in oder nach der Woche) ist jede vierte Woche Erholung (65 % der Stunden), gezählt ab der Woche des letzten Rennens (5, 9, 13 …), ohne jedes Rennen ab einem festen Montag. Nicht in oder direkt nach einem Trainingslager.
 

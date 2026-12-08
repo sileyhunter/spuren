@@ -169,6 +169,6 @@ test("Dokumentation und Zwischenspeicher: Version, Änderungsliste, offene Punkt
   assert.match(R("docs/anleitung/plan.md"), /rennen-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /rennen-1\.0|durchklick_rennen/);
   assert.match(R("CLAUDE.md"), /test_v9902/);
-  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide)-2026-12-0[78]/);
+  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause)-2026-12-0[78]/);
   assert.ok(fs.existsSync(require("node:path").join(__dirname, "..", "tools", "durchklick_rennen.py")));
 });

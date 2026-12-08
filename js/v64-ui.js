@@ -76,12 +76,15 @@
         if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF, vorbei ? null : E75.lager); stunden = R[i].summe; aufteilung = R[i].aufteilung; erholung = !!R[i].erholung; lagerW = R[i].lager || null; }   // V9.90.0 trainingslager-1.0: Zuschlag im Lager, Erholung danach
         else stunden = AN().saisonStunden(S.wochen, vg.jetzt, vg.spitze)[i];
       }
-    } else if (!vorbei && E75 && E75.lager && P75 && P75.lagerWochen) {
+    }
+    if (!ausSaison && !vorbei && E75 && E75.lager && P75 && P75.lagerWochen) {
       // V9.90.0 trainingslager-1.0 ohne Saison (kein kommendes Rennen): die Woche allein – Zuschlag im Lager, Erholungswoche danach
       const I = P75.lagerWochen([{ woche: mo, phase, erholung: false }], E75.lager).info.get(mo);
       if (I && I.art === "lager" && I.faktor > 1) { stunden = Math.round(Math.min(P75.LAGER.max_h, stunden * I.faktor) * 2) / 2; lagerW = { art: "lager", faktor: I.faktor, tage: I.tage, nr: I.nr, rennen: false }; }
       else if (I && I.art === "nach") { erholung = true; stunden = Math.round(stunden * 0.65 * 2) / 2; lagerW = { art: "nach", faktor: 1, tage: 0, nr: 0, rennen: false }; }
     }
+    // V9.93.0 rhythmus-ohne-rennen-1.0: ohne Saisonplan trotzdem jede vierte Woche Erholung (nicht in oder direkt nach einem Trainingslager)
+    if (!ausSaison && !lagerW && V.ohneRennenErholung && V.ohneRennenErholung(rennen(), mo)) { erholung = true; stunden = Math.max(1, Math.round(stunden * 0.65 * 2) / 2); }
     // V9.91.1 nach-rennen-1.0 (js/v64.js): Erholung nach A- und B-Rennen, auch ohne weiteres Rennen (dann gibt es keine Saison)
     const nachR = V.nachRennen ? V.nachRennen(rennen(), mo) : null;
     if (nachR && !nachR.rennwoche) {

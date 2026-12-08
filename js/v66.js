@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.0", wetter: "wetter-plan-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -753,11 +753,19 @@
     // V9.76.0 wiedereinstieg-1.0 (Silas 6.12.2026: «die Seite soll mitdenken»): nach einer Pause von drei oder mehr Tagen am Stück (Tage ohne Zeit oder ohne Sportart, in dieser Woche)
     // sollen die ersten zwei Trainingstage nichts Hartes an Land sein – erst locker wieder hineinfinden. Nur eine weiche Regel (Abzug im Tageswert, nie ein Verbot): wer unter der Woche
     // ohnehin nie Zeit hat, behält seine Schlüsseleinheiten am Wochenende; gibt es einen anderen Tag, geht die harte Einheit dorthin.
-    const keinTraining = (j) => j >= 0 && j < T.length && !!V[j] && (V[j].min === 0 || (Array.isArray(V[j].sport) && V[j].sport.length === 0));
-    const pauseVor = (j) => { let n = 0; for (let k = j - 1; k >= 0 && keinTraining(k); k--) n++; return n; };
+    // 1.1 (V9.93.0): die Pause darf über den Montag reichen (Ferien übers Wochenende). Tage der Woche davor zählen nur, wenn Silas sie selbst auf «keine Zeit» gesetzt hat
+    // (quelle «tag») – freie Tage der Standardwoche sind keine Pause, sonst begänne jede Woche locker
+    const ohneZeit = (v) => !!v && (v.min === 0 || (Array.isArray(v.sport) && v.sport.length === 0));
+    const keinTraining = (j) => {
+      if (j >= 0) return j < T.length && ohneZeit(V[j]);
+      if (j === -1 && VOR.length) return false;
+      const v = verf(add(T[0].date, j));
+      return ohneZeit(v) && v.quelle === "tag";
+    };
+    const pauseVor = (j) => { let n = 0; for (let k = j - 1; k >= -7 && keinTraining(k); k--) n++; return n; };
     const pauseGrund = (i, e) => {
       if (!e || e.art === "koppel" || !hartLand(e) || keinTraining(i)) return null;
-      const n0 = pauseVor(i), n1 = i > 0 && !keinTraining(i - 1) ? pauseVor(i - 1) : 0, n = Math.max(n0, n1);
+      const n0 = pauseVor(i), n1 = !keinTraining(i - 1) ? pauseVor(i - 1) : 0, n = Math.max(n0, n1);
       return n >= 3 ? `Wiedereinstieg nach ${n} Tagen ohne Training: die ersten zwei Tage locker` : null;
     };
     const testGrund = (i, e) => { const u = umfeld(i, e).filter((x) => !x.weich); return u.length ? u[0].grund : null; };
