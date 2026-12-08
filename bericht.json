@@ -1,0 +1,970 @@
+{
+ "zeit": "08.12.2026 07:49",
+ "geraete": [
+  "iphone-dunkel",
+  "iphone-hell",
+  "desktop"
+ ],
+ "ablaeufe": [
+  "optionen",
+  "strecken"
+ ],
+ "schritte": 288,
+ "befunde": [],
+ "galerie": [
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Rennrad ohne Gravel",
+   "bilder": [
+    "galerie/iphone-dunkel/optionen/001-Option-Rennrad-ohne-Gravel.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option MTB ohne Singletrails",
+   "bilder": [
+    "galerie/iphone-dunkel/optionen/002-Option-MTB-ohne-Singletrails.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Hin und zurück",
+   "bilder": [
+    "galerie/iphone-dunkel/optionen/003-Option-Hin-und-zurueck.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Route speichern",
+   "bilder": [
+    "galerie/iphone-dunkel/optionen/004-Option-Route-speichern.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option lange Strecke",
+   "bilder": [
+    "galerie/iphone-dunkel/optionen/005-Option-lange-Strecke.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Rennrad ohne Gravel",
+   "bilder": [
+    "galerie/iphone-hell/optionen/001-Option-Rennrad-ohne-Gravel.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option MTB ohne Singletrails",
+   "bilder": [
+    "galerie/iphone-hell/optionen/002-Option-MTB-ohne-Singletrails.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Hin und zurück",
+   "bilder": [
+    "galerie/iphone-hell/optionen/003-Option-Hin-und-zurueck.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Route speichern",
+   "bilder": [
+    "galerie/iphone-hell/optionen/004-Option-Route-speichern.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option lange Strecke",
+   "bilder": [
+    "galerie/iphone-hell/optionen/005-Option-lange-Strecke.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Rennrad ohne Gravel",
+   "bilder": [
+    "galerie/desktop/optionen/001-Option-Rennrad-ohne-Gravel.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option MTB ohne Singletrails",
+   "bilder": [
+    "galerie/desktop/optionen/002-Option-MTB-ohne-Singletrails.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Hin und zurück",
+   "bilder": [
+    "galerie/desktop/optionen/003-Option-Hin-und-zurueck.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option Route speichern",
+   "bilder": [
+    "galerie/desktop/optionen/004-Option-Route-speichern.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "optionen",
+   "ansicht": "karte",
+   "name": "Option lange Strecke",
+   "bilder": [
+    "galerie/desktop/optionen/005-Option-lange-Strecke.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Thusis–Lenzerheide",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/001-Strecke-rennrad-Thusis-Lenzerheide.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Thusis–Lenzerheide Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/002-Strecke-rennrad-Thusis-Lenzerheide-D.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Meilen",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/003-Strecke-rennrad-Zuerich-Enge-Meilen.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Meilen Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/004-Strecke-rennrad-Zuerich-Enge-Meilen-.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Rapperswil",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/005-Strecke-rennrad-Zuerich-Enge-Rappers.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Rapperswil Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/006-Strecke-rennrad-Zuerich-Enge-Rappers.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Zürich Enge–Albis",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/007-Strecke-gravel-Zuerich-Enge-Albis.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Zürich Enge–Albis Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/008-Strecke-gravel-Zuerich-Enge-Albis-De.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Bad Ragaz–Maienfeld",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/009-Strecke-gravel-Bad-Ragaz-Maienfeld.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Bad Ragaz–Maienfeld Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/010-Strecke-gravel-Bad-Ragaz-Maienfeld-D.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Flims–Trin",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/011-Strecke-mtb-Flims-Trin.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Flims–Trin Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/012-Strecke-mtb-Flims-Trin-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Davos–Schatzalp",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/013-Strecke-mtb-Davos-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Davos–Schatzalp Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/014-Strecke-mtb-Davos-Schatzalp-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Davos Dorf–Schatzalp",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/015-Strecke-wandern-Davos-Dorf-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Davos Dorf–Schatzalp Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/016-Strecke-wandern-Davos-Dorf-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Pontresina–Muottas Muragl",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/017-Strecke-wandern-Pontresina-Muottas-M.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Pontresina–Muottas Muragl Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/018-Strecke-wandern-Pontresina-Muottas-M.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Zürichsee Bürkliplatz–Zürichhorn",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/019-Strecke-laufen-Zuerichsee-Buerklipla.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Zürichsee Bürkliplatz–Zürichhorn Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/020-Strecke-laufen-Zuerichsee-Buerklipla.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Luzern Seebrücke–Verkehrshaus",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/021-Strecke-laufen-Luzern-Seebruecke-Ver.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Luzern Seebrücke–Verkehrshaus Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/022-Strecke-laufen-Luzern-Seebruecke-Ver.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Pontresina–Lej da Staz",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/023-Strecke-trail-Pontresina-Lej-da-Staz.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Pontresina–Lej da Staz Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/024-Strecke-trail-Pontresina-Lej-da-Staz.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Flims–Caumasee",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/025-Strecke-trail-Flims-Caumasee.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Flims–Caumasee Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/026-Strecke-trail-Flims-Caumasee-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Parkplatz St. Martin–Piz Titschal",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/027-Strecke-skitour-Parkplatz-St.-Martin.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Parkplatz St. Martin–Piz Titschal Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/028-Strecke-skitour-Parkplatz-St.-Martin.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Arosa–Weisshorn",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/029-Strecke-skitour-Arosa-Weisshorn.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-dunkel",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Arosa–Weisshorn Details",
+   "bilder": [
+    "galerie/iphone-dunkel/strecken/030-Strecke-skitour-Arosa-Weisshorn-Deta.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Thusis–Lenzerheide",
+   "bilder": [
+    "galerie/iphone-hell/strecken/001-Strecke-rennrad-Thusis-Lenzerheide.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Thusis–Lenzerheide Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/002-Strecke-rennrad-Thusis-Lenzerheide-D.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Meilen",
+   "bilder": [
+    "galerie/iphone-hell/strecken/003-Strecke-rennrad-Zuerich-Enge-Meilen.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Meilen Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/004-Strecke-rennrad-Zuerich-Enge-Meilen-.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Rapperswil",
+   "bilder": [
+    "galerie/iphone-hell/strecken/005-Strecke-rennrad-Zuerich-Enge-Rappers.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Rapperswil Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/006-Strecke-rennrad-Zuerich-Enge-Rappers.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Zürich Enge–Albis",
+   "bilder": [
+    "galerie/iphone-hell/strecken/007-Strecke-gravel-Zuerich-Enge-Albis.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Zürich Enge–Albis Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/008-Strecke-gravel-Zuerich-Enge-Albis-De.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Bad Ragaz–Maienfeld",
+   "bilder": [
+    "galerie/iphone-hell/strecken/009-Strecke-gravel-Bad-Ragaz-Maienfeld.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Bad Ragaz–Maienfeld Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/010-Strecke-gravel-Bad-Ragaz-Maienfeld-D.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Flims–Trin",
+   "bilder": [
+    "galerie/iphone-hell/strecken/011-Strecke-mtb-Flims-Trin.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Flims–Trin Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/012-Strecke-mtb-Flims-Trin-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Davos–Schatzalp",
+   "bilder": [
+    "galerie/iphone-hell/strecken/013-Strecke-mtb-Davos-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Davos–Schatzalp Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/014-Strecke-mtb-Davos-Schatzalp-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Davos Dorf–Schatzalp",
+   "bilder": [
+    "galerie/iphone-hell/strecken/015-Strecke-wandern-Davos-Dorf-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Davos Dorf–Schatzalp Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/016-Strecke-wandern-Davos-Dorf-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Pontresina–Muottas Muragl",
+   "bilder": [
+    "galerie/iphone-hell/strecken/017-Strecke-wandern-Pontresina-Muottas-M.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Pontresina–Muottas Muragl Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/018-Strecke-wandern-Pontresina-Muottas-M.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Zürichsee Bürkliplatz–Zürichhorn",
+   "bilder": [
+    "galerie/iphone-hell/strecken/019-Strecke-laufen-Zuerichsee-Buerklipla.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Zürichsee Bürkliplatz–Zürichhorn Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/020-Strecke-laufen-Zuerichsee-Buerklipla.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Luzern Seebrücke–Verkehrshaus",
+   "bilder": [
+    "galerie/iphone-hell/strecken/021-Strecke-laufen-Luzern-Seebruecke-Ver.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Luzern Seebrücke–Verkehrshaus Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/022-Strecke-laufen-Luzern-Seebruecke-Ver.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Pontresina–Lej da Staz",
+   "bilder": [
+    "galerie/iphone-hell/strecken/023-Strecke-trail-Pontresina-Lej-da-Staz.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Pontresina–Lej da Staz Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/024-Strecke-trail-Pontresina-Lej-da-Staz.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Flims–Caumasee",
+   "bilder": [
+    "galerie/iphone-hell/strecken/025-Strecke-trail-Flims-Caumasee.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Flims–Caumasee Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/026-Strecke-trail-Flims-Caumasee-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Parkplatz St. Martin–Piz Titschal",
+   "bilder": [
+    "galerie/iphone-hell/strecken/027-Strecke-skitour-Parkplatz-St.-Martin.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Parkplatz St. Martin–Piz Titschal Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/028-Strecke-skitour-Parkplatz-St.-Martin.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Arosa–Weisshorn",
+   "bilder": [
+    "galerie/iphone-hell/strecken/029-Strecke-skitour-Arosa-Weisshorn.jpg"
+   ]
+  },
+  {
+   "geraet": "iphone-hell",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Arosa–Weisshorn Details",
+   "bilder": [
+    "galerie/iphone-hell/strecken/030-Strecke-skitour-Arosa-Weisshorn-Deta.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Thusis–Lenzerheide",
+   "bilder": [
+    "galerie/desktop/strecken/001-Strecke-rennrad-Thusis-Lenzerheide.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Thusis–Lenzerheide Details",
+   "bilder": [
+    "galerie/desktop/strecken/002-Strecke-rennrad-Thusis-Lenzerheide-D.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Meilen",
+   "bilder": [
+    "galerie/desktop/strecken/003-Strecke-rennrad-Zuerich-Enge-Meilen.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Meilen Details",
+   "bilder": [
+    "galerie/desktop/strecken/004-Strecke-rennrad-Zuerich-Enge-Meilen-.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Rapperswil",
+   "bilder": [
+    "galerie/desktop/strecken/005-Strecke-rennrad-Zuerich-Enge-Rappers.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke rennrad Zürich Enge–Rapperswil Details",
+   "bilder": [
+    "galerie/desktop/strecken/006-Strecke-rennrad-Zuerich-Enge-Rappers.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Zürich Enge–Albis",
+   "bilder": [
+    "galerie/desktop/strecken/007-Strecke-gravel-Zuerich-Enge-Albis.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Zürich Enge–Albis Details",
+   "bilder": [
+    "galerie/desktop/strecken/008-Strecke-gravel-Zuerich-Enge-Albis-De.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Bad Ragaz–Maienfeld",
+   "bilder": [
+    "galerie/desktop/strecken/009-Strecke-gravel-Bad-Ragaz-Maienfeld.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke gravel Bad Ragaz–Maienfeld Details",
+   "bilder": [
+    "galerie/desktop/strecken/010-Strecke-gravel-Bad-Ragaz-Maienfeld-D.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Flims–Trin",
+   "bilder": [
+    "galerie/desktop/strecken/011-Strecke-mtb-Flims-Trin.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Flims–Trin Details",
+   "bilder": [
+    "galerie/desktop/strecken/012-Strecke-mtb-Flims-Trin-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Davos–Schatzalp",
+   "bilder": [
+    "galerie/desktop/strecken/013-Strecke-mtb-Davos-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke mtb Davos–Schatzalp Details",
+   "bilder": [
+    "galerie/desktop/strecken/014-Strecke-mtb-Davos-Schatzalp-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Davos Dorf–Schatzalp",
+   "bilder": [
+    "galerie/desktop/strecken/015-Strecke-wandern-Davos-Dorf-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Davos Dorf–Schatzalp Details",
+   "bilder": [
+    "galerie/desktop/strecken/016-Strecke-wandern-Davos-Dorf-Schatzalp.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Pontresina–Muottas Muragl",
+   "bilder": [
+    "galerie/desktop/strecken/017-Strecke-wandern-Pontresina-Muottas-M.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke wandern Pontresina–Muottas Muragl Details",
+   "bilder": [
+    "galerie/desktop/strecken/018-Strecke-wandern-Pontresina-Muottas-M.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Zürichsee Bürkliplatz–Zürichhorn",
+   "bilder": [
+    "galerie/desktop/strecken/019-Strecke-laufen-Zuerichsee-Buerklipla.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Zürichsee Bürkliplatz–Zürichhorn Details",
+   "bilder": [
+    "galerie/desktop/strecken/020-Strecke-laufen-Zuerichsee-Buerklipla.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Luzern Seebrücke–Verkehrshaus",
+   "bilder": [
+    "galerie/desktop/strecken/021-Strecke-laufen-Luzern-Seebruecke-Ver.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke laufen Luzern Seebrücke–Verkehrshaus Details",
+   "bilder": [
+    "galerie/desktop/strecken/022-Strecke-laufen-Luzern-Seebruecke-Ver.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Pontresina–Lej da Staz",
+   "bilder": [
+    "galerie/desktop/strecken/023-Strecke-trail-Pontresina-Lej-da-Staz.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Pontresina–Lej da Staz Details",
+   "bilder": [
+    "galerie/desktop/strecken/024-Strecke-trail-Pontresina-Lej-da-Staz.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Flims–Caumasee",
+   "bilder": [
+    "galerie/desktop/strecken/025-Strecke-trail-Flims-Caumasee.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke trail Flims–Caumasee Details",
+   "bilder": [
+    "galerie/desktop/strecken/026-Strecke-trail-Flims-Caumasee-Details.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Parkplatz St. Martin–Piz Titschal",
+   "bilder": [
+    "galerie/desktop/strecken/027-Strecke-skitour-Parkplatz-St.-Martin.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Parkplatz St. Martin–Piz Titschal Details",
+   "bilder": [
+    "galerie/desktop/strecken/028-Strecke-skitour-Parkplatz-St.-Martin.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Arosa–Weisshorn",
+   "bilder": [
+    "galerie/desktop/strecken/029-Strecke-skitour-Arosa-Weisshorn.jpg"
+   ]
+  },
+  {
+   "geraet": "desktop",
+   "ablauf": "strecken",
+   "ansicht": "karte",
+   "name": "Strecke skitour Arosa–Weisshorn Details",
+   "bilder": [
+    "galerie/desktop/strecken/030-Strecke-skitour-Arosa-Weisshorn-Deta.jpg"
+   ]
+  }
+ ],
+ "fremd": {
+  "fonts.googleapis.com": 57,
+  "cdnjs.cloudflare.com": 171,
+  "fonts.gstatic.com": 190,
+  "brouter.de": 151,
+  "api.open-meteo.com": 63,
+  "s3.amazonaws.com": 99,
+  "api3.geo.admin.ch": 12
+ }
+}

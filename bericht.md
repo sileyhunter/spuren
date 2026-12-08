@@ -1,0 +1,200 @@
+# Roboter-Bericht 08.12.2026 07:49
+
+- Geräte: iphone-dunkel, iphone-hell, desktop · Abläufe: optionen, strecken
+- 288 Schritte in 7.3 min · **0 Fehler**, 0 Hinweise
+- Fremddienste, die die Seite erreichen wollte (abgefangen): fonts.gstatic.com (190×), cdnjs.cloudflare.com (171×), brouter.de (151×), s3.amazonaws.com (99×), api.open-meteo.com (63×), fonts.googleapis.com (57×), api3.geo.admin.ch (12×)
+- **Lauf mit Internet (--netz):** BRouter, swisstopo, Open-Meteo und Chart.js waren echt erreichbar; nur die Karte (MapLibre, Kacheln) ist eine Attrappe.
+
+## Echte Strecken
+
+- Option · Rennrad Zürich Enge–Rapperswil: 31.8 km, ↑146 ↓145 m, unbefestigt 0 %, Asphalt 96 %, von Hand 0 %
+- Option · MTB Flims–Trin, Singletrails an: 4.3 km, ↑4 ↓326 m, unbefestigt 55 %, Asphalt 8 %, von Hand 0 %
+- Option · MTB Flims–Trin, Singletrails aus: 4.7 km, ↑0 ↓362 m, unbefestigt 55 %, Asphalt 26 %, von Hand 0 %
+- Option · Trail Pontresina–Lej da Staz, hin: 2.4 km, ↑66 ↓22 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %
+- Option · Trail, hin und zurück: 4.7 km, ↑86 ↓87 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %
+- Option · GPX hin und zurück: 285 Punkte, 285 Höhen, grösste Lücke 64 m
+- Option · Rennrad Zürich–Lausanne (34 s): 240.2 km, ↑2306 ↓2221 m, unbefestigt 0 %, Asphalt 69 %, von Hand 0 %
+- Option · GPX lange Strecke: 8072 Punkte, grösste Lücke 609 m
+- Option · Rennrad Zürich Enge–Rapperswil: 31.8 km, ↑146 ↓145 m, unbefestigt 0 %, Asphalt 96 %, von Hand 0 %
+- Option · MTB Flims–Trin, Singletrails an: 4.3 km, ↑4 ↓326 m, unbefestigt 55 %, Asphalt 8 %, von Hand 0 %
+- Option · MTB Flims–Trin, Singletrails aus: 4.7 km, ↑0 ↓362 m, unbefestigt 55 %, Asphalt 26 %, von Hand 0 %
+- Option · Trail Pontresina–Lej da Staz, hin: 2.4 km, ↑66 ↓22 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %
+- Option · Trail, hin und zurück: 4.7 km, ↑86 ↓87 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %
+- Option · GPX hin und zurück: 285 Punkte, 285 Höhen, grösste Lücke 64 m
+- Option · Rennrad Zürich–Lausanne (23 s): 240.2 km, ↑2526 ↓2442 m, unbefestigt 0 %, Asphalt 63 %, von Hand 0 %
+- Option · GPX lange Strecke: 7952 Punkte, grösste Lücke 690 m
+- Option · Rennrad Zürich Enge–Rapperswil: 31.8 km, ↑146 ↓145 m, unbefestigt 0 %, Asphalt 96 %, von Hand 0 %
+- Option · MTB Flims–Trin, Singletrails an: 4.3 km, ↑4 ↓326 m, unbefestigt 55 %, Asphalt 8 %, von Hand 0 %
+- Option · MTB Flims–Trin, Singletrails aus: 4.7 km, ↑0 ↓362 m, unbefestigt 55 %, Asphalt 26 %, von Hand 0 %
+- Option · Trail Pontresina–Lej da Staz, hin: 2.4 km, ↑66 ↓22 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %
+- Option · Trail, hin und zurück: 4.7 km, ↑86 ↓87 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %
+- Option · GPX hin und zurück: 285 Punkte, 285 Höhen, grösste Lücke 64 m
+- Option · Rennrad Zürich–Lausanne (36 s): 238.4 km, ↑2273 ↓2189 m, unbefestigt 0 %, Asphalt 69 %, von Hand 0 %
+- Option · GPX lange Strecke: 8001 Punkte, grösste Lücke 609 m
+- rennrad · Thusis–Lenzerheide: 17.9 km (Luftlinie 9.5), ↑829 m ↓78 m, unbefestigt 0 %, Asphalt 80 %, von Hand 0 %, Schnee 0 %, 3 s · Antworten: 200 | 200 | 200 | 200 | 200
+- rennrad · Zürich Enge–Meilen: 14.9 km (Luftlinie 13.2), ↑49 m ↓48 m, unbefestigt 0 %, Asphalt 98 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- rennrad · Zürich Enge–Rapperswil: 31.8 km (Luftlinie 26.8), ↑146 m ↓145 m, unbefestigt 0 %, Asphalt 96 %, von Hand 0 %, Schnee 0 %, 1 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- gravel · Zürich Enge–Albis: 10.2 km (Luftlinie 7.8), ↑215 m ↓52 m, unbefestigt 37 %, Asphalt 62 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200
+- gravel · Bad Ragaz–Maienfeld: 3.3 km (Luftlinie 2.1), ↑4 m ↓22 m, unbefestigt 0 %, Asphalt 94 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200
+- mtb · Flims–Trin: 4.3 km (Luftlinie 3.3), ↑4 m ↓326 m, unbefestigt 55 %, Asphalt 8 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- mtb · Davos–Schatzalp: 1.9 km (Luftlinie 1.2), ↑22 m ↓45 m, unbefestigt 13 %, Asphalt 65 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200
+- wandern · Davos Dorf–Schatzalp: 2.8 km (Luftlinie 2.1), ↑23 m ↓19 m, unbefestigt 0 %, Asphalt 86 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- wandern · Pontresina–Muottas Muragl: 1.4 km (Luftlinie 1.0), ↑92 m ↓6 m, unbefestigt 0 %, Asphalt 57 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- laufen · Zürichsee Bürkliplatz–Zürichhorn: 2.0 km (Luftlinie 1.6), ↑2 m ↓2 m, unbefestigt 30 %, Asphalt 43 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- laufen · Luzern Seebrücke–Verkehrshaus: 3.1 km (Luftlinie 2.4), ↑1 m ↓0 m, unbefestigt 4 %, Asphalt 79 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- trail · Pontresina–Lej da Staz: 2.4 km (Luftlinie 1.6), ↑66 m ↓22 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- trail · Flims–Caumasee: 1.6 km (Luftlinie 1.2), ↑14 m ↓101 m, unbefestigt 2 %, Asphalt 38 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Parkplatz St. Martin–Piz Titschal: 5.5 km (Luftlinie 4.4), ↑1165 m ↓3 m, unbefestigt 0 %, Asphalt 0 %, von Hand 4 %, Schnee 96 %, 2 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Parkplatz St. Martin–Piz Titschal · swisstopo: 9 Objekte im Ausschnitt (Nach Meierhof, Von St. Martin, Von Meierhof, Von St. Martin, Von Schlans), nächste Skitourenroute: Start 239 m, Ziel 7 m (Anschluss höchstens 300 m); Grund: Skitourenroute Von St. Martin; mit grösserem Anschluss: 150 m: keine Skitourenroute näher als 150 m beim ersten Punkt / 300 m: Route 5.3 km über Von St. Martin / 500 m: Route 5.3 km über Von St. Martin
+- skitour · Arosa–Weisshorn: 2.2 km (Luftlinie 2.2), ↑163 m ↓102 m, unbefestigt 0 %, Asphalt 0 %, von Hand 100 %, Schnee 0 %, 1 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Arosa–Weisshorn · swisstopo: 18 Objekte im Ausschnitt (Keine Routeninfo verfügbar, Von Arosa über die Amselegg, Von Arosa über Altein, Abfahrt durchs SW-Couloir nach Arosa oder Sunnenrüti, W-Abfahrt über Murterus nach Arosa), nächste Skitourenroute: Start 595 m, Ziel 222 m (Anschluss höchstens 300 m); Grund: keine Skitourenroute näher als 300 m beim ersten Punkt: von Hand; mit grösserem Anschluss: 150 m: keine Skitourenroute näher als 150 m beim ersten Punkt / 300 m: keine Skitourenroute näher als 300 m beim ersten Punkt / 500 m: keine Skitourenroute näher als 500 m beim ersten Punkt
+- rennrad · Thusis–Lenzerheide: 17.9 km (Luftlinie 9.5), ↑829 m ↓78 m, unbefestigt 0 %, Asphalt 80 %, von Hand 0 %, Schnee 0 %, 2 s · Antworten: 200 | 200 | 200 | 200 | 200
+- rennrad · Zürich Enge–Meilen: 14.9 km (Luftlinie 13.2), ↑49 m ↓48 m, unbefestigt 0 %, Asphalt 98 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- rennrad · Zürich Enge–Rapperswil: 31.8 km (Luftlinie 26.8), ↑146 m ↓145 m, unbefestigt 0 %, Asphalt 96 %, von Hand 0 %, Schnee 0 %, 1 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- gravel · Zürich Enge–Albis: 10.2 km (Luftlinie 7.8), ↑215 m ↓52 m, unbefestigt 37 %, Asphalt 62 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200
+- gravel · Bad Ragaz–Maienfeld: 3.3 km (Luftlinie 2.1), ↑4 m ↓22 m, unbefestigt 0 %, Asphalt 94 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200
+- mtb · Flims–Trin: 4.3 km (Luftlinie 3.3), ↑4 m ↓326 m, unbefestigt 55 %, Asphalt 8 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- mtb · Davos–Schatzalp: 1.9 km (Luftlinie 1.2), ↑22 m ↓45 m, unbefestigt 13 %, Asphalt 65 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200
+- wandern · Davos Dorf–Schatzalp: 2.8 km (Luftlinie 2.1), ↑23 m ↓19 m, unbefestigt 0 %, Asphalt 86 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- wandern · Pontresina–Muottas Muragl: 1.4 km (Luftlinie 1.0), ↑92 m ↓6 m, unbefestigt 0 %, Asphalt 57 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- laufen · Zürichsee Bürkliplatz–Zürichhorn: 2.0 km (Luftlinie 1.6), ↑2 m ↓2 m, unbefestigt 30 %, Asphalt 43 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- laufen · Luzern Seebrücke–Verkehrshaus: 3.1 km (Luftlinie 2.4), ↑1 m ↓0 m, unbefestigt 4 %, Asphalt 79 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- trail · Pontresina–Lej da Staz: 2.4 km (Luftlinie 1.6), ↑66 m ↓22 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- trail · Flims–Caumasee: 1.6 km (Luftlinie 1.2), ↑14 m ↓101 m, unbefestigt 2 %, Asphalt 38 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Parkplatz St. Martin–Piz Titschal: 5.5 km (Luftlinie 4.4), ↑1165 m ↓3 m, unbefestigt 0 %, Asphalt 0 %, von Hand 4 %, Schnee 96 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Parkplatz St. Martin–Piz Titschal · swisstopo: 9 Objekte im Ausschnitt (Nach Meierhof, Von St. Martin, Von Meierhof, Von St. Martin, Von Schlans), nächste Skitourenroute: Start 239 m, Ziel 7 m (Anschluss höchstens 300 m); Grund: Skitourenroute Von St. Martin; mit grösserem Anschluss: 150 m: keine Skitourenroute näher als 150 m beim ersten Punkt / 300 m: Route 5.3 km über Von St. Martin / 500 m: Route 5.3 km über Von St. Martin
+- skitour · Arosa–Weisshorn: 2.2 km (Luftlinie 2.2), ↑163 m ↓102 m, unbefestigt 0 %, Asphalt 0 %, von Hand 100 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Arosa–Weisshorn · swisstopo: 18 Objekte im Ausschnitt (Keine Routeninfo verfügbar, Von Arosa über die Amselegg, Von Arosa über Altein, Abfahrt durchs SW-Couloir nach Arosa oder Sunnenrüti, W-Abfahrt über Murterus nach Arosa), nächste Skitourenroute: Start 595 m, Ziel 222 m (Anschluss höchstens 300 m); Grund: keine Skitourenroute näher als 300 m beim ersten Punkt: von Hand; mit grösserem Anschluss: 150 m: keine Skitourenroute näher als 150 m beim ersten Punkt / 300 m: keine Skitourenroute näher als 300 m beim ersten Punkt / 500 m: keine Skitourenroute näher als 500 m beim ersten Punkt
+- rennrad · Thusis–Lenzerheide: 17.9 km (Luftlinie 9.5), ↑829 m ↓78 m, unbefestigt 0 %, Asphalt 80 %, von Hand 0 %, Schnee 0 %, 3 s · Antworten: 200 | 200 | 200 | 200 | 200
+- rennrad · Zürich Enge–Meilen: 14.9 km (Luftlinie 13.2), ↑49 m ↓48 m, unbefestigt 0 %, Asphalt 98 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- rennrad · Zürich Enge–Rapperswil: 31.8 km (Luftlinie 26.8), ↑146 m ↓145 m, unbefestigt 0 %, Asphalt 96 %, von Hand 0 %, Schnee 0 %, 1 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- gravel · Zürich Enge–Albis: 10.2 km (Luftlinie 7.8), ↑215 m ↓52 m, unbefestigt 37 %, Asphalt 62 %, von Hand 0 %, Schnee 0 %, 3 s · Antworten: 200 | 200 | 200 | 200
+- gravel · Bad Ragaz–Maienfeld: 3.3 km (Luftlinie 2.1), ↑4 m ↓22 m, unbefestigt 0 %, Asphalt 94 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200
+- mtb · Flims–Trin: 4.3 km (Luftlinie 3.3), ↑4 m ↓326 m, unbefestigt 55 %, Asphalt 8 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200
+- mtb · Davos–Schatzalp: 1.9 km (Luftlinie 1.2), ↑22 m ↓45 m, unbefestigt 13 %, Asphalt 65 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200
+- wandern · Davos Dorf–Schatzalp: 2.8 km (Luftlinie 2.1), ↑23 m ↓19 m, unbefestigt 0 %, Asphalt 86 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- wandern · Pontresina–Muottas Muragl: 1.4 km (Luftlinie 1.0), ↑92 m ↓6 m, unbefestigt 0 %, Asphalt 57 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- laufen · Zürichsee Bürkliplatz–Zürichhorn: 2.0 km (Luftlinie 1.6), ↑2 m ↓2 m, unbefestigt 30 %, Asphalt 43 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- laufen · Luzern Seebrücke–Verkehrshaus: 3.1 km (Luftlinie 2.4), ↑1 m ↓0 m, unbefestigt 4 %, Asphalt 79 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- trail · Pontresina–Lej da Staz: 2.4 km (Luftlinie 1.6), ↑66 m ↓22 m, unbefestigt 1 %, Asphalt 10 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- trail · Flims–Caumasee: 1.6 km (Luftlinie 1.2), ↑14 m ↓101 m, unbefestigt 2 %, Asphalt 38 %, von Hand 0 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Parkplatz St. Martin–Piz Titschal: 5.5 km (Luftlinie 4.4), ↑1165 m ↓3 m, unbefestigt 0 %, Asphalt 0 %, von Hand 4 %, Schnee 96 %, 1 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Parkplatz St. Martin–Piz Titschal · swisstopo: 9 Objekte im Ausschnitt (Nach Meierhof, Von St. Martin, Von Meierhof, Von St. Martin, Von Schlans), nächste Skitourenroute: Start 239 m, Ziel 7 m (Anschluss höchstens 300 m); Grund: Skitourenroute Von St. Martin; mit grösserem Anschluss: 150 m: keine Skitourenroute näher als 150 m beim ersten Punkt / 300 m: Route 5.3 km über Von St. Martin / 500 m: Route 5.3 km über Von St. Martin
+- skitour · Arosa–Weisshorn: 2.2 km (Luftlinie 2.2), ↑163 m ↓102 m, unbefestigt 0 %, Asphalt 0 %, von Hand 100 %, Schnee 0 %, 0 s · Antworten: 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200
+- skitour · Arosa–Weisshorn · swisstopo: 18 Objekte im Ausschnitt (Keine Routeninfo verfügbar, Von Arosa über die Amselegg, Von Arosa über Altein, Abfahrt durchs SW-Couloir nach Arosa oder Sunnenrüti, W-Abfahrt über Murterus nach Arosa), nächste Skitourenroute: Start 595 m, Ziel 222 m (Anschluss höchstens 300 m); Grund: keine Skitourenroute näher als 300 m beim ersten Punkt: von Hand; mit grösserem Anschluss: 150 m: keine Skitourenroute näher als 150 m beim ersten Punkt / 300 m: keine Skitourenroute näher als 300 m beim ersten Punkt / 500 m: keine Skitourenroute näher als 500 m beim ersten Punkt
+
+## Fehler (0)
+
+Keine.
+
+## Hinweise (0)
+
+Darstellung, die auffällt, aber nicht zwingend falsch ist (Tippziele, abgeschnittener Text, Beschriftungen).
+
+## Galerie (alle Ansichten, je Gerät)
+
+- iphone-dunkel · optionen · #karte · Option Rennrad ohne Gravel: `galerie/iphone-dunkel/optionen/001-Option-Rennrad-ohne-Gravel.jpg`
+- iphone-dunkel · optionen · #karte · Option MTB ohne Singletrails: `galerie/iphone-dunkel/optionen/002-Option-MTB-ohne-Singletrails.jpg`
+- iphone-dunkel · optionen · #karte · Option Hin und zurück: `galerie/iphone-dunkel/optionen/003-Option-Hin-und-zurueck.jpg`
+- iphone-dunkel · optionen · #karte · Option Route speichern: `galerie/iphone-dunkel/optionen/004-Option-Route-speichern.jpg`
+- iphone-dunkel · optionen · #karte · Option lange Strecke: `galerie/iphone-dunkel/optionen/005-Option-lange-Strecke.jpg`
+- iphone-hell · optionen · #karte · Option Rennrad ohne Gravel: `galerie/iphone-hell/optionen/001-Option-Rennrad-ohne-Gravel.jpg`
+- iphone-hell · optionen · #karte · Option MTB ohne Singletrails: `galerie/iphone-hell/optionen/002-Option-MTB-ohne-Singletrails.jpg`
+- iphone-hell · optionen · #karte · Option Hin und zurück: `galerie/iphone-hell/optionen/003-Option-Hin-und-zurueck.jpg`
+- iphone-hell · optionen · #karte · Option Route speichern: `galerie/iphone-hell/optionen/004-Option-Route-speichern.jpg`
+- iphone-hell · optionen · #karte · Option lange Strecke: `galerie/iphone-hell/optionen/005-Option-lange-Strecke.jpg`
+- desktop · optionen · #karte · Option Rennrad ohne Gravel: `galerie/desktop/optionen/001-Option-Rennrad-ohne-Gravel.jpg`
+- desktop · optionen · #karte · Option MTB ohne Singletrails: `galerie/desktop/optionen/002-Option-MTB-ohne-Singletrails.jpg`
+- desktop · optionen · #karte · Option Hin und zurück: `galerie/desktop/optionen/003-Option-Hin-und-zurueck.jpg`
+- desktop · optionen · #karte · Option Route speichern: `galerie/desktop/optionen/004-Option-Route-speichern.jpg`
+- desktop · optionen · #karte · Option lange Strecke: `galerie/desktop/optionen/005-Option-lange-Strecke.jpg`
+- iphone-dunkel · strecken · #karte · Strecke rennrad Thusis–Lenzerheide: `galerie/iphone-dunkel/strecken/001-Strecke-rennrad-Thusis-Lenzerheide.jpg`
+- iphone-dunkel · strecken · #karte · Strecke rennrad Thusis–Lenzerheide Details: `galerie/iphone-dunkel/strecken/002-Strecke-rennrad-Thusis-Lenzerheide-D.jpg`
+- iphone-dunkel · strecken · #karte · Strecke rennrad Zürich Enge–Meilen: `galerie/iphone-dunkel/strecken/003-Strecke-rennrad-Zuerich-Enge-Meilen.jpg`
+- iphone-dunkel · strecken · #karte · Strecke rennrad Zürich Enge–Meilen Details: `galerie/iphone-dunkel/strecken/004-Strecke-rennrad-Zuerich-Enge-Meilen-.jpg`
+- iphone-dunkel · strecken · #karte · Strecke rennrad Zürich Enge–Rapperswil: `galerie/iphone-dunkel/strecken/005-Strecke-rennrad-Zuerich-Enge-Rappers.jpg`
+- iphone-dunkel · strecken · #karte · Strecke rennrad Zürich Enge–Rapperswil Details: `galerie/iphone-dunkel/strecken/006-Strecke-rennrad-Zuerich-Enge-Rappers.jpg`
+- iphone-dunkel · strecken · #karte · Strecke gravel Zürich Enge–Albis: `galerie/iphone-dunkel/strecken/007-Strecke-gravel-Zuerich-Enge-Albis.jpg`
+- iphone-dunkel · strecken · #karte · Strecke gravel Zürich Enge–Albis Details: `galerie/iphone-dunkel/strecken/008-Strecke-gravel-Zuerich-Enge-Albis-De.jpg`
+- iphone-dunkel · strecken · #karte · Strecke gravel Bad Ragaz–Maienfeld: `galerie/iphone-dunkel/strecken/009-Strecke-gravel-Bad-Ragaz-Maienfeld.jpg`
+- iphone-dunkel · strecken · #karte · Strecke gravel Bad Ragaz–Maienfeld Details: `galerie/iphone-dunkel/strecken/010-Strecke-gravel-Bad-Ragaz-Maienfeld-D.jpg`
+- iphone-dunkel · strecken · #karte · Strecke mtb Flims–Trin: `galerie/iphone-dunkel/strecken/011-Strecke-mtb-Flims-Trin.jpg`
+- iphone-dunkel · strecken · #karte · Strecke mtb Flims–Trin Details: `galerie/iphone-dunkel/strecken/012-Strecke-mtb-Flims-Trin-Details.jpg`
+- iphone-dunkel · strecken · #karte · Strecke mtb Davos–Schatzalp: `galerie/iphone-dunkel/strecken/013-Strecke-mtb-Davos-Schatzalp.jpg`
+- iphone-dunkel · strecken · #karte · Strecke mtb Davos–Schatzalp Details: `galerie/iphone-dunkel/strecken/014-Strecke-mtb-Davos-Schatzalp-Details.jpg`
+- iphone-dunkel · strecken · #karte · Strecke wandern Davos Dorf–Schatzalp: `galerie/iphone-dunkel/strecken/015-Strecke-wandern-Davos-Dorf-Schatzalp.jpg`
+- iphone-dunkel · strecken · #karte · Strecke wandern Davos Dorf–Schatzalp Details: `galerie/iphone-dunkel/strecken/016-Strecke-wandern-Davos-Dorf-Schatzalp.jpg`
+- iphone-dunkel · strecken · #karte · Strecke wandern Pontresina–Muottas Muragl: `galerie/iphone-dunkel/strecken/017-Strecke-wandern-Pontresina-Muottas-M.jpg`
+- iphone-dunkel · strecken · #karte · Strecke wandern Pontresina–Muottas Muragl Details: `galerie/iphone-dunkel/strecken/018-Strecke-wandern-Pontresina-Muottas-M.jpg`
+- iphone-dunkel · strecken · #karte · Strecke laufen Zürichsee Bürkliplatz–Zürichhorn: `galerie/iphone-dunkel/strecken/019-Strecke-laufen-Zuerichsee-Buerklipla.jpg`
+- iphone-dunkel · strecken · #karte · Strecke laufen Zürichsee Bürkliplatz–Zürichhorn Details: `galerie/iphone-dunkel/strecken/020-Strecke-laufen-Zuerichsee-Buerklipla.jpg`
+- iphone-dunkel · strecken · #karte · Strecke laufen Luzern Seebrücke–Verkehrshaus: `galerie/iphone-dunkel/strecken/021-Strecke-laufen-Luzern-Seebruecke-Ver.jpg`
+- iphone-dunkel · strecken · #karte · Strecke laufen Luzern Seebrücke–Verkehrshaus Details: `galerie/iphone-dunkel/strecken/022-Strecke-laufen-Luzern-Seebruecke-Ver.jpg`
+- iphone-dunkel · strecken · #karte · Strecke trail Pontresina–Lej da Staz: `galerie/iphone-dunkel/strecken/023-Strecke-trail-Pontresina-Lej-da-Staz.jpg`
+- iphone-dunkel · strecken · #karte · Strecke trail Pontresina–Lej da Staz Details: `galerie/iphone-dunkel/strecken/024-Strecke-trail-Pontresina-Lej-da-Staz.jpg`
+- iphone-dunkel · strecken · #karte · Strecke trail Flims–Caumasee: `galerie/iphone-dunkel/strecken/025-Strecke-trail-Flims-Caumasee.jpg`
+- iphone-dunkel · strecken · #karte · Strecke trail Flims–Caumasee Details: `galerie/iphone-dunkel/strecken/026-Strecke-trail-Flims-Caumasee-Details.jpg`
+- iphone-dunkel · strecken · #karte · Strecke skitour Parkplatz St. Martin–Piz Titschal: `galerie/iphone-dunkel/strecken/027-Strecke-skitour-Parkplatz-St.-Martin.jpg`
+- iphone-dunkel · strecken · #karte · Strecke skitour Parkplatz St. Martin–Piz Titschal Details: `galerie/iphone-dunkel/strecken/028-Strecke-skitour-Parkplatz-St.-Martin.jpg`
+- iphone-dunkel · strecken · #karte · Strecke skitour Arosa–Weisshorn: `galerie/iphone-dunkel/strecken/029-Strecke-skitour-Arosa-Weisshorn.jpg`
+- iphone-dunkel · strecken · #karte · Strecke skitour Arosa–Weisshorn Details: `galerie/iphone-dunkel/strecken/030-Strecke-skitour-Arosa-Weisshorn-Deta.jpg`
+- iphone-hell · strecken · #karte · Strecke rennrad Thusis–Lenzerheide: `galerie/iphone-hell/strecken/001-Strecke-rennrad-Thusis-Lenzerheide.jpg`
+- iphone-hell · strecken · #karte · Strecke rennrad Thusis–Lenzerheide Details: `galerie/iphone-hell/strecken/002-Strecke-rennrad-Thusis-Lenzerheide-D.jpg`
+- iphone-hell · strecken · #karte · Strecke rennrad Zürich Enge–Meilen: `galerie/iphone-hell/strecken/003-Strecke-rennrad-Zuerich-Enge-Meilen.jpg`
+- iphone-hell · strecken · #karte · Strecke rennrad Zürich Enge–Meilen Details: `galerie/iphone-hell/strecken/004-Strecke-rennrad-Zuerich-Enge-Meilen-.jpg`
+- iphone-hell · strecken · #karte · Strecke rennrad Zürich Enge–Rapperswil: `galerie/iphone-hell/strecken/005-Strecke-rennrad-Zuerich-Enge-Rappers.jpg`
+- iphone-hell · strecken · #karte · Strecke rennrad Zürich Enge–Rapperswil Details: `galerie/iphone-hell/strecken/006-Strecke-rennrad-Zuerich-Enge-Rappers.jpg`
+- iphone-hell · strecken · #karte · Strecke gravel Zürich Enge–Albis: `galerie/iphone-hell/strecken/007-Strecke-gravel-Zuerich-Enge-Albis.jpg`
+- iphone-hell · strecken · #karte · Strecke gravel Zürich Enge–Albis Details: `galerie/iphone-hell/strecken/008-Strecke-gravel-Zuerich-Enge-Albis-De.jpg`
+- iphone-hell · strecken · #karte · Strecke gravel Bad Ragaz–Maienfeld: `galerie/iphone-hell/strecken/009-Strecke-gravel-Bad-Ragaz-Maienfeld.jpg`
+- iphone-hell · strecken · #karte · Strecke gravel Bad Ragaz–Maienfeld Details: `galerie/iphone-hell/strecken/010-Strecke-gravel-Bad-Ragaz-Maienfeld-D.jpg`
+- iphone-hell · strecken · #karte · Strecke mtb Flims–Trin: `galerie/iphone-hell/strecken/011-Strecke-mtb-Flims-Trin.jpg`
+- iphone-hell · strecken · #karte · Strecke mtb Flims–Trin Details: `galerie/iphone-hell/strecken/012-Strecke-mtb-Flims-Trin-Details.jpg`
+- iphone-hell · strecken · #karte · Strecke mtb Davos–Schatzalp: `galerie/iphone-hell/strecken/013-Strecke-mtb-Davos-Schatzalp.jpg`
+- iphone-hell · strecken · #karte · Strecke mtb Davos–Schatzalp Details: `galerie/iphone-hell/strecken/014-Strecke-mtb-Davos-Schatzalp-Details.jpg`
+- iphone-hell · strecken · #karte · Strecke wandern Davos Dorf–Schatzalp: `galerie/iphone-hell/strecken/015-Strecke-wandern-Davos-Dorf-Schatzalp.jpg`
+- iphone-hell · strecken · #karte · Strecke wandern Davos Dorf–Schatzalp Details: `galerie/iphone-hell/strecken/016-Strecke-wandern-Davos-Dorf-Schatzalp.jpg`
+- iphone-hell · strecken · #karte · Strecke wandern Pontresina–Muottas Muragl: `galerie/iphone-hell/strecken/017-Strecke-wandern-Pontresina-Muottas-M.jpg`
+- iphone-hell · strecken · #karte · Strecke wandern Pontresina–Muottas Muragl Details: `galerie/iphone-hell/strecken/018-Strecke-wandern-Pontresina-Muottas-M.jpg`
+- iphone-hell · strecken · #karte · Strecke laufen Zürichsee Bürkliplatz–Zürichhorn: `galerie/iphone-hell/strecken/019-Strecke-laufen-Zuerichsee-Buerklipla.jpg`
+- iphone-hell · strecken · #karte · Strecke laufen Zürichsee Bürkliplatz–Zürichhorn Details: `galerie/iphone-hell/strecken/020-Strecke-laufen-Zuerichsee-Buerklipla.jpg`
+- iphone-hell · strecken · #karte · Strecke laufen Luzern Seebrücke–Verkehrshaus: `galerie/iphone-hell/strecken/021-Strecke-laufen-Luzern-Seebruecke-Ver.jpg`
+- iphone-hell · strecken · #karte · Strecke laufen Luzern Seebrücke–Verkehrshaus Details: `galerie/iphone-hell/strecken/022-Strecke-laufen-Luzern-Seebruecke-Ver.jpg`
+- iphone-hell · strecken · #karte · Strecke trail Pontresina–Lej da Staz: `galerie/iphone-hell/strecken/023-Strecke-trail-Pontresina-Lej-da-Staz.jpg`
+- iphone-hell · strecken · #karte · Strecke trail Pontresina–Lej da Staz Details: `galerie/iphone-hell/strecken/024-Strecke-trail-Pontresina-Lej-da-Staz.jpg`
+- iphone-hell · strecken · #karte · Strecke trail Flims–Caumasee: `galerie/iphone-hell/strecken/025-Strecke-trail-Flims-Caumasee.jpg`
+- iphone-hell · strecken · #karte · Strecke trail Flims–Caumasee Details: `galerie/iphone-hell/strecken/026-Strecke-trail-Flims-Caumasee-Details.jpg`
+- iphone-hell · strecken · #karte · Strecke skitour Parkplatz St. Martin–Piz Titschal: `galerie/iphone-hell/strecken/027-Strecke-skitour-Parkplatz-St.-Martin.jpg`
+- iphone-hell · strecken · #karte · Strecke skitour Parkplatz St. Martin–Piz Titschal Details: `galerie/iphone-hell/strecken/028-Strecke-skitour-Parkplatz-St.-Martin.jpg`
+- iphone-hell · strecken · #karte · Strecke skitour Arosa–Weisshorn: `galerie/iphone-hell/strecken/029-Strecke-skitour-Arosa-Weisshorn.jpg`
+- iphone-hell · strecken · #karte · Strecke skitour Arosa–Weisshorn Details: `galerie/iphone-hell/strecken/030-Strecke-skitour-Arosa-Weisshorn-Deta.jpg`
+- desktop · strecken · #karte · Strecke rennrad Thusis–Lenzerheide: `galerie/desktop/strecken/001-Strecke-rennrad-Thusis-Lenzerheide.jpg`
+- desktop · strecken · #karte · Strecke rennrad Thusis–Lenzerheide Details: `galerie/desktop/strecken/002-Strecke-rennrad-Thusis-Lenzerheide-D.jpg`
+- desktop · strecken · #karte · Strecke rennrad Zürich Enge–Meilen: `galerie/desktop/strecken/003-Strecke-rennrad-Zuerich-Enge-Meilen.jpg`
+- desktop · strecken · #karte · Strecke rennrad Zürich Enge–Meilen Details: `galerie/desktop/strecken/004-Strecke-rennrad-Zuerich-Enge-Meilen-.jpg`
+- desktop · strecken · #karte · Strecke rennrad Zürich Enge–Rapperswil: `galerie/desktop/strecken/005-Strecke-rennrad-Zuerich-Enge-Rappers.jpg`
+- desktop · strecken · #karte · Strecke rennrad Zürich Enge–Rapperswil Details: `galerie/desktop/strecken/006-Strecke-rennrad-Zuerich-Enge-Rappers.jpg`
+- desktop · strecken · #karte · Strecke gravel Zürich Enge–Albis: `galerie/desktop/strecken/007-Strecke-gravel-Zuerich-Enge-Albis.jpg`
+- desktop · strecken · #karte · Strecke gravel Zürich Enge–Albis Details: `galerie/desktop/strecken/008-Strecke-gravel-Zuerich-Enge-Albis-De.jpg`
+- desktop · strecken · #karte · Strecke gravel Bad Ragaz–Maienfeld: `galerie/desktop/strecken/009-Strecke-gravel-Bad-Ragaz-Maienfeld.jpg`
+- desktop · strecken · #karte · Strecke gravel Bad Ragaz–Maienfeld Details: `galerie/desktop/strecken/010-Strecke-gravel-Bad-Ragaz-Maienfeld-D.jpg`
+- desktop · strecken · #karte · Strecke mtb Flims–Trin: `galerie/desktop/strecken/011-Strecke-mtb-Flims-Trin.jpg`
+- desktop · strecken · #karte · Strecke mtb Flims–Trin Details: `galerie/desktop/strecken/012-Strecke-mtb-Flims-Trin-Details.jpg`
+- desktop · strecken · #karte · Strecke mtb Davos–Schatzalp: `galerie/desktop/strecken/013-Strecke-mtb-Davos-Schatzalp.jpg`
+- desktop · strecken · #karte · Strecke mtb Davos–Schatzalp Details: `galerie/desktop/strecken/014-Strecke-mtb-Davos-Schatzalp-Details.jpg`
+- desktop · strecken · #karte · Strecke wandern Davos Dorf–Schatzalp: `galerie/desktop/strecken/015-Strecke-wandern-Davos-Dorf-Schatzalp.jpg`
+- desktop · strecken · #karte · Strecke wandern Davos Dorf–Schatzalp Details: `galerie/desktop/strecken/016-Strecke-wandern-Davos-Dorf-Schatzalp.jpg`
+- desktop · strecken · #karte · Strecke wandern Pontresina–Muottas Muragl: `galerie/desktop/strecken/017-Strecke-wandern-Pontresina-Muottas-M.jpg`
+- desktop · strecken · #karte · Strecke wandern Pontresina–Muottas Muragl Details: `galerie/desktop/strecken/018-Strecke-wandern-Pontresina-Muottas-M.jpg`
+- desktop · strecken · #karte · Strecke laufen Zürichsee Bürkliplatz–Zürichhorn: `galerie/desktop/strecken/019-Strecke-laufen-Zuerichsee-Buerklipla.jpg`
+- desktop · strecken · #karte · Strecke laufen Zürichsee Bürkliplatz–Zürichhorn Details: `galerie/desktop/strecken/020-Strecke-laufen-Zuerichsee-Buerklipla.jpg`
+- desktop · strecken · #karte · Strecke laufen Luzern Seebrücke–Verkehrshaus: `galerie/desktop/strecken/021-Strecke-laufen-Luzern-Seebruecke-Ver.jpg`
+- desktop · strecken · #karte · Strecke laufen Luzern Seebrücke–Verkehrshaus Details: `galerie/desktop/strecken/022-Strecke-laufen-Luzern-Seebruecke-Ver.jpg`
+- desktop · strecken · #karte · Strecke trail Pontresina–Lej da Staz: `galerie/desktop/strecken/023-Strecke-trail-Pontresina-Lej-da-Staz.jpg`
+- desktop · strecken · #karte · Strecke trail Pontresina–Lej da Staz Details: `galerie/desktop/strecken/024-Strecke-trail-Pontresina-Lej-da-Staz.jpg`
+- desktop · strecken · #karte · Strecke trail Flims–Caumasee: `galerie/desktop/strecken/025-Strecke-trail-Flims-Caumasee.jpg`
+- desktop · strecken · #karte · Strecke trail Flims–Caumasee Details: `galerie/desktop/strecken/026-Strecke-trail-Flims-Caumasee-Details.jpg`
+- desktop · strecken · #karte · Strecke skitour Parkplatz St. Martin–Piz Titschal: `galerie/desktop/strecken/027-Strecke-skitour-Parkplatz-St.-Martin.jpg`
+- desktop · strecken · #karte · Strecke skitour Parkplatz St. Martin–Piz Titschal Details: `galerie/desktop/strecken/028-Strecke-skitour-Parkplatz-St.-Martin.jpg`
+- desktop · strecken · #karte · Strecke skitour Arosa–Weisshorn: `galerie/desktop/strecken/029-Strecke-skitour-Arosa-Weisshorn.jpg`
+- desktop · strecken · #karte · Strecke skitour Arosa–Weisshorn Details: `galerie/desktop/strecken/030-Strecke-skitour-Arosa-Weisshorn-Deta.jpg`
