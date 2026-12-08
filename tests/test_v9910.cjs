@@ -38,5 +38,5 @@ test("Dokumentation und Zwischenspeicher: V9.91.0", () => {
   assert.match(R("docs/anleitung/karte-routen.md"), /karte-feinschliff-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /karte-feinschliff-1\.0/);
   assert.match(R("CLAUDE.md"), /test_v9910/);
-  assert.match(R("sw.js"), /notebook-v9910-karte-feinschliff-2026-12-08/);
+  assert.match(R("sw.js"), /notebook-v99(?:10-karte-feinschliff|11-szenarien)-2026-12-08/);
 });

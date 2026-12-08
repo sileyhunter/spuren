@@ -673,6 +673,17 @@
   V64.anzahl = (H) => ({ schwimm: H < 7 ? 1 : H < 10 ? 2 : 3, rad: H < 7 ? 2 : 3, lauf: H < 7 ? 2 : 3 });
   const TAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
+  /** V9.91.1 nach-rennen-1.0 (eigene Festlegung): Erholung nach Rennen, auch wenn kein weiteres Rennen mehr folgt oder das nächste schon in zwei Wochen ist.
+   *  → null | { stufe: "frei" (Woche 1 nach A: nichts Hartes, nichts Langes) | "leicht" (Woche 2 nach A, Woche 1 nach B: wie eine Erholungswoche), a (nach A-Rennen),
+   *  rennwoche (in dieser Woche steht schon das nächste A- oder B-Rennen), name }. C-Rennen zählen nicht. */
+  V64.nachRennen = function (rennen, woche) {
+    const R = (rennen || []).filter((r) => r && r.date && r.prio !== "C").sort((a, b) => b.date.localeCompare(a.date));
+    const in_ = (r, von, bis) => r.date >= add(woche, von) && r.date <= add(woche, bis);
+    const rennwoche = R.some((r) => in_(r, 0, 6));
+    const a1 = R.find((r) => r.prio === "A" && in_(r, -7, -1)), a2 = R.find((r) => r.prio === "A" && in_(r, -14, -8)), b1 = R.find((r) => r.prio === "B" && in_(r, -7, -1));
+    const x = a1 || a2 || b1;
+    return x ? { stufe: a1 ? "frei" : "leicht", a: !!(a1 || a2), rennwoche, name: x.short || x.name } : null;
+  };
   /** ctx: { woche (Montag), phase, erholung, stunden, modell (schon aufgelöst), tests [{date, kind, sport}], rennen [{date, name, short, prio}],
    *  css_s, aufteilung, intensitaet {schwimm, rad, lauf}, laeufe (V64.laeufe der absolvierten Läufe), heute, skalen (für aufbau-1.1) }. → { v, woche, modell, phase, erholung, stunden, tage [{date, wt, ruhetag, notiz, einheiten}], minuten, tid, pruefung, hinweise } */
   V64.woche = function (ctx) {
@@ -829,22 +840,62 @@
     if (gekappt.some((g) => g.sport !== "schwimm")) hinweise.push("Was du begrenzt, wird nicht auf eine andere Sportart verschoben.");
     if (taper && !erh) hinweise.push("Taper: Intensität bleibt, Schlüsseleinheiten mit einem Drittel bis der Hälfte weniger Wiederholungen");
 
-    // Rennen dieser Woche: Rennwoche (2 Tage vorher frei, Vortag Aktivierung, Renntag, danach frei)
+    // Rennen dieser Woche: Rennwoche (2 Tage vorher frei, Vortag Aktivierung, Renntag, danach frei). V9.91.1 rennwoche-2.0: jedes Rennen der Woche steht an seinem Tag
+    // (vorher galt nur das erste – ein C-Rennen am Mittwoch leerte die ganze Woche samt A-Rennen am Sonntag); mit nur C-Rennen wird «aus dem Training heraus» gestartet.
     if (R.length) {
-      const r = R[0];
-      for (const t of tage) {
-        if (t.date > r.date) { t.einheiten = []; t.ruhetag = true; t.notiz = "nach dem Rennen: frei oder ganz locker nach Gefühl"; }
-        else if (t.date === r.date) { t.einheiten = []; t.ruhetag = false; t.rennen = { name: r.name, short: r.short || r.name, prio: r.prio || null }; }
-        else if (t.date === add(r.date, -1)) { t.einheiten = [V64.einheit("aktivierung", o(null))]; t.ruhetag = false; }
-        else if (t.date === add(r.date, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; }
-        else t.einheiten = t.einheiten.map((e) => (e.art === "lang" ? V64.einheit(e.sport === "rad" ? "rad_locker" : "lauf_locker", o(Math.min(e.dauer, e.sport === "rad" ? 90 : 45))) : e));
+      const wichtig = R.filter((r) => r.prio !== "C");
+      const leicht = (e) => (e.schluessel || e.art === "schluessel_s" || e.art === "lang"
+        ? V64.einheit(e.sport + "_locker", o(e.sport === "schwimm" ? e.dauer : Math.min(e.dauer, e.sport === "rad" ? 90 : 45))) : e);
+      const eintragen = (t, r) => { t.einheiten = []; t.ruhetag = false; t.rennen = { name: r.name, short: r.short || r.name, prio: r.prio || null }; };
+      if (wichtig.length) {
+        const erst = wichtig[0].date, letzt = wichtig[wichtig.length - 1].date;
+        for (const t of tage) {
+          const r = wichtig.find((x) => x.date === t.date) || R.find((x) => x.date === t.date);
+          if (r) eintragen(t, r);
+          else if (t.date > letzt) { t.einheiten = []; t.ruhetag = true; t.notiz = "nach dem Rennen: frei oder ganz locker nach Gefühl"; }
+          else if (wichtig.some((x) => x.date === add(t.date, 1))) { t.einheiten = [V64.einheit("aktivierung", o(null))]; t.ruhetag = false; }
+          else if (t.date === add(erst, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; }
+          else if (t.date > erst) t.einheiten = t.einheiten.map(leicht);
+          else t.einheiten = R.some((x) => x.date === add(t.date, 1)) ? t.einheiten.map(leicht) : t.einheiten.map((e) => (e.art === "lang" ? leicht(e) : e));
+        }
+        hinweise.push(`Rennwoche (${wichtig.map((r) => r.short || r.name).join(", ")}): zwei Tage vorher frei, am Vortag kurze Aktivierung, lange Einheiten entfallen`);
+      } else {
+        for (const t of tage) {
+          const r = R.find((x) => x.date === t.date);
+          if (r) eintragen(t, r);
+          else if (R.some((x) => Math.abs((T(x.date) - T(t.date)) / 864e5) === 1)) t.einheiten = t.einheiten.map(leicht);
+        }
+        hinweise.push(`C-Rennen (${R.map((r) => r.short || r.name).join(", ")}): aus dem Training heraus – am Tag davor und danach nichts Hartes oder Langes`);
       }
-      hinweise.push(`Rennwoche (${r.short || r.name}): zwei Tage vorher frei, am Vortag kurze Aktivierung, lange Einheiten entfallen`);
     }
+
+    // V9.91.1 rennwoche-2.0: Rennen am Montag oder Dienstag der nächsten Woche – die zwei Tage davor liegen noch in dieser Woche (vorher dort volles Training bis zum Vortag)
+    for (const r of (c.rennen || []).filter((x) => x && x.prio !== "C" && x.date > add(woche, 6) && x.date <= add(woche, 8))) {
+      for (const t of tage) {
+        if (t.rennen) continue;
+        if (t.date === add(r.date, -1)) { t.einheiten = [V64.einheit("aktivierung", o(null))]; t.ruhetag = false; t.vorRennen = true; }
+        else if (t.date === add(r.date, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; t.vorRennen = true; }
+      }
+      hinweise.push(`${r.short || r.name} gleich nach dieser Woche: zwei Tage vorher frei bzw. nur kurze Aktivierung`);
+    }
+
+    // V9.91.1 nach-rennen-1.0: Woche 1 nach einem A-Rennen ohne harte und lange Einheiten; folgt das nächste Rennen schon, bleibt die Rennwoche, aber ohne harten Lauf (nach A in der Vorwoche auch ohne hartes Rad)
+    const NR = c.nachRennen || null;
+    if (NR && (NR.stufe === "frei" || (NR.rennwoche && NR.a))) {
+      const frei = NR.stufe === "frei";
+      for (const t of tage) t.einheiten = t.einheiten.map((e) => {
+        const hartE = e.schluessel || e.art === "schluessel_s";
+        if (hartE && (frei || e.sport === "lauf")) return V64.einheit(e.sport + "_locker", o(e.sport === "schwimm" ? e.dauer : Math.max(30, Math.min(e.dauer, e.sport === "rad" ? 60 : 40))));
+        if (frei && !NR.rennwoche && e.art === "lang") return V64.einheit(e.sport + "_locker", o(Math.min(e.dauer, e.sport === "rad" ? 90 : 45)));
+        return e;
+      });
+    }
+    if (NR && !NR.rennwoche) hinweise.push(NR.stufe === "frei" ? `Woche nach ${NR.name}: Erholung – nichts Hartes, nichts Langes; ganz weglassen ist in Ordnung` : `Nach ${NR.name}: leichte Woche, Belastung erst wieder aufbauen`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
     const tests = (c.tests || []).filter((t) => t && t.date >= woche && t.date <= add(woche, 6) && !t.done).sort((a, b) => a.date.localeCompare(b.date));
     for (const t of tests) {
+      if (NR && NR.stufe === "frei" && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (Woche nach ${NR.name}) – im Testkalender verschieben`); continue; }
       const tg = tage.find((x) => x.date === t.date); if (!tg || tg.rennen) continue;
       if (t.kind === "check") {
         if (!SPs.includes("rad")) continue;                                     // sportart-1.0: Kurzcheck auf dem Rad

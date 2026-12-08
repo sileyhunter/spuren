@@ -189,7 +189,9 @@
     // V9.2 umplanen-1.0: heute ist fest, sobald heute schon trainiert wurde (eine Aktivität von heute); Regel 2 des Krafttrainings nach dem Verteilen; TL ≈ für «fehlt»
     const BZ = bezug(K), h = heute(), heuteFest = (C.D.activities || []).some((x) => x && x.date === h && (!window.FK || !window.FK.zaehltSport || window.FK.zaehltSport(x)));   // kraft-last-1.0: Kraft allein macht den Tag nicht fest
     const abstimmen = window.V76 && window.V76.abstimmen && K.w0roh && K.w0roh.kraft ? (tage) => { const w = window.V76.abstimmen({ kraft: K.w0roh.kraft, tage, hinweise: [] }, { ctxE: K.ctxE }); return w && w.tage ? w.tage : tage; } : null;
-    return { heute: h, montag: mo, vorschlag, roh, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
+    const rennen = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || {}).rennen || undefined;
+    const vorRennen = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || {}).vorRennen || undefined;
+    return { heute: h, montag: mo, vorschlag, roh, rennen, vorRennen, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
       vorher: K.vorher || null, vorherDatum: K.vorherDatum || null,                     // V9.2.1 umplanen-1.1: Sonntag davor bindet den Montag
       ziel: K.ziel || null,                                                              // V9.5 zeit-intensitaet-1.0: Verdichten und Zeit als Ziel wie im Vorschlag
       wetter: window.WP ? window.WP.karte() : null,                                      // V9.78.0 wetter-plan-1.0

@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.91.1 · 08.12.2026 · Szenarien-Test: Rennen im Wochenplan, Umplanen, Wochenstunden (szenarien-1.0)
+Test der Seite mit der Demo: Plan im Simulator (600 Zufallsläufe mit festen Startwerten), Rennen-Varianten, Roboter und Durchklicks.
+- **Erholung nach dem Rennen (nach-rennen-1.0):** Die Woche nach dem letzten Rennen (oder zwischen zwei A-Rennen) hatte harte Intervalle. Jetzt: Woche 1 nach einem A-Rennen ohne Hartes und Langes, Woche 2 bzw. die Woche nach einem B-Rennen leicht, Stunden tiefer.
+- **Rennwoche (rennwoche-2.0):** Bei zwei Rennen in einer Woche zählte nur das erste. Ein C-Rennen wurde wie ein A-Rennen behandelt (zwei Wochen Taper, Woche leergeräumt); jetzt wird durchtrainiert, nur direkt davor und danach nichts Hartes oder Langes. Rennen am Montag oder Dienstag: Ruhetag und Aktivierung auch am Wochenende davor.
+- **Umplanen kennt den Renntag:** Beim Umplanen in der Rennwoche konnte eine Einheit (auch eine harte) auf den Renntag rutschen.
+- **Zwei harte an einem Tag:** nicht mehr auf einen Tag mit langer Einheit an Land (vorher: langer Lauf, VO2max Lauf und VO2max Rad am selben Sonntag, wenn Mo–Sa keine Zeit war).
+- **Wochenstunden-Kacheln:** «STUNDEN JE…» und «SPITZENWO…» waren auf dem iPhone abgeschnitten; Legende und ⓘ überlappen nicht mehr.
+- Testwerkzeuge: Der Simulator sieht jetzt auch die auf der Seite eingetragenen Rennen; Roboter-Bericht nennt den Skitour-Anschluss richtig (300 m).
+- Neu `tests/test_v9911.cjs`. Cache `notebook-v9911-szenarien-2026-12-08`. iPhone-Prüfung: offen 301.
+
 ## V9.91.0 · 08.12.2026 · Karte und Planer: Feinschliff im Layout (karte-feinschliff-1.0)
 Auftrag Silas (7.12.2026): Karten-Layout prüfen und verbessern. Klare Mängel aus Bildern der Demo im iPhone-Format:
 - Ebenen-Blatt: «Landeskarte s/w» war bei der Deckkraft abgeschnitten.

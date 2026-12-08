@@ -276,7 +276,8 @@
   V6.rennenPrio = function (races) {
     const R = (races || []).filter((r) => r && r.date).map((r) => Object.assign({}, r)).sort((a, b) => a.date.localeCompare(b.date));
     for (const r of R) if (!r.prio && /hamburg/i.test(r.name || "")) r.prio = "A";
-    if (R.length && !R.some((r) => r.prio === "A")) R[R.length - 1].prio = "A";
+    // V9.91.1: ein ausdrücklich als C eingetragenes Rennen wird nie zum A-Rennen (sonst zwei Wochen Taper für ein C-Rennen)
+    if (R.length && !R.some((r) => r.prio === "A")) { const l = R.slice().reverse().find((r) => r.prio !== "C"); if (l) l.prio = "A"; }
     for (const r of R) if (!r.prio) r.prio = "B";
     return R;
   };

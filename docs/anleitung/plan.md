@@ -415,7 +415,8 @@ Tests, Eigenes, Gesperrtes) bleibt, wie es ist. Entschieden von Claude nach «ja
 - **Nie zweimal Schwimmen am Tag** (auch auf von Hand gesetzten Tagen). «Zusammenlegen»: geht eine **lockere** Schwimmeinheit nur dort unter, wo schon geschwommen wird, wird sie mit der lockeren
   Schwimmeinheit des Tages zu einer längeren (höchstens bis zum Bereich der Vorlage, 90 min; `E.verteilung.zusammen`, Meldung). Eine CSS-Einheit wird nicht zusammengelegt (sie wandert oder fehlt).
 - **Nicht zwei harte am Tag** wie bisher definiert (`stoert`: gleiche Sportart oder beide an Land; CSS im Wasser neben hartem Rad ist die übliche Woche und bleibt erlaubt). Eine
-  **Schlüsseleinheit geht vor** dieser Regel: findet sie sonst nirgends Platz, kommt sie als letzte Möglichkeit zu einer anderen harten (Meldung «zwei harte Einheiten an einem Tag»), statt zu fehlen.
+  **Schlüsseleinheit geht vor** dieser Regel: findet sie sonst nirgends Platz, kommt sie als letzte Möglichkeit zu einer anderen harten (Meldung «zwei harte Einheiten an einem Tag»), statt zu fehlen. **Ausnahme (V9.91.1, 8.12.2026):** trägt der Tag schon eine **lange Einheit an Land**,
+  kommt keine zweite harte Landeinheit dazu – dann entfällt sie (gemeldet). Anlass: Mo–Sa ohne Zeit stapelte am Sonntag langen Lauf, VO2max Lauf und VO2max Rad.
 - **«Lange Ausfahrt» bleibt lang** (`V66.LANG_ANTEIL` = 0,75): eine lange Einheit wird höchstens um ein Viertel gekürzt (`minDauer`), nie auf das Minimum der Vorlage (Rad 90 min). Hat sie nirgends
   zu drei Vierteln Platz, heisst sie **«Grundlage»** (lockere Einheit derselben Sportart) in der Länge, die der beste Tag hergibt – aber nur ab der Hälfte ihrer Dauer (`V66.LANG_UMBENENNEN` = 0,5);
   darunter fragt die Seite, statt still viel Umfang zu verlieren. Meldung ««Lange Ausfahrt» am Sa als «Grundlage» 120 statt 220 min». Der Koppellauf entfällt dann mit Meldung.
@@ -529,3 +530,12 @@ Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus de
 - **Trainingslager (seit V9.90.0, trainingslager-1.0):** Planeinstellungen → Allgemein → Trainingslager (von, bis, 3–28 Tage; Umfang 110–160 %, Standard 130 %). Zuschlag je Lagertag (erste 7 Tage voll, danach halb), Woche höchstens 20 h; im Lager keine Erholungswoche, nach 5 und mehr Lagertagen eine Erholungswoche danach (nie zwei hintereinander); Taper-, B-Rennen- und Rennwochen ohne Zuschlag. In der Lagerwoche: lange Ausfahrt bis +25 %, langer Lauf +10 % (Aufbau-Grenze bleibt), lockere Rad-Ausfahrt bis 2 h 30 min, Rad am Montag, alle Sportarten haben an Lagertagen Zeit (`V66.mitLager`). Regel ändern = `V75.LAGER`, `V75.lagerWochen`, `V64.woche` (`lager`), `tests/test_v9900.cjs`.
 - **Grenzen:** ohne kommendes Rennen keine Erholungswochen im Rhythmus (`AN.saison` gibt null); wird ein Rennen mitten in der Woche geändert, rechnet auch der schon gelaufene Teil der Woche neu (es gibt keinen Schnappschuss der Tage davor).
 - Regel ändern = `js/v64-ui.js` (`kontext`), `AN.saison`, `tests/test_v9891.cjs`.
+
+## Rennen im Wochenplan (nach-rennen-1.0, rennwoche-2.0, V9.91.1, 8.12.2026)
+Regeln von Claude (Silas: «trainingstechnisch entscheidest du»); Test `tests/test_v9905.cjs`.
+- **Nach dem Rennen** (`V64.nachRennen`, C zählt nicht): Woche 1 nach A = «frei» (nichts Hartes, nichts Langes, kein Stufentest, höchstens 55 % der Basisstunden); Woche 2 nach A bzw. Woche 1 nach B = «leicht» (höchstens 65 %).
+- **Rennwoche:** jedes Rennen der Woche steht als Renntag. Zwischen zwei Rennen und am Tag vor einem C locker; Vortag eines A/B Aktivierung; zwei Tage vor dem ersten A/B frei.
+- **Nur C-Rennen:** normale Woche nach Verfügbarkeit; direkt davor und danach nichts Hartes, Langes oder Verdichtetes (`schutz` in `V66.verteilen`). Ein als C eingetragenes Rennen wird nie zum A-Rennen.
+- **Rennen am Montag/Dienstag:** Ruhetag und Aktivierung liegen in der Vorwoche (`vorRennen`).
+- **Umplanen** bekommt Renntag und `vorRennen` mit (`ctx.rennen`, `ctx.vorRennen` in `V66UI.aendernCtx`) – ohne das rutschten Einheiten auf den Renntag.
+

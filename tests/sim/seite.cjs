@@ -16,7 +16,9 @@ function seite(D, heute) {
     D, IS_DEMO: false, iso: isoLokal, pd: pdLokal, today: pdLokal(heute),
     esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
     fmt: (x, n) => (x == null ? "–" : Number(x).toFixed(n || 0)), dateCH: (s) => String(s), hmm: (s) => String(s), css: () => "", SPORTS: {},
-    races: () => (C.D.config && C.D.config.races) || [],
+    // wie index.html (alleRennen): Rennen aus den Daten plus die der Seite («pe-rennen»), sonst blieben auf der Seite eingetragene Rennen im Simulator unsichtbar
+    races: () => { const b = (C.D.config && C.D.config.races) || []; return win.V75UI && win.V75UI.rennenAlle ? win.V75UI.rennenAlle(b) : b; },
+    rennenBasis: () => (C.D.config && C.D.config.races) || [],
     pmc(key) {
       key = key || "tss";
       if (pmcMemo[key]) return pmcMemo[key];

@@ -615,6 +615,17 @@
     const T = (tage || []).map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).slice() }));
     if (!verf) return { tage: T, protokoll: P, geaendert: false };
     const V = T.map((t) => verf(t.date));
+    // V9.91.1 rennwoche-2.0: die zwei Tage vor einem Rennen zu Beginn der nächsten Woche (vorRennen) bleiben, wie sie sind. Mit nur C-Rennen ist es sonst eine normale
+    // Woche nach Verfügbarkeit: am Renntag ist nichts zu verteilen, direkt davor und danach kommt nichts Hartes, Langes oder Verdichtetes hin (schutz)
+    const nurC = T.some((t) => t.rennen) && T.every((t) => !t.rennen || t.rennen.prio === "C");
+    if (nurC || (T.some((t) => t.vorRennen) && !T.some((t) => t.rennen))) {
+      const renn = new Set(nurC ? T.filter((t) => t.rennen).map((t) => t.date) : []);
+      const nah = (i) => nurC && !!((T[i - 1] && T[i - 1].rennen) || (T[i + 1] && T[i + 1].rennen));
+      const verfR = renn.size ? (d) => (renn.has(d) ? { min: 0, sport: null, quelle: "rennen" } : verf ? verf(d) : null) : verf;
+      const R = V66.verteilen(T.map((t, i) => Object.assign({}, t, { rennen: undefined, vorRennen: undefined, schutz: nah(i) || undefined }, t.vorRennen || (nurC && t.rennen) ? { fest: true } : {})), verfR, opt);
+      R.tage = R.tage.map((t, i) => Object.assign({}, t, { rennen: T[i].rennen, vorRennen: T[i].vorRennen, schutz: undefined, fest: T[i].fest }));
+      return R;
+    }
     if (T.some((t) => t.rennen)) {                                    // Rennwoche: fester Ablauf, nichts verschieben – nur melden
       T.forEach((t, i) => { const v = V[i], d = t.einheiten.reduce((x, e) => x + (e.dauer || 0), 0);
         if (!t.fest && v && t.einheiten.length && ((v.min != null && d > v.min) || t.einheiten.some((e) => v.sport && V66.VF_SPORT.includes(e.sport) && !v.sport.includes(e.sport))))
@@ -688,6 +699,7 @@
       if (!e || e.art === "koppel") return null;
       if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
       if (!testOk) { const g = testGrund(i, e); if (g) return g; }                                                       // V9.73.0 testumfeld-1.0: ruhiges Umfeld um einen Rad-/Lauf-Test
+      if (T[i].schutz && (hart(e) || e.art === "lang")) return "direkt um das Rennen nichts Hartes oder Langes";          // V9.91.1 rennwoche-2.0
       if (e.sport === "schwimm" && belegt[i].some((x) => x.sport === "schwimm")) return "nie zweimal Schwimmen am Tag";
       if (!hartOk && hart(e) && belegt[i].some((x) => stoert(x, e))) return "nicht zwei harte Einheiten am Tag";       // wie bisher: gleiche Sportart oder beide an Land; CSS neben hartem Rad ist die übliche Woche
       if (werktag(i) && !handTag(i) && zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";
@@ -808,7 +820,8 @@
       if (i != null) { setzen(p, i, p.e, false); continue; }
       // V9.11: eine Schlüsseleinheit geht vor «nicht zwei harte am Tag» – lieber zwei harte an einem Tag (gemeldet) als gar keine; die übrigen Regeln gelten weiter
       if (hart(p.e)) {
-        const frei2 = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e, true);
+        // V9.91.1: aber nie zu zwei harten bzw. einer harten dazu, wenn der Tag schon eine lange Einheit an Land trägt (sonst langer Lauf + VO2max Lauf + VO2max Rad am selben Sonntag)
+        const frei2 = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e, true) && !(land(p.e) && belegt[j].some((x) => x.art === "lang" && land(x)));
         const i2 = waehle(p, (j) => frei2(j) && rest(j) >= p.e.dauer, eigen);
         if (i2 != null) {
           setzen(p, i2, p.e, false);
@@ -1070,7 +1083,7 @@
     if (Zd && !Zd.aus && !Zd.vorsichtig && typeof Zd.tl === "function") {
       const Z = V66.ZIEL, tlZ = (e) => { try { const x = Zd.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
       const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && !e.z1 && land(e);
-      const ruhig = (j) => !T[j].fest && !testTag.has(j) && !belegt[j].some(istTest) && !(!!B(j + 1) && B(j + 1).some(landTest)) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
+      const ruhig = (j) => !T[j].fest && !T[j].schutz && !testTag.has(j) && !belegt[j].some(istTest) && !(!!B(j + 1) && B(j + 1).some(landTest)) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
         && !kraftNah(j) && !aktLang(j - 1) && !aktLang(j + 1);
       // die kleinste Menge Tempo (in Blöcken), mit der die Last wieder bei tl0 ± 10 % liegt
       const finden = (e, d, tl0) => {
@@ -1216,7 +1229,7 @@
     const tage = Array.from({ length: 7 }, (_, i) => add(E.montag, i)).map((d) => {
       const t = E.tage[d] || {}, fest = d < ctx.heute || !!t.gesperrt;
       const einheiten = (t.einheiten || []).map((s) => { const e = V66.einheit(s, ctx.ctxE || {}); return e ? Object.assign(e, { spec: s }) : null; }).filter(Boolean);
-      return { date: d, wt: wtK(d), ruhetag: !einheiten.length, einheiten, fest };
+      return { date: d, wt: wtK(d), ruhetag: !einheiten.length, einheiten, fest, rennen: ctx.rennen ? ctx.rennen(d) : undefined, vorRennen: ctx.vorRennen ? ctx.vorRennen(d) : undefined };
     });
     const r = V66.verteilen(tage, ctx.verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE });
     for (const t of r.tage) if (!t.fest) {
@@ -1258,7 +1271,7 @@
     const tage = tageW.map((d) => {
       const t = E.tage[d] || {}, fest = d < ctx.heute || festTag(t);
       const einheiten = fest ? (t.einheiten || []).map((s) => V66.einheit(s, ctx.ctxE || {})).filter(Boolean) : (ctx.roh(d) || []).map((e) => Object.assign({}, e));
-      return { date: d, wt: wtK(d), ruhetag: !einheiten.length, einheiten, fest };
+      return { date: d, wt: wtK(d), ruhetag: !einheiten.length, einheiten, fest, rennen: ctx.rennen ? ctx.rennen(d) : undefined, vorRennen: ctx.vorRennen ? ctx.vorRennen(d) : undefined };
     });
     const r = { tage, protokoll: null };
     for (const t of r.tage) if (!t.fest) tag(t.date).einheiten = t.einheiten.map((e, i) => spezVon(e, `v-${t.date}-${i}`));
@@ -1354,7 +1367,8 @@
     let tlGestr = 0;
     if (ZZ && typeof ZZ.tl === "function") for (const p of pool) if (p.gestrichen && (["rad", "lauf", "schwimm"].includes(p.e.sport) || p.e.art === "draussen")) { try { const x = ZZ.tl(p.e); if (isNum(x)) tlGestr += x; } catch (err) { /* ohne Last */ } }
     // Eingänge für den Rechenkern: feste Tage ganz, sonst Anker und der Vorschlag des Tages; was vom Vorschlag an festen Tagen übrig ist, kommt dazu
-    const T = tageW.map((d, i) => ({ date: d, wt: wtK(d), ruhetag: !rohAm(d).length, fest: fest(d),
+    // V9.91.1: der Renntag gehört dazu – sonst schob das Umplanen Einheiten (auch harte) auf den Renntag und an den Vortag
+    const T = tageW.map((d, i) => ({ date: d, wt: wtK(d), ruhetag: !rohAm(d).length, fest: fest(d), rennen: ctx.rennen ? ctx.rennen(d) : undefined, vorRennen: ctx.vorRennen ? ctx.vorRennen(d) : undefined,
       einheiten: bleibt[i].map(bau).filter(Boolean).concat(fest(d) ? [] : pool.filter((p) => !p.weg && p.i === i).map((p) => Object.assign({}, p.e))) }));
     const extra = pool.filter((p) => !p.weg && fest(tageW[p.i]) && !istOrtsfest(p.e)).map((p) => ({ e: Object.assign({}, p.e), von: p.i }));
     const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante, wetter: ctx.wetter });
@@ -1576,7 +1590,7 @@
     const kap = (i) => (V[i] && isNum(V[i].min) ? V[i].min : null);
     const erlaubt = (i, sp) => !V[i] || !V[i].sport || V[i].sport.includes(sp);
     const rest = (i) => kap(i) - T[i].einheiten.reduce((x, e) => x + (e.dauer || 0), 0);
-    const offen = (i) => !T[i].fest && kap(i) > 0 && T[i].einheiten.some(zaehltZ);
+    const offen = (i) => !T[i].fest && !T[i].vorRennen && kap(i) > 0 && T[i].einheiten.some(zaehltZ);
     const testNah = (i) => [i, i + 1].some((j) => !!T[j] && T[j].einheiten.some(landTest));         // V9.73.0 testumfeld-1.0: am Testtag und am Tag davor nichts verlängern oder dazufügen
     const laengerbar = (e, i) => !!e && LAENGER.has(e.id) && !istEigen(e) && !e.dicht && !e.zusatz && !testNah(i) && erlaubt(i, e.sport) && !!V66.bereich(e.id) && tlE(e) != null;
     const Zs = T.map((t, i) => {
