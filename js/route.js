@@ -18,7 +18,7 @@
   RT.VERSIONS = { route: "route-1.2", hoehe: "hoehe-1.1", anstiege: "anstiege-1.0", zeit: "zeit-rt-1.3", wetter: "wetter-rt-1.2", varianten: "varianten-3.0",
     gravel: "gravel-rt-1.2", alternativen: "alternativen-1.1", wegpunkte: "wegpunkte-1.1", ortssuche: "ortssuche-1.0", belag: "belag-1.1", anfragen: "anfragen-1.0",
     // V5.8: Abschnitte von Hand, Skitourenrouten, Hangneigung, Wegende beim Wandern, MTB-Abfahrten, Windpfeile
-    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", mtbanstieg: "mtb-anstieg-1.0", wind: "windpfeile-1.1", teilen: "teilen-4.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
+    hand: "hand-1.0", spur: "eigene-spuren-1.0", skiroute: "skiroute-1.0", hang: "hangneigung-1.0", wegende: "wegende-1.0", mtb: "mtb-abfahrt-1.0", mtbtrail: "mtb-trail-1.0", mtbanstieg: "mtb-anstieg-1.0", mtbselbst: "mtb-selbst-1.0", wind: "windpfeile-1.1", teilen: "teilen-4.0", werte: "werte-im-graf-1.0", anstiegeGraf: "anstiege-im-graf-1.0", texte: "texte-kurz-1.0" };
   const isNum = (v) => typeof v === "number" && isFinite(v);
   const R_EARTH = 6371008.8, RAD = Math.PI / 180;
 
@@ -1766,7 +1766,7 @@
     let via = null, dv = Infinity;
     (route.vias || []).forEach((v, i) => { if (i > 0 && i < route.vias.length - 1 && Math.abs(v.d - P.d[k]) < 300 && P.ele[k] - RT.at(route, v.d).ele < 30 && Math.abs(v.d - P.d[k]) < dv) { dv = Math.abs(v.d - P.d[k]); via = i; } });
     const d = via != null ? route.vias[via].d : P.d[k], a = RT.at(route, d);
-    return { d, ele: a.ele, lon: a.lon, lat: a.lat, via, auf: RT.hm(route, 0, d).up, ab: RT.hm(route, d, route.L).down, am_ende: route.L - d < 200 };
+    return { d, ele: a.ele, lon: a.lon, lat: a.lat, via, auf: RT.hm(route, 0, d).up, ab: RT.hm(route, d, route.L).down, am_ende: route.L - d < 200, am_start: d < 200 };
   };
   /** Sperrpunkte auf dem Aufstieg (für «andere Strasse»): alle ~300 m ein Kreis von 15 m, nicht in den ersten und letzten
    *  300 m und nie näher als 80 m an den frei zu haltenden Punkten (Gipfel, Ziel); höchstens 20. */
@@ -1812,13 +1812,13 @@
    * bergauf auf dem Pfad fahren kann. Darum prüft die Seite die berechnete Route: Pfadabschnitte im Anstieg (je 40 m Fenster aus dem Höhenprofil) gelten als «schieben» ab 12 %
    * Steigung und als «tragen» ab 20 % oder bei MTB-Skala ≥ S3 bzw. SAC ≥ T3. Abfahrten über Pfade sind «belegt», wenn OSM eine MTB-Skala bis S3 angibt; ohne Skala «ohne Beleg»,
    * über S3 «zu schwer» – nichts davon wird geraten. */
-  RT.MTB_ANSTIEG = { fenster: 40, schieben: 0.12, tragen: 0.2, min_hm: 4, skala_anstieg: 2, skala_abfahrt: 3, sac_max: 2, umweg_f: 1.5, umweg_m: 2000, runden: 2 };
+  RT.MTB_ANSTIEG = { fenster: 40, schieben: 0.12, tragen: 0.2, min_hm: 4, skala_anstieg: 2, skala_abfahrt: 3, sac_max: 2, umweg_f: 1.5, umweg_m: 2000, runden: 2, abfahrt_luecke: 80, abfahrt_stueck: 300 };
   RT.pfadSeg = (s) => !!s && (s.way === "pfad" || s.way === "fussweg" || ((s.tags || {})["mtb:scale"] != null && s.way !== "fahrweg" && s.way !== "nebenstrasse"));
   /** Pfadabschnitte im Anstieg und Abfahrten über Pfade → { L, pfad_m, pfad_auf_hm, stellen: [{ d0, d1, L, auf, steigung, art: "schieben"|"tragen", skala, grund }], tragen_m, schieben_m,
-   *  abfahrt: { pfad_m, belegt_m, ohne_beleg_m, zu_schwer_m }, fahrbar }. Von Hand gezeichnete Abschnitte, eigene Spuren und Skitourenrouten zählen nicht (nicht geprüft). */
+   *  abfahrt: { pfad_m, belegt_m, ohne_beleg_m, zu_schwer_m, stellen: [{ d0, d1, pfad_m, teile: [{ d0, d1, pfad_m, belegt_m, ohne_beleg_m, zu_schwer_m }] }] }, fahrbar }. Von Hand gezeichnete Abschnitte, eigene Spuren und Skitourenrouten zählen nicht (nicht geprüft). */
   RT.mtbAnstiege = function (route, opt) {
     const O = Object.assign({}, RT.MTB_ANSTIEG, opt || {});
-    const out = { L: route && route.L ? route.L : 0, pfad_m: 0, pfad_auf_hm: 0, stellen: [], tragen_m: 0, schieben_m: 0, abfahrt: { pfad_m: 0, belegt_m: 0, ohne_beleg_m: 0, zu_schwer_m: 0 }, fahrbar: true };
+    const out = { L: route && route.L ? route.L : 0, pfad_m: 0, pfad_auf_hm: 0, stellen: [], tragen_m: 0, schieben_m: 0, abfahrt: { pfad_m: 0, belegt_m: 0, ohne_beleg_m: 0, zu_schwer_m: 0, stellen: [] }, fahrbar: true };
     if (!route || !route.segs || !route.profile) return out;
     const nr = (v) => { const x = v ? parseInt(String(v).slice(1), 10) : NaN; return isNum(x) ? x : null; };
     const F = [];
@@ -1837,7 +1837,8 @@
           else if (g >= O.schieben) { f.art = "schieben"; f.grund = `${Math.round(g * 100)} % steil`; }
         } else if (net <= -1) {                                   // Abfahrt über Pfad
           out.abfahrt.pfad_m += len;
-          if (skala == null) out.abfahrt.ohne_beleg_m += len; else if (skala > O.skala_abfahrt) out.abfahrt.zu_schwer_m += len; else out.abfahrt.belegt_m += len;
+          f.osm = skala == null ? "ohne_beleg_m" : skala > O.skala_abfahrt ? "zu_schwer_m" : "belegt_m";
+          out.abfahrt[f.osm] += len;
         }
         F.push(f);
       }
@@ -1851,6 +1852,21 @@
       cur.d1 = f.b; cur.auf += f.up; if (f.art === "tragen" && cur.art !== "tragen") { cur.art = "tragen"; cur.grund = f.grund; }
     }
     zu();
+    // mtb-selbst-1.0: Abfahrten über Pfade (Unterbrüche bis 80 m überbrückt), je mit Stücken von höchstens etwa 300 m, damit «schon selbst gefahren» auch für Teile einer langen Abfahrt stimmt
+    const gruppen = [];
+    for (const f of F) {
+      if (!f.osm) continue;
+      let g = gruppen[gruppen.length - 1];
+      if (!g || f.a - g.d1 > O.abfahrt_luecke) gruppen.push((g = { d0: f.a, d1: f.b, F: [] }));
+      g.d1 = f.b; g.F.push(f);
+    }
+    for (const g of gruppen) {
+      const n = Math.max(1, Math.ceil((g.d1 - g.d0) / O.abfahrt_stueck - 0.1)), weit = (g.d1 - g.d0) / n;
+      const T = Array.from({ length: n }, (_, i) => ({ d0: g.d0 + i * weit, d1: g.d0 + (i + 1) * weit, pfad_m: 0, belegt_m: 0, ohne_beleg_m: 0, zu_schwer_m: 0 }));
+      for (const f of g.F) { const x = T[Math.min(n - 1, Math.floor(((f.a + f.b) / 2 - g.d0) / weit))]; x.pfad_m += f.len; x[f.osm] += f.len; }
+      const teile = T.filter((x) => x.pfad_m > 0);
+      out.abfahrt.stellen.push({ d0: g.d0, d1: g.d1, pfad_m: teile.reduce((s, x) => s + x.pfad_m, 0), teile });
+    }
     for (const st of out.stellen) { if (st.art === "tragen") out.tragen_m += st.L; else out.schieben_m += st.L; }
     out.fahrbar = out.stellen.length === 0;
     return out;

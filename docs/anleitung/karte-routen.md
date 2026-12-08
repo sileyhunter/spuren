@@ -30,6 +30,12 @@
 - Im Planer gehört das «i» neben seine Bedienung (`.rp-opts`, `.rp-search` als Raster); diese Regeln stehen in `index.html` nach den Grundregeln der Suche, sonst greifen sie nicht.
 - Varianten-Tabelle: Zeit auf Minuten, Zahlenspalten nie umbrechen.
 
+## MTB: selbst gefahren und Planer-Blatt (V9.94.0, mtb-selbst-1.0, planer-blatt-2.0; Silas am 8.12.2026)
+- `RT.mtbAnstiege(route).abfahrt.stellen`: Abfahrten über Pfade (Unterbrüche bis 80 m), je mit `teile` bis etwa 300 m. `RSP.selbstGefahren`/`abfahrtBilanz` (`js/route-spuren.js`) prüfen je Teil die Mountainbike-Aufzeichnungen (`RSP.passt('mtb', …)`): höchstens 30 m daneben, 80 %, in Abfahrtsrichtung.
+- Die Richtung wird über die ganze Abfahrt bestimmt (Kette vorwärts gegen Kette rückwärts) und je Punkt zählen nur Spurteile höchstens 12 m weiter als die nächste: sonst täuscht in Kehren die Nachbarschlaufe eine Abfahrt vor. Diese beiden Regeln nicht lockern, ohne `tests/test_v9940.cjs` (Kehren) mitzudenken.
+- Nur Anzeige (MTB-Feld, Zeile «Gefahren» in den Abfahrtskarten); die Wahl der Route ändert sich nicht. Schieben ist aus einer Spur nicht erkennbar.
+- Planer-Blatt: `detailsUmschalten` zieht am Handy auf `full` und merkt die Höhe davor (`vorMehr`); `zeileZeigen` blendet `.rp-line` aus, wenn die Route den Wegen folgt, und bietet denselben Schalter als `#rp-magnet-m` im ⋯-Menü. Während einer Neuberechnung ändert sich nichts.
+
 ## Planer V5.8 (Wünsche vom 9.11.2026)
 - Wegpunkte `wegpunkte-1.1`: Punkt-Modus bleibt an, keine Obergrenze; neuer Punkt zwischen die Wegpunkte, zwischen denen er auf der Linie liegt
   (gleich nahe Abschnitte ±10 m: kleinerer Umweg), ohne Linie kleinster Umweg. Ein Punkt in einem Abschnitt von Hand macht beide Teile von Hand.

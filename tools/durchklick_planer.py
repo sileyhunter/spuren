@@ -74,8 +74,8 @@ IDS = ["rp-grip", "rp-scroll", "rp-sport2", "rp-sports", "rp-sub", "rp-magnet", 
        "pl-gpx-dl", "pl-garmin", "pl-gs", "pl-msg", "pl-gs-stand", "rp-garmin", "rp-details", "rp-dienste", "rp-opts", "rp-search", "rp-q", "rp-qrole", "rp-qres", "rp-vias",
        "pl-name", "pl-save", "rp-ski", "rp-kpis", "rp-when", "rp-var", "rp-mtb", "rp-alt", "rp-winter", "rp-ana", "rp-tabs", "rp-int", "rp-arr", "rp-wx", "rp-srcbox", "rp-live",
        "rp-speichern", "rs-zurueck", "rs-start", "rs-start-hinweis", "rs-wetter", "rs-msg",
-       "rp-bar", "rp-mini", "rp-menu", "rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del", "rp-undo-k", "rp-det-btn", "rp-more", "pl-fertig", "pl-close"]
-MENUE = ["rp-add", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del"]
+       "rp-bar", "rp-mini", "rp-menu", "rp-add", "rp-magnet-m", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del", "rp-undo-k", "rp-det-btn", "rp-more", "pl-fertig", "pl-close"]
+MENUE = ["rp-add", "rp-magnet-m", "rp-rev", "rp-loop", "rp-tr", "rp-undo", "rp-clear", "rp-new", "rp-del"]
 
 
 def wetter_antwort(u):
@@ -192,7 +192,7 @@ def main():
             pruefe(f"{name}: Sportleiste ohne Überlauf", K("(() => { const t = document.querySelector('.rp-top'); return t.scrollWidth <= t.clientWidth + 1 && [...document.querySelectorAll('#rp-sport2 [data-g]')].every(b => b.getBoundingClientRect().height < 60); })()"))
             pruefe(f"{name}: kein waagrechtes Scrollen im Blatt", K("(() => { const s = document.getElementById('rp-scroll'); return s.scrollWidth <= s.clientWidth + 1; })()"))
             pruefe(f"{name}: ohne Punkte zeigt die Leiste «Start antippen»", "Start antippen" in K("document.getElementById('rp-mini').textContent"))
-            pruefe(f"{name}: ⋯-Menü hat die acht Einträge in fester Reihenfolge", K("[...document.querySelectorAll('#rp-menu button')].map(b => b.id)") == MENUE)
+            pruefe(f"{name}: ⋯-Menü hat die Einträge in fester Reihenfolge, ohne Route ohne «… folgen»", K("[...document.querySelectorAll('#rp-menu button')].map(b => b.id)") == MENUE and K("document.getElementById('rp-magnet-m').hidden") is True)
             seite.screenshot(path=str(BILDER / f"{name}-1-leer.png"))
 
             # Start, Ziel: vor der Einwilligung geht nichts weg
@@ -353,6 +353,9 @@ def main():
                 wetter_frei["an"] = False
 
             # Details
+            blatt_vor = K("document.getElementById('planner').dataset.sheet")
+            if K("window.RTUI.route() && !window.RTUI.state().manual"):
+                pruefe(f"{name}: planer-blatt-2.0: steht die Route, ist die Anleitungszeile weg", K("document.querySelector('#planner .rp-line').checkVisibility()") is False)
             seite.click("#rp-det-btn")
             seite.wait_for_timeout(500)
             pruefe(f"{name}: Details offen", K("document.getElementById('rp-details').hidden") is False and K("document.getElementById('rp-det-btn').textContent") == "Mehr ▴")
@@ -361,7 +364,7 @@ def main():
             pruefe(f"{name}: Wegpunkte aufgelistet", K("document.querySelectorAll('#rp-vias li').length") == 2)
             pruefe(f"{name}: drei Dienste einzeln schaltbar", K("document.querySelectorAll('#rp-dienste [data-dienst]').length") == 3)
             if handy:
-                pruefe(f"{name}: Blatt wächst mit Details (nicht mehr min)", K("document.getElementById('planner').dataset.sheet") in ("half", "full"))
+                pruefe(f"{name}: planer-blatt-2.0: «Mehr» zieht das Blatt ganz auf", K("document.getElementById('planner').dataset.sheet") == "full", K("document.getElementById('planner').dataset.sheet"))
             if K("window.RTUI.route()"):
                 pruefe(f"{name}: Profil gezeichnet", K("document.getElementById('rp-svg').children.length") > 0)
             seite.screenshot(path=str(BILDER / f"{name}-5-details.png"))
@@ -385,6 +388,9 @@ def main():
             seite.click("#rp-det-btn")
             seite.wait_for_timeout(300)
             pruefe(f"{name}: Details wieder zu", K("document.getElementById('rp-details').hidden") is True)
+            if handy:
+                soll = "half" if blatt_vor == "min" else blatt_vor
+                pruefe(f"{name}: planer-blatt-2.0: «Mehr ▴» stellt die Blatthöhe davor wieder her", K("document.getElementById('planner').dataset.sheet") == soll, f"{blatt_vor} → {K('document.getElementById(\'planner\').dataset.sheet')}")
 
             # ⋯-Menü
             seite.click("#rp-more")
@@ -397,6 +403,7 @@ def main():
             seite.click("#rp-more"); seite.click("#rp-clear")
             seite.wait_for_timeout(400)
             pruefe(f"{name}: Alle Punkte löschen", K("window.RTUI.state().vias.length") == 0)
+            pruefe(f"{name}: planer-blatt-2.0: ohne Route ist die Anleitungszeile wieder da", K("document.getElementById('rp-sub').checkVisibility()") is True)
             pruefe(f"{name}: «Alle Punkte löschen» sagt, dass die gespeicherte Route bleibt (V9.44.4)", "gespeicherte Route bleibt" in K("document.getElementById('rp-sub').textContent"), K("document.getElementById('rp-sub').textContent"))
             seite.click("#rp-undo-k")
             seite.wait_for_timeout(500)
@@ -470,7 +477,11 @@ def main():
             warte_route()
             vor = len([g for g in gesendet if g == "brouter"])
             pruefe(f"{name}: Wandern routet über BRouter", vor > 0)
-            seite.click("#rp-magnet")
+            pruefe(f"{name}: planer-blatt-2.0: mit Route liegt «… folgen» im ⋯-Menü, die Zeile ist weg", K("document.querySelector('#planner .rp-line').checkVisibility()") is False and K("document.getElementById('rp-magnet-m').hidden") is False and "folgen" in K("document.getElementById('rp-magnet-m').textContent"))
+            seite.click("#rp-more")
+            pruefe(f"{name}: planer-blatt-2.0: «… folgen» im Menü ist sichtbar und mindestens 44 px hoch", K("(() => { const b = document.getElementById('rp-magnet-m'); return b.checkVisibility() && b.getBoundingClientRect().height >= 43.5; })()"), str(K("document.getElementById('rp-magnet-m').getBoundingClientRect().height")))
+            seite.screenshot(path=str(BILDER / f"{name}-8b-menue-folgen.png"))
+            seite.click("#rp-magnet-m")
             seite.wait_for_timeout(600)
             pruefe(f"{name}: Magnet aus", K("document.getElementById('rp-magnet').getAttribute('aria-pressed')") == "false" and K("window.RTUI.state().manual") is True)
             pruefe(f"{name}: Schalter heisst «Gerade Linie», wenn «… folgen» aus ist (V9.41.0, wegen-folgen-1.0)", K("document.getElementById('rp-magnet').textContent.trim()") == "Gerade Linie")
@@ -478,6 +489,7 @@ def main():
             pruefe(f"{name}: Magnet aus fragt keinen Dienst", nach == vor, f"{vor} → {nach}")
             pruefe(f"{name}: von Hand gekennzeichnet, nicht als Weg", "von Hand" in K("document.getElementById('rp-status').textContent + document.getElementById('rp-mini').textContent + document.getElementById('rp-sub').textContent"))
             pruefe(f"{name}: Magnet aus ist nicht bleibend", K("JSON.parse(localStorage.getItem('demo.sf.rt.consent')).routing") is True)
+            pruefe(f"{name}: planer-blatt-2.0: bei «Gerade Linie» ist die Zeile mit dem Schalter wieder da", K("document.querySelector('#planner .rp-line').checkVisibility()") is True and K("document.getElementById('rp-magnet-m').hidden") is True)
             seite.click("#rp-magnet")
             seite.wait_for_timeout(600)
             pruefe(f"{name}: Magnet wieder an", K("window.RTUI.state().manual") is False)

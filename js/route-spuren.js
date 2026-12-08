@@ -130,6 +130,101 @@
     return out;
   };
 
+  /* ---------------- MTB: Abfahrt schon selbst gefahren? (mtb-selbst-1.0) ----------------
+   * Silas am 7.12.2026: Abfahrten über Singletrails, «wenn belegt werden kann», dass sie gefahren werden; Beleg aus den eigenen Spuren. Ein Stück Abfahrt (höchstens etwa 300 m,
+   * RT.mtbAnstiege) gilt als selbst gefahren, wenn EINE eigene Mountainbike-Spur mindestens 80 % davon in Abfahrtsrichtung abdeckt (höchstens 30 m daneben). Verglichen wird über die
+   * ganze Abfahrt: passt die Spur rückwärts besser, wurde bergauf gefahren – so täuscht in Kehren die Nachbarschlaufe nichts vor. Ob geschoben wurde, sagt eine Spur nicht. */
+  RSP.SELBST = { VERSION: "mtb-selbst-1.0", abstand: 30, nachbar: 12, anteil: 0.8, raster: 25, sprung: 5, weitere: 8 };
+  /** Je Route-Punkt die Stellen der Spur, die höchstens 30 m daneben liegen und höchstens 12 m weiter als die nächste: [[{pos}]]. */
+  const naheStellen = (punkte, pts, O) => {
+    const g = grad(punkte[0].lat), XY = punkte.map((p) => [p.lon * g.kx, p.lat * g.ky]);
+    const x0 = Math.min(...XY.map((q) => q[0])) - O.abstand, x1 = Math.max(...XY.map((q) => q[0])) + O.abstand, y0 = Math.min(...XY.map((q) => q[1])) - O.abstand, y1 = Math.max(...XY.map((q) => q[1])) + O.abstand;
+    const nahe = [];                                         // nur die Spurstücke beim Ausschnitt der Abfahrt
+    let lauf = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const ax = pts[i][0] * g.kx, ay = pts[i][1] * g.ky, bx = pts[i + 1][0] * g.kx, by = pts[i + 1][1] * g.ky, L = RT.hav(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+      if (!(Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(ay, by) < y0 || Math.min(ay, by) > y1)) nahe.push({ ax, ay, vx: bx - ax, vy: by - ay, pos: lauf, L });
+      lauf += L;
+    }
+    return XY.map(([x, y]) => {
+      const alle = []; let dmin = Infinity;
+      for (const s of nahe) {
+        const l2 = s.vx * s.vx + s.vy * s.vy, t = l2 > 0 ? Math.max(0, Math.min(1, ((x - s.ax) * s.vx + (y - s.ay) * s.vy) / l2)) : 0;
+        const d = Math.hypot(s.ax + s.vx * t - x, s.ay + s.vy * t - y);
+        if (d <= O.abstand) { alle.push({ d, pos: s.pos + t * s.L }); if (d < dmin) dmin = d; }
+      }
+      return alle.filter((c) => c.d <= dmin + O.nachbar);
+    });
+  };
+  /** Längste Kette von Route-Punkten, deren Spurstellen vorwärts laufen (richtung 1) bzw. rückwärts (−1), ungefähr so schnell wie die Route: Liste der Punkt-Nummern. */
+  const kette = (punkte, cand, richtung, belegt, O) => {
+    let best = null;
+    const K = cand.map(() => []);
+    for (let i = 0; i < cand.length; i++) {
+      if (belegt.has(i)) continue;
+      for (const c of cand[i]) {
+        const z = { i, pos: richtung * c.pos, n: 1, vor: null };
+        z.erste = z;
+        for (let j = i - 1; j >= Math.max(0, i - 1 - O.sprung); j--) {
+          const ds = punkte[i].d - punkte[j].d;
+          for (const v of K[j]) {
+            const dp = z.pos - v.pos;
+            if (dp >= 0.5 * ds - 20 && dp <= 1.5 * ds + 40 && v.n + 1 > z.n) { z.n = v.n + 1; z.vor = v; z.erste = v.erste; }
+          }
+        }
+        K[i].push(z);
+        // die Kette muss wirklich vorwärts gekommen sein (sonst zählte eine Spur, die nur quer über den Weg führt)
+        if ((!best || z.n > best.n) && z.pos - z.erste.pos >= 0.6 * (punkte[i].d - punkte[z.erste.i].d) && z.n > 1) best = z;
+      }
+    }
+    const idx = [];
+    for (let z = best; z; z = z.vor) idx.push(z.i);
+    return idx.reverse();
+  };
+  /** Welche Route-Punkte `punkte` ([{lon, lat, d}] in Fahrtrichtung) hat die Spur `pts` in GLEICHER Richtung überfahren? Menge der Punkt-Nummern; leer, wenn sie rückwärts besser passt.
+   *  Neben der längsten Kette zählen höchstens zwei weitere ab etwa 200 m (die Fahrt verliess den Weg und kam wieder). */
+  RSP.deckung = function (punkte, pts, opt) {
+    const O = Object.assign({}, RSP.SELBST, opt || {}), out = new Set();
+    if (!punkte || punkte.length < 2 || !pts || pts.length < 2) return out;
+    const cand = naheStellen(punkte, pts, O);
+    const hin = kette(punkte, cand, 1, out, O);
+    if (!hin.length || kette(punkte, cand, -1, out, O).length > hin.length + 1) return out;
+    hin.forEach((i) => out.add(i));
+    for (let k = 0; k < 2; k++) {
+      const mehr = kette(punkte, cand, 1, out, O);
+      if (mehr.length < O.weitere) break;
+      mehr.forEach((i) => out.add(i));
+    }
+    return out;
+  };
+  /** Je Stück jeder Abfahrt (stellen aus RT.mtbAnstiege) die jüngste eigene Mountainbike-Fahrt, die mindestens 80 % davon in Abfahrtsrichtung abdeckt: [{teil, spur: {id, name, date} oder null}].
+   *  Reine Rechnung im Gerät. */
+  RSP.selbstGefahren = function (route, stellen, acts, opt) {
+    const O = Object.assign({}, RSP.SELBST, opt || {}), out = [];
+    for (const st of stellen || []) {
+      const L = st.d1 - st.d0, n = Math.max(2, Math.round(L / O.raster)), punkte = [];
+      for (let i = 0; i <= n; i++) { const d = st.d0 + (L * i) / n, a = RT.at(route, d); punkte.push({ lon: a.lon, lat: a.lat, d }); }
+      const teile = (st.teile || [st]).map((teil) => ({ teil, spur: null, nr: punkte.map((p, i) => (p.d >= teil.d0 - 1 && p.d <= teil.d1 + 1 ? i : -1)).filter((i) => i >= 0) }));
+      for (const sp of RSP.kandidaten(acts, "mtb", punkte.map((p) => [p.lon, p.lat]))) {
+        if (teile.every((x) => x.spur)) break;
+        const gefahren = RSP.deckung(punkte, sp.pts, O);
+        if (!gefahren.size) continue;
+        for (const x of teile) if (!x.spur && x.nr.length && x.nr.filter((i) => gefahren.has(i)).length / x.nr.length >= O.anteil) x.spur = { id: sp.id, name: sp.name, date: sp.date };
+      }
+      for (const x of teile) out.push({ teil: x.teil, spur: x.spur });
+    }
+    return out;
+  };
+  /** Zusammenfassung für die Anzeige: Meter Pfad-Abfahrt selbst gefahren / nicht (nach OSM aufgeteilt) und das Datum der letzten Fahrt dort. */
+  RSP.abfahrtBilanz = function (route, abfahrt, acts) {
+    const o = { selbst_m: 0, selbst_schwer_m: 0, nicht_m: 0, belegt_m: 0, ohne_beleg_m: 0, zu_schwer_m: 0, zuletzt: "" };
+    for (const { teil, spur } of RSP.selbstGefahren(route, (abfahrt && abfahrt.stellen) || [], acts)) {
+      if (spur) { o.selbst_m += teil.pfad_m; o.selbst_schwer_m += teil.zu_schwer_m; if (spur.date > o.zuletzt) o.zuletzt = spur.date; }
+      else { o.nicht_m += teil.pfad_m; o.belegt_m += teil.belegt_m; o.ohne_beleg_m += teil.ohne_beleg_m; o.zu_schwer_m += teil.zu_schwer_m; }
+    }
+    return o;
+  };
+
   const km1 = (m) => (m / 1000).toFixed(1);
   /** Von `a` nach `b` einer eigenen Spur folgen. `spuren` aus RSP.kandidaten. Rückgabe wie RT.skiPfad:
    *  {ok, pts, len, snapA, snapB, luft, spur:{id,name,date,sport}, v} oder {ok:false, grund}. Nie still: der Grund steht im Ergebnis. */

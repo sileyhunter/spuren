@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.94.0 · 08.12.2026 · MTB: Abfahrt schon selbst gefahren? · Planer-Blatt ruhiger (mtb-selbst-1.0, planer-blatt-2.0)
+Auftrag Silas (7.12.2026): «belegt» soll aus eigenen Spuren kommen; die beiden Planer-Vorschläge und das MTB-Verfahren am 8.12. mit «du kannst weiterfahren» freigegeben.
+- **Selbst gefahren (mtb-selbst-1.0):** Abfahrten über Pfade werden mit deinen Mountainbike-Aufzeichnungen verglichen: höchstens 30 m daneben, in Abfahrtsrichtung, je Stück von höchstens etwa 300 m zu mindestens 80 %. Das MTB-Feld sagt «selbst gefahren x km (zuletzt …), nicht selbst gefahren y km» und für den Rest, was OSM sagt; die Abfahrtskarten haben eine Zeile «Gefahren». Eine nur bergauf gefahrene Strecke zählt nicht. Alles rechnet im Gerät, nichts wird gesendet. Die Route selbst ändert sich dadurch nicht.
+- **Grenzen:** Ob du geschoben hast, sagt eine Spur nicht (bei Stellen über S3 steht das dabei). Liegen Kehren näher beieinander als der GPS-Fehler (etwa 15–20 m), kann der Vergleich danebenliegen. Daten anderer Fahrer gibt es nicht.
+- **«Mehr» (planer-blatt-2.0):** zieht das Blatt am Handy ganz auf; «Mehr ▴» stellt die Höhe davor wieder her. Ein Wegpunkt in der Liste angetippt zieht das Blatt auf halb, damit die Karte zu sehen ist.
+- **Anleitungszeile:** weg, sobald die Route steht; «… folgen» liegt dann im ⋯-Menü. Bei «Gerade Linie» und ohne Route bleibt die Zeile.
+- Behoben: Begann die Route am höchsten Punkt, bot die MTB-Karte an, den Start als Umkehrpunkt zu setzen.
+- Neu `tests/test_v9940.cjs`, `tools/durchklick_planer.py` erweitert. Cache `notebook-v9940-selbst-gefahren-2026-12-08`. iPhone-Prüfung: offen 305.
+
 ## V9.93.0 · 08.12.2026 · Zwei offene Planungspunkte (offen 293 b und c)
 Silas am 8.12.2026: «falls noch was offen ist kannst du das fertig machen». Trainingsregeln von Claude.
 - **Wiedereinstieg über den Montag (wiedereinstieg-1.1):** Gehen Ferien (von Hand auf «keine Zeit») übers Wochenende, sind die ersten zwei Tage danach locker, auch wenn sie in die neue Woche fallen. Freie Tage der Standardwoche zählen nicht.

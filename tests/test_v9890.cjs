@@ -94,7 +94,7 @@ test("Tag nach Krankheitszeichen: «vorsichtig» als Vorschlag, auch wenn die Mo
 test("Version und Doku: V9.89.0 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.89\.0 · 07\.12\.2026 · Plan-Anpassung: Nachholen wirkt, Abbruch, Krankheit \(plan-anpassung-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n292\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause)-2026-12-0[78]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren)-2026-12-0[78]"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9890\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.89\.0 \(Plan-Anpassung/);
   assert.match(R("docs/anleitung/plan.md"), /plan-anpassung-1\.0/);

@@ -189,6 +189,7 @@
         <p class="rp-wxz-dunkel warn-t" id="rp-wxz-dunkel" hidden></p>
         <div class="rp-menu" id="rp-menu" role="menu" aria-label="Weitere Werkzeuge" hidden>
           <button class="btn" role="menuitem" id="rp-add" aria-pressed="true" title="Tippen in die Karte setzt Punkte">＋ Punkt</button>
+          <button class="btn on" role="menuitem" id="rp-magnet-m" aria-pressed="true" hidden></button>
           <button class="btn" role="menuitem" id="rp-rev" title="Reihenfolge umdrehen und neu routen">Route umkehren</button>
           <button class="btn" role="menuitem" id="rp-loop">Hin und zurück</button>
           <button class="btn" role="menuitem" id="rp-tr" title="Passende Route zu einer geplanten Einheit">Training → Route</button>
@@ -1322,6 +1323,15 @@
     b.textContent = ST.manual ? "Gerade Linie" : "✓ " + t;          // aus: der Schalter nennt, was jetzt gilt; an: mit Haken (V9.70.0: im Video tippte Silas «Strassen folgen» und schaltete es damit aus)
     b.title = ST.manual ? "Gerade Linie von Hand zwischen deinen Punkten (nicht geprüft). Antippen: " + t + "." : ST.sport === "skitour" ? t + ": die Linie folgt den Skitourenrouten, wo es welche gibt. Antippen = gerade Linie von Hand." : t + ": die Linie rastet auf erlaubte Wege ein. Antippen = gerade Linie von Hand.";
   }
+  /** planer-blatt-2.0 (Silas 8.12.2026): steht die Route und folgt sie den Wegen, verschwindet die Anleitungszeile, damit Hinweise, Warnungen und Profil
+   *  weiter oben stehen; der Schalter «… folgen» liegt dann im ⋯-Menü. Bei «Gerade Linie» bleibt die Zeile (der Zustand soll sichtbar sein). */
+  function zeileZeigen() {
+    const sub = $("rp-sub"), m = $("rp-magnet-m"), b = $("rp-magnet"); if (!sub || !m || !b) return;
+    if (ST.busy && ST.vias.length >= 2) return;                             // während neu gerechnet wird, springt nichts
+    const weg = !!route && ST.vias.length >= 2 && !ST.manual, zeile = sub.parentElement;
+    m.hidden = !weg; m.textContent = b.textContent; m.title = b.title;
+    if (zeile.hidden !== weg) { zeile.hidden = weg; nachSheet(); }          // das kleine Blatt richtet seine Höhe nach dem Inhalt
+  }
   const gemerkt = () => S.get("sport2_gruppe", {});
   /** Sportart wechseln (Leiste, Unterleiste): merkt sie für nächstes Mal und je Gruppe. */
   function setSport(s) {
@@ -1378,6 +1388,7 @@
       : ST.addMode ? (n === 0 ? "Tippe in die Karte oder suche einen Ort: Start setzen." : n === 1 ? "Tippe in die Karte oder suche einen Ort: Ziel setzen."
         : "Tippe in die Karte: Zwischenziel einfügen – Start A und Ziel B bleiben fest.")
       : n >= 2 ? "Route antippen oder Profil ziehen. «＋ Zwischenziel» fügt Punkte ein; A und B verschieben = Start bzw. Ziel ändern." : "";
+    zeileZeigen();
   }
   function renderStatus(busyText) {
     const box = $("rp-status");
@@ -1681,7 +1692,7 @@
     if (MTB.key !== sig) MTB = { key: sig, busy: false, list: null, chosen: null, fehler: null };
     const basis = MTB.basis || route, H = RT.hoechsterPunkt(basis), n = ST.vias.length;
     const hin = mtbHinweis();
-    if (H.am_ende || H.ab < 30) { box.innerHTML = hin; box.hidden = !hin; return; }
+    if (H.am_ende || H.am_start || H.ab < 30) { box.innerHTML = hin; box.hidden = !hin; return; }       // beginnt die Route am höchsten Punkt, gibt es keinen Umkehrpunkt zu setzen
     box.hidden = false;
     if (H.via == null) {
       box.innerHTML = hin + `<div class="rp-card"><b>Abfahrt wählen</b><p class="hint">Höchster Punkt bei km ${km(H.d)} (${fmt(H.ele)} m ü. M.), danach ${fmt(H.ab)} Hm bergab. Setze ihn als Umkehrpunkt, dann prüfe ich die Abfahrt über Singletrail, eine andere Strasse oder den gleichen Weg.</p>
@@ -1702,15 +1713,24 @@
       const belag = [["Natur", K.natur_m], ["Kies", K.kies_m], ["Asphalt", K.asphalt_m]].filter((x) => x[1] > 1).map((x) => `${x[0]} ${km(x[1])} km`).join(" · ") || "–";
       const erl = K.unklar_m + K.verboten_m + K.schieben_m > 20 ? `<span class="warn-t">${[["verboten", K.verboten_m], ["schieben", K.schieben_m], ["unklar", K.unklar_m]].filter((x) => x[1] > 20).map((x) => `${x[0]} ${km(x[1])} km`).join(" · ")}</span>` : "ok";
       const skala = K.trail_m > 1 ? (K.mtbMax ? ` (Skala bis ${K.mtbMax}${K.ohne_skala_m > 50 ? `, ${km(K.ohne_skala_m)} km ohne Angabe` : ""})` : " (MTB-Skala: keine Angabe)") : "";
+      const F = RT.mtbAnstiege(o.route).abfahrt, B = F.pfad_m > 50 ? abfahrtBilanz(o.route, F) : null;
+      const gef = !B ? "" : `<div class="rp-mo-k"><span>Gefahren</span>${B.selbst_m > 20 ? `${km(B.selbst_m)} von ${km(F.pfad_m)} km Pfad-Abfahrt${B.zuletzt && window.RSP ? ` (${window.RSP.datum(B.zuletzt)})` : ""}` : "noch nie selbst"}</div>`;
       return `<div class="rp-mo${on ? " on" : ""}"><div class="rp-mo-h"><span class="rp-altnr abfahrt">${o.nr}</span> <b>${esc(o.label)}</b>${on ? '<span class="sel">gewählt</span>' : `<button class="btn rp-vbtn" data-mtb="${o.k}" aria-label="Abfahrt «${esc(o.label)}» wählen">Wählen</button>`}</div>
         ${o.doppelt ? `<small class="muted">${o.fast ? "grösstenteils " : ""}gleich wie «${esc(o.doppelt)}»</small>` : ""}
         <div class="rp-mo-k">${km(K.L)} km · ↓ ${fmt(K.ab)} Hm · Trail ${fmt(K.trail_pct)} %${skala}</div>
-        <div class="rp-mo-k"><span>Belag</span>${belag}</div>
+        <div class="rp-mo-k"><span>Belag</span>${belag}</div>${gef}
         <div class="rp-mo-k"><span>Erlaubt?</span>${erl}${K.einbahn_m > 20 ? ` · <span class="warn-t">Einbahn ${km(K.einbahn_m)} km</span>` : ""}</div></div>`; };
     box.innerHTML = hin + `<div class="rp-card">${kopf}
       <div class="rp-mol">${MTB.list.map(z).join("")}</div>
       <p class="hint erkl">Grau auf der Karte (Buchstabe antippen = wählen). Trail = Pfade laut OSM, MTB-Skala S0–S5 aus OSM (fehlt oft: «keine Angabe», nie geraten). «Unklar» = Pfad ohne Velo-Angabe: kantonale Regel und Signalisation prüfen. ${MTB.list.some((o) => o.k === "gleich") ? "Gleicher Weg = dein Aufstieg rückwärts (Einbahnen werden gemeldet)." : ""}</p></div>`;
     box.querySelectorAll("[data-mtb]").forEach((b) => (b.onclick = () => waehleAbfahrt(b.dataset.mtb)));
+  }
+  /** mtb-selbst-1.0: je Route einmal rechnen (nur eigene Mountainbike-Fahrten, bleibt im Gerät). */
+  const BILANZ = new WeakMap();
+  function abfahrtBilanz(r, F) {
+    if (!window.RSP) return { selbst_m: 0, selbst_schwer_m: 0, nicht_m: F.pfad_m, belegt_m: F.belegt_m, ohne_beleg_m: F.ohne_beleg_m, zu_schwer_m: F.zu_schwer_m, zuletzt: "" };
+    if (!BILANZ.has(r)) BILANZ.set(r, window.RSP.abfahrtBilanz(r, F, C.D ? C.D.activities : []));
+    return BILANZ.get(r);
   }
   /** mtb-anstieg-1.0: was die Prüfung der Route gefunden hat (Anstiege über Pfade, Abfahrten über Pfade mit und ohne Beleg) – nichts geraten. */
   function mtbHinweis() {
@@ -1724,9 +1744,11 @@
       teile.push(`<p class="hint"><b>Anstiege fahrbar:</b> ${km(K.vorher_m)} km Anstieg über Pfade zum Schieben oder Tragen wurden umfahren${K.umweg_m > 50 ? ` (${K.umweg_m > 0 ? "+" : "−"}${km(Math.abs(K.umweg_m))} km)` : ""}.</p>`);
     }
     const F = A.abfahrt;
-    if (F.pfad_m > 50) {
-      const t = [["belegt (OSM-MTB-Skala bis S3)", F.belegt_m], ["ohne Beleg (keine Skala)", F.ohne_beleg_m], ["zu schwer (über S3)", F.zu_schwer_m]].filter((x) => x[1] > 20).map((x) => `${x[0]} ${km(x[1])} km`).join(" · ");
-      teile.push(`<p class="hint"><b>Abfahrten über Pfade:</b> ${t}. Ohne Skala heisst: OSM sagt nichts zur Befahrbarkeit, die Seite rät nicht.</p>`);
+    if (F.pfad_m > 50) {                       // mtb-selbst-1.0: zuerst, was du selbst schon gefahren bist; für den Rest sagt nur OSM etwas
+      const B = abfahrtBilanz(route, F);
+      const eigen = B.selbst_m > 20 ? `selbst gefahren ${km(B.selbst_m)} km${B.zuletzt && window.RSP ? ` (zuletzt ${window.RSP.datum(B.zuletzt)})` : ""}` : "noch keine selbst gefahren";
+      const osm = [["Skala bis S3", B.belegt_m], ["ohne Angabe", B.ohne_beleg_m], ["über S3, zu schwer", B.zu_schwer_m]].filter((x) => x[1] > 20).map((x) => `${x[0]} ${km(x[1])} km`).join(" · ");
+      teile.push(`<p class="hint rp-selbst"><b>Abfahrten über Pfade:</b> ${eigen}${B.selbst_m > 20 && B.nicht_m > 20 ? `, nicht selbst gefahren ${km(B.nicht_m)} km` : ""}.${osm ? ` Nicht selbst gefahren laut OSM: ${osm}.` : ""}${B.selbst_schwer_m > 20 ? " Auf deiner Spur liegen Stellen über S3; ob du dort geschoben hast, sagt sie nicht." : ""}</p>`);
     }
     return teile.length ? `<div class="rp-card">${teile.join("")}</div>` : "";
   }
@@ -2349,6 +2371,7 @@
     $("rp-sport2").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) setSport(PS.nachGruppenTipp(b.dataset.g, ST.sport, gemerkt())); });
     $("rp-sports").addEventListener("click", (e) => { const b = e.target.closest("[data-s]"); if (b) setSport(b.dataset.s); });
     $("rp-magnet").onclick = () => magnetUmschalten();
+    $("rp-magnet-m").onclick = () => magnetUmschalten();
     $("rp-opts").addEventListener("change", (e) => {
       const o = e.target.dataset.o; if (!o) return;
       ST.opts[o] = e.target.type === "checkbox" ? e.target.checked : e.target.value; S.set("opts", ST.opts);
@@ -2370,7 +2393,7 @@
       else if (b.dataset.up != null) { const i = +b.dataset.up; swap(i, i - 1); fertig("umsortiert"); }
       else if (b.dataset.dn != null) { const i = +b.dataset.dn; swap(i, i + 1); fertig("umsortiert"); }
       else if (b.dataset.del != null) { const i = +b.dataset.del; if (i > 0) hn[i - 1] = hn[i - 1] || hn[i] || null; v.splice(i, 1); nm.splice(i, 1); pz.splice(i, 1); hn.splice(i, 1); fertig("entfernt"); }
-      else if (b.dataset.z != null && map) map.easeTo({ center: ST.vias[+b.dataset.z], zoom: Math.max(map.getZoom(), 14), duration: reduce() ? 0 : 500 });
+      else if (b.dataset.z != null && map) { if (innerWidth <= 760 && ST.sheet === "full") setSheet("half"); map.easeTo({ center: ST.vias[+b.dataset.z], zoom: Math.max(map.getZoom(), 14), duration: reduce() ? 0 : 500 }); }
     });
     $("rp-add").onclick = () => setAddMode(!ST.addMode);
     $("rp-tr").onclick = () => { if (window.TRUI) window.TRUI.show({}); };
@@ -2612,13 +2635,19 @@
     if (innerWidth <= 760 && ST.sheet === "min") setSheet("half");
     const sr = $("rp-saverow"); if (sr && !sr.hidden && sr.scrollIntoView) sr.scrollIntoView({ block: "nearest" });
   }
-  /** Mehr ▾ (stufen-1.0, früher «Details»): alles Bisherige ausser dem Profil (Einstellungen, Wegpunkte, Profil, Wetter …); zu Beginn zu. */
+  /** Mehr ▾ (stufen-1.0, früher «Details»): alles Bisherige ausser dem Profil (Einstellungen, Wegpunkte, Profil, Wetter …); zu Beginn zu.
+   *  planer-blatt-2.0 (Silas 8.12.2026): am Handy zieht «Mehr» das Blatt ganz auf; beim Zuklappen kommt die Höhe davor zurück (mindestens halb). */
+  let vorMehr = null;
   function detailsUmschalten(an) {
     const d = $("rp-details"), b = $("rp-det-btn"); if (!d || !b) return;
     an = an === undefined ? d.hidden : !!an;
     d.hidden = !an; b.setAttribute("aria-expanded", String(an)); b.textContent = an ? "Mehr ▴" : "Mehr ▾"; b.classList.toggle("on", an);
     if (an) menuZu();
-    if (an && innerWidth <= 760 && ST.sheet === "min") setSheet("half"); else nachSheet();
+    const zurueck = !an && innerWidth <= 760 && ST.sheet === "full" ? vorMehr : null;
+    if (an) vorMehr = null;                                                // war das Blatt schon ganz offen, bleibt es beim Zuklappen ganz offen
+    if (an && innerWidth <= 760 && ST.sheet !== "full") { vorMehr = ST.sheet === "min" ? "half" : ST.sheet; setSheet("full"); }
+    else if (zurueck) { vorMehr = null; setSheet(zurueck); }
+    else nachSheet();
     requestAnimationFrame(() => {
       if (an) { const sc = $("rp-scroll"); sc.scrollTop += d.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4; }      // Details beginnen am oberen Rand des Blatts
       drawChart(); renderInfo();

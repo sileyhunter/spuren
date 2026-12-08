@@ -656,8 +656,10 @@ def main():
                 seite.click("#rp-grip"); seite.wait_for_timeout(500); seite.click("#rp-grip"); seite.wait_for_timeout(500)
                 pruefe(f"{name}: Griff: nach ganz kommt wieder klein", K("document.getElementById('planner').dataset.sheet") == "min")
                 seite.click("#rp-det-btn"); seite.wait_for_timeout(600)
-                pruefe(f"{name}: Planer Details: Blatt wächst, alle Tippflächen ≥ 44 px", K("document.getElementById('planner').dataset.sheet") in ("half", "full") and klein() == [], str(klein()))
+                pruefe(f"{name}: Planer Details: Blatt geht ganz auf (planer-blatt-2.0), alle Tippflächen ≥ 44 px", K("document.getElementById('planner').dataset.sheet") == "full" and klein() == [], str(klein()))
                 seite.screenshot(path=str(BILDER / f"{name}-10-planer-details.png"))
+                seite.click("#rp-det-btn"); seite.wait_for_timeout(600)
+                pruefe(f"{name}: Planer «Mehr ▴»: wieder halb, die Karte ist zu sehen", K("document.getElementById('planner').dataset.sheet") == "half")
                 seite.click("#btn-plan"); seite.wait_for_timeout(300)      # V9.52.0: ✕ gibt es nur bei ganz offenem Blatt – hier schliesst der Planen-Knopf
                 pruefe(f"{name}: Planer zu", K("document.getElementById('planner').hidden"))
             ctx.close()

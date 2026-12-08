@@ -146,5 +146,5 @@ test("Dokumentation und Zwischenspeicher: V9.90.3 in Änderungsliste, offenen Pu
   assert.match(R("docs/anleitung/karte-routen.md"), /mtb-anstieg-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /mtb-anstieg-1\.0/);
   assert.match(R("CLAUDE.md"), /test_v9903/);
-  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause)-2026-12-0[78]/);
+  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren)-2026-12-0[78]/);
 });
