@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.91.0 · 08.12.2026 · Karte und Planer: Feinschliff im Layout (karte-feinschliff-1.0)
+Auftrag Silas (7.12.2026): Karten-Layout prüfen und verbessern. Klare Mängel aus Bildern der Demo im iPhone-Format:
+- Ebenen-Blatt: «Landeskarte s/w» war bei der Deckkraft abgeschnitten.
+- Planer «Mehr»: die «i» standen allein auf einer Zeile, jetzt neben der Option bzw. der Suche; ohne Option steht dort «So wird geroutet».
+- Suchfeld: Platzhalter «Ort suchen» (vorher abgeschnitten). Wegpunkt-Knöpfe ↑ ↓ ✕ 44 statt 34 px breit.
+- Rennrad-Varianten: die Zeit lief über vier Zeilen; in der Tabelle jetzt auf Minuten, Zahlen einzeilig, «Gravel km» im Kopf.
+- Neu `tests/test_v9910.cjs`. Cache `notebook-v9910-karte-feinschliff-2026-12-08`. iPhone-Prüfung: offen 300.
+
 ## V9.90.4 · 07.12.2026 · Stufentest: Plausibilitätsprüfung vor den Zonen (stufentest-plausibel-1.0)
 Silas am 7.12.2026: «Was passiert, wenn die Laktatwerte auf einmal schlecht sind, der Stufentest schlecht läuft – werden die Zonen richtig angepasst? Wertet er die Stufentests richtig aus?»
 - **Befund (richtig so):** Ein Stufentest ändert die Zonen nie von selbst. LT1 und LT2 kommen aus mehreren Methoden (SOMC, Basis + 0,5, log-log; Dickhuth, modifiziertes Dmax), ungültige Methoden werden ausgeschlossen und genannt, nichts wird extrapoliert; der Vorschlag verlangt einen bestätigten Test und deine Bestätigung. 2 und 4 mmol/l sind nur Orientierung. Es fehlte der Blick auf die Abweichung: Ein müder Testtag sah aus wie echter Formverlust.

@@ -155,7 +155,7 @@
         <div class="rp-details" id="rp-details" hidden>
           <div class="rp-opts" id="rp-opts"></div>
           <div class="rp-search" id="rp-search">
-            <div class="row"><input type="search" id="rp-q" placeholder="Ort suchen, z. B. Paspels" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search">
+            <div class="row"><input type="search" id="rp-q" placeholder="Ort suchen" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search">
               <select id="rp-qrole" aria-label="Nächster Punkt aus Karte oder Suche wird"><option value="auto">automatisch</option><option value="start">als Start</option><option value="ziel">als Ziel</option><option value="via">als Zwischenziel</option></select></div>
             <ul class="rp-qres" id="rp-qres" role="listbox" aria-label="Suchergebnisse" hidden></ul>
             <p class="hint erkl rp-qhint">Suche über swisstopo (api3.geo.admin.ch); gesendet wird nur der eingegebene Text.</p>
@@ -1339,7 +1339,7 @@
       if (o.werte) return `<label class="rp-opt">${esc(o.label)} <select data-o="${k}">${o.werte.map((w) => `<option value="${w}" ${String(v) === w ? "selected" : ""}>T${w}</option>`).join("")}</select></label>`;
       return `<label class="rp-opt"><input type="checkbox" data-o="${k}" ${v ? "checked" : ""}> ${esc(o.label)}</label>`;
     });
-    $("rp-opts").innerHTML = `<p class="hint erkl">${esc(def.text)}</p>${parts.length ? `<div class="row">${parts.join("")}</div>` : ""}`;
+    $("rp-opts").innerHTML = `<p class="hint erkl">${esc(def.text)}</p><div class="row">${parts.length ? parts.join("") : `<span class="hint">So wird geroutet</span>`}</div>`;
   }
   function renderVias() {
     const n = ST.vias.length;
@@ -1805,9 +1805,9 @@
     const vk = (r) => (isNum(r.verkehr_pct) ? r.verkehr_pct : (r.haupt_pct || 0) + 0.5 * (r.strasse_pct || 0));
     const fast = (r) => { const ref = r.doppelt === true ? route : (VAR.rows.find((x) => x.k === "velo") || {}).route; return !!ref && Math.abs(r.L - ref.L) > 0.01 * Math.max(r.L, ref.L); };   // nicht ganz gleich
     box.innerHTML = `<div class="rp-card"><b>Routen zur Auswahl: direkt bis ruhig</b>
-      <div class="tbl-wrap"><table class="t rp-vt"><tr><th>Route</th><th>Zeit</th><th>km</th><th>Hm</th><th title="Verkehrsstrassen laut OSM: Hauptstrasse + ½ Verbindungsstrasse">Ver&shy;kehr %</th><th title="Anteil Radweg/offizieller Veloweg laut OSM">Rad&shy;weg %</th><th title="Gravel laut OSM">Gravel</th></tr>${VAR.rows.map((r) =>
+      <div class="tbl-wrap"><table class="t rp-vt"><tr><th>Route</th><th>Zeit</th><th>km</th><th>Hm</th><th title="Verkehrsstrassen laut OSM: Hauptstrasse + ½ Verbindungsstrasse">Ver&shy;kehr %</th><th title="Anteil Radweg/offizieller Veloweg laut OSM">Rad&shy;weg %</th><th title="Gravel laut OSM">Gravel km</th></tr>${VAR.rows.map((r) =>
         `<tr class="${on(r) ? "on" : ""}"><td><span class="rp-altnr variante">${pin(r)}</span> ${esc(r.label)}${r.doppelt && !on(r) ? `<br><small>${fast(r) ? "fast " : ""}${r.doppelt === true ? "gleiche Wege wie die gewählte" : "gleiche Wege wie «Velofreundlich»"}</small>` : ""}<br>${on(r) ? `<span class="pill">gewählt${manuell ? "" : " (auto)"}</span>` : `<button class="btn rp-vbtn" data-var="${r.k}" aria-label="Route «${esc(r.label)}» übernehmen">Wählen</button>`}</td>
-        <td>${tdur(r.t)}</td><td>${km(r.L)}</td><td>${fmt(r.up)}</td><td>${fmt(vk(r))}</td><td>${fmt(r.radweg_pct)}</td><td>${r.gravel_m >= 1 ? km(r.gravel_m) + " km" : "–"}</td></tr>`).join("")}</table></div>
+        <td>${tdur(isNum(r.t) ? Math.max(1, Math.round(r.t / 60)) * 60 : r.t)}</td><td>${km(r.L)}</td><td>${fmt(r.up)}</td><td>${fmt(vk(r))}</td><td>${fmt(r.radweg_pct)}</td><td>${r.gravel_m >= 1 ? km(r.gravel_m) : "–"}</td></tr>`).join("")}</table></div>
       <p class="hint">${esc(auto.text)}${auto.ruhig && auto.k !== "ruhig" && !auto.ruhig.gleich ? ` «Am ruhigsten» kostet ${auto.ruhig.plus >= 0 ? "+" : "−"}${fmt(Math.abs(auto.ruhig.plus))} % ${auto.ruhig.mass === "t" ? "Zeit" : "Distanz"}${auto.ruhig.ruhiger ? "" : " und ist hier nicht ruhiger"}.` : ""}${manuell ? " Du hast von Hand gewählt." : ""}</p>
       <div class="row"><label class="rp-opt">Ruhiger bis <select id="rp-tol" aria-label="Toleranz in Prozent mehr Fahrzeit">${[0, 5, 10, 15, 20, 30, 50].map((x) => `<option value="${x}" ${x === tol ? "selected" : ""}>+${x} %</option>`).join("")}</select> Zeit</label>
         ${manuell ? `<button class="btn" id="rp-var-auto">Automatisch wählen</button>` : ""}</div>

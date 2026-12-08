@@ -374,7 +374,7 @@ aside.panel.closed { display: none; }
 .lay-region { box-shadow: none; }
 .lay-aktiv { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .la-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 38px 32px; align-items: center; gap: 6px; font-size: 13px; min-height: 36px; }
-.la-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-name { min-width: 0; line-height: 1.2; overflow-wrap: break-word; }      /* karte-feinschliff-1.0: Name bricht um statt «Landeskarte …» */
 .la-op { width: 100%; min-width: 0; margin: 0; }
 .la-pct { font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .la-x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; min-height: 32px; padding: 0; }
@@ -844,6 +844,7 @@ fieldset.seg2 label { flex-direction: row !important; align-items: center; gap: 
 .rp-warncard { border-left: 4px solid var(--warn); } .rp-warncard ul { margin: 6px 0 0; }
 .rp-vt td, .rp-vt th { text-align: right; } .rp-vt td:first-child, .rp-vt th:first-child { text-align: left; } .rp-var { margin: 4px 0 8px; }
 table.t.rp-vt { table-layout: auto; } table.t.rp-vt th, table.t.rp-vt td { padding: 7px 4px; white-space: normal; vertical-align: top; } table.t.rp-vt th { letter-spacing: .02em; font-size: 11px; }
+table.t.rp-vt td:not(:first-child) { white-space: nowrap; }      /* karte-feinschliff-1.0: «4 min», «0.48» nie auf mehrere Zeilen */
 table.t.rp-vt td:first-child { min-width: 64px; } .rp-vt .rp-vbtn { margin-top: 4px; padding: 0 10px; font-size: 13px; } .rp-vt tr.on td { background: var(--accent-soft); }
 /* V5.8 Routenplaner: breite Tabellen seitlich scrollbar, Abschnitte von Hand, Lücken, Skitour, Hangneigung, MTB-Abfahrt */
 .tbl-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
@@ -871,6 +872,17 @@ table.t.rp-vt td:first-child { min-width: 64px; } .rp-vt .rp-vbtn { margin-top: 
 /* V5.6 Routenplaner: Ortssuche, Gravel-Meldung, andere Routen */
 .rp-search { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; }
 .rp-search .row { gap: 6px; flex-wrap: nowrap; align-items: stretch; }   /* K5: Suchfeld gleich hoch wie die Auswahl daneben */ .rp-search input { flex: 1 1 auto; min-width: 0; } .rp-search select { width: auto; flex: 0 0 auto; max-width: 42%; }
+/* karte-feinschliff-1.0: Wegpunkt-Knöpfe 44 px breit; «i» steht neben der Option bzw. der Suche statt allein auf einer Zeile */
+.rp-vias .rp-vbtn .btn { min-width: 44px; min-height: 44px; }
+.rp-opts { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.rp-opts > .row { order: 0; }
+.rp-opts > .rp-i { order: 1; }
+.rp-opts > .rp-i[open] { flex-basis: 100%; }
+.rp-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
+.rp-search > .row { grid-column: 1; grid-row: 1; }
+.rp-search > .rp-qres { grid-column: 1 / -1; grid-row: 2; }
+.rp-search > .rp-i { grid-column: 2; grid-row: 1; }
+.rp-search > .rp-i[open] { grid-column: 1 / -1; grid-row: 3; }
 .rp-qres { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); max-height: 46vh; overflow: auto; }
 .rp-qres li { border-bottom: 1px solid var(--line); } .rp-qres li:last-child { border-bottom: 0; } .rp-qres li.hint { padding: 10px 12px; }
 .rp-qhit { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
