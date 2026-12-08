@@ -35,12 +35,14 @@ test("Abnahme 1: Dienstag Zeit 0 → seine Einheiten stehen an anderen Tagen, Wo
   assert.equal(plan(sim, mo).length, 0, "Montag ist im Vorschlag trainingsfrei");
   const diVor = plan(sim, di).filter((e) => e.id !== "schwimm_kurs").map((e) => e.id);
   const summeVor = tageW(W3).reduce((s, d) => s + minuten(plan(sim, d).filter((e) => e.id !== "schwimm_kurs")), 0);
+  const summeAlle = tageW(W3).reduce((s, d) => s + minuten(plan(sim, d)), 0);     // mit dem Kurs
   assert.ok(diVor.length >= 1);
   assert.equal(await U.planen(W3, { vf: [vf(sim, mo, 90), vf(sim, di, 0)] }), null); sim.S.neu();
   assert.equal(plan(sim, di).length, 0, "Dienstag ohne Training");
   for (const id of diVor) assert.ok(tageW(W3).some((d) => d !== di && plan(sim, d).some((e) => e.id === id)), `${id} steht an einem anderen Tag (verschoben, nicht entfallen)`);
   const summeNach = tageW(W3).reduce((s, d) => s + minuten(plan(sim, d)), 0), B = U.bericht();
-  assert.ok(summeNach === summeVor || B.zeilen.some((z) => / statt /.test(z)), `Wochenlast gleich (${summeVor} → ${summeNach}) oder Kürzung gemeldet`);
+  // V9.92.0 zeit-intensitaet-1.1: die Zeit des entfallenen Kurses darf anderswo dazukommen (unter dem Zeit-Deckel), länger als vorher wird die Woche nicht
+  assert.ok((summeNach >= summeVor && summeNach <= summeAlle) || B.zeilen.some((z) => / statt /.test(z)), `Wochenlast gleich (${summeVor}–${summeAlle} → ${summeNach}) oder Kürzung gemeldet`);
   assert.ok(plan(sim, mo).length >= 1, "der Montag (Vorschlag: frei) nimmt Last auf, weil dort Zeit ist: " + zeig(sim, W3));
   assert.ok(alle(plan(sim, mo)) <= 90, "nie über seine 1:30 h");
   assert.ok(B.zeilen.some((z) => /Di → /.test(z)), "der Bericht nennt, was vom Dienstag wegging: " + txt(B.zeilen));

@@ -320,7 +320,7 @@ test("verfuegbarkeit-1.0: Vorschlag verteilen – Tag ohne Zeit, nur Schwimmen, 
   assert.ok(!k.tage[1].einheiten.some((e) => e.id === "schwimm_kurs")); assert.ok(k.verteilung.weg.some((x) => x.titel === "Schwimmkurs"));
 });
 
-test("verfuegbarkeit-1.0: wenig Zeit am eigenen Tag kürzt nur wenig, sonst ganz an einem anderen Tag; Rennwoche nur gemeldet", () => {
+test("verfuegbarkeit-1.0: wenig Zeit am eigenen Tag kürzt nur wenig, sonst ganz an einem anderen Tag; Rennwoche: nur Tage ohne Zeit leer, nichts verschoben", () => {
   const w = woche(), sa = w.tage[5].einheiten[0];
   const knapp = V66.wocheVerteilt(w, VF(V66.vfEintrag({ wt: 6 }, { min: sa.dauer - 15, sport: null })), {});
   assert.equal(knapp.tage[5].einheiten[0].dauer, sa.dauer - 15); assert.equal(knapp.verteilung.gekuerzt.length, 1);
@@ -331,7 +331,8 @@ test("verfuegbarkeit-1.0: wenig Zeit am eigenen Tag kürzt nur wenig, sonst ganz
   assert.equal(keine.minuten.total, 0); assert.ok(keine.verteilung.weg.length >= 6, "alles gemeldet, nichts still");
   const r = V64.woche({ woche: MO, phase: "Taper", stunden: 6, modell: "polarisiert", rennen: [{ date: "2026-11-22", name: "Testrennen" }] });
   const rv = V66.wocheVerteilt(r, VF(V66.vfEintrag({ wt: 2 }, { min: 0, sport: [] })), {});
-  assert.deepEqual(zeig(rv), zeig(r), "Rennwoche: nichts verschoben"); assert.ok(rv.hinweise.some((h) => /Rennwoche/.test(h)));
+  // V9.92.0 rennwoche-3.0 (Vorschlag 1, von Silas freigegeben): der Tag ohne Zeit wird geleert, sonst bleibt alles an seinem Platz
+  assert.deepEqual(zeig(rv), zeig(r).map((x, i) => (i === 1 ? "" : x)), "Rennwoche: Tag ohne Zeit leer, nichts verschoben"); assert.ok(rv.hinweise.some((h) => /Rennwoche/.test(h)));
 });
 
 test("eigenplan-1.1: verteilte Woche wird beim ersten Ändern ganz festgehalten; Anpassen und Neu berechnen", () => {

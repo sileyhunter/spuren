@@ -200,7 +200,7 @@
     const zeilen = L.map((r) => `<li><button type="button" data-rn="${esc(r.rid)}"><span><b>${esc(r.name)}</b><small>${esc(tagLang(r.date))} · ${esc(r.prio || "B")} · ${esc(rennenKurz(r))}</small></span>${pfeil()}</button></li>`).join("");
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Rennen</h2>
         <p class="sub">Datum und Priorität steuern den Plan (Aufbau, Taper, Erholung). Sportart, Strecke, Höhenmeter und Zielzeit zeigen dir, worauf du trainierst und mit welchem Tempo.</p></div>
-      <ul class="v6-aktionen pe-liste">${zeilen || `<li class="mp-leer">Noch kein Rennen eingetragen.</li>`}</ul>
+      <ul class="v6-aktionen pe-liste pe-text">${zeilen || `<li class="mp-leer">Noch kein Rennen eingetragen.</li>`}</ul>
       <p class="pe-meldung" data-pe-msg hidden></p>
       <div class="row"><button type="button" class="btn primary" data-rn-neu${L.length >= V75().RENNEN.max ? " disabled" : ""}>+ Rennen hinzufügen</button></div>
       <p class="hint">${esc(V75().VERSIONS.rennen)}: Rennen, die schon in deinen Daten stehen, kannst du ergänzen (Strecke, Zielzeit), ändern oder ausblenden; neue gelten sofort im Plan. Höchstens ${V75().RENNEN.max} Rennen.
@@ -309,8 +309,10 @@
   };
   /** V9.90.0 trainingslager-1.0: Satz zur Zeile «Trainingslager». */
   function lagerSatz(E) {
-    const L = E.lager;
-    return L ? `${tagLang(L.von)} bis ${tagLang(L.bis)} – ${L.umfang} % Umfang, danach Erholungswoche` : "keines – Zeitraum mit mehr Umfang festlegen, die Wochen davor und danach passen sich an";
+    const L = (E.lager || []).filter((l) => l.bis >= heute());
+    if (!L.length) return "keines – Zeitraum mit mehr Umfang festlegen, die Wochen davor und danach passen sich an";
+    const eins = (l) => `${tagLang(l.von)} bis ${tagLang(l.bis)} – ${l.umfang} % Umfang`;
+    return L.length === 1 ? `${eins(L[0])}, danach Erholungswoche` : `${L.length} Lager: ${L.map(eins).join(" · ")}`;
   }
   function indoorSatz(E, sport) {
     const p = E.indoor[sport];
@@ -516,9 +518,23 @@
     if (zur) zur.onclick = () => speichernUnd(ov, i, "pe-basis-" + sport, { wert: null }, `Basis-Fitness ${SPORT_NAME[sport]} wieder berechnet – gilt ab der Woche vom ${ab}.`);
     return ov;
   }
-  /** V9.90.0 trainingslager-1.0: Zeitraum, Umfang, Wirkung auf die Wochen (Vorschau aus V75.lagerWochen). */
+  /** V9.92.0 trainingslager-1.1: Liste der Lager (wie bei den Rennen). Ohne Lager gleich das Eingabeblatt. */
   function lagerBlatt(i) {
-    const E = M.einstellungen(), p = E.lager, U = V75().LAGER.umfang, wahl = [];
+    const L = M.einstellungen().lager || [];
+    if (!L.length) return lagerEdit(i, null, () => seite(i));
+    const zeilen = L.map((l, k) => `<li><button type="button" data-lg="${k}"><span><b>${esc(tagLang(l.von))} bis ${esc(tagLang(l.bis))}</b><small>${l.umfang} % Umfang${l.bis < heute() ? " · vorbei" : ""}</small></span>${pfeil()}</button></li>`).join("");
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingslager</h2>
+        <p class="sub">Zeiten mit mehr Training: Der Plan hebt den Umfang an, gibt allen Sportarten Zeit und plant danach eine Erholungswoche.</p></div>
+      <ul class="v6-aktionen pe-liste pe-text">${zeilen}</ul>
+      <div class="row"><button type="button" class="btn primary" data-lg-neu${L.length >= V75().LAGER.max ? " disabled" : ""}>+ Trainingslager hinzufügen</button></div>
+      <p class="hint">${esc(V75().VERSIONS.lager)}: höchstens ${V75().LAGER.max} Lager, ohne Überschneidung.</p>${fuss("")}`);
+    ov.querySelectorAll("[data-lg]").forEach((b) => (b.onclick = () => lagerEdit(i, +b.dataset.lg, () => unterBlatt("lager", null, i))));
+    ov.querySelector("[data-lg-neu]").onclick = () => lagerEdit(i, null, () => unterBlatt("lager", null, i));
+    return ov;
+  }
+  /** Ein Lager eintragen (k = null) oder ändern: Zeitraum, Umfang, Wirkung auf die Wochen (Vorschau aus V75.lagerWochen). zur = was «‹» tut. */
+  function lagerEdit(i, k, zur) {
+    const E = M.einstellungen(), alle = E.lager || [], p = k == null ? null : alle[k] || null, U = V75().LAGER.umfang, wahl = [];
     for (let u = U.min; u <= U.max; u += U.schritt) wahl.push(u);
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingslager</h2>
         <p class="sub">Eine Zeit mit mehr Training: Der Plan hebt den Umfang an, gibt allen Sportarten Zeit und plant danach eine Erholungswoche.</p></div>
@@ -527,12 +543,14 @@
       <p class="ek-text" data-pe-wirkung></p>
       <p class="hint">${esc(V75().VERSIONS.lager)} (eigene Festlegung, Training): mindestens 3, höchstens 28 Tage; die ersten 7 Lagertage voll, danach die Hälfte des Zuschlags; höchstens 20 Stunden je Woche;
         ab 5 Tagen folgt eine Erholungswoche, die Erholung im Lager entfällt; Tage mit «kein Training» bleiben frei; in Taper- und Rennwochen bleibt der Umfang. Die Einheiten verteilt der Plan wie sonst – du kannst sie wie gewohnt ändern.</p>
-      <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn" data-pe-weg>Kein Trainingslager</button>` : ""}${okKnopf()}`)}`);
+      <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn" data-pe-weg>Löschen</button>` : ""}${okKnopf()}`)}`);
     const lesen = () => ({ von: ov.querySelector("[data-pev]").value, bis: ov.querySelector("[data-peb]").value, umfang: +ov.querySelector("[data-peu]").value });
+    const andere = alle.filter((x, n) => n !== k);
+    const pruefen = (L) => V75().pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang }) || V75().pruefen({ id: "pe-lager", liste: andere.concat([L]) });
     const vorschau = () => {
       const L = lesen(), el = ov.querySelector("[data-pe-wirkung]"), K = kontext();
       if (!L.von || !L.bis) { el.textContent = "Wähle von und bis, dann siehst du hier, welche Wochen sich ändern."; return; }
-      const f = V75().pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang });
+      const f = pruefen(L);
       if (f) { el.textContent = f + "."; return; }
       const LW = V75().lagerWochen((K && K.S && K.S.wochen) || [], L), teile = [];
       for (const [mo, I] of LW.info) {
@@ -542,15 +560,16 @@
       el.textContent = teile.join(" · ") + ".";
     };
     ov.querySelectorAll("[data-pev],[data-peb],[data-peu]").forEach((x) => (x.onchange = vorschau)); vorschau();
+    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
     const weg = ov.querySelector("[data-pe-weg]");
-    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { von: null, bis: null }, "Trainingslager entfernt.");
+    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { liste: andere }, "Trainingslager entfernt.", andere.length ? () => unterBlatt("lager", null, i) : null);
     ov.querySelector("[data-peok]").onclick = () => {
       const L = lesen(), fe = ov.querySelector("[data-pef]");
       if (!L.von || !L.bis) { fe.textContent = "Von und bis wählen."; fe.hidden = false; return; }
-      const f = V75().pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang });
+      const f = pruefen(L);
       if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
-      if (p && p.von === L.von && p.bis === L.bis && p.umfang === L.umfang) { seite(i); return; }
-      speichernUnd(ov, i, "pe-lager", L, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`);
+      if (p && p.von === L.von && p.bis === L.bis && p.umfang === L.umfang) { zur(); return; }
+      speichernUnd(ov, i, "pe-lager", { liste: V75().lagerListe(andere.concat([L])) }, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`);
     };
     return ov;
   }

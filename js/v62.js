@@ -377,6 +377,27 @@
       skalen,
     };
   };
+  /* V9.92.0 zonen-zurueck-1.0: das vorherige Profil zurückholen – als neues Profil ab heute, mit denselben Grenzen; nichts wird gelöscht. */
+  V62.VERSIONS.zonenzurueck = "zonen-zurueck-1.0";
+  /** Das Profil, das vor dem aktiven galt (sein Vorgänger, sonst das an seinem Beginn ersetzte), mit anderen Grenzen – oder null. */
+  V62.vorherigesProfil = function (zonen, aktiv) {
+    if (!aktiv) return null;
+    const grenzen = (p) => JSON.stringify((p.skalen || []).map((s) => [s.key, V62.grenzenListe(s)]).sort());
+    const L = (zonen || []).filter((p) => p && p.id !== aktiv.id && Array.isArray(p.skalen) && p.skalen.length);
+    const v = L.find((p) => p.id === aktiv.vorgaenger) || L.filter((p) => p.status === "ersetzt" && p.gueltig_bis === aktiv.gueltig_ab).sort((a, b) => String(b.gueltig_ab).localeCompare(String(a.gueltig_ab)))[0];
+    return v && grenzen(v) !== grenzen(aktiv) ? v : null;
+  };
+  /** Neues Profil mit den Grenzen von vorher. ctx: {heute, id, zeit?}. Gilt wie jede Zonenfassung erst nach zonen_add im Update. */
+  V62.zonenZurueck = function (aktiv, vorher, ctx) {
+    const kopie = (x) => JSON.parse(JSON.stringify(x)), m = kopie(vorher.methodik || {});
+    return {
+      id: ctx.id, v: "zonen-1.0", name: `Zonen vom ${ch(ctx.heute)}`, status: "aktiv", gueltig_ab: ctx.heute, gueltig_bis: null, provenienz: vorher.provenienz || "manuell",
+      vorgaenger: aktiv.id,
+      freigabe: Object.assign({ art: "seite", datum: ctx.heute, durch: "Silas", text: `Auf der Seite am ${ch(ctx.heute)} wiederhergestellt: «${vorher.name}».` }, ctx.zeit ? { zeit: ctx.zeit } : {}),
+      methodik: Object.assign({ text: "" }, m, { art: V62.VERSIONS.zonenzurueck, herkunft: m.herkunft || m.art || "manuell", von: vorher.id, bestaetigt: m.bestaetigt !== false }),
+      skalen: kopie(vorher.skalen),
+    };
+  };
   /** Grenzen einer Skala (Z1/Z2 … Z4/Z5) als Liste, für den Vergleich aktiv ↔ Vorschlag. */
   V62.grenzenListe = (s) => (s && Array.isArray(s.zonen) ? s.zonen.slice(0, -1).map((z) => (isNum(z.bis) ? z.bis : null)) : []);
   return V62;

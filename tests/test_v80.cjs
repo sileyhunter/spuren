@@ -99,24 +99,26 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
   // Seite: Verfügbarkeit des Tages im Tagesblatt (die laufende Woche wird festgehalten), dann im Blatt «Woche anpassen»
   async function knapp(d) {
     const sim = await vorlauf();
-    let vorher = null, fehler = null;
+    let vorher = null, fehler = null, wocheVorher = null;
     await sim.tage(W3, 7, {
       vorher: async (x) => {
         if (x !== d) return;
         vorher = sim.plan(x).einheiten.map((e) => ({ sport: e.sport, dauer: e.dauer, titel: e.titel }));
+        wocheVorher = Array.from({ length: 7 }, (_, i) => addDays(W3, i)).reduce((s, t) => s + sportMin(t < x ? sim.log.get(t).einheiten : sim.plan(t).einheiten), 0);
         fehler = (await sim.verfuegbarkeit({ date: x }, { min: 45, sport: null })) || (await sim.aendern(sim.S.montag(x), { art: "anpassen" }));
       },
     });
-    return { sim, vorher, fehler, E: sim.win.V64UI.planEintrag(W3) };
+    return { sim, vorher, fehler, wocheVorher, E: sim.win.V64UI.planEintrag(W3) };
   }
   await t.test("B1 Samstag (lange Ausfahrt): der Tag passt in 45 min, die Woche ist neu verteilt und nennt die Verschiebung", async () => {
-    const { sim, vorher, fehler, E } = await knapp(tag(W3, 5));
+    const { sim, vorher, fehler, wocheVorher, E } = await knapp(tag(W3, 5));
     assert.equal(fehler, null);
     assert.ok(sportMin(vorher) > 45, "vorher mehr als 45 min geplant");
     const sa = sim.log.get(tag(W3, 5));
     assert.ok(sportMin(sa.einheiten) <= 45, kurz(sa.einheiten));
     assert.ok(E && E.verteilung && E.verteilung.meldungen.some((m) => /verschoben|gekürzt|weggelassen/.test(m)), JSON.stringify(E && E.verteilung));
-    assert.ok(sim.wochenMinuten(W3) <= sim.wochenMinuten(addDays(W3, -7)) + 5, "keine zusätzlichen Minuten in der Woche");
+    // V9.92.0 zeit-intensitaet-1.1: verglichen wird mit derselben Woche vor der Änderung (die Vorwoche liegt je nach Zeit-Deckel einige Minuten tiefer)
+    assert.ok(sim.wochenMinuten(W3) <= wocheVorher + 5, `keine zusätzlichen Minuten in der Woche (${wocheVorher} → ${sim.wochenMinuten(W3)})`);
   });
   await t.test("B2 Donnerstag (Schlüsseleinheit): der Tag passt in 45 min, die Schlüsseleinheit bleibt in der Woche", async () => {
     const { sim, vorher } = await knapp(tag(W3, 3));
@@ -132,7 +134,8 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
     const sim = await vorlauf(), sa = tag(W3, 5), soD = tag(W3, 6);
     let soVorher = null;
     // V9.5 zeit-intensitaet-1.0: am Sonntag darf Zeit als Ziel eine zusätzliche lockere Einheit setzen (Rad lag nach dem kurzen Samstag zurück) – das Übrige bleibt
-    const kern = (L) => (L || []).filter((e) => !e.zusatz).map((e) => `${e.sport}:${e.titel}:${e.dauer}`).join(" | ");
+    // V9.92.0 zeit-intensitaet-1.1: mit dem Zeit-Deckel steht eine lockere Einheit vorher kürzer da und darf nach dem knappen Samstag wieder wachsen – darum Sportart und Titel
+    const kern = (L) => (L || []).filter((e) => !e.zusatz).map((e) => `${e.sport}:${e.titel}`).join(" | ");
     await sim.tage(W3, 7, {
       vorher: async (x) => { if (x !== sa) return; soVorher = kern(sim.plan(soD).einheiten); assert.equal(await sim.verfuegbarkeit({ date: sa }, { min: 45, sport: null }), null); },
       coach: (d, V) => (d === sa ? V.filter((p) => p.anlass === "zeit" && p.date === sa).map((p) => p.id) : []),
@@ -145,6 +148,7 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
     assert.ok(so.einheiten.filter((e) => e.art === "lang").length <= 1, `Sonntag: ${kurz(so.einheiten)}`);
     assert.equal(kern(sim.plan(soD).einheiten), soVorher, "Sonntag unverändert (ausser einer zusätzlichen lockeren Einheit, V9.5)");
     assert.ok(sim.plan(soD).einheiten.filter((e) => e.zusatz).every((e) => !e.schluessel && e.art === "locker"), "höchstens locker dazu");
+    assert.equal(sim.plan(soD).einheiten.find((e) => e.art === "lang" && e.sport === "lauf").dauer, 80, "der lange Lauf wird nicht länger");
   });
 });
 

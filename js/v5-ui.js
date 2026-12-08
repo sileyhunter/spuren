@@ -417,7 +417,7 @@
     const ck = FK().cockpit(C.D.zonen, C.D.schwellen, isoToday());
     if (!ck) { box.innerHTML = `<p class="hint">Noch kein Zonenprofil. Zonen entstehen nie automatisch aus LT1/LT2; sie werden mit deiner Freigabe gesetzt.</p>`; V.intensitaetszonen(null); return; }
     const P = ck.profil;
-    const ausLt = P.methodik && /^zonenvorschlag-/.test(P.methodik.art || "");
+    const ausLt = P.methodik && /^zonenvorschlag-/.test(P.methodik.herkunft || P.methodik.art || "");          // herkunft: nach zonen-zurueck-1.0
     $("zc-meta").innerHTML = `<b>${esc(P.name)}</b> ${V.badge(P.status)} ${ausLt ? V.prov("berechnet", "Aus LT1/LT2 berechnet, von dir bestätigt") : V.prov("manuell", "Von Hand gesetzt")} · gültig ab ${dch(P.gueltig_ab)}${P.gueltig_bis ? " bis " + dch(P.gueltig_bis) : ""}
       <br><span class="hint">Freigabe: ${esc(P.freigabe.text)} Methodik: ${esc(P.methodik.text)}</span>`;
     $("zc-mode").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.m === LZ.mode)); b.onclick = () => { LZ.mode = b.dataset.m; V.cockpit(); }; });
@@ -517,7 +517,7 @@
   /* ----- V6.2.2 Zonen-Vorschlag aus LT1/LT2 (zonenvorschlag-1.0, Rechnung in js/v62.js): gilt erst nach deiner Bestätigung ----- */
   const ZV = { wahl: { rad: {}, lauf: {} } };
   const zvSport = (sp) => (sp === "lauf" ? "Laufen" : "Rad");
-  const zvMetrik = (s) => `${s.disziplin === "lauf" ? "Laufen" : "Rad"} · ${{ leistung: "Leistung", puls: "Puls", pace: "Pace" }[s.metrik]}`;
+  const zvMetrik = (s) => `${s.disziplin === "lauf" ? "Laufen" : s.disziplin === "schwimm" ? "Schwimmen" : "Rad"} · ${{ leistung: "Leistung", puls: "Puls", pace: "Pace" }[s.metrik]}`;
   const zvWert = (s, v) => (v == null ? "–" : s.metrik === "pace" ? FK().pace(v) + " /km" : `${num(v)} ${s.unit}`);
   const zvX = (sp, x) => (x == null ? "–" : sp === "lauf" ? `${FK().pace(3600 / x)} /km` : `${num(x)} W`);
   /** Neuester Stufentest je Sportart mit gerechneten Methoden (ein Vorschlag entsteht nur aus dem neuesten Test). */
@@ -537,10 +537,12 @@
     const namen = {}; for (const [k, m] of Object.entries((C.D.schwellen && C.D.schwellen.methoden) || {})) namen[k] = m.name || k;
     const E = window.EG, gesendet = offen && E && E.istGesendet ? E.istGesendet(Inbox.data, "zonen", offen) : false;
     const sps = offen ? Object.keys((offen.methodik && offen.methodik.je_sportart) || {}).map(zvSport).join(" und ") : "";
+    const was = offen && offen.methodik && offen.methodik.art === W.VERSIONS.zonenzurueck ? "frühere Zonen" : `${sps}-Zonen`;
+    const vorher = !offen && W.vorherigesProfil ? W.vorherigesProfil(C.D.zonen, aktiv) : null;          // zonen-zurueck-1.0
     const abg = offen && gesendet ? (C.D.zonen_abgelehnt || []).find((x) => x.id === offen.id                // vom Update abgelehnt (merge_daily.zonen_pruefen),
       && !(offen.freigabe && offen.freigabe.zeit && Date.parse(x.zeit) < Date.parse(offen.freigabe.zeit))) : null;   // aber nicht eine ältere Ablehnung
     const kopf = abg ? `<div class="verdict warn" role="status">«${esc(offen.name)}» hat das Update nicht übernommen: ${esc(abg.grund)}. Deine bisherigen Zonen gelten weiter. <button class="btn" type="button" data-zvweg>Entfernen</button></div>`
-      : offen ? `<div class="verdict ok" role="status">Bestätigt am ${dch(offen.freigabe && offen.freigabe.datum)}: ${esc(sps)}-Zonen als «${esc(offen.name)}». `
+      : offen ? `<div class="verdict ok" role="status">Bestätigt am ${dch(offen.freigabe && offen.freigabe.datum)}: ${esc(was)} als «${esc(offen.name)}». `
       + `${gesendet ? "Gesendet – das nächste Update übernimmt sie, danach gelten sie auf der Seite." : "Noch nicht gesendet: geht mit «Direkt speichern» bzw. dem Export."} `
       + `Trag sie danach in Garmin und enduco ein; die Seite schreibt nichts dorthin.${gesendet ? "" : ` <button class="btn" type="button" data-zvweg>Zurücknehmen</button>`}</div>`
       : aktiv && aktiv.methodik && aktiv.methodik.art === W.VERSIONS.zonenvorschlag && aktiv.gueltig_ab >= C.iso(new Date(C.today.getTime() - 21 * 864e5))
@@ -582,21 +584,38 @@
         <div class="row"><button class="btn${gleich ? "" : " primary"}" type="button" data-zvok="${sp}"${v.bestaetigt && !gleich ? "" : " disabled"}>${gleich ? `${zvSport(sp)}: schon so übernommen` : `${zvSport(sp)}-Zonen übernehmen …`}</button></div></section>`;
     }).join("");
     const S = W.ZONEN_SKALA;
-    box.innerHTML = `${kopf}${blocks}
+    const zurueck = vorher ? `<div class="row zv-zurueck"><button class="btn" type="button" data-zvalt>Vorherige Zonen wiederherstellen …</button></div>` : "";
+    box.innerHTML = `${kopf}${blocks}${zurueck}
       <p class="hint">Regel ${esc(W.VERSIONS.zonenvorschlag)}: ${esc(W.zonenRegelText())} Die Grenzen an LT1 und LT2 entsprechen den physiologischen Zonen von Swiss Olympic. Unterzonen wie FatMax übernimmt der Vorschlag nicht. Ohne deine Bestätigung ändert sich nichts.</p>
       <p class="hint">Quellen: <a href="${esc(S.url)}" target="_blank" rel="noopener">${esc(S.quelle)}</a> · <a href="${esc(S.swiss_url)}" target="_blank" rel="noopener">${esc(S.swiss)}</a></p>`;
     box.querySelectorAll("[data-zvsel]").forEach((el) => (el.onchange = () => { const [sp, which] = el.dataset.zvsel.split("|"); ZV.wahl[sp][which] = el.value; V.zonenVorschlag(); }));
     box.querySelectorAll("[data-zvok]").forEach((b) => (b.onclick = () => zvBestaetigen(b.dataset.zvok, VS[b.dataset.zvok])));
     const weg = box.querySelector("[data-zvweg]");
     if (weg) weg.onclick = async () => { await Inbox.remove("zonen", offen.id); V.zonenVorschlag(); };
+    const alt = box.querySelector("[data-zvalt]");
+    if (alt) alt.onclick = () => zvZurueck(aktiv, vorher);
   };
-  function zvBestaetigen(sp, v) {
-    const W = window.V62, B = window.V59; if (!W || !B || !v || !v.ok || !v.bestaetigt) return;
-    const heute = isoToday(), offen = zvOffen(), basis = offen || FK().activeProfile(C.D.zonen, heute);
+  /** Neue Kennung für heute (zonen-JJJJMMTT, bei Doppel -2, -3 …). */
+  function zvId(heute, offen) {
     const ids = new Set((C.D.zonen || []).map((z) => z.id)), stamm = "zonen-" + heute.replace(/-/g, "");
     let id = offen && offen.gueltig_ab === heute ? offen.id : stamm;
     for (let n = 2; ids.has(id); n++) id = `${stamm}-${n}`;
-    const prof = W.zonenProfil(basis, [v], { heute, id, zeit: new Date().toISOString() });
+    return id;
+  }
+  function zvZurueck(aktiv, vorher) {
+    const W = window.V62, B = window.V59; if (!W || !B || !aktiv || !vorher) return;
+    const heute = isoToday(), prof = W.zonenZurueck(aktiv, vorher, { heute, id: zvId(heute, null), zeit: new Date().toISOString() });
+    const ov = B.blatt("zonen", `<h2 class="blatt-titel" id="v59-ov-h" tabindex="-1">Vorherige Zonen wiederherstellen</h2>
+      <p>Dann gelten wieder die Grenzen aus «${esc(vorher.name)}» (gültig ab ${dch(vorher.gueltig_ab)}) statt «${esc(aktiv.name)}».</p>
+      ${prof.skalen.map((s) => `<h3 class="abschnitt">${esc(zvMetrik(s))}</h3>${zonenListe(s, true)}`).join("")}
+      <p class="hint">Gilt nach dem nächsten Update; beide Fassungen bleiben gespeichert. Die Seite schreibt nichts nach Garmin oder enduco: Trag die Grenzen danach dort selbst ein.</p>
+      <div class="blatt-fuss"><button class="btn btn-zurueck" type="button" data-x>Zurück</button><button class="btn primary" type="button" data-ok>Wiederherstellen</button></div>`);
+    ov.querySelector("[data-ok]").onclick = async () => { await Inbox.upsert("zonen", prof); B.schliessen(); V.zonenVorschlag(); };
+  }
+  function zvBestaetigen(sp, v) {
+    const W = window.V62, B = window.V59; if (!W || !B || !v || !v.ok || !v.bestaetigt) return;
+    const heute = isoToday(), offen = zvOffen(), basis = offen || FK().activeProfile(C.D.zonen, heute);
+    const prof = W.zonenProfil(basis, [v], { heute, id: zvId(heute, offen), zeit: new Date().toISOString() });
     const meth = (l) => `${zvX(sp, l.x)}${l.hf != null ? ` · ${num(l.hf)} bpm` : ""} (${l.methoden.map((k) => esc(mName(k))).join(", ")}${l.methoden.length > 1 ? ", Mitte" : ""})`;
     const unv = (prof.methodik.unveraendert || []).length ? `Unverändert bleiben: ${prof.methodik.unveraendert.map((k) => esc(zvMetrik((basis.skalen || []).find((s) => s.key === k) || { disziplin: k.split("_")[0], metrik: { w: "leistung", hf: "puls", pace: "pace" }[k.split("_")[1]] }))).join(", ")}.` : "";
     const ov = B.blatt("zonen", `<h2 class="blatt-titel" id="v59-ov-h" tabindex="-1">${zvSport(sp)}-Zonen übernehmen</h2>

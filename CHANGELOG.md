@@ -1,5 +1,16 @@
 # Änderungen
 
+## V9.92.0 · 08.12.2026 · Sechs Entscheide aus dem Szenarien-Test
+Silas am 8.12.2026: «du kannst weitermachen» (offen 302). Trainingsregeln von Claude.
+- **Rennwoche:** Tage ohne Zeit bleiben leer. Nach einem B-Rennen unter der Woche 1 Tag frei, nach einem A-Rennen 2, danach locker und gekürzt (rennwoche-3.0).
+- **Wochenziel:** Die Woche liegt höchstens eine Viertelstunde über dem Stundenziel (vorher oft rund 1 h; zeit-intensitaet-1.1). Kein Nachholen von Umfang in Taper- und Rennwochen.
+- **Leichter als geplant:** Hinweis, wenn eine harte Einheit nur locker absolviert wurde.
+- **Trainingslager:** bis zu 6, als Liste wie bei den Rennen (trainingslager-1.1).
+- **Zonen:** «Vorherige Zonen wiederherstellen» (zonen-zurueck-1.0).
+- **Behoben:** Die Rennliste war seit V9.90.2 zerquetscht (jedes Wort auf eigener Zeile). Änderungsbericht zählt «+ N min» richtig. «(2-s-Werte)» in der Aktivität nicht mehr unter 10 px.
+- Testwerkzeuge: Roboter erkennt zerquetschten Text; neuer Ablauf mit echtem Routendienst (ohne Gravel, Singletrails, Hin und zurück, GPX, 240 km am Stück: 288 Schritte, 0 Fehler).
+- Neu `tests/test_v9920.cjs`. Cache `notebook-v9920-entscheide-2026-12-08`. iPhone-Prüfung: offen 303.
+
 ## V9.91.1 · 08.12.2026 · Szenarien-Test: Rennen im Wochenplan, Umplanen, Wochenstunden (szenarien-1.0)
 Test der Seite mit der Demo: Plan im Simulator (600 Zufallsläufe mit festen Startwerten), Rennen-Varianten, Roboter und Durchklicks.
 - **Erholung nach dem Rennen (nach-rennen-1.0):** Die Woche nach dem letzten Rennen (oder zwischen zwei A-Rennen) hatte harte Intervalle. Jetzt: Woche 1 nach einem A-Rennen ohne Hartes und Langes, Woche 2 bzw. die Woche nach einem B-Rennen leicht, Stunden tiefer.

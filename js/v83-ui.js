@@ -69,7 +69,7 @@
       const td = tagDaten(ist, i === -1 ? t.einheiten : [], k);                // nur für gestern: geplante Last der Einheiten (ausgefallen oder abgebrochen)
       tage.push({ date: d, mo, einheiten: t.einheiten || [], plan: (tp && tp.einheiten) || [], gesperrt: !!t.gesperrt, rennen: !!t.rennen, vorbei: d < h,
         verf: typeof k.verf === "function" ? k.verf(d) : null, ampel: t.ampel || null, ctx: k.ctxE || {}, erledigt: ist.map((a) => a.sport), erledigtDetail: td.erledigtDetail, tl: td.tl,
-        phase: k.w.phase || null, erholung: !!k.w.erholung, schonung: !!(k.w.erholung || k.w.taper || (k.w.tage || []).some((x) => x.rennen)), laufGrenze: lg });
+        phase: k.w.phase || null, erholung: !!k.w.erholung, schonung: !!(k.w.erholung || k.w.taper || (k.w.tage || []).some((x) => x.rennen)), taper: !!(k.w.taper || (k.w.tage || []).some((x) => x.rennen)), laufGrenze: lg });
       if (i <= 0) for (const a of ist) {
         const hart = V82() && V82().art && Array.isArray(a.hh) ? (() => { try { return V82().art(a, C.D.zonen, h) === "hart"; } catch (e) { return null; } })() : null;
         akt.push({ id: a.id, date: a.date, sport: a.sport, tss: a.tss, dur_s: isNum(a.mv) ? a.mv : a.dur, hart, plan: geplantVon(a, k, t) });
@@ -219,13 +219,15 @@
     const geht = (e.rueck || []).every((a) => a.date >= heute() && (!a.nach || a.nach >= heute()));
     return `<div class="co-ok1"><span>✓ ${esc(wtLang(e.date))}: ${esc(e.option || e.titel)}</span>${geht ? `<button type="button" class="btn co-zurueck" data-co="zurueck" data-id="${esc(e.id)}">Rückgängig</button>` : ""}</div>`;
   }
+  /** leichter-1.0: Hinweis ohne Knöpfe (auf «Heute» mit «Gestern», im Tagesblatt des Tages ohne). */
+  const leichterHTML = (x, gestern) => `<p class="co-hinweis">${esc(gestern ? x.text.replace(/^Leichter/, "Gestern leichter") : x.text)}</p>`;
   /** Karte «Coach» auf Heute – nur, wenn es etwas zu entscheiden gibt. */
   U.heute = function () {
     const box = document.getElementById("coach"), card = document.getElementById("coach-card"); if (!box || !bereit()) return;
     const R = U.pruefen();
     if (R) U.autoAnnehmen().catch((e) => console.error(e));
     const Z = R ? R.vorschlaege.filter((p) => !still(p)) : [];
-    const kern = Z.length ? Z.map(vorschlagHTML).join("") : "", ok = zuletztHTML();
+    const kern = (R ? (R.leichter || []).map((x) => leichterHTML(x, true)).join("") : "") + (Z.length ? Z.map(vorschlagHTML).join("") : ""), ok = zuletztHTML();
     if (!kern && !ok) { box.innerHTML = ""; if (card) card.hidden = true; return; }
     box.innerHTML = `${kern}${ok}<p id="co-status" class="warn-t" role="status" hidden></p>`;
     if (card) card.hidden = false;
@@ -235,7 +237,8 @@
     if (!bereit()) return "";
     const R = U.pruefen(); if (!R) return "";
     const L = R.vorschlaege.filter((p) => !still(p) && (p.date === ds || p.optionen.some((o) => o.aktionen.some((a) => a.date === ds || a.nach === ds))));
-    return L.length ? `<div class="co-tag"><h3 class="abschnitt">${V6().icon("coach", 16)} Vorschlag des Coaches</h3>${L.map(vorschlagHTML).join("")}</div>` : "";
+    const H = (R.leichter || []).filter((x) => x.date === ds).map((x) => leichterHTML(x, false)).join("");
+    return (H ? `<div class="co-tag">${H}</div>` : "") + (L.length ? `<div class="co-tag"><h3 class="abschnitt">${V6().icon("coach", 16)} Vorschlag des Coaches</h3>${L.map(vorschlagHTML).join("")}</div>` : "");
   };
   document.addEventListener("click", async (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest("[data-co]") : null; if (!b) return;

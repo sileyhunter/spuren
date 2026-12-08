@@ -104,7 +104,7 @@
     const KS = tri && E75 && E75.schwimm ? E75.schwimm : null;                       // sportart-1.0: Schwimmkurs nur im Triathlon
     const verf0 = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;
     // V9.90.0 trainingslager-1.0: an Lagertagen Zeit für alle Sportarten (die Standardwoche gilt dort nicht)
-    const verf = !vorbei && E75 && E75.lager && E75.lager.von <= V.addDays(mo, 6) && E75.lager.bis >= mo && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
+    const verf = !vorbei && E75 && E75.lager && E75.lager.some((l) => l.von <= V.addDays(mo, 6) && l.bis >= mo) && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
     // V7.6 kraft-plan-1.1 (js/v76.js): das Krafttraining aus den Planeinstellungen am passenden Tag. Den Tag wählt es an der schon verteilten Woche
     // (so steht jede Einheit an ihrem Tag); passt es dort (V76.passt), bleibt diese Woche, sonst wird mit dem Krafttraining neu verteilt (es belegt seine
     // Zeit, am Tag danach keine harte Einheit an Land). Regel 2 danach (V76.abstimmen). → { roh: unverteilt mit Krafttraining, v: verteilt }
@@ -165,7 +165,7 @@
       const BR = window.V78 && window.V78.bereich ? window.V78.bereich(tlV) : tlV > 0 ? [Math.round(tlV * 0.925), Math.round(tlV * 1.075)] : null;
       const minuten = { schwimm: 0, rad: 0, lauf: 0 };
       for (const t of w0.tage || []) for (const e of t.einheiten || []) if (minuten[e.sport] != null) minuten[e.sport] += e.dauer || 0;
-      zielK = Object.assign({}, ziel, { tlMax: BR ? BR[1] : null, minuten, o: { phase, css_s: css ? css.s : null, kurz: taperW || !!erholung } });
+      zielK = Object.assign({}, ziel, { tlMax: BR ? BR[1] : null, zielMin: isNum(stunden) && stunden > 0 ? Math.round(stunden * 60) : null, minuten, o: { phase, css_s: css ? css.s : null, kurz: taperW || !!erholung } });
       basis = V66z.zielWoche(basis0, verf, zielK);
     }
     const wM = window.V66 ? window.V66.meinPlan(basis, E, ctxE) : basis;

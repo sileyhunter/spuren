@@ -1139,6 +1139,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-sp.gross svg { width: 34px; height: 34px; }
 .pe-meldung { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok-text); font-weight: 600; font-size: 14px; }
 .pe-liste button { grid-template-columns: 32px minmax(0, 1fr) auto 18px; }
+.pe-liste.pe-text button { grid-template-columns: minmax(0, 1fr) 18px; }   /* Zeilen ohne Symbol (Rennen, Trainingslager): sonst rutscht der Text in die 32-px-Spalte */
 .pe-liste button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pe-liste em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fg); }
 .pe-liste > li > button > svg:first-child { color: var(--muted); }
@@ -1592,6 +1593,7 @@ table.t.v82-t td small { display: block; font-size: 11px; }
 .co-ok { list-style: none; padding: 0; margin: 4px 0 8px; }
 .co-ok li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .co-zurueck { padding: 6px 12px; min-height: 0; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
+.co-hinweis { margin: 0 0 10px; overflow-wrap: anywhere; }
 .co-tag { margin: 8px 0; }
 .co-geprueft { margin: 8px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 /* V8.4.1 lauf-abc-1.0: Übungen der Lauf-ABC auf der Einheit-Seite */

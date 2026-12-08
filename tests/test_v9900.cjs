@@ -29,7 +29,7 @@ test("V75.pruefen: Trainingslager 3–28 Tage, Umfang 110–160 in 5er-Schritten
   assert.match(ok({ von: "2027-02-13", bis: null }), /von und bis/);
   assert.match(ok({ von: "2027-03-05", bis: "2027-03-01" }), /liegt vor/);
   for (const u of [105, 165, 133, "130", true]) assert.match(ok({ von: "2027-02-13", bis: "2027-02-20", umfang: u }), /Umfang 110–160/);
-  assert.equal(V75.einstellungen([V75.eintrag("pe-lager", { von: "2027-02-13", bis: "2027-02-20" }, "2026-12-14T07:00:00Z")], []).lager.umfang, 130);
+  assert.equal(V75.einstellungen([V75.eintrag("pe-lager", { von: "2027-02-13", bis: "2027-02-20" }, "2026-12-14T07:00:00Z")], []).lager[0].umfang, 130);
 });
 
 test("V75.lagerWochen: Zuschlag je Woche aus den Lagertagen, Erholung im Lager entfällt, danach Erholungswoche, nie zwei Erholungswochen hintereinander", () => {
@@ -126,7 +126,7 @@ test("V66.mitLager: Lagertage ohne Begrenzung, «kein Training» und ein Tag mit
 });
 
 test("Version und Doku: V9.90.0 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
-  assert.equal(V75.VERSIONS.lager, "trainingslager-1.0");
+  assert.equal(V75.VERSIONS.lager, "trainingslager-1.1");          // 1.1 V9.92.0: mehrere Lager
   assert.match(R("CHANGELOG.md"), /## V9\.90\.0 · 07\.12\.2026 · Trainingslager in den Planeinstellungen \(trainingslager-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n295\./);
   assert.match(R("docs/anleitung/plan.md"), /trainingslager-1\.0/);

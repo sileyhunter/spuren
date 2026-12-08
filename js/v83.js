@@ -67,6 +67,8 @@
   // ohne bekannte Last weniger als 50 % der Dauer. Bewusst streng: ein zu lockerer oder verkürzter, aber echter Versuch ist kein Ausfall (das Nachholen ersetzt eine
   // lockere Einheit durch eine harte, ein Fehlalarm würde die Woche härter machen); die Zonen allein (Pulsverteilung) reichen dafür nicht.
   V83.ABBRUCH = { dauer: 0.6, dauer_ohne_last: 0.5, last: 0.4, min_dauer: 20 };
+  /** V9.92.0 leichter-1.0 (eigene Festlegung): harte Rad- oder Laufeinheit, ganz gemacht (Dauer mindestens 60 %), aber mit höchstens 65 % der geplanten Last und mindestens 15 weniger. */
+  V83.LEICHT = { dauer: 0.6, last: 0.65, min: 15 };
   V83.SCHMERZ = { orte: ["Fuss", "Achilles/Wade", "Schienbein", "Knie", "Hüfte/Leiste", "Oberschenkel"], leicht: 0.7, tage_leicht: 3, tage_deutlich: 2, anhaltend: 3, fenster: 5 };
   V83.ARTEN = ARTEN;
   const AKTIONEN = ["verschieben", "ersetzen", "dauer", "entfernen", "hinzufuegen"];
@@ -166,6 +168,22 @@
       }
       if (!V83.hart(U)) continue;
       out.push({ U, abgebrochen: false });
+    }
+    return out;
+  };
+
+  /** Welche harten Einheiten eines Tages waren deutlich leichter als geplant? Nach der Last, nicht nach Zonen. g wie bei V83.ausgefallen. → [{ U, tl, tss }] */
+  V83.leichter = function (g) {
+    const out = [];
+    if (!g || g.rennen || !g.tl) return out;
+    const L = V83.LEICHT, A = (g.erledigtDetail || []).filter(Boolean);
+    for (const sp of ["rad", "lauf"]) {
+      const U = (g.einheiten || []).filter((e) => e.sport === sp && !fest(e)), M = A.filter((x) => x.sport === sp);
+      const H = U.filter((e) => V83.hart(e));
+      if (H.length !== 1 || U.length !== 1 || !M.length || M.some((x) => !isNum(x.min) || !isNum(x.tss))) continue;   // nur eindeutig: eine Einheit dieser Sportart, Last bekannt
+      const e = H[0], tl = g.tl[e.uid], min = M.reduce((x, y) => x + y.min, 0), tss = M.reduce((x, y) => x + y.tss, 0);
+      if (!isNum(tl) || tl <= 0 || !isNum(e.dauer) || e.dauer < V83.ABBRUCH.min_dauer || min < L.dauer * e.dauer) continue;
+      if (tss <= L.last * tl && tl - tss >= L.min) out.push({ U: e, tl: Math.round(tl), tss: Math.round(tss) });
     }
     return out;
   };
@@ -318,7 +336,7 @@
   function verlaengern(T, h, sport, defizit, L) {
     let best = null;
     for (const t of T) {
-      if (t.date < h || t.mo !== montag(h) || t.gesperrt || t.rennen || t.vorbei) continue;
+      if (t.date < h || t.mo !== montag(h) || t.gesperrt || t.rennen || t.vorbei || t.taper) continue;   // V9.92.0: in der Taper- und Rennwoche wird nichts nachgefüllt
       if (t.date === h && (t.erledigt || []).includes(sport)) continue;
       const v = t.verf, frei = v && isNum(v.min) ? v.min - summe(t.einheiten) : null;
       if (frei != null && frei < V83.UMFANG.min_plus) continue;
@@ -497,6 +515,10 @@
         const p = out.vorschlaege.find((x) => x.anlass === "ausgefallen" && x.uid === U.uid && x.date === g.date); if (p) p.mo = r.z.mo;
       }
     }
+
+    // 2b') Leichter als geplant (leichter-1.0): nur ein Hinweis, der Plan ändert sich nicht
+    out.leichter = g && !krankNah ? V83.leichter(g).map((x) => ({ date: g.date, uid: x.U.uid, titel: x.U.titel, tl: x.tl, tss: x.tss,
+      text: `Leichter als geplant: «${x.U.titel}» mit Last ${x.tss} statt rund ${x.tl}. Wenn das Absicht war, ist nichts zu tun – am Plan ändert sich nichts.` })) : [];
 
     // 2c) Umfang (tagescoach-1.1): fehlen in der laufenden Woche bisher Minuten gegenüber Mein Plan → eine kommende lockere oder lange Einheit verlängern
     const WB = !krankNah && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;

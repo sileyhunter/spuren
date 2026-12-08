@@ -2543,7 +2543,14 @@ _LG_FAELLE = [{"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-28", "umfa
               {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 165}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 133},
               {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": "130"}, {"id": "pe-lager", "von": "2027-02-30", "bis": "2027-03-05", "umfang": 130},
               {"id": "pe-lager", "von": "2027-03-05", "bis": "2027-03-01", "umfang": 130}, {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": 160.0},
-              {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": True}]
+              {"id": "pe-lager", "von": "2027-02-13", "bis": "2027-02-20", "umfang": True},
+              # V9.92.0 trainingslager-1.1: Liste
+              {"id": "pe-lager", "liste": []}, {"id": "pe-lager", "liste": [{"von": "2027-02-13", "bis": "2027-02-20", "umfang": 130}, {"von": "2027-04-03", "bis": "2027-04-09"}]},
+              {"id": "pe-lager", "liste": [{"von": "2027-02-13", "bis": "2027-02-20"}, {"von": "2027-02-20", "bis": "2027-02-25"}]},
+              {"id": "pe-lager", "liste": [{"von": "2027-04-03", "bis": "2027-04-09"}, {"von": "2027-02-13", "bis": "2027-02-20"}]},
+              {"id": "pe-lager", "liste": [{"von": "2027-02-13", "bis": None}]}, {"id": "pe-lager", "liste": [{"von": "2027-02-13", "bis": "2027-02-14"}]},
+              {"id": "pe-lager", "liste": {}}, {"id": "pe-lager", "liste": [{"von": "2027-%02d-01" % m, "bis": "2027-%02d-05" % m} for m in range(1, 8)]},
+              {"id": "pe-lager", "liste": [None]}, {"id": "pe-lager", "liste": [{"von": "2027-02-13", "bis": "2027-02-20", "umfang": 200}]}]
 _rlg = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
                        json.dumps(_LG_FAELLE)], cwd=ROOT, capture_output=True, text=True)
 _lg_js = json.loads(_rlg.stdout or "[]")
@@ -2551,7 +2558,7 @@ _lg_py = [merge_daily.planeinstellung_pruefen(e) for e in _LG_FAELLE]
 check("Trainingslager (pe-lager): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
       len(_lg_js) == len(_LG_FAELLE) and [x is None for x in _lg_js] == [x is None for x in _lg_py], _rlg.stderr + str(list(zip(_lg_js, _lg_py))))
 check("Trainingslager (pe-lager): gültig nur mit Datum, 3–28 Tage, Umfang 110–160 in 5er-Schritten (oder ohne Umfang); beide leer = kein Lager",
-      [x is None for x in _lg_py] == [True, True, True, False, False, True, True, False, False, False, False, False, False, False, True, False], str(_lg_py))
+      [x is None for x in _lg_py] == [True, True, True, False, False, True, True, False, False, False, False, False, False, False, True, False] + [True, True, False, True, False, False, False, False, False, False], str(_lg_py))
 
 # V9.90.2 rennen-1.0: pe-rennen wie V75.pruefen (Rennliste je Sportart) – erfundene Rennen
 _R0 = {"rid": "r1", "name": "Testlauf", "short": "Testlauf", "date": "2027-05-01", "prio": "B", "sport": "lauf", "km": 21.1}

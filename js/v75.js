@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.0", rennen: "rennen-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
@@ -39,7 +39,8 @@
   /** V9.90.0 trainingslager-1.0 (Silas 7.12.2026: «du kannst das mit dem Trainingslager planen»): ein Zeitraum von … bis … mit mehr Umfang. Eigene Festlegungen (Training, nicht aus enduco):
    *  mindestens 3 Tage, höchstens 28; Umfang 110–160 % der Woche (Standard 130 %, Schritte 5), in einer zweiten Lagerwoche nur die Hälfte des Zuschlags; höchstens 20 Stunden je Woche
    *  (Silas: einzelne Wochen bis ca. 20 h); ab 5 Lagertagen folgt eine Erholungswoche (65 %), die Erholung im Lager selbst entfällt; in Taper-, B-Rennen- und Rennwochen kein Zuschlag. */
-  V75.LAGER = { min_tage: 3, max_tage: 28, umfang: { min: 110, max: 160, schritt: 5, standard: 130 }, max_h: 20, erholung_ab_tage: 5, zweite_woche: 0.5 };
+  /*  V9.92.0 trainingslager-1.1: mehrere Lager als Liste { liste: [{ von, bis, umfang }] } (höchstens 6, ohne Überschneidung); die alte Form mit einem Lager gilt weiter. */
+  V75.LAGER = { min_tage: 3, max_tage: 28, umfang: { min: 110, max: 160, schritt: 5, standard: 130 }, max_h: 20, erholung_ab_tage: 5, zweite_woche: 0.5, max: 6 };
   /** V9.90.2 rennen-1.0 (Silas 7.12.2026: «ein Tool, mit dem man beim Eingeben der Wettkämpfe Distanz und Höhenmeter und die Zielzeit festlegen kann; am Anfang wird die Sportart gewählt»).
    *  Sportart des Rennens → Felder: Triathlon (Schwimmen m, Rad km und Hm, Laufen km und Hm; Klassen Sprint/Olympisch/Halb/Lang nur als Vorgabe der Eingabe), Lauf, Trail, Rad, MTB (km, Hm),
    *  Skitour (Aufstieg Hm, km optional), Schwimmen (m); überall Zielzeit optional. Rennen aus den Daten (config.races) bleiben, die Seite kann sie ergänzen, ändern und ausblenden. */
@@ -142,6 +143,16 @@
         if ((T(e.bis) - T(e.von)) / 864e5 + 1 > V75.INDOOR_MAX_TAGE) return "Indoor-Phase höchstens ein Jahr";
         return null;
       case "pe-lager": {                                                   // V9.90.0 trainingslager-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
+        if (e.liste !== undefined) {                                       // V9.92.0 trainingslager-1.1: Liste
+          if (!Array.isArray(e.liste) || e.liste.length > V75.LAGER.max) return "Trainingslager: Liste mit höchstens 6 Einträgen";
+          for (const l of e.liste) {
+            if (!l || typeof l !== "object" || l.liste !== undefined || l.von == null || l.bis == null) return "Trainingslager: von und bis als Datum";
+            const f = V75.pruefen({ id: "pe-lager", von: l.von, bis: l.bis, umfang: l.umfang }); if (f) return f;
+          }
+          const S = e.liste.slice().sort((a, b) => a.von.localeCompare(b.von));
+          for (let i = 1; i < S.length; i++) if (S[i].von <= S[i - 1].bis) return "Trainingslager dürfen sich nicht überschneiden";
+          return null;
+        }
         if (e.von == null && e.bis == null) return null;
         if (!istDatum(e.von) || !istDatum(e.bis)) return "Trainingslager: von und bis als Datum";
         if (e.bis < e.von) return "Trainingslager: «bis» liegt vor «von»";
@@ -299,7 +310,7 @@
       else if (id === "pe-steigerung") E.steigerung = x.wert;
       else if (id === "pe-indoor-rad" || id === "pe-indoor-lauf") E.indoor[id === "pe-indoor-rad" ? "rad" : "lauf"] = x.von && x.bis ? { von: x.von, bis: x.bis } : null;
       else if (id === "pe-rennen") E.rennen = x.liste.map((r) => Object.assign({}, r));
-      else if (id === "pe-lager") E.lager = x.von && x.bis ? { von: x.von, bis: x.bis, umfang: Number.isInteger(x.umfang) ? x.umfang : V75.LAGER.umfang.standard } : null;
+      else if (id === "pe-lager") { const L = V75.lagerListe(x); E.lager = L.length ? L : null; }
       else if (id === "pe-schwimm") E.schwimm = { hilfsmittel: x.hilfsmittel.slice(), pool: x.pool === 25 || x.pool === 50 ? x.pool : null, stile: x.stile.slice(), anfaenger: x.anfaenger === true,
         kurs_bis: istDatum(x.kurs_bis) ? x.kurs_bis : null, kurs_nur: x.kurs_nur === true };
       else if (id === "pe-kraft") E.kraft = { aktiv: x.aktiv, modus: x.modus || "fest", tage: tageOk(x.tage) && x.tage.length ? x.tage.slice().sort() : [1, 2, 3, 4, 5, 6, 7],
@@ -391,25 +402,35 @@
   /** W = AN.saison(…).wochen (Woche 0 = laufende), basis = V75.basis(...), spitze = Stunden der Spitzenwoche (saison-1.2), st = Regler in %, A = Aufteilung.
    *  → je Woche { woche, phase, erholung, schwimm, rad, lauf (Stunden), summe (auf halbe Stunden), aufteilung (Anteile), roh: {schwimm, rad, lauf, summe}
    *  (vor Erholung und B-Rennen), gedeckelt (10 %-Grenze gegriffen) } */
-  /** V9.90.0 trainingslager-1.0: die Wochen der Saison (W = [{ woche (Montag), phase, erholung }]) mit dem Trainingslager L = { von, bis, umfang }.
+  /** V9.92.0 trainingslager-1.1: die gültigen Lager nach Beginn sortiert – aus der Liste, aus der alten Einzelform { von, bis, umfang } oder aus einem Array. */
+  V75.lagerListe = function (x) {
+    const L = Array.isArray(x) ? x : x && Array.isArray(x.liste) ? x.liste : x ? [x] : [];
+    return L.filter((l) => l && istDatum(l.von) && istDatum(l.bis) && !V75.pruefen({ id: "pe-lager", von: l.von, bis: l.bis, umfang: l.umfang }))
+      .map((l) => ({ von: l.von, bis: l.bis, umfang: Number.isInteger(l.umfang) ? l.umfang : V75.LAGER.umfang.standard })).sort((a, b) => a.von.localeCompare(b.von));
+  };
+  /** V9.90.0 trainingslager-1.0: die Wochen der Saison (W = [{ woche (Montag), phase, erholung }]) mit den Trainingslagern L (ein Lager oder eine Liste, siehe lagerListe).
    *  → { wochen (neue Liste: Erholung im Lager entfällt, nach dem Lager Erholungswoche, keine zwei Erholungswochen hintereinander), info: Map Montag → { art: «lager»|«nach», faktor, tage, nr } }
    *  Ohne gültiges Lager: { wochen: W, info: leer }. Taper-, B-Rennen- und Rennwochen bekommen nie einen Zuschlag (Rennen gehen vor). */
   V75.lagerWochen = function (W, L) {
-    const info = new Map(), liste = Array.isArray(W) ? W : [];
-    if (!L || !istDatum(L.von) || !istDatum(L.bis) || V75.pruefen({ id: "pe-lager", von: L.von, bis: L.bis, umfang: L.umfang })) return { wochen: liste, info };
-    const montag = (iso) => add(iso, 1 - wtNr(iso)), nTage = Math.round((T(L.bis) - T(L.von)) / 864e5) + 1;
-    const F = Number.isInteger(L.umfang) ? L.umfang / 100 : V75.LAGER.umfang.standard / 100;
+    const info = new Map(), liste = Array.isArray(W) ? W : [], camps = V75.lagerListe(L);
+    if (!camps.length) return { wochen: liste, info };
+    const montag = (iso) => add(iso, 1 - wtNr(iso)), nach = [];
     const rennwoche = (w) => w.phase === "Taper" || String(w.phase || "").startsWith("B-Rennen");
-    const mo1 = montag(L.von), mo2 = montag(L.bis), nachMo = add(mo2, 7);
-    let nr = 0;
-    for (let mo = mo1; mo <= mo2; mo = add(mo, 7)) {
-      const a = L.von > mo ? L.von : mo, e = add(mo, 6), b = L.bis < e ? L.bis : e, tage = Math.round((T(b) - T(a)) / 864e5) + 1;
-      nr += 1;
-      let gewicht = 0;                                                       // die ersten 7 Lagertage voll, ab dem 8. Tag nur die Hälfte des Zuschlags
-      for (let k = Math.round((T(a) - T(L.von)) / 864e5), n = 0; n < tage; k++, n++) gewicht += k < 7 ? 1 : V75.LAGER.zweite_woche;
-      info.set(mo, { art: "lager", faktor: 1 + (F - 1) * gewicht / 7, tage, nr, von: a, bis: b });
+    for (const c of camps) {
+      const nTage = Math.round((T(c.bis) - T(c.von)) / 864e5) + 1, F = c.umfang / 100, mo1 = montag(c.von), mo2 = montag(c.bis);
+      let nr = 0;
+      for (let mo = mo1; mo <= mo2; mo = add(mo, 7)) {
+        const a = c.von > mo ? c.von : mo, e = add(mo, 6), b = c.bis < e ? c.bis : e, tage = Math.round((T(b) - T(a)) / 864e5) + 1;
+        nr += 1;
+        let gewicht = 0;                                                     // die ersten 7 Lagertage voll, ab dem 8. Tag nur die Hälfte des Zuschlags
+        for (let k = Math.round((T(a) - T(c.von)) / 864e5), n = 0; n < tage; k++, n++) gewicht += k < 7 ? 1 : V75.LAGER.zweite_woche;
+        const I = info.get(mo), plus = (F - 1) * gewicht / 7;                // zwei Lager in derselben Woche: Tage und Zuschlag zusammen
+        info.set(mo, I ? Object.assign(I, { faktor: I.faktor + plus, tage: I.tage + tage, bis: b }) : { art: "lager", faktor: 1 + plus, tage, nr, von: a, bis: b });
+      }
+      if (nTage >= V75.LAGER.erholung_ab_tage) nach.push(add(mo2, 7));
     }
-    if (nTage >= V75.LAGER.erholung_ab_tage) info.set(nachMo, { art: "nach", faktor: 1, tage: 0, nr: 0 });
+    const nachW = nach.filter((mo) => !info.has(mo));                         // folgt gleich das nächste Lager, gibt es dazwischen keine Erholungswoche
+    for (const mo of nachW) info.set(mo, { art: "nach", faktor: 1, tage: 0, nr: 0 });
     const wochen = liste.map((w, i) => {
       if (!w || typeof w.woche !== "string") return w;
       const I = info.get(w.woche);
@@ -418,8 +439,10 @@
       return w;
     });
     // nach der Erholungswoche des Lagers keine zweite Erholungswoche gleich dahinter
-    const iN = wochen.findIndex((w) => w && w.woche === nachMo);
-    if (iN >= 0 && info.has(nachMo) && wochen[iN + 1] && wochen[iN + 1].erholung && !rennwoche(wochen[iN + 1])) wochen[iN + 1] = Object.assign({}, wochen[iN + 1], { erholung: false });
+    for (const mo of nachW) {
+      const iN = wochen.findIndex((w) => w && w.woche === mo);
+      if (iN >= 0 && wochen[iN + 1] && wochen[iN + 1].erholung && !rennwoche(wochen[iN + 1])) wochen[iN + 1] = Object.assign({}, wochen[iN + 1], { erholung: false });
+    }
     return { wochen, info };
   };
   V75.rampe = function (W, basis, spitze, st, A, lager) {

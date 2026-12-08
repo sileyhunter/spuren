@@ -35,7 +35,7 @@ const planen = async (sim, opt) => { const f = await sim.win.V66UI.planen(W3, op
 const eng = (sim) => planen(sim, { vf: [vf(sim, w(5), 180), vf(sim, w(6), 120), vf(sim, w(2), 90)] });   // Sa 3 h, So 2 h, Mi 1:30 h: die Zeit ist knapp, der Korridor nicht voll
 
 test("Versionen und Festlegungen W4", () => {
-  assert.equal(V66.VERSIONS.ziel, "zeit-intensitaet-1.0");
+  assert.equal(V66.VERSIONS.ziel, "zeit-intensitaet-1.1");          // 1.1 V9.92.0: gedeckelt beim Wochenziel in Stunden
   assert.equal(V66.VERSIONS.verfuegbarkeit, "verfuegbarkeit-1.3", "verteilen ohne opt.ziel unverändert");
   assert.deepEqual({ spanne: V66.ZIEL.spanne, toleranz: V66.ZIEL.toleranz, maxDicht: V66.ZIEL.maxDicht, block: V66.ZIEL.block, zusatzAb: V66.ZIEL.zusatzAb },
     { spanne: 0.075, toleranz: 0.1, maxDicht: 2, block: 10, zusatzAb: 45 });
@@ -301,4 +301,8 @@ test("Bericht: V92.zielBericht nimmt die blosse Änderung weg und nennt nur Neue
   assert.deepEqual(r.zeilen, ["Mittwoch: Rad + 25 min, die Zeit war da", "Samstag Rad: 2 h 30 min statt 3 h, dafür mit Anteilen Tempo – gleiche Last"]);
   assert.deepEqual(V92.zeilen(r.D), [], "keine doppelten Zeilen");
   assert.deepEqual(V92.zielBericht(V92.diff(nach, nach), nach, nach, ZL).zeilen, [], "schon so geplant: nichts Neues");
+  // V9.92.0: stand die Einheit vorher schon zum Teil verlängert da, zählt «+» ab diesem Stand; ist sie nicht länger, sagt es die gewöhnliche Zeile
+  const teil = (min) => vor.map((x) => (x.uid === "a" ? Object.assign({}, x, { dauer: min }) : x));
+  assert.equal(V92.zielBericht(V92.diff(teil(70), nach), teil(70), nach, ZL).zeilen[0], "Mittwoch: Rad + 15 min, die Zeit war da");
+  assert.deepEqual(V92.zielBericht(V92.diff(teil(90), nach), teil(90), nach, ZL).zeilen.filter((z) => /die Zeit war da/.test(z)), []);
 });

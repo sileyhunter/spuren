@@ -17,6 +17,7 @@
   Silas daran erinnern, die Grenzen in Garmin/enduco einzutragen, und die Zonen in den Aufträgen Morgen-Briefing und Abend-Check nachführen.
   Zonen nach Garmin schreiben (`set_heart_rate_zones`) nur auf ausdrücklichen Auftrag («Garmin ja»), mit Rücklesung und den Alt-Werten im Chat; Pulszonen trägt sonst Silas selbst ein.
 - **Plausibilität (V9.90.4, stufentest-plausibel-1.0, `V62.plausibel`, `V62.PLAUSIBEL`):** der Vorschlag vergleicht LT1/LT2 mit den aktiven (oder noch nicht eingespielten) Zonen, nur Leistung (Rad) und Tempo (Lauf), nie den Puls: LT2 ≥ 5 % oder LT1 ≥ 8 % tiefer → Warnung «echter Formverlust oder müder Testtag, Umfeld prüfen oder Test wiederholen»; ≥ 8 % höher → Protokoll prüfen. Der Vorschlag bleibt, übernommen wird nur mit Bestätigung. Regel ändern = Version in `V62.VERSIONS`, `tests/test_v9904.cjs`.
+- **Vorherige Zonen wiederherstellen (V9.92.0, zonen-zurueck-1.0, `V62.vorherigesProfil`, `V62.zonenZurueck`):** Analyse → Laktat → Zonen-Vorschlag, unter den Vorschlägen. Legt ein neues Profil ab heute mit den Grenzen des vorherigen an (Vorgänger, sonst das am Beginn des aktiven ersetzte; nur wenn die Grenzen abweichen); nichts wird gelöscht; Weg wie bei jeder Übernahme (`zonen_add`). `methodik.herkunft` behält, woher die Grenzen stammen. Test `tests/test_v9920.cjs`.
 - Zonenverteilung «Mache ich das Richtige?» nutzt die Pulsgrenzen des aktiven Profils (ab dessen Gültigkeit), davor die Garmin-Zonen.
 
 

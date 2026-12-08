@@ -115,6 +115,13 @@ DETEKTOR = r"""(opt) => {
   let dq = 0; for (const e of document.body.querySelectorAll('*')) { if (dq > 2) break; if (!sichtbar(e) || e.childElementCount > 12) continue; const t = (e.innerText || '').replace(/\s+/g, ' ');
     if (t.length > 160 || !/\d\s*min\s+h\b/.test(t)) continue; if ([...e.children].some((k) => /\d\s*min\s+h\b/.test((k.innerText || '').replace(/\s+/g, ' ')))) continue;
     dq++; add('Inhalt', 'fehler', 'Doppelte Einheit im Text: ' + sel(e), '«' + t.match(/.{0,24}\d\s*min\s+h\b.{0,12}/)[0] + '»', e, 'Einheit|' + sel(e)); }
+  // 8. Zerquetschter Text: ein Satz in einer winzigen Spalte (fast jedes Wort auf eigener Zeile), obwohl der Kasten darum viel breiter ist (quetsch-1.0, V9.92.0)
+  let zq = 0; for (const e of document.body.querySelectorAll('b,small,span,p,div,em,strong')) { if (zq > 3) break; if (e.closest('svg,table')) continue;
+    let own = ''; for (const c of e.childNodes) if (c.nodeType === 3) own += c.nodeValue; own = own.trim().replace(/\s+/g, ' '); if (own.split(' ').length < 3) continue;
+    const r = rect(e); if (!(r.width > 0 && r.width < 70) || !sichtbar(e) || getComputedStyle(e).writingMode !== 'horizontal-tb') continue;
+    const cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4; if (r.height < lh * 3.5) continue;
+    const k = e.closest('button,li,.card') || e.parentElement; if (!k || rect(k).width < r.width * 3) continue;
+    zq++; add('Layout', 'fehler', 'Text zerquetscht (fast jedes Wort auf eigener Zeile): ' + sel(e), '«' + own.slice(0, 50) + '» ist nur ' + Math.round(r.width) + ' px breit, der Kasten darum ' + Math.round(rect(k).width) + ' px', e, 'Layout|quetsch|' + sel(e)); }
   const ids = {}; for (const e of document.querySelectorAll('[id]')) ids[e.id] = (ids[e.id] || 0) + 1; const dop = Object.keys(ids).filter((i) => ids[i] > 1 && !i.startsWith('__'));
   if (dop.length) add('Code', 'hinweis', 'IDs mehrfach vergeben: ' + dop.length + ' (z. B. #' + dop.slice(0, 3).join(', #') + ')', 'Jede ID darf nur einmal vorkommen; sonst trifft ein Anker/Skript das falsche Element. Betroffen: ' + dop.slice(0, 12).map((i) => '#' + i + ' ×' + ids[i]).join(', '), document.getElementById(dop[0]), 'ID|' + dop[0].replace(/[0-9a-z]+$/i, ''));
   return aus; }"""
@@ -860,6 +867,130 @@ def sz_strecken_netz(s):
                     s.lage(f"Strecke {sport} {name} Details", scroll=2)
 
 
+def gpx_auswerten(pfad):
+    """GPX-Datei der Seite prüfen: Zahl der Punkte, Höhen, grösste Lücke in m, erster und letzter Punkt (lng, lat)."""
+    t = pathlib.Path(pfad).read_text(encoding="utf-8")
+    pts = [(float(b), float(a)) for a, b in re.findall(r'<trkpt\s+lat="([-\d.]+)"\s+lon="([-\d.]+)"', t)]
+    luecke = max((luftlinie_m(a, b) for a, b in zip(pts, pts[1:])), default=0)
+    return dict(n=len(pts), ele=t.count("<ele>"), luecke=luecke, start=pts[0] if pts else None, ziel=pts[-1] if pts else None)
+
+
+def sz_optionen(s):
+    """Planer-Optionen mit echtem Routing (nur mit --netz): Rennrad ohne Gravel, MTB Singletrails an und aus, Hin und zurück, GPX, lange Strecke (automatisches Teilen). Öffentliche Orte."""
+    if not s.rb.args.netz:
+        return
+
+    def warten(vorher=None, ms=90000):
+        try:
+            s.p.wait_for_function("(v) => { const r = window.RTUI.route(); return (!!r && r.id !== v) || !!window.RTUI.state().error; }", arg=vorher, timeout=ms)
+        except Exception:
+            pass
+        s.p.wait_for_timeout(2500)
+        return s.p.evaluate(NETZ_AUSWERTUNG)
+
+    def planen(gruppe, unter, punkte, ms=90000):
+        s.p.goto("about:blank")
+        s.laden("karte")
+        s.p.wait_for_selector("#btn-plan", state="visible", timeout=8000)
+        s.klick(s.p.locator("#btn-plan"))
+        s.p.wait_for_timeout(500)
+        s.klick(s.p.locator(f"#rp-sport2 [data-g={gruppe}]"))
+        s.p.wait_for_timeout(300)
+        if unter:
+            s.klick(s.p.locator(f"#rp-sports [data-s={unter}]"))
+            s.p.wait_for_timeout(300)
+        for p in punkte:
+            s.p.evaluate("(p) => window.RTUI.mapClick({ lngLat: { lng: p[0], lat: p[1] }, point: { x: 0, y: 0 } })", list(p))
+            s.p.wait_for_timeout(300)
+        if s.p.evaluate("(() => { const c = document.getElementById('rp-consent'); return !!c && !c.hidden; })()"):
+            s.klick(s.p.locator("#rp-ok"))
+        return warten(None, ms)
+
+    def zeile(was, r):
+        s.rb.netz_zeilen.append(f"Option · {was}: " + (f"{r['L'] / 1000:.1f} km, ↑{(r['up'] or 0):.0f} ↓{(r['down'] or 0):.0f} m, unbefestigt {r['unbef']:.0f} %, Asphalt {r['asphalt']:.0f} %, von Hand {r['hand']:.0f} %"
+                                                       if r.get("route") else f"keine Route ({r.get('fehler')})"))
+
+    def mehr_auf():
+        if not s.p.locator("#rp-details").is_visible():
+            s.klick(s.p.locator("#rp-det-btn"))
+            s.p.wait_for_timeout(400)
+
+    with s.schritt("Option: Rennrad ohne Gravel"):
+        r = planen("rad", "rennrad", [(8.5310, 47.3640), (8.8223, 47.2266)])
+        zeile("Rennrad Zürich Enge–Rapperswil", r)
+        s.pruefe("Rennrad: Route kam an", r.get("route"), str(r.get("fehler")))
+        if r.get("route"):
+            s.pruefe("Rennrad: höchstens 3 % unbefestigt", r["unbef"] <= 3, f"{r['unbef']:.0f} %")
+            mehr_auf()
+            quelle = s.p.evaluate("(document.getElementById('rp-src') || {}).textContent || ''")
+            s.pruefe("Rennrad: gerechnet mit dem eigenen Profil ohne Gravel", "ohne Gravel" in quelle, quelle[:300])
+            s.lage("Option Rennrad ohne Gravel", scroll=2)
+
+    with s.schritt("Option: MTB Singletrails an und aus"):
+        r = planen("rad", "mtb", [(9.2711, 46.8333), (9.3150, 46.8310)])
+        zeile("MTB Flims–Trin, Singletrails an", r)
+        s.pruefe("MTB: Route mit Singletrails kam an", r.get("route"), str(r.get("fehler")))
+        if r.get("route"):
+            mehr_auf()
+            box = s.p.locator("#rp-opts input[data-o=trail]")
+            s.pruefe("MTB: Haken «Singletrails bevorzugen» ist gesetzt", box.count() == 1 and box.is_checked())
+            vorher = s.p.evaluate("window.RTUI.route().id")
+            s.klick(box)
+            r2 = warten(vorher)
+            zeile("MTB Flims–Trin, Singletrails aus", r2)
+            s.pruefe("MTB: Route ohne Singletrails kam an", r2.get("route"), str(r2.get("fehler")))
+            s.lage("Option MTB ohne Singletrails", scroll=2)
+
+    with s.schritt("Option: Hin und zurück, dann GPX"):
+        a, b = (9.9014, 46.4912), (9.8820, 46.4960)
+        r = planen("laufen", "trail", [a, b])
+        zeile("Trail Pontresina–Lej da Staz, hin", r)
+        s.pruefe("Hin: Route kam an", r.get("route"), str(r.get("fehler")))
+        if r.get("route"):
+            vorher = s.p.evaluate("window.RTUI.route().id")
+            s.klick(s.p.locator("#rp-more"))
+            s.p.wait_for_timeout(300)
+            s.klick(s.p.locator("#rp-loop"))
+            r2 = warten(vorher)
+            zeile("Trail, hin und zurück", r2)
+            s.pruefe("Hin und zurück: rund doppelt so lang", r2.get("route") and 1.6 * r["L"] <= r2["L"] <= 2.4 * r["L"], f"{r['L']:.0f} m → {r2.get('L')} m")
+            s.pruefe("Hin und zurück: Aufstieg gleich Abstieg (±30 m)", r2.get("route") and abs((r2["up"] or 0) - (r2["down"] or 0)) <= 30, f"↑{r2.get('up')} ↓{r2.get('down')}")
+            s.lage("Option Hin und zurück", scroll=1)
+            s.klick(s.p.locator("#pl-fertig"))
+            s.p.wait_for_timeout(600)
+            s.klick(s.p.locator("#pl-save"))
+            s.p.wait_for_selector("#pl-gpx-dl", state="visible", timeout=8000)
+            with s.p.expect_download(timeout=15000) as dl:
+                s.klick(s.p.locator("#pl-gpx-dl"))
+            g = gpx_auswerten(dl.value.path())
+            s.rb.netz_zeilen.append(f"Option · GPX hin und zurück: {g['n']} Punkte, {g['ele']} Höhen, grösste Lücke {g['luecke']:.0f} m")
+            s.pruefe("GPX: Punkte mit Höhe", g["n"] > 20 and g["ele"] >= g["n"] * 0.9, str(g))
+            s.pruefe("GPX: keine Lücke über 500 m", g["luecke"] <= 500, f"{g['luecke']:.0f} m")
+            s.pruefe("GPX: Anfang und Ende beim Start (≤ 200 m)", g["start"] and luftlinie_m(g["start"], a) <= 200 and luftlinie_m(g["ziel"], a) <= 200, str(g))
+            s.lage("Option Route speichern", scroll=1)
+
+    with s.schritt("Option: lange Strecke (Teilen)"):
+        a, b = (8.5310, 47.3640), (6.6330, 46.5200)
+        t0 = time.time()
+        r = planen("rad", "rennrad", [a, b], 240000)
+        sek = time.time() - t0
+        zeile(f"Rennrad Zürich–Lausanne ({sek:.0f} s)", r)
+        s.pruefe("Lange Strecke: Route kam an", r.get("route"), str(r.get("fehler")))
+        if r.get("route"):
+            s.pruefe("Lange Strecke: Länge plausibel (≥ Luftlinie, ≤ 2-fach)", luftlinie_m(a, b) <= r["L"] <= 2 * luftlinie_m(a, b), f"{r['L'] / 1000:.0f} km")
+            s.pruefe("Lange Strecke: nichts von Hand", r["hand"] < 1, f"{r['hand']:.0f} %")
+            s.klick(s.p.locator("#pl-fertig"))
+            s.p.wait_for_timeout(600)
+            s.klick(s.p.locator("#pl-save"))
+            s.p.wait_for_selector("#pl-gpx-dl", state="visible", timeout=8000)
+            with s.p.expect_download(timeout=20000) as dl:
+                s.klick(s.p.locator("#pl-gpx-dl"))
+            g = gpx_auswerten(dl.value.path())
+            s.rb.netz_zeilen.append(f"Option · GPX lange Strecke: {g['n']} Punkte, grösste Lücke {g['luecke']:.0f} m")
+            s.pruefe("Lange Strecke: GPX ohne Lücke über 1 km", g["n"] > 200 and g["luecke"] <= 1000, str(g))
+            s.lage("Option lange Strecke", scroll=1)
+
+
 def sz_bestehende(rb):
     """Die vorhandenen Durchklicks aus tools/ als Ganzes laufen lassen; Ausgabe und Bilder landen im Bericht."""
     skripte = sorted((ROOT / "tools").glob("durchklick_*.py"))
@@ -884,7 +1015,7 @@ def sz_bestehende(rb):
                                                     ablauf="bestehende", ansicht=name, schritt="Skript", anzahl=1, orte=[f"durchklick_{name}.py"], dom="", konsole=[], bilder=bilder[:3], video="")
 
 
-ABLAEUFE = {"rundgang": sz_rundgang, "antippen": sz_antippen, "kalender": sz_kalender, "plan": sz_plan, "laktat": sz_laktat, "training": sz_training, "strecken": sz_strecken}
+ABLAEUFE = {"rundgang": sz_rundgang, "antippen": sz_antippen, "kalender": sz_kalender, "plan": sz_plan, "laktat": sz_laktat, "training": sz_training, "strecken": sz_strecken, "optionen": sz_optionen}
 MIT_VIDEO = {"kalender", "plan", "laktat", "training", "strecken"}        # Abläufe mit klarem Pfad: Video bleibt bei Fehlern erhalten (Rundgang und Antippen: Filmstreifen reicht)
 
 
@@ -983,8 +1114,9 @@ SELBSTTEST_HTML = """<!doctype html><html><head><meta name="viewport" content="w
 <p>Dauer: <b>41 min</b> h</p>
 <div id="x">a</div><div id="x">b</div><span style="font-size:8px">winzige Schrift</span>
 <div style="margin-left:300px;width:200px;background:#343">ragt rechts hinaus</div>
+<button style="display:grid;grid-template-columns:32px minmax(0,1fr) 18px;width:340px"><span>Sportart und Strecke fehlen noch für dieses Rennen</span></button>
 </body></html>"""
-ERWARTET = ["Seite scrollt seitlich", "Platzhalter im Text", "Bild lädt nicht", "Tippziel zu klein", "Knopf wird verdeckt", "Knopf ohne Beschriftung", "Text abgeschnitten", "IDs mehrfach", "Doppelte Einheit", "Schrift unter 10 px", "ragt über den rechten Rand"]
+ERWARTET = ["Seite scrollt seitlich", "Platzhalter im Text", "Bild lädt nicht", "Tippziel zu klein", "Knopf wird verdeckt", "Knopf ohne Beschriftung", "Text abgeschnitten", "IDs mehrfach", "Doppelte Einheit", "Schrift unter 10 px", "ragt über den rechten Rand", "Text zerquetscht"]
 
 
 def selbsttest(rb):

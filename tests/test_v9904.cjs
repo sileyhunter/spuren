@@ -82,5 +82,5 @@ test("Dokumentation und Zwischenspeicher: V9.90.4", () => {
   assert.match(R("docs/anleitung/laktat.md"), /stufentest-plausibel-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /stufentest-plausibel-1\.0/);
   assert.match(R("CLAUDE.md"), /test_v9904/);
-  assert.match(R("sw.js"), /notebook-v9(?:904-stufentest-plausibel|910-karte-feinschliff|911-szenarien)-2026-12-0[78]/);
+  assert.match(R("sw.js"), /notebook-v9(?:904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide)-2026-12-0[78]/);
 });

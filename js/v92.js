@@ -50,7 +50,10 @@
     for (const z of ZL || []) {
       const schon = (vor || []).some((a) => a.date === z.date && a.id === z.id && a.dauer === z.dauer && (z.art !== "dicht" || a.dicht) && (z.art !== "zusatz" || a.zusatz));
       if (schon) continue;
-      zeilen.push(z.text);
+      // V9.92.0: «+ N min» zählt ab dem, was vorher dastand – seit dem Zeit-Deckel (zeit-intensitaet-1.1) ist eine Einheit oft schon zum Teil verlängert
+      const a = z.art === "laenger" ? (vor || []).find((x) => x.date === z.date && x.id === z.id) : null;
+      if (a && a.dauer >= z.dauer) continue;                                    // nicht länger geworden: die gewöhnliche Zeile («… statt …») sagt es
+      zeilen.push(a && a.dauer !== z.von ? z.text.replace(/\+ .*?, die Zeit war da/, `+ ${V92.dauer(z.dauer - a.dauer)}, die Zeit war da`) : z.text);
       const passt = (x, d) => x.titel === z.titel && d === z.date;
       if (z.art === "laenger") weg.laenger.push(...D.laenger.filter((x) => passt(x, x.date) && x.nach === z.dauer));
       if (z.art === "dicht") { weg.gekuerzt.push(...D.gekuerzt.filter((x) => passt(x, x.date) && x.nach === z.dauer)); weg.verschoben.push(...D.verschoben.filter((x) => passt(x, x.nach) && x.dauer === z.dauer)); }

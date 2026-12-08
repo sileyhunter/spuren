@@ -849,16 +849,32 @@
       const eintragen = (t, r) => { t.einheiten = []; t.ruhetag = false; t.rennen = { name: r.name, short: r.short || r.name, prio: r.prio || null }; };
       if (wichtig.length) {
         const erst = wichtig[0].date, letzt = wichtig[wichtig.length - 1].date;
+        // V9.92.0 rennwoche-3.0 (eigene Festlegung): nach dem letzten A- oder B-Rennen der Woche zuerst frei (B: ein Tag, A: zwei Tage), dann nur locker und kurz;
+        // kein Koppellauf, nach einem A-Rennen Laufen erst ab dem vierten Tag. Der Schwimmkurs bleibt, wie er ist.
+        const warA = wichtig.some((x) => x.prio === "A");
+        const nachher = (e, ab) => {
+          if (!["rad", "lauf", "schwimm"].includes(e.sport) || e.id === "schwimm_kurs") return e;
+          if (e.art === "koppel" || e.art === "test" || (warA && e.sport === "lauf" && ab < 4)) return null;
+          const max = e.sport === "rad" ? (warA ? 60 : 90) : e.sport === "lauf" ? (warA ? 30 : 40) : 45;
+          return V64.einheit(e.sport + "_locker", o(Math.min(e.dauer, max)));
+        };
         for (const t of tage) {
           const r = wichtig.find((x) => x.date === t.date) || R.find((x) => x.date === t.date);
           if (r) eintragen(t, r);
-          else if (t.date > letzt) { t.einheiten = []; t.ruhetag = true; t.notiz = "nach dem Rennen: frei oder ganz locker nach Gefühl"; }
+          else if (t.date > letzt) {
+            const ab = Math.round((T(t.date) - T(letzt)) / 864e5);
+            t.einheiten = ab >= (warA ? 3 : 2) ? t.einheiten.map((e) => nachher(e, ab)).filter(Boolean) : [];
+            t.ruhetag = !t.einheiten.length;
+            t.notiz = t.einheiten.length ? "nach dem Rennen: nur locker, weglassen ist in Ordnung" : "nach dem Rennen: frei oder ganz locker nach Gefühl";
+          }
           else if (wichtig.some((x) => x.date === add(t.date, 1))) { t.einheiten = [V64.einheit("aktivierung", o(null))]; t.ruhetag = false; }
           else if (t.date === add(erst, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; }
           else if (t.date > erst) t.einheiten = t.einheiten.map(leicht);
           else t.einheiten = R.some((x) => x.date === add(t.date, 1)) ? t.einheiten.map(leicht) : t.einheiten.map((e) => (e.art === "lang" ? leicht(e) : e));
         }
-        hinweise.push(`Rennwoche (${wichtig.map((r) => r.short || r.name).join(", ")}): zwei Tage vorher frei, am Vortag kurze Aktivierung, lange Einheiten entfallen`);
+        const danach = tage.some((t) => t.date > letzt && !t.rennen && t.einheiten.length);
+        hinweise.push(`Rennwoche (${wichtig.map((r) => r.short || r.name).join(", ")}): zwei Tage vorher frei, am Vortag kurze Aktivierung, lange Einheiten entfallen${
+          danach ? `; nach dem Rennen ${warA ? "zwei Tage" : "ein Tag"} frei, dann nur locker` : ""}`);
       } else {
         for (const t of tage) {
           const r = R.find((x) => x.date === t.date);
@@ -894,6 +910,7 @@
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
     const tests = (c.tests || []).filter((t) => t && t.date >= woche && t.date <= add(woche, 6) && !t.done).sort((a, b) => a.date.localeCompare(b.date));
+    let testPlus = 0;                                                          // V9.92.0: um so viele Minuten machen die Tests die Woche länger (für den Hinweis unten)
     for (const t of tests) {
       if (NR && NR.stufe === "frei" && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (Woche nach ${NR.name}) – im Testkalender verschieben`); continue; }
       const tg = tage.find((x) => x.date === t.date); if (!tg || tg.rennen) continue;
@@ -912,6 +929,7 @@
         const neu = V64.einheit(t.kind === "css" ? "test_css" : sport === "lauf" ? "test_lauf" : "test_rad", o(null));
         neu.test = t.kind; neu.testStatus = t.status || null; if (t.erledigt) neu.erledigt = true;
         const i = tg.einheiten.findIndex((e) => e.sport === sport);
+        testPlus += neu.dauer - (i >= 0 ? tg.einheiten[i].dauer : 0);
         if (i >= 0) { neu.ersetzt = tg.einheiten[i].titel; if (tg.einheiten[i].schluessel) hinweise.push(`${neu.titel}: ersetzt die Schlüsseleinheit «${tg.einheiten[i].titel}»`); tg.einheiten[i] = neu; }
         else { tg.einheiten.push(neu); tg.ruhetag = false; }
         if (t.kind === "stufentest") for (const x of tage) {                     // ausgeruht zum Stufentest: Schlüsseleinheit derselben Sportart in den 3 Tagen davor locker
@@ -935,7 +953,8 @@
       for (const k of ["locker", "mittel", "hart"]) z[k] += e.minuten[k];
     }
     minuten.total = minuten.schwimm + minuten.rad + minuten.lauf;
-    if (minuten.total > H * 60 + 15) wenig(`Vorschlag ${hmin(minuten.total)} statt ${hmin(H * 60)}: die kürzesten sinnvollen Einheiten (Schlüssel, Rad 45 min, Laufen und Schwimmen 30 min) passen nicht in so wenig Zeit – eine lockere Einheit weglassen`);
+    if (minuten.total > H * 60 + 15 && testPlus >= minuten.total - H * 60 - 15) wenig(`Vorschlag ${hmin(minuten.total)} statt ${hmin(H * 60)}: der Test kommt dazu – wenn es zu viel wird, eine lockere Einheit weglassen`);
+    else if (minuten.total > H * 60 + 15) wenig(`Vorschlag ${hmin(minuten.total)} statt ${hmin(H * 60)}: die kürzesten sinnvollen Einheiten (Schlüssel, Rad 45 min, Laufen und Schwimmen 30 min) passen nicht in so wenig Zeit – eine lockere Einheit weglassen`);
     // V6.4.4 (Audit D5): Rest wird gemeldet, nie still verteilt – auch was durch die Rundung je Einheit übrig bleibt
     else if (H * 60 - minuten.total - gemeldet > 5) wenig(`Vorschlag ${hmin(minuten.total)} statt ${hmin(H * 60)}: ${ZEIT.min(Math.round(H * 60 - minuten.total - gemeldet))}${gemeldet ? " mehr" : ""} nicht verteilt (jede Einheit auf 5 bzw. 15 min gerundet)`);
     const tid = V64.tid(z), pruefung = V64.pruefen(modell, tid, { erholung: erh, taper, rennwoche: !!R.length, gekappt: gekappt.length > 0 });

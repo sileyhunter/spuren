@@ -648,6 +648,20 @@ def planeinstellung_pruefen(e):
             ids.add(r["rid"])
         return None
     if i == "pe-lager":                                  # V9.90.0 trainingslager-1.0 (gleiche Regeln wie js/v75.js)
+        if "liste" in e:                                 # V9.92.0 trainingslager-1.1: mehrere Lager
+            L = e.get("liste")
+            if not isinstance(L, list) or len(L) > 6:
+                return "Trainingslager: Liste mit höchstens 6 Einträgen"
+            for l in L:
+                if not isinstance(l, dict) or "liste" in l or l.get("von") is None or l.get("bis") is None:
+                    return "Trainingslager: von und bis als Datum"
+                f = planeinstellung_pruefen({"id": "pe-lager", "von": l.get("von"), "bis": l.get("bis"), "umfang": l.get("umfang")})
+                if f:
+                    return f
+            S = sorted(L, key=lambda l: l["von"])
+            if any(b["von"] <= a["bis"] for a, b in zip(S, S[1:])):
+                return "Trainingslager dürfen sich nicht überschneiden"
+            return None
         if e.get("von") is None and e.get("bis") is None:
             return None
         von, bis = _pe_datum(e.get("von")), _pe_datum(e.get("bis"))

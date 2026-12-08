@@ -223,7 +223,7 @@
     // V6.4.4 (Audit D15): sagen, was gezählt wird – Zeitspanne mit Pausen gegen Bewegungszeit (wie im Kopf); Leistung aus den 2-s-Werten
     const pausen = isNum(s.bewegt) && s.dauer - s.bewegt >= 60;
     const r = [["Dauer <small class=\"klein10\">(von–bis)</small>", dur(s.dauer)], ["Bewegungszeit", pausen ? dur(s.bewegt) : null], ["Strecke", isNum(s.strecke) ? `${f1(s.strecke / 1000)} km` : null]];
-    if (isNum(s.w)) r.push(["Ø Leistung <small>(2-s-Werte)</small>", `${f0(s.w)} W`], ["NP", `${f0(s.np)} W`], ["Max", `${f0(s.wmax)} W`]);
+    if (isNum(s.w)) r.push(["Ø Leistung <small class=\"klein10\">(2-s-Werte)</small>", `${f0(s.w)} W`], ["NP", `${f0(s.np)} W`], ["Max", `${f0(s.wmax)} W`]);
     if (isNum(s.hr)) r.push(["Ø Puls", `${f0(s.hr)} bpm`], ["Puls Anfang → Ende", `${f0(s.hrA)} → ${f0(s.hrE)} bpm`], ["Max Puls", `${f0(s.hrmax)} bpm`]);
     if (isNum(s.drift)) r.push(["Drift", `${f1(s.drift)} %`]); else if (s.driftGrund) r.push(["Drift", `<small>${s.driftGrund}</small>`]);
     if (isNum(s.wproschlag)) r.push(["W pro Schlag", (Math.round(s.wproschlag * 100) / 100).toFixed(2)]);
