@@ -2306,3 +2306,44 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .rn-akt small { color: var(--muted); font-size: 12px; }
 .rn-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .rn-weg { color: var(--bad); }
+/* V9.99.7 status-verlauf-1.0 (Silas 9.12.2026: «du kannst weiterbauen»; Aufbau nach enduco, eigene Texte): Blatt «Training Status» – Verlauf, Zeitraum, Sportfilter, Tage je Zustand; nur Variablen */
+.sv-intro { margin: 6px 2px 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.sv-wrap { display: flex; flex-direction: column; gap: 14px; }
+.sv-kopf { min-height: 74px; }
+.sv-gross { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sv-gross b { font: 700 40px/1.05 var(--f-display); font-variant-numeric: tabular-nums; }
+.sv-chip { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--stc, var(--fg)); }
+.sv-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--stc, var(--muted)); flex: none; }
+.sv-stand { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.sv-reset { background: none; border: 0; padding: 0 0 0 6px; color: var(--fg); text-decoration: underline; font: inherit; min-height: 32px; cursor: pointer; }
+.sv-zr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sv-zr button { min-height: 38px; font-weight: 600; }
+.sv-plot { position: relative; height: 170px; margin: 0 7px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; outline-offset: 4px; border-radius: 12px; }
+.sv-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 12px; overflow: hidden; }   /* kein «inset»: Safari 14.1 (test_kompat) */
+.sv-band { position: absolute; left: 0; right: 0; background: var(--surface-2); }   /* Rückfall ohne color-mix: ein einheitliches Grau */
+.sv-b-wenig { background: color-mix(in srgb, var(--info) 14%, transparent); }
+.sv-b-ueblich { background: color-mix(in srgb, var(--good) 12%, transparent); }
+.sv-b-hoch { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.sv-b-sehr { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.sv-lin { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+.sv-l { fill: none; stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sv-l-wenig { stroke: var(--info); } .sv-l-ueblich { stroke: var(--good); } .sv-l-hoch { stroke: var(--warn); } .sv-l-sehr { stroke: var(--bad); }
+.sv-yl { position: absolute; right: 8px; transform: translateY(50%); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.sv-mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--fg); opacity: .5; pointer-events: none; }
+.sv-pt { position: absolute; width: 14px; height: 14px; margin: 0 0 -7px -7px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--stc, var(--fg)); background: var(--bg); pointer-events: none; }
+.sv-ax { display: flex; justify-content: space-between; margin: -6px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sv-sport { display: flex; gap: 8px; flex-wrap: wrap; }
+.sv-sport .chip { min-height: 38px; padding: 0 14px; }
+.sv-abschnitt { margin-top: 6px; }
+.sv-balken { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
+.sv-balken i { display: block; min-width: 4px; }
+.sv-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sv-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); }
+.sv-zeile > span > b { display: block; font-weight: 600; }
+.sv-zeile small { display: block; font-size: 12px; color: var(--muted); }
+.sv-zahl { text-align: right; }
+.sv-zahl b { font: 700 18px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.sv-fuss { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.sv-mini { display: block; width: 100%; height: 28px; margin-top: 6px; }
+.sv-wort { color: var(--stc, var(--fg)); }
+@media (prefers-reduced-motion: no-preference) { .sv-pt, .sv-mark { transition: left 80ms ease-out, bottom 80ms ease-out; } }

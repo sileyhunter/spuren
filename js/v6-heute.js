@@ -256,6 +256,7 @@
       ["kalender", "Kalender öffnen", "Woche und Monat mit geplanten Einheiten", "kalender"],
     ];
     akt.splice(1, 0, ["plus", "Training planen", "Eigene Einheit für heute (Mein Plan)", "hinzu"]);
+    if (pa && window.SVUI) akt.splice(2, 0, ["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"]);   // V9.99.6 status-verlauf-1.0
     const html = `<div class="blatt-titel">${W.icon("plus", 34)}<h2 id="v59-ov-h" tabindex="-1">Optionen für heute</h2></div>
       ${pa ? `<div class="kv ek-kv"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
       <div class="st-block"><div class="st-kopf"><span class="abschnitt">${W.icon("status", 15)}Trainingsstatus</span><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b></div>
@@ -271,6 +272,7 @@
     ov.querySelectorAll("[data-akt]").forEach((b) => (b.onclick = () => {
       const a = b.dataset.akt;
       if (a === "checkin") { V59().checkinUebersicht(); return; }
+      if (a === "statusverlauf") { window.SVUI.blatt({ zurueck: () => H.optionen() }); return; }   // ‹ führt zurück zu «Optionen für heute»
       if (a === "fueling") gehe("ausdauer", "fu-card");
       if (a === "laktat") gehe("laktat");
       if (a === "css") gehe("schwimmen", "sw-css-card");

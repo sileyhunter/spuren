@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.99.7 · 09.12.2026 · Training Status mit Verlauf und «Tage je Zustand» (status-verlauf-1.0)
+Silas am 9.12.2026: «du kannst weiterbauen». Nächster Baustein aus der enduco-Übernahme: das Blatt «Training Status» (Analyse, Home). Die Zahl (Ermüdung ÷ Fitness) kannte dein Kalender schon, einen Verlauf gab es nicht.
+- **Neue Karte «Training Status» in der Analyse** (zwischen «Belastung und Erholung» und «Leistungsentwicklung»): Zahl zu Tagesbeginn, Stufe, Anteil «üblich» der letzten 3 Monate und eine kleine Linie. Sie folgt dem Sportfilter oben (Alle · Rad · Laufen · Schwimmen).
+- **Blatt «Training Status»:** grosse Zahl mit Stufe und Stand (zu Tagesbeginn, Stand gestern), Umschalter **1M · 3M · 6M · 1J**, Linie in den Farben der Stufen über vier getönten Bändern (unter 0,8 wenig Last, bis 1,3 üblich, bis 1,5 hoch, darüber sehr hoch – dieselben Stufen wie im Kalender, V7.8), Achse mit vier Daten. **Über das Diagramm ziehen** (oder Pfeiltasten) zeigt Tag, Wert und Stufe mit senkrechter Marke, «Auswahl zurücksetzen» löscht sie; Esc setzt zurück, ohne Auswahl schliesst es das Blatt.
+- **Sportfilter im Blatt** (Alle, Rad, Laufen, Schwimmen): Fitness und Ermüdung nur aus der Last dieser Sportart; ohne Einheiten (oder bei Fitness unter 1) steht «kein Wert», nichts wird erfunden. Die Voreinstellung kommt vom Filter der Analyse.
+- **Tage je Zustand:** Balken und vier Zeilen mit Tagen und Prozent (Summe immer genau 100), darunter «n von N Tagen mit Wert».
+- **Auch aus «Optionen für heute»** (Kachel Status auf Home): neue Zeile «Training Status»; ‹ führt dort zurück.
+- Gleiche Zahl wie Kalender und Tagesblatt (mit den gerundeten Werten der Anzeige, getestet gegen `FK.pmcMorgen`); Stufen sind eine eigene Orientierung, kein medizinisches Mass; Reihe endet gestern, die Einheiten von heute zählen ab morgen früh (wie die Ampel). Nichts davon verändert Plan oder Daten.
+- Neu `js/status-verlauf.js` (Rechnung), `js/status-verlauf-ui.js` (Blatt, Karte), CSS `.sv-*` (nur Variablen, Rückfall ohne `color-mix`, kein `inset`), `tests/test_v9997.cjs`, `tools/durchklick_status_verlauf.py` (30 Schritte: Karte, Zeiträume, Ziehen, Pfeiltasten, Sportfilter, Optionen, hell). Cache `notebook-v9997-status-verlauf-2026-12-09`. iPhone-Prüfung: offen 316.
+
 ## V9.99.6 · 09.12.2026 · Rennen auf der Seite eintragen, ändern, löschen (rennen-erfassen-1.0)
 Silas am 9.12.2026: «ja gerne» (Rennen von der Seite aus erfassen, statt nur über den Chat). In Analyse → Rennen:
 - **«+ Rennen eintragen»:** Name, Datum, Sportart (Laufen, Rad auch Mountainbike, Triathlon); danach die Aktivitäten dieses Tages zur Auswahl (Triathlon: alle drei Sportarten in Startreihenfolge vorgewählt, sonst eine einzelne Aktivität). Optional eine **Reihe** (gleicher Wettkampf über die Jahre: bestehende wählen oder «Neue Reihe …») und eine Notiz. Fehlt etwas, steht der Grund im Formular, nichts wird gespeichert.
