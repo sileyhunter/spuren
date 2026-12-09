@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.2 · 09.12.2026 · Check-in mit Reglern wie enduco (checkin-regler-1.0)
+Silas am 9.12.2026: «das mit den Schiebern von enduco übernehmen, Layout usw. auch».
+- **Seite 1:** fünf Regler (Schlaf, Energie, Beine, Kopf, Motivation) statt der Tippleiste: Farbverlauf Türkis → Pink mit sieben Punkten, runder Griff in der Farbe der Stufe, grosses Wort darüber («durchschnittlich» …), ohne Karten. Alle Regler stehen zuerst auf «durchschnittlich», unten «Weiter ›». Ziehen mit dem Finger, Tippen auf die Leiste und Pfeiltasten gehen.
+- **Seite 2:** Schmerzen, «krank oder verletzt» (mit Auswahl) und Notiz, dann «Speichern»; «‹» geht zurück zu den Reglern, ohne dass etwas verloren geht. Das Speichern bleibt wie bisher (`befinden-2.1`, Stufen 1–7); Krankheitszeichen und Schmerzen wirken in Ampel und Ruhetag wie vorher. «Anpassungen prüfen» nach dem Check-in (V9.8) ist unverändert.
+- Neue Folge: weil die Regler vorbelegt sind, ist «alles durchschnittlich» ein gültiger Eintrag (vorher musste jede Frage angetippt werden) – so macht es auch enduco.
+- Neu `tests/test_v9992.cjs`, `tools/durchklick_checkin.py`. Cache `notebook-v9992-checkin-2026-12-09`. iPhone-Prüfung: offen 312.
+
 ## V9.99.1 · 09.12.2026 · Status Aktiv, Krank, Verletzt, Trainingspause (status-1.0)
 Silas am 9.12.2026: «du kannst weiterbauen». Aus der enduco-Übernahme fehlte der Status im Profil:
 - **Profil:** Chip «Aktiv ›» unter «Dein Profil» öffnet das Blatt **Status** mit Aktiv · Krank · Verletzt · Trainingspause. Gilt sofort und steht als Planeinstellung `pe-status` (Art, «ab» = Tag der Wahl; Wechsel zwischen Krank und Verletzt behält das Datum). Ausser «Aktiv» ist der Chip in Warnfarbe.

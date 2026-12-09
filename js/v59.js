@@ -161,47 +161,60 @@
     V.gefuehlKarte();
     return true;
   }
-  const alleDa = () => L().FRAGEN.every((f) => Number.isInteger(CI.wahl[f.k]));
-  /** Check-in als Blatt (befinden-2.1): fünf Fragen (Motivation seit 2.1), je Symbol, Frage, grosser Wert und Farbskala mit sieben Stufen; Krankheit und Schmerzen. */
-  V.checkinBlatt = function () {
+    /** Check-in als Blatt (befinden-2.1, V9.99.2 checkin-regler-1.0 nach enduco): Seite 1 fünf Regler (Schlaf, Energie, Beine, Kopf, Motivation) mit Farbverlauf, Ausgangsstellung
+   *  «durchschnittlich», «Weiter»; Seite 2 Schmerzen, krank oder verletzt, Notiz und «Speichern». Gespeichert wird wie bisher (befinden-2.1, Stufen 1–7). */
+  V.checkinBlatt = function (seite) {
     if (!C || !L()) return;
-    const day = heuteISO(), b = befHeute(), F = L().FRAGEN;
+    const day = heuteISO(), b = befHeute(), F = L().FRAGEN, N = L().SKALA, MITTE = Math.ceil(N / 2);
     if (CI.geladen !== day) CI.geladen = day;
-    if (b) Object.assign(CI, { wahl: L().skalaVon(b) === L().SKALA ? { schlaf: b.schlaf, muskel: b.muskel, muede: b.muede, stress: b.stress, motivation: b.motivation } : {},   // alte 5er-Einträge nicht umdeuten
+    if (seite === undefined) CI.vonEintrag = false;                    // von aussen geöffnet: ein vorhandener Eintrag gilt neu; «Weiter» und «Zurück» behalten, was gewählt ist
+    if (b && !CI.vonEintrag) { CI.vonEintrag = true; Object.assign(CI, { wahl: L().skalaVon(b) === N ? { schlaf: b.schlaf, muskel: b.muskel, muede: b.muede, stress: b.stress, motivation: b.motivation } : {},   // alte 5er-Einträge nicht umdeuten
       krank: !!(b.krank && b.krank.length), krankListe: (b.krank || []).filter((k) => L().KRANK.includes(k)), notiz: b.notiz || "",
-      schmerz: b.schmerz ? b.schmerz.stufe : null, schmerzOrte: b.schmerz && Array.isArray(b.schmerz.ort) ? b.schmerz.ort.slice() : [] });
-    const frage = (f) => {
-      const v = CI.wahl[f.k], ic = FRAGE_ICON[f.k] || "check", text = f.text || f.label, N = L().SKALA;
-      return `<div class="ci-frage" data-f="${f.k}"><h3 class="abschnitt">${ico(ic, 15)}${esc(f.label)}</h3><p class="ci-text" id="ci-l-${f.k}">${esc(text)}</p>
-        <b class="ci-wert" aria-live="polite">${Number.isInteger(v) ? esc(gross1(wort(f, v))) : "–"}</b>
-        <div class="ci-skala ci7" role="radiogroup" aria-labelledby="ci-l-${f.k}">${Array.from({ length: N }, (_, i) => i + 1).map((n) => `<button type="button" role="radio" class="ci-p" style="--ci:var(--c7-${n})" aria-checked="${v === n}" aria-label="${esc(f.label)} ${n} von ${N}: ${esc(wort(f, n))}" data-q="${f.k}" data-v="${n}"></button>`).join("")}</div>
+      schmerz: b.schmerz ? b.schmerz.stufe : null, schmerzOrte: b.schmerz && Array.isArray(b.schmerz.ort) ? b.schmerz.ort.slice() : [] }); }
+    for (const f of F) if (!Number.isInteger(CI.wahl[f.k]) || CI.wahl[f.k] < 1 || CI.wahl[f.k] > N) CI.wahl[f.k] = MITTE;      // Ausgangsstellung wie bei enduco: durchschnittlich
+    if (seite === 2) { checkinSeite2(b); return; }
+    const regler = (f) => {
+      const v = CI.wahl[f.k], ic = FRAGE_ICON[f.k] || "check", text = f.text || f.label;
+      return `<div class="ci-r-frage" data-f="${f.k}"><h3 class="abschnitt">${ico(ic, 15)}${esc(f.label)}</h3><p class="ci-text" id="ci-l-${f.k}">${esc(text)}</p>
+        <b class="ci-wert" aria-live="polite">${esc(wort(f, v))}</b>
+        <div class="ci-reg" style="--ci:var(--c7-${v})"><span class="ci-pt" aria-hidden="true">${"<i></i>".repeat(N)}</span>
+          <input type="range" class="ci-range" min="1" max="${N}" step="1" value="${v}" data-q="${f.k}" aria-labelledby="ci-l-${f.k}" aria-valuetext="${esc(wort(f, v))}"></div>
         <div class="ci-enden" aria-hidden="true"><span>${esc(f.lo)}</span><span>${esc(f.hi)}</span></div></div>`;
     };
-    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2><p class="sub">${b ? "Befinden von heute ändern" : "Wie geht es dir heute? Fünf Tipps, dann speichern."}</p></div>
-      ${F.map(frage).join("")}
+    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2><p class="sub">${b ? "Befinden von heute ändern" : "Wie geht es dir heute? Ziehe jeden Regler dorthin, wo du dich fühlst."}</p></div>
+      ${F.map(regler).join("")}
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück ohne zu speichern">${ico("zurueck", 22)}</button>
+        <button type="button" class="btn primary gross" data-ci="weiter">Weiter ${ico("weiter", 18)}</button></div>`;
+    const ov = oeffne("checkin", html);
+    bindRegler(ov);
+  };
+  function bindRegler(ov) {
+    const F = L().FRAGEN;
+    ov.querySelectorAll(".ci-range").forEach((r) => (r.oninput = () => {
+      const q = r.dataset.q, v = +r.value, f = F.find((x) => x.k === q); if (!f) return;
+      CI.wahl[q] = v;
+      const blk = r.closest(".ci-r-frage");
+      blk.querySelector(".ci-reg").style.setProperty("--ci", `var(--c7-${v})`);
+      blk.querySelector(".ci-wert").textContent = wort(f, v);
+      r.setAttribute("aria-valuetext", wort(f, v));
+    }));
+    const w = ov.querySelector('[data-ci="weiter"]'); if (w) w.onclick = () => V.checkinBlatt(2);
+  }
+  function checkinSeite2(b) {
+    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2><p class="sub">Noch kurz: Schmerzen, Krankheit, Notiz – alles freiwillig.</p></div>
       <div class="ci-frage ci-schmerz"><h3 class="abschnitt">${ico("beine", 15)}Schmerzen</h3><p class="ci-text" id="ci-l-schmerz">Schmerzt etwas – mehr als Muskelkater?</p>
         <div class="chips" role="radiogroup" aria-labelledby="ci-l-schmerz">${[["", "keine"], ["leicht", "leicht"], ["deutlich", "deutlich"]].map(([v, t]) => `<button type="button" class="chip" role="radio" aria-checked="${(CI.schmerz || "") === v}" data-sz="${v}">${t}</button>`).join("")}</div>
         <div class="chips ci-so" role="group" aria-label="Wo? (mehrere möglich)" ${CI.schmerz ? "" : "hidden"}>${L().SCHMERZ_ORTE.map((o) => `<button type="button" class="chip" aria-pressed="${CI.schmerzOrte.includes(o)}" data-so="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>
       <div class="ci-x"><label class="ci-k"><input type="checkbox" data-ci="krank" ${CI.krank ? "checked" : ""}> krank oder verletzt</label></div>
       <div class="chips ci-kl" role="group" aria-label="Was genau? (optional)" ${CI.krank ? "" : "hidden"}>${L().KRANK.map((k) => `<button type="button" class="chip" aria-pressed="${CI.krankListe.includes(k)}" data-kr="${esc(k)}">${esc(k)}</button>`).join("")}</div>
       <input class="ci-n" type="text" maxlength="280" placeholder="Notiz (optional), z. B. schlecht geschlafen" aria-label="Notiz zum Befinden" value="${esc(CI.notiz)}">
-      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück ohne zu speichern">${ico("zurueck", 22)}</button>
-        <button type="button" class="btn primary gross" data-ci="speichern" ${alleDa() ? "" : "disabled"}>Speichern</button></div>`;
-    const ov = oeffne("checkin", html);
-    bindBlatt(ov);
-  };
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-ci="zurueck" aria-label="Zurück zu den Reglern">${ico("zurueck", 22)}</button>
+        <button type="button" class="btn primary gross" data-ci="speichern">Speichern</button></div>`;
+    bindBlatt(oeffne("checkin", html));
+  }
   function bindBlatt(ov) {
-    const F = L().FRAGEN, save = ov.querySelector('[data-ci="speichern"]');
-    ov.querySelectorAll("[data-q]").forEach((btn) => (btn.onclick = () => {
-      const q = btn.dataset.q, v = +btn.dataset.v, f = F.find((x) => x.k === q);
-      CI.wahl[q] = v;
-      const blk = btn.closest(".ci-frage");
-      blk.querySelectorAll("[data-q]").forEach((x) => x.setAttribute("aria-checked", String(+x.dataset.v === v)));
-      blk.querySelector(".ci-wert").textContent = gross1(wort(f, v));
-      save.disabled = !alleDa();
-      const next = F.find((x) => !Number.isInteger(CI.wahl[x.k]));
-      if (next) { const el = ov.querySelector(`.ci-frage[data-f="${next.k}"]`); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
-    }));
+    const save = ov.querySelector('[data-ci="speichern"]');
+    const zu = ov.querySelector('[data-ci="zurueck"]'); if (zu) zu.onclick = () => V.checkinBlatt(1);
     const kr = ov.querySelector('[data-ci="krank"]'), kl = ov.querySelector(".ci-kl");
     if (kr) kr.onchange = () => { CI.krank = kr.checked; if (!CI.krank) { CI.krankListe = []; kl.querySelectorAll("[data-kr]").forEach((x) => x.setAttribute("aria-pressed", "false")); } kl.hidden = !CI.krank; };
     ov.querySelectorAll("[data-kr]").forEach((btn) => (btn.onclick = () => {
@@ -222,9 +235,8 @@
     const n = ov.querySelector(".ci-n");
     if (n) n.oninput = () => { CI.notiz = n.value.trim(); };
     save.onclick = async () => {
-      if (!alleDa()) return;
       save.disabled = true; save.textContent = "Speichert …";
-      try { await speichern(); lsSet("sf.ci.aus", null); V.schliessen(); V.checkin(); V.heuteOben(); }
+      try { await speichern(); CI.vonEintrag = false; lsSet("sf.ci.aus", null); V.schliessen(); V.checkin(); V.heuteOben(); }
       catch (e) { console.error(e); save.disabled = false; save.textContent = "Speichern"; }
     };
   }
