@@ -31,7 +31,7 @@
     empty() { return { v: 1, fueling: [], befinden: [], test_entwuerfe: [], koppel: [], langfahrt: [], laktat_bestaetigt: [], archiv: [], coach: [], fueling_produkte: null, notizen: {},
       pb: [], css: [], fehler: [], rpe: [], intervalle: [], laktat_punkte: [], saison: [],
       trainingsrouten: [], startorte: null,   // V5.7: gewählte Trainingsrouten; Startorte als ganze Liste (null = keine lokale Änderung)
-      routen: [], routen_entfernt: [], laktat_punkte_bestaetigt: [],   // V5.9.3: gespeicherte Routen auf alle Geräte, Laktat aus dem Explorer bestätigt
+      routen: [], routen_entfernt: [], rennen: [], rennen_entfernt: [], laktat_punkte_bestaetigt: [],   // V5.9.3: gespeicherte Routen auf alle Geräte, Laktat aus dem Explorer bestätigt
       zonen: [],                                                      // V6.2.2: bestätigte Zonenprofile (zonenvorschlag-1.0) → zonen_add
       garmin_verlauf: null,                                           // V6.2.3: Garmin-Datenexport (Datei aus dem Chat) → garmin_verlauf
       modell: [],                                                     // V6.4: gewähltes Trainingsmodell (modell-1.0) → modell_add → plan_modell
@@ -77,7 +77,7 @@
       const pairs = [["fueling", "fueling", (e) => e.id], ["befinden", "befinden", (e) => e.date], ["test_entwuerfe", "test_entwuerfe", (e) => e.id], ["langfahrt", "langfahrt_plaene", (e) => e.id], ["koppel", "koppel", (e) => e.bike + "|" + e.run],
         ["pb", "pb_offiziell", (e) => e.id], ["css", "css_tests", (e) => e.id], ["fehler", "fehlerboard", (e) => e.id],
         ["rpe", "rpe", (e) => e.id], ["intervalle", "intervall_korr", (e) => e.id], ["laktat_punkte", "laktat_punkte", (e) => e.id], ["saison", "saison_plan", (e) => e.id],
-        ["trainingsrouten", "trainingsrouten", (e) => e.id], ["routen", "routes", (e) => e.id], ["modell", "plan_modell", (e) => e.id], ["planwahl", "plan_wahl", (e) => e.id], ["planwoche", "plan_woche", (e) => e.id],
+        ["trainingsrouten", "trainingsrouten", (e) => e.id], ["routen", "routes", (e) => e.id], ["rennen", "rennen_ergebnisse", (e) => e.id], ["modell", "plan_modell", (e) => e.id], ["planwahl", "plan_wahl", (e) => e.id], ["planwoche", "plan_woche", (e) => e.id],
         ["verfuegbarkeit", "plan_verfuegbarkeit", (e) => e.id], ["aktivitaet", "plan_aktivitaeten", (e) => e.id], ["verpflegung", "plan_verpflegung", (e) => e.id],
         ["tagescoach", "coach_entscheide", (e) => e.id]];
       for (const [loc, key, idf] of pairs) { const m = srv(key, idf); this.data[loc] = (this.data[loc] || []).filter((e) => !(m.has(idf(e)) && same(m.get(idf(e)), stripLocal(e)))); }
@@ -93,6 +93,8 @@
       this.data.laktat_punkte = (this.data.laktat_punkte || []).filter((p) => !lpOk.has(p.id));                       // übernommen: die Daten gelten
       const rIds = new Set((D.routes || []).map((r) => r.id)), ges = (this.data.eg && this.data.eg.gesendet) || {};
       this.data.routen_entfernt = (this.data.routen_entfernt || []).filter((id) => rIds.has(id) || !ges["routen_entfernt|" + id]);   // bleibt, bis gesendet und aus den Daten weg
+      const rnIds = new Set((D.rennen_ergebnisse || []).map((r) => r.id));                           // V9.99.6 rennen-erfassen-1.0: gleiche Regel wie bei den Routen
+      this.data.rennen_entfernt = (this.data.rennen_entfernt || []).filter((id) => rnIds.has(id) || !ges["rennen_entfernt|" + id]);
       const zIds = new Set((D.zonen || []).map((z) => z.id));                                        // V6.2.2: eingespielte Zonenprofile gelten aus den Daten
       this.data.zonen = (this.data.zonen || []).filter((z) => !zIds.has(z.id));
       // V6.6 garmin-senden-1.0: ein Auftrag gilt aus den Daten, sobald dort dieselbe oder eine neuere Fassung steht (mit Status) oder er abgelehnt wurde
@@ -111,7 +113,7 @@
     },
     upsert(list, item, idf) { idf = idf || ((e) => e.id); const L = this.data[list]; const i = L.findIndex((e) => idf(e) === idf(item)); if (i >= 0) L[i] = item; else L.push(item); return this.save(); },
     remove(list, id, idf) { idf = idf || ((e) => e.id); this.data[list] = this.data[list].filter((e) => idf(e) !== id); return this.save(); },
-    count() { const d = this.data || {}; return ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "routen_entfernt", "laktat_punkte_bestaetigt", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach"].reduce((s, k) => s + (d[k] || []).length, 0) + (d.laktat_bestaetigt || []).length + (d.fueling_produkte ? 1 : 0) + (Array.isArray(d.startorte) ? 1 : 0); },
+    count() { const d = this.data || {}; return ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "routen_entfernt", "rennen", "rennen_entfernt", "laktat_punkte_bestaetigt", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach"].reduce((s, k) => s + (d[k] || []).length, 0) + (d.laktat_bestaetigt || []).length + (d.fueling_produkte ? 1 : 0) + (Array.isArray(d.startorte) ? 1 : 0); },
     async exportFile() {
       await this.ensureVault();
       const out = { format: "spuren-eingaben-1", erstellt: new Date().toISOString(), demo: !!C.IS_DEMO, salt: this.vault.salt || null, iter: this.vault.iter || null,
@@ -128,8 +130,8 @@
         for (const o of d.startorte) if (o && !L.some((x) => x.id === o.id || x.name === o.name)) L.push(o);
         this.data.startorte = L;
       }
-      for (const k of ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach"]) for (const e of d[k] || []) { const L = (this.data[k] = this.data[k] || []); const idf = k === "befinden" ? (x) => x.date : k === "koppel" ? (x) => x.bike + "|" + x.run : (x) => x.id; if (!L.some((x) => idf(x) === idf(e))) L.push(e); }
-      for (const k of ["laktat_bestaetigt", "laktat_punkte_bestaetigt", "routen_entfernt"]) for (const id of d[k] || []) if (!(this.data[k] = this.data[k] || []).includes(id)) this.data[k].push(id);
+      for (const k of ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "rennen", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach"]) for (const e of d[k] || []) { const L = (this.data[k] = this.data[k] || []); const idf = k === "befinden" ? (x) => x.date : k === "koppel" ? (x) => x.bike + "|" + x.run : (x) => x.id; if (!L.some((x) => idf(x) === idf(e))) L.push(e); }
+      for (const k of ["laktat_bestaetigt", "laktat_punkte_bestaetigt", "routen_entfernt", "rennen_entfernt"]) for (const id of d[k] || []) if (!(this.data[k] = this.data[k] || []).includes(id)) this.data[k].push(id);
       if (d.fueling_produkte && !this.data.fueling_produkte) this.data.fueling_produkte = d.fueling_produkte;
       await this.save();
     },

@@ -2292,3 +2292,17 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .cu-ueber p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .cu-ueber .ek-quelle { font-size: 12px; color: var(--faint); }
 :root[data-theme="light"] .cu-karte, :root[data-theme="light"] .cu-wk { box-shadow: 0 0 0 1px var(--line); }   /* hell: Karte und Blatt haben dieselbe Farbe, darum ein feiner Rand */
+
+/* V9.99.6 rennen-erfassen-1.0: Rennen eintragen, ändern, löschen – nur Variablen */
+.rn-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.rn-kopf .rn-intro { margin: 0; flex: 1 1 14em; }
+.rn-form { margin: 0 0 12px; }
+.rn-form textarea { width: 100%; min-height: 56px; font-size: 16px; padding: 8px 10px; resize: vertical; box-sizing: border-box; }
+.rn-aktwahl { border: 0; margin: 12px 0 4px; padding: 0; min-width: 0; }
+.rn-aktwahl legend { padding: 0; margin: 0 0 6px; font-size: 12.5px; color: var(--muted); }
+.rn-akt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin: 0 0 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); min-height: 44px; box-sizing: border-box; }
+.rn-akt input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+.rn-akt span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.rn-akt small { color: var(--muted); font-size: 12px; }
+.rn-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rn-weg { color: var(--bad); }

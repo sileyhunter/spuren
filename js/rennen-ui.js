@@ -1,4 +1,4 @@
-/* V9.99.4 rennen-1.0 Oberfläche zu js/rennen.js: Ansicht «Rennen» unter Analyse – vergangene Wettkämpfe aus den eigenen Aktivitäten, Serien (gleicher Wettkampf über die Jahre)
+/* V9.99.6 rennen-1.0, rennen-erfassen-1.0 Oberfläche zu js/rennen.js: Ansicht «Rennen» unter Analyse – vergangene Wettkämpfe aus den eigenen Aktivitäten, Serien (gleicher Wettkampf über die Jahre)
    im Vergleich, Einordnung der Läufe gegen die aktiven Zonen, Tempo und Puls je Abschnitt. Nur Darstellung: nichts davon ändert den Plan oder die Daten. */
 (function () {
   "use strict";
@@ -66,9 +66,13 @@
     const tri = r.teile.length > 1;
     const kopf = `<span class="rn-name"><b>${esc(r.name)}</b><small>${esc(datum(r.datum))}</small></span><span class="rn-zeit"><b>${RN().hms(r.gesamt_s)}</b><small>${tri ? "Gesamt" : r.km ? komma(r.km, 1) + " km" : ""}</small></span>`;
     const uebergang = r.uebergaenge_s && r.uebergaenge_s.length ? `<p class="rn-fuss">Übergänge: ${r.uebergaenge_s.map((s, i) => `${i === 0 ? "T1" : "T2"} ${RN().hms(s)}`).join(" · ")}</p>` : "";
-    return `<details class="card rn-karte"${offen ? " open" : ""}><summary>${kopf}<span class="rn-pf">${V6().icon("weiter", 18)}</span></summary>
+    return `<details class="card rn-karte" data-rn-id="${esc(r.id)}"${offen ? " open" : ""}><summary>${kopf}<span class="rn-pf">${V6().icon("weiter", 18)}</span></summary>
       ${r.teile.map(teilHTML).join("")}${uebergang}${einordnungHTML(r.einordnung)}
-      ${r.hinweise.map((h) => `<p class="rn-fuss">${esc(h)}</p>`).join("")}${r.notiz ? `<p class="rn-notiz">${esc(r.notiz)}</p>` : ""}</details>`;
+      ${r.hinweise.map((h) => `<p class="rn-fuss">${esc(h)}</p>`).join("")}${r.notiz ? `<p class="rn-notiz">${esc(r.notiz)}</p>` : ""}
+      ${U._lokal && U._lokal.has(r.id) ? `<p class="rn-fuss">Auf diesem Gerät gespeichert, kommt mit dem nächsten Update in die Daten.</p>` : ""}
+      <div class="rn-aktionen"><button type="button" class="btn" data-rn-aendern="${esc(r.id)}">Ändern</button>${st.loeschen === r.id
+        ? `<button type="button" class="btn rn-weg" data-rn-loeschen="${esc(r.id)}">Wirklich löschen</button><button type="button" class="btn" data-rn-nicht>Behalten</button>`
+        : `<button type="button" class="btn" data-rn-frage="${esc(r.id)}">Löschen</button>`}</div></details>`;
   }
   function serieHTML(s) {
     const Z = s.zeilen, zeile = (l, f) => `<tr><th scope="row">${esc(l)}</th>${Z.map(f).map((c) => `<td>${c}</td>`).join("")}</tr>`;
@@ -81,17 +85,125 @@
         ${zeile("Puls 1. → 2. Hälfte", (z) => (isNum(z.h1) && isNum(z.h2) ? `${komma(z.h1)} → ${komma(z.h2)}` : "–"))}</tbody></table></div>
       <p class="rn-fuss">${s.strecken_verschieden ? "Die Strecken sind verschieden lang: Zeit und Distanz sind nicht direkt vergleichbar. Aussagekräftig sind Puls und Leistung nur bei gleicher Strecke und ähnlichen Bedingungen. " : ""}Die kleinen Zahlen unter den Werten zeigen den Unterschied zum vorherigen Rennen der Reihe.</p></section>`;
   }
+  /* ---- Rennen eintragen, ändern, löschen (V9.99.6 rennen-erfassen-1.0) ---- */
+  const st = { offen: false, id: null, f: null, fehler: "", loeschen: null, auf: null };   // auf: Kennungen der aufgeklappten Karten (null = nur die neueste)
+  const heute = () => (C && C.iso && C.today ? C.iso(C.today) : new Date().toISOString().slice(0, 10));
+  const leer = () => ({ name: "", datum: heute(), sport: "", aktivitaeten: [], serie: "", serie_name: "", notiz: "", gewaehlt: false });
+  const stunden = (s) => (isNum(s) ? RN().hms(s) : "–");
+  /** Reihen, die es schon gibt (Kennung + Name), für die Auswahl. */
+  function reihen(liste) {
+    const m = new Map();
+    for (const r of liste) if (r.serie && !m.has(r.serie)) m.set(r.serie, r.serie_name || r.name);
+    return [...m.entries()];
+  }
+  function formHTML(D, liste) {
+    const f = st.f, kand = f.datum && f.sport ? RN().kandidaten(D.activities, f.datum, f.sport) : [];
+    const R = reihen(liste), neu = f.serie === "__neu";
+    const aktHTML = !f.datum || !f.sport ? `<p class="hint">Wähle Datum und Sportart, dann erscheinen die Aktivitäten dieses Tages.</p>`
+      : !kand.length ? `<p class="hint">An diesem Tag gibt es keine passende Aktivität.</p>`
+      : kand.map((k) => `<label class="rn-akt"><input type="checkbox" name="akt" value="${esc(k.id)}"${f.aktivitaeten.includes(k.id) ? " checked" : ""}>
+          <span><b>${esc(k.name || SP[k.sport] || k.sport)}</b><small>${esc(SP[k.sport] || k.sport)}${k.start ? " · " + esc(k.start) : ""}${k.km ? " · " + komma(k.km, 1) + " km" : ""} · ${stunden(k.dauer_s)}</small></span></label>`).join("");
+    return `<form class="card rn-form" data-rn-form novalidate>
+      <div class="card-head"><div><h2>${st.id ? "Rennen ändern" : "Rennen eintragen"}</h2><div class="sub">Zahlen kommen aus den gewählten Aktivitäten, nichts wird geschätzt.</div></div></div>
+      <div class="css-grid">
+        <label class="span2">Name<input type="text" name="name" maxlength="80" autocomplete="off" placeholder="z. B. Halbmarathon Tessin" value="${esc(f.name)}" required></label>
+        <label>Datum<input type="date" name="datum" max="${esc(heute())}" value="${esc(f.datum)}" required></label>
+        <label>Sportart<select name="sport"><option value="">Wählen</option>${[["lauf", "Laufen"], ["rad", "Rad (auch Mountainbike)"], ["triathlon", "Triathlon"]].map(([v, t]) => `<option value="${v}"${f.sport === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      </div>
+      <fieldset class="rn-aktwahl"><legend>Aktivitäten</legend>${aktHTML}</fieldset>
+      <div class="css-grid">
+        <label class="span2">Reihe (gleicher Wettkampf über die Jahre, sonst leer)<select name="serie"><option value="">Keine Reihe</option>${R.map(([id, n]) => `<option value="${esc(id)}"${f.serie === id ? " selected" : ""}>${esc(n)}</option>`).join("")}<option value="__neu"${neu ? " selected" : ""}>Neue Reihe …</option></select></label>
+        ${neu ? `<label class="span2">Name der neuen Reihe<input type="text" name="serie_name" maxlength="80" autocomplete="off" placeholder="z. B. Bike-Marathon Ende August" value="${esc(f.serie_name)}"></label>` : ""}
+        <label class="span2">Notiz (freiwillig)<textarea name="notiz" rows="2" maxlength="500">${esc(f.notiz)}</textarea></label>
+      </div>
+      ${st.fehler ? `<p class="hint down" role="alert">${esc(st.fehler)}</p>` : ""}
+      <div class="rn-aktionen"><button type="submit" class="btn primary">Speichern</button><button type="button" class="btn" data-rn-abbruch>Abbrechen</button></div></form>`;
+  }
+  /** Felder aus dem Formular in den Zustand lesen (ohne neu zu zeichnen). */
+  function lies(box) {
+    const fm = box.querySelector("[data-rn-form]"); if (!fm) return;
+    const v = (n) => (fm.elements[n] ? fm.elements[n].value : "");
+    const alt = st.f;
+    st.f = { name: v("name"), datum: v("datum"), sport: v("sport"), aktivitaeten: [...fm.querySelectorAll("input[name=akt]:checked")].map((x) => x.value),
+      serie: v("serie"), serie_name: fm.elements.serie_name ? v("serie_name") : alt.serie_name, notiz: v("notiz"), gewaehlt: alt.gewaehlt };
+    if (fm.querySelector("input[name=akt]")) st.f.gewaehlt = true;
+  }
+  /** Beim Wechsel von Datum oder Sportart die Aktivitäten dieses Tages vorwählen (Triathlon: alle in Startreihenfolge). */
+  function vorwaehlen() {
+    const f = st.f, k = f.datum && f.sport ? RN().kandidaten(C.D.activities, f.datum, f.sport) : [];
+    f.aktivitaeten = f.sport === "triathlon" ? k.map((x) => x.id) : k.length === 1 ? [k[0].id] : [];
+  }
+  function oeffnen(r) {
+    st.offen = true; st.fehler = ""; st.loeschen = null;
+    if (r) { st.id = r.id; st.f = { name: r.name, datum: r.datum, sport: r.sport, aktivitaeten: (r.aktivitaeten || []).map(String), serie: r.serie || "", serie_name: r.serie_name || "", notiz: r.notiz || "", gewaehlt: true }; }
+    else { st.id = null; st.f = leer(); }
+  }
+  const inbox = () => { const I = UI() && UI().Inbox; return I && I.data ? I : null; };
+  async function speichern(box) {
+    lies(box);
+    const I = inbox(); if (!I) { st.fehler = "Speicher auf diesem Gerät nicht bereit."; return U.zeichnen(); }
+    const liste = aktuelle(), f = st.f;
+    const aus = RN().aus({ id: st.id, name: f.name, datum: f.datum, sport: f.sport, aktivitaeten: reihenfolge(f), serie: f.serie && f.serie !== "__neu" ? f.serie : "",
+      serie_name: f.serie === "__neu" ? f.serie_name : f.serie ? (reihen(liste).find(([id]) => id === f.serie) || [])[1] || "" : "", notiz: f.notiz }, C.D.activities, liste.map((r) => r.id));
+    if (aus.fehler) { st.fehler = aus.fehler; return U.zeichnen(); }
+    const e = aus.eintrag;
+    if (f.serie && f.serie !== "__neu") e.serie = f.serie;
+    await I.upsert("rennen", e);
+    if ((I.data.rennen_entfernt || []).includes(e.id)) { I.data.rennen_entfernt = I.data.rennen_entfernt.filter((x) => x !== e.id); if (I.data.eg && I.data.eg.gesendet) delete I.data.eg.gesendet["rennen_entfernt|" + e.id]; await I.save(); }
+    st.offen = false; st.id = null; st.f = null; st.fehler = ""; st.auf = new Set([e.id]);
+    U.zeichnen();
+  }
+  /** Die gewählten Aktivitäten in der Reihenfolge ihres Starts. */
+  function reihenfolge(f) {
+    const k = RN().kandidaten(C.D.activities, f.datum, f.sport).map((x) => x.id);
+    return f.aktivitaeten.slice().sort((a, b) => (k.indexOf(a) < 0 ? 99 : k.indexOf(a)) - (k.indexOf(b) < 0 ? 99 : k.indexOf(b)));
+  }
+  async function loeschen(id) {
+    const I = inbox(); if (!I) return;
+    I.data.rennen = (I.data.rennen || []).filter((r) => r.id !== id);
+    const gesendet = ((I.data.eg || {}).gesendet || {})["rennen|" + id];
+    if (((C.D.rennen_ergebnisse || []).some((r) => r.id === id) || gesendet) && !(I.data.rennen_entfernt || []).includes(id)) (I.data.rennen_entfernt = I.data.rennen_entfernt || []).push(id);
+    await I.save();
+    st.loeschen = null; U.zeichnen();
+  }
+  /** Rennen aus den Daten mit den Eingaben auf diesem Gerät. */
+  function aktuelle() {
+    const I = inbox();
+    return RN().zusammen(C.D.rennen_ergebnisse, I && I.data.rennen, I && I.data.rennen_entfernt);
+  }
+  function verdrahten(box) {
+    box.querySelector("[data-rn-neu]")?.addEventListener("click", () => { oeffnen(null); U.zeichnen(); box.querySelector("[data-rn-form] input[name=name]")?.focus(); });
+    const fm = box.querySelector("[data-rn-form]");
+    if (fm) {
+      fm.addEventListener("submit", (ev) => { ev.preventDefault(); speichern(box); });
+      fm.addEventListener("change", (ev) => {
+        const n = ev.target && ev.target.name;
+        if (n === "datum" || n === "sport") { lies(box); st.fehler = ""; vorwaehlen(); U.zeichnen(); }
+        else if (n === "serie") { lies(box); U.zeichnen(); }
+      });
+      fm.querySelector("[data-rn-abbruch]")?.addEventListener("click", () => { st.offen = false; st.id = null; st.f = null; st.fehler = ""; U.zeichnen(); });
+    }
+    for (const d of box.querySelectorAll("details.rn-karte")) d.addEventListener("toggle", () => { st.auf = new Set([...box.querySelectorAll("details.rn-karte[open]")].map((x) => x.dataset.rnId)); });   // Aufklappen merken: Neuzeichnen klappt nichts zu
+    for (const b of box.querySelectorAll("[data-rn-aendern]")) b.addEventListener("click", () => { const r = aktuelle().find((x) => x.id === b.dataset.rnAendern); if (r) { oeffnen(r); U.zeichnen(); box.querySelector("[data-rn-form]")?.scrollIntoView({ block: "start" }); } });
+    for (const b of box.querySelectorAll("[data-rn-frage]")) b.addEventListener("click", (ev) => { ev.preventDefault(); st.loeschen = b.dataset.rnFrage; U.zeichnen(); });
+    for (const b of box.querySelectorAll("[data-rn-loeschen]")) b.addEventListener("click", () => loeschen(b.dataset.rnLoeschen));
+    box.querySelector("[data-rn-nicht]")?.addEventListener("click", () => { st.loeschen = null; U.zeichnen(); });
+  }
   U.html = function (D, profil) {
     const R = RN().alle(D, profil), S = RN().serien(R.rennen);
-    if (!R.rennen.length) return `<p class="hint">Noch keine Rennen gespeichert. Claude trägt vergangene Rennen mit ihren Aktivitäten ein: sag einfach, welche Rennen es waren.</p>`;
-    return `<p class="rn-intro">Vergangene Rennen aus deinen Aktivitäten. Tippe ein Rennen an für Einzelheiten.</p>${S.map(serieHTML).join("")}
-      <div class="rn-liste">${R.rennen.map((r, i) => rennenHTML(r, i === 0)).join("")}</div>
+    const kopf = `<div class="rn-kopf"><p class="rn-intro">Vergangene Rennen aus deinen Aktivitäten. Tippe ein Rennen an für Einzelheiten.</p>${st.offen ? "" : `<button type="button" class="btn primary" data-rn-neu>+ Rennen eintragen</button>`}</div>${st.offen && st.f ? formHTML(D, D.rennen_ergebnisse || []) : ""}`;
+    if (!R.rennen.length) return `${kopf}<p class="hint">Noch keine Rennen gespeichert. Tippe «+ Rennen eintragen»: Name, Datum und Sportart wählen, dann die Aktivitäten dieses Tages.</p>`;
+    return `${kopf}${S.map(serieHTML).join("")}
+      <div class="rn-liste">${R.rennen.map((r, i) => rennenHTML(r, st.auf ? st.auf.has(r.id) : i === 0)).join("")}</div>
       ${R.uebersprungen.length ? `<p class="rn-fuss">${R.uebersprungen.length} Eintrag${R.uebersprungen.length > 1 ? "e" : ""} nicht angezeigt: ${esc(R.uebersprungen.map((u) => u.grund).join("; "))}</p>` : ""}`;
   };
   U.zeichnen = function () {
     const box = $("rn-box"); if (!box || !bereit()) return;
     let profil = null; try { profil = FK().activeProfile(C.D.zonen, C.iso(C.today)); } catch (e) { profil = null; }
-    box.innerHTML = U.html(C.D, profil);
+    const I = inbox(); U._lokal = new Set(((I && I.data.rennen) || []).map((r) => r.id));
+    const liste = aktuelle();
+    box.innerHTML = U.html(Object.assign({}, C.D, { rennen_ergebnisse: liste }), profil);
+    verdrahten(box);
   };
   U.gezeigt = function (name) {
     if (name !== "rennen") return;

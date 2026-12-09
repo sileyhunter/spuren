@@ -226,6 +226,32 @@ def modell_pruefen(m):
     return None
 
 
+def rennen_pruefen(D, r):
+    """V9.99.6 rennen-erfassen-1.0: ein Rennen aus der Seite prüfen (gleiche Regeln wie js/rennen.js RN.pruefen; die Aktivitäten müssen es geben). Fehlertext oder None."""
+    if not isinstance(r, dict):
+        return "kein Eintrag"
+    if not isinstance(r.get("id"), str) or not re.fullmatch(r"[a-z0-9-]{1,60}", r["id"]):
+        return "Kennung fehlt oder ungültig"
+    if not isinstance(r.get("name"), str) or not (1 <= len(r["name"].strip()) <= 80):
+        return "Name 1–80 Zeichen"
+    try:
+        dt.date.fromisoformat(r.get("datum") or "")
+    except (TypeError, ValueError):
+        return "Datum fehlt"
+    if r.get("sport") not in ("lauf", "rad", "triathlon"):
+        return "Sportart lauf, rad oder triathlon"
+    if r.get("serie") is not None and not (isinstance(r["serie"], str) and re.fullmatch(r"[a-z0-9-]{1,40}", r["serie"])):
+        return "Serie ungültig"
+    ak = r.get("aktivitaeten")
+    if not isinstance(ak, list) or not (1 <= len(ak) <= 5) or not all(isinstance(x, str) and x for x in ak):
+        return "1–5 Aktivitäten"
+    ids = {str(a.get("id")) for a in D.get("activities", [])}
+    fehlt = [x for x in ak if x not in ids]
+    if fehlt:
+        return "Aktivität nicht in den Daten"
+    return None
+
+
 def v5_merge(D, N):
     """V5-Einträge aus der Seite (Export «Eingaben») oder dem Chat: Fueling, Befinden, Koppelläufe, Pläne, Tests, B1."""
     msg = []
@@ -292,6 +318,23 @@ def v5_merge(D, N):
             D["routes"] = [r for r in D["routes"] if r.get("id") != rid]
             D.setdefault("audit", []).append({"zeit": dt.datetime.now(ZRH).isoformat(timespec="seconds"), "was": "Route entfernt", "id": rid, "alt": alt})
             msg.append(f"Route {rid} entfernt")
+    if N.get("rennen_add") or N.get("rennen_entfernt"):   # V9.99.6 rennen-erfassen-1.0: Rennen von der Seite (D["rennen_ergebnisse"], nicht die Rennliste des Plans)
+        ok_r = []
+        for r in N.get("rennen_add") or []:
+            fehler = rennen_pruefen(D, r)
+            if fehler:
+                msg.append(f"Rennen {r.get('id') if isinstance(r, dict) else '?'} nicht übernommen: {fehler}")
+                continue
+            ok_r.append(r)
+        if ok_r:
+            a, b = _upsert(D, "rennen_ergebnisse", ok_r, what="Rennen")
+            msg.append(f"rennen_ergebnisse: {a} neu, {b} ersetzt")
+        for rid in N.get("rennen_entfernt") or []:
+            alt = next((r for r in D.get("rennen_ergebnisse", []) if r.get("id") == rid), None)
+            if alt is not None:
+                D["rennen_ergebnisse"] = [r for r in D["rennen_ergebnisse"] if r.get("id") != rid]
+                D.setdefault("audit", []).append({"zeit": dt.datetime.now(ZRH).isoformat(timespec="seconds"), "was": "Rennen entfernt", "id": rid, "alt": alt})
+                msg.append(f"Rennen {rid} entfernt")
     gv = N.get("garmin_verlauf")                         # V6.2.3: Garmin-Datenexport über die Seite; füllt nur fehlende Tageswerte
     for G in (gv if isinstance(gv, list) else [gv] if gv else []):   # Audit V6.4 B9: mehrere Verläufe aus dem Eingang, jeder einzeln
         msg.append(garmin_export.einspielen(D, G))

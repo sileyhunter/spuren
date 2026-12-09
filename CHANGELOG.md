@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.99.6 · 09.12.2026 · Rennen auf der Seite eintragen, ändern, löschen (rennen-erfassen-1.0)
+Silas am 9.12.2026: «ja gerne» (Rennen von der Seite aus erfassen, statt nur über den Chat). In Analyse → Rennen:
+- **«+ Rennen eintragen»:** Name, Datum, Sportart (Laufen, Rad auch Mountainbike, Triathlon); danach die Aktivitäten dieses Tages zur Auswahl (Triathlon: alle drei Sportarten in Startreihenfolge vorgewählt, sonst eine einzelne Aktivität). Optional eine **Reihe** (gleicher Wettkampf über die Jahre: bestehende wählen oder «Neue Reihe …») und eine Notiz. Fehlt etwas, steht der Grund im Formular, nichts wird gespeichert.
+- **Ändern** (Formular vorgefüllt, Kennung bleibt) und **Löschen** (zuerst «Wirklich löschen», ohne Browser-Dialog) in jeder Karte; geöffnete Karten bleiben beim Neuzeichnen offen.
+- **Weg in die Daten wie bei den gespeicherten Routen:** Gerätespeicher (`Inbox.data.rennen`, `rennen_entfernt`) → «Direkt speichern» (`EG.LISTEN.rennen`, `EG.MENGEN`) → `tools/eingaben_lib.mjs` (`rennen_add`, `rennen_entfernt`) → `tools/merge_daily.py` (`rennen_pruefen`: Kennung, Name, Datum, Sportart, Reihe, 1–5 Aktivitäten, die es in den Daten geben muss; ersetzt mit Audit, entfernt mit Audit) → `D.rennen_ergebnisse`. Bis zum nächsten Update zeigt die Seite die Eingaben des Geräts mit dem Hinweis «Auf diesem Gerät gespeichert».
+- Neu in `js/rennen.js`: `RN.slug`, `RN.neueId`, `RN.kandidaten`, `RN.aus`, `RN.zusammen`. Neu `tests/test_v9996.cjs`; `tests/test_tools.py` prüft den Merge; `tools/durchklick_rennen_ergebnisse.py` klickt Eintragen, Ändern, Löschen durch (25 Schritte). Cache `notebook-v9996-rennen-erfassen-2026-12-09`. iPhone-Prüfung: offen 316.
 ## V9.99.5 · 09.12.2026 · Check-in-Übersicht mit Summe und Normal/Erhöht (checkin-uebersicht-1.0)
 Silas am 9.12.2026: «ja es ist besser, du kannst fortfahren» – gemeint ist der zuletzt offerierte Punkt: Check-in-Kachel mit Summe und «Normal/Erhöht» je Wert (enduco zeigt n/7 und 15/28) samt «Bearbeiten».
 - **Kachel «Check-in» auf Home:** zeigt nach dem Eintragen «Normal» oder «Erhöht» (grün/gelb) und «15 von 35» statt nur «erledigt»; ohne Eintrag wie bisher «offen» bzw. «später». Tippen (und «Check-in» in den Optionen) öffnet jetzt die **Übersicht**, nicht mehr direkt die Fragen.

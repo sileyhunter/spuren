@@ -326,6 +326,7 @@ V5.6: zusätzlich `rpe` (→ `rpe`; seit V8.1 nachher-1.0 auch aus «Nach dem Tr
 `erwartung` leichter/wie erwartet/schwerer, `intervalle` alle/nicht alle/keine, `notiz`, `rpe_uhr`/`feel_uhr` = Vorschlag der Uhr; ältere Felder bleiben; nachher-1.1 (V8.1.1) ab 60 min ausser Schwimmen und Krafttraining auch `magen` ok/leicht/stark und
 `energie` gut/nachgelassen/leer), `intervalle` (Korrekturen von Hand → `intervall_korr`), `laktat_punkte` (Laktat einem Abschnitt
 zugeordnet → `laktat_punkte`, Status «vorschau») und `saison` (Stunden «jetzt»/«Spitze» → `saison_plan`); gleiche ID ersetzt mit Audit.
+V9.99.6 (rennen-erfassen-1.0): `rennen` (Rennen von der Seite, Analyse → Rennen → `rennen_add`) und `rennen_entfernt` (gelöschte Kennungen) → `D.rennen_ergebnisse`; `merge_daily.rennen_pruefen` verlangt Kennung, Name, Datum, Sportart lauf/rad/triathlon, 1–5 Aktivitäten, die in `activities` stehen (sonst «nicht übernommen» in der Ausgabe, nichts wird geschrieben); gleiche Kennung ersetzt mit Audit, Entfernen mit Audit. Die Liste der Pläne (`config.races`) bleibt davon unberührt.
 V5.7: `startorte` (ganze Liste → `startorte`, alte Fassung ins Audit) und `trainingsrouten` (gewählte Vorschläge → `trainingsrouten`, gleiche
 ID ersetzt mit Audit). Startorte und Routen nur verschlüsselt (data.enc.json), nie offen ins Repository.
 V6.6: `garmin_senden` (Auftrag «An Garmin senden» je Tag → `garmin_senden_add` → `garmin_auftraege` mit `status` «offen»; `garmin_senden.pruefen`:

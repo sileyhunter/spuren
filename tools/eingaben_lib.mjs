@@ -9,7 +9,7 @@ export const clean = (l) => (l || []).map((e) => { if (!e || typeof e !== "objec
 export const LISTEN = {
   fueling: (e) => e.id, befinden: (e) => e.date, test_entwuerfe: (e) => e.id, koppel: (e) => e.bike + "|" + e.run, langfahrt: (e) => e.id,
   coach: (e) => e.id, pb: (e) => e.id, css: (e) => e.id, fehler: (e) => e.id, rpe: (e) => e.id, intervalle: (e) => e.id,
-  laktat_punkte: (e) => e.id, saison: (e) => e.id, trainingsrouten: (e) => e.id, routen: (e) => e.id,
+  laktat_punkte: (e) => e.id, saison: (e) => e.id, trainingsrouten: (e) => e.id, routen: (e) => e.id, rennen: (e) => e.id,
   zonen: (e) => e.id,                                                                   // V6.2.2: auf der Seite bestätigte Zonenprofile
   modell: (e) => e.id,                                                                  // V6.4: gewähltes Trainingsmodell (modell-1.0)
   planwahl: (e) => e.id,                                                                // V6.5: Wahl je Tag Enduco / Vorschlag (planwahl-1.0)
@@ -33,7 +33,7 @@ export function fuerMerge(d, quelle) {
     pb_add: clean(d.pb), css_add: clean(d.css), fehler_add: clean(d.fehler),
     rpe_add: clean(d.rpe), intervall_add: clean(d.intervalle), laktat_punkte_add: clean(d.laktat_punkte), saison_add: clean(d.saison),
     trainingsrouten_add: clean(d.trainingsrouten),
-    routen_add: clean(d.routen), routen_entfernt: d.routen_entfernt || [], laktat_punkte_bestaetigt: d.laktat_punkte_bestaetigt || [],   // V5.9.3
+    routen_add: clean(d.routen), routen_entfernt: d.routen_entfernt || [], rennen_add: clean(d.rennen), rennen_entfernt: d.rennen_entfernt || [], laktat_punkte_bestaetigt: d.laktat_punkte_bestaetigt || [],   // V5.9.3
     zonen_add: clean(d.zonen),                                                          // V6.2.2 zonenvorschlag-1.0 (merge_daily prüft Freigabe und Test)
     modell_add: clean(d.modell),                                                        // V6.4 modell-1.0 (merge_daily prüft Modell und Datum)
     planwahl_add: clean(d.planwahl),                                                    // V6.5 planwahl-1.0 (merge_daily prüft Datum und Wahl)
@@ -56,15 +56,17 @@ export function fuerMerge(d, quelle) {
 /** Mehrere Eingaben der Reihe nach zusammenführen (ältere zuerst): gleiche ID → spätere gewinnt; Mengen vereinigt;
  *  eine gelöschte Route verdrängt eine frühere Fassung derselben Route und umgekehrt. */
 export function zusammen(liste) {
-  const L = {}, mengen = { archiv: new Set(), laktat_bestaetigt: new Set(), laktat_punkte_bestaetigt: new Set() }, weg = new Set(), gv = new Map();
+  const L = {}, mengen = { archiv: new Set(), laktat_bestaetigt: new Set(), laktat_punkte_bestaetigt: new Set() }, weg = new Set(), rweg = new Set(), gv = new Map();
   const out = { notizen: {} };
   for (const d of liste) {
     for (const [k, idf] of Object.entries(LISTEN)) for (const e of d[k] || []) {
       const m = (L[k] = L[k] || new Map());
       m.set(idf(e), e);
       if (k === "routen") weg.delete(e.id);
+      if (k === "rennen") rweg.delete(e.id);
     }
     for (const id of d.routen_entfernt || []) { weg.add(id); if (L.routen) L.routen.delete(id); }
+    for (const id of d.rennen_entfernt || []) { rweg.add(id); if (L.rennen) L.rennen.delete(id); }          // V9.99.6
     for (const k of Object.keys(mengen)) for (const x of d[k] || []) mengen[k].add(x);
     Object.assign(out.notizen, d.notizen || {});
     if (d.fueling_produkte) out.fueling_produkte = d.fueling_produkte;
@@ -76,5 +78,6 @@ export function zusammen(liste) {
   for (const [k, m] of Object.entries(L)) out[k] = [...m.values()];
   for (const [k, s] of Object.entries(mengen)) out[k] = [...s];
   out.routen_entfernt = [...weg];
+  out.rennen_entfernt = [...rweg];
   return out;
 }

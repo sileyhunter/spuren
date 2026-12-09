@@ -137,6 +137,57 @@
     return out;
   };
 
+
+  /* ---- V9.99.6 rennen-erfassen-1.0: Rennen auf der Seite eintragen, ändern, löschen (reine Rechnung, ohne DOM) ---- */
+  const UML = { ä: "ae", ö: "oe", ü: "ue", ß: "ss", é: "e", è: "e", à: "a", ê: "e", ç: "c" };
+  /** Text → Kennung aus Kleinbuchstaben, Ziffern und Bindestrichen (höchstens `max` Zeichen). */
+  RN.slug = function (t, max) {
+    const s = String(t == null ? "" : t).toLowerCase().replace(/[äöüßéèàêç]/g, (c) => UML[c]).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return s.slice(0, max || 60).replace(/-+$/g, "");
+  };
+  /** Kennung eines neuen Rennens: Name und Datum; bei Gleichheit mit einem vorhandenen wird -2, -3 … angehängt. */
+  RN.neueId = function (name, datum, vorhanden) {
+    const basis = (RN.slug(name, 48) || "rennen") + "-" + String(datum || "").replace(/[^0-9]/g, "");
+    const ids = new Set(vorhanden || []);
+    let id = basis.slice(0, 60), n = 2;
+    while (ids.has(id)) { const z = "-" + n++; id = basis.slice(0, 60 - z.length) + z; }
+    return id;
+  };
+  /** Aktivitäten, die zu einem Rennen an diesem Tag gehören können (nach Startzeit): Laufen nur Läufe, Rad nur Rad, Triathlon Schwimmen/Rad/Lauf. */
+  RN.kandidaten = function (activities, datum, sport) {
+    const erlaubt = sport === "triathlon" ? ["schwimm", "rad", "lauf"] : sport === "lauf" ? ["lauf"] : sport === "rad" ? ["rad"] : [];
+    return (activities || []).filter((a) => a && a.date === datum && erlaubt.includes(a.sport) && a.id != null)
+      .sort((a, b) => (isNum(a.t0) && isNum(b.t0) ? a.t0 - b.t0 : String(a.start || "").localeCompare(String(b.start || ""))))
+      .map((a) => ({ id: String(a.id), sport: a.sport, name: a.name || "", km: isNum(a.km) ? a.km : null, dauer_s: isNum(a.el) ? a.el : isNum(a.dur) ? a.dur : null, start: a.start || null }));
+  };
+  /** Eingabe aus dem Formular → { eintrag } oder { fehler }. Die Reihe ist optional (Name der Reihe, daraus wird die Kennung gebildet). */
+  RN.aus = function (f, activities, vorhandeneIds) {
+    const name = String((f && f.name) || "").trim(), notiz = String((f && f.notiz) || "").trim();
+    const sp = f && f.sport;
+    const ak = Array.isArray(f && f.aktivitaeten) ? f.aktivitaeten.map(String) : [];
+    if (!name) return { fehler: "Bitte einen Namen eingeben." };
+    if (!istDatum(f.datum)) return { fehler: "Bitte ein Datum wählen." };
+    if (!RN.SPORTEN.includes(sp)) return { fehler: "Bitte die Sportart wählen." };
+    if (!ak.length) return { fehler: "Bitte mindestens eine Aktivität wählen." };
+    if (ak.length > 5) return { fehler: "Höchstens fünf Aktivitäten." };
+    const byId = new Map((activities || []).map((a) => [String(a.id), a]));
+    if (!ak.every((i) => byId.has(i))) return { fehler: "Eine gewählte Aktivität gibt es nicht mehr." };
+    const e = { id: f.id || RN.neueId(name, f.datum, vorhandeneIds), name: name.slice(0, 80), datum: f.datum, sport: sp, aktivitaeten: ak };
+    const sn = String((f && f.serie_name) || "").trim();
+    if (sn) { const sid = RN.slug(f.serie || sn, 40); if (!sid) return { fehler: "Der Name der Reihe braucht Buchstaben oder Ziffern." }; e.serie = sid; e.serie_name = sn.slice(0, 80); }
+    if (notiz) e.notiz = notiz.slice(0, 500);
+    const fehler = RN.pruefen(e);
+    return fehler ? { fehler } : { eintrag: e };
+  };
+  /** Liste der Daten mit den Eingaben auf diesem Gerät: lokale Fassung ersetzt gleiche Kennung, entfernte fallen weg; lokale tragen _lokal. */
+  RN.zusammen = function (daten, lokal, entfernt) {
+    const m = new Map();
+    for (const e of Array.isArray(daten) ? daten : []) if (e && e.id) m.set(e.id, e);
+    for (const e of Array.isArray(lokal) ? lokal : []) if (e && e.id) m.set(e.id, Object.assign({}, e, { _lokal: true }));
+    for (const id of Array.isArray(entfernt) ? entfernt : []) m.delete(id);
+    return [...m.values()];
+  };
+
   if (typeof module !== "undefined" && module.exports) module.exports = RN;
   if (typeof window !== "undefined") window.RN = RN;
 })();

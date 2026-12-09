@@ -111,6 +111,17 @@ merge_daily.v5_merge(D, {"befinden_add": [{"date": "2026-01-11", "muede": 4}], "
 check("Befinden und Koppel-Entscheid gespeichert", D["befinden"][0]["muede"] == 4 and D["koppel"][0]["status"] == "getrennt")
 merge_daily.v5_merge(D, {"zonen_add": [{"id": "z-neu", "gueltig_ab": "2026-02-01", "skalen": []}]})
 check("Zonen: ohne Freigabe nicht übernommen", not any(z["id"] == "z-neu" for z in D["zonen"]))
+# V9.99.5 rennen-erfassen-1.0: Rennen von der Seite (erfundene Werte)
+_aid = str(D["activities"][0]["id"])
+_rn = {"id": "demo-rennen-1", "name": "Demo-Rennen", "datum": "2026-01-12", "sport": "lauf", "aktivitaeten": [_aid]}
+_m = merge_daily.v5_merge(D, {"rennen_add": [_rn]})
+check("Rennen: gültiges Rennen übernommen", any(r["id"] == "demo-rennen-1" for r in D.get("rennen_ergebnisse", [])), str(_m))
+merge_daily.v5_merge(D, {"rennen_add": [dict(_rn, name="Demo-Rennen neu")]})
+check("Rennen: gleiche Kennung ersetzt, nichts doppelt, alte Fassung im Audit", [r["name"] for r in D["rennen_ergebnisse"]] == ["Demo-Rennen neu"] and any(a.get("was") == "Rennen ersetzt" for a in D["audit"]))
+merge_daily.v5_merge(D, {"rennen_add": [dict(_rn, id="schlecht-1", aktivitaeten=["gibt-es-nicht"]), dict(_rn, id="Schlecht 2"), dict(_rn, id="schlecht-3", sport="ski"), dict(_rn, id="schlecht-4", datum="12.1.2026")]})
+check("Rennen: unbekannte Aktivität, falsche Kennung, Sportart oder Datum werden abgelehnt", len(D["rennen_ergebnisse"]) == 1)
+merge_daily.v5_merge(D, {"rennen_entfernt": ["demo-rennen-1", "gibt-es-nicht"]})
+check("Rennen: entfernt (mit Audit), Unbekanntes stört nicht", D["rennen_ergebnisse"] == [] and any(a.get("was") == "Rennen entfernt" for a in D["audit"]))
 # V6.4 modell-1.0: Trainingsmodell von der Seite (ersetzt mit Audit, unbekanntes Modell oder kein Datum abgelehnt)
 _m1 = {"id": "modell", "modell": "kombiniert", "wechsel": "2027-02-01", "v": "modell-1.0", "geaendert": "2026-11-13T10:00:00Z"}
 merge_daily.v5_merge(D, {"modell_add": [_m1]})

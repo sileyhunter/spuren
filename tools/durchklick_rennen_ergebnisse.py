@@ -1,4 +1,4 @@
-"""Durchklick-Test Rennen (V9.99.4, rennen-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Daten).
+"""Durchklick-Test Rennen (V9.99.4 rennen-1.0, V9.99.6 rennen-erfassen-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_rennen_ergebnisse.py [Ordner für Bilder]
 Geprüft wird: Analyse → «Rennen» öffnet die Ansicht; die Demo zeigt drei erfundene Rennen, das neueste aufgeklappt, die Serie als Tabelle; Karten klappen auf und zu;
@@ -22,6 +22,13 @@ ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 def location_hash(s):
     return s.evaluate("location.hash.slice(1)")
+
+
+def aufklappen(karte):
+    """Eine Karte aufklappen, falls sie zu ist (die Knöpfe in einer zugeklappten Karte sind nicht sichtbar)."""
+    if karte.get_attribute("open") is None:
+        karte.locator("summary").click()
+        karte.page.wait_for_timeout(200)
 
 
 def main():
@@ -79,6 +86,63 @@ def main():
         s.emulate_media(color_scheme="light")
         s.wait_for_timeout(300)
         s.screenshot(path=str(BILDER / "rennen-hell.png"))
+        s.emulate_media(color_scheme="dark")
+        # --- V9.99.6: Rennen eintragen, ändern, löschen ---
+        lauf = s.evaluate("(() => { const a = window.V5UI.C.D.activities.filter((x) => x.sport === 'lauf' && x.km > 5).slice(-1)[0]; return a ? { id: String(a.id), datum: a.date } : null; })()")
+        pruefe("Demo hat einen Lauf zum Eintragen", bool(lauf))
+        s.locator("[data-rn-neu]").click()
+        s.wait_for_selector("[data-rn-form]", timeout=5000)
+        pruefe("«+ Rennen eintragen» öffnet das Formular", s.locator("[data-rn-form] input[name=name]").count() == 1)
+        s.locator("[data-rn-form] button[type=submit]").click()
+        s.wait_for_timeout(300)
+        pruefe("ohne Angaben kommt ein Hinweis, nichts wird gespeichert", "Name" in s.locator("[data-rn-form]").inner_text() and s.locator(".rn-karte").count() == 3)
+        s.fill("[data-rn-form] input[name=name]", "Testlauf Demo")
+        s.fill("[data-rn-form] input[name=datum]", lauf["datum"])
+        s.select_option("[data-rn-form] select[name=sport]", "lauf")
+        s.wait_for_selector("[data-rn-form] input[name=akt]", timeout=5000)
+        pruefe("Datum und Sportart zeigen die Aktivitäten des Tages", s.locator("[data-rn-form] input[name=akt]").count() >= 1)
+        pruefe("Name bleibt beim Wechsel erhalten", s.input_value("[data-rn-form] input[name=name]") == "Testlauf Demo")
+        pruefe("eine einzige Aktivität ist vorgewählt", s.locator("[data-rn-form] input[name=akt]:checked").count() == 1)
+        breite = s.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+        pruefe("Formular ohne Seitwärts-Verschiebung", breite)
+        s.screenshot(path=str(BILDER / "rennen-formular.png"), full_page=True)
+        s.locator("[data-rn-form] button[type=submit]").click()
+        s.wait_for_selector(".rn-karte", timeout=5000)
+        s.wait_for_timeout(300)
+        pruefe("neues Rennen steht in der Liste (4 Karten, Formular zu)", s.locator(".rn-karte").count() == 4 and s.locator("[data-rn-form]").count() == 0, str(s.locator(".rn-karte").count()))
+        pruefe("Eintrag nennt, dass er auf dem Gerät liegt", "Auf diesem Gerät gespeichert" in s.locator("#rn-box").inner_text())
+        aufklappen(s.locator(".rn-karte", has_text="Testlauf Demo"))
+        s.locator(".rn-karte", has_text="Testlauf Demo").locator("[data-rn-aendern]").click()
+        s.wait_for_selector("[data-rn-form]", timeout=5000)
+        pruefe("Ändern füllt das Formular vor", s.input_value("[data-rn-form] input[name=name]") == "Testlauf Demo" and s.locator("[data-rn-form] input[name=akt]:checked").count() == 1)
+        s.fill("[data-rn-form] input[name=name]", "Testlauf geändert")
+        s.fill("[data-rn-form] textarea[name=notiz]", "Notiz Demo")
+        s.locator("[data-rn-form] button[type=submit]").click()
+        s.wait_for_timeout(400)
+        pruefe("Änderung ersetzt den Eintrag (weiter 4 Karten, neuer Name)", s.locator(".rn-karte").count() == 4 and s.locator(".rn-karte", has_text="Testlauf geändert").count() == 1 and s.locator(".rn-karte", has_text="Testlauf Demo").count() == 0)
+        karte = s.locator(".rn-karte", has_text="Testlauf geändert")
+        aufklappen(karte)
+        karte.locator("[data-rn-frage]").click()
+        s.wait_for_timeout(300)
+        pruefe("Löschen fragt zuerst nach", s.locator("[data-rn-loeschen]").count() == 1 and s.locator(".rn-karte").count() == 4)
+        s.locator("[data-rn-nicht]").click()
+        s.wait_for_timeout(200)
+        pruefe("«Behalten» lässt alles wie es ist", s.locator("[data-rn-loeschen]").count() == 0 and s.locator(".rn-karte").count() == 4)
+        karte = s.locator(".rn-karte", has_text="Testlauf geändert")
+        aufklappen(karte)
+        karte.locator("[data-rn-frage]").click()
+        s.locator("[data-rn-loeschen]").click()
+        s.wait_for_timeout(300)
+        pruefe("Löschen entfernt das eigene Rennen", s.locator(".rn-karte").count() == 3)
+        # ein Rennen aus den Daten (Demo) löschen: es merkt sich die Entfernung für das nächste Update
+        aufklappen(s.locator(".rn-karte").last)
+        s.locator(".rn-karte").last.locator("[data-rn-frage]").click()
+        s.locator("[data-rn-loeschen]").click()
+        s.wait_for_timeout(300)
+        pruefe("Rennen aus den Daten lässt sich entfernen", s.locator(".rn-karte").count() == 2)
+        entf = s.evaluate("(window.V5UI.Inbox.data.rennen_entfernt || []).length")
+        pruefe("die Entfernung wird für das Update vorgemerkt", entf == 1, str(entf))
+        s.screenshot(path=str(BILDER / "rennen-nach-loeschen.png"))
         ctx.close()
         br.close()
     srv.shutdown()

@@ -20,7 +20,7 @@
   const id = (e) => e.id;
   /** Listen der Eingaben (gleiche Namen wie Inbox.data in js/v5-ui.js) und ihre ID. */
   EG.LISTEN = { fueling: id, befinden: (e) => e.date, test_entwuerfe: id, koppel: (e) => e.bike + "|" + e.run, langfahrt: id, coach: id, pb: id, css: id,
-    fehler: id, rpe: id, intervalle: id, laktat_punkte: id, saison: id, trainingsrouten: id, routen: id, zonen: id,   // V6.2.2: zonen = bestätigte Zonenprofile
+    fehler: id, rpe: id, intervalle: id, laktat_punkte: id, saison: id, trainingsrouten: id, routen: id, rennen: id, zonen: id,   // V6.2.2: zonen = bestätigte Zonenprofile
     modell: id,                                                      // V6.4: gewähltes Trainingsmodell (modell-1.0) → plan_modell
     planwahl: id,                                                    // V6.5: welchem Plan du an einem Tag folgst (planwahl-1.0) → plan_wahl
     planwoche: id,                                                   // V6.6: Mein Plan einer Woche (eigenplan-1.0) → plan_woche
@@ -32,7 +32,7 @@
     aktivitaet: id,                                                  // V7.7: Aktivität draussen je Tag (aktivitaet-plan-1.0) → plan_aktivitaeten
     verpflegung: id,                                                 // V8.1.1: Verpflegung je Einheit angepasst (verpflegung-1.0) → plan_verpflegung
     tagescoach: id };                                                // V8.3: Entscheid zu einem Vorschlag des Tagescoaches (tagescoach-1.0) → coach_entscheide
-  EG.MENGEN = ["archiv", "routen_entfernt"];                       // ID-Listen, gehen mit den übrigen Eingaben
+  EG.MENGEN = ["archiv", "routen_entfernt", "rennen_entfernt"];                       // ID-Listen, gehen mit den übrigen Eingaben
   EG.BESTAETIGUNG = ["laktat_bestaetigt", "laktat_punkte_bestaetigt"];  // eigene Datei: bleibt liegen, wenn die Prüfung im Update scheitert
   EG.NAME_RE = /^\d{8}T\d{6}Z-[0-9a-f]{8}\.bin$/;
 
