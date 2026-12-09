@@ -1,0 +1,47 @@
+// V9.97.0 Planeinstellungen sammeln (planentwurf-1.0): Änderungen vormerken, «Plan aktualisieren», «Änderungen rückgängig machen»
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const S = R("js/v75-ui.js");
+
+test("Speichern: in der Folge nur in den Entwurf, von aussen sofort", () => {
+  assert.match(S, /async function sichern\(id, felder, sofort\)/);
+  assert.match(S, /if \(!sofort\) \{ pend\(\)\[id\] = x; pendSpeichern\(\); return null; \}/);
+  assert.match(S, /M\.speichern = \(id, felder\) => \(bereit\(\) \? sichern\(id, felder, true\)/);
+  assert.match(S, /sichern\("pe-rennen", \{ liste: neueListe \}, true\)/);
+  assert.match(S, /const gleich = sofort != null \? !!sofort : !!zur;/);
+  assert.equal((S.match(/"pe-lager"[^\n]*, true\);/g) || []).length, 2, "Trainingslager speichert sofort");
+});
+
+test("Entwurf: nur auf diesem Gerät, in der Demo mit Vorsatz, gilt nur bei offenem Blatt, ungültige Einträge fallen weg", () => {
+  assert.match(S, /"sf\.planentwurf"/);
+  assert.match(S, /C && C\.IS_DEMO \? "demo\." : ""/);
+  assert.match(S, /_ovArt === "pe"/);
+  assert.match(S, /V75\(\)\.pruefen\(PEND\[id\]\)/);
+  assert.match(S, /entwurfSichtbar\(\) \? roh\.concat\(Object\.values\(pend\(\)\)\) : roh/);
+});
+
+test("Bedienung: Leiste mit «Geändert», «Änderungen rückgängig machen», «Plan aktualisieren»; «Fertig» übernimmt alles", () => {
+  for (const t of ["Änderungen rückgängig machen", "Plan aktualisieren", "data-pe-rueck", "data-pe-akt", "pe-geaendert"]) assert.ok(S.includes(t), t);
+  assert.match(S, /M\.planAktualisieren = async function/);
+  assert.match(S, /M\.entwurfVerwerfen = function/);
+  assert.match(S, /const n = M\.entwurfAnzahl\(\), f2 = await M\.planAktualisieren\(\)/);
+  assert.match(R("js/v7-ui.js"), /entwurfMarke/);
+  assert.match(R("js/v59.js"), /document\.addEventListener\("planentwurf", marke\)/);
+});
+
+test("Plan rechnet erst beim Aktualisieren neu (Ereignis «meinplan» nur in nachher())", () => {
+  const i = S.indexOf("async function nachher()"), j = S.indexOf("M.planAktualisieren");
+  assert.ok(i > 0 && j > i);
+  assert.ok(S.slice(i, j).includes('new CustomEvent("meinplan")'));
+  const k = S.indexOf("async function sichern(id, felder, sofort)");
+  assert.ok(!S.slice(k, k + 700).includes("meinplan") || S.slice(k, k + 700).includes("await nachher()"));
+});
+
+test("CSS: Marke und Leiste nur mit Variablen", () => {
+  const c = R("css/v6.css"), a = c.slice(c.indexOf("planentwurf-1.0"));
+  assert.match(a, /\.pe-geaendert \{[^}]*var\(--warn\)/);
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
+  assert.match(R("sw.js"), /notebook-v9970-plan-entwurf-2026-12-09/);
+});

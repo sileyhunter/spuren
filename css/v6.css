@@ -2147,3 +2147,10 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 #pf-res .v6-aktionen button, #pf-train .v6-aktionen button, #pf-allg .v6-aktionen button { background: var(--surface); }
 #view-profil .es { margin: 0 0 18px; } #view-profil .es h3 { margin: 18px 2px 8px; font: 600 12px/1.25 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 @media (min-width: 1024px) { #view-profil { max-width: 640px; margin: 0 auto; } }
+
+/* ===== V9.97.0 planentwurf-1.0 (Silas 9.12.2026: Planeinstellungen wie enduco – Änderungen sammeln) ===== */
+.pe-geaendert { display: inline-block; vertical-align: middle; padding: 3px 8px; border-radius: 999px; background: var(--warn); color: var(--bg); font: 700 11px/1.1 var(--f-body, inherit); letter-spacing: .02em; }
+.pe-entwurf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 14px 0 6px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); }
+.pe-entwurf > span:not(.pe-geaendert) { flex: 1 1 140px; font-size: 14px; }
+.pe-entwurf-k { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.pe-entwurf-k .btn { flex: 1 1 150px; min-height: 44px; }

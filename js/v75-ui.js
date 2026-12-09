@@ -43,7 +43,8 @@
     C = C || (UI() && UI().C);
     if (!C || !V75()) return null;
     const I = UI() && UI().Inbox && UI().Inbox.data;
-    return V75().einstellungen(C.D.plan_einstellungen || [], (I && I.planeinstellung) || [], opt);
+    const roh = (I && I.planeinstellung) || [];
+    return V75().einstellungen(C.D.plan_einstellungen || [], entwurfSichtbar() ? roh.concat(Object.values(pend())) : roh, opt);
   };
   /** Für SW.einheit (schwimmeinheit-1.2): vorhandene Hilfsmittel, Stile, Anfänger-Modus. */
   M.schwimmOpt = function () {
@@ -86,21 +87,58 @@
     return { R: mix(Rneu), Rneu, lo: mix(R1(V75().STEIGERUNG.min)), hi: mix(R1(V75().STEIGERUNG.max)), S: K.S, spitze: K.vg.spitze, jetzt: K.vg.jetzt,
       ba0: K.basis75, ba, E, ab };
   };
-  async function sichern(id, felder) {
+  /* V9.97.0 planentwurf-1.0 (Silas 9.12.2026: Planeinstellungen wie enduco): Änderungen in der Folge der Planeinstellungen werden gesammelt (Marke «Geändert»),
+     erst «Plan aktualisieren» übernimmt sie, «Änderungen rückgängig machen» verwirft sie. Rennen, Trainingslager und Blätter, die von aussen geöffnet werden
+     (Tagesblatt, Plan), speichern wie bisher sofort. Der Entwurf liegt nur auf diesem Gerät (sf.planentwurf) und gilt in der Folge der Planeinstellungen. */
+  const PEND_KEY = () => (C && C.IS_DEMO ? "demo." : "") + "sf.planentwurf";
+  let PEND = null;
+  const pend = () => {
+    if (PEND) return PEND;
+    try { const o = JSON.parse(localStorage.getItem(PEND_KEY()) || "{}"); PEND = o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { PEND = {}; }
+    for (const id of Object.keys(PEND)) { try { if (!PEND[id] || V75().pruefen(PEND[id])) delete PEND[id]; } catch (e) { delete PEND[id]; } }
+    return PEND;
+  };
+  function pendSpeichern() {
+    try { if (Object.keys(pend()).length) localStorage.setItem(PEND_KEY(), JSON.stringify(pend())); else localStorage.removeItem(PEND_KEY()); } catch (e) { /* kein Speicher: Entwurf gilt bis zum Neuladen */ }
+    try { document.dispatchEvent(new CustomEvent("planentwurf")); } catch (e) { console.error(e); }
+  }
+  const entwurfSichtbar = () => { const ov = document.getElementById("v59-ov"); return !!(ov && !ov.hidden && V59() && V59()._ovArt === "pe"); };
+  M.entwurfAnzahl = () => { C = C || (UI() && UI().C); return C ? Object.keys(pend()).length : 0; };
+  M.entwurfMarke = () => (M.entwurfAnzahl() ? '<span class="pe-geaendert">Geändert</span>' : "");
+  M.entwurfVerwerfen = function () { PEND = {}; pendSpeichern(); };
+  async function nachher() {
+    try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); }
+    // offene Garmin-Aufträge (morgen bis eine Woche voraus) mit dem neuen Stand abgleichen – nur geänderte werden neu gespeichert
+    try { if (U66() && U66().auftraegeAbgleichen) { const mo = V64().montag(heute()); await U66().auftraegeAbgleichen(mo); await U66().auftraegeAbgleichen(V64().addDays(mo, 7)); } } catch (e) { console.error(e); }
+    try { if (U66() && U66().alleTage) await U66().alleTage(); } catch (e) { console.error(e); }       // V9.6 garmin-auto-1.0
+  }
+  /** «Plan aktualisieren»: alle gesammelten Änderungen speichern, der Plan rechnet neu; → Fehlertext oder null. */
+  M.planAktualisieren = async function () {
+    if (!bereit()) return "Seite noch nicht bereit";
+    const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
+    const L = Object.keys(pend()).map((id) => pend()[id]);
+    if (!L.length) return null;
+    if (!Array.isArray(I.data.planeinstellung)) I.data.planeinstellung = [];
+    for (const x of L) await I.upsert("planeinstellung", x);
+    PEND = {}; pendSpeichern();
+    await nachher();
+    return null;
+  };
+  /** sofort = sofort speichern und den Plan neu rechnen; sonst nur in den Entwurf. */
+  async function sichern(id, felder, sofort) {
     const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
     if (!Array.isArray(I.data.planeinstellung)) I.data.planeinstellung = [];
     // V7.6: Gruppen ab der nächsten Woche tragen die Fassung mit, die diese Woche noch gilt (V75.eintrag mit der bisher neuesten)
     const alt = V75().aktuell(C.D.plan_einstellungen || [], I.data.planeinstellung, id);
     const x = V75().eintrag(id, felder, undefined, alt), f = V75().pruefen(x); if (f) return f;
+    if (!sofort) { pend()[id] = x; pendSpeichern(); return null; }
+    if (pend()[id]) { delete pend()[id]; pendSpeichern(); }
     await I.upsert("planeinstellung", x);
-    try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); }
-    // offene Garmin-Aufträge (morgen bis eine Woche voraus) mit dem neuen Stand abgleichen – nur geänderte werden neu gespeichert
-    try { if (U66() && U66().auftraegeAbgleichen) { const mo = V64().montag(heute()); await U66().auftraegeAbgleichen(mo); await U66().auftraegeAbgleichen(V64().addDays(mo, 7)); } } catch (e) { console.error(e); }
-    try { if (U66() && U66().alleTage) await U66().alleTage(); } catch (e) { console.error(e); }       // V9.6 garmin-auto-1.0
+    await nachher();
     return null;
   }
   /** V7.6: speichern von aussen (Einheit-Seite: Ausnahme einer Woche fürs Krafttraining); → Fehlertext oder null. */
-  M.speichern = (id, felder) => (bereit() ? sichern(id, felder) : Promise.resolve("Seite noch nicht bereit"));
+  M.speichern = (id, felder) => (bereit() ? sichern(id, felder, true) : Promise.resolve("Seite noch nicht bereit"));
   /** Kurze Bestätigung unten am Bildschirm (nach «Fertig ✓», wenn das Blatt schon zu ist). */
   function toast(t) {
     let el = document.getElementById("pe-toast");
@@ -281,7 +319,7 @@
       const fe = ov.querySelector("[data-pef]");
       if (neueListe.length > V75().RENNEN.max) { fe.textContent = "Höchstens 20 Rennen."; fe.hidden = false; return; }
       ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      const f = await sichern("pe-rennen", { liste: neueListe });
+      const f = await sichern("pe-rennen", { liste: neueListe }, true);
       if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); fe.textContent = f + "."; fe.hidden = false; return; }
       toast(ok);
       if (zur) { zur(); } else rennenBlatt(i);
@@ -403,7 +441,10 @@
         <p class="warn-t" data-pef hidden></p>`;
     }
     const letzte = i === SEITEN.length - 1;
-    const ov = V59().blatt("pe", `${kopf(i)}${inhalt}
+    const bn = M.entwurfAnzahl();
+    const entwurfHTML = bn ? `<div class="pe-entwurf" role="status">${M.entwurfMarke()}<span>${bn === 1 ? "1 Änderung wartet" : bn + " Änderungen warten"} auf den Plan.</span>
+        <div class="pe-entwurf-k"><button type="button" class="btn" data-pe-rueck>Änderungen rückgängig machen</button><button type="button" class="btn primary" data-pe-akt>Plan aktualisieren</button></div></div>` : "";
+    const ov = V59().blatt("pe", `${kopf(i)}${entwurfHTML}${inhalt}
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-pe-zur aria-label="${i === 0 ? (FLOW.zurueck ? "Zurück" : "Schliessen") : `Zurück zu ${esc(TITEL[SEITEN[i - 1]])}`}">${ic("zurueck", 22)}</button>
         ${letzte ? `<button type="button" class="btn primary gross" data-pe-fertig>Fertig ${ic("haken", 18)}</button>` : `<button type="button" class="btn primary" data-pe-weiter>Weiter ${ic("weiter", 18)}</button>`}</div>`);
     ov.querySelector("[data-pe-zur]").onclick = () => {
@@ -411,12 +452,20 @@
       if (i > 0) seite(i - 1); else if (FLOW.zurueck) FLOW.zurueck(); else V59().schliessen();
     };
     ov.querySelectorAll("[data-pe]").forEach((b) => (b.onclick = () => unterBlatt(b.dataset.pe, b.dataset.sport || b.dataset.mo, i)));
+    const rueck = ov.querySelector("[data-pe-rueck]"), akt = ov.querySelector("[data-pe-akt]");
+    if (rueck) rueck.onclick = () => { M.entwurfVerwerfen(); seite(i, "Änderungen rückgängig gemacht."); };
+    if (akt) akt.onclick = async () => {
+      akt.disabled = true; if (rueck) rueck.disabled = true;
+      const n = M.entwurfAnzahl(), f = await M.planAktualisieren();
+      if (f) { akt.disabled = false; if (rueck) rueck.disabled = false; const p = ov.querySelector(".pe-meldung"); if (p) { p.textContent = f; p.hidden = false; } return; }
+      seite(i, n === 1 ? "Plan aktualisiert – 1 Änderung übernommen." : `Plan aktualisiert – ${n} Änderungen übernommen.`);
+    };
     const anf = ov.querySelector("[data-pe-anf]");
     if (anf) anf.onchange = async () => {
       anf.disabled = true;
       const f = await schwimmSpeichern(E, { anfaenger: anf.checked });
       if (f) { anf.checked = !anf.checked; anf.disabled = false; const p = ov.querySelector(".pe-meldung"); if (p) { p.textContent = f; p.hidden = false; } return; }
-      seite(i, anf.checked ? "Anfänger-Modus an – gilt für deine Schwimm-Einheiten." : "Anfänger-Modus aus.");
+      seite(i, (anf.checked ? "Anfänger-Modus an" : "Anfänger-Modus aus") + ". Vorgemerkt – «Plan aktualisieren» übernimmt es.");
     };
     if (letzte) umfangBinden(ov, BA.E); else ov.querySelector("[data-pe-weiter]").onclick = () => seite(i + 1);
   }
@@ -444,14 +493,18 @@
       const v = +inp.value, b = ev.currentTarget, L = [];
       if (start !== E.start) L.push(["pe-start", { art: start }]);
       if (v !== E.steigerung) L.push(["pe-steigerung", { wert: v }]);
-      if (!L.length) { V59().schliessen(); return; }
+      if (!L.length && !M.entwurfAnzahl()) { V59().schliessen(); return; }
       b.disabled = true;
       for (const [id, felder] of L) {
         const f = await sichern(id, felder);
         if (f) { b.disabled = false; const p = ov.querySelector("[data-pef]"); p.textContent = f; p.hidden = false; return; }
       }
+      // «Fertig» = Plan aktualisieren: alle gesammelten Änderungen der Folge werden übernommen
+      const n = M.entwurfAnzahl(), f2 = await M.planAktualisieren();
+      if (f2) { b.disabled = false; const p = ov.querySelector("[data-pef]"); p.textContent = f2; p.hidden = false; return; }
       V59().schliessen();
-      toast(`${start === "fitness" ? "Start aus deiner Basis-Fitness" : "Start mit «jetzt» und 20/50/30"}, Steigerung ${v} % (${stufeText(v)}) – gilt ab der nächsten Woche.`);
+      toast(L.length ? `Plan aktualisiert (${n} ${n === 1 ? "Änderung" : "Änderungen"}). ${start === "fitness" ? "Start aus deiner Basis-Fitness" : "Start mit «jetzt» und 20/50/30"}, Steigerung ${v} % (${stufeText(v)}) – gilt ab der nächsten Woche.`
+        : `Plan aktualisiert (${n} ${n === 1 ? "Änderung" : "Änderungen"}).`);
     };
   }
 
@@ -470,9 +523,11 @@
     ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = () => seite(i)));
   }
   /** Speichern und zurück auf die Seite der Folge – oder, mit zur (Blatt direkt geöffnet, z. B. aus dem Tagesblatt), Meldung unten und zur(). */
-  async function speichernUnd(ov, i, id, felder, ok, zur) {
+  async function speichernUnd(ov, i, id, felder, ok, zur, sofort) {
+    const gleich = sofort != null ? !!sofort : !!zur;
     ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    const f = await sichern(id, felder);
+    const f = await sichern(id, felder, gleich);
+    if (!f && !gleich) ok = String(ok).replace(/\.$/, "") + ". Vorgemerkt – «Plan aktualisieren» übernimmt es.";
     if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = f; p.hidden = false; } return; }
     if (zur) { toast(ok); zur(); } else seite(i, ok);
   }
@@ -569,14 +624,14 @@
     ov.querySelectorAll("[data-pev],[data-peb],[data-peu]").forEach((x) => (x.onchange = vorschau)); vorschau();
     ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
     const weg = ov.querySelector("[data-pe-weg]");
-    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { liste: andere }, "Trainingslager entfernt.", aussen || (andere.length ? () => unterBlatt("lager", null, i) : null));
+    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-lager", { liste: andere }, "Trainingslager entfernt.", aussen || (andere.length ? () => unterBlatt("lager", null, i) : null), true);
     ov.querySelector("[data-peok]").onclick = () => {
       const L = lesen(), fe = ov.querySelector("[data-pef]");
       if (!L.von || !L.bis) { fe.textContent = "Von und bis wählen."; fe.hidden = false; return; }
       const f = pruefen(L);
       if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
       if (p && p.von === L.von && p.bis === L.bis && p.umfang === L.umfang) { zur(); return; }
-      speichernUnd(ov, i, "pe-lager", { liste: V75().lagerListe(andere.concat([L])) }, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`, aussen);
+      speichernUnd(ov, i, "pe-lager", { liste: V75().lagerListe(andere.concat([L])) }, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`, aussen, true);
     };
     return ov;
   }

@@ -394,6 +394,10 @@
         ${zeile("labor", "trend", "Labor", "Rechennachweise, Modellversionen, Datenqualität, Enduco im Einzelnen")}
         ${zeile("bibliothek", "plan", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
     V.profilbildBinden(el);
+    const marke = () => { const b = el.querySelector('[data-esz="plan-einstellungen"] b'); if (!b) return; const m = b.querySelector(".pe-geaendert"); const n = window.V75UI && window.V75UI.entwurfAnzahl ? window.V75UI.entwurfAnzahl() : 0;
+      if (n && !m) b.insertAdjacentHTML("beforeend", ' <span class="pe-geaendert">Geändert</span>'); else if (!n && m) m.remove(); };
+    marke();
+    if (!el._marke) { el._marke = true; document.addEventListener("planentwurf", marke); }
     el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");
       if (v === "plan-einstellungen" && window.V75UI && window.V75UI.flow) { window.V75UI.flow({ zurueck: () => V.schliessen() }); return; }

@@ -432,7 +432,7 @@
       ["plan-aufbau", "lauf", "Aufbau-Check", "Laufumfang ohne Sprünge steigern"],
       ["plan-tests", "ampel", "Testkalender", "Stufentests, Laktat-Kurzchecks und CSS-Tests"]];
     const ov = V59().blatt("planv", `<div class="blatt-titel">${W.icon("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Plan verwalten</h2></div>
-      <ul class="v6-aktionen v7-liste">${L.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>
+      <ul class="v6-aktionen v7-liste">${L.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}${z === "plan-einstellungen" && window.V75UI && window.V75UI.entwurfMarke ? " " + window.V75UI.entwurfMarke() : ""}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>
       ${blattFuss("schliessen", "Schliessen")}`);
     ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
     ov.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {

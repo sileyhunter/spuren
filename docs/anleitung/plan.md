@@ -20,6 +20,7 @@
 - Farben nur über Variablen bzw. `V6.ZONEN`; neue Symbole in `V6.ICON`.
 
 ## Planeinstellungen (V7.5, planeinstellungen-1.0, Etappe 3 des Auftrags V7.3, freigegeben am 17.11.2026; V7.5.1 nach dem Auftrag nachgebaut)
+- **planentwurf-1.0 (V9.97.0, Silas 9.12.2026, wie enduco):** Änderungen in der Folge der Planeinstellungen werden in `sf.planentwurf` gesammelt (`sichern(id, felder, sofort)` in `js/v75-ui.js`); Leiste «Geändert», «Änderungen rückgängig machen», «Plan aktualisieren» (`M.planAktualisieren`, `M.entwurfVerwerfen`). Sofort speichern weiter: Rennen, Trainingslager, von aussen geöffnete Blätter (`zur`), `M.speichern`. Der Entwurf gilt nur bei offenem Blatt (`_ovArt === "pe"`). Test `tests/test_v9970.cjs`, `tools/durchklick_planentwurf.py`.
 - Ein Blatt als Folge wie die Vorlage: Laufen → Rad → Schwimmen → Trainingsumfang (unten «‹», «Weiter», auf dem letzten «Fertig ✓»; `V75UI.flow`), geöffnet über
   Plan → «Plan verwalten» (zuoberst), das Profil (Training; «‹» auf dem ersten Blatt zurück ins Profil), die Wochenstunden («Trainingsumfang ändern», direkt beim
   letzten Blatt) und den Link `#plan-einstellungen` (Plan mit dem Blatt). Vorbild die Planeinstellungen von enduco (Aufbau und Antippen; Texte, Symbole und Grafiken

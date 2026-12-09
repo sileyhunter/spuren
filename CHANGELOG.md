@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.97.0 · 09.12.2026 · Planeinstellungen sammeln wie enduco, Etappe 2 (planentwurf-1.0)
+Silas am 9.12.2026: Planeinstellungen «so wie enduco» – Änderungen sammeln, dann den Plan aktualisieren.
+- In der Folge Allgemein · Laufen · Rad · Schwimmen · Krafttraining · Trainingsumfang werden Änderungen **vorgemerkt**, nicht sofort gespeichert. Oben erscheint die Leiste mit der Marke «Geändert», «n Änderungen warten auf den Plan», **«Änderungen rückgängig machen»** und **«Plan aktualisieren»**. Erst dann speichert die Seite, der Plan rechnet neu und offene Garmin-Aufträge werden abgeglichen. «Fertig ✓» auf der letzten Seite übernimmt ebenfalls alles.
+- Die Marke «Geändert» steht auch bei «Planeinstellungen» im Profil und in «Plan verwalten».
+- Der Entwurf liegt nur auf diesem Gerät (`sf.planentwurf`), bleibt nach Schliessen und Neuladen erhalten und wirkt nur im geöffneten Blatt der Planeinstellungen – Plan, Kalender und Heute rechnen bis «Plan aktualisieren» mit dem gespeicherten Stand.
+- Wie bisher sofort gespeichert: Rennen, Trainingslager und alle Blätter, die von aussen geöffnet werden (Tagesblatt, Einheit-Seite, Plan). Die Verfügbarkeit (Standardwoche, einzelne Woche) hat ihr eigenes Blatt und speichert ebenfalls sofort.
+- Neu `tests/test_v9970.cjs`, `tools/durchklick_planentwurf.py`. Cache `notebook-v9970-plan-entwurf-2026-12-09`. iPhone-Prüfung: offen 308.
+
 ## V9.96.0 · 09.12.2026 · Register wie enduco, Etappe 1 (register-enduco-1.0)
 Silas am 9.12.2026 nach der Auswertung aller 35 enduco-Videos: «Register von enduco übernehmen und Karte ergänzen unten als Zusatz.» Eigene Grafiken und Texte, keine enduco-Bilder im Repository.
 - **Leiste unten:** Home · Kalender · Plan · Analyse · Karte · Profil (sechs gleich breite Felder). «Heute» heisst jetzt «Home», «Outdoor» heisst «Karte» (Karte bleibt als Zusatz, wie gewünscht).
