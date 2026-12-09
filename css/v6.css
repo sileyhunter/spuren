@@ -2133,3 +2133,17 @@ fieldset.seg2 label { min-height: 36px; }
 .sp-k { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--pl-weiss); }
 .sp-k.lager { background: var(--pl-lager); color: var(--pl-lager-fg); } .sp-k.rennen { background: var(--pl-rennen); }
 .card.sp-info { gap: 8px; } :root:not([data-theme="light"]) .card.sp-info { background: var(--surface); } .sp-info h3 { margin: 0; font: 650 16px/1.3 var(--f-body); } .sp-info p { margin: 0; color: var(--muted); }
+
+
+/* ===== V9.96.0 register-enduco-1.0 (Silas 9.12.2026: Register wie enduco, Karte als Zusatz) =====
+   Leiste: Home · Kalender · Plan · Analyse · Karte · Profil; Profil = Kreis mit Symbol oder Foto (wie das «S» bei enduco). Profil-Bereich: Kopf und Listen. */
+nav.leiste button .nav-kreis { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; overflow: hidden; border: 1.8px solid currentColor; }
+nav.leiste button .nav-kreis svg { width: 16px; height: 16px; }
+nav.leiste button .nav-kreis img { width: 100%; height: 100%; object-fit: cover; display: block; }
+nav.leiste button[aria-current="page"] .nav-kreis { border-width: 2.4px; }
+nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
+#view-profil { padding: 6px 16px 24px; }
+#view-profil .pf-kopf { margin-top: 14px; }
+#pf-res .v6-aktionen button, #pf-train .v6-aktionen button, #pf-allg .v6-aktionen button { background: var(--surface); }
+#view-profil .es { margin: 0 0 18px; } #view-profil .es h3 { margin: 18px 2px 8px; font: 600 12px/1.25 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+@media (min-width: 1024px) { #view-profil { max-width: 640px; margin: 0 auto; } }

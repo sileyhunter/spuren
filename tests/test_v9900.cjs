@@ -132,7 +132,7 @@ test("Version und Doku: V9.90.0 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/anleitung/plan.md"), /trainingslager-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.90\.0 \(Trainingslager/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9900\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99[0-9]{2}-[a-z-]+-2026-12-0[78]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99[0-9]{2}-[a-z-]+-2026-12-0[789]"/);
   assert.match(R("js/v75-ui.js"), /data-pe="lager"/); assert.match(R("tools/merge_daily.py"), /pe-lager/);
   assert.doesNotMatch(R("tests/test_v9900.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.96.0 · 09.12.2026 · Register wie enduco, Etappe 1 (register-enduco-1.0)
+Silas am 9.12.2026 nach der Auswertung aller 35 enduco-Videos: «Register von enduco übernehmen und Karte ergänzen unten als Zusatz.» Eigene Grafiken und Texte, keine enduco-Bilder im Repository.
+- **Leiste unten:** Home · Kalender · Plan · Analyse · Karte · Profil (sechs gleich breite Felder). «Heute» heisst jetzt «Home», «Outdoor» heisst «Karte» (Karte bleibt als Zusatz, wie gewünscht).
+- **Profil** ist ein eigener Bereich der Leiste: Kreis mit Symbol, bei gewähltem Foto mit dem Foto (wie das «S» bei enduco). Der Knopf oben rechts ist weg.
+- **Profil-Seite:** Kopf mit Foto und Datenstand; Ressourcen (Wissen); Training (Intensitätszonen, Trainingsmetriken mit Laktat, Trainingsmodell, Planeinstellungen, Testkalender); Allgemein (Einstellungen mit Darstellung, Verbundene Geräte und Daten, Labor, Enduco-Datenbestand). Nichts aus dem alten Profilblatt geht verloren – die Blätter öffnen wie vorher.
+- Das Profilfoto liegt weiterhin nur im Gerät (`sf.profilbild`), nie im Repository und nie in der Demo.
+- Angepasst: `tests/test_v7.cjs` («Karte» statt «Outdoor»), `tools/roboter.py` und `tools/durchklick_profilbild.py` (Profil über die Leiste). Neu `tests/test_v9960.cjs`. Cache `notebook-v9960-register-enduco-2026-12-09`.
+- Folgt: Etappe 2 Planeinstellungen wie enduco (gesammelte Änderungen, «Plan aktualisieren»), 3 Kalender (Zyklus, Tagesblatt, Verfügbarkeit), 4 «Woche anpassen», 5 Einzeleinheit (Festlegen, Sperren, bearbeiten), 6 Analysen.
+- iPhone-Prüfung am echten Gerät: offen 307.
+
 ## V9.95.0 · 08.12.2026 · Plan-Seite im Aufbau wie enduco, Etappe 1 (plan-enduco-1.0, design-1.2)
 Silas am 8.12.2026: Der Plan-Bereich soll aussehen wie auf seinen enduco-Bildern. Eigene Grafiken und Texte.
 - **Plan-Seite:** dunkle Bildkarte (Rennen, ein Punkt je Woche, Strecke, Tage bis zum Rennen, Kapsel mit Distanzklasse), Chips «Plan verwalten» und «Sonderphase», Karten «Fortschritt» und «Training», Phasen als senkrechter Balken mit «Alle anzeigen».

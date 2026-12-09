@@ -483,12 +483,12 @@ def sz_rundgang(s):
     with s.schritt("Start: Seite lädt", kritisch=True):
         s.pruefe("Titel enthält «Demo»", "Demo" in s.p.title(), s.p.title())
         s.lage("Start Heute")
-    for name in ("Heute", "Kalender", "Plan", "Analyse", "Outdoor"):
+    for name in ("Home", "Kalender", "Plan", "Analyse", "Karte", "Profil"):
         with s.schritt(f"Leiste: {name} antippen"):
             s.klick(s.p.locator("#leiste").get_by_role("button", name=name, exact=True))
             s.p.wait_for_timeout(500)
             s.ansicht_name = name.lower()
-            s.pruefe(f"Leiste {name}: Hash passt", name.lower() in s.p.evaluate("location.hash").lower() or name == "Outdoor", s.p.evaluate("location.hash"))
+            s.pruefe(f"Leiste {name}: Hash passt", name.lower() in s.p.evaluate("location.hash").lower() or name in ("Home", "Karte"), s.p.evaluate("location.hash"))
     for v in [v for v in s.p.evaluate(ALLE_ANSICHTEN) if not nur or v in nur]:
         with s.schritt(f"Ansicht #{v} öffnen"):
             s.ansicht(v)
@@ -499,8 +499,8 @@ def sz_rundgang(s):
                 s.melde("Ansicht", "hinweis", f"Ansicht #{v} fast leer ({n} Zeichen)", s.p.evaluate("(v) => document.getElementById('view-' + v).innerText", v), schluessel=f"Ansicht|{v}|leer")
             s.lage(f"Ansicht {v}")
     with s.schritt("Einstellungen (Profil) öffnen"):
-        s.neu("heute")
-        s.klick(s.p.locator("#btn-einst"))
+        s.neu("profil")
+        s.klick(s.p.locator("#profil-seite [data-esz=einstellungen]"))
         s.p.wait_for_timeout(400)
         s.lage("Einstellungen")
         blatt_zu(s)
@@ -672,7 +672,7 @@ def sz_plan(s):
         s.lage("Phase")
     durchgehen(s, "plan", lambda: s.klick(s.p.get_by_role("button", name="Plan verwalten").first), "Plan verwalten", cap=8)
     durchgehen(s, "plan", lambda: s.klick(s.p.get_by_role("button", name="Sonderphase").first), "Sonderphase", cap=4)
-    durchgehen(s, "heute", lambda: s.klick(s.p.locator("#btn-einst")), "Einstellungen", cap=8)
+    durchgehen(s, "profil", lambda: s.klick(s.p.locator("#profil-seite [data-esz=einstellungen]")), "Einstellungen", cap=8)
 
 
 def sz_laktat(s):

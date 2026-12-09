@@ -62,5 +62,5 @@ test("Version und Doku: V9.90.1 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/anleitung/dateien.md"), /V9\.90\.1 \(Profilbild/);
   const c = R("CLAUDE.md");
   assert.match(c, /tests\/test_v9901\.cjs/); assert.match(c, /tools\/durchklick_profilbild\.py/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99[0-9]{2}-[a-z-]+-2026-12-0[78]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99[0-9]{2}-[a-z-]+-2026-12-0[789]"/);
 });

@@ -41,6 +41,6 @@ test("Version und Doku: V9.89.2 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/anleitung/karte-routen.md"), /skitour-anschluss-2\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.89\.2 \(Skitour: Anschluss bis 300 m/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9892\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco)-2026-12-0[78]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco)-2026-12-0[789]"/);
   assert.doesNotMatch(R("tests/test_v9892.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

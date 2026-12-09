@@ -1223,7 +1223,7 @@ table.v59-bt tr.flag td { background: #fff4e5; }
 header.top { flex-wrap: nowrap; gap: 6px 18px; }
 .kopf-knopf { margin-left: auto; flex: none; background: none; border: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: pointer; border-radius: 10px; }
 .kopf-knopf:hover { color: var(--fg); background: var(--surface-2); }
-nav.leiste { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border-top: 1px solid var(--line); z-index: 30;
+nav.leiste { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--surface); border-top: 1px solid var(--line); z-index: 30;
   padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 nav.leiste button { background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px 5px;
   color: var(--muted); font: 600 11px/1.15 var(--f-body); cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
@@ -1279,7 +1279,6 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   <h1 class="brand"><img class="mark-img" src="logo-kopf.jpg" alt="" width="104" height="38" decoding="async">Ironman Notebook</h1>
   <div class="countdowns" id="countdowns"></div>
   <div class="stand" id="stand"></div>
-  <button class="kopf-knopf profil" id="btn-einst" type="button" aria-label="Profil und Einstellungen" title="Profil und Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.8 20.2c1.3-3.7 4.1-5.6 7.2-5.6s5.9 1.9 7.2 5.6"/></svg></button>
 </header>
 <div class="demo-banner" id="banner" hidden><b>Beispieldaten.</b> Alle Spuren und Zahlen sind erfunden, damit du Aufbau und Funktionen beurteilen kannst. Mit dem ersten Garmin-Import werden sie ersetzt.</div>
 
@@ -1852,6 +1851,9 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   </section>
 
   <!-- ================= LABOR (V7: Expertenbereich, über das Profil) ================= -->
+  <section class="view" id="view-profil" role="region" aria-label="Profil" hidden>
+    <div id="profil-seite"></div>
+  </section>
   <section class="view" id="view-labor" role="region" aria-label="Labor" hidden>
     <div class="dash">
       <div class="v6-voll" id="v7-labor"></div>
@@ -2200,11 +2202,12 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   </section>
 </main>
 <nav class="leiste" id="leiste" aria-label="Bereiche">
-  <button type="button" data-gruppe="heute"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Heute</span></button>
+  <button type="button" data-gruppe="heute"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Home</span></button>
   <button type="button" data-gruppe="kalender"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Kalender</span></button>
   <button type="button" data-gruppe="plan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V3.5"/><path d="M5.5 4.5h12l-2.5 4 2.5 4h-12"/></svg><span>Plan</span></button>
   <button type="button" data-gruppe="analyse"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5h17"/><path d="M5 16l4.5-5 3.5 3 6-7.5"/><circle cx="19" cy="6.5" r="1.3"/></svg><span>Analyse</span></button>
-  <button type="button" data-gruppe="karte"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l4.2 6.6 2.6-3.8 5.7 8.2z"/><circle cx="16.8" cy="5.6" r="2"/></svg><span>Outdoor</span></button>
+  <button type="button" data-gruppe="karte"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l4.2 6.6 2.6-3.8 5.7 8.2z"/><circle cx="16.8" cy="5.6" r="2"/></svg><span>Karte</span></button>
+  <button type="button" data-gruppe="profil" id="nav-profil"><span class="nav-kreis" id="nav-profil-kreis"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.8 20.2c1.3-3.7 4.1-5.6 7.2-5.6s5.9 1.9 7.2 5.6"/></svg></span><span>Profil</span></button>
 </nav>
 <div class="v5-overlay" id="v5-test" hidden></div>
 <div class="v5-overlay" id="v59-ov" hidden></div>
@@ -2800,20 +2803,20 @@ document.getElementById("stand").textContent = !D.demo && D.updated ? "Stand " +
 
 const TAB_NAMES = ["karte", "heute", "kalender", "plan", "plan-saison", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests",
   "analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen",
-  "labor", "wissen", "bibliothek"];
+  "labor", "wissen", "bibliothek", "profil"];
 /* V7 navigation-7.0 (Vorlage enduco, Auftrag V7 vom 14.11.2026): fünf Bereiche in der Leiste (unten, ab 1024 px als Seitenleiste links).
    Erste Ebene einfach (Heute, Kalender, Plan, Analyse-Start mit Karten, Outdoor); Einzelheiten öffnen als eigene Ansicht mit «Zurück» oben
    links statt Unterleisten. Das Labor (Expertenbereich mit Wissen und Enduco-Datenbestand) öffnet über das Profil oben rechts.
    Karten wurden zwischen Ansichten verschoben, ihre IDs blieben: QUELLEN nennt die Ansicht, deren Zeichnen sie füllt. */
 const GRUPPEN = { heute: ["heute"], kalender: ["kalender"], plan: ["plan", "plan-saison", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests"],
   analyse: ["analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen"],
-  karte: ["karte"], profil: ["labor", "wissen", "bibliothek"] };
+  karte: ["karte"], profil: ["profil", "labor", "wissen", "bibliothek"] };
 const ELTERN = { "plan-saison": ["plan", "Training"], "plan-rennen": ["plan", "Rennen"], "plan-modell": ["plan", "Trainingsmodell"], "plan-aufbau": ["plan", "Aufbau-Check"],
   "plan-stunden": ["plan", "Wochenstunden"], "plan-tests": ["plan", "Testkalender"],
   umfang: ["analyse", "Trainingsumfang"], intensitaet: ["analyse", "Intensitätsverteilung"], erholung: ["analyse", "Belastung und Erholung"],
   leistung: ["analyse", "Leistungsentwicklung"], laktat: ["analyse", "Laktat und Schwellen"], planvergleich: ["analyse", "Planvergleich"],
   ausdauer: ["analyse", "Ausdauer und Verpflegung"], tagebuch: ["analyse", "Aktivitäten"], schwimmen: ["analyse", "Schwimmen"],
-  koerper: ["analyse", "Körper und Energie"], reaktionen: ["analyse", "Deine Reaktionen"], labor: [null, "Labor"], wissen: ["labor", "Wissen"], bibliothek: ["labor", "Enduco-Datenbestand"] };
+  koerper: ["analyse", "Körper und Energie"], reaktionen: ["analyse", "Deine Reaktionen"], labor: ["profil", "Labor"], wissen: ["labor", "Wissen"], bibliothek: ["labor", "Enduco-Datenbestand"] };
 const QUELLEN = { umfang: ["training"], intensitaet: ["training"], erholung: ["heute", "training"], leistung: ["training"], tagebuch: ["training"],
   labor: ["training", "kalender", "plan"], "plan-saison": ["plan"], "plan-rennen": ["plan"], "plan-modell": ["plan"], "plan-aufbau": ["plan"], "plan-stunden": ["plan"], "plan-tests": ["plan"] };
 const ALIAS = { training: "umfang", fortschritt: "umfang", zonen: "laktat", outdoor: "karte" };   // alte Links (z. B. aus dem Morgen-Briefing) bleiben gültig
@@ -2875,7 +2878,6 @@ document.querySelectorAll("#leiste [data-gruppe]").forEach((b) => b.addEventList
   if (akt === wurzel) { const sec = document.getElementById("view-" + wurzel); if (sec) sec.scrollTo({ top: 0, behavior: "smooth" }); return; }   // nochmals tippen = nach oben
   showTab(wurzel);                                                                                                                        // V7: immer die erste Ebene des Bereichs
 }));
-document.getElementById("btn-einst")?.addEventListener("click", () => window.V59 && window.V59.einstellungen && window.V59.einstellungen());
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
 /* =====================================================================
@@ -4980,6 +4982,9 @@ const TABS = {
   },
   wissen: {                           // V6.4: Modelle, Laktat, Messungen und Regeln mit Quellen (js/wissen.js, js/v64-ui.js)
     draw() { if (window.V64UI) (window.V5UI ? V5_READY : Promise.resolve()).then(() => { try { V64UI.wissenZeichnen(); } catch (e) { console.error(e); } }); },
+  },
+  profil: {                           // V9.96.0 register-enduco-1.0: Profil als Bereich der Leiste (Kopf mit Foto, Listen), js/v59.js
+    draw() { (window.V5UI ? V5_READY : Promise.resolve()).then(() => { try { window.V59 && V59.profilSeite(); } catch (e) { console.error(e); } }); },
   },
   bibliothek: {                       // V6.5: Enduco-Bibliothek, Enduco über die Monate, Schwimmübungen (js/v65.js, js/v65-ui.js)
     draw() { if (window.V65UI && window.V5UI) V5_READY.then(() => { try { V65UI.zeichnen(); } catch (e) { console.error(e); } }); },

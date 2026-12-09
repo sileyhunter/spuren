@@ -37,7 +37,7 @@ test("fetchLeg: ein langer Watchdog-Abbruch wird sofort gemeldet und gilt weiter
 test("Version und Doku: V9.88.4 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.88\.4 · 07\.12\.2026 · Routenplaner: Bremse auch bei «killed by thread-priority-watchdog», drei Wiederholungen \(brouter-bremse-1\.1\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n291\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:884-bremse-watchdog|890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco)-2026-12-0[78]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:884-bremse-watchdog|890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco)-2026-12-0[789]"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9884\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.4 \(Routenplaner: Bremse auch bei Watchdog-Abbruch/);
   assert.doesNotMatch(R("tests/test_v9884.cjs"), /SPUREN_PW\s*=\s*\S+/);

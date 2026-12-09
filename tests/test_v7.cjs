@@ -136,7 +136,7 @@ test("navigation-7.0: jede Ansicht hat ihren Abschnitt, Detailansichten haben ei
     const i = HTML.indexOf(`id="${id}"`), sec = HTML.lastIndexOf('<section class="view" id="', i);
     assert.equal(HTML.slice(sec, sec + 40).match(/id="(view-[a-z-]+)"/)[1], "view-labor", id + " liegt im Labor");
   }
-  assert.ok(/<span>Outdoor<\/span>/.test(HTML));
+  assert.ok(/<span>Karte<\/span>/.test(HTML));
 });
 
 test("Kein Enduco in Heute und Kalender: Heutiges Training, Wochenleiste und Kalender lesen Mein Plan, nicht den Garmin-Kalender", () => {

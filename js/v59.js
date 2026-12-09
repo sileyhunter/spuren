@@ -36,13 +36,13 @@
     if (bmp.close) bmp.close();
     return cv.toDataURL("image/jpeg", 0.85);
   };
-  /** Symbol oben rechts durch das Foto ersetzen (oder zurück). */
+  /** Symbol im Kreis der Leiste (Profil) durch das Foto ersetzen (oder zurück). */
   V.profilbildAnwenden = function () {
-    const b = document.getElementById("btn-einst"); if (!b) return;
+    const b = document.getElementById("nav-profil-kreis"); if (!b) return;
     if (!b.dataset.sym) b.dataset.sym = b.innerHTML;
     const x = lsGet(PB_KEY), ok = x && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
     b.classList.toggle("mit-foto", !!ok);
-    b.innerHTML = ok ? `<img class="kopf-foto" src="${x}" alt="" width="32" height="32">` : b.dataset.sym;
+    b.innerHTML = ok ? `<img class="kopf-foto" src="${x}" alt="" width="26" height="26">` : b.dataset.sym;
   };
   V.profilbildBinden = function (ov) {
     const inp = ov.querySelector("#es-av-in"), msg = ov.querySelector("#es-av-msg"), kreis = ov.querySelector("#es-av"); if (!inp) return;
@@ -369,6 +369,39 @@
       if (el.id && ein.has(el.id)) { delete el.dataset.ausgeblendet; el.hidden = false; } else el.hidden = true;
     }
   };
+  /* ======================= Profil als Bereich (V9.96.0, register-enduco-1.0) =======================
+   * Silas am 9.12.2026: das Register wie bei enduco (Home, Kalender, Plan, Analyse, Profil), die Karte als Zusatz. Profil ist jetzt ein Bereich der Leiste mit Kopf (Foto, Datenstand)
+   * und Listen wie bei enduco: Ressourcen, Training, Allgemein. Die Listen öffnen dieselben Ansichten und Blätter wie bisher; «Einstellungen» öffnet das bekannte Blatt (Daten, Darstellung). */
+  V.profilSeite = function () {
+    const el = $("profil-seite"); if (!el || !C) return;
+    const zeile = (z, ic, t, u) => `<li><button type="button" data-esz="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ico("weiter", 18)}</button></li>`;
+    const A0 = (C.D.activities || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
+    el.innerHTML = `<div class="es-profil pf-kopf"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${profilbildHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
+        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}</div>
+        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Das Foto bleibt auf diesem Gerät, es wird nirgends gespeichert oder gesendet.</p><div><b>Dein Profil</b>
+        <small>${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</small></div></div>
+      <section class="es" id="pf-res"><h3>Ressourcen</h3><ul class="v6-aktionen">
+        ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}</ul></section>
+      <section class="es" id="pf-train"><h3>Training</h3><ul class="v6-aktionen">
+        ${zeile("laktat#zc-card", "fokus", "Intensitätszonen", "Zonen je Sportart aus deinen Schwellen, Freigabe und Verlauf")}
+        ${zeile("laktat", "ampel", "Trainingsmetriken", "Laktat-Stufentests, Einzelmessungen, LT1 und LT2")}
+        ${zeile("plan-modell", "intervall", "Trainingsmodell", "Verteilung der Intensität je Sportart")}
+        ${zeile("plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang")}
+        ${zeile("plan-tests", "kalender", "Testkalender", "Wann welcher Test sinnvoll ist")}</ul></section>
+      <section class="es" id="pf-allg"><h3>Allgemein</h3><ul class="v6-aktionen">
+        ${zeile("einstellungen", "regler", "Einstellungen", "Darstellung, Erklärtexte, ausgeblendete Karten")}
+        ${zeile("einstellungen#direkt", "plan", "Verbundene Geräte und Daten", "Direkt speichern (GitHub), Garmin-Verlauf einlesen")}
+        ${zeile("labor", "trend", "Labor", "Rechennachweise, Modellversionen, Datenqualität, Enduco im Einzelnen")}
+        ${zeile("bibliothek", "plan", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
+    V.profilbildBinden(el);
+    el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
+      const [v, id] = b.dataset.esz.split("#");
+      if (v === "plan-einstellungen" && window.V75UI && window.V75UI.flow) { window.V75UI.flow({ zurueck: () => V.schliessen() }); return; }
+      if (v === "einstellungen") { V.einstellungen(id || undefined); return; }
+      if (window.APP && window.APP.showTab) window.APP.showTab(v); else location.hash = "#" + v;
+      if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
+    }));
+  };
   V.einstellungen = function (abschnitt) {
     if (!C) return;
     const E = EG(), st = E ? E.status() : null, aktiv = E && E.aktiv(), hat = E && E.hatSchluessel();
@@ -380,11 +413,7 @@
     const zeile = (z, ic, t, u) => `<li><button type="button" data-esz="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ico("weiter", 18)}</button></li>`;
     // V9.3.3 W2c (wie Enduco: Kreis, Name, «Mitglied seit»): Kopf mit Datenstand statt Name – die Seite kennt keinen Namen, und keiner gehört in den Code
     const A0 = (C.D.activities || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
-    const ov = oeffne("einst", `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Profil</h2><button class="btn" data-x>Schliessen</button></div>
-      <div class="es-profil"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${profilbildHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
-        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}</div>
-        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Das Foto bleibt auf diesem Gerät, es wird nirgends gespeichert oder gesendet.</p><div><b>Dein Profil</b>
-        <small>${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</small></div></div>
+    const ov = oeffne("einst", `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Einstellungen</h2><button class="btn" data-x>Schliessen</button></div>
       <section class="es" id="es-training"><h3>Training</h3><ul class="v6-aktionen">
         ${zeile("plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang")}
         ${zeile("laktat#zc-card", "fokus", "Trainingszonen", "Zonen je Sportart aus deinen Schwellen, Freigabe und Verlauf")}
