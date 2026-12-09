@@ -89,7 +89,9 @@
           <button type="button" class="we-nb" data-wenav="1" aria-label="Nächste Woche">${W.icon("weiter", 18)}</button></div></div>`;
     const html = `${kopfHTML}
       ${tabsHTML}${!stdM && nVorbei && nVorbei < 7 ? `<p class="hint we-hint">Vergangene Tage sind ausgeblendet.</p>` : !stdM && nVorbei ? `<p class="hint we-hint">Diese Woche ist vorbei – nur lesbar. Mit › stellst du die nächste ein.</p>` : ""}
+      ${stdM ? "" : `<div class="we-bal" data-webal role="group" aria-label="Workout-Dauer gegen Trainingsverfügbarkeit"></div>`}
       <ul class="we-liste">${zeilen.map((z, i) => ({ z, i })).filter(({ z }) => stdM || !(z.vorbei && !z.rennen) || zeilen.every((x) => x.vorbei && !x.rennen)).map(({ z, i }) => zeile(z, i)).join("")}</ul>
+      ${stdM ? "" : `<button type="button" class="btn klein we-alle" data-wealle hidden>Alle Tage zurücksetzen</button>`}
       <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort.
         ${stdM ? `«Standard» ist deine Zeit für diesen Wochentag; ein Tag, den du von Hand gesetzt hast, geht vor. Gespeichert wird einmal über die nächste Woche (${esc(V66().VERSIONS.umplanen)}), alle späteren Wochen folgen von selbst.`
         : `«Von Hand» gilt nur an diesem Tag und bleibt, bis du ihn «Zurück auf Standard» stellst; «Standard» ist deine Zeit für diesen Wochentag. Das Schloss hält einen Tag fest: dort ändert sich beim Umplanen nichts.
@@ -97,6 +99,18 @@
       <p class="warn-t" data-wefehler hidden></p>
       <div class="blatt-fuss"><button type="button" class="btn" data-wez>${W.icon("zurueck", 16)} Abbrechen</button><button type="button" class="btn primary gross" data-weok>${W.icon("haken", 18)} ${imEnt() ? "Übernehmen" : "Speichern"}</button></div>`;
     const ov = V59().blatt("we-blatt", html);
+    // V9.98.0 verfuegbarkeit-balken-1.0 (Silas 9.12.2026, wie enduco): oben zwei Balken – Workout-Dauer der Woche gegen Trainingsverfügbarkeit, rechnet beim Verschieben der Regler mit
+    const geplantMin = K.w.tage.reduce((a, t) => a + (t.rennen || t.date < h ? 0 : (t.einheiten || []).reduce((x, e) => x + (typeof e.dauer === "number" && isFinite(e.dauer) ? e.dauer : 0), 0)), 0);
+    const summen = () => {
+      const box = ov.querySelector("[data-webal]"); if (!box) return;
+      let verf2 = 0, offen2 = false;
+      for (const z of zeilen) { if (z.rennen || z.vorbei) continue; if (z.min == null) offen2 = true; else verf2 += z.min; }
+      const max = Math.max(1, geplantMin, verf2), p = (x) => Math.min(100, (100 * x) / max).toFixed(1), zu = geplantMin > verf2 && !offen2;
+      box.innerHTML = `<div class="we-bal-z"><span>Workout-Dauer</span><b>${esc(V92().dauer(Math.round(geplantMin)))}</b></div><span class="we-bal-b"><i style="width:${p(geplantMin)}%"></i></span>
+        <div class="we-bal-z"><span>Trainingsverfügbarkeit</span><b>${offen2 ? "mind. " : ""}${esc(V92().dauer(Math.round(verf2)))}</b></div><span class="we-bal-b v"><i style="width:${p(verf2)}%"></i></span>
+        ${zu ? `<p class="hint we-bal-h">Mehr Training geplant als verfügbar – «Anpassen» verteilt es neu.</p>` : ""}`;
+    };
+    summen();
     const zeig = (li, z) => {
       li.querySelector("[data-wewert]").textContent = wert(z);
       li.classList.toggle("aus", z.min === 0);
@@ -105,7 +119,10 @@
       const r = li.querySelector("[data-wer]"); if (r) r.setAttribute("aria-valuetext", wert(z));
       const st = li.querySelector("[data-westd]"); if (st) st.hidden = !(z.hand && S.modus === "woche" && !z.zurueck);
       const lk = li.querySelector("[data-welock]"); if (lk) lk.setAttribute("aria-pressed", String(z.gesperrt));
+      summen();
+      const al = ov.querySelector("[data-wealle]"); if (al) al.hidden = !ov.querySelector("[data-westd]:not([hidden])");
     };
+    { const al = ov.querySelector("[data-wealle]"); if (al) { al.hidden = !ov.querySelector("[data-westd]:not([hidden])"); al.onclick = () => ov.querySelectorAll("[data-westd]:not([hidden])").forEach((b) => b.click()); } }
     ov.querySelectorAll("[data-we]").forEach((li) => {
       const z = zeilen[+li.dataset.we]; if (z.vorbei || z.rennen) return;
       const r = li.querySelector("[data-wer]");

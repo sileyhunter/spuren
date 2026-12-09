@@ -43,5 +43,5 @@ test("CSS: Marke und Leiste nur mit Variablen", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("planentwurf-1.0"));
   assert.match(a, /\.pe-geaendert \{[^}]*var\(--warn\)/);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v9970-plan-entwurf-2026-12-09/);
+  assert.match(R("sw.js"), /notebook-v9980-kalender-enduco-2026-12-09/);
 });

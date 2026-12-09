@@ -1,0 +1,30 @@
+// V9.98.0 Kalender wie enduco, Etappen 3 und 4 (woche-anpassen-1.0, verfuegbarkeit-balken-1.0)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+test("✨ → Anpassen/Neu: Ergebnisblatt mit alt → neu, Verwerfen und Akzeptieren, nur im Bearbeiten-Modus und nur bei Änderungen", () => {
+  const S = R("js/v78-ui.js");
+  assert.match(S, /if \(!B\.leer && B\.zeilen && B\.zeilen\.length && ST\.edit\) \{ ergebnisBlatt\(mo, B, was\); return; \}/);
+  for (const t of ["Woche angepasst", "Woche neu geplant", "Folgende Änderungen wurden vorgenommen", "data-k4ev", "data-k4ea", "Verwerfen", "Akzeptieren"]) assert.ok(S.includes(t), t);
+  assert.match(S, /E\.zurueck\(\)/);                                        // Verwerfen = ein Schritt zurück im Entwurf
+  assert.match(S, /<s>\$\{esc\(z\.slice\(0, k\)\)\}<\/s>/);               // alt durchgestrichen
+  assert.match(R("js/v6.js"), /tausch: '<path/);
+  assert.match(R("css/v6.css"), /\.k4-erg-z s \{/);
+});
+
+test("Verfügbarkeit: Balken Workout-Dauer gegen Trainingsverfügbarkeit, rechnen mit; vergangene Tage zählen nicht", () => {
+  const S = R("js/v92-ui.js");
+  for (const t of ["data-webal", "Workout-Dauer", "Trainingsverfügbarkeit", "we-bal-b", "data-wealle", "Alle Tage zurücksetzen"]) assert.ok(S.includes(t), t);
+  assert.match(S, /t\.rennen \|\| t\.date < h \? 0/);
+  assert.match(S, /if \(z\.rennen \|\| z\.vorbei\) continue;/);
+  assert.match(S, /summen\(\);\n\s*const al = /);                             // der Regler und die Chips rechnen über zeig() mit
+  assert.match(S, /\$\{stdM \? "" : `<div class="we-bal"/);                 // nur in «Einzelne Woche»
+});
+
+test("CSS ohne feste Farben, Cache nachgeführt", () => {
+  const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.98.0 woche-anpassen-1.0"));
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
+  assert.match(R("sw.js"), /notebook-v9980-kalender-enduco-2026-12-09/);
+});

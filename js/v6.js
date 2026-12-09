@@ -323,7 +323,8 @@
     plus: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>',
     zurueck: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
     rueckgaengig: '<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-3"/>',      // V6.6: eigener Pfeil «letzten Schritt zurück»
-    loeschen: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/>',   // V6.6: eigener Papierkorb «alle Punkte löschen»
+    loeschen: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/>',
+    tausch: '<path d="M7 8h11l-3-3M17 16H6l3 3"/>',   // V9.98.0 woche-anpassen-1.0   // V6.6: eigener Papierkorb «alle Punkte löschen»
     schloss: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',      // V6.6: eigenes Schloss «Tag gesperrt»
     mehr: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',   // V6.6: «weitere Aktionen»
     weiter: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',

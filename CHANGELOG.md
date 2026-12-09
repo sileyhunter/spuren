@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.98.0 · 09.12.2026 · Kalender wie enduco, Etappen 3 und 4 (woche-anpassen-1.0, verfuegbarkeit-balken-1.0)
+Silas am 9.12.2026: Kalender (Zyklus, Tagesblatt mit Prognose, Verfügbarkeit) und «Woche anpassen» wie enduco. Der Befund vorab: Zyklus-Ansicht, Bearbeiten-Modus mit ✕ ✓, ✨ ↶ ↷, «Anpassen oder neu?», Tagesblatt mit Prognose und das Verfügbarkeits-Blatt gab es schon (V7.8 bis V9.75). Neu ist nur, was fehlte:
+- **Ergebnisblatt nach ✨ «Anpassen»/«Neu»** (Bearbeiten-Modus): «Woche angepasst» bzw. «Woche neu geplant» mit «Folgende Änderungen wurden vorgenommen» als alt (durchgestrichen) → neu, TL vorher → nachher, **Verwerfen** (nimmt den Schritt zurück) und **Akzeptieren** (behält ihn; gespeichert wird weiter erst mit ✓ oben). Das Blatt erscheint nur auf deinen Druck und nur, wenn sich etwas ändert – von selbst gibt es nach wie vor keine Mitteilung (V9.75.0).
+- **Verfügbarkeit («Woche einstellen», Einzelne Woche):** oben zwei Balken **Workout-Dauer** gegen **Trainingsverfügbarkeit** (ab heute, ohne Renntage), sie rechnen beim Bewegen der Regler und Sportchips mit; Hinweis, wenn mehr geplant als verfügbar ist; «Alle Tage zurücksetzen», wenn Tage von Hand gesetzt sind.
+- Neu `tests/test_v9980.cjs`, `tools/durchklick_kalender_enduco.py`. Cache `notebook-v9980-kalender-enduco-2026-12-09`. iPhone-Prüfung: offen 309.
+
 ## V9.97.0 · 09.12.2026 · Planeinstellungen sammeln wie enduco, Etappe 2 (planentwurf-1.0)
 Silas am 9.12.2026: Planeinstellungen «so wie enduco» – Änderungen sammeln, dann den Plan aktualisieren.
 - In der Folge Allgemein · Laufen · Rad · Schwimmen · Krafttraining · Trainingsumfang werden Änderungen **vorgemerkt**, nicht sofort gespeichert. Oben erscheint die Leiste mit der Marke «Geändert», «n Änderungen warten auf den Plan», **«Änderungen rückgängig machen»** und **«Plan aktualisieren»**. Erst dann speichert die Seite, der Plan rechnet neu und offene Garmin-Aufträge werden abgeglichen. «Fertig ✓» auf der letzten Seite übernimmt ebenfalls alles.

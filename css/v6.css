@@ -2154,3 +2154,23 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .pe-entwurf > span:not(.pe-geaendert) { flex: 1 1 140px; font-size: 14px; }
 .pe-entwurf-k { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .pe-entwurf-k .btn { flex: 1 1 150px; min-height: 44px; }
+
+/* ===== V9.98.0 woche-anpassen-1.0 (Silas 9.12.2026, wie enduco «Trainingswoche angepasst»): Ergebnisblatt mit alt → neu, Verwerfen / Akzeptieren ===== */
+.k4-erg-l { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
+.k4-erg-z { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; }
+.k4-erg-z s { color: var(--muted); text-decoration-thickness: 1px; }
+.k4-erg-z b { color: var(--fg); font-weight: 600; }
+.k4-erg-pf { color: var(--muted); }
+.k4-erg-f { display: flex; justify-content: space-between; gap: 12px; }
+.k4-erg-f .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; }
+.k4-erg-f .k4-erg-v { background: var(--surface-2); color: var(--fg); border: 0; }
+
+/* ===== V9.98.0 verfuegbarkeit-balken-1.0 (Silas 9.12.2026, wie enduco): Workout-Dauer gegen Trainingsverfügbarkeit ===== */
+.we-bal { display: grid; gap: 6px; margin: 4px 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); }
+.we-bal-z { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--muted); }
+.we-bal-z b { color: var(--fg); font-size: 15px; }
+.we-bal-b { display: block; height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.we-bal-b i { display: block; height: 100%; border-radius: 999px; background: var(--info); transition: width .15s; }
+.we-bal-b.v i { background: var(--good); }
+.we-bal-h { margin: 2px 0 0; }
+.we-alle { margin: 8px 0 4px; }
