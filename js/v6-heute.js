@@ -56,6 +56,7 @@
 
   /* ---------- Kacheln: Bereitschaft, Status, Check-in ---------- */
   const BEREIT = { bereit: ["Bereit", "--good"], normal: ["Normal", "--fg"], vorsichtig: ["Vorsicht", "--warn"], "nicht beurteilbar": ["offen", "--muted"] };
+  const kurzDatum = (iso) => `${+String(iso).slice(8, 10)}.${+String(iso).slice(5, 7)}.`;       // «8.12.»: dateCH liefert «8.12.2026», mit slice(0, 6) blieb bei einstelligem Tag «8.12.2» stehen
   function befundHeute() { const u = UI(); return u ? u.befinden().find((b) => b.date === heuteISO()) || null : null; }
   function ciAus() { try { return localStorage.getItem((C.IS_DEMO ? "demo." : "") + "sf.ci.aus") === heuteISO(); } catch (e) { return false; } }
   function morgenTag() {
@@ -70,16 +71,18 @@
     const b = befundHeute(), aus = !b && ciAus();
     const sg = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0");
     const ciSub = b ? (b._lokal ? (C.IS_DEMO ? "nur hier (Demo)" : "auf dem Gerät") : "in den Daten") : aus ? "übersprungen" : "5 kurze Fragen";
+    const cs = b && L().checkinSumme ? L().checkinSumme(b) : null;           // V9.99.5: Normal oder Erhöht und Summe (nur Einträge auf der 7er-Skala)
+    const ciWort = b ? (cs ? (cs.klasse === "normal" ? "Normal" : "Erhöht") : "erledigt") : aus ? "später" : "offen", ciFarbe = b ? (cs && cs.klasse === "erhoeht" ? "--warn" : "--good") : aus ? "--muted" : "--fg";
     box.innerHTML = `
       <button type="button" class="kachel" data-v6="bereit" aria-label="Ampel, Bereitschaft heute: ${esc(bw)} – Einzelheiten">
         <span class="k-kopf">${V6().icon("ampel", 15)}Ampel</span><b class="k-wert k-farbe" style="--kc:var(${bf})">${esc(bw)}</b>
-        <small>${!r ? "wird berechnet" : tag === heuteISO() ? (r.indikatoren && r.indikatoren.erholung && r.indikatoren.erholung.wert != null ? "Erholung " + r.indikatoren.erholung.wert + " %" : "Morgenwerte heute") : tag ? "Werte vom " + esc(C.dateCH(tag).slice(0, 6)) : "keine Morgenwerte"}</small></button>
+        <small>${!r ? "wird berechnet" : tag === heuteISO() ? (r.indikatoren && r.indikatoren.erholung && r.indikatoren.erholung.wert != null ? "Erholung " + r.indikatoren.erholung.wert + " %" : "Morgenwerte heute") : tag ? "Werte vom " + esc(kurzDatum(tag)) : "keine Morgenwerte"}</small></button>
       <button type="button" class="kachel" data-v6="optionen" aria-label="Trainingsstatus zu Tagesbeginn: ${esc(st ? st.name : "offen")} – Optionen für heute">
         <span class="k-kopf">${V6().icon("status", 15)}Status</span><b class="k-wert${st ? " st-farbe" : ""}" style="${st ? `--stc:${st.farbe}` : "color:var(--muted)"}">${esc(st ? st.name : "offen").replace("Formverlust", "Form&shy;verlust")}</b>
         <small>${pa ? "Form " + sg(pa.form) : "ohne Einheiten"}</small></button>
-      <button type="button" class="kachel" data-v6="checkin" aria-label="Check-in: ${b ? "erledigt" : aus ? "übersprungen" : "offen"}">
-        <span class="k-kopf">${V6().icon("check", 15)}Check-in</span><b class="k-wert" style="color:var(${b ? "--good" : aus ? "--muted" : "--fg"})">${b ? "erledigt" : aus ? "später" : "offen"}</b>
-        <small>${esc(ciSub)}</small></button>`;
+      <button type="button" class="kachel" data-v6="checkin" aria-label="Check-in: ${b ? (cs ? `${ciWort}, ${cs.summe} von ${cs.max}` : "erledigt") : aus ? "übersprungen" : "offen"} – Übersicht öffnen">
+        <span class="k-kopf">${V6().icon("check", 15)}Check-in</span><b class="k-wert" style="color:var(${ciFarbe})">${ciWort}</b>
+        <small>${esc(cs ? `${cs.summe} von ${cs.max}` : ciSub)}</small></button>`;
     binden(box);
   }
 
@@ -258,7 +261,7 @@
       <div class="st-block"><div class="st-kopf"><span class="abschnitt">${W.icon("status", 15)}Trainingsstatus</span><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b></div>
         <div class="st-skala" role="img" aria-label="Form ${sg(pa.form)} auf der Skala von hoher Belastung bis Formverlust">${W.statusBaender().map((b) => `<i style="left:${(b.von * 100).toFixed(1)}%;width:${((b.bis - b.von) * 100).toFixed(1)}%;background:${b.farbe}"></i>`).join("")}<span class="st-marke" style="left:${(lage * 100).toFixed(1)}%"></span></div>
         <div class="st-enden"><span>hohe Belastung</span><span>Formverlust</span></div>
-        <p class="st-text">${esc(st.text)}. Stand zu Tagesbeginn: Fitness und Ermüdung bis ${esc(pa.bis ? C.dateCH(pa.bis).slice(0, 6) : "gestern")}, die Einheiten von heute zählen ab morgen früh – wie bei der Ampel.
+        <p class="st-text">${esc(st.text)}. Stand zu Tagesbeginn: Fitness und Ermüdung bis ${esc(pa.bis ? kurzDatum(pa.bis) : "gestern")}, die Einheiten von heute zählen ab morgen früh – wie bei der Ampel.
           Form = Fitness − Ermüdung (${esc(pa.v)}); Bänder nach Coggan, eigene Wörter (${esc(W.VERSIONS.status)}). Kein medizinisches Mass.</p></div>`
         : `<p class="ek-ohne">Für den Trainingsstatus fehlen noch Einheiten.</p>`}
       <ul class="v6-aktionen">${akt.map(([ic, t, s, a]) => `<li><button type="button" data-akt="${a}">${W.icon(ic, 22)}<span><b>${esc(t)}</b><small>${esc(s)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>
@@ -267,7 +270,7 @@
     const ov = V59().blatt("optionen", html);
     ov.querySelectorAll("[data-akt]").forEach((b) => (b.onclick = () => {
       const a = b.dataset.akt;
-      if (a === "checkin") { V59().checkinBlatt(); return; }
+      if (a === "checkin") { V59().checkinUebersicht(); return; }
       if (a === "fueling") gehe("ausdauer", "fu-card");
       if (a === "laktat") gehe("laktat");
       if (a === "css") gehe("schwimmen", "sw-css-card");
@@ -343,7 +346,7 @@
       const a = b.dataset.v6;
       if (a === "bereit") H.bereitschaft();
       if (a === "optionen") H.optionen();
-      if (a === "checkin") V59().checkinBlatt();
+      if (a === "checkin") V59().checkinUebersicht();
     }));
     box.querySelectorAll("[data-ek]").forEach((b) => (b.onclick = () => H.einheit(b.dataset.ek)));
   }

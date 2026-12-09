@@ -224,7 +224,9 @@
       D.activities.push({ id: "demo-koppel-lauf", sport: "lauf", typ: "Laufen", name: "Koppellauf (Beispiel)", date: st.date, start: `${String(st.hh).padStart(2, "0")}:${String(st.mm).padStart(2, "0")}`, km: 7.8, hm: 20, dur: 2400, el: 2400, mv: 2400, hr: 158, tss: 40,
         sp: [{ von: 0, bis: 300, s: 300, pace: 318, hr: 150, cad: 168 }, { von: 300, bis: 600, s: 300, pace: 309, hr: 156, cad: 170 }, { von: 600, bis: 1200, s: 600, pace: 305, hr: 159, cad: 171 }, { von: 1200, bis: null, s: 1200, pace: 303, hr: 161, cad: 172 }], _t: ride._t, _wd: ride._wd });
     }
-    D.befinden = [{ date: F.addDays(iso, -1), muede: 3, muskel: 2, stress: 2 }];
+    // V9.99.5: acht erfundene Check-ins (7er-Skala, befinden-2.1) der letzten Tage, damit die Übersicht in der Demo einen Verlauf zeigt
+    const DEMO_BEF = [[-9, 3, 3, 3, 2, 3], [-8, 4, 4, 3, 3, 3], [-7, 3, 3, 4, 3, 2], [-6, 5, 5, 5, 4, 4], [-5, 4, 4, 4, 3, 3], [-3, 3, 3, 2, 3, 2], [-2, 4, 4, 3, 4, 3], [-1, 3, 3, 2, 2, 2]];
+    D.befinden = DEMO_BEF.map(([d, schlaf, muede, muskel, stress, motivation]) => ({ date: F.addDays(iso, d), schlaf, muede, muskel, stress, motivation, skala: 7, v: "befinden-2.1", quelle: "checkin" }));
     D.fueling_produkte = [{ id: "dp1", name: "Gel (Beispiel)", art: "Gel", kh_g: 25, wasser_ml: null, natrium_mg: 50, koffein_mg: 0 }, { id: "dp2", name: "Getränk 500 ml (Beispiel)", art: "Getränk", kh_g: 40, wasser_ml: 500, natrium_mg: 300, koffein_mg: 0 }];
     const rides = D.activities.filter((a) => a.sport === "rad" && (a.dur || 0) >= 5400).slice(-10);
     D.fueling = rides.map((a, i) => ({ id: "demo-fu-" + i, activity_id: a.id, date: a.date, sport: "rad", status: i === 3 ? "nicht protokolliert" : "protokolliert",

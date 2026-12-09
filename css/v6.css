@@ -2260,3 +2260,35 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .rn-abschn { margin-top: 10px; }
 .rn-abschn th, .rn-abschn td { padding: 5px 8px; }
 .rn-abschn th:first-child { white-space: nowrap; }
+
+/* V9.99.5 checkin-uebersicht-1.0 (Silas 9.12.2026: «du kannst fortfahren»; Aufbau nach enduco, eigene Texte): Übersicht mit Summe und Verlauf, Werte n/7 mit Normal/Erhöht, Blatt je Wert */
+.cu-intro { margin: 6px 2px 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.cu-karte { background: var(--surface); border-radius: 18px; padding: 16px 14px 12px; margin-bottom: 12px; }
+.cu-gross { display: block; font: 700 26px/1.2 var(--f-body); }
+.cu-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 12px; }
+.cu-wann { font-size: 12px; color: var(--muted); }
+.cu-chip { display: inline-flex; align-items: center; gap: 5px; font: 600 12px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; }
+.cu-chip i { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 800; color: var(--bg); }
+.cu-chip.normal { color: var(--good); } .cu-chip.normal i { background: var(--good); }
+.cu-chip.erhoeht { color: var(--warn); } .cu-chip.erhoeht i { background: var(--warn); }
+.cu-plot { position: relative; height: 104px; }
+.cu-band { position: absolute; left: 0; right: 0; border-radius: 6px; background: var(--surface-2); }
+.cu-lin { position: absolute; left: 0; top: 0; width: 100%; height: 104px; overflow: visible; pointer-events: none; }
+.cu-lin polyline { fill: none; stroke: var(--faint); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cu-d { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--good); background: var(--surface); }
+.cu-d.erhoeht { border-color: var(--warn); }
+.cu-ax { display: grid; grid-template-columns: repeat(var(--n, 14), minmax(0, 1fr)); margin-top: 6px; min-height: 28px; text-align: center; font-size: 11px; color: var(--muted); }
+.cu-ax small { display: block; font-size: 9px; color: var(--faint); }
+.cu-ueb { margin: 16px 2px 8px; }
+.cu-liste { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.cu-wk { display: grid; grid-template-columns: 1fr 44%; grid-template-areas: "kopf pf" "n mini" "chip mini"; align-items: center; row-gap: 2px; width: 100%; padding: 14px; border: 0; border-radius: 16px; background: var(--surface); color: var(--fg); text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cu-wk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cu-wk-kopf { grid-area: kopf; margin: 0; }
+.cu-wk-pf { grid-area: pf; justify-self: end; display: inline-flex; color: var(--muted); }
+.cu-wk-n { grid-area: n; font: 700 24px/1.2 var(--f-body); }
+.cu-wk > .cu-chip, .cu-wk > .cu-wann { grid-area: chip; }
+.cu-mini { grid-area: mini; position: relative; height: 30px; border-radius: 8px; background: var(--surface-2); }
+.cu-mini .cu-d { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-width: 2px; }
+.cu-ueber p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.cu-ueber .ek-quelle { font-size: 12px; color: var(--faint); }
+:root[data-theme="light"] .cu-karte, :root[data-theme="light"] .cu-wk { box-shadow: 0 0 0 1px var(--line); }   /* hell: Karte und Blatt haben dieselbe Farbe, darum ein feiner Rand */

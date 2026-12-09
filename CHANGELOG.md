@@ -1,5 +1,18 @@
 # Änderungen
 
+## V9.99.5 · 09.12.2026 · Check-in-Übersicht mit Summe und Normal/Erhöht (checkin-uebersicht-1.0)
+Silas am 9.12.2026: «ja es ist besser, du kannst fortfahren» – gemeint ist der zuletzt offerierte Punkt: Check-in-Kachel mit Summe und «Normal/Erhöht» je Wert (enduco zeigt n/7 und 15/28) samt «Bearbeiten».
+- **Kachel «Check-in» auf Home:** zeigt nach dem Eintragen «Normal» oder «Erhöht» (grün/gelb) und «15 von 35» statt nur «erledigt»; ohne Eintrag wie bisher «offen» bzw. «später». Tippen (und «Check-in» in den Optionen) öffnet jetzt die **Übersicht**, nicht mehr direkt die Fragen.
+- **Übersicht (Blatt):** oben die Summe mit Wort und Datum und dem Verlauf der letzten 14 Tage (vier Bänder, Punkte in Grün/Gelb, Linie, Tagesbeschriftung mit Monat), darunter «Individuelle Werte»: je Frage (Schlaf, Energie, Beine, Kopf, Motivation) n/7, Wort, kleiner Verlauf. Unten ‹ und «Bearbeiten» (nach dem Eintragen; sonst «Check-in») → die Regler wie in V9.99.2/3.
+- **Blatt je Wert:** grosse Zahl n/7, Normal/Erhöht, Wort der Stufe («eher erholsam» …), Verlauf, Karte «Über Schlaf» usw. mit einer Erklärung in eigenen Worten.
+- **Eigene Einteilung, nur zur Anzeige:** «erhöht» ab 5 von 7 je Wert, bei der Summe ab dem Durchschnitt 4,5 (bei fünf Fragen 23 von 35, bei vier 18 von 28); im Blatt steht ausdrücklich «eigene Einteilung, kein medizinisches Mass». Sie fliesst **nicht** in Ampel, Ruhetag oder Plan ein (die haben ihre eigenen Schwellen, V9.8). Einträge auf der alten 5er-Skala und Tage ohne vollständigen Eintrag bleiben im Verlauf leer, nichts wird umgedeutet.
+- **Fehler behoben:** Kurzdaten zeigten «8.12.2» statt «8.12.» (`dateCH(...).slice(0, 6)` schnitt von «8.12.2026» falsch ab) – in der Ampel-Kachel auf Home («Werte vom …») und im Status-Blatt («Fitness und Ermüdung bis …»); neu `kurzDatum`.
+- **Demo:** acht erfundene Check-ins der letzten Tage (7er-Skala), damit die Übersicht einen Verlauf zeigt. Helle Ansicht: feiner Rand um die Karten.
+- Neu `tests/test_v9995.cjs`, `tools/durchklick_checkin_uebersicht.py` (15 Schritte: Kachel, Übersicht, Detailblatt, Bearbeiten, Zurück, hell). Cache `notebook-v9995-checkin-uebersicht-2026-12-09`. iPhone-Prüfung: offen 315.
+
+## V9.99.3 · 09.12.2026 · Regler gleiten und passen auf den Bildschirm (regler-gleiten-1.0)
+Silas am 9.12.2026 nach seiner Aufnahme: «der Regler geht stufenweise, ist das bei enduco auch so?» Messung der enduco-Aufnahme (Bild für Bild): auch dort nur die sieben Stufen, der Griff bleibt nie dazwischen stehen; er gleitet aber in ca. 0,07 s (vier Bilder) zur nächsten Stufe, bei uns sprang er sofort. Auf Silas' iPhone (430 × 932) mussten ausserdem die fünf Regler gescrollt werden, der unterste lag zuerst unter den Knöpfen.
+
 ## V9.99.4 · 09.12.2026 · Rennen speichern und vergleichen (rennen-1.0)
 Silas am 9.12.2026: «vergangene Rennen speichern, damit man Vergleiche ziehen kann, und die Daten dazu». Neue Ansicht **Analyse → Rennen** (unter «Weitere Analysen»):
 - **Daten:** eigene Liste `rennen_ergebnisse` in `data.enc.json` (`id`, `name`, `datum`, `sport` lauf/rad/triathlon, `serie` für denselben Wettkampf über die Jahre, `serie_name`, `aktivitaeten` = Garmin-IDs der Teile, `notiz`). **Nicht** in der Rennliste des Plans (`config.races`/`pe-rennen`): diese steuert Phasen, Taper und Erholung, vergangene Einträge dort würden den Plan beeinflussen. Alle Zahlen kommen aus den Aktivitäten, nichts wird geschätzt.

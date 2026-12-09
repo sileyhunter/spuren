@@ -80,6 +80,33 @@
     const a = L.FRAGEN.map((f) => L.befindenAnteil(b, f.k)).filter((x) => x != null);
     return 5 - 4 * (a.reduce((s, x) => s + x, 0) / a.length);
   };
+  /* ======================= V9.99.5 checkin-uebersicht-1.0: Verlauf, n/7 je Wert, Summe, «normal» und «erhöht» ======================= */
+  /** Ab dieser Stufe (von 7) heisst ein Wert «erhöht», bei der Summe ab dem Durchschnitt 4,5. Eigene Einteilung nach dem Beispiel in enduco (4/7 normal, 5/7 erhöht),
+   *  kein medizinisches Mass; die Ampel (formkurve.js, readiness) rechnet weiter mit ihren eigenen Schwellen (belastet ab 6 von 7). */
+  L.CI_ERHOEHT = 5;
+  L.CI_TAGE = 14;
+  /** Wert 1–7 eines Eintrags; Einträge auf der alten 5er-Skala (befinden-1.x) werden nicht umgedeutet (null). */
+  L.checkinWert = (b, k) => (b && L.skalaVon(b) === 7 && Number.isInteger(b[k]) && b[k] >= 1 && b[k] <= 7 ? b[k] : null);
+  L.checkinKlasse = (v) => (v == null ? null : v >= L.CI_ERHOEHT ? "erhoeht" : "normal");
+  /** Summe aller beantworteten Fragen (vier Pflichtfragen, ab befinden-2.1 fünf mit Motivation): { summe, n, max, mittel, klasse } oder null. */
+  L.checkinSumme = function (b) {
+    if (!b || !L.PFLICHT.every((k) => L.checkinWert(b, k) != null)) return null;
+    const w = L.FRAGEN.map((f) => L.checkinWert(b, f.k)).filter((x) => x != null), summe = w.reduce((s, x) => s + x, 0), n = w.length;
+    return { summe, n, max: n * L.SKALA, mittel: summe / n, klasse: summe / n >= L.CI_ERHOEHT - 0.5 ? "erhoeht" : "normal" };
+  };
+  /** Die letzten n Tage bis bisISO, älteste zuerst: je Tag { date, b, summe, werte } (b, summe und werte null ohne verwertbaren Eintrag). */
+  L.checkinTage = function (befinden, bisISO, n) {
+    const nach = new Map((befinden || []).map((b) => [b.date, b])), out = [];
+    for (let i = (n || L.CI_TAGE) - 1; i >= 0; i--) {
+      const date = addDays(bisISO, -i), b = nach.get(date) || null, s = b ? L.checkinSumme(b) : null;
+      out.push({ date, b: s ? b : null, summe: s, werte: s ? Object.fromEntries(L.FRAGEN.map((f) => [f.k, L.checkinWert(b, f.k)])) : null });
+    }
+    return out;
+  };
+  /** Jüngster Tag mit Eintrag in der Reihe (null ohne). */
+  L.checkinLetzter = (tage) => { for (let i = (tage || []).length - 1; i >= 0; i--) if (tage[i].summe) return tage[i]; return null; };
+  /** Band im Verlauf (0 oben … 3 unten) zu einem Wert oder Mittelwert 1–7: ab 6,5 stark erhöht, ab 4,5 erhöht, ab 2,5 normal, darunter sehr gut. */
+  L.checkinBand = (m) => (m >= 6.5 ? 0 : m >= 4.5 ? 1 : m >= 2.5 ? 2 : 3);
   /** Rangkorrelation nach Spearman (gleiche Werte → mittlerer Rang). Unter 3 Paaren null. */
   L.spearman = function (xs, ys) {
     const P = []; for (let i = 0; i < xs.length; i++) if (isNum(xs[i]) && isNum(ys[i])) P.push([xs[i], ys[i]]);

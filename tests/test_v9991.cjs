@@ -72,5 +72,5 @@ test("CSS ohne feste Farben, Cache nachgeführt", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.1 status-1.0"));
   assert.ok(a.length > 50);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:91-status|92-checkin|93-regler|94-rennen)-2026-12-09/);
+  assert.match(R("sw.js"), /notebook-v99(?:91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht)-2026-12-09/);
 });

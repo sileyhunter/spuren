@@ -188,6 +188,84 @@
     const ov = oeffne("checkin", html);
     bindRegler(ov);
   };
+  /* ---------- V9.99.5 checkin-uebersicht-1.0 (Silas 9.12.2026: «du kannst fortfahren»; nach enduco): die Kachel «Check-in» öffnet eine Übersicht – Summe und Verlauf der
+   *  letzten 14 Tage, darunter jeder Wert als n/7 mit «Normal» oder «Erhöht»; ein Wert antippen zeigt sein Blatt mit Verlauf und Erklärung; unten «Bearbeiten» (oder «Check-in»).
+   *  «Normal»/«Erhöht» sind eigene Wörter (V59L.CI_ERHOEHT), nur gezeigt, nicht in die Ampel eingerechnet. */
+  const MONAT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+  const CI_UEBER = {
+    schlaf: "Wie erholsam die letzte Nacht war – so, wie du sie empfunden hast, unabhängig vom Schlafwert der Uhr. Ein hoher Wert heisst: eher unruhig.",
+    muede: "Wie viel Energie du heute hast. Ein hoher Wert heisst: wenig Energie. Sie schwankt mit Schlaf, Stress und der Belastung der letzten Tage.",
+    muskel: "Wie frisch oder schwer sich die Beine anfühlen, auch mit Muskelkater. Ein hoher Wert heisst: schwere Beine.",
+    stress: "Wie ruhig oder gestresst dein Kopf ist – Arbeit, Alltag, Anspannung. Ein hoher Wert heisst: gestresst.",
+    motivation: "Wie viel Lust du aufs Training hast. Ein hoher Wert heisst: wenig Lust. Tiefe Motivation allein ist ein schwaches Zeichen; zusammen mit anderen erhöhten Werten ist sie ein Grund, vorsichtiger zu planen.",
+  };
+  const PLOT_ZEILEN = [[0, 10], [14, 50], [54, 90], [94, 104]];     // vier Bänder von oben nach unten: stark erhöht (dünn), erhöht, normal, sehr gut (dünn); Höhe 104 px
+  /** Höhe eines Punktes im grossen Verlauf: dünne Bänder mittig, die beiden breiten stufenlos (5 px Rand). */
+  function plotY(m) {
+    const bd = L().checkinBand(m), [a, z] = PLOT_ZEILEN[bd];
+    if (bd === 0 || bd === 3) return (a + z) / 2;
+    const t = Math.min(1, Math.max(0, (m - (bd === 1 ? 4.5 : 2.5)) / 2));
+    return z - 5 - (z - a - 10) * t;
+  }
+  const ciChip = (kl) => (kl ? `<span class="cu-chip ${kl}"><i aria-hidden="true">${kl === "normal" ? "✓" : "!"}</i>${kl === "normal" ? "Normal" : "Erhöht"}</span>` : "");
+  const kurzDatum = (iso) => `${+String(iso).slice(8, 10)}.${+String(iso).slice(5, 7)}.`;       // «8.12.» (dateCH liefert «8.12.2026», abgeschnitten wurde «8.12.2»)
+  const ciWann = (t) => (t.date === heuteISO() ? "heute" : "vom " + kurzDatum(t.date));
+  /** Verlauf der letzten Tage: Bänder, Punkte (Ring grün = normal, gelb = erhöht), dünne Linie über aufeinanderfolgende Tage, darunter die Tage. pkt(t) → { m, kl, text } oder null. */
+  function ciVerlauf(tage, pkt, titel) {
+    const n = tage.length, P = tage.map((t) => pkt(t)), lin = [];
+    let lauf = [];
+    P.forEach((p, i) => { if (p) lauf.push(`${i + 0.5},${plotY(p.m).toFixed(1)}`); else { if (lauf.length > 1) lin.push(lauf); lauf = []; } });
+    if (lauf.length > 1) lin.push(lauf);
+    const mit = P.filter(Boolean), letzt = mit.length ? mit[mit.length - 1] : null;
+    const aria = `${titel}, letzte ${n} Tage: ${mit.length} Tage mit Eintrag${letzt ? ", zuletzt " + letzt.text : ""}`;
+    const ax = tage.map((t, i) => `<span>${+t.date.slice(8)}${i === 0 || t.date.slice(8) === "01" ? `<small>${MONAT[+t.date.slice(5, 7) - 1]}</small>` : ""}</span>`).join("");
+    return `<div class="cu-plot" role="img" aria-label="${esc(aria)}">${PLOT_ZEILEN.map(([a, z]) => `<i class="cu-band" style="top:${a}px;height:${z - a}px"></i>`).join("")}
+      <svg class="cu-lin" viewBox="0 0 ${n} 104" preserveAspectRatio="none" aria-hidden="true">${lin.map((l) => `<polyline points="${l.join(" ")}"/>`).join("")}</svg>
+      ${P.map((p, i) => (p ? `<i class="cu-d ${p.kl}" style="left:${(((i + 0.5) / n) * 100).toFixed(2)}%;top:${plotY(p.m).toFixed(1)}px"></i>` : "")).join("")}</div>
+      <div class="cu-ax" style="--n:${n}" aria-hidden="true">${ax}</div>`;
+  }
+  /** Kleiner Verlauf in der Karte eines Werts (30 px hoch, Höhe stufenlos nach Wert 1–7). */
+  function ciMini(tage, k) {
+    const n = tage.length;
+    return `<span class="cu-mini" aria-hidden="true">${tage.map((t, i) => { const v = t.werte ? t.werte[k] : null; return v == null ? "" : `<i class="cu-d ${L().checkinKlasse(v)}" style="left:${(((i + 0.5) / n) * 100).toFixed(2)}%;top:${(24 - ((v - 1) / 6) * 18).toFixed(1)}px"></i>`; }).join("")}</span>`;
+  }
+  V.checkinUebersicht = function () {
+    if (!C || !L()) return;
+    const F = L().FRAGEN, tage = L().checkinTage(UI().befinden(), heuteISO()), la = L().checkinLetzter(tage), b = befHeute();
+    const kopf = la ? `<b class="cu-gross">${la.summe.summe}/${la.summe.max}</b><div class="cu-zeile">${ciChip(la.summe.klasse)}<span class="cu-wann">${esc(ciWann(la))}</span></div>`
+      : `<b class="cu-gross">Keine Daten</b><div class="cu-zeile"><span class="cu-wann">noch kein Check-in in den letzten ${tage.length} Tagen</span></div>`;
+    const werte = F.map((f) => {
+      const t = [...tage].reverse().find((x) => x.werte && x.werte[f.k] != null), v = t ? t.werte[f.k] : null;
+      return `<button type="button" class="cu-wk" data-ciw="${f.k}" aria-label="${esc(f.label)}: ${v == null ? "keine Daten" : `${v} von 7, ${L().checkinKlasse(v) === "normal" ? "normal" : "erhöht"}`} – Verlauf öffnen">
+        <span class="cu-wk-kopf abschnitt">${ico(FRAGE_ICON[f.k] || "check", 15)}${esc(f.label)}</span><span class="cu-wk-pf" aria-hidden="true">${ico("weiter", 16)}</span>
+        <b class="cu-wk-n">${v == null ? "Keine Daten" : v + "/7"}</b>${v == null ? `<span class="cu-wann">keine Daten</span>` : ciChip(L().checkinKlasse(v))}${ciMini(tage, f.k)}</button>`;
+    }).join("");
+    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2></div>
+      <p class="cu-intro">Der Check-in hält fest, wie du dich fühlst, und stellt es neben deine Messwerte. Er fliesst in die Ampel und in den Vorschlag für heute ein. Dein Gefühl zählt – du kennst deinen Körper am besten.</p>
+      <div class="cu-karte">${kopf}${ciVerlauf(tage, (t) => (t.summe ? { m: t.summe.mittel, kl: t.summe.klasse, text: `${t.summe.summe} von ${t.summe.max}, ${t.summe.klasse === "normal" ? "normal" : "erhöht"}` } : null), "Summe aller Werte")}</div>
+      <p class="abschnitt cu-ueb">Individuelle Werte</p>
+      <div class="cu-liste">${werte}</div>
+      <p class="ek-quelle">«Normal» und «erhöht» sind eigene Wörter: erhöht ab ${L().CI_ERHOEHT} von 7, bei der Summe ab dem Durchschnitt 4,5. Sie zeigen den Verlauf; die Ampel rechnet mit ihren eigenen Schwellen. Kein medizinisches Mass. Einträge auf der älteren 5er-Skala fehlen hier.</p>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${ico("zurueck", 22)}</button>
+        <button type="button" class="btn primary gross" data-ci="blatt">${b ? "Bearbeiten" : "Check-in"} ${ico(b ? "regler" : "check", 18)}</button></div>`;
+    const ov = oeffne("checkin-ueb", html);
+    ov.querySelectorAll("[data-ciw]").forEach((x) => (x.onclick = () => V.checkinWert(x.dataset.ciw)));
+    const bt = ov.querySelector('[data-ci="blatt"]'); if (bt) bt.onclick = () => V.checkinBlatt();
+  };
+  /** Blatt eines einzelnen Werts: n/7, Normal/Erhöht, Wort, Verlauf der 14 Tage und «Über …». */
+  V.checkinWert = function (k) {
+    if (!C || !L()) return;
+    const f = L().FRAGEN.find((x) => x.k === k); if (!f) { V.checkinUebersicht(); return; }
+    const tage = L().checkinTage(UI().befinden(), heuteISO()), t = [...tage].reverse().find((x) => x.werte && x.werte[k] != null), v = t ? t.werte[k] : null;
+    const html = `<div class="blatt-titel">${ico(FRAGE_ICON[k] || "check", 34)}<h2 id="v59-ov-h" tabindex="-1">${esc(f.label)}</h2></div>
+      <div class="cu-karte">${v == null ? `<b class="cu-gross">Keine Daten</b>` : `<b class="cu-gross">${v}/7</b><div class="cu-zeile">${ciChip(L().checkinKlasse(v))}<span class="cu-wann">${esc(ciWann(t))} · ${esc(wort(f, v))}</span></div>`}
+        ${ciVerlauf(tage, (x) => { const w = x.werte ? x.werte[k] : null; return w == null ? null : { m: w, kl: L().checkinKlasse(w), text: `${w} von 7, ${L().checkinKlasse(w) === "normal" ? "normal" : "erhöht"}` }; }, f.label)}</div>
+      <div class="cu-karte cu-ueber"><h3 class="abschnitt">Über ${esc(f.label)}</h3><p>${esc(CI_UEBER[k] || "")}</p>
+        <p class="ek-quelle">Skala 1 bis 7 (${esc(f.lo)} … ${esc(f.hi)}); erhöht ab ${L().CI_ERHOEHT} von 7 – eigene Einteilung, kein medizinisches Mass.</p></div>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-ci="uebersicht" aria-label="Zurück zur Übersicht">${ico("zurueck", 22)}</button></div>`;
+    const ov = oeffne("checkin-wert", html);
+    const zu = ov.querySelector('[data-ci="uebersicht"]'); if (zu) zu.onclick = () => V.checkinUebersicht();
+  };
   function bindRegler(ov) {
     const F = L().FRAGEN;
     ov.querySelectorAll(".ci-range").forEach((r) => (r.oninput = () => {
