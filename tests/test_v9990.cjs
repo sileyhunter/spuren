@@ -1,0 +1,34 @@
+// V9.99.0 Analyse: Filter Sportart (analyse-filter-1.0), Etappe 6 der Übernahme aus enduco
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const S = R("js/v7-ui.js");
+
+test("Filter: Alle, Rad, Laufen, Schwimmen; Auswahl nur auf dem Gerät, Demo mit Vorsatz", () => {
+  assert.match(S, /"sf\.analyse\.sport"/);
+  assert.match(S, /C && C\.IS_DEMO \? "demo\." : ""/);
+  assert.match(S, /const FILTER_TXT = \{ "": "Alle", rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" \}/);
+  assert.match(S, /data-v7sp="\$\{k\}" aria-pressed="\$\{k === FS\}"/);
+});
+
+test("Filter wirkt auf Trainingsumfang und Intensitätsverteilung, nicht auf Belastung, Laktat und die übrigen Karten", () => {
+  assert.match(S, /wochenUmfang\(FS \? \(D\.activities \|\| \[\]\)\.filter\(\(a\) => a && a\.sport === FS\) : D\.activities, t, 8\)/);
+  assert.match(S, /intensitaet28\(FS\)/);
+  assert.match(S, /function intensitaet28\(nur\)/);
+  assert.match(S, /Beim Schwimmen gibt es keine Pulszonen/);
+  assert.match(S, /karte\("laktat", "ampel", "Laktat und Schwellen"/);       // Laktat bleibt, unabhängig vom Filter
+  assert.match(S, /karte\("erholung", "status", "Belastung und Erholung"/);
+});
+
+test("Laktat, Trainingsmodell und Zonen bleiben erreichbar (Analyse und Profil)", () => {
+  const P = R("js/v59.js"), a = P.slice(P.indexOf("V.profilSeite = function"), P.indexOf("V.einstellungen = function"));
+  for (const t of ["laktat#zc-card", "plan-modell", "Trainingsmetriken", "Intensitätszonen"]) assert.ok(a.includes(t), t);
+  assert.match(S, /"laktat#?[^"]*"|karte\("laktat"/);
+});
+
+test("CSS ohne feste Farben, Cache nachgeführt", () => {
+  const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.0 analyse-filter-1.0"));
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
+  assert.match(R("sw.js"), /notebook-v9990-analyse-filter-2026-12-09/);
+});

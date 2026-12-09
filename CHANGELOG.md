@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.0 · 09.12.2026 · Analyse mit Sportfilter, Etappen 5 und 6 (analyse-filter-1.0)
+Silas am 9.12.2026: Einzeleinheit und Analysen wie enduco, Laktat, Trainingsmodell und Laktat-Auswertungen bleiben. Befund vorab: Die Einheit als Trainingsbriefing mit Festlegen, Sperren, Indoor/Outdoor, Metrik, «Training bearbeiten» (Dauer, Warm-up, Intervall-Intensität, Löschen) gibt es seit V7.3, die Analyse-Kacheln (Trainingsumfang, Intensitätsverteilung, Belastung und Erholung, Laktat und Schwellen, Planvergleich) seit V7.0. Es fehlte der Sportfilter oben:
+- **Analyse:** Filter **Alle · Rad · Laufen · Schwimmen** oben; er gilt für «Trainingsumfang» (Dauer, Distanz, Höhenmeter, Balken, Legende) und «Intensitätsverteilung» (beim Schwimmen der Hinweis, dass es keine Pulszonen gibt). Belastung und Erholung, Laktat und Schwellen, Planvergleich und alle weiteren Analysen zeigen unverändert alles. Auswahl bleibt auf dem Gerät (`sf.analyse.sport`).
+- Nichts entfernt: Laktat und Schwellen (Analyse), Intensitätszonen, Trainingsmetriken, Trainingsmodell (Profil).
+- Nicht übernommen: «Cool-down synchronisieren» (kein Cool-down im Modell), Chat-Umplanung (kein Coach, nach Absprache), Status Aktiv/Krank/Verletzt als Kopf-Chip (Krankheitszeichen wertet die Seite aus der Tagesform und den Messwerten aus, Ruhetag und «vorsichtig» folgen daraus).
+- Neu `tests/test_v9990.cjs`, `tools/durchklick_analyse.py`. Cache `notebook-v9990-analyse-filter-2026-12-09`. iPhone-Prüfung: offen 310.
+
 ## V9.98.0 · 09.12.2026 · Kalender wie enduco, Etappen 3 und 4 (woche-anpassen-1.0, verfuegbarkeit-balken-1.0)
 Silas am 9.12.2026: Kalender (Zyklus, Tagesblatt mit Prognose, Verfügbarkeit) und «Woche anpassen» wie enduco. Der Befund vorab: Zyklus-Ansicht, Bearbeiten-Modus mit ✕ ✓, ✨ ↶ ↷, «Anpassen oder neu?», Tagesblatt mit Prognose und das Verfügbarkeits-Blatt gab es schon (V7.8 bis V9.75). Neu ist nur, was fehlte:
 - **Ergebnisblatt nach ✨ «Anpassen»/«Neu»** (Bearbeiten-Modus): «Woche angepasst» bzw. «Woche neu geplant» mit «Folgende Änderungen wurden vorgenommen» als alt (durchgestrichen) → neu, TL vorher → nachher, **Verwerfen** (nimmt den Schritt zurück) und **Akzeptieren** (behält ihn; gespeichert wird weiter erst mit ✓ oben). Das Blatt erscheint nur auf deinen Druck und nur, wenn sich etwas ändert – von selbst gibt es nach wie vor keine Mitteilung (V9.75.0).

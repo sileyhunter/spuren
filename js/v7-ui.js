@@ -112,9 +112,15 @@
     if (!t) return "";
     return `<div class="v7-seg" role="img" aria-label="${esc(label)}">${teile.map(([v, farbe]) => (v > 0 ? `<i style="flex:${v};background:var(${farbe})"></i>` : "")).join("")}</div>`;
   }
-  function intensitaet28() {
+  /* V9.99.0 analyse-filter-1.0 (Silas 9.12.2026, Vorbild enduco: Filter Sportart oben in der Analyse): Alle · Rad · Laufen · Schwimmen für Trainingsumfang und Intensitätsverteilung;
+     Auswahl nur auf diesem Gerät (sf.analyse.sport). Belastung/Erholung, Laktat und die übrigen Karten zeigen weiter alles. */
+  const FILTER_KEY = () => (C && C.IS_DEMO ? "demo." : "") + "sf.analyse.sport";
+  const filterSport = () => { try { const v = localStorage.getItem(FILTER_KEY()); return ["rad", "lauf", "schwimm"].includes(v) ? v : ""; } catch (e) { return ""; } };
+  const filterSetzen = (v) => { try { if (v) localStorage.setItem(FILTER_KEY(), v); else localStorage.removeItem(FILTER_KEY()); } catch (e) { /* ohne Speicher gilt die Auswahl bis zum Neuladen nicht */ } };
+  const FILTER_TXT = { "": "Alle", rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" };
+  function intensitaet28(nur) {
     const D = C.D, bis = heute(), von = V7().addDays(bis, -27), z = [0, 0, 0]; let basis = null;
-    for (const sp of ["rad", "lauf"]) {
+    for (const sp of nur ? ["rad", "lauf"].filter((x) => x === nur) : ["rad", "lauf"]) {
       const S = FK().zoneSummary(D.activities, D.zonen, sp, von, bis);
       const B = S.profil.s > 0 ? S.profil : S.garmin;
       if (B.s > 0) { B.z.forEach((v, i) => (z[i] += v)); basis = basis === "profil" || S.profil.s > 0 ? "profil" : "garmin"; }
@@ -137,8 +143,9 @@
   function analyseZeichnen() {
     const box = $("v7-analyse"); if (!box || !bereit()) return;
     const D = C.D, W = V6(), t = heute();
-    const U = V7().wochenUmfang(D.activities, t, 8), u = U[U.length - 1];
-    const I = intensitaet28();
+    const FS = filterSport();
+    const U = V7().wochenUmfang(FS ? (D.activities || []).filter((a) => a && a.sport === FS) : D.activities, t, 8), u = U[U.length - 1];
+    const I = intensitaet28(FS);
     const pa = C.pmcHeute ? C.pmcHeute() : null, st = pa ? W.status(pa.form) : null, r = UI().lastReadiness, [bw, bf] = r ? BEREIT[r.status] || [r.status, "--fg"] : ["–", "--muted"];
     const L = laktatWerte();
     const pv = M.planvergleichDaten(12), lw = pv ? pv.wochen.filter((w) => w.status === "ok" && w.abgeschlossen).pop() : null;
@@ -146,14 +153,14 @@
     const karte = (ziel, ic, titel, inhalt, extra) => `<button type="button" class="card v7-karte${extra ? " " + extra : ""}" data-ziel="${ziel}">
         <span class="v7-k-kopf">${W.icon(ic, 15)}<span>${esc(titel)}</span>${pfeil()}</span>${inhalt}</button>`;
     const html = [
-      karte("umfang", "kalender", "Trainingsumfang", `<span class="v7-k-unter">Diese Woche</span>
+      karte("umfang", "kalender", "Trainingsumfang", `<span class="v7-k-unter">Diese Woche${FS ? " · " + FILTER_TXT[FS] : ""}</span>
         <div class="v7-k-zahlen"><div><b>${std(u.s)}</b><span>Dauer</span></div><div><b>${Math.round(u.km)} km</b><span>Distanz</span></div><div><b>${Math.round(u.hm)} m</b><span>Höhenmeter</span></div></div>
-        ${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`),
-      karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">Rad und Laufen · letzte 4 Wochen</span>
+        ${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].filter((k) => !FS || k === FS).map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`),
+      karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">${FS ? FILTER_TXT[FS] : "Rad und Laufen"} · letzte 4 Wochen</span>
         <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>locker</span></div><div><b>${I.pct[1]} %</b><span>mittel</span></div><div><b>${I.pct[2]} %</b><span>hart</span></div></div>
         ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}
         <span class="v7-k-fuss">${I.basis === "profil" ? "nach Puls in deinen Zonen (Grenzen LT1 und LT2)" : "nach Garmin-Pulszonen (noch ohne eigenes Profil)"}</span>`
-        : `<p class="v7-k-leer">Keine Einheiten mit Puls in den letzten 4 Wochen.</p>`),
+        : `<p class="v7-k-leer">${FS === "schwimm" ? "Beim Schwimmen gibt es keine Pulszonen – die Verteilung zeigt Rad und Laufen." : "Keine Einheiten mit Puls in den letzten 4 Wochen."}</p>`),
       karte("erholung", "status", "Belastung und Erholung", pa ? `<span class="v7-k-unter">Stand zu Tagesbeginn</span>
         <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
         <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b> · Trendmodell, keine Messung</span>`
@@ -174,9 +181,11 @@
       ["umfang#year-card", "kalender", "Jahresstatistik", "Jahre im Vergleich"],
       ["schwimmen", "schwimm", "Schwimmen", "CSS-Tests und Technikübungen"],
       ["koerper", "beine", "Körper und Energie", "Gewicht, Energiebilanz, Makros"]];
-    box.innerHTML = `<div class="v7-gitter">${html}</div>
+    const filterHTML = `<div class="v7-filter" role="group" aria-label="Sportart">${Object.keys(FILTER_TXT).map((k) => `<button type="button" class="chip" data-v7sp="${k}" aria-pressed="${k === FS}">${FILTER_TXT[k]}</button>`).join("")}</div>`;
+    box.innerHTML = `${filterHTML}<div class="v7-gitter">${html}</div>
       <h2 class="v7-abschnitt">Weitere Analysen</h2>
       <ul class="v6-aktionen v7-liste">${weitere.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
+    box.querySelectorAll("[data-v7sp]").forEach((b) => (b.onclick = () => { filterSetzen(b.dataset.v7sp); analyseZeichnen(); }));
     box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => { const [v, id] = b.dataset.ziel.split("#"); geh(v, id); }));
   }
 

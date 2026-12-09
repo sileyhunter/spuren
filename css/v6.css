@@ -2174,3 +2174,7 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .we-bal-b.v i { background: var(--good); }
 .we-bal-h { margin: 2px 0 0; }
 .we-alle { margin: 8px 0 4px; }
+
+/* ===== V9.99.0 analyse-filter-1.0 (Silas 9.12.2026, Vorbild enduco): Filter Sportart oben in der Analyse ===== */
+.v7-filter { display: flex; gap: 8px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.v7-filter .chip { flex: 0 0 auto; min-height: 36px; }
