@@ -365,6 +365,25 @@
     return null;
   }
   M.planen = (mo, opt) => planen(mo, opt);
+  /** V9.99.1 status-1.0: nach einem Wechsel des Status (Krank, Verletzt, Trainingspause, wieder Aktiv) die laufende und die späteren gespeicherten Wochen neu rechnen.
+   *  Vergangene Tage der laufenden Woche bleiben, wie sie gezeigt wurden (wie bei einer neuen Verfügbarkeit, V7.2); später nicht gespeicherte Wochen folgen von selbst.
+   *  → Fehlertext oder null. */
+  M.statusNeu = async function () {
+    if (!bereit()) return "Seite noch nicht bereit";
+    if (M.imEntwurf()) return null;
+    const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
+    const moH = montag(heute()), EH = P().planEintrag(moH);
+    if (!Array.isArray(I.data.planwoche)) I.data.planwoche = [];
+    if (heute() > moH && (!EH || !EH.ganz)) {
+      const KH = kontext(moH), r = KH ? V66().aendern(EH, { art: "festhalten" }, aendernCtx(KH, moH, null)) : { fehler: "Plan dieser Woche nicht berechenbar" };
+      if (r.fehler) return r.fehler;
+      await I.upsert("planwoche", r.eintrag);
+    }
+    const ids = new Set([moH, ...[...(C.D.plan_woche || []), ...(I.data.planwoche || [])].filter((w) => w && w.montag > moH && w.ganz).map((w) => w.montag)]);
+    for (const m of [...ids].sort()) { try { const f = await planen(m, { still: true, ohneFolge: true, grund: "status" }); if (f && m === moH) return f; } catch (e) { console.error(e); } }
+    neuZeichnen();
+    return null;
+  };
   M.uhrNoch = (ds) => { const x = tagVon(ds); return x ? uhrNochListe(ds, x.t) : []; };   // V9.2: gesendet, aber heute nicht mehr im Plan
   /** Bericht nach dem Umplanen: was sich geändert hat (mit Grund), Wochenlast vorher → nachher, was fehlt, ↶ (Woche und Verfügbarkeit davor). */
   function berichtBauen(mo, vor, nach, E, o) {
@@ -377,12 +396,15 @@
     const zeilen = ZB.zeilen.concat(V92().zeilen(D, V92().grundAus(V ? V.meldungen : []), V92().ersatzAus ? V92().ersatzAus(V ? V.meldungen : []) : null)).map((z, i) => ({ z, i })).sort((a, b) => rang(a.z) - rang(b.z) || a.i - b.i).map((x) => x.z);
     for (const b of (o && o.bestaetigt) || []) zeilen.unshift(`${V92().tag(b.date)}: ${V92().dauer(b.min)} – auf deine Bestätigung`);
     for (const z of (o && o.folge) || []) zeilen.push(z);                         // V9.2.1: was sich in der Woche danach geändert hat
-    const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche|^Testumfeld:/.test(m));   // V9.73.0: Testumfeld
+    const stW = statusWoche(mo);     // V9.99.1 status-1.0: bei Krank, Verletzt, Trainingspause kein Hinweis «mehr geplant als verfügbar»
+    const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => (stW ? /Rennwoche|^Testumfeld:/ : / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche|^Testumfeld:/).test(m));   // V9.73.0: Testumfeld
     try { const h = heute(); if (h >= mo && h <= add(mo, 6)) { const x = tagVon(h), L = x ? uhrNochListe(h, x.t) : []; if (L.length) hinweise.unshift(`Auf der Uhr steht noch ${L.map((y) => `«${y}»`).join(", ")} – heute nicht mehr im Plan (die Uhr wird für heute nicht automatisch geändert).`); } } catch (e) { console.error(e); }
     return { mo, am: Date.now(), zeilen, hinweise, leer: D.leer && !zeilen.length, vorher: { tl: vor.tl, min: vor.min }, nachher: { tl: nach.tl, min: nach.min, offen: nach.tlOffen },
-      fehlt: V && V.fehlt ? V.fehlt : null, wahl: V && V.wahl ? Object.assign({}, V.wahl) : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),
+      fehlt: V && V.fehlt && !statusWoche(mo) ? V.fehlt : null, wahl: V && V.wahl ? Object.assign({}, V.wahl) : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),
       gestrichen: !!(E && E.gestrichen && E.gestrichen.length), undo: { E: vor.E, vf: (o && o.vfAlt) || [], daten: C.D, folge: !!(o && o.vorFolge) } };
   }
+  /** V9.99.1 status-1.0: hat die Woche Tage unter dem Status Krank, Verletzt oder Trainingspause? */
+  function statusWoche(mo) { try { const K = kontext(mo); return !!(K && K.verf && K.verf.statusTag && K.w.tage.some((t) => K.verf.statusTag(t.date))); } catch (e) { return false; } }
   /** Letzter Bericht (für die Liste im Kalender und das Tagesblatt) bzw. null; weg() wischt ihn weg. */
   M.bericht = () => BERICHT;
   M.berichtWeg = () => { BERICHT = null; neuZeichnen(); };
@@ -424,6 +446,7 @@
     if (!bereit() || M.imEntwurf() || add(mo, 6) < heute()) return null;
     const K = kontext(mo), E = P().planEintrag(mo); if (!K || !E || !E.verteilung || !E.verteilung.fehlt || !V92()) return null;
     if (K.w.tage.some((t) => t.rennen)) return null;
+    if (K.verf && K.verf.statusTag && K.w.tage.some((t) => K.verf.statusTag(t.date))) return null;      // V9.99.1 status-1.0: bei Krank, Verletzt, Trainingspause entfällt, was nicht passt – ohne Frage
     const tage = wochenTage(mo), fp = V92().fingerabdruck(E, K.verf, tage);
     if (!(opt && opt.immer) && !V92().fragen(E, fp)) return null;
     const ctx = aendernCtx(K, mo, null);

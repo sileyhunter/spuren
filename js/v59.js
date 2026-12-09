@@ -379,7 +379,7 @@
     el.innerHTML = `<div class="es-profil pf-kopf"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${profilbildHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
         <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}</div>
         <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Das Foto bleibt auf diesem Gerät, es wird nirgends gespeichert oder gesendet.</p><div><b>Dein Profil</b>
-        <small>${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</small></div></div>
+        <small>${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</small>${(() => { const u = window.V75UI, j = u && u.statusJetzt ? u.statusJetzt() : { art: "aktiv" }; return u && u.status ? `<button type="button" class="pf-status${j.art === "aktiv" ? "" : " an"}" data-pf-status aria-label="Status ändern: ${esc(u.statusText(j.art))}">${esc(u.statusText(j.art))} ${ico("weiter", 14)}</button>` : ""; })()}</div></div>
       <section class="es" id="pf-res"><h3>Ressourcen</h3><ul class="v6-aktionen">
         ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}</ul></section>
       <section class="es" id="pf-train"><h3>Training</h3><ul class="v6-aktionen">
@@ -394,6 +394,7 @@
         ${zeile("labor", "trend", "Labor", "Rechennachweise, Modellversionen, Datenqualität, Enduco im Einzelnen")}
         ${zeile("bibliothek", "plan", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
     V.profilbildBinden(el);
+    const stB = el.querySelector("[data-pf-status]"); if (stB) stB.onclick = () => window.V75UI.status(() => V.profilSeite());      // V9.99.1 status-1.0
     const marke = () => { const b = el.querySelector('[data-esz="plan-einstellungen"] b'); if (!b) return; const m = b.querySelector(".pe-geaendert"); const n = window.V75UI && window.V75UI.entwurfAnzahl ? window.V75UI.entwurfAnzahl() : 0;
       if (n && !m) b.insertAdjacentHTML("beforeend", ' <span class="pe-geaendert">Geändert</span>'); else if (!n && m) m.remove(); };
     marke();

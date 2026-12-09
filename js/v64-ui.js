@@ -107,7 +107,9 @@
     const KS = tri && E75 && E75.schwimm ? E75.schwimm : null;                       // sportart-1.0: Schwimmkurs nur im Triathlon
     const verf0 = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;
     // V9.90.0 trainingslager-1.0: an Lagertagen Zeit für alle Sportarten (die Standardwoche gilt dort nicht)
-    const verf = !vorbei && E75 && E75.lager && E75.lager.some((l) => l.von <= V.addDays(mo, 6) && l.bis >= mo) && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
+    const verfL = !vorbei && E75 && E75.lager && E75.lager.some((l) => l.von <= V.addDays(mo, 6) && l.bis >= mo) && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
+    // V9.99.1 status-1.0: Krank, Verletzt, Trainingspause – ab dem gewählten Tag kein Training (Planeinstellungen «pe-status», Profil → Status)
+    const verf = !vorbei && E75 && E75.status && window.V66 && window.V66.mitStatus ? window.V66.mitStatus(verfL, E75.status) : verfL;
     // V7.6 kraft-plan-1.1 (js/v76.js): das Krafttraining aus den Planeinstellungen am passenden Tag. Den Tag wählt es an der schon verteilten Woche
     // (so steht jede Einheit an ihrem Tag); passt es dort (V76.passt), bleibt diese Woche, sonst wird mit dem Krafttraining neu verteilt (es belegt seine
     // Zeit, am Tag danach keine harte Einheit an Land). Regel 2 danach (V76.abstimmen). → { roh: unverteilt mit Krafttraining, v: verteilt }

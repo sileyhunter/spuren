@@ -693,6 +693,12 @@ def planeinstellung_pruefen(e):
         if e.get("kurs_nur") is not None and not isinstance(e.get("kurs_nur"), bool):
             return "Schwimmkurs: nur Schwimmen ja oder nein"
         return None
+    if i == "pe-status":                                 # V9.99.1 status-1.0 (gleiche Regeln wie js/v75.js)
+        if e.get("art") not in ("aktiv", "krank", "verletzt", "pause"):
+            return "Status: Aktiv, Krank, Verletzt oder Trainingspause"
+        if e.get("art") != "aktiv" and _pe_datum(e.get("ab")) is None:
+            return "Status: «ab» als Datum"
+        return None
     if i == "pe-verpflegung":                            # V8.1.1 verpflegung-1.0: Produkte unterwegs/davor/danach, Glukose + Fruktose, höchstens g/h
         return verpflegung.einstellung_pruefen(e)
     return "unbekannte Einstellung"

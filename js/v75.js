@@ -58,7 +58,11 @@
   V75.KRAFT_MODUS = ["auto", "fest"];                                    // kraft-plan-1.1: Tag automatisch (aus den möglichen Tagen) oder fest
   const tageOk = (L) => Array.isArray(L) && L.every((x) => Number.isInteger(x) && x >= 1 && x <= 7) && new Set(L).size === L.length;
   V75.IDS = { start: "pe-start", basis_schwimm: "pe-basis-schwimm", basis_rad: "pe-basis-rad", basis_lauf: "pe-basis-lauf", steigerung: "pe-steigerung",
-    indoor_rad: "pe-indoor-rad", indoor_lauf: "pe-indoor-lauf", lager: "pe-lager", rennen: "pe-rennen", schwimm: "pe-schwimm", kraft: "pe-kraft", lang: "pe-lang", sportart: "pe-sportart", garmin: "pe-garmin" };
+    indoor_rad: "pe-indoor-rad", indoor_lauf: "pe-indoor-lauf", lager: "pe-lager", rennen: "pe-rennen", schwimm: "pe-schwimm", kraft: "pe-kraft", lang: "pe-lang", sportart: "pe-sportart", garmin: "pe-garmin", status: "pe-status" };
+  /** V9.99.1 status-1.0 (Silas 9.12.2026: Status wie enduco): Aktiv · Krank · Verletzt · Trainingspause. Ausser «Aktiv» plant die Seite ab dem Tag «ab» kein Training
+   *  (js/v66.js: V66.mitStatus); wieder «Aktiv» setzen rechnet die Wochen neu. */
+  V75.STATUS = ["aktiv", "krank", "verletzt", "pause"];
+  V75.STATUS_TXT = { aktiv: "Aktiv", krank: "Krank", verletzt: "Verletzt", pause: "Trainingspause" };
   /** V9.6 garmin-auto-1.0 (Auftrag W5, Silas 22.11./23.11.2026: bauen, aber nicht einschalten): automatisch an Garmin senden – «aus» (nichts Automatisches),
    *  «haekchen» (Standard = Verhalten bis V9.5: nur Tage mit Häkchen), «alle» (jeder Abend; schaltet nur Silas ein). «Senden ab» am Vortag 20:00–23:30 in 15-min-Schritten. */
   V75.GARMIN = { modi: ["aus", "haekchen", "alle"], ab_min: "20:00", ab_max: "23:30", standard: { modus: "haekchen", ab: "23:00" } };
@@ -83,7 +87,7 @@
   const montagVon = (iso) => add(iso, 1 - wtNr(iso));
   /** Standard: Start aus der Basis-Fitness (ab START_AB), keine eigene Fitness, 100 %, keine Indoor-Phase, alle Hilfsmittel, Bahnlänge wie bisher (Gerät
    *  bzw. Enduco), Kraul und Rücken, kein Anfänger-Modus. */
-  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, rennen: [],
+  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, status: null, rennen: [],
     schwimm: { hilfsmittel: V75.HILFSMITTEL.slice(), pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false },   // V7.6.2 kurs-1.0
     kraft: { aktiv: false, modus: "auto", tage: [1, 2, 3, 4, 5, 6, 7], wt: null, uhrzeit: null, dauer: V75.KRAFT.dauer, notiz: null }, kraftWochen: {},
     lang: { rad: [], lauf: [] }, sportart: "triathlon", garmin: Object.assign({}, V75.GARMIN.standard), stand: {} });
@@ -125,6 +129,10 @@
         return V75.START.includes(e.art) ? null : "Start: Basis-Fitness oder Aufteilung";
       case "pe-sportart":                                                  // sportart-1.0
         return V75.SPORTARTEN.includes(e.art) ? null : "Sportart: Triathlon, Rad oder Laufen";
+      case "pe-status":                                                    // V9.99.1 status-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
+        if (!V75.STATUS.includes(e.art)) return "Status: Aktiv, Krank, Verletzt oder Trainingspause";
+        if (e.art !== "aktiv" && !istDatum(e.ab)) return "Status: «ab» als Datum";
+        return null;
       case "pe-garmin":                                                    // V9.6 garmin-auto-1.0
         if (!V75.GARMIN.modi.includes(e.modus)) return "Automatisch senden: aus, nur Tage mit Häkchen oder alle Tage";
         if (e.ab != null && !V75.garminAbOk(e.ab)) return "Senden ab: 20:00–23:30 in 15-min-Schritten";
@@ -305,6 +313,7 @@
     for (const [id, x] of M) {
       if (id === "pe-start") E.start = x.art;
       else if (id === "pe-sportart") E.sportart = x.art;
+      else if (id === "pe-status") E.status = x.art !== "aktiv" ? { art: x.art, ab: x.ab } : null;
       else if (id === "pe-garmin") E.garmin = { modus: x.modus, ab: x.ab || V75.GARMIN.standard.ab };
       else if (id.startsWith("pe-basis-")) E.basis[id.slice(9)] = isNum(x.wert) ? x.wert : null;
       else if (id === "pe-steigerung") E.steigerung = x.wert;

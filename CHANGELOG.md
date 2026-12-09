@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.1 · 09.12.2026 · Status Aktiv, Krank, Verletzt, Trainingspause (status-1.0)
+Silas am 9.12.2026: «du kannst weiterbauen». Aus der enduco-Übernahme fehlte der Status im Profil:
+- **Profil:** Chip «Aktiv ›» unter «Dein Profil» öffnet das Blatt **Status** mit Aktiv · Krank · Verletzt · Trainingspause. Gilt sofort und steht als Planeinstellung `pe-status` (Art, «ab» = Tag der Wahl; Wechsel zwischen Krank und Verletzt behält das Datum). Ausser «Aktiv» ist der Chip in Warnfarbe.
+- **Plan:** Ab dem Tag «ab» gilt «kein Training» (`V66.mitStatus` in der Verfügbarkeit der Wochen, geht auch einem von Hand gesetzten Tag vor). Was nicht mehr passt, entfällt ohne die Frage «Woche geht nicht auf» und ohne «Fehlt»-Meldung im Bericht. Beim Wechsel rechnen die laufende und die späteren gespeicherten Wochen neu (`V66UI.statusNeu`; vergangene Tage bleiben, Garmin-Aufträge werden nachgeführt); nicht gespeicherte Wochen folgen von selbst. Wieder «Aktiv»: die späteren Wochen sind wie vorher, in der laufenden Woche kommt Entfallenes nicht zurück (steht im Blatt).
+- Prüfung gleich in `js/v75.js` und `tools/merge_daily.py` (`pe-status`: Art, Datum ausser bei Aktiv), damit «Direkt speichern» den Eintrag annimmt.
+- Der Check-in (Krankheitszeichen, Ruhetag heute) bleibt unabhängig davon.
+- Neu `tests/test_v9991.cjs`, `tools/durchklick_status.py`. Cache `notebook-v9991-status-2026-12-09`. iPhone-Prüfung: offen 311.
+
 ## V9.99.0 · 09.12.2026 · Analyse mit Sportfilter, Etappen 5 und 6 (analyse-filter-1.0)
 Silas am 9.12.2026: Einzeleinheit und Analysen wie enduco, Laktat, Trainingsmodell und Laktat-Auswertungen bleiben. Befund vorab: Die Einheit als Trainingsbriefing mit Festlegen, Sperren, Indoor/Outdoor, Metrik, «Training bearbeiten» (Dauer, Warm-up, Intervall-Intensität, Löschen) gibt es seit V7.3, die Analyse-Kacheln (Trainingsumfang, Intensitätsverteilung, Belastung und Erholung, Laktat und Schwellen, Planvergleich) seit V7.0. Es fehlte der Sportfilter oben:
 - **Analyse:** Filter **Alle · Rad · Laufen · Schwimmen** oben; er gilt für «Trainingsumfang» (Dauer, Distanz, Höhenmeter, Balken, Legende) und «Intensitätsverteilung» (beim Schwimmen der Hinweis, dass es keine Pulszonen gibt). Belastung und Erholung, Laktat und Schwellen, Planvergleich und alle weiteren Analysen zeigen unverändert alles. Auswahl bleibt auf dem Gerät (`sf.analyse.sport`).

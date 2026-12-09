@@ -532,6 +532,16 @@
     f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined; f.lagerTag = lagerTag;
     return f;
   };
+  /** V9.99.1 status-1.0 (Silas 9.12.2026: Status wie enduco): ab dem Tag «ab» ist kein Training möglich (Krank, Verletzt, Trainingspause) – das gilt vor allem, auch vor einem von dir
+   *  gesetzten Tag. Was nicht mehr passt, entfällt ohne Frage «Woche geht nicht auf» (M.frageDaten). st = { art, ab }. */
+  V66.mitStatus = function (verf, st) {
+    if (!st || st.art === "aktiv" || !ISO_RE.test(String(st.ab || ""))) return verf;
+    const tag = (d) => ISO_RE.test(String(d || "")) && d >= st.ab;
+    const f = (d) => (tag(d) ? { min: 0, sport: [], quelle: "status", id: null, status: st.art } : verf ? verf(d) : null);
+    f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined;
+    f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined; f.statusTag = tag; f.status = { art: st.art, ab: st.ab };
+    return f;
+  };
   /** Kurztext: «1:30 h · Rad, Laufen», «kein Training», «Zeit offen · Schwimmen». */
   const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   V66.vfText = function (v) {

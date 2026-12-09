@@ -139,6 +139,45 @@
   }
   /** V7.6: speichern von aussen (Einheit-Seite: Ausnahme einer Woche fürs Krafttraining); → Fehlertext oder null. */
   M.speichern = (id, felder) => (bereit() ? sichern(id, felder, true) : Promise.resolve("Seite noch nicht bereit"));
+  /* V9.99.1 status-1.0 (Silas 9.12.2026: Status wie enduco): Profil → Chip «Aktiv ›» öffnet dieses Blatt. Krank, Verletzt, Trainingspause: ab heute plant die Seite kein Training
+     (V66.mitStatus); «Aktiv» rechnet die Wochen wieder neu. Gilt sofort (eigene Wahl, kein Sammeln wie in der Folge der Planeinstellungen), liegt als «pe-status» in den
+     Planeinstellungen (Direkt speichern). */
+  const STATUS_SATZ = { aktiv: "Du trainierst nach Plan.", krank: "Kein Training, solange du krank bist.", verletzt: "Kein Training, solange du verletzt bist.",
+    pause: "Geplante Pause – zum Beispiel Ferien ohne Sport." };
+  /** Aktueller Status: { art, ab } (art «aktiv» ohne ab). */
+  M.statusJetzt = function () {
+    const E = M.einstellungen();
+    return E && E.status ? { art: E.status.art, ab: E.status.ab } : { art: "aktiv", ab: null };
+  };
+  M.statusText = (art) => (V75() && V75().STATUS_TXT[art]) || "Aktiv";
+  /** Blatt «Status»; zur() läuft nach dem Speichern (Profil neu zeichnen). */
+  M.status = function (zur) {
+    C = C || (UI() && UI().C);
+    if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
+    const jetzt = M.statusJetzt();
+    const zeilen = V75().STATUS.map((art) => `<li><button type="button" class="mp-zeile pe-status-z" data-pe-st="${art}" role="radio" aria-checked="${art === jetzt.art}">
+        <span class="mp-vt"><b>${esc(V75().STATUS_TXT[art])}</b><small>${esc(STATUS_SATZ[art])}${art === jetzt.art && jetzt.ab ? ` Seit ${esc(tagLang(jetzt.ab))}.` : ""}</small></span>${art === jetzt.art ? ic("haken", 18) : ""}</button></li>`).join("");
+    const ov = V59().blatt("pe-status", `<div class="blatt-titel">${ic("ampel", 30)}<h2 id="v59-ov-h" tabindex="-1">Status</h2>
+        <p class="sub">Wie geht es dir? Ausser bei «Aktiv» plant die Seite ab heute kein Training.</p></div>
+      <ul class="mp-wahl" role="radiogroup" aria-label="Status">${zeilen}</ul>
+      <p class="hint">Wählst du wieder «Aktiv», rechnet die Seite die laufende und die nächsten Wochen neu. Was in der laufenden Woche zwischendurch entfallen ist, kommt nicht zurück; die späteren Wochen sind wieder wie vorher. Absolvierte Tage ändern sich nicht. Der Check-in meldet Krankheitszeichen weiterhin selbst.</p>
+      <p class="warn-t" data-pef hidden></p>
+      <div class="blatt-fuss"><button type="button" class="btn" data-pe-z>Schliessen</button></div>`);
+    if (!ov) return;
+    ov.querySelector("[data-pe-z]").onclick = () => V59().schliessen();
+    ov.querySelectorAll("[data-pe-st]").forEach((b) => (b.onclick = async () => {
+      const art = b.dataset.peSt;
+      if (art === jetzt.art) { V59().schliessen(); return; }
+      ov.querySelectorAll("button").forEach((x) => (x.disabled = true));
+      const felder = art === "aktiv" ? { art } : { art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() };
+      let f = await sichern("pe-status", felder, true);
+      if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();
+      if (f) { ov.querySelectorAll("button").forEach((x) => (x.disabled = false)); const p = ov.querySelector("[data-pef]"); p.textContent = f; p.hidden = false; return; }
+      V59().schliessen();
+      toast(art === "aktiv" ? "Status: Aktiv. Der Plan wurde neu gerechnet." : `Status: ${V75().STATUS_TXT[art]}. Ab heute ist kein Training geplant.`);
+      if (typeof zur === "function") zur();
+    }));
+  };
   /** Kurze Bestätigung unten am Bildschirm (nach «Fertig ✓», wenn das Blatt schon zu ist). */
   function toast(t) {
     let el = document.getElementById("pe-toast");

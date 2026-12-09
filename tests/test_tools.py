@@ -2557,6 +2557,18 @@ _lg_js = json.loads(_rlg.stdout or "[]")
 _lg_py = [merge_daily.planeinstellung_pruefen(e) for e in _LG_FAELLE]
 check("Trainingslager (pe-lager): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
       len(_lg_js) == len(_LG_FAELLE) and [x is None for x in _lg_js] == [x is None for x in _lg_py], _rlg.stderr + str(list(zip(_lg_js, _lg_py))))
+# V9.99.1 status-1.0: pe-status wie V75.pruefen (Art aktiv/krank/verletzt/pause; Datum «ab» ausser bei aktiv) – erfundene Werte
+_ST_FAELLE = [{"id": "pe-status", "art": "aktiv"}, {"id": "pe-status", "art": "krank", "ab": "2026-12-09"}, {"id": "pe-status", "art": "verletzt", "ab": "2026-12-09"},
+              {"id": "pe-status", "art": "pause", "ab": "2026-12-09"}, {"id": "pe-status", "art": "krank"}, {"id": "pe-status", "art": "krank", "ab": None},
+              {"id": "pe-status", "art": "krank", "ab": "2026-13-40"}, {"id": "pe-status", "art": "krank", "ab": "2026-02-30"}, {"id": "pe-status", "art": "gesund", "ab": "2026-12-09"},
+              {"id": "pe-status"}, {"id": "pe-status", "art": None}, {"id": "pe-status", "art": "aktiv", "ab": "2026-12-09"}, {"id": "pe-status", "art": "krank", "ab": 20261209}]
+_rst = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
+                       json.dumps(_ST_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_st_js = json.loads(_rst.stdout or "[]")
+_st_py = [merge_daily.planeinstellung_pruefen(e) for e in _ST_FAELLE]
+check("Status (pe-status): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
+      len(_st_js) == len(_ST_FAELLE) and [x is None for x in _st_js] == [x is None for x in _st_py], _rst.stderr + str(list(zip(_st_js, _st_py))))
+check("Status (pe-status): gültig sind Aktiv (ohne Datum) und Krank, Verletzt, Pause mit Datum", [x is None for x in _st_py[:6]] == [True, True, True, True, False, False] and all(x is not None for x in _st_py[6:11]))
 check("Trainingslager (pe-lager): gültig nur mit Datum, 3–28 Tage, Umfang 110–160 in 5er-Schritten (oder ohne Umfang); beide leer = kein Lager",
       [x is None for x in _lg_py] == [True, True, True, False, False, True, True, False, False, False, False, False, False, False, True, False] + [True, True, False, True, False, False, False, False, False, False], str(_lg_py))
 

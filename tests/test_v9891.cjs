@@ -60,7 +60,7 @@ test("Ferienwoche (Kein Training Mo–So): die Woche bleibt leer, die Woche dana
 test("Version und Doku: V9.89.1 in CHANGELOG, offene Punkte, Anleitung, Testliste, Cache-Name", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.89\.1 · 07\.12\.2026 · Vorschau nach dem ersten A-Rennen, Szenarien Rennen\/Ferien\/Krankheit \(saison-danach-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n293\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter)-2026-12-0[789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status)-2026-12-0[789]"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9891\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.89\.1 \(Vorschau nach dem ersten A-Rennen/);
   assert.match(R("docs/anleitung/plan.md"), /saison-danach-1\.0/);
