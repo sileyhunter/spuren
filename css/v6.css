@@ -2192,14 +2192,31 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .ci-reg { position: relative; height: 34px; margin-top: 2px; --ci: var(--c7-4); }
 .ci-reg::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px;
   background: linear-gradient(90deg, var(--c7-1), var(--c7-2), var(--c7-3), var(--c7-4), var(--c7-5), var(--c7-6), var(--c7-7)); }
-.ci-pt { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; padding: 0 15px; display: flex; justify-content: space-between; pointer-events: none; }
+.ci-pt { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; padding: 0 13px; display: flex; justify-content: space-between; pointer-events: none; }
 .ci-pt i { width: 4px; height: 4px; border-radius: 50%; background: var(--fg); opacity: .9; }
 .ci-range { position: relative; z-index: 1; display: block; width: 100%; height: 34px; margin: 0; padding: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y; }
 .ci-range:focus { outline: none; }
 .ci-range::-webkit-slider-runnable-track { height: 34px; background: transparent; border: 0; }
 .ci-range::-moz-range-track { height: 34px; background: transparent; border: 0; }
-.ci-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; margin-top: 2px; border-radius: 50%; background: var(--ci); border: 4px solid var(--fg); box-shadow: 0 2px 8px var(--bg); }
-.ci-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ci); border: 4px solid var(--fg); box-shadow: 0 2px 8px var(--bg); }
-.ci-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 3px; }
-.ci-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ci-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; margin-top: 2px; border-radius: 50%; background: transparent; border: 0; box-shadow: none; }   /* V9.99.3: unsichtbar, gezeichnet wird .ci-dau */
+.ci-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: transparent; border: 4px solid transparent; box-shadow: none; }
 .ci-reg .ci-range { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; min-height: 0; height: 34px; outline: none; }
+
+/* V9.99.3 regler-gleiten-1.0 (Silas 9.12.2026 nach Aufnahme: «der Regler geht stufenweise, bei enduco auch?»): Messung der enduco-Aufnahme: nur die sieben Stufen, der Griff gleitet in ca. 0,07 s (4 Bilder) zur nächsten.
+   Der eingebaute Regler (.ci-range) bleibt für Ziehen, Tippen und Tastatur, sein Griff ist unsichtbar; der sichtbare Griff (.ci-dau) folgt dem Wert mit kurzer Gleitbewegung. */
+.ci-dau { position: absolute; z-index: 2; top: 2px; left: calc(15px + (100% - 30px) * var(--p, .5)); width: 30px; height: 30px; margin-left: -15px; box-sizing: border-box; border-radius: 50%;
+  background: var(--ci); border: 4px solid var(--fg); box-shadow: 0 2px 8px var(--bg); pointer-events: none;
+  transition: left 70ms cubic-bezier(.2, .7, .3, 1), background-color 70ms linear; }
+.ci-range { z-index: 3; }
+.ci-range:focus-visible + .ci-dau { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ci-dau { transition: none; } }
+/* Fünf Regler ohne Scrollen auf einem iPhone (430 x 932): kleineres Kopfstück, engere Abstände; Enden-Beschriftung rückt unter den Griff */
+#v59-ov[data-art="checkin"] .blatt-titel { gap: 4px; margin: 0 0 6px; }
+#v59-ov[data-art="checkin"] .blatt-titel > svg { width: 32px; height: 32px; padding: 0; background: none; }
+#v59-ov[data-art="checkin"] .blatt-titel > p { margin: 0; font-size: 14px; line-height: 1.3; }
+#v59-ov[data-art="checkin"] .ci-r-frage { gap: 0; padding-bottom: 0; }
+#v59-ov[data-art="checkin"] .ci-r-frage .ci-text { line-height: 1.3; }
+#v59-ov[data-art="checkin"] .ci-r-frage .ci-wert { min-height: 24px; line-height: 1.2; }
+#v59-ov[data-art="checkin"] .ci-reg { margin-top: 0; }
+#v59-ov[data-art="checkin"] .ci-r-frage .ci-enden { margin-top: -5px; line-height: 1.2; }
+@media (max-height: 880px) { #v59-ov[data-art="checkin"] .blatt-titel > svg { display: none; } }   /* kleinere iPhones: ohne Symbol, damit alle fünf Regler Platz haben */

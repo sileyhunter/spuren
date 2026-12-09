@@ -177,11 +177,11 @@
       const v = CI.wahl[f.k], ic = FRAGE_ICON[f.k] || "check", text = f.text || f.label;
       return `<div class="ci-r-frage" data-f="${f.k}"><h3 class="abschnitt">${ico(ic, 15)}${esc(f.label)}</h3><p class="ci-text" id="ci-l-${f.k}">${esc(text)}</p>
         <b class="ci-wert" aria-live="polite">${esc(wort(f, v))}</b>
-        <div class="ci-reg" style="--ci:var(--c7-${v})"><span class="ci-pt" aria-hidden="true">${"<i></i>".repeat(N)}</span>
-          <input type="range" class="ci-range" min="1" max="${N}" step="1" value="${v}" data-q="${f.k}" aria-labelledby="ci-l-${f.k}" aria-valuetext="${esc(wort(f, v))}"></div>
+        <div class="ci-reg" style="--ci:var(--c7-${v});--p:${(v - 1) / (N - 1)}"><span class="ci-pt" aria-hidden="true">${"<i></i>".repeat(N)}</span>
+          <input type="range" class="ci-range" min="1" max="${N}" step="1" value="${v}" data-q="${f.k}" aria-labelledby="ci-l-${f.k}" aria-valuetext="${esc(wort(f, v))}"><span class="ci-dau" aria-hidden="true"></span></div>
         <div class="ci-enden" aria-hidden="true"><span>${esc(f.lo)}</span><span>${esc(f.hi)}</span></div></div>`;
     };
-    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2><p class="sub">${b ? "Befinden von heute ändern" : "Wie geht es dir heute? Ziehe jeden Regler dorthin, wo du dich fühlst."}</p></div>
+    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2><p class="sub">${b ? "Befinden von heute ändern" : "Ziehe jeden Regler dorthin, wo du dich fühlst."}</p></div>
       ${F.map(regler).join("")}
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück ohne zu speichern">${ico("zurueck", 22)}</button>
         <button type="button" class="btn primary gross" data-ci="weiter">Weiter ${ico("weiter", 18)}</button></div>`;
@@ -194,7 +194,9 @@
       const q = r.dataset.q, v = +r.value, f = F.find((x) => x.k === q); if (!f) return;
       CI.wahl[q] = v;
       const blk = r.closest(".ci-r-frage");
-      blk.querySelector(".ci-reg").style.setProperty("--ci", `var(--c7-${v})`);
+      const reg = blk.querySelector(".ci-reg");
+      reg.style.setProperty("--ci", `var(--c7-${v})`);
+      reg.style.setProperty("--p", String((v - 1) / (L().SKALA - 1)));     // der sichtbare Griff (.ci-dau) gleitet in CSS zur neuen Stufe
       blk.querySelector(".ci-wert").textContent = wort(f, v);
       r.setAttribute("aria-valuetext", wort(f, v));
     }));

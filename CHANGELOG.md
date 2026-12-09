@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.3 · 09.12.2026 · Regler gleiten und passen auf den Bildschirm (regler-gleiten-1.0)
+Silas am 9.12.2026 nach seiner Aufnahme: «der Regler geht stufenweise, ist das bei enduco auch so?» Messung der enduco-Aufnahme (Bild für Bild): auch dort nur die sieben Stufen, der Griff bleibt nie dazwischen stehen; er gleitet aber in ca. 0,07 s (vier Bilder) zur nächsten Stufe, bei uns sprang er sofort. Auf Silas' iPhone (430 × 932) mussten ausserdem die fünf Regler gescrollt werden, der unterste lag zuerst unter den Knöpfen.
+- **Gleitender Griff:** Der eingebaute Regler (Ziehen, Tippen auf die Leiste, Tastatur) bleibt, sein Griff ist unsichtbar; der sichtbare Griff (`.ci-dau`) folgt dem Wert in 70 ms mit kurzem Auslaufen, Farbe wechselt mit. Gemessen: Weganteil je Bild 0,66 · 0,90 · 0,98 · 1,0 (enduco 0,56 · 0,94 · 1,0). Mit «Bewegung reduzieren» (iPhone-Einstellung) springt er sofort.
+- **Punkte und Griff haben jetzt dieselbe Mitte** (bisher an den beiden Enden 2 px daneben).
+- **Alle fünf Regler ohne Scrollen** auf 430 × 932 und 393 × 852: kleineres Kopfstück (Symbol 32 px ohne Kreis wie bei enduco, Untertitel in einer Zeile), engere Abstände, Beschriftung der Enden rückt unter den Griff; auf kleineren iPhones (Höhe bis 880 px) entfällt das Symbol. Noch kleinere Bildschirme scrollen weiter.
+- Neu `tests/test_v9993.cjs`, `tools/durchklick_regler.py` (misst Gleiten, Ruhelage auf den Punkten, «Bewegung reduzieren», Passen). Cache `notebook-v9993-regler-2026-12-09`. iPhone-Prüfung: offen 313.
+
 ## V9.99.2 · 09.12.2026 · Check-in mit Reglern wie enduco (checkin-regler-1.0)
 Silas am 9.12.2026: «das mit den Schiebern von enduco übernehmen, Layout usw. auch».
 - **Seite 1:** fünf Regler (Schlaf, Energie, Beine, Kopf, Motivation) statt der Tippleiste: Farbverlauf Türkis → Pink mit sieben Punkten, runder Griff in der Farbe der Stufe, grosses Wort darüber («durchschnittlich» …), ohne Karten. Alle Regler stehen zuerst auf «durchschnittlich», unten «Weiter ›». Ziehen mit dem Finger, Tippen auf die Leiste und Pfeiltasten gehen.
