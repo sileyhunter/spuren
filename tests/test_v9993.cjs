@@ -41,5 +41,5 @@ test("Layout: Kopfstück klein, Abstände eng, kleine iPhones ohne Symbol; nur V
 });
 
 test("Cache nachgeführt", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9993-regler-2026-12-09"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:93-regler|94-rennen)-2026-12-09"/);
 });

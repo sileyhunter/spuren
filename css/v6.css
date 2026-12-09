@@ -2220,3 +2220,43 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 #v59-ov[data-art="checkin"] .ci-reg { margin-top: 0; }
 #v59-ov[data-art="checkin"] .ci-r-frage .ci-enden { margin-top: -5px; line-height: 1.2; }
 @media (max-height: 880px) { #v59-ov[data-art="checkin"] .blatt-titel > svg { display: none; } }   /* kleinere iPhones: ohne Symbol, damit alle fünf Regler Platz haben */
+
+/* V9.99.4 rennen-1.0: Ansicht «Rennen» (Karten je Rennen, Serien im Vergleich, Abschnitte) – nur Variablen */
+.rn-intro { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.rn-liste { display: grid; gap: 12px; margin-top: 12px; }
+.rn-serie { margin-bottom: 4px; }
+.rn-karte { padding: 0; }
+.rn-karte > summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.rn-karte > summary::-webkit-details-marker { display: none; }
+.rn-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.rn-name b { font-size: 16px; overflow-wrap: anywhere; }
+.rn-name small, .rn-zeit small { color: var(--muted); font-size: 12px; }
+.rn-zeit { display: flex; flex-direction: column; align-items: flex-end; }
+.rn-zeit b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.rn-pf { color: var(--muted); display: inline-flex; transition: transform .15s; }
+.rn-karte[open] .rn-pf { transform: rotate(90deg); }
+.rn-karte > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.rn-karte > :last-child { margin-bottom: 16px; }
+.rn-teil { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.rn-teil h3, .rn-einordnung h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 14px; }
+.rn-teil h3 i { width: 10px; height: 10px; border-radius: 50%; flex: none; align-self: center; }
+.rn-teil h3 small { color: var(--muted); font-weight: 400; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.rn-zahlen { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px 12px; }
+.rn-zahlen div { display: flex; flex-direction: column; }
+.rn-zahlen b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rn-zahlen span { color: var(--muted); font-size: 12px; }
+.rn-zonen { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; background: var(--surface-2); }
+.rn-zonen i { display: block; }
+.rn-fuss { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.rn-notiz { margin: 8px 0 0; font-size: 13px; }
+.rn-einordnung { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.rn-einordnung ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.rn-tabelle { overflow-x: auto; }
+.rn-tabelle table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rn-tabelle th, .rn-tabelle td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+.rn-tabelle th:first-child { text-align: left; font-weight: 500; color: var(--muted); white-space: normal; }
+.rn-tabelle thead th { border-top: 0; }
+.rn-tabelle td small { display: block; color: var(--muted); font-size: 11px; }
+.rn-abschn { margin-top: 10px; }
+.rn-abschn th, .rn-abschn td { padding: 5px 8px; }
+.rn-abschn th:first-child { white-space: nowrap; }

@@ -177,6 +177,7 @@
     const weitere = [["reaktionen", "status", "Deine Reaktionen", "Erholung nach harten Einheiten, was du bisher verträgst, Blockbilanz"],
       ["ausdauer", "energie", "Ausdauer und Verpflegung", "Ermüdungsresistenz, lange Ausfahrt, Koppelläufe, Train your Gut"],
       ["tagebuch", "ablauf", "Aktivitäten", "Serie und Trainingstagebuch – jede Einheit im Explorer"],
+      ["rennen", "flagge", "Rennen", "Vergangene Wettkämpfe, Serien im Vergleich, Einordnung gegen deine Zonen"],
       ["leistung#bests-card", "flagge", "Bestleistungen", "Lauf-Bestzeiten aus den Sekundenwerten"],
       ["umfang#year-card", "kalender", "Jahresstatistik", "Jahre im Vergleich"],
       ["schwimmen", "schwimm", "Schwimmen", "CSS-Tests und Technikübungen"],

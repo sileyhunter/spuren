@@ -1818,6 +1818,13 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     </div>
   </section>
 
+  <!-- V9.99.2 «Rennen» (js/rennen.js, js/rennen-ui.js): vergangene Rennen aus den Aktivitäten, Serien im Vergleich -->
+  <section class="view" id="view-rennen" role="region" aria-label="Rennen" hidden>
+    <div class="dash">
+      <div class="v6-voll" id="rn-box"><p class="hint">Wird berechnet …</p></div>
+    </div>
+  </section>
+
   <!-- V8.2 «Deine Reaktionen» (js/v82.js, js/v82-ui.js): was deine Historie über dich sagt, mit Intervall und Mindestzahl -->
   <section class="view" id="view-reaktionen" role="region" aria-label="Deine Reaktionen" hidden>
     <div class="dash">
@@ -2263,6 +2270,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v66-ui.js"></script>
 <script src="js/v7.js"></script>
 <script src="js/v7-ui.js"></script>
+<script src="js/rennen.js"></script>
+<script src="js/rennen-ui.js"></script>
 <script src="js/v73.js"></script>
 <script src="js/v73-ui.js"></script>
 <script src="js/v74.js"></script>
@@ -2702,8 +2711,14 @@ function makeDemo() {
     a.gid = a.gid || "g" + a.id.replace(/\D/g, "");
     garmin_te[a.gid] = { aerob, anaerob, label: anaerob >= 2 ? "ANAEROBIC_CAPACITY" : t >= 75 ? "LACTATE_THRESHOLD" : t >= 60 ? "TEMPO" : t >= 35 ? "BASE" : "RECOVERY", abgerufen: iso(today) };
   });
+  // V9.99.2 rennen-1.0 Demo: zwei erfundene Rennen aus den längsten Demo-Läufen und -Fahrten (Serie «Demo-Rennen» mit zwei Jahren braucht zwei Fahrten)
+  const rennen_ergebnisse = [];
+  { const lang = (sp) => acts.filter((x) => x.sport === sp && x.km > 10 && x.date < iso(today)).sort((x, y) => y.km - x.km);
+    const L = lang("lauf")[0], Rd = lang("rad").slice(0, 2).sort((x, y) => x.date.localeCompare(y.date));
+    if (L) rennen_ergebnisse.push({ id: "demo-lauf", name: "Demo-Halbmarathon", datum: L.date, sport: "lauf", aktivitaeten: [L.id] });
+    Rd.forEach((x, i) => rennen_ergebnisse.push({ id: "demo-rad-" + (i + 1), name: "Demo-Radmarathon " + (i + 1), datum: x.date, sport: "rad", serie: "demo-radmarathon", serie_name: "Demo-Radmarathon", aktivitaeten: [x.id] })); }
   return { demo: true, activities: acts, days, weights, ftp, ftp_est, pdc, lactate, points, routes, tests, planned, workouts_neu, stufen, laktat_vorschau, protokolle, versions, referenz,
-    garmin_notizen, garmin_te, fueling_vorschau, enduco_bib,
+    garmin_notizen, garmin_te, fueling_vorschau, enduco_bib, rennen_ergebnisse,
     // V8.1.1 verpflegung-1.0: erfundene eigene Lebensmittel wie aus Garmin Connect (keine echten Marken)
     garmin_lebensmittel: [
       { id: "demo-gel", name: "Energie-Gel Orange", marke: "Beispiel", menge: 1, einheit: "SERVING", kcal: 100, kh: 25, zucker: 11, protein: 0, fett: 0, natrium: 50, kalium: null },
@@ -2803,21 +2818,21 @@ zaehlerZeichnen(); document.addEventListener("meinplan", zaehlerZeichnen);
 document.getElementById("stand").textContent = !D.demo && D.updated ? "Stand " + D.updated : "";
 
 const TAB_NAMES = ["karte", "heute", "kalender", "plan", "plan-saison", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests",
-  "analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen",
+  "analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen", "rennen",
   "labor", "wissen", "bibliothek", "profil"];
 /* V7 navigation-7.0 (Vorlage enduco, Auftrag V7 vom 14.11.2026): fünf Bereiche in der Leiste (unten, ab 1024 px als Seitenleiste links).
    Erste Ebene einfach (Heute, Kalender, Plan, Analyse-Start mit Karten, Outdoor); Einzelheiten öffnen als eigene Ansicht mit «Zurück» oben
    links statt Unterleisten. Das Labor (Expertenbereich mit Wissen und Enduco-Datenbestand) öffnet über das Profil oben rechts.
    Karten wurden zwischen Ansichten verschoben, ihre IDs blieben: QUELLEN nennt die Ansicht, deren Zeichnen sie füllt. */
 const GRUPPEN = { heute: ["heute"], kalender: ["kalender"], plan: ["plan", "plan-saison", "plan-rennen", "plan-modell", "plan-aufbau", "plan-stunden", "plan-tests"],
-  analyse: ["analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen"],
+  analyse: ["analyse", "umfang", "intensitaet", "erholung", "leistung", "laktat", "planvergleich", "ausdauer", "tagebuch", "schwimmen", "koerper", "reaktionen", "rennen"],
   karte: ["karte"], profil: ["profil", "labor", "wissen", "bibliothek"] };
 const ELTERN = { "plan-saison": ["plan", "Training"], "plan-rennen": ["plan", "Rennen"], "plan-modell": ["plan", "Trainingsmodell"], "plan-aufbau": ["plan", "Aufbau-Check"],
   "plan-stunden": ["plan", "Wochenstunden"], "plan-tests": ["plan", "Testkalender"],
   umfang: ["analyse", "Trainingsumfang"], intensitaet: ["analyse", "Intensitätsverteilung"], erholung: ["analyse", "Belastung und Erholung"],
   leistung: ["analyse", "Leistungsentwicklung"], laktat: ["analyse", "Laktat und Schwellen"], planvergleich: ["analyse", "Planvergleich"],
   ausdauer: ["analyse", "Ausdauer und Verpflegung"], tagebuch: ["analyse", "Aktivitäten"], schwimmen: ["analyse", "Schwimmen"],
-  koerper: ["analyse", "Körper und Energie"], reaktionen: ["analyse", "Deine Reaktionen"], labor: ["profil", "Labor"], wissen: ["labor", "Wissen"], bibliothek: ["labor", "Enduco-Datenbestand"] };
+  koerper: ["analyse", "Körper und Energie"], reaktionen: ["analyse", "Deine Reaktionen"], rennen: ["analyse", "Rennen"], labor: ["profil", "Labor"], wissen: ["labor", "Wissen"], bibliothek: ["labor", "Enduco-Datenbestand"] };
 const QUELLEN = { umfang: ["training"], intensitaet: ["training"], erholung: ["heute", "training"], leistung: ["training"], tagebuch: ["training"],
   labor: ["training", "kalender", "plan"], "plan-saison": ["plan"], "plan-rennen": ["plan"], "plan-modell": ["plan"], "plan-aufbau": ["plan"], "plan-stunden": ["plan"], "plan-tests": ["plan"] };
 const ALIAS = { training: "umfang", fortschritt: "umfang", zonen: "laktat", outdoor: "karte" };   // alte Links (z. B. aus dem Morgen-Briefing) bleiben gültig
@@ -2873,6 +2888,7 @@ function showTab(name) {
   if (window.V7UI && V7UI.gezeigt) requestAnimationFrame(() => { try { V7UI.gezeigt(name); } catch (e) { console.error(e); } });
   if (window.V81UI && V81UI.gezeigt) requestAnimationFrame(() => { try { V81UI.gezeigt(name); } catch (e) { console.error(e); } });   // V8.1 anstieg-1.0
   if (window.V82UI && V82UI.gezeigt && typeof V5_READY !== "undefined") V5_READY.then(() => { try { V82UI.gezeigt(name); } catch (e) { console.error(e); } });   // V8.2 reaktionen
+  if (window.RNUI && RNUI.gezeigt) requestAnimationFrame(() => { try { RNUI.gezeigt(name); } catch (e) { console.error(e); } });   // V9.99.2 rennen-1.0
 }
 document.querySelectorAll("#leiste [data-gruppe]").forEach((b) => b.addEventListener("click", () => {
   const g = b.dataset.gruppe, akt = location.hash.slice(1), wurzel = GRUPPEN[g][0];
