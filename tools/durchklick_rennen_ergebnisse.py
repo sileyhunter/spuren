@@ -87,6 +87,20 @@ def main():
         s.wait_for_timeout(300)
         s.screenshot(path=str(BILDER / "rennen-hell.png"))
         s.emulate_media(color_scheme="dark")
+        # --- V9.99.9: Verlauf aus den Sekundenreihen ---
+        karte0 = s.locator(".rn-karte").first
+        aufklappen(karte0)
+        knoepfe = karte0.locator("[data-rn-vl-knopf]")
+        pruefe("Karte bietet «Verlauf anzeigen»", knoepfe.count() >= 1)
+        knoepfe.first.click()
+        s.wait_for_selector(".rn-vl-svg", timeout=8000)
+        pruefe("Verlauf zeichnet Tempo/Leistung und Puls", karte0.locator(".rn-vl-svg").count() == 2, str(karte0.locator(".rn-vl-svg").count()))
+        pruefe("Verlauf hat eine Abschnittstabelle", karte0.locator(".rn-vl-tab tbody tr").count() >= 2)
+        pruefe("keine NaN oder undefined im Verlauf", not any(x in karte0.inner_text() for x in ("NaN", "undefined", "Infinity")))
+        s.screenshot(path=str(BILDER / "rennen-verlauf.png"), full_page=True)
+        pruefe("Verlauf ohne Seitwärts-Verschiebung", s.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+        s.locator("[data-rn-neu]").click(); s.wait_for_selector("[data-rn-form]"); s.locator("[data-rn-abbruch]").click(); s.wait_for_timeout(200)
+        pruefe("Verlauf bleibt nach dem Neuzeichnen stehen", s.locator(".rn-karte").first.locator(".rn-vl-svg").count() == 2)
         # --- V9.99.6: Rennen eintragen, ändern, löschen ---
         lauf = s.evaluate("(() => { const a = window.V5UI.C.D.activities.filter((x) => x.sport === 'lauf' && x.km > 5).slice(-1)[0]; return a ? { id: String(a.id), datum: a.date } : null; })()")
         pruefe("Demo hat einen Lauf zum Eintragen", bool(lauf))

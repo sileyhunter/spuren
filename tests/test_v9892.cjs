@@ -41,6 +41,6 @@ test("Version und Doku: V9.89.2 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/anleitung/karte-routen.md"), /skitour-anschluss-2\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.89\.2 \(Skitour: Anschluss bis 300 m/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9892\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status|992-checkin|993-regler|994-rennen|995-checkin-uebersicht|996-rennen-erfassen|997-status-verlauf|998-trainingsdaten)-2026-12-0[789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9(?:892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status|992-checkin|993-regler|994-rennen|995-checkin-uebersicht|996-rennen-erfassen|997-status-verlauf|998-trainingsdaten|999-rennen-verlauf)-2026-12-0[789]"/);
   assert.doesNotMatch(R("tests/test_v9892.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

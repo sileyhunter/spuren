@@ -102,9 +102,9 @@ test("Oberfläche: eigene Ansicht in Analyse, Skripte in index.html und sw.js, D
   const I = R("index.html"), W = R("sw.js"), V = R("js/v7-ui.js"), UIJS = R("js/rennen-ui.js");
   assert.match(I, /id="view-rennen"/); assert.match(I, /id="rn-box"/);
   assert.match(I, /"reaktionen", "rennen",\n/); assert.match(I, /rennen: \["analyse", "Rennen"\]/);
-  assert.match(I, /<script src="js\/rennen\.js"><\/script>\n<script src="js\/rennen-ui\.js"><\/script>/);
+  assert.match(I, /<script src="js\/rennen\.js"><\/script>\n(<script src="js\/rennen-verlauf\.js"><\/script>\n)?<script src="js\/rennen-ui\.js"><\/script>/);
   assert.match(I, /RNUI\.gezeigt\(name\)/);
-  assert.match(W, /"js\/rennen\.js", "js\/rennen-ui\.js"/);
+  assert.match(W, /"js\/rennen\.js", ("js\/rennen-verlauf\.js", )?"js\/rennen-ui\.js"/);
   assert.match(V, /\["rennen", "flagge", "Rennen"/);
   assert.match(I, /rennen_ergebnisse = \[\]/); assert.match(R("demo.html"), /Demo-Halbmarathon/);
   assert.match(UIJS, /window\.RNUI/); assert.match(UIJS, /Gegen das aktive Zonenprofil/);
@@ -114,5 +114,5 @@ test("Oberfläche: eigene Ansicht in Analyse, Skripte in index.html und sw.js, D
 test("CSS ohne feste Farben, Cache nachgeführt", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.4 rennen-1.0"));
   assert.ok(a.length > 200 && !/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten)-2026-12-09/);
+  assert.match(R("sw.js"), /notebook-v99(?:94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf)-2026-12-09/);
 });

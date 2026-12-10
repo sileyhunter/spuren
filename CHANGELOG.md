@@ -1,5 +1,10 @@
 # Änderungen
 
+## V9.99.9 · 10.12.2026 · Rennen: Verlauf von Tempo, Leistung und Puls (rennen-verlauf-1.0)
+Silas am 10.12.2026: «jaa kannst du bauen» (Verlauf aus den Sekundenreihen für die Rennen). In Analyse → Rennen, in jedem Lauf- und Rad-Teil:
+- **«Verlauf anzeigen»** lädt die Sekundenreihe erst beim Antippen (nichts beim Öffnen der Ansicht; `EX.lade` aus dem Explorer) und zeichnet zwei Linien über die Rennzeit: **Tempo** (Lauf, schnell = oben) bzw. **Leistung** (Rad; ohne Leistungsmesser Geschwindigkeit) und **Puls**, geglättet über 30 s bis etwa 2 min je nach Länge. Stillstand (Verpflegung, Ampel) zählt nicht ins Tempo, Pausen sind Lücken. Beim Laufen gestrichelt **LT1 und LT2** des aktiven Zonenprofils, damit man das Rennen direkt dagegen sieht.
+- **Abschnitte:** Lauf je km (bis 12 km) oder je 5 km mit Zeit, Tempo und Puls, dazu **Tempo und Puls der ersten gegen die zweite Hälfte nach Distanz** (gleichmässig, positiv oder negativ geteilt); Rad je 15 min (bis 1,5 h) oder 30 min mit Ø Watt, Puls und km/h, mit Hinweis, Abschnitte statt Ganz-Fahrt-Mittel zu vergleichen. Schwimmen hat keine Reihe und keinen Knopf.
+- Neu `js/rennen-verlauf.js` (`RV.verlauf`, `RV.svg`, `RV.tabelleHTML`, `RV.html`, `RV.achse`; reine Rechnung), `tests/test_v9999.cjs`; `js/rennen-ui.js` (Knopf, Ausgabe bleibt beim Neuzeichnen), `js/explorer.js` (`EX.lade`), `css/v6.css`, `index.html`, `sw.js` (Cache `notebook-v9998-rennen-verlauf-2026-12-09`), Durchklick `tools/durchklick_rennen_ergebnisse.py` (31 Schritte). iPhone-Prüfung: offen 318.
 ## V9.99.8 · 10.12.2026 · Trainingsdaten: Zeit, Distanz, Höhenmeter und Last über Monate (trainingsdaten-1.0)
 Silas am 10.12.2026: «du kannst weiterbauen». Nächster Baustein aus dem enduco-Abgleich (Analyse-Details): ein Blatt «Trainingsdaten» mit Zeitraum, Verschieben und Kennzahlen. Nur Anzeige: Plan und Daten bleiben unverändert.
 - **Karte «Trainingsumfang» öffnet jetzt das Blatt «Trainingsdaten»** (folgt dem Sportfilter der Analyse). Die alte Ansicht «Wochenumfang» mit ihren Diagrammen bleibt: Knopf «Alle Wochen und Jahre ansehen» im Blatt und «Jahresstatistik» unter «Weitere Analysen».

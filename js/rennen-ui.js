@@ -1,4 +1,4 @@
-/* V9.99.6 rennen-1.0, rennen-erfassen-1.0 Oberfläche zu js/rennen.js: Ansicht «Rennen» unter Analyse – vergangene Wettkämpfe aus den eigenen Aktivitäten, Serien (gleicher Wettkampf über die Jahre)
+/* V9.99.9 rennen-1.0, rennen-erfassen-1.0, rennen-verlauf-1.0 Oberfläche zu js/rennen.js: Ansicht «Rennen» unter Analyse – vergangene Wettkämpfe aus den eigenen Aktivitäten, Serien (gleicher Wettkampf über die Jahre)
    im Vergleich, Einordnung der Läufe gegen die aktiven Zonen, Tempo und Puls je Abschnitt. Nur Darstellung: nichts davon ändert den Plan oder die Daten. */
 (function () {
   "use strict";
@@ -25,7 +25,7 @@
   }
   const zelle = (w, l) => `<div><b>${w}</b><span>${esc(l)}</span></div>`;
 
-  function teilHTML(t) {
+  function teilHTML(t, einordnung) {
     const z = [zelle(RN().hms(t.zeit_s), "Zeit"), zelle(t.km ? komma(t.km, t.sport === "schwimm" ? 2 : 1) + " km" : "–", "Distanz"), zelle(tempoText(t), t.sport === "rad" ? "Ø Geschw." : "Ø Tempo"),
       zelle(isNum(t.hr) ? komma(t.hr) : "–", "Ø Puls")];
     if (t.hm != null && t.sport !== "schwimm") z.push(zelle(komma(t.hm) + " m", "Höhenmeter"));
@@ -36,7 +36,28 @@
     const h = t.haelften && t.sport === "rad" ? `<p class="rn-fuss">1. → 2. Hälfte: ${komma(t.haelften.x1)} → ${komma(t.haelften.x2)} W${isNum(t.haelften.h1) && isNum(t.haelften.h2) ? `, Puls ${komma(t.haelften.h1)} → ${komma(t.haelften.h2)}` : ""}</p>`
       : t.haelften && t.sport === "lauf" && isNum(t.haelften.h1) && isNum(t.haelften.h2) ? `<p class="rn-fuss">1. → 2. Hälfte: Puls ${komma(t.haelften.h1)} → ${komma(t.haelften.h2)} bei ${komma(t.haelften.x1, 1)} → ${komma(t.haelften.x2, 1)} km/h</p>` : "";
     return `<section class="rn-teil"><h3><i style="background:${spVar(t.sport)}"></i>${esc(SP[t.sport] || t.typ || t.sport)} <small>${esc(t.name)}</small></h3>
-      <div class="rn-zahlen">${z.join("")}</div>${bewegt}${zonen}${h}${abschnitte(t)}</section>`;
+      <div class="rn-zahlen">${z.join("")}</div>${bewegt}${zonen}${h}${abschnitte(t)}${verlaufBlock(t, einordnung)}</section>`;
+  }
+  /** Verlauf aus den Sekundenreihen (V9.99.9 rennen-verlauf-1.0): Knopf, die Reihe wird erst beim Antippen geladen und entschlüsselt; fertige Blöcke bleiben beim Neuzeichnen stehen. */
+  function verlaufBlock(t, o) {
+    if (t.sport !== "lauf" && t.sport !== "rad") return "";
+    const ref = t.sport === "lauf" && o ? { tempo: o.tempo ? [{ wert: o.tempo.lt1_s, name: "LT1" }, { wert: o.tempo.lt2_s, name: "LT2" }] : null, puls: o.puls ? [{ wert: o.puls.lt1, name: "LT1" }, { wert: o.puls.lt2, name: "LT2" }] : null } : null;
+    st.refs = st.refs || {}; st.refs[t.id] = ref;
+    return `<div class="rn-vl" data-rn-vl="${esc(t.id)}">${st.vl.has(t.id) ? st.vl.get(t.id) : `<button type="button" class="btn" data-rn-vl-knopf="${esc(t.id)}">Verlauf anzeigen</button>`}</div>`;
+  }
+  async function ladeVerlauf(box, id) {
+    const feld = [...box.querySelectorAll("[data-rn-vl]")].find((x) => x.dataset.rnVl === id); if (!feld) return;
+    const a = (C.D.activities || []).find((x) => String(x.id) === String(id));
+    feld.innerHTML = `<p class="hint">Lade die Sekundenwerte …</p>`;
+    try {
+      if (!a || !window.EX || !EX.lade) throw new Error("Sekundenwerte nicht verfügbar.");
+      const S = await EX.lade(a);
+      const html = window.RV.html(window.RV.verlauf(S, a.sport), (st.refs || {})[id]);
+      st.vl.set(id, html); feld.innerHTML = html;
+    } catch (e) {
+      feld.innerHTML = `<p class="hint">${esc(e && e.message ? e.message : "Sekundenwerte nicht geladen.")}</p><button type="button" class="btn" data-rn-vl-knopf="${esc(id)}">Nochmals versuchen</button>`;
+      feld.querySelector("[data-rn-vl-knopf]").addEventListener("click", () => ladeVerlauf(box, id));
+    }
   }
   /** Tempo und Puls in den gespeicherten Abschnitten der Aktivität (0–5, 5–10, 10–20 Minuten, danach der Rest; nur Laufen). Zeigt, wie der Puls bei gleichem Tempo steigt. */
   function abschnitte(t) {
@@ -67,7 +88,7 @@
     const kopf = `<span class="rn-name"><b>${esc(r.name)}</b><small>${esc(datum(r.datum))}</small></span><span class="rn-zeit"><b>${RN().hms(r.gesamt_s)}</b><small>${tri ? "Gesamt" : r.km ? komma(r.km, 1) + " km" : ""}</small></span>`;
     const uebergang = r.uebergaenge_s && r.uebergaenge_s.length ? `<p class="rn-fuss">Übergänge: ${r.uebergaenge_s.map((s, i) => `${i === 0 ? "T1" : "T2"} ${RN().hms(s)}`).join(" · ")}</p>` : "";
     return `<details class="card rn-karte" data-rn-id="${esc(r.id)}"${offen ? " open" : ""}><summary>${kopf}<span class="rn-pf">${V6().icon("weiter", 18)}</span></summary>
-      ${r.teile.map(teilHTML).join("")}${uebergang}${einordnungHTML(r.einordnung)}
+      ${r.teile.map((t) => teilHTML(t, r.einordnung)).join("")}${uebergang}${einordnungHTML(r.einordnung)}
       ${r.hinweise.map((h) => `<p class="rn-fuss">${esc(h)}</p>`).join("")}${r.notiz ? `<p class="rn-notiz">${esc(r.notiz)}</p>` : ""}
       ${U._lokal && U._lokal.has(r.id) ? `<p class="rn-fuss">Auf diesem Gerät gespeichert, kommt mit dem nächsten Update in die Daten.</p>` : ""}
       <div class="rn-aktionen"><button type="button" class="btn" data-rn-aendern="${esc(r.id)}">Ändern</button>${st.loeschen === r.id
@@ -86,7 +107,7 @@
       <p class="rn-fuss">${s.strecken_verschieden ? "Die Strecken sind verschieden lang: Zeit und Distanz sind nicht direkt vergleichbar. Aussagekräftig sind Puls und Leistung nur bei gleicher Strecke und ähnlichen Bedingungen. " : ""}Die kleinen Zahlen unter den Werten zeigen den Unterschied zum vorherigen Rennen der Reihe.</p></section>`;
   }
   /* ---- Rennen eintragen, ändern, löschen (V9.99.6 rennen-erfassen-1.0) ---- */
-  const st = { offen: false, id: null, f: null, fehler: "", loeschen: null, auf: null };   // auf: Kennungen der aufgeklappten Karten (null = nur die neueste)
+  const st = { offen: false, id: null, f: null, fehler: "", loeschen: null, auf: null, vl: new Map() };   // auf: Kennungen der aufgeklappten Karten (null = nur die neueste)
   const heute = () => (C && C.iso && C.today ? C.iso(C.today) : new Date().toISOString().slice(0, 10));
   const leer = () => ({ name: "", datum: heute(), sport: "", aktivitaeten: [], serie: "", serie_name: "", notiz: "", gewaehlt: false });
   const stunden = (s) => (isNum(s) ? RN().hms(s) : "–");
@@ -184,6 +205,7 @@
       fm.querySelector("[data-rn-abbruch]")?.addEventListener("click", () => { st.offen = false; st.id = null; st.f = null; st.fehler = ""; U.zeichnen(); });
     }
     for (const d of box.querySelectorAll("details.rn-karte")) d.addEventListener("toggle", () => { st.auf = new Set([...box.querySelectorAll("details.rn-karte[open]")].map((x) => x.dataset.rnId)); });   // Aufklappen merken: Neuzeichnen klappt nichts zu
+    for (const b of box.querySelectorAll("[data-rn-vl-knopf]")) b.addEventListener("click", () => ladeVerlauf(box, b.dataset.rnVlKnopf));
     for (const b of box.querySelectorAll("[data-rn-aendern]")) b.addEventListener("click", () => { const r = aktuelle().find((x) => x.id === b.dataset.rnAendern); if (r) { oeffnen(r); U.zeichnen(); box.querySelector("[data-rn-form]")?.scrollIntoView({ block: "start" }); } });
     for (const b of box.querySelectorAll("[data-rn-frage]")) b.addEventListener("click", (ev) => { ev.preventDefault(); st.loeschen = b.dataset.rnFrage; U.zeichnen(); });
     for (const b of box.querySelectorAll("[data-rn-loeschen]")) b.addEventListener("click", () => loeschen(b.dataset.rnLoeschen));

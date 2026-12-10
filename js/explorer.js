@@ -47,6 +47,7 @@
     const plain = await gunzip(await V.openBin(u8));
     return AN.decode(JSON.parse(new TextDecoder().decode(plain)));
   }
+  EX.lade = laden;                                                         // V9.99.8 rennen-verlauf-1.0: auch die Rennen-Ansicht holt die Reihe einer Aktivität
   /** Demo: frei erfundene Reihe passend zur Beispielaktivität (keine echten Daten). */
   function demoSerie(a) {
     let s = 0; for (const ch of a.id) s = (s * 31 + ch.charCodeAt(0)) >>> 0;

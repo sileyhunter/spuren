@@ -2395,3 +2395,19 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .td-detail { align-self: flex-start; }
 .td-fuss { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .td-mark { transition: left 80ms ease-out; } }
+
+/* V9.99.9 rennen-verlauf-1.0: Verlauf von Tempo/Leistung und Puls in der Rennen-Karte – nur Variablen */
+.rn-vl { margin: 12px 0 0; }
+.rn-vl-box { display: grid; gap: 8px; }
+.rn-vl-fig { margin: 0; }
+.rn-vl-fig figcaption { font-size: 12.5px; color: var(--muted); margin: 0 0 2px; }
+.rn-vl-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.rn-vl-gitter { stroke: var(--line); stroke-width: 1; }
+.rn-vl-gitter.v { stroke-dasharray: 1 3; }
+.rn-vl-ax { font: 500 10px var(--f-body); fill: var(--faint); }
+.rn-vl-linie { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rn-vl-svg.hr .rn-vl-linie { stroke: var(--bad); }
+.rn-vl-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.rn-vl-reft { font: 600 9.5px var(--f-body); fill: var(--muted); }
+.rn-vl-tab { margin-top: 4px; }
+.rn-vl-tab td:first-child { text-align: left; white-space: nowrap; }
