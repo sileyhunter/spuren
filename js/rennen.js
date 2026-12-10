@@ -2,12 +2,38 @@
    Reine Rechnung (ohne DOM, ohne Daten zu verändern). Die Rennen stehen in D.rennen_ergebnisse – eine eigene Liste, nicht in der Rennliste des Plans
    (config.races / pe-rennen steuern Phasen, Taper und Erholung; vergangene Einträge dort würden den Plan beeinflussen).
    Eintrag: { id, name, datum, sport: lauf|rad|triathlon, serie?: «bike-marathon» (gleicher Wettkampf über die Jahre), serie_name?, aktivitaeten: [Garmin-IDs der Teile in Reihenfolge],
-   notiz? }. Alle Zahlen kommen aus den Aktivitäten (km, hm, dur, el, hr, watt, np, tss, dr, sp, zones); es wird nichts geschätzt. */
+   notiz?, offiziell?: { zeit_s, platz?, von?, liste?, kat?: { name, platz, von? }, quelle? } (V9.99.15: offizielle Zeit und Platz aus der Rangliste) }. Alle Zahlen kommen aus den Aktivitäten (km, hm, dur, el, hr, watt, np, tss, dr, sp, zones); es wird nichts geschätzt. */
 (function () {
   "use strict";
-  const RN = { VERSION: "rennen-1.0", SPORTEN: ["lauf", "rad", "triathlon"], MAX: 60 };
+  const RN = { VERSION: "rennen-1.0", OFFIZIELL_VERSION: "rennen-offiziell-1.0", SPORTEN: ["lauf", "rad", "triathlon"], MAX: 60, OFFIZIELL_MAX_S: 48 * 3600 };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const istDatum = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T12:00:00Z"));
+
+  const ganz = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+  /** V9.99.15 rennen-offiziell-1.0: die offizielle Zeit und der Platz aus der Rangliste → Fehlertext oder null (gleiche Regeln wie tools/merge_daily.py _offiziell_pruefen). */
+  RN.offiziellPruefen = function (o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return "offizielle Zeit: kein Eintrag";
+    if (!ganz(o.zeit_s, 60, RN.OFFIZIELL_MAX_S)) return "offizielle Zeit: ganze Sekunden zwischen 1 Minute und 48 Stunden";
+    if (o.platz != null && !ganz(o.platz, 1, 99999)) return "offizieller Platz: ganze Zahl ab 1";
+    if (o.von != null && (o.platz == null || !ganz(o.von, o.platz, 99999))) return "offiziell «von»: ganze Zahl, nicht kleiner als der Platz, und nur mit Platz";
+    if (o.liste != null && !(typeof o.liste === "string" && o.liste.length >= 1 && o.liste.length <= 40)) return "offiziell: Rangliste 1–40 Zeichen";
+    if (o.quelle != null && !(typeof o.quelle === "string" && o.quelle.length >= 1 && o.quelle.length <= 40)) return "offiziell: Quelle 1–40 Zeichen";
+    if (o.kat != null) {
+      const k = o.kat;
+      if (!k || typeof k !== "object" || Array.isArray(k) || !(typeof k.name === "string" && k.name.length >= 1 && k.name.length <= 20) || !ganz(k.platz, 1, 99999)) return "offiziell: Kategorie mit Name und Platz";
+      if (k.von != null && !ganz(k.von, k.platz, 99999)) return "offiziell: Kategorie «von» nicht kleiner als der Platz";
+    }
+    return null;
+  };
+  /** Offizielle Zeit aus Text → ganze Sekunden (abgeschnitten, wie in den Ranglisten) oder null. «1:27:13», «1:27:13,4», «27:13». */
+  RN.zeitLesen = function (t) {
+    const m = /^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,]\d{1,2})?\s*$/.exec(String(t == null ? "" : t));
+    if (!m) return null;
+    const h = m[1] != null ? +m[1] : 0, mi = +m[2], se = +m[3];
+    if (se > 59 || mi > 59) return null;
+    const s = h * 3600 + mi * 60 + se;
+    return s >= 60 && s <= RN.OFFIZIELL_MAX_S ? s : null;
+  };
 
   /** Ein Eintrag der Liste → Fehlertext oder null. */
   RN.pruefen = function (r) {
@@ -18,6 +44,7 @@
     if (!RN.SPORTEN.includes(r.sport)) return "Rennen: Sportart lauf, rad oder triathlon";
     if (r.serie != null && !(typeof r.serie === "string" && /^[a-z0-9-]{1,40}$/.test(r.serie))) return "Rennen: Serie nur Kleinbuchstaben, Ziffern und Bindestrich";
     if (!Array.isArray(r.aktivitaeten) || !r.aktivitaeten.length || r.aktivitaeten.length > 5 || !r.aktivitaeten.every((x) => typeof x === "string" && x)) return "Rennen: 1–5 Aktivitäten";
+    if (r.offiziell != null) { const f = RN.offiziellPruefen(r.offiziell); if (f) return "Rennen: " + f; }
     return null;
   };
 
@@ -88,14 +115,15 @@
         const ende = teile[teile.length - 1].t0 + teile[teile.length - 1].zeit_s;
         gesamt = Math.round(ende - teile[0].t0);
         uebergaenge = teile.slice(1).map((t, i) => Math.max(0, Math.round(t.t0 - (teile[i].t0 + teile[i].zeit_s))));
-        hinweise.push("Gesamtzeit aus den Aufzeichnungen (Start des ersten bis Ende des letzten Teils); die offizielle Zeit kann um Sekunden bis Minuten abweichen.");
+        if (!r.offiziell) hinweise.push("Gesamtzeit aus den Aufzeichnungen (Start des ersten bis Ende des letzten Teils); die offizielle Zeit kann um Sekunden bis Minuten abweichen.");
       } else gesamt = teile.reduce((s, t) => s + (t.zeit_s || 0), 0);
     }
     const km = teile.reduce((s, t) => s + (t.km || 0), 0), hm = teile.reduce((s, t) => s + (t.hm || 0), 0);
     const lauf = teile.find((t) => t.sport === "lauf");
     return {
       id: r.id, name: r.name, datum: r.datum, sport: r.sport, serie: r.serie || null, serie_name: r.serie_name || null, notiz: r.notiz || null,
-      teile, gesamt_s: gesamt, uebergaenge_s: uebergaenge, km: km || null, hm: teile.some((t) => t.hm != null) ? hm : null, hinweise,
+      teile, gesamt_s: gesamt, offiziell: r.offiziell && isNum(r.offiziell.zeit_s) ? r.offiziell : null,
+      diff_s: r.offiziell && isNum(r.offiziell.zeit_s) && isNum(gesamt) ? Math.round(gesamt - r.offiziell.zeit_s) : null, uebergaenge_s: uebergaenge, km: km || null, hm: teile.some((t) => t.hm != null) ? hm : null, hinweise,
       einordnung: lauf ? RN.einordnung(lauf, profil) : null,
     };
   };
@@ -127,7 +155,7 @@
       const zeilen = L.map((r, i) => {
         const t = hauptteil(r), v = i ? hauptteil(L[i - 1]) : null;
         const d = (a, b) => (isNum(a) && isNum(b) ? Math.round((a - b) * 10) / 10 : null);
-        return { id: r.id, name: r.name, jahr: +r.datum.slice(0, 4), datum: r.datum, gesamt_s: r.gesamt_s, aid: t ? t.id : null, sport: t ? t.sport : null, km: t && t.km, hm: t && t.hm, kmh: t && t.kmh, hr: t && t.hr, watt: t && t.watt, np: t && t.np, tss: t && t.tss,
+        return { id: r.id, name: r.name, jahr: +r.datum.slice(0, 4), datum: r.datum, gesamt_s: r.gesamt_s, off_s: r.offiziell ? r.offiziell.zeit_s : null, platz: r.offiziell && isNum(r.offiziell.platz) ? r.offiziell.platz : null, von: r.offiziell && isNum(r.offiziell.von) ? r.offiziell.von : null, aid: t ? t.id : null, sport: t ? t.sport : null, km: t && t.km, hm: t && t.hm, kmh: t && t.kmh, hr: t && t.hr, watt: t && t.watt, np: t && t.np, tss: t && t.tss,
           h1: t && t.haelften && t.haelften.h1, h2: t && t.haelften && t.haelften.h2,
           diff: v && t ? { hr: d(t.hr, v.hr), kmh: d(t.kmh, v.kmh), np: d(t.np, v.np), km: d(t.km, v.km) } : null };
       });
@@ -176,6 +204,16 @@
     const sn = String((f && f.serie_name) || "").trim();
     if (sn) { const sid = RN.slug(f.serie || sn, 40); if (!sid) return { fehler: "Der Name der Reihe braucht Buchstaben oder Ziffern." }; e.serie = sid; e.serie_name = sn.slice(0, 80); }
     if (notiz) e.notiz = notiz.slice(0, 500);
+    const ozt = String((f && f.off_zeit) || "").trim(), opl = String((f && f.off_platz) || "").trim(), ovo = String((f && f.off_von) || "").trim();
+    if (ozt || opl || ovo) {   // V9.99.15 rennen-offiziell-1.0: offizielle Zeit (freiwillig); Liste, Kategorie und Quelle eines vorhandenen Eintrags bleiben erhalten
+      if (!ozt) return { fehler: "Zum Platz gehört die offizielle Zeit: bitte auch die Zeit eintragen." };
+      const zs = RN.zeitLesen(ozt);
+      if (zs == null) return { fehler: "Offizielle Zeit bitte als h:mm:ss eintragen, z. B. 1:27:13." };
+      const o = Object.assign({}, f.off_alt && typeof f.off_alt === "object" && !Array.isArray(f.off_alt) ? f.off_alt : {}, { zeit_s: zs });
+      if (opl) { if (!/^\d{1,5}$/.test(opl) || +opl < 1) return { fehler: "Der Platz ist eine ganze Zahl ab 1." }; o.platz = +opl; } else { delete o.platz; delete o.von; delete o.kat; }
+      if (ovo) { if (!opl) return { fehler: "«Von» braucht den Platz." }; if (!/^\d{1,5}$/.test(ovo) || +ovo < +opl) return { fehler: "«Von» ist eine ganze Zahl, nicht kleiner als der Platz." }; o.von = +ovo; } else delete o.von;
+      e.offiziell = o;
+    }
     const fehler = RN.pruefen(e);
     return fehler ? { fehler } : { eintrag: e };
   };

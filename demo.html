@@ -2723,7 +2723,9 @@ function makeDemo() {
   { const lang = (sp) => acts.filter((x) => x.sport === sp && x.km > 10 && x.date < iso(today)).sort((x, y) => y.km - x.km);
     const L = lang("lauf")[0], Rd = lang("rad").slice(0, 2).sort((x, y) => x.date.localeCompare(y.date));
     if (L) rennen_ergebnisse.push({ id: "demo-lauf", name: "Demo-Halbmarathon", datum: L.date, sport: "lauf", aktivitaeten: [L.id] });
-    Rd.forEach((x, i) => rennen_ergebnisse.push({ id: "demo-rad-" + (i + 1), name: "Demo-Radmarathon " + (i + 1), datum: x.date, sport: "rad", serie: "demo-radmarathon", serie_name: "Demo-Radmarathon", aktivitaeten: [x.id] })); }
+    // V9.99.15 rennen-offiziell-1.0 Demo: die beiden Fahrten tragen eine erfundene offizielle Zeit mit Platz, der Lauf bleibt ohne (beide Darstellungen sichtbar)
+    Rd.forEach((x, i) => rennen_ergebnisse.push({ id: "demo-rad-" + (i + 1), name: "Demo-Radmarathon " + (i + 1), datum: x.date, sport: "rad", serie: "demo-radmarathon", serie_name: "Demo-Radmarathon", aktivitaeten: [x.id],
+      offiziell: { zeit_s: Math.round((x.el || x.dur || 3600) + 42), platz: 130 - 25 * i, von: 840 + 70 * i, liste: "Männer", quelle: "Demo" } })); }
   return { demo: true, activities: acts, days, weights, ftp, ftp_est, pdc, lactate, points, routes, tests, planned, workouts_neu, stufen, laktat_vorschau, protokolle, versions, referenz,
     garmin_notizen, garmin_te, fueling_vorschau, enduco_bib, rennen_ergebnisse,
     // V8.1.1 verpflegung-1.0: erfundene eigene Lebensmittel wie aus Garmin Connect (keine echten Marken)

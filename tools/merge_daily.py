@@ -249,6 +249,36 @@ def rennen_pruefen(D, r):
     fehlt = [x for x in ak if x not in ids]
     if fehlt:
         return "Aktivität nicht in den Daten"
+    if r.get("offiziell") is not None:
+        f = _offiziell_pruefen(r["offiziell"])
+        if f:
+            return f
+    return None
+
+
+def _ganz(x, lo, hi):
+    return isinstance(x, int) and not isinstance(x, bool) and lo <= x <= hi
+
+
+def _offiziell_pruefen(o):
+    """V9.99.15 rennen-offiziell-1.0: offizielle Zeit und Platz eines Rennens (gleiche Regeln wie js/rennen.js RN.offiziellPruefen). Fehlertext oder None."""
+    if not isinstance(o, dict):
+        return "offizielle Zeit: kein Eintrag"
+    if not _ganz(o.get("zeit_s"), 60, 48 * 3600):
+        return "offizielle Zeit: ganze Sekunden zwischen 1 Minute und 48 Stunden"
+    if o.get("platz") is not None and not _ganz(o["platz"], 1, 99999):
+        return "offizieller Platz: ganze Zahl ab 1"
+    if o.get("von") is not None and (o.get("platz") is None or not _ganz(o["von"], o["platz"], 99999)):
+        return "offiziell von: ganze Zahl, nicht kleiner als der Platz, und nur mit Platz"
+    for k in ("liste", "quelle"):
+        if o.get(k) is not None and not (isinstance(o[k], str) and 1 <= len(o[k]) <= 40):
+            return f"offiziell: {k} 1–40 Zeichen"
+    k = o.get("kat")
+    if k is not None:
+        if not isinstance(k, dict) or not (isinstance(k.get("name"), str) and 1 <= len(k["name"]) <= 20) or not _ganz(k.get("platz"), 1, 99999):
+            return "offiziell: Kategorie mit Name und Platz"
+        if k.get("von") is not None and not _ganz(k["von"], k["platz"], 99999):
+            return "offiziell: Kategorie von nicht kleiner als der Platz"
     return None
 
 

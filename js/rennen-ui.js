@@ -83,12 +83,23 @@
     return `<section class="rn-einordnung"><h3>Einordnung gegen deine Zonen</h3><ul>${Z.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
       <p class="rn-fuss">Gegen das aktive Zonenprofil${o.gueltig_ab ? ` (gültig ab ${esc(datum(o.gueltig_ab))})` : ""}, nicht gegen die Zonen am Renntag. Rennen und Test liegen unter verschiedenen Bedingungen (Aufregung, Ermüdung, Wetter, Strecke); der Puls im Rennen liegt bei gleichem Tempo meist höher als im Stufentest.</p></section>`;
   }
+  /** V9.99.15 rennen-offiziell-1.0: offizielle Zeit mit Platz und Kategorie; die Aufzeichnung steht daneben (sie weicht um Sekunden bis Minuten ab). */
+  function offiziellHTML(r) {
+    const o = r.offiziell; if (!o) return "";
+    const rang = (p, v) => `Rang ${komma(p)}${isNum(v) ? " von " + komma(v) : ""}`;
+    const T = [];
+    if (isNum(o.platz)) T.push(`${rang(o.platz, o.von)}${o.liste ? " (" + esc(o.liste) + ")" : ""}`);
+    if (o.kat && isNum(o.kat.platz)) T.push(`${esc(o.kat.name)}: ${rang(o.kat.platz, o.kat.von)}`);
+    const d = r.diff_s, auf = isNum(r.gesamt_s) ? `Aufzeichnung ${RN().hms(r.gesamt_s)}${isNum(d) && d ? ` (${d > 0 ? "+" : "−"}${RN().hms(Math.abs(d))})` : ""}` : "";
+    const fuss = [auf, o.quelle ? "Quelle: " + esc(o.quelle) : ""].filter(Boolean).join(" · ");
+    return `<section class="rn-off"><p class="rn-off-z"><b>Offizielle Zeit ${RN().hms(o.zeit_s)}</b>${T.length ? " · " + T.join(" · ") : ""}</p>${fuss ? `<p class="rn-fuss">${fuss}. Die Aufzeichnung kann um Sekunden bis Minuten abweichen.</p>` : ""}</section>`;
+  }
   function rennenHTML(r, offen) {
     const tri = r.teile.length > 1;
-    const kopf = `<span class="rn-name"><b>${esc(r.name)}</b><small>${esc(datum(r.datum))}</small></span><span class="rn-zeit"><b>${RN().hms(r.gesamt_s)}</b><small>${tri ? "Gesamt" : r.km ? komma(r.km, 1) + " km" : ""}</small></span>`;
+    const kopf = `<span class="rn-name"><b>${esc(r.name)}</b><small>${esc(datum(r.datum))}</small></span><span class="rn-zeit"><b>${RN().hms(r.offiziell ? r.offiziell.zeit_s : r.gesamt_s)}</b><small>${[r.offiziell ? "offiziell" : "", tri ? "Gesamt" : r.km ? komma(r.km, 1) + " km" : ""].filter(Boolean).join(" · ")}</small></span>`;
     const uebergang = r.uebergaenge_s && r.uebergaenge_s.length ? `<p class="rn-fuss">Übergänge: ${r.uebergaenge_s.map((s, i) => `${i === 0 ? "T1" : "T2"} ${RN().hms(s)}`).join(" · ")}</p>` : "";
     return `<details class="card rn-karte" data-rn-id="${esc(r.id)}"${offen ? " open" : ""}><summary>${kopf}<span class="rn-pf">${V6().icon("weiter", 18)}</span></summary>
-      ${r.teile.map((t) => teilHTML(t, r.einordnung)).join("")}${uebergang}${einordnungHTML(r.einordnung)}
+      ${offiziellHTML(r)}${r.teile.map((t) => teilHTML(t, r.einordnung)).join("")}${uebergang}${einordnungHTML(r.einordnung)}
       ${r.hinweise.map((h) => `<p class="rn-fuss">${esc(h)}</p>`).join("")}${r.notiz ? `<p class="rn-notiz">${esc(r.notiz)}</p>` : ""}
       ${U._lokal && U._lokal.has(r.id) ? `<p class="rn-fuss">Auf diesem Gerät gespeichert, kommt mit dem nächsten Update in die Daten.</p>` : ""}
       <div class="rn-aktionen"><button type="button" class="btn" data-rn-aendern="${esc(r.id)}">Ändern</button>${st.loeschen === r.id
@@ -141,7 +152,7 @@
     const dl = (z, k, n, einheit) => (z.diff && isNum(z.diff[k]) ? `<small>${vz(z.diff[k])}${komma(Math.abs(z.diff[k]), n)}${einheit}</small>` : "");
     return `<section class="card rn-serie"><div class="card-head"><div><h2>${esc(s.name)} im Vergleich</h2><div class="sub">${Z.length} Teilnahmen · gleicher Wettkampf über die Jahre</div></div></div>
       <div class="rn-tabelle"><table><thead><tr><th></th>${Z.map((z) => `<th scope="col">${kurz(z.datum)}</th>`).join("")}</tr></thead><tbody>
-        ${zeile("Zeit", (z) => RN().hms(z.gesamt_s))}${zeile("Distanz", (z) => (isNum(z.km) ? komma(z.km, 1) + " km" : "–") + dl(z, "km", 1, " km"))}${zeile("Höhenmeter", (z) => (isNum(z.hm) ? komma(z.hm) + " m" : "–"))}
+        ${zeile("Zeit", (z) => (isNum(z.off_s) ? RN().hms(z.off_s) : RN().hms(z.gesamt_s) + (Z.some((x) => isNum(x.off_s)) ? "<small>Aufzeichnung</small>" : "")))}${Z.some((z) => isNum(z.platz)) ? zeile("Rang", (z) => (isNum(z.platz) ? komma(z.platz) + (isNum(z.von) ? " von " + komma(z.von) : "") : "–")) : ""}${zeile("Distanz", (z) => (isNum(z.km) ? komma(z.km, 1) + " km" : "–") + dl(z, "km", 1, " km"))}${zeile("Höhenmeter", (z) => (isNum(z.hm) ? komma(z.hm) + " m" : "–"))}
         ${zeile("Ø Geschwindigkeit", (z) => (isNum(z.kmh) ? komma(z.kmh, 1) + " km/h" : "–") + dl(z, "kmh", 1, ""))}${zeile("Ø Puls", (z) => (isNum(z.hr) ? komma(z.hr) : "–") + dl(z, "hr", 0, ""))}
         ${zeile("Ø Leistung", (z) => (isNum(z.np) ? "NP " + komma(z.np) + " W" : "–") + dl(z, "np", 0, " W"))}${zeile("Belastung (TSS)", (z) => (isNum(z.tss) ? komma(z.tss) : "–"))}
         ${zeile("Puls 1. → 2. Hälfte", (z) => (isNum(z.h1) && isNum(z.h2) ? `${komma(z.h1)} → ${komma(z.h2)}` : "–"))}</tbody></table></div>
@@ -150,7 +161,7 @@
   /* ---- Rennen eintragen, ändern, löschen (V9.99.6 rennen-erfassen-1.0) ---- */
   const st = { offen: false, id: null, f: null, fehler: "", loeschen: null, auf: null, vl: new Map(), ue: new Map(), ueItems: {} };   // auf: Kennungen der aufgeklappten Karten (null = nur die neueste)
   const heute = () => (C && C.iso && C.today ? C.iso(C.today) : new Date().toISOString().slice(0, 10));
-  const leer = () => ({ name: "", datum: heute(), sport: "", aktivitaeten: [], serie: "", serie_name: "", notiz: "", gewaehlt: false });
+  const leer = () => ({ name: "", datum: heute(), sport: "", aktivitaeten: [], serie: "", serie_name: "", notiz: "", off_zeit: "", off_platz: "", off_von: "", off_alt: null, gewaehlt: false });
   const stunden = (s) => (isNum(s) ? RN().hms(s) : "–");
   /** Reihen, die es schon gibt (Kennung + Name), für die Auswahl. */
   function reihen(liste) {
@@ -173,6 +184,11 @@
         <label>Sportart<select name="sport"><option value="">Wählen</option>${[["lauf", "Laufen"], ["rad", "Rad (auch Mountainbike)"], ["triathlon", "Triathlon"]].map(([v, t]) => `<option value="${v}"${f.sport === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       </div>
       <fieldset class="rn-aktwahl"><legend>Aktivitäten</legend>${aktHTML}</fieldset>
+      <fieldset class="rn-offwahl"><legend>Offizielle Zeit (freiwillig)</legend><div class="css-grid">
+        <label class="span2">Zeit laut Rangliste<input type="text" name="off_zeit" maxlength="12" autocomplete="off" placeholder="h:mm:ss, z. B. 1:27:13" value="${esc(f.off_zeit)}"></label>
+        <label>Platz<input type="text" name="off_platz" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="z. B. 83" value="${esc(f.off_platz)}"></label>
+        <label>von<input type="text" name="off_von" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Teilnehmer" value="${esc(f.off_von)}"></label>
+      </div></fieldset>
       <div class="css-grid">
         <label class="span2">Reihe (gleicher Wettkampf über die Jahre, sonst leer)<select name="serie"><option value="">Keine Reihe</option>${R.map(([id, n]) => `<option value="${esc(id)}"${f.serie === id ? " selected" : ""}>${esc(n)}</option>`).join("")}<option value="__neu"${neu ? " selected" : ""}>Neue Reihe …</option></select></label>
         ${neu ? `<label class="span2">Name der neuen Reihe<input type="text" name="serie_name" maxlength="80" autocomplete="off" placeholder="z. B. Bike-Marathon Ende August" value="${esc(f.serie_name)}"></label>` : ""}
@@ -187,7 +203,8 @@
     const v = (n) => (fm.elements[n] ? fm.elements[n].value : "");
     const alt = st.f;
     st.f = { name: v("name"), datum: v("datum"), sport: v("sport"), aktivitaeten: [...fm.querySelectorAll("input[name=akt]:checked")].map((x) => x.value),
-      serie: v("serie"), serie_name: fm.elements.serie_name ? v("serie_name") : alt.serie_name, notiz: v("notiz"), gewaehlt: alt.gewaehlt };
+      serie: v("serie"), serie_name: fm.elements.serie_name ? v("serie_name") : alt.serie_name, notiz: v("notiz"),
+      off_zeit: v("off_zeit"), off_platz: v("off_platz"), off_von: v("off_von"), off_alt: alt.off_alt || null, gewaehlt: alt.gewaehlt };
     if (fm.querySelector("input[name=akt]")) st.f.gewaehlt = true;
   }
   /** Beim Wechsel von Datum oder Sportart die Aktivitäten dieses Tages vorwählen (Triathlon: alle in Startreihenfolge). */
@@ -197,7 +214,8 @@
   }
   function oeffnen(r) {
     st.offen = true; st.fehler = ""; st.loeschen = null;
-    if (r) { st.id = r.id; st.f = { name: r.name, datum: r.datum, sport: r.sport, aktivitaeten: (r.aktivitaeten || []).map(String), serie: r.serie || "", serie_name: r.serie_name || "", notiz: r.notiz || "", gewaehlt: true }; }
+    if (r) { st.id = r.id; st.f = { name: r.name, datum: r.datum, sport: r.sport, aktivitaeten: (r.aktivitaeten || []).map(String), serie: r.serie || "", serie_name: r.serie_name || "", notiz: r.notiz || "", gewaehlt: true,
+      off_zeit: r.offiziell && isNum(r.offiziell.zeit_s) ? RN().hms(r.offiziell.zeit_s) : "", off_platz: r.offiziell && isNum(r.offiziell.platz) ? String(r.offiziell.platz) : "", off_von: r.offiziell && isNum(r.offiziell.von) ? String(r.offiziell.von) : "", off_alt: r.offiziell || null }; }
     else { st.id = null; st.f = leer(); }
   }
   const inbox = () => { const I = UI() && UI().Inbox; return I && I.data ? I : null; };
@@ -206,7 +224,8 @@
     const I = inbox(); if (!I) { st.fehler = "Speicher auf diesem Gerät nicht bereit."; return U.zeichnen(); }
     const liste = aktuelle(), f = st.f;
     const aus = RN().aus({ id: st.id, name: f.name, datum: f.datum, sport: f.sport, aktivitaeten: reihenfolge(f), serie: f.serie && f.serie !== "__neu" ? f.serie : "",
-      serie_name: f.serie === "__neu" ? f.serie_name : f.serie ? (reihen(liste).find(([id]) => id === f.serie) || [])[1] || "" : "", notiz: f.notiz }, C.D.activities, liste.map((r) => r.id));
+      serie_name: f.serie === "__neu" ? f.serie_name : f.serie ? (reihen(liste).find(([id]) => id === f.serie) || [])[1] || "" : "", notiz: f.notiz,
+      off_zeit: f.off_zeit, off_platz: f.off_platz, off_von: f.off_von, off_alt: f.off_alt }, C.D.activities, liste.map((r) => r.id));
     if (aus.fehler) { st.fehler = aus.fehler; return U.zeichnen(); }
     const e = aus.eintrag;
     if (f.serie && f.serie !== "__neu") e.serie = f.serie;

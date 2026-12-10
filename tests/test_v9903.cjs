@@ -146,5 +146,5 @@ test("Dokumentation und Zwischenspeicher: V9.90.3 in Änderungsliste, offenen Pu
   assert.match(R("docs/anleitung/karte-routen.md"), /mtb-anstieg-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /mtb-anstieg-1\.0/);
   assert.match(R("CLAUDE.md"), /test_v9903/);
-  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status|992-checkin|993-regler|994-rennen|995-checkin-uebersicht|996-rennen-erfassen|997-status-verlauf|998-trainingsdaten|999-rennen-verlauf|9910-vergleich-enduco|9911-rennen-ueberlagerung|9912-status-aendern|9913-krank-optik|9914-planliste)-2026-12-(?:0[789]|10)/);
+  assert.match(R("sw.js"), /notebook-v9(?:903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status|992-checkin|993-regler|994-rennen|995-checkin-uebersicht|996-rennen-erfassen|997-status-verlauf|998-trainingsdaten|999-rennen-verlauf|9910-vergleich-enduco|9911-rennen-ueberlagerung|9912-status-aendern|9913-krank-optik|9914-planliste|9915-rennen-offiziell)-2026-12-(?:0[789]|10)/);
 });
