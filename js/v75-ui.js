@@ -238,20 +238,26 @@
   const seitenNeu = () => { const E = M.einstellungen ? M.einstellungen() : null, sp = V75().sportenVon(E && E.sportart);
     SEITEN = SEITEN_ALLE.filter((x) => !["lauf", "rad", "schwimm"].includes(x) || sp.includes(x)); return SEITEN; };
   const TITEL = { allgemein: "Allgemein", lauf: "Laufen", rad: "Rad", schwimm: "Schwimmen", kraft: "Krafttraining", umfang: "Trainingsumfang" };
-  let FLOW = { zurueck: null, entwurf: null, entwurfStart: null };
+  let FLOW = { zurueck: null, entwurf: null, entwurfStart: null, liste: false, assi: false };
   const pfeil = () => ic("weiter", 18);
-  function zeile(attr, links, titel, satz, wert) {
-    return `<li><button type="button" ${attr}>${links}<span><b>${esc(titel)}</b>${satz ? `<small>${esc(satz)}</small>` : ""}</span><em>${esc(wert || "")}</em>${pfeil()}</button></li>`;
+  function zeile(attr, links, titel, satz, wert, marke) {
+    return `<li><button type="button" ${attr}>${links}<span><b>${esc(titel)}</b>${satz ? `<small>${esc(satz)}</small>` : ""}</span><em>${marke || ""}${esc(wert || "")}</em>${pfeil()}</button></li>`;
   }
+  /** V9.99.14 (Silas 10.12.2026, Vergleich mit den enduco-Bildern): grünes «Geändert» an der Zeile, deren Einstellung im Entwurf wartet (id oder id-…). */
+  const markeFuer = (...ids) => {
+    const P = Object.keys(pend());
+    return P.some((k) => ids.some((id) => k === id || k.startsWith(id + "-"))) ? '<span class="pe-geaendert zeile">Geändert</span>' : "";
+  };
   const ring = (sport, v, gross) => `<span class="pe-ring${gross ? " gross" : ""}" style="--sp:var(--sp-${sport})" aria-hidden="true">${isNum(v) ? Math.round(v) : "–"}</span>`;
-  const kopf = (i) => `<div class="pe-kopf"><span>Planeinstellungen</span><ol class="pe-punkte" aria-label="Schritt ${i + 1} von ${SEITEN.length}">${SEITEN.map((x, k) =>
+  const kopf = (i) => FLOW.liste ? `<div class="pe-kopf"><span>Planeinstellungen</span></div>` : `<div class="pe-kopf"><span>Planeinstellungen</span><ol class="pe-punkte" aria-label="Schritt ${i + 1} von ${SEITEN.length}">${SEITEN.map((x, k) =>
     `<li class="${k === i ? "an" : k < i ? "fertig" : ""}"${k === i ? ' aria-current="step"' : ""}><span class="sr-only">${esc(TITEL[x])}</span></li>`).join("")}</ol></div>`;
   const meldungHTML = (t) => `<p class="pe-meldung" role="status" aria-live="polite"${t ? "" : " hidden"}>${esc(t || "")}</p>`;
   /** Öffnet die Planeinstellungen. opt.seite = Index oder Name («umfang»), opt.zurueck = was «‹» auf dem ersten Blatt tut (sonst schliessen). */
   M.flow = function (opt) {
     opt = opt || {};
     if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;   // V7.9: Planeinstellungen nicht im Bearbeiten-Modus
-    FLOW = { zurueck: typeof opt.zurueck === "function" ? opt.zurueck : null, entwurf: null, entwurfStart: null };
+    // V9.99.14: ohne Seite (Plan verwalten, Profil, Link) öffnet die flache Liste wie bei enduco; mit Seite (z. B. «umfang») bleibt es die Folge
+    FLOW = { zurueck: typeof opt.zurueck === "function" ? opt.zurueck : null, entwurf: null, entwurfStart: null, liste: opt.seite == null && !opt.folge, assi: false };
     seitenNeu();
     const i = typeof opt.seite === "string" ? Math.max(0, SEITEN.indexOf(opt.seite)) : opt.seite;
     seite(isNum(i) && i >= 0 && i < SEITEN.length ? i : 0);
@@ -414,7 +420,7 @@
       : BA.E.start !== "fitness" ? "zurzeit nicht verwendet – Start mit «jetzt» und 20/50/30"
       : b.quelle !== "fitness" ? "zu wenig Training für die Last pro Stunde – Start mit «jetzt» × Anteil"
       : `Start ≈ ${hm(b.h)} pro Woche${b.eigen != null ? " · eigener Wert" : ""}`;
-    return zeile(`data-pe="basis" data-sport="${s}"`, ring(s, fit), "Basis-Fitness", satz);
+    return zeile(`data-pe="basis" data-sport="${s}"`, ring(s, fit), "Basis-Fitness", satz, "", markeFuer("pe-basis-" + s));
   }
   function seite(i, meldung) {
     seitenNeu(); i = Math.min(i, SEITEN.length - 1);
@@ -423,17 +429,39 @@
     let inhalt;
     if (s === "allgemein") {                                              // V7.6.1: wie «Allgemeine Planeinstellungen» bei enduco (Texte eigen)
       const vt = U66() && U66().verfuegbarkeitText ? U66().verfuegbarkeitText() : "";
-      inhalt = `<div class="blatt-titel">${ic("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Allgemein</h2>
-          <p class="sub">Wofür du trainierst und wann du trainieren kannst.</p></div>${meldungHTML(meldung)}
-        <ul class="v6-aktionen pe-liste">
-          ${zeile(`data-pe="sportart"`, ic("flagge", 22), "Sportart", sportartText(E))}
+      const zeilenAllg = `${zeile(`data-pe="sportart"`, ic("flagge", 22), "Sportart", sportartText(E), "", markeFuer("pe-sportart"))}
           ${zeile(`data-pe="verf"`, ic("kalender", 22), "Standardwoche", vt || "Zeit und Sportarten je Wochentag – gilt für jede Woche")}
           ${zeile(`data-pe="verfwoche"`, ic("kalender", 22), "Einzelne Woche", "Eine Kalenderwoche wählen und von Hand ändern – sonst gilt die Standardwoche")}
-          ${zeile(`data-pe="lang"`, ic("uhr", 22), "Tage für lange Einheiten", langText(E.lang))}
+          ${zeile(`data-pe="lang"`, ic("uhr", 22), "Tage für lange Einheiten", langText(E.lang), "", markeFuer("pe-lang"))}
           ${zeile(`data-pe="rennen"`, ic("flagge", 22), "Rennen", rennenSatz())}
           ${zeile(`data-pe="lager"`, ic("flagge", 22), "Trainingslager", lagerSatz(E))}
           ${zeile(`data-pe="tests"`, ic("tacho", 22), "Leistungstests", "Testkalender – die Seite schlägt die Termine vor")}
-          ${zeile(`data-pe="garmin"`, ic("geraet", 22), "Garmin senden", garminText(E))}</ul>
+          ${zeile(`data-pe="garmin"`, ic("geraet", 22), "Garmin senden", garminText(E), "", markeFuer("pe-garmin"))}`;
+      if (FLOW.liste) {                                                    // V9.99.14: flache Liste – jede Zeile öffnet ihr Blatt, Änderungen sammeln sich bis «Plan aktualisieren»
+        const BAl = BA, E2 = E, D2 = V76();
+        const sportZeile = (sp) => {
+          const b = BAl && BAl.ba ? BAl.ba[sp] : null, d = BAl && BAl.D ? BAl.D[sp] : null, fit = b ? b.fitness : d ? d.fitness : null;
+          const ind = E2.indoor && E2.indoor[sp] ? `Indoor-Phase ${tagKurz(E2.indoor[sp].von)} bis ${tagKurz(E2.indoor[sp].bis)}` : "keine Indoor-Phase";
+          return zeile(`data-pe-seite="${SEITEN.indexOf(sp)}"`, `<span class="pe-sp" style="--sp:var(--sp-${sp})">${V6().sportIcon(sp, 22)}</span>`, TITEL[sp],
+            `${isNum(fit) ? "Basis-Fitness " + Math.round(fit) + " · " : ""}${ind}`, "", markeFuer("pe-basis-" + sp, "pe-indoor-" + sp));
+        };
+        const sw = E2.schwimm || {}, poolL = sw.pool || (window.SWUI && window.SWUI.becken ? window.SWUI.becken() : 25);
+        const zeilenSport = SEITEN.filter((x) => x === "lauf" || x === "rad").map(sportZeile).join("")
+          + (SEITEN.includes("schwimm") ? zeile(`data-pe-seite="${SEITEN.indexOf("schwimm")}"`, `<span class="pe-sp" style="--sp:var(--sp-schwimm)">${V6().sportIcon("schwimm", 22)}</span>`, "Schwimmen",
+            `Bahn ${poolL} m · ${SW() ? SW().stileText(sw.stile) : "Kraul"}${sw.anfaenger ? " · Anfänger-Modus" : ""}`, "", markeFuer("pe-schwimm", "pe-basis-schwimm")) : "")
+          + zeile(`data-pe-seite="${SEITEN.indexOf("kraft")}"`, ic("kraft", 22), "Krafttraining", E2.kraft && E2.kraft.aktiv && D2 ? D2.text(E2.kraft) : "kein Krafttraining eingeplant", "", markeFuer("pe-kraft"))
+          + zeile(`data-pe-seite="${SEITEN.indexOf("umfang")}"`, ic("trend", 22), "Trainingsumfang",
+            `${E2.start === "fitness" ? "Start aus Basis-Fitness" : "Start mit «jetzt»"} · Steigerung ${E2.steigerung} % (${stufeText(E2.steigerung)})`, "", markeFuer("pe-start", "pe-steigerung"));
+        inhalt = `<div class="blatt-titel">${ic("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Planeinstellungen</h2>
+            <p class="sub">Tippe eine Zeile an. Änderungen sammeln sich hier – der Plan rechnet erst mit «Plan aktualisieren» neu.</p></div>${meldungHTML(meldung)}
+          <ul class="v6-aktionen pe-liste">${zeilenAllg}${zeilenSport}</ul>
+          <p class="hint">Die Standardwoche gilt für jede Woche; unter «Einzelne Woche» änderst du eine Woche von Hand (einen Tag auch im Tagesblatt). Die Tage für lange Einheiten gelten ab der nächsten Woche.
+            Beides sind Grenzen und Wünsche für den Vorschlag – was nicht passt, wird gemeldet, nie still verschoben. Rennen, Trainingslager und die Wochen gelten sofort.</p>
+          <p class="pe-assi"><button type="button" class="btn" data-pe-assi>Schritt für Schritt durchgehen</button></p>`;
+      } else inhalt = `<div class="blatt-titel">${ic("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Allgemein</h2>
+          <p class="sub">Wofür du trainierst und wann du trainieren kannst.</p></div>${meldungHTML(meldung)}
+        <ul class="v6-aktionen pe-liste">
+          ${zeilenAllg}</ul>
         <p class="hint">Die Standardwoche gilt für jede Woche; unter «Einzelne Woche» änderst du eine Woche von Hand (einen Tag auch im Tagesblatt). Die Tage für lange Einheiten gelten ab der nächsten Woche.
           Beides sind Grenzen und Wünsche für den Vorschlag – was nicht passt, wird gemeldet, nie still verschoben.</p>`;
     } else if (s === "lauf" || s === "rad") {
@@ -441,7 +469,7 @@
           <p class="sub">Was dein Plan ${esc(IM_SPORT[s])} berücksichtigt.</p></div>${meldungHTML(meldung)}
         <ul class="v6-aktionen pe-liste">
           ${basisZeile(s, BA)}
-          ${zeile(`data-pe="indoor" data-sport="${s}"`, ic("drinnen", 22), "Indoor-Phase", indoorSatz(E, s))}</ul>`;
+          ${zeile(`data-pe="indoor" data-sport="${s}"`, ic("drinnen", 22), "Indoor-Phase", indoorSatz(E, s), "", markeFuer("pe-indoor-" + s))}</ul>`;
     } else if (s === "schwimm") {
       const S = E.schwimm, pool = S.pool || (window.SWUI && window.SWUI.becken ? window.SWUI.becken() : 25);
       inhalt = `<div class="blatt-titel"><span class="pe-sp gross" style="--sp:var(--sp-schwimm)">${V6().sportIcon("schwimm", 34)}</span><h2 id="v59-ov-h" tabindex="-1">Schwimmen</h2>
@@ -487,15 +515,26 @@
     }
     const letzte = i === SEITEN.length - 1;
     const bn = M.entwurfAnzahl();
-    const entwurfHTML = bn ? `<div class="pe-entwurf" role="status">${M.entwurfMarke()}<span>${bn === 1 ? "1 Änderung wartet" : bn + " Änderungen warten"} auf den Plan.</span>
+    const liste = FLOW.liste, ueber = liste && i === 0;
+    if (ueber) { FLOW.entwurf = null; FLOW.entwurfStart = null; }                       // V9.99.14: flache Liste (ueber = die Liste selbst, sonst ein Blatt daraus)
+    const entwurfHTML = bn && !liste ? `<div class="pe-entwurf" role="status">${M.entwurfMarke()}<span>${bn === 1 ? "1 Änderung wartet" : bn + " Änderungen warten"} auf den Plan.</span>
         <div class="pe-entwurf-k"><button type="button" class="btn" data-pe-rueck>Änderungen rückgängig machen</button><button type="button" class="btn primary" data-pe-akt>Plan aktualisieren</button></div></div>` : "";
-    const ov = V59().blatt("pe", `${kopf(i)}${entwurfHTML}${inhalt}
-      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-pe-zur aria-label="${i === 0 ? (FLOW.zurueck ? "Zurück" : "Schliessen") : `Zurück zu ${esc(TITEL[SEITEN[i - 1]])}`}">${ic("zurueck", 22)}</button>
-        ${letzte ? `<button type="button" class="btn primary gross" data-pe-fertig>Fertig ${ic("haken", 18)}</button>` : `<button type="button" class="btn primary" data-pe-weiter>Weiter ${ic("weiter", 18)}</button>`}</div>`);
+    // Fuss: in der Liste mit Änderungen zuerst der Satz «Du hast n Änderungen vorgenommen …» und «Änderungen rückgängig machen», rechts «Plan aktualisieren»
+    const fussText = ueber && bn ? `<div class="pe-fuss-text" role="status"><p>Du hast ${bn === 1 ? "1 Änderung" : bn + " Änderungen"} vorgenommen. Du kannst weitere machen, bevor der Plan neu rechnet.</p>
+        <button type="button" class="pe-fuss-link" data-pe-rueck>Änderungen rückgängig machen</button></div>` : "";
+    const zurLabel = i === 0 ? (FLOW.zurueck ? "Zurück" : "Schliessen") : liste ? "Zurück zur Liste" : `Zurück zu ${esc(TITEL[SEITEN[i - 1]])}`;
+    const hauptKnopf = ueber ? (bn ? `<button type="button" class="btn primary gross" data-pe-akt>Plan aktualisieren ${ic("haken", 18)}</button>` : "")
+      : liste && !letzte ? `<button type="button" class="btn primary gross" data-pe-liste>Fertig ${ic("haken", 18)}</button>`
+      : letzte ? `<button type="button" class="btn primary gross" data-pe-fertig>Fertig ${ic("haken", 18)}</button>` : `<button type="button" class="btn primary" data-pe-weiter>Weiter ${ic("weiter", 18)}</button>`;
+    const ov = V59().blatt("pe", `${ueber ? "" : kopf(i)}${entwurfHTML}${inhalt}
+      <div class="blatt-fuss${fussText ? " pe-fuss" : ""}">${fussText}<button type="button" class="btn-zurueck" data-pe-zur aria-label="${zurLabel}">${ic("zurueck", 22)}</button>${hauptKnopf}</div>`);
     ov.querySelector("[data-pe-zur]").onclick = () => {
       if (s === "umfang") { FLOW.entwurf = +ov.querySelector("[data-per]").value; const g = ov.querySelector('[data-pes][aria-checked="true"]'); if (g) FLOW.entwurfStart = g.dataset.pes; }
-      if (i > 0) seite(i - 1); else if (FLOW.zurueck) FLOW.zurueck(); else V59().schliessen();
+      if (i > 0) seite(liste ? 0 : i - 1); else if (FLOW.assi) { FLOW.liste = true; FLOW.assi = false; seite(0); } else if (FLOW.zurueck) FLOW.zurueck(); else V59().schliessen();
     };
+    const li = ov.querySelector("[data-pe-liste]"); if (li) li.onclick = () => seite(0);
+    const assi = ov.querySelector("[data-pe-assi]"); if (assi) assi.onclick = () => { FLOW.liste = false; FLOW.assi = true; seite(0); };
+    ov.querySelectorAll("[data-pe-seite]").forEach((b) => (b.onclick = () => seite(+b.dataset.peSeite)));
     ov.querySelectorAll("[data-pe]").forEach((b) => (b.onclick = () => unterBlatt(b.dataset.pe, b.dataset.sport || b.dataset.mo, i)));
     const rueck = ov.querySelector("[data-pe-rueck]"), akt = ov.querySelector("[data-pe-akt]");
     if (rueck) rueck.onclick = () => { M.entwurfVerwerfen(); seite(i, "Änderungen rückgängig gemacht."); };
@@ -512,7 +551,7 @@
       if (f) { anf.checked = !anf.checked; anf.disabled = false; const p = ov.querySelector(".pe-meldung"); if (p) { p.textContent = f; p.hidden = false; } return; }
       seite(i, (anf.checked ? "Anfänger-Modus an" : "Anfänger-Modus aus") + ". Vorgemerkt – «Plan aktualisieren» übernimmt es.");
     };
-    if (letzte) umfangBinden(ov, BA.E); else ov.querySelector("[data-pe-weiter]").onclick = () => seite(i + 1);
+    if (letzte) umfangBinden(ov, BA.E); else { const w = ov.querySelector("[data-pe-weiter]"); if (w) w.onclick = () => seite(i + 1); }
   }
   /** Trainingsumfang: Start und Steigerung live in der Kurve; «Fertig ✓» speichert, was sich geändert hat (gilt ab der nächsten Woche). */
   function umfangBinden(ov, E) {
@@ -538,12 +577,14 @@
       const v = +inp.value, b = ev.currentTarget, L = [];
       if (start !== E.start) L.push(["pe-start", { art: start }]);
       if (v !== E.steigerung) L.push(["pe-steigerung", { wert: v }]);
-      if (!L.length && !M.entwurfAnzahl()) { V59().schliessen(); return; }
+      if (!L.length && !M.entwurfAnzahl()) { if (FLOW.liste) seite(0); else V59().schliessen(); return; }
       b.disabled = true;
       for (const [id, felder] of L) {
         const f = await sichern(id, felder);
         if (f) { b.disabled = false; const p = ov.querySelector("[data-pef]"); p.textContent = f; p.hidden = false; return; }
       }
+      // V9.99.14: in der flachen Liste ist «Fertig» nur Zurück zur Liste – die Änderung wartet dort («Geändert»), erst «Plan aktualisieren» rechnet neu
+      if (FLOW.liste) { FLOW.entwurf = null; FLOW.entwurfStart = null; seite(0, L.length ? "Trainingsumfang vorgemerkt – «Plan aktualisieren» übernimmt ihn." : ""); return; }
       // «Fertig» = Plan aktualisieren: alle gesammelten Änderungen der Folge werden übernommen
       const n = M.entwurfAnzahl(), f2 = await M.planAktualisieren();
       if (f2) { b.disabled = false; const p = ov.querySelector("[data-pef]"); p.textContent = f2; p.hidden = false; return; }

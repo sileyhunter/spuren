@@ -58,7 +58,10 @@ def main():
         s.evaluate("window.__mp = 0; document.addEventListener('meinplan', () => { window.__mp++; })")
         pruefe("Profil: ohne Änderung keine Marke", s.locator("#profil-seite .pe-geaendert").count() == 0)
         s.locator("#profil-seite [data-esz=plan-einstellungen]").click()
-        s.wait_for_selector(".pe-kopf", timeout=8000)
+        # V9.99.14: Planeinstellungen öffnen als flache Liste; die Folge mit «Weiter» steckt hinter «Schritt für Schritt durchgehen»
+        s.wait_for_selector("[data-pe-assi]", timeout=8000)
+        s.locator("[data-pe-assi]").click()
+        s.wait_for_selector(".pe-punkte", timeout=8000)
         # bis zur Seite Schwimmen weiter
         for _ in range(6):
             if s.locator("[data-pe-anf]").count():

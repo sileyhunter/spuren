@@ -2487,3 +2487,17 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .kachel .k-kopf { color: var(--fg); font-weight: 700; }
 .kachel .k-wert { font: 700 13px/1.25 var(--f-body); letter-spacing: .07em; text-transform: uppercase; }
 .kachel { min-height: 86px; }
+
+/* ===== V9.99.14 planeinstellungen-liste-1.0 (Silas 10.12.2026: «nächste Einstellungen», Vergleich mit den enduco-Bildern; Gestaltung und Texte eigen) =====
+   Planeinstellungen als flache Liste: Zeile öffnet ihr Blatt, grünes «Geändert» an gesammelten Änderungen, Fuss mit Satz, «Änderungen rückgängig machen» und «Plan aktualisieren». */
+.pe-geaendert.zeile { margin-right: 8px; padding: 3px 9px; background: var(--ok-bg); color: var(--ok-text); font-size: 11px; letter-spacing: .02em; }
+.pe-liste em:empty { display: none; }
+.pe-liste li > button { align-items: center; }
+.pe-liste > li > button > em { display: inline-flex; align-items: center; }
+.blatt-fuss.pe-fuss, .v5-overlay > .te-box > .blatt-fuss.pe-fuss { flex-wrap: wrap; padding-top: 16px; background: linear-gradient(to top, var(--sheet) 94%, transparent); }
+.pe-fuss-text { flex: 1 0 100%; display: grid; gap: 4px; padding: 4px 2px 6px; font-size: 13px; line-height: 1.4; color: var(--fg); }
+.pe-fuss-text p { margin: 0; }
+.pe-fuss-link { justify-self: start; padding: 4px 0; background: none; border: 0; color: var(--fg); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pe-fuss-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pe-assi { margin: 6px 0 4px; text-align: center; }
+.pe-assi .btn { background: none; border: 0; color: var(--muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

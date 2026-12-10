@@ -34,7 +34,7 @@ test("Version und Doku: V9.80.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitu
   assert.match(R("CHANGELOG.md"), /## V9\.80\.0 · 07\.12\.2026 · Test-Roboter für die ganze Seite, Legende weicht dem Ebenen-Blatt/);
   assert.match(R("CHANGELOG.md"), /roboter-1\.0/); assert.match(R("CHANGELOG.md"), /legende-ebenen-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /\n279\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-0[6789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|10)"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9800\.cjs/);
   assert.match(R("CLAUDE.md"), /tools\/roboter\.py/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.80\.0 \(Test-Roboter/);
