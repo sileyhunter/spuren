@@ -505,6 +505,9 @@ Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus de
 - **Rennen als Anker:** Taper, Rennwoche und B-Rennen mit Mini-Taper und Erholungswoche danach bestehen seit V6.4 (`V64.woche`, `AN.saison`); unverändert.
 - Regel ändern = `pauseGrund` und `keinTraining` in `js/v66.js`, `V74UI.autoErholung`, `tests/test_v9760.cjs`.
 
+## Coach-Vorschläge immer als Frage (V9.99.18, coach-auto-1.2; Silas am 10.12.2026)
+Silas am 10.12.2026 («Coach-Vorschläge: immer fragen»): `V83.AUTO` ist leer, die Seite nimmt **keinen** Vorschlag des Coaches mehr still an (frühere Liste: ausgefallen, nachholen, zeit, umfang, morgen, last). Jeder Vorschlag erscheint als Karte auf Home und im Tagesblatt und wirkt erst mit Tipp (Option 0 = Vorschlag des Coaches). Das überholt die Aussage vom 6.12. («ich brauche keine Mitteilung … ich vertraue dir»). Der Mechanismus (`still()`, `autoAnnehmen`, Rücknahme eines Nachholens, wenn die Aktivität nachgetragen wird) bleibt im Code; wieder still: Anlässe in `V83.AUTO` eintragen. Die beiden Abschnitte unten (coach-auto-1.0/1.1) beschreiben diesen Mechanismus.
+
 ## Auffälliger Morgen und härtere Einheit gestern: von selbst (V9.77.0, coach-auto-1.1; Silas am 6.12.2026)
 - `V83.AUTO` enthält jetzt auch «morgen» und «last». `V83UI.autoAnnehmen()` nimmt Option 0 an: die harte Einheit mit der lockeren derselben Sportart an einem späteren Tag tauschen (`tauschen()` in `js/v83.js`), sonst die harte Einheit locker (`locker()`). Schmerzen («schmerz») und Tagesform («gang») bleiben eine Frage.
 - **Neue Zonen nach dem Laktattest:** nichts zu tun. Alle Ziele und der Versand rechnen live mit dem aktiven Zonenprofil (`TR().zonen(D.zonen).skalen`); die Bestätigung des Tests (B1) und die Freigabe des Profils bleiben von Hand (Datenqualität). Schon gesendete Einheiten behalten ihre alten Ziele bis zum erneuten Senden.

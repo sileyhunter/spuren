@@ -1,5 +1,10 @@
 # Änderungen
 
+## V9.99.18 · 10.12.2026 · Coach-Vorschläge immer als Frage (coach-auto-1.2)
+Silas am 10.12.2026 («Coach-Vorschläge: immer fragen») auf die Frage nach dem Vergleich Seite gegen enduco und den Szenarien mit den echten Daten (`claude/befund-szenarien-10-12.md`, `claude/entscheidungen-enduco-10-12.md`). Bisher nahm die Seite die Vorschläge «ausgefallen», «nachholen», «zeit», «umfang», «morgen» und «last» still an (coach-auto-1.0/1.1, Silas am 6.12.: «ich brauche keine Mitteilung … ich vertraue dir»). Im Test mit seinen Daten wurde dabei einmal ein ganzer Samstag umgebaut, ohne dass er gefragt wurde.
+- **`V83.AUTO` ist leer:** jeder Vorschlag erscheint als Frage (Karte auf Home, Tagesblatt) und wird erst mit Tipp angenommen; Schmerzen und Tagesform waren schon immer Fragen. Der Mechanismus der stillen Annahme bleibt im Code (`still()`, `autoAnnehmen`, Rücknahme bei nachgetragener Aktivität); wieder still: Anlässe in `V83.AUTO` eintragen.
+- `js/v83.js` (`V83.AUTO`, `VERSIONS.auto`), `sw.js` (Cache `notebook-v99918-coach-fragt-2026-12-10`), `tests/test_v99918.cjs`, `tests/test_v9750.cjs` und `tests/test_v9770.cjs` (der Mechanismus wird dort mit gesetzter Liste weiter geprüft).
+
 ## V9.99.17 · 10.12.2026 · Wochenbeschriftung folgt der Planung nach dem Trainingslager (lager-wochenart-1.0)
 Silas am 10.12.2026 (Screenshot der Phasenliste, 22:33): «Belastung 1» stand bei der Woche nach dem Trainingslager, obwohl der Plan sie als Erholungswoche rechnet (weniger TL als die Erholungswoche davor). Ursache: die Planung (`V75.rampe` mit `V75.lagerWochen`) macht aus der Lagerwoche eine Lastwoche und aus der Woche danach eine Erholungswoche, die Beschriftung (`V66.wochenart`) zählte weiter den Rhythmus ohne Lager.
 - **Neu `V75UI.wochenMitLager(wochen)`** (`js/v75-ui.js`): die Wochen der Saison mit den Trainingslagern der Planeinstellungen, genau wie die Planung sie rechnet. Phasenliste (`js/v6-plan.js`) sowie Kalender und Wochenblatt (`M.wochenart` in `js/v66-ui.js`) beschriften damit; `V66.wochenart` selbst bleibt unverändert.

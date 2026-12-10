@@ -27,7 +27,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.1", auto: "coach-auto-1.1", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.1", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -54,8 +54,10 @@
   V83.TOLERANZ = 5;
   const LOCKER = { rad: "rad_locker", lauf: "lauf_locker", schwimm: "schwimm_locker" };
   V83.LOCKER = LOCKER;
-  /** V9.75.0 coach-auto-1.0: diese Vorschläge nimmt die Seite selbst an (Option 0, der Vorschlag des Coaches); alle anderen bleiben eine Frage (Schmerzen, Tagesform) */
-  V83.AUTO = ["ausgefallen", "nachholen", "zeit", "umfang", "morgen", "last"];   // V9.77.0 coach-auto-1.1: auch «morgen» (ein auffälliger Morgen: harte Einheit tauschen, sonst locker) und «last» (gestern härter als geplant: harte Einheit tauschen, sonst locker)
+  /** V9.75.0 coach-auto-1.0: diese Vorschläge nahm die Seite selbst an (Option 0); alle anderen blieben eine Frage (Schmerzen, Tagesform).
+   *  V9.99.18 coach-auto-1.2 (Silas 10.12.2026, «Coach-Vorschläge: immer fragen»): die Liste ist leer – jeder Vorschlag erscheint als Frage, nichts wird still angenommen.
+   *  Das überholt seine Aussage vom 6.12. («ich brauche keine Mitteilung … ich vertraue dir»). Wieder still: Einträge in die Liste setzen (frühere Liste: ausgefallen, nachholen, zeit, umfang, morgen, last). */
+  V83.AUTO = [];
   const ANLASS = ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang"];
   V83.ANLASS = ANLASS;
   const ARTEN = ["tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1"];

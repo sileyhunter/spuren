@@ -14,15 +14,14 @@ const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), 
 const planTage = (sim, mo) => Array.from({ length: 7 }, (_, i) => sim.plan(addDays(mo, i)).plan.map((e) => `${e.id}/${e.dauer}`));
 
 test("Versionen und Liste der stillen Vorschläge", () => {
-  assert.equal(V83.VERSIONS.auto, "coach-auto-1.1");
-  for (const a of ["ausgefallen", "nachholen", "zeit", "umfang", "morgen", "last"]) assert.ok(V83.AUTO.includes(a), a);
-  assert.ok(V83.AUTO.every((a) => V83.ANLASS.includes(a)));
-  assert.ok(!V83.AUTO.includes("schmerz") && !V83.AUTO.includes("gang"), "Schmerzen und Tagesform bleiben eine Frage");
+  assert.equal(V83.VERSIONS.auto, "coach-auto-1.2");   // V9.99.18: Silas 10.12.2026 «Coach-Vorschläge: immer fragen» – die Liste der stillen Vorschläge ist leer (siehe tests/test_v99918.cjs)
+  assert.deepEqual(V83.AUTO, []);
 });
 
 test("Abnahme Simulator: Mittwoch deutlich härter gefahren als geplant – die harte Einheit am Donnerstag wird ohne Zutun locker", async () => {
   const mi = addDays(W3, 2), don = addDays(W3, 3);
-  const sim = simulator({ start: START }); await sim.tage(START, 14); sim.S.tag(W3, "07:00");
+  const sim = simulator({ start: START }); sim.win.V83.AUTO.push("ausgefallen", "nachholen", "zeit", "umfang", "morgen", "last");   // Mechanismus der stillen Annahme bleibt (Standard seit coach-auto-1.2: leer)
+  await sim.tage(START, 14); sim.S.tag(W3, "07:00");
   let vor = null, nach = null, vorschlag = null, ok = null, zweites = null;
   await sim.tage(W3, 4, {
     ausfuehren: (d) => (d === mi ? [{ sport: "rad", min: 80, tss: 150 }] : null),

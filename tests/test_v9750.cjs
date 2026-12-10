@@ -19,9 +19,7 @@ const planTage = (sim, mo) => Array.from({ length: 7 }, (_, i) => sim.plan(addDa
 test("Versionen und Liste der stillen Vorschläge", () => {
   assert.equal(V66.VERSIONS.leise, "anpassung-leise-1.0");
   assert.match(V83.VERSIONS.auto, /^coach-auto-1\.\d$/);
-  for (const a of ["ausgefallen", "nachholen", "zeit", "umfang"]) assert.ok(V83.AUTO.includes(a), a);
-  assert.ok(V83.AUTO.every((a) => V83.ANLASS.includes(a)));
-  assert.ok(!V83.AUTO.includes("schmerz") && !V83.AUTO.includes("gang"), "Schmerzen und Tagesform bleiben eine Frage");
+  assert.deepEqual(V83.AUTO, [], "seit coach-auto-1.2 (V9.99.18, Silas 10.12.2026 «immer fragen») nimmt die Seite nichts still an");
 });
 
 test("Leise: eine Änderung der Verfügbarkeit verschiebt Einheiten, aber keine Berichtskarte erscheint", async () => {
@@ -46,6 +44,7 @@ test("Karte bleibt, wo Silas etwas wissen oder entscheiden muss: «Anpassen» (V
 
 test("Coach-auto: der Umfang-Vorschlag (fehlender Lauf-Umfang nach ausgelassenem Dienstag) wird ohne Zutun angenommen; die Tagesform-Frage bleibt offen", async () => {
   const sim = await neu(W2, 7), di = addDays(W2, 1), mi = addDays(W2, 2);
+  sim.win.V83.AUTO.push("ausgefallen", "nachholen", "zeit", "umfang");   // Mechanismus der stillen Annahme bleibt (Standard seit coach-auto-1.2: leer)
   let vorher = null, danach = null, ok = null, offen = null, zweites = null;
   await sim.tage(W2, 3, {
     ausfuehren: (d) => (d === di ? [] : null),
