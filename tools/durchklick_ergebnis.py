@@ -21,7 +21,7 @@ _spec.loader.exec_module(_dk)
 ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 # Wochenzustand der Demo als Text (Tag: Titel/Dauer, …) – vorher und nach «Verwerfen» muss er gleich sein
-STAND = """() => { const mo = window.V78.montag(new Date().toISOString().slice(0, 10)), st = window.V66UI.stand(mo);
+STAND = """() => { const mo = window.V78.montag(new Date().toLocaleDateString('sv-SE')), st = window.V66UI.stand(mo);
   return JSON.stringify(st.liste.map((x) => [x.date, x.titel, x.dauer])); }"""
 
 
@@ -64,7 +64,7 @@ def main():
         # (1) Bearbeiten-Modus: Griff per Tastatur (Klick ohne Maus), Tag wählen
         s.click("#kal-bearb")
         s.wait_for_selector("[data-k4anp]", timeout=8000)
-        s.evaluate("""() => { const h = new Date().toISOString().slice(0, 10);
+        s.evaluate("""() => { const h = new Date().toLocaleDateString('sv-SE');
           const z = Array.from(document.querySelectorAll('.k4-e-ed')).find((r) => r.dataset.k4d > h && r.querySelector('[data-k4zieh]'));
           z.querySelector('[data-k4zieh]').click(); }""")
         s.wait_for_selector("[data-k4nach]", timeout=8000)
@@ -78,7 +78,7 @@ def main():
         s.click("[data-k4ev]")
         s.wait_for_timeout(500)
         pruefe("Bearbeiten: Verwerfen, Meldung", s.locator("#kal-meldung").inner_text().startswith("Änderung verworfen"), s.locator("#kal-meldung").inner_text())
-        s.evaluate("""() => { const h = new Date().toISOString().slice(0, 10);
+        s.evaluate("""() => { const h = new Date().toLocaleDateString('sv-SE');
           const z = Array.from(document.querySelectorAll('.k4-e-ed')).find((r) => r.dataset.k4d > h && r.querySelector('[data-k4zieh]'));
           z.querySelector('[data-k4zieh]').click(); }""")
         s.wait_for_selector("[data-k4nach]", timeout=8000)
@@ -94,7 +94,7 @@ def main():
         pruefe("Bearbeiten beendet, Woche wie vorher", s.evaluate(STAND) == vor)
 
         # (2) direkt: Einheit → Datum → Tag
-        s.evaluate("""() => { const h = new Date().toISOString().slice(0, 10);
+        s.evaluate("""() => { const h = new Date().toLocaleDateString('sv-SE');
           const b = Array.from(document.querySelectorAll('button[data-k4e]')).find((x) => x.dataset.k4d > h); b.click(); }""")
         s.wait_for_selector("[data-v73=datum]", timeout=8000)
         s.click("[data-v73=datum]")

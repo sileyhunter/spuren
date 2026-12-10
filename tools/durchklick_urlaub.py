@@ -22,8 +22,8 @@ _spec.loader.exec_module(_dk)
 ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 # Einheiten der Woche ab heute (Datum → Anzahl), aus Mein Plan der Demo
-EINHEITEN = """() => { const h = new Date().toISOString().slice(0, 10), out = {};
-  for (let w = 0; w < 3; w++) { const mo = window.V78.montag(new Date(Date.now() + w * 7 * 864e5).toISOString().slice(0, 10)), st = window.V66UI.stand(mo);
+EINHEITEN = """() => { const h = new Date().toLocaleDateString('sv-SE'), out = {};
+  for (let w = 0; w < 3; w++) { const mo = window.V78.montag(new Date(Date.now() + w * 7 * 864e5).toLocaleDateString('sv-SE')), st = window.V66UI.stand(mo);
     if (st) for (const x of st.liste) out[x.date] = (out[x.date] || 0) + 1; }
   return JSON.stringify(out); }"""
 

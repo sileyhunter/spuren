@@ -52,6 +52,7 @@ def main():
                 route.abort()
 
         s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
+        s.clock.set_fixed_time("2026-12-09T09:00:00+01:00")      # fester Mittwoch: «Anpassen» findet nur dann sicher einen anderen Plan (am Wochenende gibt es nur einen)
         s.goto(f"http://127.0.0.1:{port}/demo.html#kalender")
         s.wait_for_selector("#kal-bearb", state="visible", timeout=15000)
         s.wait_for_timeout(1000)

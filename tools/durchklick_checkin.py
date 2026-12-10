@@ -92,7 +92,7 @@ def main():
         s.locator('[data-ci="speichern"]').click()
         s.wait_for_function("document.querySelectorAll('.ci-range').length === 0", timeout=10000)
         s.wait_for_timeout(500)
-        e = s.evaluate("(() => { const I = window.V5UI.Inbox; const d = new Date().toISOString().slice(0, 10); const L = ((I && I.data && I.data.befinden) || []).filter((x) => x.date === d); return L.length ? L[L.length - 1] : null; })()")
+        e = s.evaluate("(() => { const I = window.V5UI.Inbox; const d = new Date().toLocaleDateString('sv-SE'); const L = ((I && I.data && I.data.befinden) || []).filter((x) => x.date === d); return L.length ? L[L.length - 1] : null; })()")
         pruefe("Eintrag gespeichert: Stufen 1–7, schlaf 1, muede 7, Rest 4, Schmerz leicht (Knie), Notiz", bool(e) and e["schlaf"] == 1 and e["muede"] == 7 and e["muskel"] == 4 and e["stress"] == 4 and e.get("motivation") == 4
                and e.get("schmerz", {}).get("stufe") == "leicht" and e.get("notiz") == "Testnotiz" and e.get("skala") == 7, str(e))
         pruefe("Home: «Check-in erledigt»", "Check-in erledigt" in s.locator("#checkin").inner_text())
