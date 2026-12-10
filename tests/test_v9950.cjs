@@ -35,5 +35,5 @@ test("Dokumentation und Zwischenspeicher: V9.95.0", () => {
   assert.match(R("docs/offen-nach-v55.md"), /plan-enduco-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /plan-enduco-1\.0/);
   assert.match(R("CLAUDE.md"), /test_v9950/);
-  assert.match(R("sw.js"), /notebook-v99[5-9][0-9]-[a-z-]+-2026-12-/);
+  assert.match(R("sw.js"), /notebook-v99[5-9][0-9]{1,2}-[a-z-]+-2026-12-/);
 });

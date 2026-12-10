@@ -112,13 +112,13 @@ test("Einbindung: Skripte nach v78-ui.js, Service Worker kennt beide Dateien, Ca
   assert.ok(h.indexOf('<script src="js/formkurve.js"></script>') < a);
   const sw = R("sw.js");
   assert.ok(sw.includes('"js/status-verlauf.js", "js/status-verlauf-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten|99-rennen-verlauf)-2026-12-09"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco)-2026-12-09"/);
   assert.ok(R("demo.html").includes('<script src="js/status-verlauf-ui.js"></script>'), "Demo neu erzeugt (tools/make_demo.py)");
 });
 
 test("Oberfläche: Karte in der Analyse, Blatt mit Zeitraum, Linie, Ziehen, Sportfilter, Tage je Zustand; Link in «Optionen für heute»", () => {
   const u = R("js/status-verlauf-ui.js");
-  for (const s of ["U.kartenInhalt = function", "U.blatt = function", 'data-sv-zr="', 'data-sv-sp="', "Tage je Zustand", "Auswahl zurücksetzen", "Zu Tagesbeginn", 'class="sv-plot" tabindex="0"', "pointerdown", "pointermove", "ArrowLeft", "setPointerCapture",
+  for (const s of ["U.kartenInhalt = function", "U.blatt = function", 'data-sv-zr="', 'data-sv-w="', "U.sportWahl = function", "Tage je Zustand", "Auswahl zurücksetzen", "Zu Tagesbeginn", 'class="sv-plot" tabindex="0"', "pointerdown", "pointermove", "ArrowLeft", "setPointerCapture",
     "von ${n} Tagen mit Wert", "kein medizinisches Mass", 'V59().blatt("status-verlauf"']) assert.ok(u.includes(s), s);
   assert.match(u, /e\.key === "Escape" && S\.sel != null/, "Esc ohne Auswahl schliesst das Blatt wie überall");
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(u.replace(/&#39;/g, "")), "keine festen Farben im Skript, nur Variablen");
@@ -134,7 +134,7 @@ test("Oberfläche: Karte in der Analyse, Blatt mit Zeitraum, Linie, Ziehen, Spor
 
 test("CSS: nur Variablen, kein .sub, alle Klassen des Blatts vorhanden; Bewegung nur ohne «Bewegung reduzieren»", () => {
   const c = R("css/v6.css"), t = c.slice(c.indexOf("V9.99.7 status-verlauf-1.0"));
-  for (const k of [".sv-intro", ".sv-kopf", ".sv-gross", ".sv-chip", ".sv-plot", ".sv-bg", ".sv-band", ".sv-b-wenig", ".sv-b-sehr", ".sv-lin", ".sv-l-ueblich", ".sv-mark", ".sv-pt", ".sv-ax", ".sv-sport", ".sv-balken", ".sv-liste", ".sv-zeile", ".sv-zahl", ".sv-fuss", ".sv-mini", ".sv-wort"]) assert.ok(t.includes(k), k);
+  for (const k of [".sv-nav", ".sv-pfeil", ".sv-kopf", ".sv-kz", ".sv-bel", ".sv-chip", ".sv-plot", ".sv-bg", ".sv-band", ".sv-b-wenig", ".sv-b-sehr", ".sv-gitter", ".sv-lin", ".sv-l-ueblich", ".sv-mark", ".sv-pt", ".sv-ax", ".sv-liste", ".sv-zeile", ".sv-erkl", ".sv-fuss", ".sv-pille", ".sv-sw", ".sv-mini", ".sv-wort"]) assert.ok(t.includes(k), k);
   const ohne = t.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(ohne), "keine festen Farben");
   assert.ok(!/rgba?\(/.test(ohne), "kein rgba");

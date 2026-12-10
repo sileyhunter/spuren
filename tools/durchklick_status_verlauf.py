@@ -1,6 +1,7 @@
-"""Durchklick-Test Training Status (V9.99.7, status-verlauf-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Demo-Daten).
+"""Durchklick-Test Training Status (V9.99.7, status-verlauf-1.0; V9.99.10 nach dem Vergleich mit den enduco-Bildern angepasst): Chrome headless gegen demo.html (iPhone-Format, erfundene Demo-Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_status_verlauf.py [Ordner für Bilder]
+V9.99.10: kein Symbol und keine Einleitung oben, Pfeile ‹ › verschieben den Zeitraum, Kopf mit Ermüdung und Fitness in TL, Sportart über Knopf unten und Auswahlblatt, «Auswahl zurücksetzen» unten.
 Geprüft wird: Analyse → Karte «Training Status» (Zahl, Stufe, «üblich, 3 Monate», kleine Linie) → Blatt mit Zahl und Stufe zu Tagesbeginn, Zeitraum 1M/3M/6M/1J (Anzahl der Tage wechselt,
 Achse wechselt), Linie in Stufenfarben, Ziehen über das Diagramm zeigt Datum und Wert (Marke, «Auswahl zurücksetzen»), Pfeiltasten, Sportfilter (Rad, Laufen, Schwimmen), «Tage je Zustand»
 (Prozent je Stufe, Summe 100), Filter der Analyse wird übernommen, «Optionen für heute» → «Training Status» → ‹ führt zurück; helle Ansicht; Blatt passt auf den Bildschirm
@@ -68,13 +69,19 @@ def main():
         s.wait_for_timeout(300)
         ov = s.locator("#v59-ov")
         t = ov.inner_text()
-        pruefe("Blatt: Titel, Zahl, Stufe, «Zu Tagesbeginn», Tage je Zustand", "training status" in t.lower() and "zu tagesbeginn" in t.lower() and "tage je zustand" in t.lower() and re.search(r"\d,\d\d", t) is not None, t[:200])
+        pruefe("Blatt: Titel, Zahl, Stufe, «Zu Tagesbeginn», Erklärung unten", "training status" in t.lower() and "zu tagesbeginn" in t.lower() and "so liest du den status" in t.lower() and re.search(r"\d,\d\d", t) is not None, t[:200])
+        pruefe("Titel ohne Symbol, ohne Einleitung oben (wie bei enduco)", ov.locator(".blatt-titel svg").count() == 0 and ov.locator(".sv-intro").count() == 0)
+        bel = ov.locator(".sv-bel").inner_text()
+        pruefe("Kopf: Ermüdung (7 Tage) und Fitness (42 Tage) in TL", re.search(r"Ermüdung \(7 Tage\)\s+\d+ TL", bel) is not None and re.search(r"Fitness \(42 Tage\)\s+\d+ TL", bel) is not None, bel)
+        pruefe("Zeitraum: Datumsbereich mit Jahr, › gesperrt, ‹ frei", re.search(r"\d+\. \w+\.? – \d+\. \w+\.? 20\d\d", ov.locator(".sv-zeit").inner_text()) is not None
+               and ov.locator('[data-sv-nav="-1"]').is_disabled() and ov.locator('[data-sv-nav="1"]').is_enabled(), ov.locator(".sv-zeit").inner_text())
+        pruefe("Unten: Zurück-Knopf und weisse Pille mit der Sportart «Alle Sportarten»", ov.locator(".blatt-fuss .btn-zurueck").count() == 1 and "Alle Sportarten" in ov.locator('[data-sv="sport"]').inner_text())
         pruefe("Zeitraum: vier Knöpfe, 3M gewählt", ov.locator("[data-sv-zr]").count() == 4 and ov.locator('[data-sv-zr="3M"]').get_attribute("aria-pressed") == "true")
         pruefe("Linie in Stufenfarben (mindestens ein Stück)", ov.locator(".sv-plot .sv-l").count() >= 1)
         pruefe("vier Bänder, vier Zeilen «Tage je Zustand»", ov.locator(".sv-band").count() == 4 and ov.locator(".sv-zeile").count() == 4)
 
         def prozente():
-            return [int(x) for x in re.findall(r"(\d+) %", " ".join(ov.locator(".sv-zeile .sv-zahl").all_inner_texts()))]
+            return [int(x) for x in re.findall(r"(\d+) %", " ".join(ov.locator(".sv-zeile .sv-pct").all_inner_texts()))]
 
         p3 = prozente()
         pruefe("Prozente der Stufen ergeben 100", sum(p3) == 100 and len(p3) == 4, str(p3))
@@ -84,8 +91,8 @@ def main():
         for zr, tage in (("1M", 30), ("6M", 182), ("1J", 365), ("3M", 91)):
             ov.locator(f'[data-sv-zr="{zr}"]').click()
             s.wait_for_timeout(200)
-            pruefe(f"{zr}: {tage} Tage, gewählt, Achse mit vier Angaben", re.search(rf"von {tage} Tagen mit Wert|Kein Tag mit Wert", ov.locator(".sv-fuss").inner_text()) is not None
-                   and ov.locator(f'[data-sv-zr="{zr}"]').get_attribute("aria-pressed") == "true" and ov.locator(".sv-ax span").count() == 4, ov.locator(".sv-fuss").inner_text())
+            pruefe(f"{zr}: {tage} Tage, gewählt, Achse mit fünf Angaben", re.search(rf"von {tage} Tagen mit Wert|Kein Tag mit Wert", ov.locator(".sv-fuss").inner_text()) is not None
+                   and ov.locator(f'[data-sv-zr="{zr}"]').get_attribute("aria-pressed") == "true" and ov.locator(".sv-ax span").count() == 5, ov.locator(".sv-fuss").inner_text())
             if zr == "1J":
                 pruefe("1J: Achse mit Jahreszahl (zwei Stellen)", re.search(r"\d+\.\d+\.\d\d", " ".join(ov.locator(".sv-ax span").all_inner_texts())) is not None, " ".join(ov.locator(".sv-ax span").all_inner_texts()))
                 s.screenshot(path=str(BILDER / "blatt-1j.png"))
@@ -99,8 +106,8 @@ def main():
         s.mouse.up()
         s.wait_for_timeout(150)
         nach = ov.locator(".sv-kopf").inner_text()
-        pruefe("Ziehen: Kopf zeigt ein Datum mit Wochentag, «Auswahl zurücksetzen», senkrechte Marke und Punkt", nach != vor and "Auswahl zurücksetzen" in nach and re.search(r"20\d\d", nach) is not None
-               and ov.locator(".sv-mark:not([hidden])").count() == 1, nach)
+        pruefe("Ziehen: Kopf zeigt ein Datum mit Wochentag, unten «Auswahl zurücksetzen» statt der Sportart, senkrechte Marke und Punkt", nach != vor and re.search(r"20\d\d", nach) is not None
+               and ov.locator('[data-sv="reset"]').count() == 1 and ov.locator('[data-sv="sport"]').count() == 0 and ov.locator(".sv-mark:not([hidden])").count() == 1, nach)
         s.screenshot(path=str(BILDER / "blatt-auswahl.png"))
         ov.locator('[data-sv="reset"]').click()
         s.wait_for_timeout(150)
@@ -108,18 +115,43 @@ def main():
         plot.focus()
         s.keyboard.press("ArrowLeft")
         s.wait_for_timeout(100)
-        pruefe("Pfeiltaste links wählt den Vortag", "Auswahl zurücksetzen" in ov.locator(".sv-kopf").inner_text())
+        pruefe("Pfeiltaste links wählt den Vortag", ov.locator('[data-sv="reset"]').count() == 1)
         s.keyboard.press("Escape")
         s.wait_for_timeout(100)
-        pruefe("Esc setzt zurück", "Zu Tagesbeginn" in ov.locator(".sv-kopf").inner_text())
+        pruefe("Esc setzt zurück, die Sportart steht wieder unten", "Zu Tagesbeginn" in ov.locator(".sv-kopf").inner_text() and ov.locator('[data-sv="sport"]').count() == 1)
 
-        for sp, ok_text in (("rad", "Rad"), ("lauf", "Laufen"), ("schwimm", "Schwimmen"), ("", "Alle")):
-            ov.locator(f'[data-sv-sp="{sp}"]').click()
-            s.wait_for_timeout(200)
-            pruefe(f"Sport {ok_text}: gewählt, Liste mit vier Zeilen", ov.locator(f'[data-sv-sp="{sp}"]').get_attribute("aria-pressed") == "true" and ov.locator(".sv-zeile").count() == 4)
+        zeit0 = ov.locator(".sv-zeit").inner_text()
+        ov.locator('[data-sv-nav="1"]').click()
+        s.wait_for_timeout(200)
+        zeit1 = ov.locator(".sv-zeit").inner_text()
+        pruefe("‹ verschiebt auf den früheren Zeitraum, › wird frei", zeit1 != zeit0 and ov.locator('[data-sv-nav="-1"]').is_enabled() and ov.locator('[data-sv-zr="3M"]').get_attribute("aria-pressed") == "true", f"{zeit0} → {zeit1}")
+        pruefe("früherer Zeitraum: Kopf zeigt Stand (Zahl oder «–»), Liste mit vier Zeilen", ov.locator(".sv-zeile").count() == 4 and ov.locator(".sv-wert").count() == 1)
+        s.screenshot(path=str(BILDER / "blatt-frueher.png"))
+        ov.locator('[data-sv-nav="-1"]').click()
+        s.wait_for_timeout(200)
+        pruefe("› führt wieder zum heutigen Zeitraum", ov.locator(".sv-zeit").inner_text() == zeit0 and ov.locator('[data-sv-nav="-1"]').is_disabled())
+
+        ov.locator('[data-sv="sport"]').click()
+        s.wait_for_selector(".sv-sw-liste", timeout=5000)
+        pruefe("Sportart-Blatt: vier Zeilen (Alle Sportarten, Radfahren, Laufen, Schwimmen), «Alle Sportarten» gewählt",
+               ov.locator("[data-sv-w]").count() == 4 and ov.locator('[data-sv-w=""]').get_attribute("aria-checked") == "true" and "Radfahren" in ov.locator(".sv-sw-liste").inner_text())
+        s.screenshot(path=str(BILDER / "sportart-blatt.png"))
+        ov.locator(".btn-zurueck").click()
+        s.wait_for_selector(".sv-plot", timeout=5000)
+        pruefe("Zurück im Sportart-Blatt: Status-Blatt wieder da, Sportart unverändert", "Alle Sportarten" in ov.locator('[data-sv="sport"]').inner_text() and ov.locator('[data-sv-zr="3M"]').get_attribute("aria-pressed") == "true")
+        for sp, ok_text in (("rad", "Radfahren"), ("lauf", "Laufen"), ("schwimm", "Schwimmen"), ("", "Alle Sportarten")):
+            ov.locator('[data-sv="sport"]').click()
+            s.wait_for_selector(".sv-sw-liste", timeout=5000)
+            ov.locator(f'[data-sv-w="{sp}"]').click()
+            s.wait_for_selector(".sv-plot", timeout=5000)
+            s.wait_for_timeout(150)
+            pruefe(f"Sport {ok_text}: Pille zeigt ihn, Zeitraum 3M bleibt, Liste mit vier Zeilen", ok_text in ov.locator('[data-sv="sport"]').inner_text() and ov.locator('[data-sv-zr="3M"]').get_attribute("aria-pressed") == "true" and ov.locator(".sv-zeile").count() == 4)
             if sp == "":
                 pruefe("Alle: dieselben Prozente wie am Anfang (3M)", prozente() == p3, str(prozente()))
-        ov.locator('[data-sv-sp="rad"]').click()
+        ov.locator('[data-sv="sport"]').click()
+        s.wait_for_selector(".sv-sw-liste", timeout=5000)
+        ov.locator('[data-sv-w="rad"]').click()
+        s.wait_for_selector(".sv-plot", timeout=5000)
         s.wait_for_timeout(200)
         pr = prozente()
         pruefe("Rad: Prozente ergeben 100 oder 0 (kein Wert)", sum(pr) in (0, 100), str(pr))
@@ -134,7 +166,7 @@ def main():
         s.wait_for_timeout(300)
         s.locator('[data-ziel="statusverlauf"]').click()
         s.wait_for_selector(".sv-plot", timeout=8000)
-        pruefe("Filter der Analyse (Laufen) wird im Blatt übernommen", s.locator('#v59-ov [data-sv-sp="lauf"]').get_attribute("aria-pressed") == "true")
+        pruefe("Filter der Analyse (Laufen) wird im Blatt übernommen", "Laufen" in s.locator('#v59-ov [data-sv="sport"]').inner_text())
         s.locator("#v59-ov .btn-zurueck").click()
         s.locator("[data-v7sp='']").click()
         s.wait_for_timeout(200)

@@ -20,6 +20,6 @@ test("Version und Doku: V9.88.2 in CHANGELOG, offene Punkte, Anleitung, Testlist
   assert.match(R("docs/offen-nach-v55.md"), /\n289\./);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.2 \(Roboter: Skitour-Diagnose mit grösserem Anschluss/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9882\.cjs/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3}-[a-z-]+-2026-12-0[6789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-0[6789]"/);
   assert.doesNotMatch(R("tests/test_v9882.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

@@ -95,7 +95,7 @@ test("Version und Doku: V9.72.0 in CHANGELOG, offene Punkte, Cache-Name; keine e
   assert.match(R("CHANGELOG.md"), /## V9\.72\.0 · 06\.12\.2026 · Zwischenpunkte ohne Abstecher/);
   assert.match(R("CHANGELOG.md"), /abstecher-weg-1\.0/); assert.match(R("CHANGELOG.md"), /kein-weg-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /\n272\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3}-[a-z-]+-2026-12-0[6789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-0[6789]"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9720\.cjs/);
   assert.doesNotMatch(R("tests/test_v9720.cjs"), /SPUREN_PW\s*=\s*\S+/);
 });

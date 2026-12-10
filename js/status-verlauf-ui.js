@@ -1,5 +1,7 @@
 /* V9.99.7 status-verlauf-1.0 Oberfläche zu js/status-verlauf.js: Blatt «Training Status» (Vorlage enduco, eigene Worte) – Verlauf über 1M/3M/6M/1J, Linie nach Stufe
    eingefärbt, über das Diagramm ziehen zeigt den Tag, Sportfilter, «Tage je Zustand». Geöffnet aus der Analyse-Karte «Training Status» und aus «Optionen für heute».
+   V9.99.10 (Vergleich mit den enduco-Bildern): Titel ohne Symbol und ohne Einleitung oben (die Erklärung steht unten), Pfeile ‹ › verschieben den Zeitraum, Kopf mit Stufe, Wert,
+   Ermüdung und Fitness in TL, Gitter, schlichte Liste der Zustände, Sportart über einen Knopf unten (Auswahlblatt, auch für «Trainingsdaten»), «Auswahl zurücksetzen» unten.
    Nur Darstellung: nichts davon ändert den Plan oder die Daten. Farben nur über Variablen (css/v6.css, V9.99.7). */
 (function () {
   "use strict";
@@ -11,13 +13,35 @@
   let C = null;
   const bereit = () => { C = UI() && UI().C; return !!(C && C.D && SV() && V6() && V59()); };
   const heute = () => C.iso(C.today);
-  const FILTER = [["", "Alle"], ["rad", "Rad"], ["lauf", "Laufen"], ["schwimm", "Schwimmen"]];
+  const FILTER = [["", "Alle Sportarten"], ["rad", "Radfahren"], ["lauf", "Laufen"], ["schwimm", "Schwimmen"]];
   const FTXT = Object.fromEntries(FILTER);
+  const FKURZ = { "": "Alle", rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" };
   const FARBE = { wenig: "--info", ueblich: "--good", hoch: "--warn", sehr: "--bad" };   // Farbe je Stufe (Variablen der Seite)
   const kurz = (iso) => `${+String(iso).slice(8, 10)}.${+String(iso).slice(5, 7)}.`;
   const achsText = (iso, lang) => (lang ? `${kurz(iso)}${String(iso).slice(2, 4)}` : kurz(iso));
   const lang = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
   const ZR = (k) => SV().ZEITRAEUME.find((z) => z[0] === k) || SV().ZEITRAEUME[1];
+  const dKurz = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { day: "numeric", month: "short", timeZone: "UTC" });
+  const addTage = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+
+  /** Auswahlblatt «Sportart» (gemeinsam mit «Trainingsdaten»): Alle Sportarten, Radfahren, Laufen, Schwimmen. o = { aktuell, zurueck(sport) } – zurueck läuft mit der gewählten Sportart,
+   *  beim Zurück-Knopf mit der bisherigen; der Aufrufer öffnet sein Blatt dann wieder (dasselbe Blatt, Zeitraum und Verschiebung bleiben bei ihm). */
+  U.sportWahl = function (o) {
+    if (!V6() || !V59()) return;
+    o = o || {};
+    const W = V6(), akt = FTXT[o.aktuell || ""] ? o.aktuell || "" : "";
+    const zeilen = FILTER.map(([k, t]) => `<li><button type="button" class="sv-sw" data-sv-w="${k}" role="radio" aria-checked="${k === akt}"><span class="sv-sw-i">${k ? W.sportIcon(k, 22) : W.icon("analyse", 22)}</span>
+        <b>${esc(t)}</b><span class="sv-sw-h" aria-hidden="true">${k === akt ? W.icon("haken", 16) : ""}</span></button></li>`).join("");
+    const ov = V59().blatt("sport-wahl", `<div class="blatt-titel"><h2 id="v59-ov-h" class="sr-only" tabindex="-1">Sportart</h2></div>
+      <ul class="sv-sw-liste" role="radiogroup" aria-label="Sportart">${zeilen}</ul>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`);
+    if (!ov) return;
+    const fertig = (k) => { if (typeof o.zurueck === "function") o.zurueck(k); else V59().schliessen(); };
+    ov.querySelectorAll("[data-sv-w]").forEach((b) => (b.onclick = () => fertig(b.dataset.svW)));
+    const z = ov.querySelector(".btn-zurueck"); if (z) z.onclick = () => fertig(akt);
+  };
+  /** Inhalt des Sport-Knopfs unten: Symbol, Wort, Filtersymbol. */
+  U.sportKnopf = (sport) => `${sport ? V6().sportIcon(sport, 20) : V6().icon("analyse", 20)}<span>${esc(FTXT[sport || ""] || FTXT[""])}</span>${V6().icon("regler", 18)}`;
 
   /** Linienstücke als SVG-Pfade (Klasse je Stufe). */
   function linien(R, B, H, klasse) {
@@ -32,7 +56,7 @@
   U.kartenInhalt = function (sport) {
     if (!bereit()) return "";
     const R = SV().reihe(C.D.activities, heute(), 91, sport || ""), st = SV().stand(R), T = SV().tageJeStufe(R), ue = T.find((x) => x.k === "ueblich");
-    const unter = `<span class="v7-k-unter">Ermüdung ÷ Fitness · zu Tagesbeginn${sport ? " · " + esc(FTXT[sport]) : ""}</span>`;
+    const unter = `<span class="v7-k-unter">Ermüdung ÷ Fitness · zu Tagesbeginn${sport ? " · " + esc(FKURZ[sport]) : ""}</span>`;
     if (!st) return `${unter}<p class="v7-k-leer">${sport ? "Für diese Sportart gibt es noch keinen Wert – die Fitness muss ab 1 liegen." : "Noch zu wenig Einheiten für den Trainingsstatus."}</p>`;
     return `${unter}<div class="v7-k-zahlen"><div><b>${komma(st.wert, 2)}</b><span>Status</span></div>
       <div><b class="sv-wort" style="--stc:var(${FARBE[st.stufe]})">${esc(st.text)}</b><span>Stufe</span></div>
@@ -40,29 +64,41 @@
       ${mini(R)}<span class="v7-k-fuss">Verlauf bis 1 Jahr, Tage je Zustand</span>`;
   };
 
-  /** Blatt «Training Status». o = { sport, zrKey, zurueck } – zurueck: Funktion für ‹ (sonst schliesst das Blatt). */
+  /** Blatt «Training Status». o = { sport, zrKey, versatz, zurueck } – zurueck: Funktion für ‹ (sonst schliesst das Blatt). */
   U.blatt = function (o) {
     if (!bereit()) return;
     o = o || {};
-    const S = { zr: ZR(o.zrKey || "3M")[0], sp: FTXT[o.sport || ""] ? o.sport || "" : "", sel: null };
+    const S = { zr: ZR(o.zrKey || "3M")[0], versatz: Math.max(0, o.versatz | 0), sp: FTXT[o.sport || ""] ? o.sport || "" : "", sel: null };
     const W = V6();
-    const html = `<div class="blatt-titel">${W.icon("status", 34)}<h2 id="v59-ov-h" tabindex="-1">Training Status</h2></div>
-      <p class="sv-intro">Ermüdung (7 Tage) geteilt durch Fitness (42 Tage): unter 0,8 hast du zuletzt wenig trainiert, über 1,3 deutlich mehr als gewohnt. Ein Modell aus deiner Trainingslast, kein medizinisches Mass.</p>
+    const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Training Status</h2></div>
       <div class="sv-wrap" id="sv-wrap"></div>
-      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`;
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button><span class="sv-fuss-slot" data-sv-slot></span></div>`;
     const ov = V59().blatt("status-verlauf", html);
     if (typeof o.zurueck === "function") { const z = ov.querySelector(".btn-zurueck"); if (z) z.onclick = () => o.zurueck(); }
-    const wrap = ov.querySelector("#sv-wrap");
+    const wrap = ov.querySelector("#sv-wrap"), slot = ov.querySelector("[data-sv-slot]");
     let R = [], drag = false;
 
     const stufe = (k) => (k ? `<i class="sv-punkt" style="--stc:var(${FARBE[k]})"></i>` : "");
+    /** Unten rechts: «Auswahl zurücksetzen» solange ein Tag gewählt ist, sonst die Sportart. */
+    function fussSetzen() {
+      slot.innerHTML = S.sel != null ? `<button type="button" class="btn primary sv-pille" data-sv="reset">Auswahl zurücksetzen</button>`
+        : `<button type="button" class="btn primary sv-pille" data-sv="sport" aria-label="Sportart wählen: ${esc(FTXT[S.sp])}">${U.sportKnopf(S.sp)}</button>`;
+      const rs = slot.querySelector('[data-sv="reset"]'); if (rs) rs.onclick = () => auswahl(null);
+      const sp = slot.querySelector('[data-sv="sport"]');
+      if (sp) sp.onclick = () => U.sportWahl({ aktuell: S.sp, zurueck: (k) => U.blatt({ sport: k, zrKey: S.zr, versatz: S.versatz, zurueck: o.zurueck }) });
+    }
     function kopfHTML() {
       const r = S.sel != null ? R[S.sel] : null;
-      const st = r ? (isNum(r.wert) ? { date: r.date, wert: r.wert, stufe: r.stufe, text: SV().stufeText(r.stufe) } : { date: r.date, wert: null }) : SV().stand(R);
-      if (!st) return `<div class="sv-gross"><b>–</b></div><p class="sv-stand">${S.sp ? "Für diese Sportart gibt es in diesem Zeitraum noch keinen Wert." : "Für diesen Zeitraum gibt es noch keinen Wert."}</p>`;
-      const zeile = r ? `${esc(lang(st.date))}${isNum(st.wert) ? "" : " · kein Wert (Fitness unter 1)"}` : `Zu Tagesbeginn · Stand ${esc(kurz(st.date))}`;
-      return `<div class="sv-gross"><b>${komma(st.wert, 2)}</b>${st.stufe ? `<span class="sv-chip" style="--stc:var(${FARBE[st.stufe]})">${stufe(st.stufe)}${esc(st.text)}</span>` : ""}</div>
-        <p class="sv-stand">${zeile}${S.sel != null ? ` <button type="button" class="sv-reset" data-sv="reset">Auswahl zurücksetzen</button>` : ""}</p>`;
+      let z = r;
+      if (!z) { const st = SV().stand(R); z = st ? R.find((x) => x.date === st.date) : null; }
+      if (!z || !isNum(z.wert)) {
+        const leer = S.sp ? "Für diese Sportart gibt es in diesem Zeitraum noch keinen Wert." : "Für diesen Zeitraum gibt es noch keinen Wert.";
+        return `<div class="sv-kz"><span class="sv-kt"><b>Trainingsstatus</b><small>${r ? `${esc(lang(r.date))} · kein Wert (Fitness unter 1)` : esc(leer)}</small></span><span class="sv-wert">–</span></div>`;
+      }
+      const text = SV().stufeText(z.stufe);
+      return `<div class="sv-kz"><span class="sv-kt"><b>Trainingsstatus</b><small>${r ? esc(lang(z.date)) : `Zu Tagesbeginn · Stand ${esc(kurz(z.date))}`}</small></span>
+          <span class="sv-chip" style="--stc:var(${FARBE[z.stufe]})">${stufe(z.stufe)}${esc(text)}</span><b class="sv-wert">${komma(z.wert, 2)}</b></div>
+        <dl class="sv-bel"><div><dt>Ermüdung (7 Tage)</dt><dd>${isNum(z.ermuedung) ? `${z.ermuedung} TL` : "–"}</dd></div><div><dt>Fitness (42 Tage)</dt><dd>${isNum(z.fitness) ? `${z.fitness} TL` : "–"}</dd></div></dl>`;
     }
     function markeSetzen() {
       const m = wrap.querySelector(".sv-mark"), p = wrap.querySelector(".sv-pt"); if (!m || !p) return;
@@ -77,32 +113,41 @@
     function auswahl(i) {
       S.sel = i;
       wrap.querySelector(".sv-kopf").innerHTML = kopfHTML();
-      const rs = wrap.querySelector('[data-sv="reset"]'); if (rs) rs.onclick = () => auswahl(null);
-      markeSetzen();
+      fussSetzen(); markeSetzen();
     }
     function zeichnen() {
-      const z = ZR(S.zr), G = SV().grenzen();
-      R = SV().reihe(C.D.activities, heute(), z[1], S.sp);
+      const z = ZR(S.zr), G = SV().grenzen(), tage = z[1];
+      const ende = S.versatz ? addTage(heute(), -S.versatz * tage) : heute();
+      R = SV().reihe(C.D.activities, ende, tage, S.sp);
       S.sel = null;
-      const n = R.length, T = SV().tageJeStufe(R), mitWert = R.some((r) => isNum(r.wert));
+      const erste = (C.D.activities || []).reduce((m, a) => (a && a.date && (!S.sp || a.sport === S.sp) && (m == null || a.date < m) ? a.date : m), null);
+      const frueher = !!erste && R.length > 0 && erste < R[0].date;
+      const n = R.length, T = SV().tageJeStufe(R);
       const E = [0, ...G.map((g) => g.bis).filter(isNum), SV().OBEN];
       const baender = G.map((g, i) => `<i class="sv-band sv-b-${g.k}" style="top:${((1 - E[i + 1] / SV().OBEN) * 100).toFixed(2)}%;height:${(((E[i + 1] - E[i]) / SV().OBEN) * 100).toFixed(2)}%"></i>`).join("");
       const ylab = E.slice(1, -1).map((e) => `<span class="sv-yl" style="bottom:${((e / SV().OBEN) * 100).toFixed(2)}%">${komma(e, 1)}</span>`).join("");
-      const achse = SV().achse(R, 4).map((a) => `<span>${esc(achsText(a.date, z[1] > 180))}</span>`).join("");
-      const summe = T.reduce((s, x) => s + x.tage, 0);
-      wrap.innerHTML = `<div class="sv-kopf" aria-live="polite">${kopfHTML()}</div>
-        <div class="seg sv-zr" role="group" aria-label="Zeitraum">${SV().ZEITRAEUME.map(([k]) => `<button type="button" data-sv-zr="${k}" aria-pressed="${k === S.zr}">${k}</button>`).join("")}</div>
-        <div class="sv-plot" tabindex="0" role="img" aria-label="Trainingsstatus der letzten ${esc(z[2])}; ziehen oder Pfeiltasten zeigt einen Tag"><div class="sv-bg">${baender}</div>
+      const gh = E.slice(1, -1).map((e) => `<i class="sv-gh" style="bottom:${((e / SV().OBEN) * 100).toFixed(2)}%"></i>`).join("");
+      const AX = SV().achse(R, 5);
+      const gv = AX.map((a) => `<i class="sv-gv" style="left:${(SV().breite(a.i, n) * 100).toFixed(2)}%"></i>`).join("");
+      const achse = AX.map((a) => `<span style="left:${(SV().breite(a.i, n) * 100).toFixed(2)}%">${esc(achsText(a.date, z[1] > 180))}</span>`).join("");
+      const summe = T.reduce((s, x) => s + x.tage, 0), bereich = n ? `${dKurz(R[0].date)}${R[0].date.slice(0, 4) !== R[n - 1].date.slice(0, 4) ? " " + R[0].date.slice(0, 4) : ""} – ${dKurz(R[n - 1].date)} ${R[n - 1].date.slice(0, 4)}` : "";
+      const grenzen = G.map((g) => `${g.text} ${g.grenze}`).join(", ");
+      wrap.innerHTML = `<div class="seg sv-zr" role="group" aria-label="Zeitraum">${SV().ZEITRAEUME.map(([k]) => `<button type="button" data-sv-zr="${k}" aria-pressed="${k === S.zr}">${k}</button>`).join("")}</div>
+        <div class="sv-nav"><button type="button" class="sv-pfeil" data-sv-nav="1" aria-label="Früherer Zeitraum"${frueher ? "" : " disabled"}>${W.icon("zurueck", 18)}</button>
+          <span class="sv-zeit" aria-live="polite">${esc(bereich || "Noch keine Daten")}</span>
+          <button type="button" class="sv-pfeil sv-pfeil-vor" data-sv-nav="-1" aria-label="Späterer Zeitraum"${S.versatz > 0 ? "" : " disabled"}>${W.icon("zurueck", 18)}</button></div>
+        <div class="sv-kopf" aria-live="polite">${kopfHTML()}</div>
+        <div class="sv-plot" tabindex="0" role="img" aria-label="Trainingsstatus ${esc(bereich)}; ziehen oder Pfeiltasten zeigt einen Tag"><div class="sv-bg">${baender}</div>
+          <div class="sv-gitter" aria-hidden="true">${gh}${gv}</div>
           <svg class="sv-lin" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linien(R, 100, 100, "sv-l")}</svg>${ylab}
           <i class="sv-mark" hidden></i><i class="sv-pt" hidden></i></div>
         <div class="sv-ax" aria-hidden="true">${achse}</div>
-        <div class="sv-sport" role="group" aria-label="Sportart">${FILTER.map(([k, t]) => `<button type="button" class="chip" data-sv-sp="${k}" aria-pressed="${k === S.sp}">${esc(t)}</button>`).join("")}</div>
-        <h3 class="abschnitt sv-abschnitt">Tage je Zustand</h3>
-        ${mitWert ? `<div class="sv-balken" role="img" aria-label="${T.map((x) => `${x.text} ${x.pct} Prozent`).join(", ")}">${T.filter((x) => x.tage).map((x) => `<i style="flex:${x.tage};background:var(${FARBE[x.k]})"></i>`).join("")}</div>` : ""}
-        <ul class="sv-liste">${T.map((x) => `<li class="sv-zeile"><i class="sv-punkt" style="--stc:var(${FARBE[x.k]})"></i><span><b>${esc(x.text)}</b><small>${esc(x.grenze)}</small></span><span class="sv-zahl"><small>${x.tage} ${x.tage === 1 ? "Tag" : "Tage"}</small><b>${x.pct} %</b></span></li>`).join("")}</ul>
-        <p class="sv-fuss">${summe ? `${summe} von ${n} Tagen mit Wert` : `Kein Tag mit Wert`} · bis gestern, die Einheiten von heute zählen ab morgen früh · Stufen sind eine eigene Orientierung (${esc(SV().VERSION)}).</p>`;
-      wrap.querySelectorAll("[data-sv-zr]").forEach((b) => (b.onclick = () => { S.zr = b.dataset.svZr; zeichnen(); }));
-      wrap.querySelectorAll("[data-sv-sp]").forEach((b) => (b.onclick = () => { S.sp = b.dataset.svSp; zeichnen(); }));
+        <ul class="sv-liste" aria-label="Tage je Zustand">${T.map((x) => `<li class="sv-zeile"><i class="sv-punkt" style="--stc:var(${FARBE[x.k]})"></i><b>${esc(x.text)}</b><span class="sv-tage">${x.tage} ${x.tage === 1 ? "Tag" : "Tage"}</span><span class="sv-pct">${x.pct} %</span></li>`).join("")}</ul>
+        <div class="sv-erkl"><h3>So liest du den Status</h3>
+          <p>Ermüdung (7 Tage) geteilt durch Fitness (42 Tage): unter 0,8 hast du zuletzt wenig trainiert, über 1,3 deutlich mehr als gewohnt. Ein Modell aus deiner Trainingslast, kein medizinisches Mass.</p>
+          <p class="sv-fuss">Stufen: ${esc(grenzen)}. ${summe ? `${summe} von ${n} Tagen mit Wert` : `Kein Tag mit Wert`} · bis gestern, die Einheiten von heute zählen ab morgen früh · eigene Orientierung (${esc(SV().VERSION)}).</p></div>`;
+      wrap.querySelectorAll("[data-sv-zr]").forEach((b) => (b.onclick = () => { S.zr = b.dataset.svZr; S.versatz = 0; zeichnen(); }));
+      wrap.querySelectorAll("[data-sv-nav]").forEach((b) => (b.onclick = () => { if (b.disabled) return; S.versatz = Math.max(0, S.versatz + (+b.dataset.svNav)); zeichnen(); }));
       const plot = wrap.querySelector(".sv-plot");
       const setze = (x) => { const r = plot.getBoundingClientRect(); if (r.width > 0) auswahl(SV().naechster(R, (x - r.left) / r.width)); };
       plot.addEventListener("pointerdown", (e) => { drag = true; try { plot.setPointerCapture(e.pointerId); } catch (err) { /* ohne Capture geht es auch */ } setze(e.clientX); });
@@ -115,7 +160,7 @@
         const von = S.sel != null ? S.sel : R.length - 1, j = SV().naechsterMitWert(R, von, e.key === "ArrowLeft" ? -1 : 1);
         if (j != null) auswahl(j);
       });
-      markeSetzen();
+      fussSetzen(); markeSetzen();
     }
     zeichnen();
   };

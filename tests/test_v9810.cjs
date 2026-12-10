@@ -17,7 +17,7 @@ test("woche-start-1.0: startWoche prüft zuerst, ob V92UI bereit ist (sonst Type
 test("Version und Doku: V9.81.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.81\.0 · 07\.12\.2026 · «Einzelne Woche» öffnet sich auch direkt aus dem Plan \(woche-start-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n280\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3}-[a-z-]+-2026-12-0[6789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-0[6789]"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9810\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.81\.0 \(Einzelne Woche/);
   assert.doesNotMatch(R("tests/test_v9810.cjs"), /SPUREN_PW\s*=\s*\S+/);

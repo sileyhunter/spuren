@@ -136,7 +136,7 @@ test("Verdrahtung: Skript, Zwischenspeicher, Planer und Heute-Ansicht", () => {
 });
 
 test("Dokumentation und Cache führen V9.78.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3}-[a-z-]+-2026-12-0[6789]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-0[6789]"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.78\.0 /);
   assert.match(R("docs/anleitung/plan.md"), /wetter-plan-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.78\.0/);

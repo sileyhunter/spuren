@@ -133,9 +133,9 @@ test("Auswahl, Zurückblättern, Einheiten eines Balkens", () => {
   assert.deepEqual(TD.einheiten(null, "2026-12-07", "2026-12-13", ""), []);
 });
 
-test("Kennzahlen: vier, in der Reihenfolge Zeit, Distanz, Höhenmeter, Last", () => {
-  assert.deepEqual(TD.METRIKEN, [["s", "Zeit"], ["km", "Distanz"], ["hm", "Höhenmeter"], ["tl", "Last (TL)"]]);
-  assert.equal(TD.VERSION, "trainingsdaten-1.0");
+test("Kennzahlen: vier, in der Reihenfolge Distanz, Zeit, Höhenmeter, Last (wie bei enduco, V9.99.10)", () => {
+  assert.deepEqual(TD.METRIKEN, [["km", "Distanz"], ["s", "Zeit"], ["hm", "Höhenmeter"], ["tl", "Last (TL)"]]);
+  assert.equal(TD.VERSION, "trainingsdaten-1.1");
   assert.deepEqual(TD.SPORTEN, ["schwimm", "rad", "lauf", "andere"]);
 });
 
@@ -146,13 +146,13 @@ test("Einbindung: Skripte nach status-verlauf-ui.js, Service Worker kennt beide 
   assert.ok(h.indexOf('<script src="js/zeit.js"></script>') < b, "ZEIT vor der Oberfläche (Zeitformat)");
   const sw = R("sw.js");
   assert.ok(sw.includes('"js/trainingsdaten.js", "js/trainingsdaten-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v99(?:98-trainingsdaten|99-rennen-verlauf)-2026-12-09"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco)-2026-12-09"/);
   assert.ok(R("demo.html").includes('<script src="js/trainingsdaten-ui.js"></script>'), "Demo neu erzeugt (tools/make_demo.py)");
 });
 
 test("Oberfläche: Blatt mit Zeitraum, Pfeilen, Balken, Kennzahlen, Sportfilter und Einheiten; die Karte «Trainingsumfang» öffnet es, die alte Ansicht bleibt erreichbar", () => {
   const u = R("js/trainingsdaten-ui.js");
-  for (const s of ["U.blatt = function", 'data-td-zr="', 'data-td-nav="', 'data-td-m="', 'data-td-sp="', "Auswahl zurücksetzen", 'class="td-plot" tabindex="0"', "pointerdown", "pointermove", "ArrowLeft", "ArrowRight", "data-ex=",
+  for (const s of ["U.blatt = function", 'data-td-zr="', 'data-td-nav="', 'data-td-m="', 'data-td="sport"', "Auswahl zurücksetzen", 'class="td-plot${n > 31 ? " td-dicht" : ""}" tabindex="0"', "pointerdown", "pointermove", "ArrowLeft", "ArrowRight", "data-ex=",
     "Alle Wochen und Jahre ansehen", "Keine Einheiten in diesem Zeitraum", "Früherer Zeitraum", "Späterer Zeitraum", 'V59().blatt("trainingsdaten"', "Ø ${esc(fmt(m, pw))} je Woche"]) assert.ok(u.includes(s), s);
   assert.match(u, /e\.key === "Escape" && S\.sel != null/, "Esc ohne Auswahl schliesst das Blatt wie überall");
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(u.replace(/&#39;/g, "")), "keine festen Farben im Skript, nur Variablen");
@@ -166,12 +166,13 @@ test("Oberfläche: Blatt mit Zeitraum, Pfeilen, Balken, Kennzahlen, Sportfilter 
 
 test("CSS: nur Variablen, kein .sub, alle Klassen des Blatts vorhanden; Bewegung nur ohne «Bewegung reduzieren»", () => {
   const c = R("css/v6.css"), t = c.slice(c.indexOf("V9.99.8 trainingsdaten-1.0"));
-  for (const k of [".td-intro", ".td-zr", ".td-nav", ".td-pfeil", ".td-zeit", ".td-plot", ".td-gitter", ".td-g", ".td-svg", ".td-yl", ".td-mark", ".td-leer", ".td-ax", ".td-kz-liste", ".td-kz", ".td-kreis", ".td-kn", ".td-kw", ".td-sport", ".td-farben",
-    ".td-ah", ".td-reset", ".td-e", ".td-ei", ".td-et", ".td-el", ".td-liste", ".td-leer-text", ".td-detail", ".td-fuss"]) assert.ok(t.includes(k), k);
+  for (const k of [".td-zr", ".td-nav", ".td-pfeil", ".td-zeit", ".td-plot", ".td-gitter", ".td-g", ".td-gv", ".td-svg", ".td-flaeche", ".td-linie", ".td-pkt", ".td-yl", ".td-mark", ".td-leer", ".td-ax", ".td-kz-liste", ".td-kz", ".td-kn", ".td-pw", ".td-kw",
+    ".td-hinweis", ".td-e", ".td-ei", ".td-et", ".td-el", ".td-liste", ".td-leer-text", ".td-detail", ".td-fuss"]) assert.ok(t.includes(k), k);
+  assert.ok(c.includes(".td-pille") && c.includes(".td-fuss-slot"), "weisse Pille unten (gemeinsam mit dem Training Status geschrieben)");
   const ohne = t.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(ohne), "keine festen Farben");
   assert.ok(!/rgba?\(/.test(ohne), "kein rgba");
-  assert.ok(!/color-mix\(/.test(ohne), "kein color-mix nötig");
+  for (const m of ohne.matchAll(/([^{}]*)\{([^}]*color-mix\([^}]*)\}/g)) assert.match(m[2], /background: var\(--surface-2\);\s*background: color-mix/, "color-mix nur mit Rückfall davor: " + m[1].trim());
   assert.ok(!/\.sub\b/.test(ohne), "keine Klasse .sub (Test V9.45.0)");
   assert.ok(!/[;{]\s*inset:\s/.test(ohne), "kein inset (Safari 14.1)");
   assert.match(ohne, /\.td-plot \{[^}]*touch-action: pan-y/, "senkrecht wischen bleibt, waagrecht gehört dem Diagramm");

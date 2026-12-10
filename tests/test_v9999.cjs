@@ -96,7 +96,7 @@ test("Seite: Knopf lädt die Reihe erst bei Bedarf, EX.lade, Skript im Shell, St
   assert.ok(!/EX\.lade\(/.test(ui.slice(0, ui.indexOf("function verlaufBlock"))), "nichts wird beim Öffnen der Ansicht geladen");
   const at = (n) => idx.indexOf(`<script src="js/${n}.js`);
   assert.ok(at("rennen") > 0 && at("rennen-verlauf") > at("rennen") && at("rennen-verlauf") < at("rennen-ui"), "Reihenfolge der Skripte");
-  assert.match(sw, /"js\/rennen-verlauf\.js"/); assert.match(sw, /const CACHE = "notebook-v99(?:99-rennen-verlauf|[0-9]{2}-[a-z-]+)-2026-12-\d\d"/);
+  assert.match(sw, /"js\/rennen-verlauf\.js"/); assert.match(sw, /const CACHE = "notebook-v99(?:99-rennen-verlauf|[0-9]{2,3}-[a-z-]+)-2026-12-\d\d"/);
   const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.9 rennen-verlauf-1.0")).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(a.length > 300 && !/#[0-9a-fA-F]{3,8}\b/.test(a), "nur Variablen");
 });

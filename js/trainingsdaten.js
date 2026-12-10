@@ -8,11 +8,11 @@
   "use strict";
   const node = typeof module === "object" && module.exports;
   const TD = {
-    VERSION: "trainingsdaten-1.0",
+    VERSION: "trainingsdaten-1.1",
     /* [Schlüssel, Anzahl Balken, Wort, Balkenart]: 1 Monat = 30 Tage, sonst ganze Wochen */
     ZEITRAEUME: [["1M", 30, "1 Monat", "tag"], ["3M", 13, "3 Monate", "woche"], ["6M", 26, "6 Monate", "woche"], ["1J", 52, "1 Jahr", "woche"]],
     SPORTEN: ["schwimm", "rad", "lauf", "andere"],     // Reihenfolge der Stapel von unten nach oben
-    METRIKEN: [["s", "Zeit"], ["km", "Distanz"], ["hm", "Höhenmeter"], ["tl", "Last (TL)"]],
+    METRIKEN: [["km", "Distanz"], ["s", "Zeit"], ["hm", "Höhenmeter"], ["tl", "Last (TL)"]],     // Reihenfolge wie bei enduco (V9.99.10)
   };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const dayNum = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
@@ -99,6 +99,37 @@
     const max = Math.ceil(hoch / schritt - 1e-9) * schritt, st = [];
     for (let v = schritt; v <= max + 1e-9; v += schritt) st.push(Math.round(v * 1000) / 1000 * einheit);
     return { max: max * einheit, schritte: st };
+  };
+
+  /** Weiche Kurve durch die Punkte P = [[x, y], …] (x aufsteigend) als SVG-Pfad «M … C …». Monoton (Fritsch–Carlson): schwingt nie über oder unter die Werte, die Kurve bleibt also
+   *  über 0, wenn alle Werte es sind. Zahlen mit 2 Nachkommastellen. Ohne Punkte: «», ein Punkt: nur «M». */
+  TD.glatt = function (P) {
+    const n = (P || []).length, f = (v) => (Math.round(v * 100) / 100).toString();
+    if (!n) return "";
+    if (n === 1) return `M${f(P[0][0])},${f(P[0][1])}`;
+    const dx = [], m = [], t = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m[i] = dx[i] > 0 ? (P[i + 1][1] - P[i][1]) / dx[i] : 0; }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+      const a = t[i] / m[i], b = t[i + 1] / m[i], s = a * a + b * b;
+      if (s > 9) { const k = 3 / Math.sqrt(s); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+    }
+    let d = `M${f(P[0][0])},${f(P[0][1])}`;
+    for (let i = 0; i < n - 1; i++) d += ` C${f(P[i][0] + dx[i] / 3)},${f(P[i][1] + (t[i] * dx[i]) / 3)} ${f(P[i + 1][0] - dx[i] / 3)},${f(P[i + 1][1] - (t[i + 1] * dx[i]) / 3)} ${f(P[i + 1][0])},${f(P[i + 1][1])}`;
+    return d;
+  };
+
+  /** Lage des Balkens/Punkts i von n auf der Waagrechten (Mitte seines Abschnitts), 0 bis 1. */
+  TD.mitte = (i, n) => (n > 0 ? (i + 0.5) / n : 0.5);
+
+  /** Welche Punkte tragen eine Beschriftung der Zeitachse? Etwa `soll` Stück, in gleichem Abstand vom ersten Punkt aus. → [Index, …] */
+  TD.achse = function (n, soll) {
+    if (!(n > 0)) return [];
+    const schritt = Math.max(1, Math.ceil(n / Math.max(2, soll || 6))), out = [];
+    for (let i = 0; i < n; i += schritt) out.push(i);
+    return out;
   };
 
   /** Welcher Balken liegt bei Anteil x (0 links … 1 rechts) der Breite? */

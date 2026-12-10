@@ -111,4 +111,4 @@ test("Update-Zeiten stehen in der Anleitung (updates.md) wie in der Seite", () =
   for (const z of ["08:15", "09:15", "10:15", "11:00", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15"]) assert.ok(md.includes(z), z + " in updates.md");
 });
 
-test("Service Worker: neuer Cache-Name für V9.49.2 und V9.50.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3}-[a-z-]+-2026-12-0[0-9]"/));
+test("Service Worker: neuer Cache-Name für V9.49.2 und V9.50.0", () => assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-0[0-9]"/));

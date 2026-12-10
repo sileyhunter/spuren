@@ -2306,85 +2306,112 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .rn-akt small { color: var(--muted); font-size: 12px; }
 .rn-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .rn-weg { color: var(--bad); }
-/* V9.99.7 status-verlauf-1.0 (Silas 9.12.2026: «du kannst weiterbauen»; Aufbau nach enduco, eigene Texte): Blatt «Training Status» – Verlauf, Zeitraum, Sportfilter, Tage je Zustand; nur Variablen */
-.sv-intro { margin: 6px 2px 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
-.sv-wrap { display: flex; flex-direction: column; gap: 14px; }
-.sv-kopf { min-height: 74px; }
-.sv-gross { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.sv-gross b { font: 700 40px/1.05 var(--f-display); font-variant-numeric: tabular-nums; }
+/* V9.99.7 status-verlauf-1.0 (Silas 9.12.2026: «du kannst weiterbauen»; Aufbau nach enduco, eigene Texte): Blatt «Training Status» – Verlauf, Zeitraum, Sportfilter, Tage je Zustand; nur Variablen.
+   V9.99.10 (Vergleich mit den enduco-Bildern): ohne Symbol und Einleitung oben, Pfeile, Kopf mit Ermüdung/Fitness, Gitter, schlichte Liste, Erklärung unten, Sportart als Knopf unten. */
+.sv-wrap { display: flex; flex-direction: column; gap: 12px; }
+.sv-zr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; box-sizing: border-box; }
+.sv-zr button { min-height: 38px; font-weight: 600; }
+.sv-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
+.sv-pfeil { min-height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--line-2); background: transparent; color: var(--fg); cursor: pointer; }
+.sv-pfeil svg { width: 18px; height: 18px; }
+.sv-pfeil-vor svg { transform: rotate(180deg); }
+.sv-pfeil:disabled { background: var(--btn-back); border-color: transparent; opacity: .7; cursor: default; }
+.sv-zeit { text-align: center; font: 600 15px/1.25 var(--f-body); font-variant-numeric: tabular-nums; }
+.sv-kopf { padding-top: 4px; }
+.sv-kz { display: flex; align-items: center; gap: 10px; }
+.sv-kt { flex: 1; min-width: 0; }
+.sv-kt b { display: block; font: 650 17px/1.2 var(--f-body); }
+.sv-kt small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.sv-wert { font: 700 26px/1 var(--f-display); font-variant-numeric: tabular-nums; }
 .sv-chip { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--stc, var(--fg)); }
 .sv-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--stc, var(--muted)); flex: none; }
-.sv-stand { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
-.sv-reset { background: none; border: 0; padding: 0 0 0 6px; color: var(--fg); text-decoration: underline; font: inherit; min-height: 32px; cursor: pointer; }
-.sv-zr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.sv-zr button { min-height: 38px; font-weight: 600; }
-.sv-plot { position: relative; height: 170px; margin: 0 7px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; outline-offset: 4px; border-radius: 12px; }
+.sv-bel { margin: 10px 0 0; display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.sv-bel div { display: flex; justify-content: space-between; gap: 12px; }
+.sv-bel dt, .sv-bel dd { margin: 0; }
+.sv-bel dd { font-variant-numeric: tabular-nums; }
+.sv-plot { position: relative; height: 190px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; outline-offset: 4px; border-radius: 12px; }
 .sv-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 12px; overflow: hidden; }   /* kein «inset»: Safari 14.1 (test_kompat) */
 .sv-band { position: absolute; left: 0; right: 0; background: var(--surface-2); }   /* Rückfall ohne color-mix: ein einheitliches Grau */
 .sv-b-wenig { background: color-mix(in srgb, var(--info) 14%, transparent); }
 .sv-b-ueblich { background: color-mix(in srgb, var(--good) 12%, transparent); }
 .sv-b-hoch { background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .sv-b-sehr { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.sv-gitter { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; border: 1px dashed var(--line); border-radius: 12px; box-sizing: border-box; }
+.sv-gh { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--line); }
+.sv-gv { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--line); }
 .sv-lin { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
 .sv-l { fill: none; stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sv-l-wenig { stroke: var(--info); } .sv-l-ueblich { stroke: var(--good); } .sv-l-hoch { stroke: var(--warn); } .sv-l-sehr { stroke: var(--bad); }
 .sv-yl { position: absolute; right: 8px; transform: translateY(50%); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.sv-mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--fg); opacity: .5; pointer-events: none; }
+.sv-mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--fg); opacity: .6; pointer-events: none; }
 .sv-pt { position: absolute; width: 14px; height: 14px; margin: 0 0 -7px -7px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--stc, var(--fg)); background: var(--bg); pointer-events: none; }
-.sv-ax { display: flex; justify-content: space-between; margin: -6px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sv-sport { display: flex; gap: 8px; flex-wrap: wrap; }
-.sv-sport .chip { min-height: 38px; padding: 0 14px; }
-.sv-abschnitt { margin-top: 6px; }
-.sv-balken { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
-.sv-balken i { display: block; min-width: 4px; }
-.sv-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.sv-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); }
-.sv-zeile > span > b { display: block; font-weight: 600; }
-.sv-zeile small { display: block; font-size: 12px; color: var(--muted); }
-.sv-zahl { text-align: right; }
-.sv-zahl b { font: 700 18px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
-.sv-fuss { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.sv-ax { position: relative; height: 18px; margin-top: -4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sv-ax span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.sv-ax span:first-child { transform: none; }
+.sv-ax span:last-child { transform: translateX(-100%); }
+.sv-liste { list-style: none; margin: 4px 0 0; padding: 0; }
+.sv-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 44px; align-items: center; gap: 12px; padding: 11px 4px; }
+.sv-zeile b { font: 600 12px/1.2 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sv-tage { text-align: right; font: 700 16px/1.1 var(--f-body); font-variant-numeric: tabular-nums; }
+.sv-pct { text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sv-erkl { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); }
+.sv-erkl h3 { margin: 0 0 6px; font: 650 15px/1.3 var(--f-body); }
+.sv-erkl p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.sv-erkl p:last-child { margin-bottom: 0; }
+.sv-fuss { font-size: 12px !important; }
 .sv-mini { display: block; width: 100%; height: 28px; margin-top: 6px; }
 .sv-wort { color: var(--stc, var(--fg)); }
+/* Fuss der beiden Blätter (Status, Trainingsdaten): Zurück links, rechts die weisse Pille (Sportart oder «Auswahl zurücksetzen») */
+.sv-fuss-slot, .td-fuss-slot { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+.sv-pille, .td-pille { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 24px; border-radius: 999px; font-weight: 600; }
+.sv-pille svg, .td-pille svg { flex: none; }
+/* Auswahlblatt «Sportart» */
+.sv-sw-liste { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sv-sw { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) 26px; align-items: center; gap: 12px; min-height: 58px; padding: 8px 8px; border-radius: 14px; border: 0; background: transparent; color: var(--fg); text-align: left; font: 500 16px/1.2 var(--f-body); cursor: pointer; }
+.sv-sw-i { display: inline-flex; color: var(--fg); }
+.sv-sw-h { display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); }
+.sv-sw[aria-checked="true"] .sv-sw-h { background: var(--good); border-color: var(--good); color: var(--bg); }
 @media (prefers-reduced-motion: no-preference) { .sv-pt, .sv-mark { transition: left 80ms ease-out, bottom 80ms ease-out; } }
-/* V9.99.8 trainingsdaten-1.0 (Silas 10.12.2026: «du kannst weiterbauen»; Aufbau nach enduco, eigene Texte): Blatt «Trainingsdaten» – Balken je Tag/Woche nach Sportart, Zeitraum, Pfeile, Kennzahlen, Einheiten; nur Variablen */
-.td-intro { margin: 6px 2px 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
-.td-wrap { display: flex; flex-direction: column; gap: 14px; }
-.td-zr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* V9.99.8 trainingsdaten-1.0 (Silas 10.12.2026: «du kannst weiterbauen»; Aufbau nach enduco, eigene Texte): Blatt «Trainingsdaten» – Zeitraum, Pfeile, Kennzahlen, Kurve, Einheiten; nur Variablen.
+   V9.99.10 (Vergleich mit den enduco-Bildern): Kurve mit Fläche, Punkten und Fadenkreuz statt Balken, Kennzahlen schlicht über der Kurve, Achsenzahlen rechts ausserhalb. */
+.td-wrap { display: flex; flex-direction: column; gap: 12px; }
+.td-zr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; box-sizing: border-box; }
 .td-zr button { min-height: 38px; font-weight: 600; }
 .td-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
-.td-pfeil { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font: 600 22px/1 var(--f-body); cursor: pointer; }
-.td-pfeil:disabled { opacity: .35; cursor: default; }
+.td-pfeil { min-height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--line-2); background: transparent; color: var(--fg); cursor: pointer; }
+.td-pfeil svg { width: 18px; height: 18px; }
+.td-pfeil-vor svg { transform: rotate(180deg); }
+.td-pfeil:disabled { background: var(--btn-back); border-color: transparent; opacity: .7; cursor: default; }
 .td-zeit { text-align: center; font: 600 15px/1.25 var(--f-body); font-variant-numeric: tabular-nums; }
 .td-zeit small { display: block; margin-top: 2px; font-weight: 400; font-size: 12px; color: var(--muted); }
-.td-plot { position: relative; height: 190px; margin: 0 4px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; outline-offset: 4px; border-radius: 12px; }
-.td-gitter { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }   /* kein «inset»: Safari 14.1 (test_kompat) */
+.td-kz-liste, .td-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.td-kz { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-radius: 14px; border: 0; background: transparent; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.td-kz[aria-pressed="true"] { background: var(--surface-2); background: color-mix(in srgb, var(--sleep) 20%, var(--surface-2)); }
+.td-kz[aria-pressed="true"] .td-kn { color: var(--sleep); }
+.td-kn { font-weight: 600; }
+.td-pw { font-size: 12px; color: var(--muted); }
+.td-kw { display: flex; align-items: baseline; justify-content: flex-end; gap: 3px; white-space: nowrap; }
+.td-kw b { font: 700 21px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.td-kw i { font-style: normal; font-size: 12px; color: var(--muted); }
+.td-plot { position: relative; height: 190px; margin: 4px 36px 0 2px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; outline-offset: 4px; }
+.td-gitter { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; border: 1px dashed var(--line-2); box-sizing: border-box; }   /* kein «inset»: Safari 14.1 (test_kompat) */
 .td-g { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--line); }
-.td-gitter::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--line); }
+.td-gv { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--line); }
 .td-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
-.td-r { shape-rendering: crispEdges; }
-.td-yl { position: absolute; right: 2px; transform: translateY(105%); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; padding: 0 3px; border-radius: 4px; background: var(--bg); }
-.td-mark { position: absolute; top: 0; bottom: 0; background: var(--surface-2); opacity: .6; border-radius: 4px; pointer-events: none; z-index: 0; }
-.td-svg, .td-yl { z-index: 1; }
+.td-flaeche { fill: var(--sleep); fill-opacity: .16; stroke: none; }
+.td-linie { fill: none; stroke: var(--sleep); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.td-punkte { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.td-pkt { position: absolute; width: 8px; height: 8px; margin: 0 0 -4px -4px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--sleep); background: var(--bg); }
+.td-dicht .td-pkt { width: 5px; height: 5px; margin: 0 0 -2.5px -2.5px; border-width: 1.5px; }
+.td-plot .td-pkt.td-sel { width: 12px; height: 12px; margin: 0 0 -6px -6px; border: 2px solid var(--fg); background: var(--sleep); }
+.td-yl { position: absolute; left: 100%; margin-left: 6px; transform: translateY(50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+.td-mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--fg); pointer-events: none; }
 .td-leer { position: absolute; top: 40%; left: 0; right: 0; margin: 0; text-align: center; font-size: 13px; color: var(--muted); pointer-events: none; }
-.td-ax { display: flex; justify-content: space-between; margin: -6px 4px 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.td-kz-liste, .td-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.td-kz { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; border-radius: 14px; border: 1px solid transparent; background: var(--surface-2); color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
-.td-kz[aria-pressed="true"] { border-color: var(--fg); }
-.td-kreis { width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); }
-.td-kz[aria-pressed="true"] .td-kreis { border: 5px solid var(--fg); }
-.td-kn b { display: block; font-weight: 600; }
-.td-kn small { display: block; font-size: 12px; color: var(--muted); }
-.td-kw { font: 700 18px/1.1 var(--f-display); font-variant-numeric: tabular-nums; text-align: right; }
-.td-sport { display: flex; gap: 8px; flex-wrap: wrap; }
-.td-sport .chip { min-height: 38px; padding: 0 14px; }
-.td-farben { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
-.td-farben span { display: inline-flex; align-items: center; gap: 6px; }
-.td-farben i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
-.td-ah { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.td-ah .abschnitt { margin: 0; }
-.td-reset { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; font: inherit; font-size: 13px; min-height: 32px; cursor: pointer; }
-.td-auswahl .td-liste { margin-top: 8px; }
+.td-ax { position: relative; height: 18px; margin: -4px 36px 0 2px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.td-ax span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.td-auswahl .abschnitt { margin: 4px 0 8px; }
+.td-auswahl .td-liste { gap: 6px; }
+.td-hinweis { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .td-e { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; border: 0; background: var(--surface-2); color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
 .td-ei { display: inline-flex; color: var(--tdc, var(--muted)); }
 .td-et b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

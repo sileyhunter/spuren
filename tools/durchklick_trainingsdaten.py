@@ -1,7 +1,8 @@
-"""Durchklick-Test Trainingsdaten (V9.99.8, trainingsdaten-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Demo-Daten).
+"""Durchklick-Test Trainingsdaten (V9.99.8, trainingsdaten-1.0; V9.99.10 nach dem Vergleich mit den enduco-Bildern angepasst): Chrome headless gegen demo.html (iPhone-Format, erfundene Demo-Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_trainingsdaten.py [Ordner für Bilder]
-Geprüft wird: Analyse → Karte «Trainingsumfang» öffnet das Blatt «Trainingsdaten» (vier Zeiträume, Pfeile, Balken nach Sportart, vier Kennzahlen mit Ø je Woche, Sportfilter), Kennzahl
+V9.99.10: Kurve mit Fläche, Punkten und Fadenkreuz statt Balken, Kennzahlen (Distanz, Zeit, Höhenmeter, Last) über der Kurve, kein Symbol und keine Einleitung, Sportart über Knopf unten.
+Geprüft wird: Analyse → Karte «Trainingsumfang» öffnet das Blatt «Trainingsdaten» (vier Zeiträume, Pfeile, Kurve, vier Kennzahlen mit Ø je Woche, Sportart unten), Kennzahl
 antippen wechselt die Achse, Zeitraum und Pfeile verschieben das Fenster, Ziehen über die Balken zeigt die Einheiten des Tags oder der Woche (Antippen öffnet die Analyse der Aktivität),
 «Auswahl zurücksetzen», Pfeiltasten und Esc, Filter der Analyse wird übernommen, «Alle Wochen und Jahre ansehen» führt in die alte Ansicht, helle Ansicht, kein waagrechtes Wischen.
 Fehler: Exit-Code 1."""
@@ -66,12 +67,15 @@ def main():
         s.wait_for_timeout(300)
         ov = s.locator("#v59-ov")
         t = ov.inner_text()
-        pruefe("Blatt: Titel «Trainingsdaten», vier Kennzahlen, Zeit zuerst gewählt", "trainingsdaten" in t.lower() and ov.locator(".td-kz").count() == 4
+        pruefe("Blatt: Titel «Trainingsdaten», vier Kennzahlen, Zeit gewählt", "trainingsdaten" in t.lower() and ov.locator(".td-kz").count() == 4
                and ov.locator('[data-td-m="s"]').get_attribute("aria-pressed") == "true", t[:200])
+        pruefe("Titel ohne Symbol, ohne Einleitung oben (wie bei enduco)", ov.locator(".blatt-titel svg").count() == 0 and ov.locator(".td-intro").count() == 0)
+        pruefe("Unten: Zurück-Knopf und weisse Pille mit der Sportart «Alle Sportarten»", ov.locator(".blatt-fuss .btn-zurueck").count() == 1 and "Alle Sportarten" in ov.locator('[data-td="sport"]').inner_text())
         namen = [x.split("\n")[0] for x in ov.locator(".td-kz .td-kn").all_inner_texts()]
-        pruefe("Kennzahlen: Zeit, Distanz, Höhenmeter, Last (TL)", namen == ["Zeit", "Distanz", "Höhenmeter", "Last (TL)"], str(namen))
+        pruefe("Kennzahlen: Distanz, Zeit, Höhenmeter, Last (TL)", namen == ["Distanz", "Zeit", "Höhenmeter", "Last (TL)"], str(namen))
         pruefe("Zeitraum: vier Knöpfe, 3M gewählt", ov.locator("[data-td-zr]").count() == 4 and ov.locator('[data-td-zr="3M"]').get_attribute("aria-pressed") == "true")
-        pruefe("Balken vorhanden (Demo hat Einheiten), Achse mit vier Datumsangaben", ov.locator(".td-svg .td-r").count() >= 3 and ov.locator(".td-ax span").count() == 4, str(ov.locator(".td-svg .td-r").count()))
+        pruefe("Kurve mit Fläche, 13 Punkten (3M = 13 Wochen) und Achse mit fünf Datumsangaben", ov.locator(".td-svg .td-linie").count() == 1 and ov.locator(".td-svg .td-flaeche").count() == 1 and ov.locator(".td-pkt").count() == 13
+               and ov.locator(".td-ax span").count() == 5 and (ov.locator(".td-linie").get_attribute("d") or "").startswith("M"), str(ov.locator(".td-pkt").count()))
         pruefe("Ø je Woche in mindestens einer Kennzahl", "je Woche" in ov.locator(".td-kz-liste").inner_text() and re.search(r"Ø .+ je Woche", ov.locator(".td-kz-liste").inner_text()) is not None, ov.locator(".td-kz-liste").inner_text())
         pruefe("Zeitraumtext: «13 Wochen»-Spanne mit «3 Monate» und «je Woche»", "3 Monate" in ov.locator(".td-zeit").inner_text() and "je Woche" in ov.locator(".td-zeit").inner_text(), ov.locator(".td-zeit").inner_text())
         pruefe("«Später» ist am Ende gesperrt", ov.locator('[data-td-nav="-1"]').is_disabled())
@@ -80,7 +84,7 @@ def main():
         z0 = ov.locator(".td-zeit").inner_text()
         ov.locator('[data-td-zr="1M"]').click()
         s.wait_for_timeout(200)
-        pruefe("1M: je Tag, 30 Balkenfelder (Auswahl über das Diagramm), gewählt", "je Tag" in ov.locator(".td-zeit").inner_text() and ov.locator('[data-td-zr="1M"]').get_attribute("aria-pressed") == "true", ov.locator(".td-zeit").inner_text())
+        pruefe("1M: je Tag, 30 Punkte, gewählt", "je Tag" in ov.locator(".td-zeit").inner_text() and ov.locator('[data-td-zr="1M"]').get_attribute("aria-pressed") == "true" and ov.locator(".td-pkt").count() == 30, ov.locator(".td-zeit").inner_text())
         s.screenshot(path=str(BILDER / "blatt-1m.png"))
         ov.locator('[data-td-zr="1J"]').click()
         s.wait_for_timeout(200)
@@ -108,7 +112,7 @@ def main():
         ov.locator('[data-td-m="km"]').click()
         s.wait_for_timeout(200)
         km_achse = ov.locator(".td-yl").all_inner_texts()
-        pruefe("Distanz gewählt: Achse ohne «h», Kreis gesetzt", ov.locator('[data-td-m="km"]').get_attribute("aria-pressed") == "true" and ov.locator('[data-td-m="s"]').get_attribute("aria-pressed") == "false" and not any("h" in x for x in km_achse), str(km_achse))
+        pruefe("Distanz gewählt: Achse ohne «h», Zeile getönt (gewählt)", ov.locator('[data-td-m="km"]').get_attribute("aria-pressed") == "true" and ov.locator('[data-td-m="s"]').get_attribute("aria-pressed") == "false" and not any("h" in x for x in km_achse), str(km_achse))
         ov.locator('[data-td-m="tl"]').click()
         s.wait_for_timeout(200)
         pruefe("Last gewählt", ov.locator('[data-td-m="tl"]').get_attribute("aria-pressed") == "true")
@@ -123,8 +127,9 @@ def main():
         s.mouse.move(box["x"] + box["width"] * 0.93, box["y"] + box["height"] * 0.5, steps=4)
         s.mouse.up()
         s.wait_for_timeout(200)
-        pruefe("Auswahl: Marke sichtbar, «Auswahl zurücksetzen», Überschrift «Woche …»", ov.locator(".td-mark:not([hidden])").count() == 1 and "Auswahl zurücksetzen" in ov.locator(".td-auswahl").inner_text() and "woche" in ov.locator(".td-auswahl").inner_text().lower(), ov.locator(".td-auswahl-box").inner_text())
-        pruefe("Kennzahlen zeigen jetzt die Woche (ohne Ø)", ov.locator(".td-kz-liste").inner_text() != vor and "je Woche" not in ov.locator(".td-kz-liste").inner_text())
+        pruefe("Auswahl: Fadenkreuz und gewählter Punkt, Überschrift «Woche …», unten «Auswahl zurücksetzen» statt der Sportart", ov.locator(".td-mark:not([hidden])").count() == 1 and ov.locator(".td-pkt.td-sel").count() == 1
+               and "woche" in ov.locator(".td-auswahl").inner_text().lower() and ov.locator('[data-td="reset"]').count() == 1 and ov.locator('[data-td="sport"]').count() == 0, ov.locator(".td-auswahl-box").inner_text())
+        pruefe("Kennzahlen zeigen jetzt die Woche, der Ø des Zeitraums bleibt daneben stehen", ov.locator(".td-kz-liste").inner_text() != vor and "je Woche" in ov.locator(".td-kz-liste").inner_text())
         s.screenshot(path=str(BILDER / "blatt-auswahl.png"))
         n_e = ov.locator(".td-e").count()
         if n_e == 0:
@@ -144,11 +149,11 @@ def main():
             pruefe("Nach dem Schliessen ist das Blatt mit der Auswahl noch da", ov.locator(".td-plot").is_visible() and ov.locator(".td-mark:not([hidden])").count() == 1)
         ov.locator('[data-td="reset"]').click()
         s.wait_for_timeout(150)
-        pruefe("Zurücksetzen: Marke weg, Liste weg, Ø wieder da", ov.locator(".td-mark:not([hidden])").count() == 0 and ov.locator(".td-auswahl").count() == 0 and "je Woche" in ov.locator(".td-kz-liste").inner_text())
+        pruefe("Zurücksetzen: Marke weg, Liste weg (Hinweis statt dessen), Sportart wieder unten", ov.locator(".td-mark:not([hidden])").count() == 0 and ov.locator(".td-auswahl").count() == 0 and ov.locator(".td-hinweis").count() == 1 and ov.locator('[data-td="sport"]').count() == 1)
         plot.focus()
         s.keyboard.press("ArrowLeft")
         s.wait_for_timeout(100)
-        pruefe("Pfeiltaste links wählt den letzten Balken", ov.locator(".td-mark:not([hidden])").count() == 1)
+        pruefe("Pfeiltaste links wählt den letzten Punkt", ov.locator(".td-mark:not([hidden])").count() == 1)
         s.keyboard.press("ArrowLeft")
         s.wait_for_timeout(100)
         pruefe("noch einmal links: eine Woche früher", ov.locator(".td-mark:not([hidden])").count() == 1)
@@ -156,18 +161,35 @@ def main():
         s.wait_for_timeout(100)
         pruefe("Esc setzt zurück, das Blatt bleibt offen", ov.locator(".td-mark:not([hidden])").count() == 0 and s.locator("#v59-ov").is_visible())
 
-        for sp, wort in (("rad", "Rad"), ("lauf", "Laufen"), ("schwimm", "Schwimmen")):
-            ov.locator(f'[data-td-sp="{sp}"]').click()
-            s.wait_for_timeout(200)
-            fills = ov.locator(".td-svg .td-r").evaluate_all("els => els.map(e => e.getAttribute('style'))")
-            pruefe(f"Sport {wort}: gewählt, nur Balken in dieser Farbe, Legende mit einem Eintrag", ov.locator(f'[data-td-sp="{sp}"]').get_attribute("aria-pressed") == "true"
-                   and all(f"--sp-{sp}" in f for f in fills) and ov.locator(".td-farben span").count() == 1, str(fills[:2]))
-        ov.locator('[data-td-sp="rad"]').click()
+        ov.locator('[data-td="sport"]').click()
+        s.wait_for_selector(".sv-sw-liste", timeout=5000)
+        pruefe("Sportart-Blatt: vier Zeilen, «Alle Sportarten» gewählt", ov.locator("[data-sv-w]").count() == 4 and ov.locator('[data-sv-w=""]').get_attribute("aria-checked") == "true")
+        s.screenshot(path=str(BILDER / "sportart-blatt.png"))
+        ov.locator(".btn-zurueck").click()
+        s.wait_for_selector(".td-plot", timeout=5000)
+        pruefe("Zurück im Sportart-Blatt: Blatt «Trainingsdaten» wieder da, Sportart und Zeitraum unverändert", "Alle Sportarten" in ov.locator('[data-td="sport"]').inner_text() and ov.locator('[data-td-zr="3M"]').get_attribute("aria-pressed") == "true")
+        ov.locator('[data-td-m="km"]').click()
+        s.wait_for_timeout(150)
+        for sp, wort in (("rad", "Radfahren"), ("lauf", "Laufen"), ("schwimm", "Schwimmen")):
+            ov.locator('[data-td="sport"]').click()
+            s.wait_for_selector(".sv-sw-liste", timeout=5000)
+            ov.locator(f'[data-sv-w="{sp}"]').click()
+            s.wait_for_selector(".td-plot", timeout=5000)
+            s.wait_for_timeout(150)
+            pruefe(f"Sport {wort}: Pille zeigt ihn, Zeitraum 3M und Kennzahl Distanz bleiben, Zeitraumtext nennt ihn", wort in ov.locator('[data-td="sport"]').inner_text() and ov.locator('[data-td-zr="3M"]').get_attribute("aria-pressed") == "true"
+                   and ov.locator('[data-td-m="km"]').get_attribute("aria-pressed") == "true" and wort in ov.locator(".td-zeit").inner_text(), ov.locator(".td-zeit").inner_text())
+        ov.locator('[data-td="sport"]').click()
+        s.wait_for_selector(".sv-sw-liste", timeout=5000)
+        ov.locator('[data-sv-w="rad"]').click()
+        s.wait_for_selector(".td-plot", timeout=5000)
         s.wait_for_timeout(200)
         s.screenshot(path=str(BILDER / "blatt-rad.png"))
-        ov.locator('[data-td-sp=""]').click()
+        ov.locator('[data-td="sport"]').click()
+        s.wait_for_selector(".sv-sw-liste", timeout=5000)
+        ov.locator('[data-sv-w=""]').click()
+        s.wait_for_selector(".td-plot", timeout=5000)
         s.wait_for_timeout(200)
-        pruefe("Alle: Legende mit drei oder vier Sportarten", ov.locator(".td-farben span").count() >= 3)
+        pruefe("Alle: «Alle Sportarten» in der Pille", "Alle Sportarten" in ov.locator('[data-td="sport"]').inner_text())
         kein_scroll = s.evaluate("() => { const b = document.querySelector('#v59-ov .te-box'); return b.scrollWidth <= b.clientWidth + 1; }")
         pruefe("kein waagrechtes Wischen im Blatt", kein_scroll)
 
@@ -182,7 +204,7 @@ def main():
         s.wait_for_timeout(300)
         s.locator('[data-ziel="umfang"]').click()
         s.wait_for_selector(".td-plot", timeout=8000)
-        pruefe("Filter der Analyse (Laufen) wird im Blatt übernommen", s.locator('#v59-ov [data-td-sp="lauf"]').get_attribute("aria-pressed") == "true")
+        pruefe("Filter der Analyse (Laufen) wird im Blatt übernommen", "Laufen" in s.locator('#v59-ov [data-td="sport"]').inner_text())
         s.locator("#v59-ov .btn-zurueck").click()
         s.wait_for_timeout(250)
         pruefe("‹ schliesst das Blatt", s.locator("#v59-ov").is_hidden())
@@ -203,7 +225,7 @@ def main():
         hell.wait_for_selector(".td-plot", timeout=8000)
         hell.wait_for_timeout(300)
         hell.screenshot(path=str(BILDER / "blatt-hell.png"))
-        pruefe("helle Ansicht: Blatt sichtbar, Balken vorhanden", hell.locator("#v59-ov .td-r").count() >= 3)
+        pruefe("helle Ansicht: Blatt sichtbar, Kurve vorhanden", hell.locator("#v59-ov .td-linie").count() == 1)
         ctx.close()
         br.close()
     srv.shutdown()
