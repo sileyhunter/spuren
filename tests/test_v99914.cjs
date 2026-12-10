@@ -10,9 +10,9 @@ test("flow(): ohne Seite öffnet die flache Liste, mit Seite (Wochenstunden) ble
   const S = R("js/v75-ui.js");
   assert.match(S, /liste: opt\.seite == null && !opt\.folge, assi: false/);
   assert.match(S, /let FLOW = \{ zurueck: null, entwurf: null, entwurfStart: null, liste: false, assi: false \};/);
-  // die Aufrufer: Plan verwalten, Profil (zwei Stellen) ohne Seite; Wochenstunden mit Seite «umfang»
+  // die Aufrufer: Plan verwalten, Profil ohne Seite; Wochenstunden mit Seite «umfang»
   assert.match(R("js/v7-ui.js"), /window\.V75UI\.flow\(\{ zurueck: \(\) => M\.planVerwalten\(\) \}\)/);
-  assert.match(R("js/v59.js"), /V75UI\.flow\(\{ zurueck: \(\) => V\.einstellungen\(\) \}\)/);
+  assert.match(R("js/v59.js"), /V75UI\.flow\(\{ zurueck: \(\) => V\.schliessen\(\) \}\)/);     // V9.99.22: nur noch im Profil (das Blatt «Einstellungen» hat keine Planeinstellungen-Zeile mehr)
   assert.match(R("js/v56.js"), /V75UI\.flow\(\{ seite: "umfang" \}\)/);
 });
 
@@ -80,7 +80,7 @@ test("CSS V9.99.14: Schild, Fussleiste, Link – nur Variablen, keine festen Far
 test("Durchklicks und Version: planliste, Cache V9.99.14, CHANGELOG, offene Punkte", () => {
   assert.ok(fs.existsSync(path.join(__dirname, "..", "tools", "durchklick_planliste.py")));
   assert.match(R("tools/durchklick_planentwurf.py"), /data-pe-assi/, "der alte Durchklick geht über «Schritt für Schritt durchgehen»");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.14 · 10\.12\.2026 · Planeinstellungen als flache Liste/);
   assert.match(R("docs/offen-nach-v55.md"), /\n324\. \*\*V9\.99\.14 /);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.14 \(Planeinstellungen als flache Liste\)/);

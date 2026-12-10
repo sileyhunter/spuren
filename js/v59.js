@@ -507,21 +507,8 @@
     const ein = new Set(V.eingeblendet());
     const karten = [...document.querySelectorAll("[data-ausblendbar]")].filter((el) => el.id);
     const titel = (el) => (el.querySelector("h2") || {}).textContent || el.id;
-    // V7 navigation-7.0: Profil oben rechts – Bereiche nach Gruppen (Training, Daten, Darstellung, Labor), Labor = Expertenbereich
-    const zeile = (z, ic, t, u) => `<li><button type="button" data-esz="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ico("weiter", 18)}</button></li>`;
-    // V9.3.3 W2c (wie Enduco: Kreis, Name, «Mitglied seit»): Kopf mit Datenstand statt Name – die Seite kennt keinen Namen, und keiner gehört in den Code
-    const A0 = (C.D.activities || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
+    // V9.99.22 einstellungen-ordnung-1.0: Training und Labor stehen nur noch im Profil (Bereich «Profil»); dieses Blatt führt Daten, Darstellung und ausgeblendete Karten
     const ov = oeffne("einst", `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Einstellungen</h2><button class="btn" data-x>Schliessen</button></div>
-      <section class="es" id="es-training"><h3>Training</h3><ul class="v6-aktionen">
-        ${zeile("plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang")}
-        ${zeile("laktat#zc-card", "fokus", "Trainingszonen", "Zonen je Sportart aus deinen Schwellen, Freigabe und Verlauf")}
-        ${zeile("laktat", "ampel", "Laktat und Schwellen", "Stufentests, Einzelmessungen, LT1 und LT2")}
-        ${zeile("plan-tests", "kalender", "Testkalender", "Wann welcher Test sinnvoll ist")}
-        ${zeile("plan-modell", "intervall", "Trainingsmodell", "Intensität je Sportart")}</ul></section>
-      <section class="es" id="es-labor"><h3>Labor (Expertenbereich)</h3><ul class="v6-aktionen">
-        ${zeile("labor", "trend", "Labor öffnen", "Rechennachweise, Modellversionen, Datenqualität, Enduco im Einzelnen")}
-        ${zeile("wissen", "ablauf", "Methodische Grundlagen", "Alle Regeln der Seite mit Quellen")}
-        ${zeile("bibliothek", "plan", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>
       <h3 class="es-gruppe">Daten</h3>
       <section class="es" id="es-direkt"><h3>Direkt speichern (GitHub)</h3>
         ${C.IS_DEMO ? `<p class="hint">In der Demo wird nichts gesendet.</p>` : !aktiv ? `<p class="hint">Erst mit deinem Seitenpasswort entsperren.</p>` : `
@@ -550,13 +537,6 @@
       <section class="es" id="es-aus"><h3>Ausgeblendete Karten</h3><p class="hint">Ausgeblendet heisst nicht gelöscht: Die Daten bleiben. Einblenden gilt für dieses Gerät.</p>
         <ul class="es-l">${karten.map((el) => `<li><label class="row"><input type="checkbox" data-ein="${esc(el.id)}" ${ein.has(el.id) ? "checked" : ""}> <span><b>${esc(titel(el))}</b><br><small>${esc(el.dataset.ausblendbar)}</small></span></label></li>`).join("") || "<li>Keine.</li>"}</ul></section>`);
     V.profilbildBinden(ov);
-    ov.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
-      const [v, id] = b.dataset.esz.split("#");
-      if (v === "plan-einstellungen" && window.V75UI && window.V75UI.flow) { window.V75UI.flow({ zurueck: () => V.einstellungen() }); return; }   // V7.5.1: Blatt-Folge, «‹» zurück ins Profil
-      V.schliessen();
-      if (window.APP && window.APP.showTab) window.APP.showTab(v); else location.hash = "#" + v;
-      if (id) setTimeout(() => { const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
-    }));
     const f = ov.querySelector("#es-gh"), msg = ov.querySelector("#es-msg");
     if (f) f.onsubmit = async (e) => { e.preventDefault(); try { await E.schluesselSetzen(f.t.value); f.t.value = ""; msg.textContent = "Gespeichert. Ich sende jetzt, was offen ist."; await E.senden(); V.einstellungen(); } catch (err) { msg.textContent = err.message; } };
     ov.querySelectorAll("[data-es]").forEach((b) => (b.onclick = async () => {

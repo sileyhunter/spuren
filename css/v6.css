@@ -891,7 +891,6 @@ table.t.v7-zt td small { display: block; color: var(--muted); font-size: 11px; }
 .mo-e.erl .mo-et b::after { content: " ✓"; color: var(--good); }
 .mo-e.erl { opacity: .78; }
 .es-gruppe { margin: 18px 2px 6px; font: 600 12px/1.25 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-#es-training .v6-aktionen button, #es-labor .v6-aktionen button { background: var(--surface); }
 #db-card .kv b { overflow-wrap: anywhere; }
 .v7-outdoor button { font-weight: 600; }
 .v7-gitter > .card { grid-column: auto; }
@@ -2519,3 +2518,8 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .v7-h1.gross { font: 650 20px/1.2 var(--f-body); letter-spacing: 0; }
 .v7-kopf.top { padding-top: 10px; }
 .kal-v7 #cal-title { font: 650 20px/1.2 var(--f-body); letter-spacing: 0; }
+/* V9.99.22 einstellungen-ordnung-1.0: Kontrollkästchen und Text im Einstellungsblatt stehen nebeneinander (vorher rutschte ein langer Text unter das Kästchen) */
+.es > label.row, .es-l label.row { flex-wrap: nowrap; align-items: flex-start; gap: 10px; }
+.es > label.row > span, .es-l label.row > span { flex: 1 1 auto; min-width: 0; }
+.es > label.row > input[type="checkbox"], .es-l label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
+.es-thema label.row { flex-basis: 100%; }

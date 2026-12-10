@@ -38,5 +38,5 @@ test("CSS: Regler mit Farbverlauf aus den Variablen, keine festen Farben, Cache 
   assert.ok(t.includes(".ci-range::-webkit-slider-thumb") && t.includes(".ci-range::-moz-range-thumb"));
   assert.ok(t.includes("var(--c7-1), var(--c7-2), var(--c7-3), var(--c7-4), var(--c7-5), var(--c7-6), var(--c7-7)"));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(t.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub)-2026-12-(?:09|10)/);
+  assert.match(R("sw.js"), /notebook-v99(?:92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen)-2026-12-(?:09|10)/);
 });

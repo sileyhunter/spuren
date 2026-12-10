@@ -97,5 +97,5 @@ test("CSS: nur Variablen, kein .sub, helle Ansicht mit feinem Rand; Cache nachge
   assert.ok(!/rgba?\(/.test(t), "kein rgba");
   assert.ok(!/\.sub\b/.test(t.replace(/\/\*[\s\S]*?\*\//g, "")), "keine Klasse .sub (Test V9.45.0)");
   assert.match(t, /:root\[data-theme="light"\] \.cu-karte, :root\[data-theme="light"\] \.cu-wk \{ box-shadow: 0 0 0 1px var\(--line\); \}/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub)-2026-12-(?:09|10)"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen)-2026-12-(?:09|10)"/);
 });

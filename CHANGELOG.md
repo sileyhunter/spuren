@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.99.22 · 11.12.2026 · Einstellungen aufgeräumt (einstellungen-ordnung-1.0)
+Silas am 10.12.2026 («Einstellungen aufräumen wie enduco: schlichte Liste, jedes nur an einem Ort»). Das Blatt «Einstellungen» führte oben noch einmal dieselben Zeilen wie der Bereich Profil (Planeinstellungen, Trainingszonen, Laktat, Testkalender, Trainingsmodell, Labor, Methodische Grundlagen, Enduco-Datenbestand).
+- **Profil** (Bereich der Leiste): Ressourcen, Training, Allgemein – hier stehen die Zeilen zu Training und Labor, jede einmal.
+- **Blatt «Einstellungen»** (Profil → Allgemein → Einstellungen, auch «Verbundene Geräte und Daten»): nur noch Daten (Direkt speichern, Garmin-Verlauf einlesen), Darstellung (Design, Erklärtexte) und ausgeblendete Karten. Die doppelten Abschnitte «Training» und «Labor (Expertenbereich)» und ihr CSS sind weg. Dazu stehen Kontrollkästchen und Text in diesem Blatt nebeneinander (bei langen Texten rutschte der Text unter das Kästchen).
+- `js/v59.js`, `css/v6.css`, `sw.js` (Cache `notebook-v99922-einstellungen-2026-12-10`), `tests/test_v99922.cjs`, `tools/durchklick_einstellungen.py`.
+
 ## V9.99.21 · 10.12.2026 · Urlaub mit Von und Bis (urlaub-1.0)
 Silas am 10.12.2026 («Urlaub mit Von/Bis: ja, bauen», nach dem Vergleich mit enduco «Urlaub planen»: Start, Ende, Notiz). Bisher gab es «Trainingspause» nur ab sofort und ohne Ende; ein Urlaub im Voraus liess sich nur Tag für Tag als «kein Training» eintragen.
 - **Neue Planeinstellung `pe-urlaub`:** eine Liste mit Von, Bis und Notiz (höchstens 12 Urlaube, jeder bis zu 60 Tage, keine Überschneidung, Notiz bis 200 Zeichen). Geprüft in `V75.pruefen` und gleich in `tools/merge_daily.py` (`tests/test_tools.py` vergleicht beide in allen Fällen).

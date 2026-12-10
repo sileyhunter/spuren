@@ -1,0 +1,29 @@
+/* V9.99.22 einstellungen-ordnung-1.0 (Silas 10.12.2026: «Einstellungen aufräumen wie enduco, jedes nur an einem Ort»): das Blatt «Einstellungen» führt nur Daten, Darstellung
+   und ausgeblendete Karten; Training und Labor stehen nur im Profil. Quelltext-Prüfung; den Durchklick macht tools/durchklick_einstellungen.py. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+const S = R("js/v59.js");
+const profil = S.slice(S.indexOf("V.profilSeite = function"), S.indexOf("V.einstellungen = function"));
+const blatt = S.slice(S.indexOf("V.einstellungen = function"));
+
+test("Profil führt Training und Labor, jede Zeile genau einmal", () => {
+  for (const z of ['zeile("wissen"', 'zeile("laktat#zc-card"', 'zeile("laktat"', 'zeile("plan-modell"', 'zeile("plan-einstellungen"', 'zeile("plan-tests"', 'zeile("einstellungen"', 'zeile("einstellungen#direkt"', 'zeile("labor"', 'zeile("bibliothek"'])
+    assert.equal(profil.split(z).length - 1, 1, z);
+});
+
+test("Blatt «Einstellungen»: Daten, Darstellung, ausgeblendete Karten – ohne Zeilen, die das Profil schon hat", () => {
+  for (const id of ["es-direkt", "es-verlauf", "es-bed", "es-aus"]) assert.ok(blatt.includes(`id="${id}"`), id);
+  assert.ok(!/data-esz/.test(blatt.slice(0, blatt.indexOf("V.profilbildBinden"))), "keine Profil-Zeilen mehr im Blatt");
+  for (const t of ["es-training", "es-labor", "Labor öffnen", "Methodische Grundlagen", "Laktat und Schwellen", "Labor (Expertenbereich)"]) assert.ok(!blatt.includes(t), t + " nur noch im Profil");
+  assert.ok(!/es-training|es-labor/.test(R("css/v6.css")), "CSS der entfernten Abschnitte weg");
+});
+
+test("Dokumentation und Cache führen V9.99.22", () => {
+  assert.match(R("CHANGELOG.md"), /\n## V9\.99\.22 /);
+  assert.match(R("docs/anleitung/plan.md"), /einstellungen-ordnung-1\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.22/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99922-einstellungen-2026-12-10"/);
+});

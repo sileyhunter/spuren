@@ -505,6 +505,9 @@ Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus de
 - **Rennen als Anker:** Taper, Rennwoche und B-Rennen mit Mini-Taper und Erholungswoche danach bestehen seit V6.4 (`V64.woche`, `AN.saison`); unverändert.
 - Regel ändern = `pauseGrund` und `keinTraining` in `js/v66.js`, `V74UI.autoErholung`, `tests/test_v9760.cjs`.
 
+## Einstellungen aufgeräumt (V9.99.22, einstellungen-ordnung-1.0; Silas am 10.12.2026)
+Jede Einstellung hat einen Ort. Profil (Bereich): Ressourcen (Wissen), Training (Intensitätszonen, Trainingsmetriken, Trainingsmodell, Planeinstellungen, Testkalender), Allgemein (Einstellungen, Verbundene Geräte und Daten, Labor, Enduco-Datenbestand). Das Blatt «Einstellungen» (`V59.einstellungen`) führt nur noch Daten (`es-direkt`, `es-verlauf`), Darstellung (`es-bed`) und ausgeblendete Karten (`es-aus`). Plan verwalten (Plan-Seite) bleibt der Weg zu den Planeinstellungen aus dem Plan heraus.
+
 ## Urlaub mit Von und Bis (V9.99.21, urlaub-1.0; Silas am 10.12.2026)
 Planeinstellung `pe-urlaub` `{ liste: [{ von, bis, notiz }] }` (höchstens 12, je bis zu 60 Tage, ohne Überschneidung; Prüfung in `V75.pruefen` und `tools/merge_daily.py`). `V64UI.kontextFuer` legt `V66.mitUrlaub` aussen um `mitStatus`: an Urlaubstagen Zeit 0 und keine Sportart (`quelle «urlaub»`); ein von Hand auf eine Zeit gestellter Tag (`quelle «tag»`) bleibt. `statusTag` gilt auch für Urlaubstage: was nicht mehr passt, entfällt ohne Frage und ohne Hinweis «mehr geplant als verfügbar». Wiedereinstieg (wiedereinstieg-1.1) zählt Urlaubstage als Pause, auch in der Woche davor. Es gibt keine eigene Erholungswoche und keine Lastübernahme: nach einem langen Urlaub baut die Seite wie nach einer Pause wieder auf (Planeinstellungen → Steigerung). Blätter: Sonderphase → Urlaub, Planeinstellungen → Urlaub (`V75UI.urlaub`).
 

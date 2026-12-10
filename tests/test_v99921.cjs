@@ -91,5 +91,5 @@ test("Python prüft wie die Seite, Dokumentation und Cache führen V9.99.21", ()
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.21 /);
   assert.match(R("docs/anleitung/plan.md"), /urlaub-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.21/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99921-urlaub-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:921-urlaub|922-einstellungen)-2026-12-10"/);
 });
