@@ -1,4 +1,4 @@
-/* V9.99.9 rennen-1.0, rennen-erfassen-1.0, rennen-verlauf-1.0 Oberfläche zu js/rennen.js: Ansicht «Rennen» unter Analyse – vergangene Wettkämpfe aus den eigenen Aktivitäten, Serien (gleicher Wettkampf über die Jahre)
+/* V9.99.11 rennen-1.0, rennen-erfassen-1.0, rennen-verlauf-1.0, rennen-ueberlagerung-1.0 Oberfläche zu js/rennen.js: Ansicht «Rennen» unter Analyse – vergangene Wettkämpfe aus den eigenen Aktivitäten, Serien (gleicher Wettkampf über die Jahre)
    im Vergleich, Einordnung der Läufe gegen die aktiven Zonen, Tempo und Puls je Abschnitt. Nur Darstellung: nichts davon ändert den Plan oder die Daten. */
 (function () {
   "use strict";
@@ -95,6 +95,47 @@
         ? `<button type="button" class="btn rn-weg" data-rn-loeschen="${esc(r.id)}">Wirklich löschen</button><button type="button" class="btn" data-rn-nicht>Behalten</button>`
         : `<button type="button" class="btn" data-rn-frage="${esc(r.id)}">Löschen</button>`}</div></details>`;
   }
+  /* ---- Rennen derselben Reihe übereinander (V9.99.11 rennen-ueberlagerung-1.0): die Reihen werden erst beim Antippen geladen ---- */
+  /** Knopf oder fertiger Vergleich unter der Serien-Tabelle (nur Lauf oder Rad, mindestens zwei Teilnahmen mit je einer Aktivität). */
+  function ueberBlock(s) {
+    const Z = s.zeilen.filter((z) => z.aid && (z.sport === "rad" || z.sport === "lauf"));
+    if (Z.length < 2 || Z.some((z) => z.sport !== Z[0].sport)) return "";
+    st.ueItems[s.serie] = Z.slice(-4).map((z) => ({ id: z.aid, sport: z.sport, name: z.name, label: kurz(z.datum) }));
+    return `<div class="rn-ue" data-rn-ue="${esc(s.serie)}">${st.ue.has(s.serie) ? ueInnen(s.serie) : `<button type="button" class="btn" data-rn-ue-knopf="${esc(s.serie)}">Verlauf übereinanderlegen</button>`}</div>`;
+  }
+  /** Inhalt des Vergleichs: Wahl der Achse und die Grafik der gewählten Achse. */
+  function ueInnen(serie) {
+    const c = st.ue.get(serie); if (!c) return "";
+    const kn = (m, t) => `<button type="button" class="btn${c.modus === m ? " primary" : ""}" data-rn-ue-modus="${m}" data-rn-ue-serie="${esc(serie)}" aria-pressed="${c.modus === m}">${t}</button>`;
+    return `<div class="rn-ue-modus" role="group" aria-label="Achse des Vergleichs">${kn("zeit", "Nach Zeit")}${kn("dist", "Nach Distanz")}</div>${c.html[c.modus]}`;
+  }
+  function ueBinden(feld) {
+    for (const b of feld.querySelectorAll("[data-rn-ue-modus]")) b.addEventListener("click", () => {
+      const c = st.ue.get(b.dataset.rnUeSerie); if (!c) return;
+      c.modus = b.dataset.rnUeModus; feld.innerHTML = ueInnen(b.dataset.rnUeSerie); ueBinden(feld);
+    });
+  }
+  async function ladeUeber(box, serie) {
+    const feld = [...box.querySelectorAll("[data-rn-ue]")].find((x) => x.dataset.rnUe === serie); if (!feld) return;
+    const items = st.ueItems[serie] || [];
+    feld.innerHTML = `<p class="hint">Lade die Sekundenwerte …</p>`;
+    try {
+      if (!window.EX || !EX.lade || !window.RV) throw new Error("Sekundenwerte nicht verfügbar.");
+      const geladen = [];
+      for (const it of items) {
+        const a = (C.D.activities || []).find((x) => String(x.id) === String(it.id));
+        if (!a) throw new Error(`${it.label}: Aktivität nicht gefunden.`);
+        try { geladen.push({ name: it.name, label: it.label, sport: it.sport, S: await EX.lade(a) }); }
+        catch (e) { throw new Error(`${it.label}: ${e && e.message ? e.message : "Sekundenwerte nicht geladen."}`); }
+      }
+      const modus = RV.empfehlung(geladen);
+      st.ue.set(serie, { modus, html: { zeit: RV.ueberHTML(RV.ueber(geladen, "zeit")), dist: RV.ueberHTML(RV.ueber(geladen, "dist")) } });
+      feld.innerHTML = ueInnen(serie); ueBinden(feld);
+    } catch (e) {
+      feld.innerHTML = `<p class="hint">${esc(e && e.message ? e.message : "Sekundenwerte nicht geladen.")}</p><button type="button" class="btn" data-rn-ue-knopf="${esc(serie)}">Nochmals versuchen</button>`;
+      feld.querySelector("[data-rn-ue-knopf]").addEventListener("click", () => ladeUeber(box, serie));
+    }
+  }
   function serieHTML(s) {
     const Z = s.zeilen, zeile = (l, f) => `<tr><th scope="row">${esc(l)}</th>${Z.map(f).map((c) => `<td>${c}</td>`).join("")}</tr>`;
     const dl = (z, k, n, einheit) => (z.diff && isNum(z.diff[k]) ? `<small>${vz(z.diff[k])}${komma(Math.abs(z.diff[k]), n)}${einheit}</small>` : "");
@@ -104,10 +145,10 @@
         ${zeile("Ø Geschwindigkeit", (z) => (isNum(z.kmh) ? komma(z.kmh, 1) + " km/h" : "–") + dl(z, "kmh", 1, ""))}${zeile("Ø Puls", (z) => (isNum(z.hr) ? komma(z.hr) : "–") + dl(z, "hr", 0, ""))}
         ${zeile("Ø Leistung", (z) => (isNum(z.np) ? "NP " + komma(z.np) + " W" : "–") + dl(z, "np", 0, " W"))}${zeile("Belastung (TSS)", (z) => (isNum(z.tss) ? komma(z.tss) : "–"))}
         ${zeile("Puls 1. → 2. Hälfte", (z) => (isNum(z.h1) && isNum(z.h2) ? `${komma(z.h1)} → ${komma(z.h2)}` : "–"))}</tbody></table></div>
-      <p class="rn-fuss">${s.strecken_verschieden ? "Die Strecken sind verschieden lang: Zeit und Distanz sind nicht direkt vergleichbar. Aussagekräftig sind Puls und Leistung nur bei gleicher Strecke und ähnlichen Bedingungen. " : ""}Die kleinen Zahlen unter den Werten zeigen den Unterschied zum vorherigen Rennen der Reihe.</p></section>`;
+      <p class="rn-fuss">${s.strecken_verschieden ? "Die Strecken sind verschieden lang: Zeit und Distanz sind nicht direkt vergleichbar. Aussagekräftig sind Puls und Leistung nur bei gleicher Strecke und ähnlichen Bedingungen. " : ""}Die kleinen Zahlen unter den Werten zeigen den Unterschied zum vorherigen Rennen der Reihe.</p>${ueberBlock(s)}</section>`;
   }
   /* ---- Rennen eintragen, ändern, löschen (V9.99.6 rennen-erfassen-1.0) ---- */
-  const st = { offen: false, id: null, f: null, fehler: "", loeschen: null, auf: null, vl: new Map() };   // auf: Kennungen der aufgeklappten Karten (null = nur die neueste)
+  const st = { offen: false, id: null, f: null, fehler: "", loeschen: null, auf: null, vl: new Map(), ue: new Map(), ueItems: {} };   // auf: Kennungen der aufgeklappten Karten (null = nur die neueste)
   const heute = () => (C && C.iso && C.today ? C.iso(C.today) : new Date().toISOString().slice(0, 10));
   const leer = () => ({ name: "", datum: heute(), sport: "", aktivitaeten: [], serie: "", serie_name: "", notiz: "", gewaehlt: false });
   const stunden = (s) => (isNum(s) ? RN().hms(s) : "–");
@@ -206,6 +247,8 @@
     }
     for (const d of box.querySelectorAll("details.rn-karte")) d.addEventListener("toggle", () => { st.auf = new Set([...box.querySelectorAll("details.rn-karte[open]")].map((x) => x.dataset.rnId)); });   // Aufklappen merken: Neuzeichnen klappt nichts zu
     for (const b of box.querySelectorAll("[data-rn-vl-knopf]")) b.addEventListener("click", () => ladeVerlauf(box, b.dataset.rnVlKnopf));
+    for (const b of box.querySelectorAll("[data-rn-ue-knopf]")) b.addEventListener("click", () => ladeUeber(box, b.dataset.rnUeKnopf));
+    for (const f of box.querySelectorAll("[data-rn-ue]")) ueBinden(f);
     for (const b of box.querySelectorAll("[data-rn-aendern]")) b.addEventListener("click", () => { const r = aktuelle().find((x) => x.id === b.dataset.rnAendern); if (r) { oeffnen(r); U.zeichnen(); box.querySelector("[data-rn-form]")?.scrollIntoView({ block: "start" }); } });
     for (const b of box.querySelectorAll("[data-rn-frage]")) b.addEventListener("click", (ev) => { ev.preventDefault(); st.loeschen = b.dataset.rnFrage; U.zeichnen(); });
     for (const b of box.querySelectorAll("[data-rn-loeschen]")) b.addEventListener("click", () => loeschen(b.dataset.rnLoeschen));

@@ -98,8 +98,8 @@ test("CSS (V9.99.10): Pfeile mit Rand beziehungsweise grau gefüllt, getönte ge
 });
 
 test("Dienste: Cache-Name, CHANGELOG, offene Punkte, Dateiliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99910-vergleich-enduco-2026-12-09"/);
-  assert.match(R("CHANGELOG.md"), /^# Änderungen\s+## V9\.99\.10 · 10\.12\.2026 · Vergleich mit den enduco-Bildern/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:910-vergleich-enduco|911-rennen-ueberlagerung)-2026-12-09"/);
+  assert.match(R("CHANGELOG.md"), /\n## V9\.99\.10 · 10\.12\.2026 · Vergleich mit den enduco-Bildern/);
   assert.match(R("docs/offen-nach-v55.md"), /\n320\. \*\*V9\.99\.10 /);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.10 \(Vergleich/);
 });

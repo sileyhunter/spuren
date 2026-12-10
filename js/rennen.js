@@ -127,7 +127,7 @@
       const zeilen = L.map((r, i) => {
         const t = hauptteil(r), v = i ? hauptteil(L[i - 1]) : null;
         const d = (a, b) => (isNum(a) && isNum(b) ? Math.round((a - b) * 10) / 10 : null);
-        return { id: r.id, name: r.name, jahr: +r.datum.slice(0, 4), datum: r.datum, gesamt_s: r.gesamt_s, km: t && t.km, hm: t && t.hm, kmh: t && t.kmh, hr: t && t.hr, watt: t && t.watt, np: t && t.np, tss: t && t.tss,
+        return { id: r.id, name: r.name, jahr: +r.datum.slice(0, 4), datum: r.datum, gesamt_s: r.gesamt_s, aid: t ? t.id : null, sport: t ? t.sport : null, km: t && t.km, hm: t && t.hm, kmh: t && t.kmh, hr: t && t.hr, watt: t && t.watt, np: t && t.np, tss: t && t.tss,
           h1: t && t.haelften && t.haelften.h1, h2: t && t.haelften && t.haelften.h2,
           diff: v && t ? { hr: d(t.hr, v.hr), kmh: d(t.kmh, v.kmh), np: d(t.np, v.np), km: d(t.km, v.km) } : null };
       });

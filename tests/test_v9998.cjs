@@ -146,7 +146,7 @@ test("Einbindung: Skripte nach status-verlauf-ui.js, Service Worker kennt beide 
   assert.ok(h.indexOf('<script src="js/zeit.js"></script>') < b, "ZEIT vor der Oberfläche (Zeitformat)");
   const sw = R("sw.js");
   assert.ok(sw.includes('"js/trainingsdaten.js", "js/trainingsdaten-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v99(?:98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco)-2026-12-09"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung)-2026-12-09"/);
   assert.ok(R("demo.html").includes('<script src="js/trainingsdaten-ui.js"></script>'), "Demo neu erzeugt (tools/make_demo.py)");
 });
 

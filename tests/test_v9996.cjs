@@ -98,7 +98,7 @@ test("Gerätespeicher und Oberfläche: Listen, Aufräumen, Zusammenzählen, Bedi
   assert.match(rn, /Wirklich löschen/, "Löschen fragt nach, ohne Browser-Dialog");
   assert.ok(!/\b(confirm|alert|prompt)\s*\(/.test(rn), "keine blockierenden Dialoge");
   assert.match(rn, /rennen_entfernt/, "löschen merkt die Entfernung für das Update");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco)-2026-12-09"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung)-2026-12-09"/);
   const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.6 rennen-erfassen-1.0"));
   assert.ok(a.length > 200 && !/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "nur Variablen, keine festen Farben");
   assert.equal(RN.VERSION, "rennen-1.0");
