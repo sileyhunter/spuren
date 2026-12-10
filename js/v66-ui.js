@@ -200,13 +200,25 @@
       erholung: K.erh || null, grund: a && a.art === "erholung" ? "Ampel: mehrere Tage «vorsichtig» (ampel-plan-1.0)" : null,
       ersetzen: window.V77 ? (E, x) => window.V77.ersetzenGespeichert(E, x.akt, heute(), K.ctxE, x.schon) : null };   // V7.7 aktivitaet-plan-1.0
   }
+  /** V9.99.19 ergebnis-liste-1.0 (Silas 10.12.2026, wie enduco «Trainings getauscht»): nach jeder Änderung, die du an einer Einheit machst (verschieben, kürzen oder
+   *  verlängern, entfernen, hinzufügen, ersetzen), zeigt die Seite die Ergebnisliste mit «Akzeptieren» und «Verwerfen» (V78UI). Hier nur die Anfrage: kurz verzögert, damit das
+   *  Blatt, aus dem die Änderung kam, zuerst zugeht; ein neuer Bericht ersetzt die Anfrage. «stumm» (Serien über mehrere Wochen) fragt nicht. */
+  const ERG_ARTEN = new Set(["verschieben", "dauer", "entfernen", "hinzufuegen", "ersetzen", "einheit"]);
+  let ERG_T = 0;
+  function ergebnisAnfrage(mo, art) {
+    const B = BERICHT; if (!B || B.mo !== mo || B.leer || !B.zeilen || !B.zeilen.length) return;
+    clearTimeout(ERG_T);
+    ERG_T = setTimeout(() => { try { document.dispatchEvent(new CustomEvent("plan-ergebnis", { detail: { mo, art, B } })); } catch (e) { console.error(e); } }, 150);
+  }
   /** Eine Änderung anwenden (V66.aendern) und über «Direkt speichern» sichern; → Fehlertext oder null.
    *  V9.2 umplanen-1.0: jede Änderung an Einheiten oder Sperren rechnet danach die ganze Woche neu (planen); «umplanen»/«anpassen» nur das. */
   async function aendern(mo, a) {
     if (!bereit()) return "Seite noch nicht bereit";
     if (a && (UMPLANEN_NACH.has(a.art) || a.art === "umplanen" || a.art === "anpassen") && !(add(mo, 6) < heute())) {
       const nur = a.art === "umplanen" || a.art === "anpassen";
-      return planen(mo, { aktionen: nur ? [] : [a], ausgleichen: !!a.ausgleichen, weiter: !!a.weiter, grund: nur ? "anpassen" : a.art });   // V9.27: weiter = der nächste Wochenplan
+      const f = await planen(mo, { aktionen: nur ? [] : [a], ausgleichen: !!a.ausgleichen, weiter: !!a.weiter, grund: nur ? "anpassen" : a.art });   // V9.27: weiter = der nächste Wochenplan
+      if (!f && !nur && !a.stumm && ERG_ARTEN.has(a.art)) ergebnisAnfrage(mo, a.art);      // V9.99.19 ergebnis-liste-1.0
+      return f;
     }
     const K = kontext(mo); if (!K) return "Plan dieser Woche nicht berechenbar";
     const r = V66().aendern(P().planEintrag(mo), a, aendernCtx(K, mo, a));
@@ -1227,7 +1239,7 @@
       }
       const einheit = Object.assign({ vorlage: "eigen", titel, sport, dauer: +du.value, rpe: +rp.value }, uhr ? { uhrzeit: uhr } : {});
       const nicht = [];
-      for (const d of tage) { const f = await aendern(montag(d), { art: "hinzufuegen", date: d, einheit }); if (f) nicht.push(`${dkurz(d)}: ${f}`); }
+      for (const d of tage) { const f = await aendern(montag(d), { art: "hinzufuegen", date: d, einheit, stumm: tage.length > 1 }); if (f) nicht.push(`${dkurz(d)}: ${f}`); }
       if (nicht.length === tage.length) return fehler(nicht.slice(0, 3).join(" · "));
       if (nicht.length) { fehler(`${tage.length - nicht.length} von ${tage.length} geplant – nicht: ${nicht.slice(0, 3).join(" · ")}${nicht.length > 3 ? " …" : ""}`); $q("[data-eaok]").disabled = true; return; }
       nachAenderung(datum);                                           // V9.1.1 kalender-direkt-1.0

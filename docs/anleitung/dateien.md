@@ -395,3 +395,4 @@
 - **V9.99.16 («undefined» und Tippziel):** `js/v55.js` (Zuordnung der Ausschlussgründe kennt `krank`, Rückfall auf den Schlüssel), `css/v6.css` (`.ci-warten .lnk` mindestens 44 px), `tests/test_v99916.cjs`.
 - **V9.99.17 (Wochenbeschriftung folgt der Lagerplanung; lager-wochenart-1.0):** `js/v75-ui.js` (`M.wochenMitLager`), `js/v6-plan.js` (Phasenliste), `js/v66-ui.js` (`M.wochenart`), `sw.js` (Cache), `tests/test_v99916.cjs`.
 - **V9.99.18 (Coach fragt immer; coach-auto-1.2):** `js/v83.js` (`V83.AUTO` leer), `sw.js` (Cache), `tests/test_v99918.cjs`, `tests/test_v9750.cjs`, `tests/test_v9770.cjs`, `docs/anleitung/plan.md`.
+- **V9.99.19 (Ergebnisliste nach jeder Änderung an einer Einheit; ergebnis-liste-1.0):** `js/v66-ui.js` (`ERG_ARTEN`, `ergebnisAnfrage`, Ereignis `plan-ergebnis`), `js/v78-ui.js` (Blatt für alle Wege, Verwerfen ausserhalb des Bearbeitens, `toastFrei`), `sw.js` (Cache), `tests/test_v99919.cjs`, `docs/anleitung/plan.md`.

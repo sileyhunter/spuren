@@ -41,5 +41,5 @@ test("Layout: Kopfstück klein, Abstände eng, kleine iPhones ohne Symbol; nur V
 });
 
 test("Cache nachgeführt", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt)-2026-12-(?:09|10)"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste)-2026-12-(?:09|10)"/);
 });

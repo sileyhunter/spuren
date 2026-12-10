@@ -410,8 +410,14 @@
     let f = null; try { f = await M().aendern(mo, a); } catch (e) { console.error(e); f = "Änderung nicht möglich"; }
     if (f) meldung(f);
   }
+  /** Kurze Meldung unten am Bildschirm, wenn der Kalender nicht offen ist (V9.99.19: «Änderung verworfen» nach dem Ergebnisblatt aus Mein Plan). */
+  function toastFrei(t) {
+    let el = document.getElementById("pe-toast");
+    if (!el) { el = document.createElement("p"); el.id = "pe-toast"; el.className = "pe-toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+    el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 4500);
+  }
   function meldung(t, gut) {
-    const el = $("kal-meldung"); if (!el) return;
+    const el = $("kal-meldung"); if (!el) { if (t) toastFrei(t); return; }
     el.textContent = t; el.hidden = !t; el.classList.toggle("gut", !!gut);
     clearTimeout(ST.mT); if (t) ST.mT = setTimeout(() => { el.hidden = true; }, 4500);
   }
@@ -512,18 +518,35 @@
   }
   /** V9.98.0: Ergebnisblatt «Woche angepasst» – Änderungen als alt (durchgestrichen) → neu, Verwerfen / Akzeptieren. */
   function ergebnisBlatt(mo, B, was) {
+    const imEnt = !!(EN() && EN().aktiv && EN().aktiv()), titel = was === "Woche neu" ? "Woche neu geplant" : was;   // V9.99.19: auch ausserhalb des Bearbeitens (gespeichert, «Verwerfen» nimmt zurück)
     const W = V6(), wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null, tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "";
     const zeile = (z) => { const k = String(z).indexOf(" → "); return k < 0 ? `<li class="k4-erg-z">${esc(z)}</li>` : `<li class="k4-erg-z"><s>${esc(z.slice(0, k))}</s><span class="k4-erg-pf" aria-hidden="true">→</span><b>${esc(z.slice(k + 3))}</b></li>`; };
-    const ov = window.V59.blatt("k4-erg", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">${esc(was === "Woche neu" ? "Woche neu geplant" : "Woche angepasst")}</h2>
+    const ov = window.V59.blatt("k4-erg", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2>
         <p class="sub">KW ${W.isoWoche(mo)}${tl ? " · " + esc(tl) : ""}${wahl ? ` · Vorschlag ${wahl.n} von ${wahl.von}` : ""}</p></div>
       <h3 class="abschnitt">${W.icon("tausch", 16)} Folgende Änderungen wurden vorgenommen</h3>
       <ul class="k4-erg-l">${B.zeilen.map(zeile).join("")}</ul>
       ${B.fehlt ? `<p class="k4-b-f">Fehlt: ${esc(window.V92 ? window.V92.dauer(B.fehlt.min) : window.ZEIT.min(B.fehlt.min))}${isNum(B.fehlt.tl) ? ` (${B.fehlt.tl} TL)` : ""}</p>` : ""}
-      <p class="hint">Die Änderung gilt erst mit ✓ oben. «Verwerfen» nimmt diesen Schritt zurück.</p>
+      <p class="hint">${imEnt ? "Die Änderung gilt erst mit ✓ oben. «Verwerfen» nimmt diesen Schritt zurück." : "Die Änderung ist gespeichert. «Verwerfen» nimmt sie zurück."}</p>
       <div class="blatt-fuss k4-erg-f"><button type="button" class="btn k4-erg-v" data-k4ev>${W.icon("schliessen", 16)} Verwerfen</button><button type="button" class="btn primary k4-anp-ok" data-k4ea>Akzeptieren ${W.icon("haken", 16)}</button></div>`);
     ov.querySelector("[data-k4ea]").onclick = () => window.V59.schliessen();
-    ov.querySelector("[data-k4ev]").onclick = () => { const E = EN(); window.V59.schliessen(); if (E && E.zurueck && E.zurueck()) { document.dispatchEvent(new CustomEvent("meinplan")); meldung("Änderung verworfen."); } };
+    ov.querySelector("[data-k4ev]").onclick = async () => {
+      const E = EN(); window.V59.schliessen();
+      if (imEnt) { if (E && E.zurueck && E.zurueck()) { document.dispatchEvent(new CustomEvent("meinplan")); meldung("Änderung verworfen."); } return; }
+      let f = null; try { f = M().rueckgaengig ? await M().rueckgaengig() : "Zurücknehmen nicht möglich"; } catch (e) { console.error(e); f = "Zurücknehmen nicht möglich"; }
+      if (f) { meldung(f); return; }
+      try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); }
+      meldung("Änderung verworfen.", true);
+    };
   }
+  /** V9.99.19 ergebnis-liste-1.0: Ergebnisliste nach einer Änderung an einer Einheit (V66UI.aendern fragt per Ereignis «plan-ergebnis» an); gilt nur für den neuesten Bericht. */
+  const ERG_TITEL = { verschieben: "Training verschoben", dauer: "Training angepasst", entfernen: "Training entfernt", hinzufuegen: "Training hinzugefügt", ersetzen: "Training ersetzt", einheit: "Training angepasst" };
+  document.addEventListener("plan-ergebnis", (ev) => {
+    try {
+      const d = (ev && ev.detail) || {}, B = d.B;
+      if (!B || B.leer || !B.zeilen || !B.zeilen.length || !bereit() || !M().bericht || M().bericht() !== B || !window.V59 || !window.V59.blatt) return;
+      ergebnisBlatt(d.mo, B, ERG_TITEL[d.art] || "Woche angepasst");
+    } catch (e) { console.error(e); }
+  });
   /** Meldung nach ✨: was sich geändert hat (V9.27: «Vorschlag n von m», ehrlich, wenn es nur einen zulässigen Plan gibt). */
   function nachUmplanen(mo, was) {
     const B = M().bericht ? M().bericht() : null;
