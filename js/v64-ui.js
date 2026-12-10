@@ -109,7 +109,9 @@
     // V9.90.0 trainingslager-1.0: an Lagertagen Zeit für alle Sportarten (die Standardwoche gilt dort nicht)
     const verfL = !vorbei && E75 && E75.lager && E75.lager.some((l) => l.von <= V.addDays(mo, 6) && l.bis >= mo) && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
     // V9.99.1 status-1.0: Krank, Verletzt, Trainingspause – ab dem gewählten Tag kein Training (Planeinstellungen «pe-status», Profil → Status)
-    const verf = !vorbei && E75 && E75.status && window.V66 && window.V66.mitStatus ? window.V66.mitStatus(verfL, E75.status) : verfL;
+    const verfS = !vorbei && E75 && E75.status && window.V66 && window.V66.mitStatus ? window.V66.mitStatus(verfL, E75.status) : verfL;
+    // V9.99.21 urlaub-1.0: an Urlaubstagen (Planeinstellungen «pe-urlaub», Sonderphase → Urlaub) kein Training, ausser du hast den Tag von Hand gesetzt
+    const verf = !vorbei && E75 && E75.urlaub && window.V66 && window.V66.mitUrlaub ? window.V66.mitUrlaub(verfS, E75.urlaub) : verfS;
     // V7.6 kraft-plan-1.1 (js/v76.js): das Krafttraining aus den Planeinstellungen am passenden Tag. Den Tag wählt es an der schon verteilten Woche
     // (so steht jede Einheit an ihrem Tag); passt es dort (V76.passt), bleibt diese Woche, sonst wird mit dem Krafttraining neu verteilt (es belegt seine
     // Zeit, am Tag danach keine harte Einheit an Land). Regel 2 danach (V76.abstimmen). → { roh: unverteilt mit Krafttraining, v: verteilt }

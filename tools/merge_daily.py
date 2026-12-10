@@ -751,6 +751,27 @@ def planeinstellung_pruefen(e):
         if u is not None and not (zahl(u) and float(u).is_integer() and 110 <= u <= 160 and int(u) % 5 == 0):
             return "Umfang 110–160 % in 5er-Schritten"
         return None
+    if i == "pe-urlaub":                                 # V9.99.21 urlaub-1.0 (gleiche Regeln wie js/v75.js)
+        L = e.get("liste")
+        if not isinstance(L, list) or len(L) > 12:
+            return "Urlaub: Liste mit höchstens 12 Einträgen"
+        for u in L:
+            if not isinstance(u, dict):
+                return "Urlaub: von und bis als Datum"
+            von, bis = _pe_datum(u.get("von")), _pe_datum(u.get("bis"))
+            if not von or not bis:
+                return "Urlaub: von und bis als Datum"
+            if bis < von:
+                return "Urlaub: «bis» liegt vor «von»"
+            if (bis - von).days + 1 > 60:
+                return "Urlaub höchstens 60 Tage"
+            n = u.get("notiz")
+            if n is not None and not (isinstance(n, str) and len(n) <= 200):
+                return "Notiz höchstens 200 Zeichen"
+        S = sorted(L, key=lambda u: u["von"])
+        if any(b["von"] <= a["bis"] for a, b in zip(S, S[1:])):
+            return "Urlaub darf sich nicht überschneiden"
+        return None
     if i == "pe-schwimm":
         if not teil(e.get("hilfsmittel"), PE_HILFSMITTEL):
             return "unbekanntes Hilfsmittel"

@@ -406,12 +406,24 @@
     if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
     lagerBlatt(0, zurueck);
   };
+  /** Von aussen (Plan → Sonderphase): Urlaub. «‹» auf dem ersten Blatt und Speichern führen mit zurueck() dorthin zurück. */
+  M.urlaub = function (zurueck) {
+    if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
+    urlaubBlatt(0, zurueck);
+  };
   /** V9.90.0 trainingslager-1.0: Satz zur Zeile «Trainingslager». */
   function lagerSatz(E) {
     const L = (E.lager || []).filter((l) => l.bis >= heute());
     if (!L.length) return "keines – Zeitraum mit mehr Umfang festlegen, die Wochen davor und danach passen sich an";
     const eins = (l) => `${tagLang(l.von)} bis ${tagLang(l.bis)} – ${l.umfang} % Umfang`;
     return L.length === 1 ? `${eins(L[0])}, danach Erholungswoche` : `${L.length} Lager: ${L.map(eins).join(" · ")}`;
+  }
+  /** V9.99.21 urlaub-1.0: Satz zur Zeile «Urlaub». */
+  function urlaubSatz(E) {
+    const L = (E.urlaub || []).filter((u) => u.bis >= heute());
+    if (!L.length) return "keiner – Zeit ohne Training festlegen, davor und danach plant die Seite wie gewohnt";
+    const eins = (u) => `${tagLang(u.von)} bis ${tagLang(u.bis)}`;
+    return L.length === 1 ? eins(L[0]) : `${L.length} Urlaube: ${L.map(eins).join(" · ")}`;
   }
   function indoorSatz(E, sport) {
     const p = E.indoor[sport];
@@ -440,6 +452,7 @@
           ${zeile(`data-pe="lang"`, ic("uhr", 22), "Tage für lange Einheiten", langText(E.lang), "", markeFuer("pe-lang"))}
           ${zeile(`data-pe="rennen"`, ic("flagge", 22), "Rennen", rennenSatz())}
           ${zeile(`data-pe="lager"`, ic("flagge", 22), "Trainingslager", lagerSatz(E))}
+          ${zeile(`data-pe="urlaub"`, ic("sonne", 22), "Urlaub", urlaubSatz(E))}
           ${zeile(`data-pe="tests"`, ic("tacho", 22), "Leistungstests", "Testkalender – die Seite schlägt die Termine vor")}
           ${zeile(`data-pe="garmin"`, ic("geraet", 22), "Garmin senden", garminText(E), "", markeFuer("pe-garmin"))}`;
       if (FLOW.liste) {                                                    // V9.99.14: flache Liste – jede Zeile öffnet ihr Blatt, Änderungen sammeln sich bis «Plan aktualisieren»
@@ -607,7 +620,7 @@
     if (art === "verfwoche") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), window.V92UI && window.V92UI.startWoche ? window.V92UI.startWoche() : null); return; }   // V9.74.0 zwei-felder-1.0
     if (art === "verf") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), null, { standard: true }); return; }   // V7.6.1 verfuegbarkeit-1.1; V9.2 «Woche einstellen», jede Woche so
     if (art === "tests") { V59().schliessen(); if (window.APP && window.APP.showTab) window.APP.showTab("plan-tests"); else location.hash = "#plan-tests"; return; }
-    const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "rennen" ? rennenBlatt(i) : art === "lager" ? lagerBlatt(i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "stile" ? stileBlatt(i)
+    const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "rennen" ? rennenBlatt(i) : art === "lager" ? lagerBlatt(i) : art === "urlaub" ? urlaubBlatt(i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "stile" ? stileBlatt(i)
       : art === "kraft" ? kraftBlatt(i) : art === "kraftwoche" ? kraftWocheBlatt(sport, i) : art === "lang" ? langBlatt(i) : art === "kurs" ? kursBlatt(i)
       : art === "sportart" ? sportartBlatt(i) : art === "garmin" ? garminBlatt(i) : null;
     if (!ov) return;
@@ -723,6 +736,55 @@
       if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
       if (p && p.von === L.von && p.bis === L.bis && p.umfang === L.umfang) { zur(); return; }
       speichernUnd(ov, i, "pe-lager", { liste: V75().lagerListe(andere.concat([L])) }, `Trainingslager ${tagLang(L.von)} bis ${tagLang(L.bis)}, ${L.umfang} % Umfang.`, aussen, true);
+    };
+    return ov;
+  }
+  /** V9.99.21 urlaub-1.0 (Silas 10.12.2026, wie enduco «Urlaub planen»): Liste der Urlaube; in dieser Zeit plant die Seite kein Training. */
+  function urlaubBlatt(i, aussen) {
+    const E = M.einstellungen(), L = E.urlaub || [];
+    const liste = () => (aussen ? urlaubBlatt(i, aussen) : unterBlatt("urlaub", null, i));
+    const zeilen = L.map((u, k) => `<li><button type="button" data-ur="${k}"><span><b>${esc(tagLang(u.von))} bis ${esc(tagLang(u.bis))}</b><small>${u.notiz ? esc(u.notiz) : "ohne Notiz"}${u.bis < heute() ? " · vorbei" : ""}</small></span>${pfeil()}</button></li>`).join("");
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("sonne", 34)}<h2 id="v59-ov-h" tabindex="-1">Urlaub</h2>
+        <p class="sub">Zeit ohne Training: An diesen Tagen setzt der Plan keine Einheit an. Davor und danach plant die Seite wie gewohnt.</p></div>
+      <ul class="v6-aktionen pe-liste pe-text">${zeilen}</ul>
+      <div class="row"><button type="button" class="btn primary" data-ur-neu${L.length >= V75().URLAUB.max ? " disabled" : ""}>+ Urlaub hinzufügen</button></div>
+      <p class="hint">${esc(V75().VERSIONS.urlaub)}: höchstens ${V75().URLAUB.max} Urlaube, ohne Überschneidung, jeder bis zu ${V75().URLAUB.max_tage} Tage. Nach drei oder mehr freien Tagen am Stück beginnt das Training locker (wiedereinstieg-1.1). Einen Tag, den du von Hand auf eine Trainingszeit stellst, behält diese Zeit.</p>${fuss("")}`);
+    ov.querySelectorAll("[data-ur]").forEach((b) => (b.onclick = () => urlaubEdit(i, +b.dataset.ur, liste, aussen)));
+    ov.querySelector("[data-ur-neu]").onclick = () => urlaubEdit(i, null, liste, aussen);
+    if (aussen) ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = aussen));
+    return ov;
+  }
+  /** Einen Urlaub eintragen (k = null) oder ändern: Start, Ende, Notiz; unten, wie viele Tage und welche Wochen betroffen sind. zur = was «‹» tut. */
+  function urlaubEdit(i, k, zur, aussen) {
+    const E = M.einstellungen(), alle = E.urlaub || [], p = k == null ? null : alle[k] || null, andere = alle.filter((x, n) => n !== k), W = V6();
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("sonne", 34)}<h2 id="v59-ov-h" tabindex="-1">Urlaub planen</h2>
+        <p class="sub">Wähle Start und Ende. In dieser Zeit plant die Seite kein Training; danach geht es locker weiter.</p></div>
+      <div class="pe-daten"><label>von<input type="date" data-pev value="${esc(p ? p.von : heute())}"></label><label>bis<input type="date" data-peb value="${esc(p ? p.bis : "")}"></label></div>
+      <div class="pe-daten"><label>Notiz<input type="text" data-pen maxlength="${V75().URLAUB.notiz}" value="${esc(p && p.notiz ? p.notiz : "")}" placeholder="Füg eine Notiz hinzu, wenn du möchtest"></label></div>
+      <p class="ek-text" data-pe-wirkung></p>
+      <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn" data-pe-weg>Löschen</button>` : ""}${okKnopf()}`)}`);
+    const lesen = () => { const n = ov.querySelector("[data-pen]").value.trim(); return { von: ov.querySelector("[data-pev]").value, bis: ov.querySelector("[data-peb]").value, notiz: n || null }; };
+    const pruefen = (U) => V75().pruefen({ id: "pe-urlaub", liste: andere.concat([U]) });
+    const vorschau = () => {
+      const U = lesen(), el = ov.querySelector("[data-pe-wirkung]"), fz = ov.querySelector("[data-pef]");
+      if (fz) fz.hidden = true;
+      if (!U.von || !U.bis) { el.textContent = "Wähle von und bis, dann siehst du hier, wie viele Tage ohne Training es sind."; return; }
+      const f = pruefen(U);
+      if (f) { el.textContent = f + "."; return; }
+      const n = Math.round((Date.parse(U.bis) - Date.parse(U.von)) / 864e5) + 1, a = W.isoWoche(U.von), b = W.isoWoche(U.bis);
+      el.textContent = `${n} ${n === 1 ? "Tag" : "Tage"} ohne Training, ${a === b ? "KW " + a : "KW " + a + " bis KW " + b}.${n >= 3 ? " Danach beginnt das Training locker." : ""}`;
+    };
+    ov.querySelectorAll("[data-pev],[data-peb]").forEach((x) => (x.onchange = vorschau)); ov.querySelector("[data-pen]").oninput = () => { const fz = ov.querySelector("[data-pef]"); if (fz) fz.hidden = true; }; vorschau();
+    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
+    const weg = ov.querySelector("[data-pe-weg]");
+    if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-urlaub", { liste: andere }, "Urlaub entfernt.", zur, true);
+    ov.querySelector("[data-peok]").onclick = () => {
+      const U = lesen(), fe = ov.querySelector("[data-pef]");
+      if (!U.von || !U.bis) { fe.textContent = "Von und bis wählen."; fe.hidden = false; return; }
+      const f = pruefen(U);
+      if (f) { fe.textContent = f + "."; fe.hidden = false; return; }
+      if (p && p.von === U.von && p.bis === U.bis && (p.notiz || null) === U.notiz) { zur(); return; }
+      speichernUnd(ov, i, "pe-urlaub", { liste: V75().urlaubListe(andere.concat([U])) }, `Urlaub ${tagLang(U.von)} bis ${tagLang(U.bis)}.`, zur, true);
     };
     return ov;
   }

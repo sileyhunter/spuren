@@ -624,7 +624,7 @@
     const kein = !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length));
     const sp = v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice();
     const offenI = Math.max(32, v && isNum(v.min) ? Math.ceil(v.min / 15) : 0) + 1, idx = !v || v.min == null ? offenI : kein ? 0 : Math.round(v.min / 15);
-    const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
+    const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : v.quelle === "urlaub" ? "Urlaub – kein Training geplant" : v.quelle === "status" ? "Status – kein Training geplant" : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
     const text = idx >= offenI ? "offen" : idx === 0 ? "Kein Training" : W.dauerText(idx * 15 * 60);
     let re = "";
     if (TB_RE && TB_RE.ds === ds) {

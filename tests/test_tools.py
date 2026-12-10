@@ -2568,6 +2568,27 @@ _lg_js = json.loads(_rlg.stdout or "[]")
 _lg_py = [merge_daily.planeinstellung_pruefen(e) for e in _LG_FAELLE]
 check("Trainingslager (pe-lager): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
       len(_lg_js) == len(_LG_FAELLE) and [x is None for x in _lg_js] == [x is None for x in _lg_py], _rlg.stderr + str(list(zip(_lg_js, _lg_py))))
+# V9.99.21 urlaub-1.0: pe-urlaub wie V75.pruefen (Liste von, bis, Notiz; höchstens 12 Einträge, 60 Tage je Urlaub, keine Überschneidung) – erfundene Werte
+_UR_FAELLE = [{"id": "pe-urlaub", "liste": []}, {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-20"}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-13", "notiz": "Testnotiz"}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-20", "notiz": None}, {"von": "2027-04-03", "bis": "2027-04-09"}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-04-03", "bis": "2027-04-09"}, {"von": "2027-02-13", "bis": "2027-02-20"}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-20"}, {"von": "2027-02-20", "bis": "2027-02-25"}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-12"}]}, {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": None}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-30", "bis": "2027-03-02"}]}, {"id": "pe-urlaub", "liste": [{"von": 20270213, "bis": 20270220}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-01-01", "bis": "2027-03-02"}]}, {"id": "pe-urlaub", "liste": [{"von": "2027-01-01", "bis": "2027-03-01"}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-20", "notiz": "x" * 200}]}, {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-20", "notiz": "x" * 201}]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-02-13", "bis": "2027-02-20", "notiz": 5}]}, {"id": "pe-urlaub", "liste": [None]}, {"id": "pe-urlaub", "liste": {}},
+              {"id": "pe-urlaub"}, {"id": "pe-urlaub", "liste": [{"von": "2027-%02d-01" % m, "bis": "2027-%02d-05" % m} for m in range(1, 13)]},
+              {"id": "pe-urlaub", "liste": [{"von": "2027-%02d-01" % m, "bis": "2027-%02d-05" % m} for m in range(1, 13)] + [{"von": "2028-01-01", "bis": "2028-01-05"}]}]
+_rur = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
+                       json.dumps(_UR_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_ur_js = json.loads(_rur.stdout or "[]")
+_ur_py = [merge_daily.planeinstellung_pruefen(e) for e in _UR_FAELLE]
+check("Urlaub (pe-urlaub): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
+      len(_ur_js) == len(_UR_FAELLE) and [x is None for x in _ur_js] == [x is None for x in _ur_py], _rur.stderr + str(list(zip(_ur_js, _ur_py))))
+check("Urlaub (pe-urlaub): gültig sind Liste mit Datum von/bis (bis nicht vor von, höchstens 60 Tage), Notiz bis 200 Zeichen, keine Überschneidung, höchstens 12 Einträge",
+      [x is None for x in _ur_py] == [True, True, True, True, True, False, False, False, False, False, False, True, True, False, False, False, False, False, True, False], str(_ur_py))
 # V9.99.1 status-1.0: pe-status wie V75.pruefen (Art aktiv/krank/verletzt/pause; Datum «ab» ausser bei aktiv) – erfundene Werte
 _ST_FAELLE = [{"id": "pe-status", "art": "aktiv"}, {"id": "pe-status", "art": "krank", "ab": "2026-12-09"}, {"id": "pe-status", "art": "verletzt", "ab": "2026-12-09"},
               {"id": "pe-status", "art": "pause", "ab": "2026-12-09"}, {"id": "pe-status", "art": "krank"}, {"id": "pe-status", "art": "krank", "ab": None},

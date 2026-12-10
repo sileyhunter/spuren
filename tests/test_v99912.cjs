@@ -40,7 +40,7 @@ test("CSS: Symbolkreis und Auswahlkreis aus Variablen, gewählter Kreis grün, k
 });
 
 test("Dienste: Cache-Name, CHANGELOG, offene Punkte, Dateiliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste)-2026-12-(?:09|10)"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub)-2026-12-(?:09|10)"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.12 · 10\.12\.2026 · Profil-Blatt «Status ändern»/);
   assert.match(R("docs/offen-nach-v55.md"), /\n322\. \*\*V9\.99\.12 /);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.12 \(Status ändern/);

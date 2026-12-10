@@ -2133,7 +2133,7 @@ fieldset.seg2 label { min-height: 36px; }
 .sp-liste button { width: 100%; min-height: 58px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 14px; align-items: center; text-align: left; border: 0; background: none; color: var(--fg); font: 600 16px/1.2 var(--f-body); cursor: pointer; }
 .sp-liste b { font-weight: 600; }
 .sp-k { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--pl-weiss); }
-.sp-k.lager { background: var(--pl-lager); color: var(--pl-lager-fg); } .sp-k.rennen { background: var(--pl-rennen); } .sp-k.krank { background: var(--warn); color: var(--bg); }
+.sp-k.lager { background: var(--pl-lager); color: var(--pl-lager-fg); } .sp-k.urlaub { background: var(--pl-saeule); color: var(--pl-weiss); } .sp-k.rennen { background: var(--pl-rennen); } .sp-k.krank { background: var(--warn); color: var(--bg); }
 .card.sp-info { gap: 8px; } :root:not([data-theme="light"]) .card.sp-info { background: var(--surface); } .sp-info h3 { margin: 0; font: 650 16px/1.3 var(--f-body); } .sp-info p { margin: 0; color: var(--muted); }
 
 
@@ -2511,3 +2511,11 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 
 /* V9.99.16 tippziel-1.0: «Einrichten» im gelben Hinweis auf Home mindestens 44 px hoch (vorher 66 × 21 px) */
 .ci-warten .lnk { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; margin-left: -4px; }
+
+/* V9.99.20 kopf-klein-1.0 (Silas 10.12.2026, wie enduco): die Kopfleiste «Ironman Notebook» mit Bild steht nur auf Home; auf den anderen Tabs bleibt nur der Abstand zur
+   Statusleiste (Notch). Seitentitel («Analyse», «Dezember 2026») klein wie bei enduco statt 28–30 px. */
+body[data-ansicht]:not([data-ansicht="heute"]) header.top > * { display: none; }
+body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; padding-block: env(safe-area-inset-top, 0px) 0; border-bottom: 0; background: var(--bg); }
+.v7-h1.gross { font: 650 20px/1.2 var(--f-body); letter-spacing: 0; }
+.v7-kopf.top { padding-top: 10px; }
+.kal-v7 #cal-title { font: 650 20px/1.2 var(--f-body); letter-spacing: 0; }

@@ -483,12 +483,14 @@
     const W = V6();
     const ov = V59().blatt("sonder", `<h2 id="v59-ov-h" class="sr-only" tabindex="-1">Sonderphase</h2>
       <ul class="sp-liste"><li><button type="button" data-sp="lager"><span class="sp-k lager">${W.icon("zelt", 20)}</span><b>Trainingslager</b>${pfeil()}</button></li>
+        <li><button type="button" data-sp="urlaub"><span class="sp-k urlaub">${W.icon("sonne", 20)}</span><b>Urlaub</b>${pfeil()}</button></li>
         <li><button type="button" data-sp="rennen"><span class="sp-k rennen">${W.icon("flagge", 20)}</span><b>Spass-/Trainingsrennen</b>${pfeil()}</button></li>
         <li><button type="button" data-sp="krank"><span class="sp-k krank">${W.icon("warm", 20)}</span><b>Krank</b>${pfeil()}</button></li></ul>
-      <div class="card sp-info"><h3>Plane voraus</h3><p>Trag Lager und Rennen früh ein. Im Lager plant die Seite mehr Umfang und danach eine Erholungswoche. Ein C-Rennen bekommt keinen Taper.</p></div>
+      <div class="card sp-info"><h3>Plane voraus</h3><p>Trag Lager, Urlaub und Rennen früh ein. Im Lager plant die Seite mehr Umfang und danach eine Erholungswoche, im Urlaub kein Training. Ein C-Rennen bekommt keinen Taper.</p></div>
       ${blattFuss("schliessen", "Schliessen")}`);
     ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
     ov.querySelector('[data-sp="lager"]').onclick = () => window.V75UI && window.V75UI.lager(() => { M.neu(); M.sonderphase(); });
+    ov.querySelector('[data-sp="urlaub"]').onclick = () => window.V75UI && window.V75UI.urlaub(() => { M.neu(); M.sonderphase(); });   // V9.99.21 urlaub-1.0
     ov.querySelector('[data-sp="rennen"]').onclick = () => window.V75UI && window.V75UI.rennenEdit(null, () => M.neu(), { prio: "C" });
     /* V9.99.13 (Silas 10.12.2026: «krank fehlt noch»): «Krank» öffnet das Blatt «Status ändern» (ab heute kein Training); Zurück führt hierher zurück */
     ov.querySelector('[data-sp="krank"]').onclick = () => window.V75UI && window.V75UI.status(() => M.neu(), () => M.sonderphase());

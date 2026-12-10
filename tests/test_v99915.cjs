@@ -129,7 +129,7 @@ test("Demo, Stile nur mit Variablen, Version, CHANGELOG, offene Punkte", () => {
   assert.ok(i > 0);
   const bl = css.slice(i).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(bl.length > 200 && !/#[0-9a-fA-F]{3,8}\b/.test(bl), "nur Variablen");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.15 · 10\.12\.2026 · Rennen: offizielle Zeit und Platz/);
   assert.match(R("docs/offen-nach-v55.md"), /\n325\. \*\*V9\.99\.15 /);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.15 \(Rennen: offizielle Zeit/);

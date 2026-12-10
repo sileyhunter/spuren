@@ -490,14 +490,9 @@
   function anpassenBlatt(mo) {
     const W = V6();
     const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Anpassen oder neu?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
-      <p><b>Anpassen</b> zeigt bei jedem Druck einen anderen Wochenplan, der zu deinen Angaben passt – der trainingsrelevanteste zuerst. Die Zeit und die Sportarten, die du für einen Tag
-        eingestellt hast, gelten als Grenze: Innerhalb davon darf die Seite Dauer und Intensität frei wählen, nie mehr Zeit und nie eine andere Sportart. Gesperrte Tage, vergangene Tage
-        und deine eigenen Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
-      <p><b>Neu</b> setzt die Woche ganz zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung (Planeinstellungen), und die Seite zeigt den
-        besten Wochenplan. Mit ↶ stellst du alles wieder her.</p>
-      <h3 class="abschnitt">Bestimmte Einheiten behalten</h3><p>Sperre eine Einheit (Schloss an der Einheit) oder den ganzen Tag (Tagesblatt hinter «…»): Sie bleibt bei «Anpassen», aber nicht bei «Neu».</p>
-      <h3 class="abschnitt">Training optimieren</h3><p>Je mehr Freiheit die Seite hat, desto besser erreicht sie die Ziele der Woche:</p>
-      <ul class="k4-anp-l"><li>genügend Trainingszeit einstellen</li><li>so wenige Einheiten wie möglich sperren</li></ul>
+      <p><b>Anpassen</b> zeigt einen anderen Wochenplan, der zu deinen Angaben passt. Zeit und Sportarten, die du für einen Tag eingestellt hast, gelten als Grenze; gesperrte und vergangene Tage und deine eigenen Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
+      <p><b>Neu</b> setzt die Woche zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, und die Seite zeigt den besten Plan. Mit ↶ stellst du alles wieder her.</p>
+      <p class="hint">Mehr Trainingszeit und weniger gesperrte Einheiten geben der Seite mehr Freiheit, die Ziele der Woche zu erreichen. Eine Einheit sperrst du mit dem Schloss; sie bleibt bei «Anpassen», aber nicht bei «Neu».</p>
       ${window.V92UI ? `<button type="button" class="mp-zeile" data-k4we><span>${W.icon("kalender", 18)} Woche einstellen – Zeiten, Sportarten, Sperren</span>${W.icon("weiter", 16)}</button>` : ""}
       <div class="blatt-fuss k4-anp-f"><button type="button" class="btn k4-neu" data-k4neu>Neu ${W.icon("loeschen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4anpok>Anpassen ${W.icon("funken", 16)}</button></div>`);
     const we = ov.querySelector("[data-k4we]"); if (we) we.onclick = () => window.V92UI.wocheEinstellen(mo, {});

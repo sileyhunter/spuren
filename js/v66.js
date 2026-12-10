@@ -542,6 +542,21 @@
     f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined; f.statusTag = tag; f.status = { art: st.art, ab: st.ab };
     return f;
   };
+  /** V9.99.21 urlaub-1.0 (Silas 10.12.2026: «Urlaub mit Von/Bis»): an Urlaubstagen { von, bis } ist kein Training möglich (Zeit 0, keine Sportart). Ein Tag, den Silas von Hand
+   *  auf eine Zeit gesetzt hat (quelle «tag»), gilt weiter. Wie beim Status entfällt, was nicht mehr passt, ohne Frage «Woche geht nicht auf» (statusTag); nach drei oder mehr freien
+   *  Tagen greift der Wiedereinstieg (wiedereinstieg-1.1), auch über die Wochengrenze (quelle «urlaub» zählt wie «tag»). Aussen um mitStatus legen. */
+  V66.mitUrlaub = function (verf, U) {
+    const L = (Array.isArray(U) ? U : []).filter((u) => u && ISO_RE.test(String(u.von || "")) && ISO_RE.test(String(u.bis || "")));
+    if (!L.length) return verf;
+    const hand = (v) => !!v && (v.art === "tag" || v.quelle === "tag");
+    const frei = (d) => ISO_RE.test(String(d || "")) && L.some((u) => d >= u.von && d <= u.bis) && !hand(verf ? verf(d) : null);
+    const f = (d) => (frei(d) ? { min: 0, sport: [], quelle: "urlaub", id: null } : verf ? verf(d) : null);
+    const st = verf && verf.statusTag ? verf.statusTag : null;
+    f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined;
+    f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined; f.urlaubTag = frei; f.statusTag = (d) => frei(d) || (st ? st(d) : false);
+    if (verf && verf.status) f.status = verf.status;
+    return f;
+  };
   /** Kurztext: «1:30 h · Rad, Laufen», «kein Training», «Zeit offen · Schwimmen». */
   const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   V66.vfText = function (v) {
@@ -770,7 +785,7 @@
       if (j >= 0) return j < T.length && ohneZeit(V[j]);
       if (j === -1 && VOR.length) return false;
       const v = verf(add(T[0].date, j));
-      return ohneZeit(v) && v.quelle === "tag";
+      return ohneZeit(v) && (v.quelle === "tag" || v.quelle === "urlaub");
     };
     const pauseVor = (j) => { let n = 0; for (let k = j - 1; k >= -7 && keinTraining(k); k--) n++; return n; };
     const pauseGrund = (i, e) => {

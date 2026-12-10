@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
@@ -40,6 +40,8 @@
    *  mindestens 3 Tage, höchstens 28; Umfang 110–160 % der Woche (Standard 130 %, Schritte 5), in einer zweiten Lagerwoche nur die Hälfte des Zuschlags; höchstens 20 Stunden je Woche
    *  (Silas: einzelne Wochen bis ca. 20 h); ab 5 Lagertagen folgt eine Erholungswoche (65 %), die Erholung im Lager selbst entfällt; in Taper-, B-Rennen- und Rennwochen kein Zuschlag. */
   /*  V9.92.0 trainingslager-1.1: mehrere Lager als Liste { liste: [{ von, bis, umfang }] } (höchstens 6, ohne Überschneidung); die alte Form mit einem Lager gilt weiter. */
+  /** V9.99.21 urlaub-1.0 (Silas 10.12.2026: «Urlaub mit Von/Bis», wie enduco «Urlaub planen»): Zeiten ohne Training – Liste mit Von, Bis und Notiz. */
+  V75.URLAUB = { max_tage: 60, max: 12, notiz: 200 };
   V75.LAGER = { min_tage: 3, max_tage: 28, umfang: { min: 110, max: 160, schritt: 5, standard: 130 }, max_h: 20, erholung_ab_tage: 5, zweite_woche: 0.5, max: 6 };
   /** V9.90.2 rennen-1.0 (Silas 7.12.2026: «ein Tool, mit dem man beim Eingeben der Wettkämpfe Distanz und Höhenmeter und die Zielzeit festlegen kann; am Anfang wird die Sportart gewählt»).
    *  Sportart des Rennens → Felder: Triathlon (Schwimmen m, Rad km und Hm, Laufen km und Hm; Klassen Sprint/Olympisch/Halb/Lang nur als Vorgabe der Eingabe), Lauf, Trail, Rad, MTB (km, Hm),
@@ -58,7 +60,7 @@
   V75.KRAFT_MODUS = ["auto", "fest"];                                    // kraft-plan-1.1: Tag automatisch (aus den möglichen Tagen) oder fest
   const tageOk = (L) => Array.isArray(L) && L.every((x) => Number.isInteger(x) && x >= 1 && x <= 7) && new Set(L).size === L.length;
   V75.IDS = { start: "pe-start", basis_schwimm: "pe-basis-schwimm", basis_rad: "pe-basis-rad", basis_lauf: "pe-basis-lauf", steigerung: "pe-steigerung",
-    indoor_rad: "pe-indoor-rad", indoor_lauf: "pe-indoor-lauf", lager: "pe-lager", rennen: "pe-rennen", schwimm: "pe-schwimm", kraft: "pe-kraft", lang: "pe-lang", sportart: "pe-sportart", garmin: "pe-garmin", status: "pe-status" };
+    indoor_rad: "pe-indoor-rad", indoor_lauf: "pe-indoor-lauf", lager: "pe-lager", urlaub: "pe-urlaub", rennen: "pe-rennen", schwimm: "pe-schwimm", kraft: "pe-kraft", lang: "pe-lang", sportart: "pe-sportart", garmin: "pe-garmin", status: "pe-status" };
   /** V9.99.1 status-1.0 (Silas 9.12.2026: Status wie enduco): Aktiv · Krank · Verletzt · Trainingspause. Ausser «Aktiv» plant die Seite ab dem Tag «ab» kein Training
    *  (js/v66.js: V66.mitStatus); wieder «Aktiv» setzen rechnet die Wochen neu. */
   V75.STATUS = ["aktiv", "krank", "verletzt", "pause"];
@@ -87,7 +89,7 @@
   const montagVon = (iso) => add(iso, 1 - wtNr(iso));
   /** Standard: Start aus der Basis-Fitness (ab START_AB), keine eigene Fitness, 100 %, keine Indoor-Phase, alle Hilfsmittel, Bahnlänge wie bisher (Gerät
    *  bzw. Enduco), Kraul und Rücken, kein Anfänger-Modus. */
-  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, status: null, rennen: [],
+  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, urlaub: null, status: null, rennen: [],
     schwimm: { hilfsmittel: V75.HILFSMITTEL.slice(), pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false },   // V7.6.2 kurs-1.0
     kraft: { aktiv: false, modus: "auto", tage: [1, 2, 3, 4, 5, 6, 7], wt: null, uhrzeit: null, dauer: V75.KRAFT.dauer, notiz: null }, kraftWochen: {},
     lang: { rad: [], lauf: [] }, sportart: "triathlon", garmin: Object.assign({}, V75.GARMIN.standard), stand: {} });
@@ -169,6 +171,18 @@
         if (n > V75.LAGER.max_tage) return "Trainingslager höchstens 28 Tage";
         const u = V75.LAGER.umfang;
         if (e.umfang != null && !(Number.isInteger(e.umfang) && e.umfang >= u.min && e.umfang <= u.max && e.umfang % u.schritt === 0)) return "Umfang 110–160 % in 5er-Schritten";
+        return null;
+      }
+      case "pe-urlaub": {                                                  // V9.99.21 urlaub-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
+        if (!Array.isArray(e.liste) || e.liste.length > V75.URLAUB.max) return "Urlaub: Liste mit höchstens 12 Einträgen";
+        for (const u of e.liste) {
+          if (!u || typeof u !== "object" || !istDatum(u.von) || !istDatum(u.bis)) return "Urlaub: von und bis als Datum";
+          if (u.bis < u.von) return "Urlaub: «bis» liegt vor «von»";
+          if ((T(u.bis) - T(u.von)) / 864e5 + 1 > V75.URLAUB.max_tage) return "Urlaub höchstens 60 Tage";
+          if (u.notiz != null && !(typeof u.notiz === "string" && u.notiz.length <= V75.URLAUB.notiz)) return "Notiz höchstens 200 Zeichen";
+        }
+        const S = e.liste.slice().sort((a, b) => a.von.localeCompare(b.von));
+        for (let i = 1; i < S.length; i++) if (S[i].von <= S[i - 1].bis) return "Urlaub darf sich nicht überschneiden";
         return null;
       }
       case "pe-rennen": {                                                  // V9.90.2 rennen-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
@@ -320,6 +334,7 @@
       else if (id === "pe-indoor-rad" || id === "pe-indoor-lauf") E.indoor[id === "pe-indoor-rad" ? "rad" : "lauf"] = x.von && x.bis ? { von: x.von, bis: x.bis } : null;
       else if (id === "pe-rennen") E.rennen = x.liste.map((r) => Object.assign({}, r));
       else if (id === "pe-lager") { const L = V75.lagerListe(x); E.lager = L.length ? L : null; }
+      else if (id === "pe-urlaub") { const L = V75.urlaubListe(x); E.urlaub = L.length ? L : null; }
       else if (id === "pe-schwimm") E.schwimm = { hilfsmittel: x.hilfsmittel.slice(), pool: x.pool === 25 || x.pool === 50 ? x.pool : null, stile: x.stile.slice(), anfaenger: x.anfaenger === true,
         kurs_bis: istDatum(x.kurs_bis) ? x.kurs_bis : null, kurs_nur: x.kurs_nur === true };
       else if (id === "pe-kraft") E.kraft = { aktiv: x.aktiv, modus: x.modus || "fest", tage: tageOk(x.tage) && x.tage.length ? x.tage.slice().sort() : [1, 2, 3, 4, 5, 6, 7],
@@ -416,6 +431,12 @@
     const L = Array.isArray(x) ? x : x && Array.isArray(x.liste) ? x.liste : x ? [x] : [];
     return L.filter((l) => l && istDatum(l.von) && istDatum(l.bis) && !V75.pruefen({ id: "pe-lager", von: l.von, bis: l.bis, umfang: l.umfang }))
       .map((l) => ({ von: l.von, bis: l.bis, umfang: Number.isInteger(l.umfang) ? l.umfang : V75.LAGER.umfang.standard })).sort((a, b) => a.von.localeCompare(b.von));
+  };
+  /** V9.99.21 urlaub-1.0: die gültigen Urlaube nach Beginn sortiert { von, bis, notiz } – aus der Liste des Eintrags oder aus einem Array. */
+  V75.urlaubListe = function (x) {
+    const L = Array.isArray(x) ? x : x && Array.isArray(x.liste) ? x.liste : [];
+    return L.filter((u) => u && istDatum(u.von) && istDatum(u.bis) && u.bis >= u.von)
+      .map((u) => ({ von: u.von, bis: u.bis, notiz: typeof u.notiz === "string" && u.notiz.trim() ? u.notiz.trim().slice(0, V75.URLAUB.notiz) : null })).sort((a, b) => a.von.localeCompare(b.von));
   };
   /** V9.90.0 trainingslager-1.0: die Wochen der Saison (W = [{ woche (Montag), phase, erholung }]) mit den Trainingslagern L (ein Lager oder eine Liste, siehe lagerListe).
    *  → { wochen (neue Liste: Erholung im Lager entfällt, nach dem Lager Erholungswoche, keine zwei Erholungswochen hintereinander), info: Map Montag → { art: «lager»|«nach», faktor, tage, nr } }
