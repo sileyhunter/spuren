@@ -1,7 +1,7 @@
 """Durchklick-Test Analyse mit Sportfilter (V9.99.0, analyse-filter-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_analyse.py [Ordner für Bilder]
-Geprüft wird: Analyse zeigt oben «Alle · Rad · Laufen · Schwimmen»; «Rad» ändert Trainingsumfang und Intensitätsverteilung (Unterzeile «· Rad»), «Schwimmen» erklärt, dass es keine Pulszonen gibt,
+Geprüft wird: Analyse zeigt neben dem Titel den Knopf «Alle Sportarten» (V9.99.13, vorher Chips «Alle · Rad · Laufen · Schwimmen»), «Training Status» und «Check-in» nebeneinander; «Rad» ändert Trainingsumfang und Intensitätsverteilung (Unterzeile «· Rad»), «Schwimmen» erklärt, dass es keine Pulszonen gibt,
 die Auswahl bleibt nach dem Neuladen; «Alle» stellt den Anfang wieder her. Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
@@ -19,6 +19,15 @@ _dk = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_dk)
 ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
+
+
+def wahl(s, k):
+    """Sportart in der Analyse über den Knopf neben dem Titel (V9.99.13): Blatt öffnen, Zeile wählen, Blatt schliesst."""
+    s.locator("[data-an-sport]").click()
+    s.wait_for_selector("[data-sv-w]", timeout=8000)
+    s.locator(f"[data-sv-w='{k}']").click()
+    s.wait_for_function("document.querySelectorAll('[data-sv-w]').length === 0", timeout=8000)
+    s.wait_for_timeout(300)
 
 def main():
     fehler, schritte = [], []
@@ -52,24 +61,42 @@ def main():
 
         s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
         s.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        s.wait_for_selector("[data-v7sp]", timeout=15000)
+        s.wait_for_selector("[data-an-sport]", timeout=15000)
         s.wait_for_timeout(600)
-        pruefe("Filter mit vier Knöpfen, «Alle» gedrückt", s.locator("[data-v7sp]").count() == 4 and s.locator("[data-v7sp='']").get_attribute("aria-pressed") == "true")
+        pruefe("Sportart: Knopf neben dem Titel «Alle Sportarten», keine Chip-Reihe mehr", s.locator("[data-an-sport]").count() == 1 and "Alle Sportarten" in s.locator("[data-an-sport]").inner_text() and s.locator(".v7-filter").count() == 0 and s.locator("#view-analyse .v7-kopf.top [data-an-sport]").count() == 1)
+        s.locator("[data-an-sport]").click()
+        s.wait_for_selector("[data-sv-w]", timeout=8000)
+        pruefe("Auswahlblatt: vier Zeilen, «Alle Sportarten» gewählt", s.locator("[data-sv-w]").count() == 4 and s.locator("[data-sv-w='']").get_attribute("aria-checked") == "true")
+        s.screenshot(path=str(BILDER / "analyse-sportwahl.png"))
+        s.locator("#v59-ov .btn-zurueck").click()
+        s.wait_for_function("document.querySelectorAll('[data-sv-w]').length === 0", timeout=8000)
+        pruefe("Zurück im Auswahlblatt schliesst es, Auswahl bleibt «Alle»", "Alle Sportarten" in s.locator("[data-an-sport]").inner_text())
+        paar = s.locator(".v7-kartenpaar > .v7-karte")
+        pruefe("«Training Status» und «Check-in» nebeneinander (gleiche Zeile, zwei Karten)", paar.count() == 2 and abs(paar.nth(0).bounding_box()["y"] - paar.nth(1).bounding_box()["y"]) < 2 and paar.nth(1).bounding_box()["x"] > paar.nth(0).bounding_box()["x"] + paar.nth(0).bounding_box()["width"] - 1)
+        pruefe("Paar steht direkt unter dem Trainingsumfang", s.evaluate("() => { const g = document.querySelector('.v7-gitter'); return g.children[0].dataset.ziel === 'umfang' && g.children[1].classList.contains('v7-kartenpaar'); }"))
+        pruefe("Training Status: Stufenwort, Band mit vier Stufen und Marke, Wert", paar.nth(0).locator(".v7-k-wort").count() == 1 and paar.nth(0).locator(".v7-band i").count() == 4 and paar.nth(0).locator(".v7-band b").count() == 1 and paar.nth(0).locator(".v7-k-gross").count() == 1)
+        pruefe("Check-in: Wort «Normal», «Erhöht» oder «keine Daten»", any(w in paar.nth(1).inner_text().lower() for w in ("normal", "erhöht", "keine daten")))
+        s.screenshot(path=str(BILDER / "analyse-paar.png"))
+        paar.nth(1).click()
+        s.wait_for_selector("#v59-ov .cu-karte, #v59-ov .cu-gross", timeout=8000)
+        pruefe("Kachel «Check-in» öffnet die Übersicht", s.locator("#v59-ov h2").inner_text().strip() == "Check-in")
+        s.locator("#v59-ov .btn-zurueck").click()
+        s.wait_for_timeout(300)
         alle = s.locator(".v7-karte").first.inner_text()
-        s.locator("[data-v7sp='rad']").click()
+        wahl(s, "rad")
         s.wait_for_timeout(300)
         rad = s.locator(".v7-karte").first.inner_text()
         pruefe("Rad: Unterzeile «· Rad», nur Rad in der Legende, andere Zahlen", "Diese Woche · Rad" in rad and "Schwimmen" not in rad and rad != alle, rad[:80])
-        pruefe("Intensitätsverteilung nennt Rad", "Rad · letzte 4 Wochen" in s.locator(".v7-karte").nth(1).inner_text())
+        pruefe("Intensitätsverteilung nennt Rad", "Rad · letzte 4 Wochen" in s.locator(".v7-karte").nth(3).inner_text())
         s.screenshot(path=str(BILDER / "analyse-rad.png"))
-        s.locator("[data-v7sp='schwimm']").click()
+        wahl(s, "schwimm")
         s.wait_for_timeout(300)
-        pruefe("Schwimmen: keine Pulszonen erklärt", "keine Pulszonen" in s.locator(".v7-karte").nth(1).inner_text())
+        pruefe("Schwimmen: keine Pulszonen erklärt", "keine Pulszonen" in s.locator(".v7-karte").nth(3).inner_text())
         s.reload()
-        s.wait_for_selector("[data-v7sp]", timeout=15000)
+        s.wait_for_selector("[data-an-sport]", timeout=15000)
         s.wait_for_timeout(500)
-        pruefe("Auswahl bleibt nach dem Neuladen", s.locator("[data-v7sp='schwimm']").get_attribute("aria-pressed") == "true")
-        s.locator("[data-v7sp='']").click()
+        pruefe("Auswahl bleibt nach dem Neuladen", "Schwimmen" in s.locator("[data-an-sport]").inner_text())
+        wahl(s, "")
         s.wait_for_timeout(300)
         pruefe("Alle: wie am Anfang", s.locator(".v7-karte").first.inner_text() == alle)
         ctx.close()

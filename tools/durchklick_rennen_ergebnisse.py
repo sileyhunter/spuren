@@ -63,7 +63,7 @@ def main():
 
         s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
         s.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        s.wait_for_selector("[data-v7sp]", timeout=15000)
+        s.wait_for_selector("[data-an-sport]", timeout=15000)
         s.wait_for_timeout(600)
         eintrag = s.locator("[data-ziel='rennen']")
         pruefe("Analyse listet «Rennen» unter den weiteren Analysen", eintrag.count() == 1 and "Rennen" in eintrag.inner_text(), eintrag.inner_text() if eintrag.count() else "fehlt")

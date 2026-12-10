@@ -24,6 +24,15 @@ _spec.loader.exec_module(_dk)
 ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 
+
+def wahl(s, k):
+    """Sportart in der Analyse über den Knopf neben dem Titel (V9.99.13): Blatt öffnen, Zeile wählen, Blatt schliesst."""
+    s.locator("[data-an-sport]").click()
+    s.wait_for_selector("[data-sv-w]", timeout=8000)
+    s.locator(f"[data-sv-w='{k}']").click()
+    s.wait_for_function("document.querySelectorAll('[data-sv-w]').length === 0", timeout=8000)
+    s.wait_for_timeout(300)
+
 def main():
     fehler, schritte = [], []
 
@@ -56,12 +65,12 @@ def main():
 
         s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
         s.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        s.wait_for_selector("[data-v7sp]", timeout=15000)
+        s.wait_for_selector("[data-an-sport]", timeout=15000)
         s.wait_for_timeout(600)
         karte = s.locator('[data-ziel="statusverlauf"]')
         pruefe("Analyse hat die Karte «Training Status»", karte.count() == 1 and "training status" in karte.inner_text().lower(), karte.inner_text() if karte.count() else "")
         kt = karte.inner_text()
-        pruefe("Karte: Zahl mit Komma, Stufe, «üblich, 3 Monate» in Prozent, kleine Linie", re.search(r"\d,\d\d", kt) is not None and re.search(r"\d+ %", kt) is not None and "Stufe" in kt and karte.locator(".sv-mini .sv-l").count() >= 1, kt)
+        pruefe("Karte (V9.99.13, schmal neben «Check-in»): Zahl mit Komma, Stufenwort, Band mit vier Stufen und Marke", re.search(r"\d,\d\d", kt) is not None and karte.locator(".v7-k-wort").count() == 1 and karte.locator(".v7-band i").count() == 4 and karte.locator(".v7-band b").count() == 1, kt)
         s.screenshot(path=str(BILDER / "analyse-karte.png"))
         karte.scroll_into_view_if_needed()
         karte.click()
@@ -162,13 +171,13 @@ def main():
         s.wait_for_timeout(250)
         pruefe("‹ schliesst das Blatt", s.locator("#v59-ov").is_hidden())
 
-        s.locator("[data-v7sp='lauf']").click()
+        wahl(s, "lauf")
         s.wait_for_timeout(300)
         s.locator('[data-ziel="statusverlauf"]').click()
         s.wait_for_selector(".sv-plot", timeout=8000)
         pruefe("Filter der Analyse (Laufen) wird im Blatt übernommen", "Laufen" in s.locator('#v59-ov [data-sv="sport"]').inner_text())
         s.locator("#v59-ov .btn-zurueck").click()
-        s.locator("[data-v7sp='']").click()
+        wahl(s, "")
         s.wait_for_timeout(200)
 
         s.goto(f"http://127.0.0.1:{port}/demo.html")
@@ -190,7 +199,7 @@ def main():
         hell.on("pageerror", lambda e: konsole.append(f"Seitenfehler: {e}"))
         hell.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
         hell.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        hell.wait_for_selector("[data-v7sp]", timeout=15000)
+        hell.wait_for_selector("[data-an-sport]", timeout=15000)
         hell.wait_for_timeout(500)
         hell.locator('[data-ziel="statusverlauf"]').click()
         hell.wait_for_selector(".sv-plot", timeout=8000)

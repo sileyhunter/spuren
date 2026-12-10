@@ -53,6 +53,20 @@
   }
 
   /** Inhalt der Karte «Training Status» in der Analyse (ohne Hülle) – sport: «» | rad | lauf | schwimm. */
+  /** V9.99.13 (Vergleich mit den enduco-Bildern): Text der gewählten Sportart für den Knopf in der Kopfzeile der Analyse. */
+  U.sportText = (sport) => FTXT[sport || ""] || FTXT[""];
+  /** V9.99.13: schmale Karte «Training Status» neben «Check-in» (halbe Breite): Wort der Stufe, Band mit Marke auf einer linearen Skala (Grenzen der Stufen aus SV.grenzen), Wert. */
+  U.kartenKompakt = function (sport) {
+    if (!bereit()) return "";
+    const R = SV().reihe(C.D.activities, heute(), 91, sport || ""), st = SV().stand(R);
+    if (!st) return `<span class="v7-k-wort leer">kein Wert</span><span class="v7-k-unter">${sport ? "Die Fitness muss ab 1 liegen." : "Noch zu wenig Einheiten."}</span>`;
+    const G = SV().grenzen(), gr = G.map((g) => g.bis).filter(isNum), lo = gr[0] - 0.4, hi = gr[gr.length - 1] + 0.3;
+    const stufen = G.map((g, i) => { const von = i ? gr[i - 1] : lo, bis = isNum(g.bis) ? g.bis : hi; return `<i style="flex:${(bis - von).toFixed(2)};background:var(${FARBE[g.k]})"></i>`; }).join("");
+    const pos = Math.max(0, Math.min(1, (st.wert - lo) / (hi - lo))) * 100;
+    return `<span class="v7-k-wort" style="--stc:var(${FARBE[st.stufe]})">${esc(st.text)}</span>
+      <span class="v7-band" aria-hidden="true">${stufen}<b style="left:${pos.toFixed(1)}%"></b></span>
+      <span class="v7-k-gross">${komma(st.wert, 2)}</span>${sport ? `<span class="v7-k-unter">${esc(FKURZ[sport])}</span>` : ""}`;
+  };
   U.kartenInhalt = function (sport) {
     if (!bereit()) return "";
     const R = SV().reihe(C.D.activities, heute(), 91, sport || ""), st = SV().stand(R), T = SV().tageJeStufe(R), ue = T.find((x) => x.k === "ueblich");

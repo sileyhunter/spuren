@@ -61,7 +61,7 @@ test("Oberfläche: Chip im Profil, Blatt Status speichert sofort und rechnet neu
   const P = R("js/v59.js"), S = R("js/v75-ui.js");
   assert.match(P, /data-pf-status/);
   assert.match(P, /window\.V75UI\.status\(\(\) => V\.profilSeite\(\)\)/);
-  assert.match(S, /M\.status = function \(zur\)/);
+  assert.match(S, /M\.status = function \(zur(, zurueck)?\)/);   // V9.99.13: zweiter Parameter «zurueck»
   assert.match(S, /sichern\("pe-status", felder, true\)/);
   assert.match(S, /U66\(\)\.statusNeu\(\)/);
   assert.match(S, /ab: jetzt\.art !== "aktiv" && jetzt\.ab \? jetzt\.ab : heute\(\)/);
@@ -72,5 +72,5 @@ test("CSS ohne feste Farben, Cache nachgeführt", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.1 status-1.0"));
   assert.ok(a.length > 50);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern)-2026-12-09/);
+  assert.match(R("sw.js"), /notebook-v99(?:91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik)-2026-12-09/);
 });

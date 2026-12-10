@@ -6,7 +6,7 @@ const fs = require("node:fs"), path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
 test("Blatt «Status ändern»: Titel ohne Symbol, vier Zeilen mit Symbolkreis und Auswahlkreis, Zurück-Knopf unten", () => {
-  const S = R("js/v75-ui.js"), i = S.indexOf("M.status = function (zur)"), b = S.slice(i, S.indexOf("function toast(t)"));
+  const S = R("js/v75-ui.js"), i = S.indexOf("M.status = function (zur"), b = S.slice(i, S.indexOf("function toast(t)"));
   for (const t of ['<h2 id="v59-ov-h" tabindex="-1">Status ändern</h2>', 'class="pe-st-sym"', 'class="pe-st-kreis"', 'ic("haken", 14)', 'class="btn-zurueck" data-pe-z', 'ic("zurueck", 22)', 'aria-label="Zurück"', 'role="radiogroup"', 'role="radio"']) assert.ok(b.includes(t), t);
   assert.ok(!b.includes('ic("ampel", 30)') && !b.includes(">Schliessen<"), "kein Symbol im Titel, kein «Schliessen»");
   assert.match(S, /const STATUS_SYM = \{ aktiv: \["lauf", "--good"\], krank: \["warm", "--warn"\], verletzt: \["status", "--warn"\], pause: \["mond", "--sleep"\] \};/);
@@ -40,8 +40,8 @@ test("CSS: Symbolkreis und Auswahlkreis aus Variablen, gewählter Kreis grün, k
 });
 
 test("Dienste: Cache-Name, CHANGELOG, offene Punkte, Dateiliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99912-status-aendern-2026-12-09"/);
-  assert.match(R("CHANGELOG.md"), /^# Änderungen\s+## V9\.99\.12 · 10\.12\.2026 · Profil-Blatt «Status ändern»/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:912-status-aendern|913-krank-optik)-2026-12-09"/);
+  assert.match(R("CHANGELOG.md"), /\n## V9\.99\.12 · 10\.12\.2026 · Profil-Blatt «Status ändern»/);
   assert.match(R("docs/offen-nach-v55.md"), /\n322\. \*\*V9\.99\.12 /);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.12 \(Status ändern/);
 });

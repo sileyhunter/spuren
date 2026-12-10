@@ -152,10 +152,18 @@
     const sg = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0");
     const karte = (ziel, ic, titel, inhalt, extra) => `<button type="button" class="card v7-karte${extra ? " " + extra : ""}" data-ziel="${ziel}">
         <span class="v7-k-kopf">${W.icon(ic, 15)}<span>${esc(titel)}</span>${pfeil()}</span>${inhalt}</button>`;
+    /* V9.99.13 (Vergleich mit den enduco-Bildern): «Training Status» und «Check-in» als schmale Karten nebeneinander unter dem Trainingsumfang (ohne Status-Modul bleibt die Zeile weg) */
+    const ciL = window.V59L, ciTage = ciL && UI().befinden ? ciL.checkinTage(UI().befinden(), t) : null, ciLetzt = ciTage ? ciL.checkinLetzter(ciTage) : null;
+    const ciKurz = (d) => `${+d.slice(8, 10)}.${+d.slice(5, 7)}.`;
+    const ciInhalt = !ciTage ? "" : ciLetzt
+      ? `<span class="v7-k-wort ${ciLetzt.summe.klasse === "normal" ? "gut" : "erhoeht"}">${ciLetzt.summe.klasse === "normal" ? "Normal" : "Erhöht"}</span><span class="v7-k-gross">${ciLetzt.summe.summe}<small>/${ciLetzt.summe.max}</small></span><span class="v7-k-unter">${ciLetzt.date === t ? "heute" : "vom " + ciKurz(ciLetzt.date)}</span>`
+      : `<span class="v7-k-wort leer">keine Daten</span><span class="v7-k-unter">noch kein Check-in in den letzten ${ciTage.length} Tagen</span>`;
+    const paar = window.SVUI && SVUI.kartenKompakt ? `<div class="v7-kartenpaar">${karte("statusverlauf", "status", "Training Status", SVUI.kartenKompakt(FS), "v7-halb")}${ciInhalt ? karte("checkin", "check", "Check-in", ciInhalt, "v7-halb") : ""}</div>` : "";
     const html = [
       karte("umfang", "kalender", "Trainingsumfang", `<span class="v7-k-unter">Diese Woche${FS ? " · " + FILTER_TXT[FS] : ""}</span>
         <div class="v7-k-zahlen"><div><b>${std(u.s)}</b><span>Dauer</span></div><div><b>${Math.round(u.km)} km</b><span>Distanz</span></div><div><b>${Math.round(u.hm)} m</b><span>Höhenmeter</span></div></div>
         ${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].filter((k) => !FS || k === FS).map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`),
+      paar,
       karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">${FS ? FILTER_TXT[FS] : "Rad und Laufen"} · letzte 4 Wochen</span>
         <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>locker</span></div><div><b>${I.pct[1]} %</b><span>mittel</span></div><div><b>${I.pct[2]} %</b><span>hart</span></div></div>
         ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}
@@ -165,7 +173,6 @@
         <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
         <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b> · Trendmodell, keine Messung</span>`
         : `<p class="v7-k-leer">Noch zu wenige Einheiten für Fitness und Form.</p>`),
-      karte("statusverlauf", "status", "Training Status", window.SVUI ? SVUI.kartenInhalt(FS) : ""),   // V9.99.7 status-verlauf-1.0
       karte("leistung", "trend", "Leistungsentwicklung", `<span class="v7-k-unter">Rad · Laufen · Schwimmen</span>
         <p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p>`),
       karte("laktat", "ampel", "Laktat und Schwellen", L && L.out.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>
@@ -183,13 +190,20 @@
       ["umfang#year-card", "kalender", "Jahresstatistik", "Jahre im Vergleich"],
       ["schwimmen", "schwimm", "Schwimmen", "CSS-Tests und Technikübungen"],
       ["koerper", "beine", "Körper und Energie", "Gewicht, Energiebilanz, Makros"]];
-    const filterHTML = `<div class="v7-filter" role="group" aria-label="Sportart">${Object.keys(FILTER_TXT).map((k) => `<button type="button" class="chip" data-v7sp="${k}" aria-pressed="${k === FS}">${FILTER_TXT[k]}</button>`).join("")}</div>`;
+    /* V9.99.13: Sportart wie bei enduco als Knopf rechts neben dem Titel «Analyse» (öffnet das Auswahlblatt, dasselbe wie in «Trainingsdaten»); ohne das Modul bleiben die Chips */
+    const kopf = document.querySelector("#view-analyse .v7-kopf.top"), knopf = window.SVUI && SVUI.sportWahl && SVUI.sportKnopf && kopf;
+    if (kopf) kopf.querySelectorAll(".v7-an-sport").forEach((x) => x.remove());
+    if (knopf) { const b = document.createElement("button"); b.type = "button"; b.className = "v7-an-sport"; b.dataset.anSport = "1"; b.setAttribute("aria-label", `Sportart wählen: ${SVUI.sportText(FS)}`);
+      b.innerHTML = SVUI.sportKnopf(FS); kopf.appendChild(b);
+      b.onclick = () => SVUI.sportWahl({ aktuell: FS, zurueck: (k) => { V59().schliessen(); filterSetzen(k); analyseZeichnen(); } }); }
+    const filterHTML = knopf ? "" : `<div class="v7-filter" role="group" aria-label="Sportart">${Object.keys(FILTER_TXT).map((k) => `<button type="button" class="chip" data-v7sp="${k}" aria-pressed="${k === FS}">${FILTER_TXT[k]}</button>`).join("")}</div>`;
     box.innerHTML = `${filterHTML}<div class="v7-gitter">${html}</div>
       <h2 class="v7-abschnitt">Weitere Analysen</h2>
       <ul class="v6-aktionen v7-liste">${weitere.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
     box.querySelectorAll("[data-v7sp]").forEach((b) => (b.onclick = () => { filterSetzen(b.dataset.v7sp); analyseZeichnen(); }));
     box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
       if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }   // V9.99.7: Blatt statt Ansicht
+      if (b.dataset.ziel === "checkin") { V59().checkinUebersicht(); return; }   // V9.99.13: Kachel «Check-in» öffnet die Übersicht (wie auf «Heute»)
       if (b.dataset.ziel === "umfang" && window.TDUI) { TDUI.blatt({ sport: FS, detail: () => geh("umfang") }); return; }   // V9.99.8: Blatt «Trainingsdaten»; die alte Ansicht bleibt über «Alle Wochen und Jahre» und «Jahresstatistik»
       const [v, id] = b.dataset.ziel.split("#"); geh(v, id);
     }));
@@ -401,6 +415,12 @@
     if (n < 2 || n > 110) return "";
     return `<span class="ph-punkte" role="img" aria-label="Woche ${Math.min(n, fertig + 1)} von ${n}">${Array.from({ length: n }, (_, i) => `<i${i < fertig ? ' class="war"' : ""}></i>`).join("")}</span>`;
   }
+  /** V9.99.13 (Vergleich mit den enduco-Bildern): dritter Chip der Kopfzeile = Status (Symbolkreis und Wort), öffnet «Status ändern». Ohne Status-Blatt kein Chip. */
+  function statusChip() {
+    const u = window.V75UI; if (!u || !u.status || !u.statusJetzt) return "";
+    const j = u.statusJetzt();
+    return `<button type="button" class="ph-chip ph-status${j.art === "aktiv" ? "" : " an"}" data-pstatus aria-label="Status ändern: ${esc(u.statusText(j.art))}">${u.statusSym(j.art, 16)}<span>${esc(u.statusText(j.art))}</span></button>`;
+  }
   function planKopfZeichnen() {
     const box = $("v7-plan-kopf"); if (!box || !bereit()) return;
     const W = V6(), t = heute(), mo = V7().montag(t);
@@ -417,7 +437,7 @@
         ${A ? punkte(t, A) : ""}
         <span class="ph-ziel"><span class="ph-flagge">${W.icon("flagge", 14)}</span><span>${A ? esc([A.short || A.name, E ? kmText(E.km) : null, wann].filter(Boolean).join(" · ")) : "Rennen eintragen, dann entsteht der Plan"}</span></span></button>
       <div class="ph-chips"><button type="button" class="ph-chip" data-planv>${W.icon("regler", 18)}<span>Plan verwalten</span></button>
-        <button type="button" class="ph-chip" data-sonder><span class="ph-plus" aria-hidden="true">+</span><span>Sonderphase</span></button></div>
+        <button type="button" class="ph-chip" data-sonder><span class="ph-plus" aria-hidden="true">+</span><span>Sonderphase</span></button>${statusChip()}</div>
       <div class="pk-paar">
         <button type="button" class="card pk" data-fort><span class="pk-t">${W.icon("trend", 16)}<b>Fortschritt</b>${W.icon("weiter", 18)}</span>
           <span class="pk-wert">${F && F.pct != null ? `${F.pct} <small>%</small>` : "–"}</span>
@@ -428,6 +448,7 @@
     box.querySelector("[data-held]").onclick = () => (A ? geh("plan-rennen") : window.V75UI && window.V75UI.rennenEdit(null, () => M.neu()));
     box.querySelector("[data-planv]").onclick = () => M.planVerwalten();
     box.querySelector("[data-sonder]").onclick = () => M.sonderphase();
+    const stC = box.querySelector("[data-pstatus]"); if (stC) stC.onclick = () => window.V75UI.status(() => M.neu());
     box.querySelector("[data-fort]").onclick = () => fortschrittBlatt();
     box.querySelector("[data-train]").onclick = () => geh("plan-saison");
     // eigenes Foto (verschlüsselt in bilder/, Schlüssel «plan»); ohne Foto bleibt der dunkle Verlauf. Nie in der Demo.
@@ -456,18 +477,21 @@
       V59().schliessen(); geh(b.dataset.ziel);
     }));
   };
-  /** Blatt «Sonderphase»: Zeiten und Rennen, auf die sich der Plan einstellen soll. */
+  /** Blatt «Sonderphase»: Zeiten und Rennen, auf die sich der Plan einstellen soll, und (V9.99.13) «Krank». */
   M.sonderphase = function () {
     if (!bereit() || !V59()) return;
     const W = V6();
     const ov = V59().blatt("sonder", `<h2 id="v59-ov-h" class="sr-only" tabindex="-1">Sonderphase</h2>
       <ul class="sp-liste"><li><button type="button" data-sp="lager"><span class="sp-k lager">${W.icon("zelt", 20)}</span><b>Trainingslager</b>${pfeil()}</button></li>
-        <li><button type="button" data-sp="rennen"><span class="sp-k rennen">${W.icon("flagge", 20)}</span><b>Spass-/Trainingsrennen</b>${pfeil()}</button></li></ul>
+        <li><button type="button" data-sp="rennen"><span class="sp-k rennen">${W.icon("flagge", 20)}</span><b>Spass-/Trainingsrennen</b>${pfeil()}</button></li>
+        <li><button type="button" data-sp="krank"><span class="sp-k krank">${W.icon("warm", 20)}</span><b>Krank</b>${pfeil()}</button></li></ul>
       <div class="card sp-info"><h3>Plane voraus</h3><p>Trag Lager und Rennen früh ein. Im Lager plant die Seite mehr Umfang und danach eine Erholungswoche. Ein C-Rennen bekommt keinen Taper.</p></div>
       ${blattFuss("schliessen", "Schliessen")}`);
     ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
     ov.querySelector('[data-sp="lager"]').onclick = () => window.V75UI && window.V75UI.lager(() => { M.neu(); M.sonderphase(); });
     ov.querySelector('[data-sp="rennen"]').onclick = () => window.V75UI && window.V75UI.rennenEdit(null, () => M.neu(), { prio: "C" });
+    /* V9.99.13 (Silas 10.12.2026: «krank fehlt noch»): «Krank» öffnet das Blatt «Status ändern» (ab heute kein Training); Zurück führt hierher zurück */
+    ov.querySelector('[data-sp="krank"]').onclick = () => window.V75UI && window.V75UI.status(() => M.neu(), () => M.sonderphase());
   };
   function fortschrittBlatt() {
     if (!bereit() || !V59()) return;

@@ -152,8 +152,10 @@
     return E && E.status ? { art: E.status.art, ab: E.status.ab } : { art: "aktiv", ab: null };
   };
   M.statusText = (art) => (V75() && V75().STATUS_TXT[art]) || "Aktiv";
-  /** Blatt «Status»; zur() läuft nach dem Speichern (Profil neu zeichnen). */
-  M.status = function (zur) {
+  /** V9.99.13: Symbolkreis eines Status (Chip in Plan und Profil, Sonderphase-Blatt): Farbe und Symbol wie im Blatt «Status ändern». */
+  M.statusSym = (art, px) => { const s = STATUS_SYM[art] || STATUS_SYM.aktiv; return `<span class="pe-st-sym" style="--stc:var(${s[1]})" aria-hidden="true">${ic(s[0], px || 20)}</span>`; };
+  /** Blatt «Status»; zur() läuft nach dem Speichern (Profil neu zeichnen). zurueck() (V9.99.13): was der Zurück-Knopf tut, wenn das Blatt aus einem anderen Blatt kam (Sonderphase), sonst schliessen. */
+  M.status = function (zur, zurueck) {
     C = C || (UI() && UI().C);
     if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
     const jetzt = M.statusJetzt();
@@ -168,7 +170,7 @@
       <p class="warn-t" data-pef hidden></p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-pe-z aria-label="Zurück">${ic("zurueck", 22)}</button></div>`);
     if (!ov) return;
-    ov.querySelector("[data-pe-z]").onclick = () => V59().schliessen();
+    ov.querySelector("[data-pe-z]").onclick = () => (typeof zurueck === "function" ? zurueck() : V59().schliessen());
     ov.querySelectorAll("[data-pe-st]").forEach((b) => (b.onclick = async () => {
       const art = b.dataset.peSt;
       if (art === jetzt.art) { V59().schliessen(); return; }

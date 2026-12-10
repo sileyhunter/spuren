@@ -24,6 +24,15 @@ _spec.loader.exec_module(_dk)
 ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
 
+
+def wahl(s, k):
+    """Sportart in der Analyse über den Knopf neben dem Titel (V9.99.13): Blatt öffnen, Zeile wählen, Blatt schliesst."""
+    s.locator("[data-an-sport]").click()
+    s.wait_for_selector("[data-sv-w]", timeout=8000)
+    s.locator(f"[data-sv-w='{k}']").click()
+    s.wait_for_function("document.querySelectorAll('[data-sv-w]').length === 0", timeout=8000)
+    s.wait_for_timeout(300)
+
 def main():
     fehler, schritte = [], []
 
@@ -56,7 +65,7 @@ def main():
 
         s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
         s.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        s.wait_for_selector("[data-v7sp]", timeout=15000)
+        s.wait_for_selector("[data-an-sport]", timeout=15000)
         s.wait_for_timeout(600)
         karte = s.locator('[data-ziel="umfang"]')
         pruefe("Analyse hat die Karte «Trainingsumfang»", karte.count() == 1 and "trainingsumfang" in karte.inner_text().lower(), karte.inner_text() if karte.count() else "")
@@ -198,9 +207,9 @@ def main():
         s.wait_for_timeout(500)
         pruefe("Der Knopf schliesst das Blatt und zeigt die alte Ansicht «Wochenumfang»", s.locator("#v59-ov").is_hidden() and s.locator("#view-umfang").is_visible(), "")
         s.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        s.wait_for_selector("[data-v7sp]", timeout=15000)
+        s.wait_for_selector("[data-an-sport]", timeout=15000)
         s.wait_for_timeout(400)
-        s.locator("[data-v7sp='lauf']").click()
+        wahl(s, "lauf")
         s.wait_for_timeout(300)
         s.locator('[data-ziel="umfang"]').click()
         s.wait_for_selector(".td-plot", timeout=8000)
@@ -208,7 +217,7 @@ def main():
         s.locator("#v59-ov .btn-zurueck").click()
         s.wait_for_timeout(250)
         pruefe("‹ schliesst das Blatt", s.locator("#v59-ov").is_hidden())
-        s.locator("[data-v7sp='']").click()
+        wahl(s, "")
         s.wait_for_timeout(200)
         s.locator('[data-ziel="umfang#year-card"]').click()
         s.wait_for_timeout(400)
@@ -219,7 +228,7 @@ def main():
         hell.on("pageerror", lambda e: konsole.append(f"Seitenfehler: {e}"))
         hell.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
         hell.goto(f"http://127.0.0.1:{port}/demo.html#analyse")
-        hell.wait_for_selector("[data-v7sp]", timeout=15000)
+        hell.wait_for_selector("[data-an-sport]", timeout=15000)
         hell.wait_for_timeout(500)
         hell.locator('[data-ziel="umfang"]').click()
         hell.wait_for_selector(".td-plot", timeout=8000)

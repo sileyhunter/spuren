@@ -112,7 +112,7 @@ test("Einbindung: Skripte nach v78-ui.js, Service Worker kennt beide Dateien, Ca
   assert.ok(h.indexOf('<script src="js/formkurve.js"></script>') < a);
   const sw = R("sw.js");
   assert.ok(sw.includes('"js/status-verlauf.js", "js/status-verlauf-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern)-2026-12-09"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik)-2026-12-09"/);
   assert.ok(R("demo.html").includes('<script src="js/status-verlauf-ui.js"></script>'), "Demo neu erzeugt (tools/make_demo.py)");
 });
 
@@ -125,7 +125,7 @@ test("Oberfläche: Karte in der Analyse, Blatt mit Zeitraum, Linie, Ziehen, Spor
   assert.ok(!/enduco/i.test(u.replace(/\/\*[\s\S]*?\*\//g, "")), "keine enduco-Texte im Code");
   assert.deepEqual([...u.matchAll(/(wenig|ueblich|hoch|sehr): "(--[a-z-]+)"/g)].map((m) => m[2]), ["--info", "--good", "--warn", "--bad"]);
   const a = R("js/v7-ui.js");
-  assert.match(a, /karte\("statusverlauf", "status", "Training Status", window\.SVUI \? SVUI\.kartenInhalt\(FS\) : ""\)/);
+  assert.match(a, /karte\("statusverlauf", "status", "Training Status", SVUI\.kartenKompakt\(FS\), "v7-halb"\)/);   // V9.99.13: schmale Karte neben «Check-in»
   assert.match(a, /if \(b\.dataset\.ziel === "statusverlauf"\) \{ if \(window\.SVUI\) SVUI\.blatt\(\{ sport: FS \}\); return; \}/);
   const o = R("js/v6-heute.js");
   assert.match(o, /akt\.splice\(2, 0, \["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"\]\)/);
