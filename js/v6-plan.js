@@ -72,7 +72,7 @@
     // saison-1.2: die laufende Phase ganz (ab ihrem Beginn), damit «Woche x von y» stimmt; Grundlage hat keinen festen Beginn
     const L = S.alle && S.ab ? S.alle.filter((w) => w.woche >= S.ab) : S.wochen;
     const seg = W.phasenSegmente(L, h), R = rennen();
-    const ART = window.V66 ? window.V66.wochenart(S.alle || S.wochen) : new Map();   // V6.6 wochenblatt-1.0: Belastung 1–3, Erholung, Taper, Rennwoche
+    const ART = window.V66 ? window.V66.wochenart(window.V75UI && window.V75UI.wochenMitLager ? window.V75UI.wochenMitLager(S.alle || S.wochen) : (S.alle || S.wochen)) : new Map();   // V9.99.17: wie geplant (Lager)   // V6.6 wochenblatt-1.0: Belastung 1–3, Erholung, Taper, Rennwoche
     const items = [];
     // plan-enduco-1.0: senkrechter Balken – erledigt grün, ▶ = jetzt, Flagge = Rennen. Sichtbar sind das letzte Rennen, die laufende Phase und das Nächste.
     const rennZeile = (r, war) => `<li class="pl-st pl-ziel${r.prio === "A" ? " a" : ""}${war ? " war" : ""}"><button type="button" class="pl-zk" data-plrennen><span class="pl-marke flagge" aria-hidden="true">${W.icon("flagge", 14)}</span>

@@ -1542,7 +1542,7 @@
   M.zwiftTauglich = zwiftTauglich; M.zwiftAbschnitt = zwiftAbschnitt; M.zwiftBinden = zwiftBinden;      // zwift-export-2.0: auch im Export-Blatt der Einheit-Seite (js/v73-ui.js)
   M.wochenKopf = (mo, K) => (bereit() ? wochenKopf(mo, K) : null);                                       // V7.8 kalender-4.0
   M.wochenart = function (mo) {
-    try { const S = AN().saison(heute(), V6().rennenPrio(C.races ? C.races() : [])); if (!S) return null; return V66().wochenart(S.alle || S.wochen).get(mo) || null; }
+    try { const S = AN().saison(heute(), V6().rennenPrio(C.races ? C.races() : [])); if (!S) return null; const W75 = window.V75UI && window.V75UI.wochenMitLager ? window.V75UI.wochenMitLager(S.alle || S.wochen) : (S.alle || S.wochen); return V66().wochenart(W75).get(mo) || null; }
     catch (e) { return null; }
   };
   /** V7 kalender-3.0 (Vorlage enduco): Woche = Tagesleiste, Wochenauswertung (Mein Plan gegenüber absolviert, je Sportart, Zeit in Zonen,

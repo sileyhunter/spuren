@@ -52,6 +52,11 @@
     return E ? { hilfsmittel: E.schwimm.hilfsmittel.slice(), stile: E.schwimm.stile.slice(), anfaenger: E.schwimm.anfaenger === true } : {};
   };
   /** Standard-Bahnlänge aus den Einstellungen (null = nicht gesetzt). */
+  /** V9.99.17 lager-wochenart-1.0: Wochen der Saison so, wie die Planung sie rechnet (V75.lagerWochen): Lagerwoche ohne Erholung, die Woche danach Erholung.
+   *  Für die Beschriftung «Belastung 1–3 / Erholung» in Phasenliste, Kalender und Wochenblatt – sonst steht dort «Belastung 1», während der Plan eine Erholungswoche rechnet. */
+  M.wochenMitLager = function (wochen) {
+    try { const E = M.einstellungen(); return E && E.lager ? V75().lagerWochen(wochen, E.lager).wochen : wochen; } catch (e) { return wochen; }
+  };
   M.pool = function () { const E = M.einstellungen(); return E && E.schwimm.pool ? E.schwimm.pool : null; };
   M.indoorAm = (sport, datum) => { const E = M.einstellungen(); return !!(E && V75().indoorAm(E, sport, datum)); };
   /** Wert für das Feld drinnen (einheit-felder-1.1): nur ausdrücklich, wenn er von der Indoor-Phase abweicht. */

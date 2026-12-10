@@ -1,5 +1,17 @@
 # Änderungen
 
+## V9.99.17 · 10.12.2026 · Wochenbeschriftung folgt der Planung nach dem Trainingslager (lager-wochenart-1.0)
+Silas am 10.12.2026 (Screenshot der Phasenliste, 22:33): «Belastung 1» stand bei der Woche nach dem Trainingslager, obwohl der Plan sie als Erholungswoche rechnet (weniger TL als die Erholungswoche davor). Ursache: die Planung (`V75.rampe` mit `V75.lagerWochen`) macht aus der Lagerwoche eine Lastwoche und aus der Woche danach eine Erholungswoche, die Beschriftung (`V66.wochenart`) zählte weiter den Rhythmus ohne Lager.
+- **Neu `V75UI.wochenMitLager(wochen)`** (`js/v75-ui.js`): die Wochen der Saison mit den Trainingslagern der Planeinstellungen, genau wie die Planung sie rechnet. Phasenliste (`js/v6-plan.js`) sowie Kalender und Wochenblatt (`M.wochenart` in `js/v66-ui.js`) beschriften damit; `V66.wochenart` selbst bleibt unverändert.
+- Ergebnis: Lagerwoche «Belastung 1», Woche danach «Erholung», dann Belastung 1, 2 …; die Beschriftung sagt dasselbe wie die Wochenzahlen des Plans.
+- `sw.js` (Cache `notebook-v99917-wochenart-lager-2026-12-10`), `tests/test_v99916.cjs` (erfundene Wochen, Vergleich mit `V75.rampe`).
+
+## V9.99.16 · 10.12.2026 · «undefined» in der Leistungsentwicklung und Tippziel «Einrichten»
+Silas am 10.12.2026 («du kannst anfangen, alles was du gefunden hast, anzupassen») nach dem Durchlauf aller Knöpfe mit den echten Daten (Befund `claude/befund-szenarien-10-12.md`).
+- **Text «1 undefined»** unter «Leistungsentwicklung» (Puls bei gleicher Leistung): der Zähler der Auswertung kennt seit entwicklung-1.1 auch den Ausschlussgrund `krank`, die Zuordnung in `js/v55.js` nicht. Jetzt «krank oder Ruhepuls erhöht»; ein unbekannter Schlüssel erscheint als Schlüssel statt «undefined».
+- **«Einrichten»** im gelben Hinweis auf Home ist mindestens 44 px hoch (vorher 66 × 21 px), `css/v6.css`.
+- Offen aus dem Befund: Wochenbalken im Planvergleich (23 × 118 px) sind schmal, weil sie nebeneinander stehen müssen.
+
 ## V9.99.15 · 10.12.2026 · Rennen: offizielle Zeit und Platz (rennen-offiziell-1.0)
 Silas am 10.12.2026 («keine weiteren Rennen, du kannst sie im Internet suchen, die meisten sind bei Datasport, der Ironman bei Ironman») nach V9.99.11. Bisher zeigte jedes Rennen nur die Zeit aus der Aufzeichnung; die offizielle Zeit und der Platz aus der Rangliste fehlten.
 - **Neues Feld `offiziell`** am Eintrag in `rennen_ergebnisse`: `{ zeit_s, platz?, von?, liste?, kat?: { name, platz, von? }, quelle? }` (ganze Sekunden, abgeschnitten wie in den Ranglisten; `liste` z. B. «Männer» oder «Gesamt»; `kat` die Altersklasse). Alles freiwillig ausser der Zeit. Geprüft in `RN.offiziellPruefen` (`js/rennen.js`, also in `RN.pruefen`) und mit denselben Regeln in `tools/merge_daily.py` (`_offiziell_pruefen`, über `rennen_pruefen`).
