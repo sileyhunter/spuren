@@ -112,7 +112,7 @@ test("Einbindung: Skripte nach v78-ui.js, Service Worker kennt beide Dateien, Ca
   assert.ok(h.indexOf('<script src="js/formkurve.js"></script>') < a);
   const sw = R("sw.js");
   assert.ok(sw.includes('"js/status-verlauf.js", "js/status-verlauf-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v9997-status-verlauf-2026-12-09"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten)-2026-12-09"/);
   assert.ok(R("demo.html").includes('<script src="js/status-verlauf-ui.js"></script>'), "Demo neu erzeugt (tools/make_demo.py)");
 });
 

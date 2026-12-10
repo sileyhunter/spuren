@@ -1,0 +1,135 @@
+/* V9.99.8 trainingsdaten-1.0 Oberfläche zu js/trainingsdaten.js: Blatt «Trainingsdaten» (Vorlage enduco, eigene Worte) – Balken je Tag (1 Monat) oder je Woche (3 Monate bis 1 Jahr) nach Sportart,
+   Zeitraum und Pfeile zum Verschieben, Kennzahlen Zeit / Distanz / Höhenmeter / Last mit Durchschnitt je Woche (antippen wählt, was das Diagramm zeigt), Balken antippen zeigt die
+   Einheiten dazu. Geöffnet aus der Analyse-Karte «Trainingsumfang». Eigenes SVG, damit es auch ohne Chart.js funktioniert. Nur Darstellung: nichts davon ändert den Plan oder die Daten.
+   Farben nur über Variablen (css/v6.css, V9.99.8). */
+(function () {
+  "use strict";
+  const U = (window.TDUI = window.TDUI || {});
+  const UI = () => window.V5UI, TD = () => window.TD, V6 = () => window.V6, V59 = () => window.V59;
+  const isNum = (x) => typeof x === "number" && isFinite(x);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let C = null;
+  const bereit = () => { C = UI() && UI().C; return !!(C && C.D && TD() && V6() && V59() && window.ZEIT); };
+  const heute = () => C.iso(C.today);
+  const FILTER = [["", "Alle"], ["rad", "Rad"], ["lauf", "Laufen"], ["schwimm", "Schwimmen"]];
+  const FTXT = Object.fromEntries(FILTER);
+  const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen", andere: "Andere" };
+  /** Zahl mit Komma als Dezimalzeichen und ’ als Tausendertrennung (wie überall auf der Seite, unabhängig vom Gerät); n = höchstens so viele Nachkommastellen. */
+  const zahl = (x, n) => {
+    if (!isNum(x)) return "–";
+    const f = Math.pow(10, n || 0), r = Math.round(Math.abs(x) * f) / f, [g, d] = String(r.toFixed(n || 0)).split(".");
+    return `${x < 0 && r ? "−" : ""}${g.replace(/\B(?=(\d{3})+(?!\d))/g, "’")}${d && +d ? "," + d.replace(/0+$/, "") : ""}`;
+  };
+  /** Wert in der Anzeigeform der Kennzahl. */
+  const fmt = (m, v) => (m === "s" ? window.ZEIT.hms(v) : m === "km" ? `${zahl(v, v >= 100 ? 0 : 1)} km` : m === "hm" ? `${zahl(v)} m` : zahl(v));
+  const achsFmt = (m, v) => (m === "s" ? `${zahl(v / 3600, 1)} h` : zahl(v));
+  const dKurz = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { day: "numeric", month: "short", timeZone: "UTC" });
+  const dLang = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const kurz = (iso) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}.`;
+  const ZR = (k) => TD().ZEITRAEUME.find((z) => z[0] === k) || TD().ZEITRAEUME[1];
+  const SPFARBE = { schwimm: "--sp-schwimm", rad: "--sp-rad", lauf: "--sp-lauf", andere: "--sp-andere" };
+
+  /** Blatt «Trainingsdaten». o = { sport, zrKey, metrik, zurueck, detail } – zurueck: Funktion für ‹; detail: Funktion für «Alle Wochen und Jahre» (sonst fehlt der Knopf). */
+  U.blatt = function (o) {
+    if (!bereit()) return;
+    o = o || {};
+    const S = { zr: ZR(o.zrKey || "3M")[0], versatz: 0, m: ["s", "km", "hm", "tl"].includes(o.metrik) ? o.metrik : "s", sp: FTXT[o.sport || ""] ? o.sport || "" : "", sel: null };
+    const W = V6();
+    const html = `<div class="blatt-titel">${W.icon("kalender", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingsdaten</h2></div>
+      <p class="td-intro">Zeit, Distanz, Höhenmeter und Last deiner Einheiten. Einen Balken antippen zeigt die Einheiten dazu.</p>
+      <div class="td-wrap" id="td-wrap"></div>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`;
+    const ov = V59().blatt("trainingsdaten", html);
+    if (typeof o.zurueck === "function") { const z = ov.querySelector(".btn-zurueck"); if (z) z.onclick = () => o.zurueck(); }
+    const wrap = ov.querySelector("#td-wrap");
+    let F = null, B = [], T = null, drag = false;
+
+    const fensterText = () => {
+      const bis = F.bis < heute() ? F.bis : heute();
+      const j = (iso) => iso.slice(0, 4);
+      return `${dKurz(F.von)}${j(F.von) !== j(bis) ? " " + j(F.von) : ""} – ${dKurz(bis)} ${j(bis)}`;
+    };
+    function auswahlHTML() {
+      if (S.sel == null) return "";
+      const b = B[S.sel], tag = F.art === "tag", E = TD().einheiten(C.D.activities, b.von, b.bis, S.sp);
+      const titel = tag ? dLang(b.von) : `Woche ${dKurz(b.von)} – ${dKurz(b.bis)}`;
+      const zeilen = E.map((a) => {
+        const sp = SPFARBE[["schwimm", "rad", "lauf"].includes(a.sport) ? a.sport : "andere"], s = isNum(a.mv) ? a.mv : a.dur;
+        const teile = [tag ? "" : kurz(a.date), isNum(s) ? window.ZEIT.hms(s) : "", isNum(a.km) && a.km > 0 ? fmt("km", a.km) : "", isNum(a.hm) && a.hm >= 10 ? fmt("hm", a.hm) : ""].filter(Boolean);
+        return `<li><button type="button" class="td-e" data-ex="${esc(a.id)}" aria-label="${esc(a.name || SPW.andere)} analysieren"><span class="td-ei" style="--tdc:var(${sp})">${W.sportIcon(a.sport, 20)}</span>
+          <span class="td-et"><b>${esc(a.name || SPW[a.sport] || "Training")}</b><small>${esc(teile.join(" · "))}</small></span>${isNum(a.tss) && a.tss > 0 ? `<span class="td-el"><b>${Math.round(a.tss)}</b><small>TL</small></span>` : ""}</button></li>`;
+      }).join("");
+      return `<div class="td-auswahl"><div class="td-ah"><h3 class="abschnitt">${esc(titel)}</h3><button type="button" class="td-reset" data-td="reset">Auswahl zurücksetzen</button></div>
+        ${E.length ? `<ul class="td-liste">${zeilen}</ul>` : `<p class="td-leer-text">${S.sp ? `Keine Einheit in dieser Sportart ${tag ? "an diesem Tag" : "in dieser Woche"}.` : `Keine Einheit ${tag ? "an diesem Tag" : "in dieser Woche"}.`}</p>`}</div>`;
+    }
+    function kennzahlenHTML() {
+      const tage = TD().tage(F, heute(), TD().erstes(C.D.activities, S.sp));
+      return TD().METRIKEN.map(([m, name]) => {
+        const sel = S.sel != null, v = sel ? B[S.sel].summe[m] : T[m], pw = sel ? null : TD().proWoche(T[m], tage);
+        return `<li><button type="button" class="td-kz" data-td-m="${m}" aria-pressed="${m === S.m}"><i class="td-kreis"></i>
+          <span class="td-kn"><b>${esc(name)}</b>${pw != null ? `<small>Ø ${esc(fmt(m, pw))} je Woche</small>` : ""}</span><span class="td-kw">${esc(fmt(m, v))}</span></button></li>`;
+      }).join("");
+    }
+    function markeSetzen() {
+      const m = wrap.querySelector(".td-mark"); if (!m) return;
+      m.hidden = S.sel == null;
+      if (S.sel != null) { const w = 100 / B.length; m.style.left = `${(S.sel * w).toFixed(3)}%`; m.style.width = `${w.toFixed(3)}%`; }
+    }
+    function auswahl(i) {
+      S.sel = i;
+      wrap.querySelector(".td-kz-liste").innerHTML = kennzahlenHTML();
+      wrap.querySelector(".td-auswahl-box").innerHTML = auswahlHTML();
+      bindKz(); markeSetzen();
+    }
+    function bindKz() {
+      wrap.querySelectorAll("[data-td-m]").forEach((b) => (b.onclick = () => { S.m = b.dataset.tdM; zeichnen(S.sel); }));
+      const r = wrap.querySelector('[data-td="reset"]'); if (r) r.onclick = () => auswahl(null);
+    }
+    function zeichnen(behalten) {
+      const z = ZR(S.zr), acts = C.D.activities, erstes = TD().erstes(acts, S.sp);
+      F = TD().fenster(heute(), S.zr, S.versatz); B = TD().balken(acts, F, S.sp); T = TD().summe(B);
+      S.sel = isNum(behalten) && behalten >= 0 && behalten < B.length ? behalten : null;
+      const n = B.length, w = 100 / n, bw = w * (F.art === "tag" ? 0.7 : 0.72), sk = TD().skala(B, S.m);
+      const rects = B.map((b, i) => {
+        let y = 100; return TD().teile(b, S.m).map((t) => { const h = (t.v / sk.max) * 100; y -= h; return `<rect class="td-r" style="fill:var(${SPFARBE[t.k]})" x="${(i * w + (w - bw) / 2).toFixed(3)}" y="${y.toFixed(3)}" width="${bw.toFixed(3)}" height="${h.toFixed(3)}"/>`; }).join("");
+      }).join("");
+      const ylab = sk.schritte.map((v) => `<span class="td-yl" style="bottom:${((v / sk.max) * 100).toFixed(2)}%">${esc(achsFmt(S.m, v))}</span>`).join("");
+      const gitter = sk.schritte.map((v) => `<i class="td-g" style="bottom:${((v / sk.max) * 100).toFixed(2)}%"></i>`).join("");
+      const idx = [0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1];
+      const achse = idx.map((i) => `<span>${esc(kurz(B[i].von))}</span>`).join("");
+      const kein = T.n === 0;
+      wrap.innerHTML = `<div class="seg td-zr" role="group" aria-label="Zeitraum">${TD().ZEITRAEUME.map(([k]) => `<button type="button" data-td-zr="${k}" aria-pressed="${k === S.zr}">${k}</button>`).join("")}</div>
+        <div class="td-nav"><button type="button" class="td-pfeil" data-td-nav="1" aria-label="Früherer Zeitraum"${TD().fruehere(F, erstes) ? "" : " disabled"}>‹</button>
+          <span class="td-zeit" aria-live="polite">${esc(fensterText())}<small>${esc(z[2])}${F.art === "tag" ? " · je Tag" : " · je Woche"}</small></span>
+          <button type="button" class="td-pfeil" data-td-nav="-1" aria-label="Späterer Zeitraum"${S.versatz > 0 ? "" : " disabled"}>›</button></div>
+        <div class="td-plot" tabindex="0" role="img" aria-label="${esc(TD().METRIKEN.find((x) => x[0] === S.m)[1])} der letzten ${esc(z[2])}${S.versatz ? " (früherer Zeitraum)" : ""}: ${esc(fmt(S.m, T[S.m]))}; ziehen oder Pfeiltasten wählt einen Balken">
+          <div class="td-gitter">${gitter}</div><svg class="td-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>${ylab}<i class="td-mark" hidden></i>
+          ${kein ? `<p class="td-leer">Keine Einheiten in diesem Zeitraum.</p>` : ""}</div>
+        <div class="td-ax" aria-hidden="true">${achse}</div>
+        <ul class="td-kz-liste">${kennzahlenHTML()}</ul>
+        <div class="td-sport" role="group" aria-label="Sportart">${FILTER.map(([k, t]) => `<button type="button" class="chip" data-td-sp="${k}" aria-pressed="${k === S.sp}">${esc(t)}</button>`).join("")}</div>
+        <div class="td-farben" aria-hidden="true">${["schwimm", "rad", "lauf", "andere"].filter((k) => !S.sp || k === S.sp).map((k) => `<span><i style="background:var(${SPFARBE[k]})"></i>${esc(SPW[k])}</span>`).join("")}</div>
+        <div class="td-auswahl-box" aria-live="polite">${auswahlHTML()}</div>
+        ${typeof o.detail === "function" ? `<button type="button" class="btn td-detail" data-td="detail">Alle Wochen und Jahre ansehen</button>` : ""}
+        <p class="td-fuss">Zeit ohne Pausen, Last als TL je Einheit. Der Durchschnitt zählt die Tage bis heute und ab deiner ersten Einheit der Sportart (${esc(TD().VERSION)}).</p>`;
+      wrap.querySelectorAll("[data-td-zr]").forEach((b) => (b.onclick = () => { S.zr = b.dataset.tdZr; S.versatz = 0; zeichnen(); }));
+      wrap.querySelectorAll("[data-td-sp]").forEach((b) => (b.onclick = () => { S.sp = b.dataset.tdSp; zeichnen(); }));
+      wrap.querySelectorAll("[data-td-nav]").forEach((b) => (b.onclick = () => { if (b.disabled) return; S.versatz = Math.max(0, S.versatz + (+b.dataset.tdNav)); zeichnen(); }));
+      const d = wrap.querySelector('[data-td="detail"]'); if (d) d.onclick = () => { V59().schliessen(); o.detail(); };
+      const plot = wrap.querySelector(".td-plot");
+      const setze = (x) => { const r = plot.getBoundingClientRect(); if (r.width > 0) { const i = TD().naechster(n, (x - r.left) / r.width); if (i != null && i !== S.sel) auswahl(i); } };
+      plot.addEventListener("pointerdown", (e) => { drag = true; try { plot.setPointerCapture(e.pointerId); } catch (err) { /* ohne Capture geht es auch */ } setze(e.clientX); });
+      plot.addEventListener("pointermove", (e) => { if (drag) setze(e.clientX); });
+      ["pointerup", "pointercancel"].forEach((ev) => plot.addEventListener(ev, () => { drag = false; }));
+      plot.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && !(e.key === "Escape" && S.sel != null)) return;   // Esc ohne Auswahl schliesst wie überall das Blatt
+        e.preventDefault();
+        if (e.key === "Escape") { e.stopPropagation(); auswahl(null); return; }
+        const von = S.sel != null ? S.sel : e.key === "ArrowLeft" ? n : -1, j = Math.max(0, Math.min(n - 1, von + (e.key === "ArrowLeft" ? -1 : 1)));
+        auswahl(j);
+      });
+      bindKz(); markeSetzen();
+    }
+    zeichnen();
+  };
+})();

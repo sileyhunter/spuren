@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.8 · 10.12.2026 · Trainingsdaten: Zeit, Distanz, Höhenmeter und Last über Monate (trainingsdaten-1.0)
+Silas am 10.12.2026: «du kannst weiterbauen». Nächster Baustein aus dem enduco-Abgleich (Analyse-Details): ein Blatt «Trainingsdaten» mit Zeitraum, Verschieben und Kennzahlen. Nur Anzeige: Plan und Daten bleiben unverändert.
+- **Karte «Trainingsumfang» öffnet jetzt das Blatt «Trainingsdaten»** (folgt dem Sportfilter der Analyse). Die alte Ansicht «Wochenumfang» mit ihren Diagrammen bleibt: Knopf «Alle Wochen und Jahre ansehen» im Blatt und «Jahresstatistik» unter «Weitere Analysen».
+- **Blatt:** Zeitraum 1M / 3M / 6M / 1J; 1 Monat zeigt 30 Tage, die übrigen ganze Wochen (Montag bis Sonntag; 13, 26 oder 52). Pfeile ‹ › verschieben um eine Spanne, ‹ ist gesperrt, wenn davor keine Einheit mehr liegt. Balken nach Sportart gestapelt (Schwimmen, Rad, Laufen, andere) in den Sportfarben der Seite, mit runder Skala (Zeit in glatten Stunden).
+- **Vier Kennzahlen:** Zeit, Distanz, Höhenmeter, Last (TL) als Summe des Zeitraums mit «Ø … je Woche»; Antippen wählt, was das Diagramm zeigt. Zeit ist die Bewegungszeit wie in den Wochenstunden. Der Durchschnitt rechnet nur mit den Tagen bis heute und ab der ersten Einheit der Sportart und erscheint erst ab einer Woche.
+- **Balken antippen oder ziehen** (auch Pfeiltasten, Esc): die Kennzahlen zeigen den Tag oder die Woche, darunter stehen die Einheiten (Name, Zeit, Distanz, Höhenmeter, TL); Antippen öffnet die Analyse der Aktivität, danach ist das Blatt noch da. «Auswahl zurücksetzen».
+- Sportfilter im Blatt (Alle, Rad, Laufen, Schwimmen) mit Legende; die Wahl gilt nur im Blatt. Zahlen mit Komma und ’ als Tausenderzeichen auf jedem Gerät gleich.
+- Neu `js/trainingsdaten.js` (Rechnung, `TD.fenster/balken/summe/tage/proWoche/skala/einheiten`), `js/trainingsdaten-ui.js` (Blatt, eigenes SVG ohne Chart.js), CSS `.td-*` (nur Variablen, kein `inset`), `tests/test_v9998.cjs` (12 Tests), `tools/durchklick_trainingsdaten.py` (37 Schritte); Demo neu erzeugt. Versionskommentare der V9.99.7-Einbindung (index.html, v6-heute.js, v7-ui.js) von «V9.99.6» auf «V9.99.7» berichtigt.
 ## V9.99.7 · 09.12.2026 · Training Status mit Verlauf und «Tage je Zustand» (status-verlauf-1.0)
 Silas am 9.12.2026: «du kannst weiterbauen». Nächster Baustein aus der enduco-Übernahme: das Blatt «Training Status» (Analyse, Home). Die Zahl (Ermüdung ÷ Fitness) kannte dein Kalender schon, einen Verlauf gab es nicht.
 - **Neue Karte «Training Status» in der Analyse** (zwischen «Belastung und Erholung» und «Leistungsentwicklung»): Zahl zu Tagesbeginn, Stufe, Anteil «üblich» der letzten 3 Monate und eine kleine Linie. Sie folgt dem Sportfilter oben (Alle · Rad · Laufen · Schwimmen).

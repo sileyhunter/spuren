@@ -165,7 +165,7 @@
         <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
         <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b> · Trendmodell, keine Messung</span>`
         : `<p class="v7-k-leer">Noch zu wenige Einheiten für Fitness und Form.</p>`),
-      karte("statusverlauf", "status", "Training Status", window.SVUI ? SVUI.kartenInhalt(FS) : ""),   // V9.99.6 status-verlauf-1.0
+      karte("statusverlauf", "status", "Training Status", window.SVUI ? SVUI.kartenInhalt(FS) : ""),   // V9.99.7 status-verlauf-1.0
       karte("leistung", "trend", "Leistungsentwicklung", `<span class="v7-k-unter">Rad · Laufen · Schwimmen</span>
         <p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p>`),
       karte("laktat", "ampel", "Laktat und Schwellen", L && L.out.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>
@@ -189,7 +189,8 @@
       <ul class="v6-aktionen v7-liste">${weitere.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
     box.querySelectorAll("[data-v7sp]").forEach((b) => (b.onclick = () => { filterSetzen(b.dataset.v7sp); analyseZeichnen(); }));
     box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
-      if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }   // V9.99.6: Blatt statt Ansicht
+      if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }   // V9.99.7: Blatt statt Ansicht
+      if (b.dataset.ziel === "umfang" && window.TDUI) { TDUI.blatt({ sport: FS, detail: () => geh("umfang") }); return; }   // V9.99.8: Blatt «Trainingsdaten»; die alte Ansicht bleibt über «Alle Wochen und Jahre» und «Jahresstatistik»
       const [v, id] = b.dataset.ziel.split("#"); geh(v, id);
     }));
   }

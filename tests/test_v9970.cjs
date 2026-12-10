@@ -43,5 +43,5 @@ test("CSS: Marke und Leiste nur mit Variablen", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("planentwurf-1.0"));
   assert.match(a, /\.pe-geaendert \{[^}]*var\(--warn\)/);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:90-analyse-filter|91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf)-2026-12-09/);
+  assert.match(R("sw.js"), /notebook-v99(?:90-analyse-filter|91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten)-2026-12-09/);
 });
