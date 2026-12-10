@@ -1,5 +1,10 @@
 # Änderungen
 
+## V9.99.12 · 10.12.2026 · Profil-Blatt «Status ändern» wie in den enduco-Bildern
+Silas am 10.12.2026 («ja du darfst das anpassen») auf die Frage, ob das Blatt «Status» zuerst angeglichen werden soll. Nur Aussehen und Bedienung des Blatts: Speichern, Planlogik (`pe-status`, `V66.mitStatus`) und Prüfungen bleiben wie in V9.99.1.
+- Titel **«Status ändern»** ohne Symbol; die Zeilen haben links einen **farbigen Symbolkreis** (Aktiv grün mit Läufer, Krank gelb mit Thermometer, Verletzt gelb mit Pulslinie, Trainingspause violett mit Mond) und rechts einen **Auswahlkreis** (gewählt: grün mit Haken) statt des Rands um die gewählte Zeile.
+- Unten der **Zurück-Knopf** statt «Schliessen» (wie bei den anderen Blättern). Texte unverändert, auch «Seit …» beim gewählten Status.
+- `js/v75-ui.js` (`STATUS_SYM`), `css/v6.css` (`.pe-st-sym`, `.pe-st-kreis`), `sw.js` (Cache `notebook-v99912-status-aendern-2026-12-09`), `tests/test_v99912.cjs`, Durchklick `tools/durchklick_status.py` (17 Schritte). iPhone-Prüfung: offen 322.
 ## V9.99.11 · 10.12.2026 · Rennen: Rennen derselben Reihe übereinander (rennen-ueberlagerung-1.0)
 Silas am 10.12.2026: «ja mach das» (zwei Rennen übereinanderlegen, z. B. die beiden Bike-Marathons). In Analyse → Rennen, unter der Tabelle jeder Reihe mit mindestens zwei Lauf- oder Rad-Teilnahmen (Triathlon wird nicht übereinandergelegt):
 - **«Verlauf übereinanderlegen»** lädt die Sekundenreihen aller Teilnahmen der Reihe (höchstens die letzten vier) erst beim Antippen und zeichnet zwei Grafiken mit je einer Linie pro Rennen: **Leistung** (Rad; ohne Leistungsmesser Geschwindigkeit) bzw. **Tempo** (Lauf) und **Puls**, mit Legende (Datum). Farben nur über Variablen (`--accent`, `--accent-2`, `--warn`, `--muted`), ab dem dritten Rennen zusätzlich gestrichelt.

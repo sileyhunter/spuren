@@ -2182,7 +2182,11 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 /* V9.99.1 status-1.0: Chip «Aktiv ›» im Profil (Status ändern); ausser «Aktiv» in Warnfarbe */
 .pf-status { display: flex; width: fit-content; align-items: center; gap: 4px; margin: 10px auto 0; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font: 600 13px/1.2 var(--f-body, inherit); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pf-status.an { background: var(--warn); color: var(--bg); border-color: var(--warn); }
-.pe-status-z[aria-checked="true"] { border-color: var(--accent); }
+/* V9.99.12 (Vergleich mit den enduco-Bildern): Blatt «Status ändern» – Symbolkreis links, Auswahlkreis rechts, Zeilen ohne Rand */
+.pe-status-z { gap: 14px; padding: 12px 14px; border-color: transparent; }
+.pe-st-sym { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--stc, var(--muted)); color: var(--bg); }
+.pe-st-kreis { flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); color: var(--bg); }
+.pe-status-z[aria-checked="true"] .pe-st-kreis { background: var(--good); border-color: var(--good); }
 
 /* V9.99.2 checkin-regler-1.0 (Silas 9.12.2026: «das mit den Schiebern von enduco übernehmen, Layout auch»): fünf Regler mit Farbverlauf, sieben Stufen, ohne Karte */
 .ci-r-frage { display: flex; flex-direction: column; gap: 2px; padding: 0 2px 14px; }

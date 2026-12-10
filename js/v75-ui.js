@@ -144,6 +144,8 @@
      Planeinstellungen (Direkt speichern). */
   const STATUS_SATZ = { aktiv: "Du trainierst nach Plan.", krank: "Kein Training, solange du krank bist.", verletzt: "Kein Training, solange du verletzt bist.",
     pause: "Geplante Pause – zum Beispiel Ferien ohne Sport." };
+  /* V9.99.12 (Vergleich mit den enduco-Bildern): je Zeile ein farbiger Kreis mit Symbol links, rechts der Auswahlkreis (gewählt: grün mit Haken) */
+  const STATUS_SYM = { aktiv: ["lauf", "--good"], krank: ["warm", "--warn"], verletzt: ["status", "--warn"], pause: ["mond", "--sleep"] };
   /** Aktueller Status: { art, ab } (art «aktiv» ohne ab). */
   M.statusJetzt = function () {
     const E = M.einstellungen();
@@ -156,13 +158,15 @@
     if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
     const jetzt = M.statusJetzt();
     const zeilen = V75().STATUS.map((art) => `<li><button type="button" class="mp-zeile pe-status-z" data-pe-st="${art}" role="radio" aria-checked="${art === jetzt.art}">
-        <span class="mp-vt"><b>${esc(V75().STATUS_TXT[art])}</b><small>${esc(STATUS_SATZ[art])}${art === jetzt.art && jetzt.ab ? ` Seit ${esc(tagLang(jetzt.ab))}.` : ""}</small></span>${art === jetzt.art ? ic("haken", 18) : ""}</button></li>`).join("");
-    const ov = V59().blatt("pe-status", `<div class="blatt-titel">${ic("ampel", 30)}<h2 id="v59-ov-h" tabindex="-1">Status</h2>
+        <span class="pe-st-sym" style="--stc:var(${STATUS_SYM[art][1]})" aria-hidden="true">${ic(STATUS_SYM[art][0], 20)}</span>
+        <span class="mp-vt"><b>${esc(V75().STATUS_TXT[art])}</b><small>${esc(STATUS_SATZ[art])}${art === jetzt.art && jetzt.ab ? ` Seit ${esc(tagLang(jetzt.ab))}.` : ""}</small></span>
+        <span class="pe-st-kreis" aria-hidden="true">${art === jetzt.art ? ic("haken", 14) : ""}</span></button></li>`).join("");
+    const ov = V59().blatt("pe-status", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Status ändern</h2>
         <p class="sub">Wie geht es dir? Ausser bei «Aktiv» plant die Seite ab heute kein Training.</p></div>
       <ul class="mp-wahl" role="radiogroup" aria-label="Status">${zeilen}</ul>
       <p class="hint">Wählst du wieder «Aktiv», rechnet die Seite die laufende und die nächsten Wochen neu. Was in der laufenden Woche zwischendurch entfallen ist, kommt nicht zurück; die späteren Wochen sind wieder wie vorher. Absolvierte Tage ändern sich nicht. Der Check-in meldet Krankheitszeichen weiterhin selbst.</p>
       <p class="warn-t" data-pef hidden></p>
-      <div class="blatt-fuss"><button type="button" class="btn" data-pe-z>Schliessen</button></div>`);
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-pe-z aria-label="Zurück">${ic("zurueck", 22)}</button></div>`);
     if (!ov) return;
     ov.querySelector("[data-pe-z]").onclick = () => V59().schliessen();
     ov.querySelectorAll("[data-pe-st]").forEach((b) => (b.onclick = async () => {
