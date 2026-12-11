@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.2", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -398,6 +398,41 @@
   };
 
   /* ---------------- Prüfung ---------------- */
+  /* ---------------- Genaue Beschreibung der Anpassung (anpassung-genau-1.0) ---------------- */
+  /** Silas 11.12.2026: «dort fehlt mir die genaue Bezeichnung der Anpassung … ich will sehen: ah, Pace so und so». Je Option: was nachher gilt und was vorher galt,
+   *  mit den Zielen in Zahlen (Pace bzw. Watt und Puls je Abschnittsart, aus dem aktiven Zonenprofil wie auf der Einheit-Seite). Ohne Zonenprofil keine Zahlen (nie geraten). */
+  const ABSCHNITT = { z1: "Z1", z1b: "oberes Z1", z2: "Z2", fatmax: "FatMax", renntempo: "Renntempo", z3: "Z3", z3o: "Z3 oben", vo2: "VO2max", css: "CSS", abc: "Lauf-ABC" };
+  /** Ziele einer Einheit als Zeilen «Abschnitt: Wert · Puls …» (höchstens 3; Einlaufen und Pausen nur, wenn es nichts anderes gibt). */
+  V83.zieleZeilen = function (e, skalen) {
+    if (!e || !Array.isArray(e.teile) || !skalen) return [];
+    let L = []; try { L = V64.ziele(e, skalen, null); } catch (err) { return []; }
+    const mit = L.filter((x) => x && x.text), haupt = mit.filter((x) => x.key !== "z1");
+    return (haupt.length ? haupt : mit).slice(0, 3).map((x) => `${ABSCHNITT[x.key] || x.name}: ${x.text}`);
+  };
+  /** Beschreibung einer Option → [{ was: «Neu»|«Vorher»|«Entfällt»|«Verschoben», date, titel, ziele: [] }]. T = Tage der Lage, skalen = Zonenprofil. */
+  V83.beschreibe = function (opt, T, skalen) {
+    const out = [], tag = (d) => (T || []).find((t) => t.date === d);
+    for (const a of (opt && opt.aktionen) || []) {
+      const t = tag(a.date), U0 = t ? (t.einheiten || []).find((e) => e.uid === a.uid) : null, U = U0 ? ((t.plan || []).find((x) => x.uid === a.uid) || U0) : null;
+      const ctx = { phase: t && t.phase, css_s: null };
+      const titelVon = (e, d) => `«${e.titel}» ${ZEIT.min(Math.round(d != null ? d : e.dauer))}`;
+      let alt = null; try { alt = U ? V66.einheit(V83.spec(U), ctx) || U : null; } catch (err) { alt = U; }
+      if (a.art === "ersetzen" || a.art === "hinzufuegen") {
+        let neu = null; try { neu = V66.einheit(Object.assign({ uid: a.uid || "x" }, a.einheit), ctx); } catch (err) { neu = null; }
+        if (!neu) continue;
+        out.push({ was: "Neu", date: a.date, titel: titelVon(neu), ziele: V83.zieleZeilen(neu, skalen) });
+        if (alt && a.art === "ersetzen") out.push({ was: "Vorher", date: a.date, titel: titelVon(alt), ziele: V83.zieleZeilen(alt, skalen) });
+      } else if (a.art === "dauer" && alt) {
+        let neu = null; try { neu = V66.einheit(Object.assign(V83.spec(U), { dauer: a.dauer }), ctx); } catch (err) { neu = null; }
+        if (!neu) continue;
+        out.push({ was: "Neu", date: a.date, titel: titelVon(neu, a.dauer), ziele: V83.zieleZeilen(neu, skalen) });
+        out.push({ was: "Vorher", date: a.date, titel: titelVon(alt), ziele: [] });
+      } else if (a.art === "entfernen" && alt) out.push({ was: "Entfällt", date: a.date, titel: titelVon(alt), ziele: [] });
+      else if (a.art === "verschieben" && alt) out.push({ was: "Verschoben", date: a.date, titel: `${titelVon(alt)} von ${V83.wt(a.date)} auf ${V83.wt(a.nach)}`, ziele: V83.zieleZeilen(alt, skalen) });
+    }
+    return out;
+  };
+
   /**
    * Prüft heute und die nächsten Tage. lage = {
    *   heute, tage: [{ date, mo, einheiten (was gilt, mit Ampel-Schicht), gesperrt, rennen, vorbei, verf { min, sport } | null, ampel (V74), ctx, erledigt: [Sportarten] }]
@@ -619,6 +654,7 @@
       }
     }
     out.vorschlaege.sort((a, b) => a.date.localeCompare(b.date) || ANLASS.indexOf(a.anlass) - ANLASS.indexOf(b.anlass));
+    for (const p of out.vorschlaege) for (const o of p.optionen) { try { o.detail = V83.beschreibe(o, T, L.skalen); } catch (err) { o.detail = []; } }   // anpassung-genau-1.0
     return out;
   };
 

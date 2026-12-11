@@ -136,7 +136,7 @@ test("Status-Blatt: beim Wechsel Krank → Aktiv wird die Krankheit festgehalten
 });
 
 test("Doku und Service Worker", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9992(?:5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9992(?:5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.25 · /);
   assert.match(R("docs/anleitung/plan.md"), /krank-rueckkehr-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.25 \(/);

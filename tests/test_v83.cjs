@@ -38,7 +38,7 @@ function anwenden(R, aktionen, heute, eintrag) {
 const kern = (w) => w.tage.map((t) => `${t.date}:${t.einheiten.map((e) => `${e.id}/${e.dauer}`).sort().join(",")}`).join(" ");
 
 test("Versionen und Festlegungen", () => {
-  assert.equal(V83.VERSIONS.coach, "tagescoach-1.2");
+  assert.match(V83.VERSIONS.coach, /^tagescoach-1\.(?:2|3)$/);
   assert.equal(V74.VERSIONS.ampelplan, "ampel-plan-1.3");
   assert.deepEqual(V83.EINZEL, { hrv: 10, rhr: 5, faktor: 2, hrv_stark: 20, rhr_stark: 8, stark: 3 });
   assert.deepEqual(V83.ANLASS, ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang", "ueberschuss"]);      // V9.99.27: «ueberschuss»; V9.52.0: «gang» (Tagesform, z1-gang-1.0)

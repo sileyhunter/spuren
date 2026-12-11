@@ -169,12 +169,23 @@
     return null;
   }
   /** Vorschlag annehmen (Option o): Mein Plan ändern, dann den Entscheid speichern. → Fehlertext oder null */
+  /** coach-garmin-1.0 (Silas 11.12.2026: «dort sollte das Training auf Garmin gelöscht und durch das neue ersetzt werden – das passiert nicht ohne mein Ok, ich bestätige ja auf der Seite»):
+   *  Betrifft eine angenommene (oder zurückgeholte) Änderung eine Einheit von heute, die schon auf der Uhr ist, legt die Seite einen Auftrag «heute» an; das Tag-Update (stündlich um :15)
+   *  sendet die neue Fassung und trägt die alte aus und löscht sie (eigene Einheiten). Nie, wenn nichts auf der Uhr ist; Enduco-Workouts bleiben unberührt. Das Ergebnis steht in `U.garmin[id]`. */
+  U.garmin = {};
+  async function garminHeute(id, aktionen) {
+    const h = heute();
+    if (!U66() || !U66().heuteNachfuehren || !(aktionen || []).some((a) => a.date === h || a.nach === h)) return;
+    let r = null; try { r = await U66().heuteNachfuehren(h); } catch (e) { console.error(e); r = { fehler: "Ging nicht" }; }
+    U.garmin[id] = r ? (r.fehler ? `Garmin: Auftrag konnte nicht angelegt werden (${r.fehler}) – in der Einheit «An Garmin senden».` : "Garmin: die Einheit wird mit dem nächsten Update ersetzt (stündlich um :15).") : null;
+  }
   U.annehmen = async function (id, o) {
     if (!bereit()) return "Seite noch nicht bereit";
     const p = finde(id); if (!p) return "Vorschlag nicht mehr aktuell";
     const opt = p.optionen[o || 0]; if (!opt) return "Option nicht gefunden";
     const f = await anwenden(opt.aktionen); if (f) return f;
     const g = await sichern(V83().eintrag(p, { status: "angenommen", option: o || 0, jetzt: new Date().toISOString() }));
+    if (!g) await garminHeute(id, opt.aktionen);
     neuZeichnen();
     return g;
   };
@@ -192,6 +203,7 @@
     if ((e.rueck || []).some((a) => a.date < heute() || (a.nach && a.nach < heute()))) return "Ein betroffener Tag ist schon vorbei – ändern im Tagesblatt.";
     const f = await anwenden(e.rueck); if (f) return `Zurückholen ging nicht (${f}) – seither geändert? Ändern im Tagesblatt.`;
     const g = await sichern(Object.assign({}, e, { status: "zurueck", am: new Date().toISOString() }));
+    if (!g) await garminHeute(id, e.rueck);
     neuZeichnen();
     return g;
   };
@@ -200,12 +212,25 @@
   const wtLang = (iso) => ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"][(new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7];
   // V9.5.2 coach-einfach-1.0 (Silas 23.11.: «braucht es diese Infos? … möglichst einfach aussehen und einfach handhaben»): je Vorschlag Titel, ein Grund, was sich ändert, zwei Knöpfe;
   // die Karte erscheint nur, wenn es etwas zu entscheiden gibt (oder gerade etwas angenommen wurde – dann mit «Rückgängig»). Erklärungen nur noch hinter ⓘ.
+  /** anpassung-genau-1.0 (Silas 11.12.2026): Was nachher gilt und was vorher galt, mit den Zielen in Zahlen (Pace bzw. Watt und Puls) – damit man beim Bestätigen sieht, was sich ändert. */
+  function detailHTML(p, o) {
+    const D = (o && o.detail) || []; if (!D.length) return "";
+    return `<ul class="co-detail">${D.map((b) => `<li class="co-d-${b.was === "Neu" ? "neu" : "alt"}"><b>${b.date !== p.date ? `${esc(V83().wt(b.date))} · ` : ""}${esc(b.was)}:</b> ${esc(b.titel)}${(b.ziele || []).map((z) => `<span class="co-ziel">${esc(z)}</span>`).join("")}</li>`).join("")}</ul>`;
+  }
+  /** Garmin-Zeile: ändert die Option eine Einheit von heute, die schon auf der Uhr ist, sagt die Karte, dass die Seite sie ersetzen lässt (das Annehmen gilt als Ja). */
+  function garminHTML(o) {
+    if (!U66() || !U66().heuteAufUhr) return "";
+    const h = heute(), w = (o.aktionen || []).filter((a) => a.date === h || a.nach === h).map((a) => U66().heuteAufUhr(h, a.uid)).filter(Boolean);
+    if (!w.length) return "";
+    return `<p class="co-garmin">${w.includes("ja") ? "Garmin: die schon gesendete Einheit wird ersetzt (alte weg, neue drauf) – mit dem nächsten Update, stündlich um :15." : "Garmin: die gesendete Einheit bleibt auf der Uhr (Update dafür heute zu spät); im Chat neu senden lassen."}</p>`;
+  }
   function vorschlagHTML(p) {
-    const o2 = p.optionen[1];
+    const o1 = p.optionen[0], o2 = p.optionen[1];
     return `<div class="co-v" data-co-id="${esc(p.id)}">
       <div class="co-kopf"><b>${esc(p.titel)}</b></div>
       ${p.grund && p.grund.length ? `<p class="co-grund">${esc(p.grund[0])}</p>` : ""}
-      <p class="co-opt">${esc(p.optionen[0].titel)}</p>
+      <p class="co-opt">${esc(o1.titel)}</p>${detailHTML(p, o1)}${garminHTML(o1)}
+      ${o2 ? `<p class="co-opt co-alt"><span>Oder:</span> ${esc(o2.titel)}</p>${detailHTML(p, o2)}${garminHTML(o2)}` : ""}
       <div class="row co-knoepfe"><button type="button" class="btn primary" data-co="an" data-id="${esc(p.id)}" data-o="0">Annehmen</button>
         ${o2 ? `<button type="button" class="btn" data-co="an" data-id="${esc(p.id)}" data-o="1" title="${esc(o2.titel)}">${o2.art === "locker" ? "Lieber locker" : o2.art === "rad" ? "Rad statt Laufen" : "Lieber so"}</button>` : ""}
         <button type="button" class="btn" data-co="ab" data-id="${esc(p.id)}">Ablehnen</button></div>
@@ -217,7 +242,7 @@
     const z = U.zuletzt, e = z ? U.entscheide().get(z) : null;
     if (!e || e.status !== "angenommen") { U.zuletzt = null; return ""; }
     const geht = (e.rueck || []).every((a) => a.date >= heute() && (!a.nach || a.nach >= heute()));
-    return `<div class="co-ok1"><span>✓ ${esc(wtLang(e.date))}: ${esc(e.option || e.titel)}</span>${geht ? `<button type="button" class="btn co-zurueck" data-co="zurueck" data-id="${esc(e.id)}">Rückgängig</button>` : ""}</div>`;
+    return `<div class="co-ok1"><span>✓ ${esc(wtLang(e.date))}: ${esc(e.option || e.titel)}${U.garmin[e.id] ? `<br><small class="co-gm">${esc(U.garmin[e.id])}</small>` : ""}</span>${geht ? `<button type="button" class="btn co-zurueck" data-co="zurueck" data-id="${esc(e.id)}">Rückgängig</button>` : ""}</div>`;
   }
   /** leichter-1.0: Hinweis ohne Knöpfe (auf «Heute» mit «Gestern», im Tagesblatt des Tages ohne). */
   const leichterHTML = (x, gestern) => `<p class="co-hinweis">${esc(gestern ? x.text.replace(/^Leichter/, "Gestern leichter") : x.text)}</p>`;

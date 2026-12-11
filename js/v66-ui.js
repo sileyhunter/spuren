@@ -88,9 +88,9 @@
     return d ? { a: d, lokal: false } : null;
   }
   const garminFenster = (ds) => ds > heute() && ds <= add(heute(), 7);          // von Hand und automatisch: morgen bis eine Woche voraus
-  /** V9.24.4 heute-senden-1.0: «Heute senden» (Auftrag «heute») – das nächste Update sendet ihn: Tag-Update 13, 15, 17, 19, 21 Uhr, Nacht-Update 23 Uhr.
+  /** V9.24.4 heute-senden-1.0: «Heute senden» (Auftrag «heute») – das nächste Update sendet ihn: Tag-Update stündlich um :15 (08:15 bis 22:15), Nacht-Update 23 Uhr.
    *  Danach (ab 22:30) kommt kein Update mehr rechtzeitig: nur noch im Chat. */
-  const HEUTE_WANN = "mit dem nächsten Update (um 13, 15, 17, 19, 21 oder 23 Uhr)";
+  const HEUTE_WANN = "mit dem nächsten Update (stündlich um :15 von 08:15 bis 22:15, danach um 23 Uhr)";
   const garminHeute = (ds) => { const d = new Date(); return ds === heute() && d.getHours() * 60 + d.getMinutes() < 22 * 60 + 30; };
   /** V9.6 garmin-auto-1.0: Planeinstellung «Automatisch senden» ({ modus: aus | haekchen | alle, ab: "23:00" }); ohne Eintrag wie bis V9.5. */
   const garminAuto = () => { try { const E = window.V75UI && window.V75UI.einstellungen(); if (E && E.garmin) return E.garmin; } catch (e) { console.error(e); } return { modus: "haekchen", ab: "23:00" }; };
@@ -181,6 +181,27 @@
   M.heuteWann = HEUTE_WANN;
   M.nachtGelaufen = () => bereit() && nachtGelaufen();
   M.gesendet = () => (bereit() ? gesendet() : []);
+  /** coach-garmin-1.0 (Silas 11.12.2026: Der Coach ändert am Morgen eine Einheit, die abends schon an Garmin ging; die Bestätigung auf der Seite gilt als sein Ja): Hat sich eine heute
+   *  schon gesendete Einheit geändert (andere Fassung) oder steht sie nicht mehr im Plan, legt die Seite einen Auftrag «heute» an (mit allen heute schon gesendeten Einheiten, wie «Heute senden»).
+   *  Das Tag-Update sendet die neue Fassung, trägt die alte aus und löscht sie (nur eigene Vermerke; Enduco-Workouts nie). Nichts auf der Uhr → nichts senden; nur heute, nur bis 22:30,
+   *  nie im Bearbeiten-Modus. → null (nichts zu tun) | { geaendert, weg } | { fehler } */
+  M.heuteNachfuehren = async function (ds) {
+    if (!bereit() || !garminHeute(ds)) return null;
+    if (P().entwurf && P().entwurf.aktiv()) return null;
+    const G = gesendet().filter((g) => g && g.date === ds && !g.entfernt);
+    if (!G.length) return null;                                                      // nichts auf der Uhr: nichts senden
+    const x = tagVon(ds); if (!x) return null;
+    const A = auftrag(ds), Aa = A && (A.lokal ? Object.assign({ status: "offen" }, A.a) : A.a);
+    const E = x.t.rennen ? [] : x.t.einheiten, hier = new Set(E.map((e) => e.uid));
+    const geaendert = E.filter((e) => { try { return V66().garminStand(e, ds, skalen(), G, Aa, swOpt(ds, x.K)) === "geaendert"; } catch (err) { console.error(err); return false; } }).map((e) => e.uid);
+    const weg = G.filter((g) => !hier.has(g.uid)).map((g) => g.uid);
+    if (!geaendert.length && !weg.length) return null;
+    const uids = new Set(G.map((g) => g.uid).filter((u) => hier.has(u)));
+    const f = await garminAuftragSpeichern(ds, "heute", uids);
+    return f ? { fehler: f } : { geaendert: geaendert.length, weg: weg.length };
+  };
+  /** Ist die Einheit schon auf der Uhr (gesendet, nicht ausgetragen)? «ja» = das Tag-Update kann sie heute noch ersetzen, «spaet» = nach 22:30, sonst null. */
+  M.heuteAufUhr = (ds, uid) => (bereit() && ds === heute() && gesendet().some((g) => g && g.date === ds && g.uid === uid && !g.entfernt) ? (garminHeute(ds) ? "ja" : "spaet") : null);
 
   /** Kontext für V66.aendern aus der Woche, wie sie gilt (Vorschlag, Verfügbarkeit, Verteilung, Erholungswoche, Aktivitäten draussen). */
   function aendernCtx(K, mo, a) {

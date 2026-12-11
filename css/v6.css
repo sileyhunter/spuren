@@ -1569,6 +1569,14 @@ table.t.v82-t td small { display: block; font-size: 11px; }
 .co-gruende li { margin: 2px 0; overflow-wrap: anywhere; }
 .co-opt { margin: 6px 0 8px; overflow-wrap: anywhere; }
 .co-opt span { color: var(--muted); }
+/* anpassung-genau-1.0 (V9.99.29): genaue Beschreibung der Anpassung (Neu / Vorher mit Pace, Watt, Puls) und Garmin-Hinweis */
+.co-detail { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.co-detail li { padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.co-detail .co-d-neu { border-color: var(--good, var(--line)); }
+.co-detail .co-d-alt { color: var(--muted); }
+.co-ziel { display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.co-alt { margin-top: 10px; }
+.co-garmin, .co-gm { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 .co-knoepfe { gap: 8px; flex-wrap: wrap; }
 .co-probe { margin: 0 0 10px; color: var(--muted); }
 .co-ok { list-style: none; padding: 0; margin: 4px 0 8px; }

@@ -17,14 +17,14 @@ test("Anlass und Art sind überall bekannt (JS, Python, Anzeige)", () => {
 
 test("Kürzen bleibt vorsichtig: nie hart, nie unter 45 min, höchstens 30 %", () => {
   assert.deepEqual(V83.UEBERSCHUSS, { min_plus: 45, faktor: 1.25, anteil: 0.5, max_anteil: 0.3, min_minus: 15, min_rest: 45 });
-  assert.equal(V83.VERSIONS.coach, "tagescoach-1.2");
+  assert.match(V83.VERSIONS.coach, /^tagescoach-1\.(?:2|3)$/);
   assert.deepEqual(V83.AUTO, [], "immer als Frage, nichts still");
 });
 
 test("Wissen, Doku und Service Worker", () => {
   assert.match(R("js/wissen.js"), /Zu viel Umfang \(1\.2\)/);
-  assert.match(R("js/wissen.js"), /tagescoach-1\.2\)\.<\/b> Acht Fälle/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:927-coach-ueberschuss|928-krank-zyklus)-2026-12-10"/);
+  assert.match(R("js/wissen.js"), /tagescoach-1\.(?:2|3)\)\.<\/b> Acht Fälle/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:927-coach-ueberschuss|928-krank-zyklus|929-coach-genau)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.27 · /);
   assert.match(R("docs/anleitung/plan.md"), /tagescoach-1\.2 \(V9\.99\.27/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.27 \(/);

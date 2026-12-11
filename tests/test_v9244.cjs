@@ -19,7 +19,7 @@ test("heute-senden-1.0: Seite – garminHeute gilt nur für heute und nur bis 22
   assert.ok(ui.includes("const garminHeute = (ds) =>") && ui.includes("ds === heute()") && ui.includes("22 * 60 + 30"));
   assert.ok(ui.includes("M.garminHeute = (ds) => bereit() && garminHeute(ds);") && ui.includes("M.heuteWann = HEUTE_WANN;"));
   assert.ok(ui.includes("const garminFenster = (ds) => ds > heute() && ds <= add(heute(), 7);"), "Fenster unverändert");
-  assert.ok(ui.includes("um 13, 15, 17, 19, 21 oder 23 Uhr"));
+  assert.ok(ui.includes("stündlich um :15 von 08:15 bis 22:15, danach um 23 Uhr"));
   assert.equal((ui.match(/a\.modus === "heute" \? `Wird \$\{HEUTE_WANN\} gesendet\.`/g) || []).length, 2, "Tagesblatt: beide Statuszeilen");
 });
 
