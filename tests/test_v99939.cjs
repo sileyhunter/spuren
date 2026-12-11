@@ -108,7 +108,7 @@ test("Skript in index.html (nach entwicklung-ui, einmal) und im Offline-Paket; C
   assert.equal(h.split(tag).length - 1, 1);
   assert.ok(h.indexOf(tag) > h.indexOf('<script src="js/entwicklung-ui.js"></script>'));
   assert.ok(R("sw.js").includes('"js/plan-unter.js"'));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:939-planunter|940-umfang)-2026-12-11"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:939-planunter|940-umfang|941-heute-enduco)-2026-12-11"/);
 });
 
 test("Testkalender in index.html: Liste statt Tabelle, Blatt je Test, Warnungen bleiben sichtbar, Abwesenheiten und Regeln hinter Zeilen", () => {

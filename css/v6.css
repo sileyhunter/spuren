@@ -5,6 +5,7 @@
    Eine Zone hat überall dieselbe Farbe (--zc-…): Balkenprofile, Chips, Zonenskala, Zeit in Zonen, Diagramme.
    ====================================================================================================================== */
 :root {
+  --wl-heute: #c9430a; --wl-heute-fg: #fff;   /* V9.99.41 heute-enduco-1.0: der orange Kreis um den heutigen Wochentag (wie bisher #c9430a, vorher fest in .wl-tag.heute .wl-d) */
   --tb-grau: #6c6c6c; --tb-blau: #54a9fe; --tb-gruen: #60d275; --tb-orange: #fd9d39; --tb-rot: #e02c2c;   /* trainingseffekt-1.1: Skala von Garmin Connect, im Bildschirmfoto vom 5.12.2026 gemessen; in dunkel und hell gleich */
   /* Intensität (eigene Töne, ähnlich der Vorlage; Z2 nahe #4E66FF, abgestimmt auf das Blau der Seite) */
   /* V9.3 woche-look-1.0: Werte aus dem Screenshot der Vorlage gemessen (Auftrag «Woche wie Enduco», W2) – Z1 #5445da, Z2 #5365f6 (hell #82aff6),
@@ -2830,3 +2831,53 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .um-eing i { min-width: 24px; font-style: normal; color: var(--muted); font-size: 13px; }
 .um-speichern { align-self: flex-start; margin-top: 4px; }
 .um-breit .ab-plot, .um-breit .ab-ax { margin-right: 56px; }   /* lange Achsenzahlen wie «1’000 h» */
+
+/* ---------- V9.99.41 heute-enduco-1.0 (Silas am 11.12.2026: «kannst du das anpassen? und so darstellen wie enduco?» – nur das Aussehen; die Einheiten bleiben die aus Mein Plan) ---------- */
+.ek-e { gap: 10px; }
+.ek-e .ek-titel b { font-size: 16px; }
+.ek-e .ek-met { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ek-e .ek-wann { font-size: 12.5px; color: var(--muted); }
+.ek-e .ek-via::before { content: "via "; }
+.ek-e > svg.profil { height: 36px; }
+.ek-e .ek-quelle { margin: -2px 0 0; font-size: 11.5px; line-height: 1.3; color: var(--faint); }
+.ek-akt { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.ek-spur { width: 58px; height: 58px; border-radius: 12px; background: var(--surface-2); color: var(--sp); display: grid; place-items: center; overflow: hidden; }
+.ek-spur svg { width: 100%; height: 100%; display: block; }
+.ek-spur:not(.ohne) path { fill: none; stroke: var(--sp); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ek-spur.ohne { background: var(--sp); color: var(--bg); }
+.ek-spur.ohne svg { width: 26px; height: 26px; }
+:root[data-theme="light"] .ek-spur:not(.ohne) svg, :root[data-theme="light"] .wl-ic i { filter: brightness(.72) saturate(1.25); }
+.ek-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
+.ek-e .v7-erledigt { padding: 4px 9px; border-radius: 999px; background: var(--surface-2); font-weight: 700; }
+.ek-passt { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 12px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.ek-passt b { display: block; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.ek-passt small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+.ek-passt svg.profil { height: 22px; }
+/* Woche: Buchstabe des Tages, Pille mit Sport-Zeichen und Zonenpunkten, unten Trainings und Dauer mit Ring */
+#wochen-leiste.wl-e .wl { gap: 6px; }
+.wl-e .wl-tag { gap: 8px; padding: 2px 0 4px; }
+.wl-e .wl-wt { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--f-body); color: var(--muted); }
+.wl-e .wl-tag.heute .wl-wt { background: var(--wl-heute); color: var(--wl-heute-fg); }
+.wl-pille { box-sizing: border-box; width: 100%; max-width: 40px; min-height: 60px; border: 1.5px solid transparent; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px 0; }
+.wl-pille.ist { background: var(--surface-2); }
+.wl-pille.plan { border-color: var(--line-2); }
+.wl-pille.verpasst { border-color: var(--line-2); border-style: dashed; }
+.wl-pille.gesperrt { background: var(--surface-2); color: var(--faint); }
+.wl-pille.ruhe i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); }
+.wl-ic { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wl-ic i { display: grid; color: var(--sp); }
+.wl-pille.verpasst .wl-ic i { color: var(--faint); }
+.wl-ic small { font-size: 10px; color: var(--faint); }
+.wl-pu { display: flex; gap: 3px; }
+.wl-pu b { width: 6px; height: 6px; border-radius: 50%; background: var(--zc); }
+#wochen-leiste .wl-fort { gap: 14px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+#wochen-leiste .wl-fort > div { flex-direction: row; align-items: center; gap: 10px; }
+.wl-ring-box { position: relative; width: 40px; height: 40px; flex: none; display: grid; place-items: center; }
+.wl-ring { position: absolute; top: 0; left: 0; width: 40px; height: 40px; }
+.wl-ring circle { fill: none; stroke-width: 4; }
+.wl-ring .rg { stroke: var(--surface-2); }
+.wl-ring .rv { stroke: var(--good); stroke-linecap: round; }
+.wl-ring-ic { position: relative; display: grid; color: var(--muted); }
+.wl-fw { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wl-fw b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; font: 700 18px/1.15 var(--f-display); font-variant-numeric: tabular-nums; }
+.wl-fw b small { font: 600 13px/1.15 var(--f-display); color: var(--muted); white-space: nowrap; }

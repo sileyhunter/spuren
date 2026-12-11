@@ -327,21 +327,38 @@
     const w = W.woche(D.activities.filter((a) => !istK(a)), MP, day, (p) => p.dur_s, { zaehlt: W.zaehltStunden, sek: W.stundenSek }),   // V9.30.0: Dauer = Schwimmen + Rad + Laufen, Bewegungszeit – wie Plan und Analyse
        wk = W.woche(D.activities.filter(istK), MP0.filter((p) => p.sport === "kraft"), day, (p) => p.dur_s);
     const wl = W.woche(D.activities, MP0, day, (p) => p.dur_s);
+    // V9.99.41 heute-enduco-1.0: Aussehen wie bei enduco – nur der Buchstabe des Wochentags (heute im orangen Kreis), darunter eine Pille mit den Sport-Zeichen und kleinen
+    // Punkten in der Farbe der Hauptzone der geplanten Einheit; Ruhetag = ein Punkt, gesperrter Tag = Kalenderzeichen; unten Trainings und Dauer mit Ring.
+    let KK = null; try { KK = window.V64UI && window.V64UI.kontextFuer && window.V7UI && window.V7UI.planGilt(mo) ? window.V64UI.kontextFuer(mo) : null; } catch (e) { console.error(e); }
+    const planTag = new Map(); if (KK && KK.w && KK.w.tage) for (const t of KK.w.tage) planTag.set(t.date, t);
+    const hauptZone = (e) => { try { const k = window.V64UI && window.V64UI.hauptKey ? window.V64UI.hauptKey(e) : null; return k && W.ZONEN[k] ? k : null; } catch (x) { return null; } };
+    const pille = (t) => {
+      const pt = planTag.get(t.iso);
+      if (!t.zeichen.length) {
+        if (pt && pt.gesperrt) return `<span class="wl-pille gesperrt" aria-hidden="true">${W.icon("kalenderfrei", 16)}</span>`;
+        if (pt && pt.rennen) return `<span class="wl-pille plan" aria-hidden="true">${W.icon("flagge", 16)}</span>`;
+        return `<span class="wl-pille ruhe" aria-hidden="true"><i></i></span>`;
+      }
+      const art = t.zeichen.some((z) => z.art === "plan") ? "plan" : t.zeichen.some((z) => z.art === "verpasst") ? "verpasst" : "ist";
+      const punkte = (pt && !pt.rennen ? pt.einheiten.filter((e) => e.sport !== "kraft") : []).map(hauptZone).filter(Boolean).slice(0, 3);
+      return `<span class="wl-pille ${art}" aria-hidden="true"><span class="wl-ic">${t.zeichen.slice(0, 2).map((z) => `<i style="--sp:${spFarbe(z.sport)}">${W.sportIcon(z.sport, 15)}</i>`).join("")}${t.zeichen.length > 2 ? `<small>+${t.zeichen.length - 2}</small>` : ""}</span>${punkte.length ? `<span class="wl-pu">${punkte.map((k) => `<b style="--zc:${W.ZONEN[k].farbe}"></b>`).join("")}</span>` : ""}</span>`;
+    };
     const WORT = { ist: "erledigt", plan: "geplant", verpasst: "geplant, keine Aktivität dieser Sportart erfasst" };
     const tage = wl.tage.map((t) => {
-      const lab = `${tagText(t.iso)}: ${t.zeichen.length ? t.zeichen.map((z) => `${SPORT_WORT[z.sport] || z.sport} ${WORT[z.art]}`).join(", ") : "nichts"}`;
-      return `<button type="button" class="wl-tag${t.heute ? " heute" : ""}" data-wltag="${esc(t.iso)}" aria-label="${esc(lab)}"><span class="wl-wt">${t.wt}</span><span class="wl-d">${+t.iso.slice(8)}</span>
-        <span class="wl-sp">${t.zeichen.slice(0, 3).map((z) => `<i class="${z.art}" style="--sp:${spFarbe(z.sport)}">${W.sportIcon(z.sport, 14)}</i>`).join("")}${t.zeichen.length > 3 ? `<small>+${t.zeichen.length - 3}</small>` : ""}</span></button>`;
+      const lab = `${tagText(t.iso)}: ${t.zeichen.length ? t.zeichen.map((z) => `${SPORT_WORT[z.sport] || z.sport} ${WORT[z.art]}`).join(", ") : planTag.get(t.iso) && planTag.get(t.iso).gesperrt ? "gesperrt" : "nichts"}`;
+      return `<button type="button" class="wl-tag${t.heute ? " heute" : ""}" data-wltag="${esc(t.iso)}" aria-label="${esc(lab)}"><span class="wl-wt">${esc(String(t.wt).slice(0, 1))}</span>${pille(t)}</button>`;
     }).join("");
     const bar = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
+    const ring = (p, ic) => `<svg class="wl-ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle class="rg" cx="20" cy="20" r="16" pathLength="100"/><circle class="rv" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 20 20)"/></svg><span class="wl-ring-ic" aria-hidden="true">${ic}</span>`;
+    box.classList.add("wl-e");
     box.innerHTML = `<div class="wl" role="group" aria-label="Diese Woche, Tag antippen für die Einheiten">${tage}</div>
       <div class="wl-fort">
-        <div><span>Trainings</span><b>${w.n_ist} <small>/ ${w.n_woche}</small></b><i style="--p:${bar(w.n_ist, w.n_woche)}%"></i></div>
-        <div><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : W.dauerText(0))} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b><i style="--p:${bar(w.s_ist, w.s_woche)}%"></i></div></div>
+        <div><span class="wl-ring-box">${ring(bar(w.n_ist, w.n_woche), W.icon("kalender", 16))}</span><div class="wl-fw"><span>Trainings</span><b>${w.n_ist}<small>/${w.n_woche}</small></b></div></div>
+        <div><span class="wl-ring-box">${ring(bar(w.s_ist, w.s_woche), W.icon("uhr", 16))}</span><div class="wl-fw"><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : W.dauerText(0))} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b></div></div></div>
       ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}</p>` : ""}`;
     // V9.3.3 W2c (wie Enduco «Du bist in Woche …»): Phase der Woche unter dem Titel; die Erklärung der Zeichen steht im Wissen, nicht mehr hier
     const sub = document.querySelector("#woche-card .card-head [data-wl-sub]");
-    if (sub) { let t = ""; try { const K = window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null; if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }
+    if (sub) { let t = ""; try { const K = KK || (window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null); if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }
     box.querySelectorAll("[data-wltag]").forEach((b) => (b.onclick = () => { if (window.APP && window.APP.tagBlatt) window.APP.tagBlatt(b.dataset.wltag); }));   // V6.6
   }
 

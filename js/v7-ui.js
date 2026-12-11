@@ -67,26 +67,58 @@
     if (S && isNum(S.tl)) zahlen.push([`${S.vollstaendig ? "≈ " : "mind. "}${S.tl}`, "TL"]);
     const marke = window.V66UI && window.V66UI.marke ? window.V66UI.marke(e) : "";                     // V9.61.0 intensitaet-marke-1.0: Zone des Hauptteils aus den Abschnitten, an erster Stelle
     const chips = marke + (pr.fokus.length ? pr.fokus.map((f) => W.zchip(f.key)).join("") : hk && !marke ? (P().chip ? P().chip(hk) : "") : "");
-    return `<div class="card ek-karte v7-ek${klein ? " klein" : ""}">
-      <div class="ek-oben"><span class="ek-sport" style="--sp:${spVar(e.sport)}">${W.sportIcon(e.sport, klein ? 18 : 22)}</span>
-        <div class="ek-titel"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 14)}</span>` : ""}${esc(e.titel)}</b><span>${e.uhrzeit ? esc(e.uhrzeit) + " · " : ""}${esc(SPW[e.sport] || "Training")} · Mein Plan · ${q}</span></div>
+    const quelle = `${e.uhrzeit ? esc(e.uhrzeit) + " · " : ""}${esc(SPW[e.sport] || "Training")} · Mein Plan · ${q}`;
+    // V9.99.41 heute-enduco-1.0: Aussehen wie bei enduco – Titel und darunter eine leise Zeile «54 min  ≈ 1,9 km  ≈ 45 TL», Balken unten; die Quelle (Coach, Ampel, nachgeholt …) bleibt, aber klein
+    const titel = `<b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 14)}</span>` : ""}${esc(e.titel)}</b>`;
+    if (!klein) return `<div class="card ek-karte v7-ek ek-e">
+      <div class="ek-oben"><span class="ek-sport" style="--sp:${spVar(e.sport)}">${W.sportIcon(e.sport, 22)}</span>
+        <div class="ek-titel">${titel}<span class="ek-met">${zahlen.map(([w, l]) => `<span>${esc(w)}${l === "TL" ? " TL" : ""}</span>`).join("")}</span></div>
         <div class="ek-chips">${chips}</div></div>
-      ${klein ? "" : `<div class="ek-zahlen">${zahlen.map(([w, l]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join("")}</div>`}
-      ${pr.balken.length ? W.profilSVG(pr, { h: klein ? 26 : 40, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
+      ${pr.balken.length ? W.profilSVG(pr, { h: 36, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
+      <p class="ek-quelle">${quelle}</p>
+      <button type="button" class="ek-auf" data-v7ek="${esc(ds)}|${esc(e.uid)}" aria-label="Einheit öffnen: ${esc(e.titel)}"></button></div>`;
+    return `<div class="card ek-karte v7-ek klein">
+      <div class="ek-oben"><span class="ek-sport" style="--sp:${spVar(e.sport)}">${W.sportIcon(e.sport, 18)}</span>
+        <div class="ek-titel">${titel}<span>${quelle}</span></div>
+        <div class="ek-chips">${chips}</div></div>
+      ${pr.balken.length ? W.profilSVG(pr, { h: 26, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
       <button type="button" class="ek-auf" data-v7ek="${esc(ds)}|${esc(e.uid)}" aria-label="Einheit öffnen: ${esc(e.titel)}"></button></div>`;
   };
-  /** Karte einer absolvierten Garmin-Aktivität (erledigt). */
+  /** V9.99.41 heute-enduco-1.0: die Spur einer Aktivität als kleine Vorschau (nur die Linie aus a.poly, ohne Karte und ohne Netz); ohne Spur leer. */
+  M.spurSVG = function (a) {
+    try {
+      const T = window.TR; if (!a || !a.poly || !T || !T.polyDecode) return "";
+      const pts = T.polyDecode(a.poly, 5).filter((p) => isNum(p[0]) && isNum(p[1])); if (pts.length < 2) return "";
+      let la0 = Infinity, la1 = -Infinity, lo0 = Infinity, lo1 = -Infinity;
+      for (const [lo, la] of pts) { if (la < la0) la0 = la; if (la > la1) la1 = la; if (lo < lo0) lo0 = lo; if (lo > lo1) lo1 = lo; }
+      const k = Math.cos(((la0 + la1) / 2) * Math.PI / 180), w = (lo1 - lo0) * k, h = la1 - la0, gr = Math.max(w, h);
+      if (!(gr > 0)) return "";
+      const S = 56, pad = 7, f = (S - 2 * pad) / gr, ox = pad + ((S - 2 * pad) - w * f) / 2, oy = pad + ((S - 2 * pad) - h * f) / 2, st = Math.max(1, Math.ceil(pts.length / 140));
+      const d = pts.filter((_, i) => i % st === 0 || i === pts.length - 1).map(([lo, la], i) => `${i ? "L" : "M"}${(ox + (lo - lo0) * k * f).toFixed(1)} ${(oy + (la1 - la) * f).toFixed(1)}`).join("");
+      return `<svg viewBox="0 0 ${S} ${S}" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+    } catch (e) { return ""; }
+  };
+  /** Karte einer absolvierten Garmin-Aktivität (erledigt). V9.99.41 heute-enduco-1.0: Aufbau wie bei enduco – Spur links, Name, Datum und Uhrzeit, eine leise Zeile
+      «8,2 km  42 min  53 TL  Garmin», rechts ein grüner Chip («60 % ✓» = Zeit im Ziel der Workout-Schritte, sonst «erledigt ✓»), darunter die Zeile der passenden
+      Einheit aus Mein Plan mit ihrem Balkenprofil. Die Zahl im Chip kommt aus der Workout-Auswertung der Uhr (a.wk.im_ziel) und wird nie erfunden. */
   M.aktKarte = function (a, plan) {
     // V9.1 zusammen-1.0: passt die Aktivität zu einer geplanten Einheit (V91.zuordnen), steht die Einheit nicht mehr daneben – nur noch «Passt zu: …»
     const W = V6(), sp = ["rad", "lauf", "schwimm", "wandern", "ski"].includes(a.sport) ? a.sport : "andere";
-    const z = [[dt(isNum(a.mv) ? a.mv : a.dur), "Dauer"]];
-    if (isNum(a.km) && a.km > 0) z.push([`${String(Math.round(a.km * 10) / 10).replace(".", ",")} km`, "Distanz"]);
-    if (isNum(a.tss) && a.tss > 0) z.push([String(Math.round(a.tss)), "TL"]);
-    return `<div class="card ek-karte v7-akt">
-      <div class="ek-oben"><span class="ek-sport voll" style="--sp:${spVar(sp)}">${W.sportIcon(a.sport, 22)}</span>
-        <div class="ek-titel"><b>${esc(a.name || SPW[sp])}</b><span>${esc(SPW[sp] || "Training")} · Garmin${plan ? ` · Passt zu: ${esc(plan.titel)} (Mein Plan)` : ""}</span></div>
-        <span class="v7-erledigt">${W.icon("check", 14)}erledigt</span>${window.TE ? window.TE.klein(a) : ""}</div>
-      <div class="ek-zahlen">${z.map(([w, l]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join("")}</div>
+    const z = [];
+    if (isNum(a.km) && a.km > 0) z.push(`${String(Math.round(a.km * 10) / 10).replace(".", ",")} km`);
+    z.push(dt(isNum(a.mv) ? a.mv : a.dur));
+    if (isNum(a.tss) && a.tss > 0) z.push(`${Math.round(a.tss)} TL`);
+    const tag = a.date && window.V78 && window.V78.tagText ? window.V78.tagText(a.date).replace(/^(\p{L}{2})\p{L}*,/u, "$1.,") : "", wann = [tag, /^\d{1,2}:\d{2}$/.test(a.start || "") ? a.start : ""].filter(Boolean).join(" ");
+    const spur = M.spurSVG(a), pct = a.wk && isNum(a.wk.im_ziel) ? Math.round(a.wk.im_ziel) : null;
+    const chip = pct != null ? `<span class="v7-erledigt ek-ziel" title="Anteil der Zeit im Zielbereich der Workout-Schritte" aria-label="erledigt, ${pct} Prozent der Workout-Zeit im Zielbereich">${pct} % ${W.icon("haken", 14)}</span>`
+      : `<span class="v7-erledigt">erledigt ${W.icon("haken", 14)}</span>`;
+    let passt = "";
+    if (plan) { const pr = M.profil(plan); passt = `<div class="ek-passt"><div><b>${esc(plan.titel)}</b><small>Passt zu deinem Plan · Mein Plan</small></div>${pr.balken.length ? W.profilSVG(pr, { h: 22, label: "Ablauf der geplanten Einheit" }) : ""}</div>`; }
+    return `<div class="card ek-karte v7-akt ek-e">
+      <div class="ek-akt"><span class="ek-spur${spur ? "" : " ohne"}" style="--sp:${spVar(sp)}">${spur || W.sportIcon(a.sport, 24)}</span>
+        <div class="ek-titel"><b>${esc(a.name || SPW[sp])}</b>${wann ? `<span class="ek-wann">${esc(wann)}</span>` : ""}<span class="ek-met">${z.map((w) => `<span>${esc(w)}</span>`).join("")}<span class="ek-via">Garmin</span></span></div>
+        <div class="ek-rechts">${chip}${window.TE ? window.TE.klein(a) : ""}</div></div>
+      ${passt}
       ${window.V81UI && window.V81UI.notizKurz ? window.V81UI.notizKurz(a) : ""}
       <button type="button" class="ek-auf" data-ex="${esc(a.id)}" aria-label="Aktivität analysieren: ${esc(a.name || "")}"></button></div>`;
   };
