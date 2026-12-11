@@ -80,7 +80,7 @@ test("CSS V9.99.14: Schild, Fussleiste, Link – nur Variablen, keine festen Far
 test("Durchklicks und Version: planliste, Cache V9.99.14, CHANGELOG, offene Punkte", () => {
   assert.ok(fs.existsSync(path.join(__dirname, "..", "tools", "durchklick_planliste.py")));
   assert.match(R("tools/durchklick_planentwurf.py"), /data-pe-assi/, "der alte Durchklick geht über «Schritt für Schritt durchgehen»");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.14 · 10\.12\.2026 · Planeinstellungen als flache Liste/);
   assert.match(R("docs/offen-nach-v55.md"), /\n324\. \*\*V9\.99\.14 /);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.14 \(Planeinstellungen als flache Liste\)/);

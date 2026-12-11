@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0", krankzyklus: "krank-zyklus-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
@@ -555,34 +555,51 @@
    *    Test erst danach;
    *  lang (ab 7 Tagen): Rückkehrwoche, dann eine zweite leichte Woche, in der der Test möglich ist; die Woche danach mit etwas weniger Umfang (Aufbau).
    *  Solange du krank bist, gilt der Test bis in drei Tage als gesperrt (die Rückkehr ist offen). Verpasste Wochen werden nicht nachgeholt. */
-  V75.KRANK = { kurz_bis: 2, mittel_bis: 6, test_kurz_tage: 2, vorlauf_tage: 3, aufbau_faktor: 0.85 };
+  V75.KRANK = { kurz_bis: 2, mittel_bis: 6, test_kurz_tage: 2, vorlauf_tage: 3, aufbau_faktor: 0.85, folge_wochen: 2, folge_faktor: 0.92 };
   /** E = Einstellungen (status, krank), heute = Datum → null | { aktuell, von, bis, tage, art «kurz»|«mittel»|«lang», rueckkehr, erholung [Montage], aufbau (Montag|null), sperreVon, sperreBis, testAb } */
   V75.krankPlan = function (E, heute) {
     if (!E || !istDatum(heute)) return null;
     const st = E.status && E.status.art === "krank" && istDatum(E.status.ab) ? E.status : null;
     if (st) {
       const tage = Math.max(1, Math.round((T(heute) - T(st.ab)) / 864e5) + 1);
-      return { aktuell: true, von: st.ab, bis: null, tage, art: null, rueckkehr: null, erholung: [], aufbau: null, sperreVon: st.ab, sperreBis: add(heute, V75.KRANK.vorlauf_tage), testAb: add(heute, V75.KRANK.vorlauf_tage + 1) };
+      return { aktuell: true, von: st.ab, bis: null, tage, art: null, rueckkehr: null, erholung: [], aufbau: null, folge: [], sperreVon: st.ab, sperreBis: add(heute, V75.KRANK.vorlauf_tage), testAb: add(heute, V75.KRANK.vorlauf_tage + 1) };
     }
     const z = E.krank;
     if (!z || !istDatum(z.von) || !istDatum(z.bis) || z.bis < z.von) return null;
     const K = V75.KRANK, tage = Math.round((T(z.bis) - T(z.von)) / 864e5) + 1, r = add(z.bis, 1), wd = wtNr(r);
-    let art = "kurz", erholung = [], aufbau = null, sperreBis = add(r, K.test_kurz_tage - 1);
+    let art = "kurz", erholung = [], aufbau = null, folge = [], sperreBis = add(r, K.test_kurz_tage - 1);
     if (tage > K.kurz_bis) {
       const w1 = wd <= 4 ? montagVon(r) : add(montagVon(r), 7);               // erste volle Rückkehrwoche (ab Freitag: die Woche danach, der Rest dieser Woche ist locker)
       erholung = wd <= 4 ? [w1] : [montagVon(r), w1];
       sperreBis = add(w1, 6);
       if (tage <= K.mittel_bis) art = "mittel";
       else { art = "lang"; const w2 = add(w1, 7); erholung.push(w2); aufbau = add(w2, 7); }
+      const letzte = erholung[erholung.length - 1];                            // krank-zyklus-1.0: in den zwei Wochen nach der letzten lockeren Woche entfällt eine ohnehin geplante Erholungswoche
+      for (let k = 1; k <= K.folge_wochen; k++) folge.push(add(letzte, 7 * k));
     }
-    return { aktuell: false, von: z.von, bis: z.bis, tage, art, rueckkehr: r, erholung, aufbau, sperreVon: z.von, sperreBis, testAb: add(sperreBis, 1) };
+    return { aktuell: false, von: z.von, bis: z.bis, tage, art, rueckkehr: r, erholung, aufbau, folge, sperreVon: z.von, sperreBis, testAb: add(sperreBis, 1) };
   };
   /** Was für die Woche mit dem Montag mo gilt: { erholung, aufbau, art, tage, testSperreVon, testSperreBis, testAb, aktuell } oder null. */
   V75.krankWoche = function (P, mo) {
     if (!P) return null;
-    const erholung = P.erholung.includes(mo), aufbau = P.aufbau === mo, tests = P.sperreBis >= mo && P.sperreVon <= add(mo, 6);
-    if (!erholung && !aufbau && !tests) return null;
-    return { erholung, aufbau, art: P.art, tage: P.tage, aktuell: P.aktuell, testSperreVon: P.sperreVon, testSperreBis: tests ? P.sperreBis : null, testAb: P.testAb };
+    const erholung = P.erholung.includes(mo), aufbau = P.aufbau === mo, folge = (P.folge || []).includes(mo), tests = P.sperreBis >= mo && P.sperreVon <= add(mo, 6);
+    if (!erholung && !aufbau && !folge && !tests) return null;
+    return { erholung, aufbau, folge, art: P.art, tage: P.tage, aktuell: P.aktuell, testSperreVon: P.sperreVon, testSperreBis: tests ? P.sperreBis : null, testAb: P.testAb };
+  };
+  /** V9.99.28 krank-zyklus-1.0 (Silas am 11.12.2026: «mache das, was trainingstechnisch mehr Sinn macht»): Die Saisonwochen so, wie die Planung sie nach einer Krankheit rechnet –
+   *  wie V75.lagerWochen auf der Saisonliste. Rückkehrwochen sind Erholung; eine ohnehin geplante Erholungswoche in den zwei Wochen nach der letzten lockeren Woche entfällt
+   *  (nach zwei lockeren Wochen ist nichts abzubauen, der 3:1-Zyklus beginnt mit der Aufbauwoche neu). Wochen mit Rennen, Taper, B-Rennen, Erholung nach einem Rennen und alle
+   *  Wochen in `ausser` (Set mit Montagen, zum Beispiel Trainingslager) bleiben. → neue Liste; w.krank = «rueckkehr» | «aufbau» | «folge», w.entfaellt = true, wo eine Erholungswoche wegfiel. */
+  V75.krankWochen = function (W, P, ausser) {
+    const liste = Array.isArray(W) ? W : [];
+    if (!P || P.aktuell || !P.art || P.art === "kurz") return liste;
+    const fix = (w) => w.phase === "Taper" || String(w.phase || "").startsWith("B-Rennen") || (Array.isArray(w.rennen) && w.rennen.length > 0) || /^nach /.test(w.grund || "") || !!(ausser && ausser.has(w.woche));
+    return liste.map((w) => {
+      if (!w || typeof w.woche !== "string" || fix(w)) return w;
+      if (P.erholung.includes(w.woche)) return Object.assign({}, w, { erholung: true, krank: "rueckkehr" });
+      if ((P.folge || []).includes(w.woche)) return Object.assign({}, w, { krank: P.aufbau === w.woche ? "aufbau" : "folge" }, w.erholung ? { erholung: false, entfaellt: true } : null);
+      return w;
+    });
   };
   /** Ein Satz für die Bestätigung nach dem Wechsel auf «Aktiv». */
   V75.krankText = function (P) {

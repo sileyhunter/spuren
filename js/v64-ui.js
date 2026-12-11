@@ -68,12 +68,12 @@
     const D75 = U75 && U75.basisDaten ? U75.basisDaten(vorbei ? mo : V.montag(h)) : null;
     const ba = P75 && E75 ? P75.basis(vg, E75, AUF, D75) : null;
     const anteile = (b) => (b && b.summe > 0 ? { schwimm: b.schwimm.h / b.summe, rad: b.rad.h / b.summe, lauf: b.lauf.h / b.summe } : null);
-    let lagerW = null, phase = "Grundlage", erholung = false, stunden = ba ? Math.round(ba.summe * 2) / 2 : vg.jetzt, ausSaison = false, aufteilung = anteile(ba), R = null;
+    let lagerW = null, phase = "Grundlage", erholung = false, stunden = ba ? Math.round(ba.summe * 2) / 2 : vg.jetzt, ausSaison = false, aufteilung = anteile(ba), R = null; let ri = -1;
     if (S) {
       const i = S.wochen.findIndex((w) => w.woche === mo);
       if (i >= 0) {
         phase = S.wochen[i].phase; erholung = !!S.wochen[i].erholung; ausSaison = true;
-        if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF, vorbei ? null : E75.lager); stunden = R[i].summe; aufteilung = R[i].aufteilung; erholung = !!R[i].erholung; lagerW = R[i].lager || null; }   // V9.90.0 trainingslager-1.0: Zuschlag im Lager, Erholung danach
+        if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF, vorbei ? null : E75.lager); ri = i; stunden = R[i].summe; aufteilung = R[i].aufteilung; erholung = !!R[i].erholung; lagerW = R[i].lager || null; }   // V9.90.0 trainingslager-1.0: Zuschlag im Lager, Erholung danach
         else stunden = AN().saisonStunden(S.wochen, vg.jetzt, vg.spitze)[i];
       }
     }
@@ -94,11 +94,19 @@
     }
     // V9.99.25 krank-rueckkehr-1.0 (js/v75.js: V75.krankPlan): nach einer Krankheit eine lockere Rückkehrwoche (bei 7 und mehr Tagen zwei, die zweite mit dem Test), danach etwas weniger
     // Umfang; Rennen, Taper und Trainingslager gehen vor. Tests in der Sperre plant V.woche nicht ein (Hinweis im Testkalender).
-    const krankP = !vorbei && E75 && P75 && P75.krankPlan ? P75.krankPlan(E75, h) : null, krankW = krankP && P75.krankWoche ? P75.krankWoche(krankP, mo) : null;
+    const krankP = !vorbei && E75 && P75 && P75.krankPlan ? P75.krankPlan(E75, h) : null, krankW0 = krankP && P75.krankWoche ? P75.krankWoche(krankP, mo) : null;
+    let krankW = krankW0;
     if (krankW && !(lagerW && lagerW.art === "lager") && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6))) {
       const halbK = (x) => Math.max(1, Math.round(x * 2) / 2);
       if (krankW.erholung && !erholung) { erholung = true; stunden = halbK(stunden * 0.65); }
       else if (krankW.aufbau && !erholung) stunden = halbK(stunden * P75.KRANK.aufbau_faktor);
+      else if (krankW.folge && erholung && !lagerW && !(nachR && !nachR.rennwoche)) {
+        // V9.99.28 krank-zyklus-1.0: nach den lockeren Rückkehrwochen entfällt eine ohnehin geplante Erholungswoche in den zwei Wochen danach – es gibt nichts abzubauen, der Zyklus
+        // beginnt mit der Aufbauwoche neu (Aufbauwoche 85 % des normalen Umfangs, die Woche danach 92 %). Rennen, Taper, Trainingslager und die Erholung nach einem Rennen gehen vor.
+        const roh = R && ri >= 0 && R[ri] && R[ri].roh && isFinite(R[ri].roh.summe) ? R[ri].roh.summe : stunden / 0.65;
+        erholung = false; stunden = halbK(roh * (krankW.aufbau ? P75.KRANK.aufbau_faktor : P75.KRANK.folge_faktor));
+        krankW = Object.assign({}, krankW, { entfaellt: true });
+      }
     }
     const wahl = V.wahl(wahlEintrag(), S && S.haupt ? S.haupt.date : null, mo), basisModell = V.modellFuer(wahl, mo);
     // V8.5 automatisch-1.0 (js/v85.js, js/v85-ui.js): mit «Automatisch» je Woche Verteilung und Zahl harter Einheiten an Land aus Phase, Zeit, Verträglichkeit

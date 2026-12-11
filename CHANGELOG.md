@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.28 · 11.12.2026 · Nach langer Krankheit beginnt der Zyklus neu (krank-zyklus-1.0)
+Silas am 11.12.2026 zur Frage, ob nach der Rückkehr die nächste ohnehin geplante Erholungswoche ausfallen soll: «Mache das, was trainingstechnisch mehr Sinn macht.» Nach einer langen Krankheit (ab 7 Tagen) gibt es zwei lockere Wochen und eine Aufbauwoche; fiel danach gleich noch eine planmässige Erholungswoche an, wären es vier schwache Wochen hintereinander – obwohl nach der Pause nichts abzubauen ist.
+- In den zwei Wochen nach der letzten lockeren Woche entfällt eine ohnehin geplante Erholungswoche: Die Aufbauwoche rechnet mit 85 % des normalen Umfangs (auch wenn sie als Erholungswoche geplant war), die Woche danach mit 92 %. Der 3:1-Rhythmus beginnt mit der Aufbauwoche neu; spätere Erholungswochen bleiben.
+- Der Hinweis in der Woche sagt es: «Nach der Krankheit: die ohnehin geplante Erholungswoche entfällt – du hattest schon zwei lockere Wochen … der Zyklus beginnt hier neu».
+- Gilt auch nach 3–6 Tagen Krankheit (eine lockere Woche): Eine Erholungswoche direkt danach entfällt.
+- Rennen, Taper, B-Rennen, die Erholung nach einem Rennen und Trainingslager gehen vor und bleiben, wie sie sind. Bei 1–2 Tagen Krankheit ändert sich nichts.
+- Die Beschriftung stimmt mit dem Plan überein (Phasenliste, Kalender, Wochenblatt): Rückkehrwochen heissen «Erholung», die Aufbauwoche «Belastung 1» (vorher stand dort «Belastung n», obwohl die Woche locker war).
+- `js/v75.js` (`V75.krankWochen`, `folge` in `krankPlan`/`krankWoche`, `KRANK.folge_faktor`, `VERSIONS.krankzyklus`), `js/v64-ui.js`, `js/v64.js`, `js/v75-ui.js` (`wochenMitLager`), `sw.js` (Cache `notebook-v99928-krank-zyklus-2026-12-10`), `tests/test_v99928.cjs`, `tools/durchklick_zyklus.py`.
+
 ## V9.99.27 · 11.12.2026 · Coach fragt bei zu viel Umfang (tagescoach-1.2)
 Silas am 11.12.2026: «Passt alles automatisch an? Was passiert, wenn ich überziehe oder an einem trainingsfreien Tag trainiere?» Durchgerechnet mit der Demo-Woche (gleiche Logik): Härter als geplant, auch eine harte Einheit an einem freien Tag, löst schon die Coach-Frage für den nächsten harten Tag aus. Mehr *Umfang* als geplant (zum Beispiel zweieinhalb Stunden locker an einem freien Tag) und eine ganze überzogene Woche blieben dagegen ohne Reaktion – das Wochenende lief unverändert weiter.
 - Neue Coach-Frage «Überschuss»: Hast du in der Woche bisher mindestens 45 Minuten und ein Viertel mehr einer Sportart gemacht als in Mein Plan (auch ohne geplante Einheit), fragt der Coach, ob die längste kommende lockere oder lange Einheit derselben Sportart kürzer werden soll – um etwa die Hälfte des Mehr, höchstens 30 % der Einheit, nie unter 45 Minuten (lange Ausfahrt nie unter 1 h 30 min). Beispiel: «Sa: «Lange Ausfahrt» auf 1 h 30 min kürzen?»

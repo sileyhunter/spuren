@@ -63,7 +63,9 @@ test("Lang (ab 7 Tagen): Rückkehrwoche + zweite leichte Woche mit Test, danach 
   assert.equal(W("2026-12-21").testSperreBis, null, "in der zweiten Woche ist der Test erlaubt");
   assert.equal(W("2026-12-28").aufbau, true);
   assert.equal(W("2026-12-28").erholung, false);
-  assert.equal(W("2027-01-04"), null, "danach wieder nach Plan");
+  assert.equal(W("2027-01-04").folge, true, "V9.99.28: die Woche danach gehört noch zum Neustart (eine geplante Erholungswoche entfällt)");
+  assert.equal(W("2027-01-04").erholung, false);
+  assert.equal(W("2027-01-11"), null, "danach wieder nach Plan");
   assert.equal(W("2026-11-30"), null, "vor der Krankheit nichts");
 });
 
@@ -134,7 +136,7 @@ test("Status-Blatt: beim Wechsel Krank → Aktiv wird die Krankheit festgehalten
 });
 
 test("Doku und Service Worker", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9992(?:5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9992(?:5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.25 · /);
   assert.match(R("docs/anleitung/plan.md"), /krank-rueckkehr-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.25 \(/);

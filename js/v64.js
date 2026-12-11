@@ -921,6 +921,8 @@
     if (KR && KR.aktuell) hinweise.push("Du bist krank: Tests nicht eingeplant, bis die Rückkehr klar ist – nach der Krankheit gilt eine lockere Rückkehr");
     else if (KR && KR.erholung) hinweise.push(KR.art === "lang" ? "Rückkehr nach längerer Krankheit: lockere Woche, nichts Hartes, nichts Langes – der Test kommt in der zweiten leichten Woche"
       : "Rückkehr nach Krankheit: lockere Woche, nichts Hartes, nichts Langes – Belastung erst danach wieder aufbauen");
+    else if (KR && KR.entfaellt && !c.erholung) hinweise.push(KR.aufbau ? "Nach der Krankheit: die ohnehin geplante Erholungswoche entfällt – du hattest schon zwei lockere Wochen. Etwas weniger Umfang, Belastung Schritt für Schritt wieder aufbauen; der Zyklus beginnt hier neu"
+      : "Nach der Krankheit: die ohnehin geplante Erholungswoche entfällt – du hattest schon lockere Wochen. Etwas weniger Umfang, dann wieder nach Plan");
     else if (KR && KR.aufbau && !c.erholung) hinweise.push("Nach der Krankheit: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen");
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit

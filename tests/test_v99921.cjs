@@ -91,5 +91,5 @@ test("Python prüft wie die Seite, Dokumentation und Cache führen V9.99.21", ()
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.21 /);
   assert.match(R("docs/anleitung/plan.md"), /urlaub-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.21/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus)-2026-12-10"/);
 });

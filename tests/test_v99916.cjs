@@ -38,7 +38,7 @@ test("V9.99.17: Wochenart folgt der Lagerplanung – Lagerwoche ohne Erholung, d
 });
 
 test("V9.99.17: Phasenliste, Kalender und Wochenblatt holen die Wochenart über V75UI.wochenMitLager", () => {
-  assert.match(R("js/v75-ui.js"), /M\.wochenMitLager = function \(wochen\)[\s\S]*?lagerWochen\(wochen, E\.lager\)\.wochen/);
+  assert.match(R("js/v75-ui.js"), /M\.wochenMitLager = function \(wochen\)[\s\S]*?lagerWochen\(wochen, E\.lager\)[\s\S]*?\.wochen/);
   assert.ok(R("js/v6-plan.js").includes("window.V75UI.wochenMitLager(S.alle || S.wochen)"));
   assert.ok(R("js/v66-ui.js").includes("window.V75UI.wochenMitLager(S.alle || S.wochen)"));
 });

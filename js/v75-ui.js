@@ -52,10 +52,15 @@
     return E ? { hilfsmittel: E.schwimm.hilfsmittel.slice(), stile: E.schwimm.stile.slice(), anfaenger: E.schwimm.anfaenger === true } : {};
   };
   /** Standard-Bahnlänge aus den Einstellungen (null = nicht gesetzt). */
-  /** V9.99.17 lager-wochenart-1.0: Wochen der Saison so, wie die Planung sie rechnet (V75.lagerWochen): Lagerwoche ohne Erholung, die Woche danach Erholung.
+  /** V9.99.17 lager-wochenart-1.0 (seit V9.99.28 auch nach einer Krankheit, V75.krankWochen): Wochen der Saison so, wie die Planung sie rechnet (V75.lagerWochen): Lagerwoche ohne Erholung, die Woche danach Erholung.
    *  Für die Beschriftung «Belastung 1–3 / Erholung» in Phasenliste, Kalender und Wochenblatt – sonst steht dort «Belastung 1», während der Plan eine Erholungswoche rechnet. */
   M.wochenMitLager = function (wochen) {
-    try { const E = M.einstellungen(); return E && E.lager ? V75().lagerWochen(wochen, E.lager).wochen : wochen; } catch (e) { return wochen; }
+    try {
+      const E = M.einstellungen(); let W = wochen, ausser = null;
+      if (E && E.lager) { const LW = V75().lagerWochen(wochen, E.lager); W = LW.wochen; ausser = new Set([...LW.info].filter(([, I]) => I && (I.art === "lager" || I.art === "nach")).map(([mo]) => mo)); }
+      const P = E && V75().krankPlan && V75().krankWochen ? V75().krankPlan(E, heute()) : null;                       // V9.99.28 krank-zyklus-1.0: Rückkehrwochen als Erholung, entfallene Erholungswoche nicht mehr
+      return P ? V75().krankWochen(W, P, ausser) : W;
+    } catch (e) { return wochen; }
   };
   M.pool = function () { const E = M.einstellungen(); return E && E.schwimm.pool ? E.schwimm.pool : null; };
   M.indoorAm = (sport, datum) => { const E = M.einstellungen(); return !!(E && V75().indoorAm(E, sport, datum)); };
