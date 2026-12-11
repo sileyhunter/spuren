@@ -2,7 +2,7 @@
 
 Aufruf im Repository: python3 -I tools/durchklick_heute.py [Ordner für Bilder]
 Gerüst (Server, Karten-Attrappe) wie tools/durchklick_zwift.py. Geprüft wird: Einheit-Seite einer Rad- und einer Lauf-Einheit von heute (um 14:00) → «Export» → im Garmin-Teil steht
-«Heute senden» (ohne die Wahl Nacht-Update/Vortag) und der Hinweis auf die Updates um 13, 15, 17, 19, 21 und 23 Uhr; Tippen legt auf dem Gerät einen Auftrag «gs-<heute>» mit Modus «heute»
+«Heute senden» (ohne die Wahl Nacht-Update/Vortag) und der Hinweis auf das stündliche Update (um :15 von 08:15 bis 22:15, danach 23 Uhr); Tippen legt auf dem Gerät einen Auftrag «gs-<heute>» mit Modus «heute»
 an, danach steht «Wird gesendet: mit dem nächsten Update …» und «Nicht senden» legt einen Auftrag ohne die Einheit an; um 23:00 gibt es keinen Knopf mehr, nur den Hinweis auf den Chat; eine Einheit
 von morgen hat weiter «Senden» mit der Wahl; keine Konsolenfehler. Erfundene Daten der Demo, nichts Echtes. Fehler: Exit-Code 1 und Liste der Schritte."""
 import datetime as dt
@@ -113,7 +113,7 @@ def main():
                 pruefe(f"{sport}: Lauf heisst «An Garmin senden» ohne Wahl", ov.locator("h2").first.inner_text().strip() == "An Garmin senden" and ov.locator("[data-v73z]").count() == 0)
             pruefe(f"{sport}: Knopf «Heute senden» ist da", ov.locator("[data-v73gs]").count() == 1 and "Heute senden" in ov.locator("[data-v73gs]").inner_text(), ov.inner_text()[:200])
             pruefe(f"{sport}: keine Wahl «Nacht-Update / Vortag» für heute", ov.locator("input[name=v73g]").count() == 0)
-            pruefe(f"{sport}: Hinweis nennt die Updates (13, 15, 17, 19, 21 oder 23 Uhr)", "um 13, 15, 17, 19, 21 oder 23 Uhr" in ov.text_content(), ov.text_content()[:300])   # V9.70.0 texte-kurz-1.0: der lange Hinweis liegt hinter dem «i» (im Text, nicht sichtbar)
+            pruefe(f"{sport}: Hinweis nennt das stündliche Update (um :15 von 08:15 bis 22:15)", "stündlich um :15 von 08:15 bis 22:15" in ov.text_content(), ov.text_content()[:300])   # V9.70.0 texte-kurz-1.0: der lange Hinweis liegt hinter dem «i» (im Text, nicht sichtbar)
             pruefe(f"{sport}: kein «nur noch im Chat» vor 22:30", "nur noch im Chat" not in ov.inner_text())
             seite.screenshot(path=str(BILDER / f"{sport}-1-heute-senden.png"))
             ov.locator("[data-v73gs]").click()
