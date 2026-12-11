@@ -38,11 +38,12 @@ function anwenden(R, aktionen, heute, eintrag) {
 const kern = (w) => w.tage.map((t) => `${t.date}:${t.einheiten.map((e) => `${e.id}/${e.dauer}`).sort().join(",")}`).join(" ");
 
 test("Versionen und Festlegungen", () => {
-  assert.equal(V83.VERSIONS.coach, "tagescoach-1.1");
+  assert.equal(V83.VERSIONS.coach, "tagescoach-1.2");
   assert.equal(V74.VERSIONS.ampelplan, "ampel-plan-1.3");
   assert.deepEqual(V83.EINZEL, { hrv: 10, rhr: 5, faktor: 2, hrv_stark: 20, rhr_stark: 8, stark: 3 });
-  assert.deepEqual(V83.ANLASS, ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang"]);      // V9.52.0: «gang» (Tagesform, z1-gang-1.0)
+  assert.deepEqual(V83.ANLASS, ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang", "ueberschuss"]);      // V9.99.27: «ueberschuss»; V9.52.0: «gang» (Tagesform, z1-gang-1.0)
   assert.deepEqual(V83.UMFANG, { min_defizit: 20, min_plus: 15, max_anteil: 0.5 });
+  assert.deepEqual(V83.UEBERSCHUSS, { min_plus: 45, faktor: 1.25, anteil: 0.5, max_anteil: 0.3, min_minus: 15, min_rest: 45 });
   assert.deepEqual(V83.SCHMERZ.orte, ["Fuss", "Achilles/Wade", "Schienbein", "Knie", "Hüfte/Leiste", "Oberschenkel"]);
 });
 
@@ -134,6 +135,68 @@ test("tagescoach-1.1 umfang: fehlende Minuten der Woche → kommende lockere ode
   assert.equal(V83.pruefen(lage11(MI, T3, { woche: { mo: MO, plan: { lauf: 60 }, ist: { lauf: 0 } }, laufKm: km })).vorschlaege.filter((x) => x.anlass === "umfang").length, 0, "ohne Grenze kein längerer Lauf");
   // am Montag (Woche beginnt) nichts nachholen
   assert.equal(V83.pruefen(lage11(MO, T, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 0 } } })).vorschlaege.filter((x) => x.anlass === "umfang").length, 0);
+});
+
+test("tagescoach-1.2 ueberschuss: Woche bisher deutlich über Mein Plan (auch freier Tag) → längste kommende lockere Einheit kürzen, nie Hartes, Angenommenes zählt", () => {
+  const plan = { [DI]: ["rad_locker"], [MI]: ["rad_locker"], [FR]: ["lauf_locker"], [SA]: ["rad_lang"], [SO]: ["lauf_lang"] };
+  const T = eigeneWoche(MO, plan);
+  // Rad: 70 min geplant, 200 absolviert (≈ 130 mehr) → Samstag lange Ausfahrt 135 min: Hälfte des Mehr 65, höchstens 30 % = 40 → 95 min
+  const L = lage11(MI, T, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } } });
+  const p = V83.pruefen(L).vorschlaege.find((x) => x.anlass === "ueberschuss");
+  assert.ok(p, JSON.stringify(V83.pruefen(L)));
+  assert.equal(p.id, `co-${SA}-ueberschuss-v-${SA}-0`);
+  assert.equal(p.date, SA);
+  assert.equal(p.optionen[0].art, "kuerzen");
+  assert.deepEqual(p.optionen[0].aktionen, [{ art: "dauer", date: SA, uid: `v-${SA}-0`, dauer: 95 }]);
+  assert.deepEqual(p.optionen[0].rueck, [{ art: "dauer", date: SA, uid: `v-${SA}-0`, dauer: 135 }]);
+  assert.match(p.titel, /^Sa: «.+» auf 1 h 35 min kürzen\?$/);
+  assert.ok(p.grund.some((g) => /≈ 2 h 10 min mehr/.test(g)) && p.grund.some((g) => /harten Einheiten bleiben/.test(g)), p.grund.join(" | "));
+  assert.equal(V83.pruefen(L).vorschlaege.filter((x) => x.anlass === "ueberschuss").length, 1, "eine Frage je Sportart");
+  // Training an einem freien Tag (nichts geplant): ab 45 min zählt es
+  const frei = V83.pruefen(lage11(MI, eigeneWoche(MO, plan), { woche: { mo: MO, plan: {}, ist: { rad: 150 } } })).vorschlaege.find((x) => x.anlass === "ueberschuss");
+  assert.ok(frei && frei.grund.some((g) => /nichts geplant/.test(g)), JSON.stringify(frei));
+  // zu wenig mehr (< 45 min) oder unter 25 %: nichts
+  for (const w of [{ plan: { rad: 70 }, ist: { rad: 100 } }, { plan: { rad: 300 }, ist: { rad: 360 } }, { plan: { rad: 70 }, ist: { rad: 70 } }]) {
+    assert.ok(!V83.pruefen(lage11(MI, eigeneWoche(MO, plan), { woche: Object.assign({ mo: MO }, w) })).vorschlaege.some((x) => x.anlass === "ueberschuss"), JSON.stringify(w));
+  }
+  // am Montag (Woche beginnt) und bei Krankheitszeichen: nichts
+  assert.ok(!V83.pruefen(lage11(MO, eigeneWoche(MO, plan), { woche: { mo: MO, plan: {}, ist: { rad: 150 } } })).vorschlaege.some((x) => x.anlass === "ueberschuss"));
+  const krank = V83.pruefen(lage11(MI, eigeneWoche(MO, plan), { woche: { mo: MO, plan: {}, ist: { rad: 150 } }, befinden: [{ date: MI, krank: ["Fieber"] }] }));
+  assert.ok(!krank.vorschlaege.some((x) => x.anlass === "ueberschuss"));
+  // Harte, feste und gesperrte Einheiten bleiben: nur harte Einheit im Rest der Woche → keine Frage; gesperrter Samstag → die lockere Einheit am Mittwoch
+  const hart = eigeneWoche(MO, { [SA]: ["rad_vo2"], [SO]: ["lauf_lang"] });
+  assert.ok(!V83.pruefen(lage11(MI, hart, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } } })).vorschlaege.some((x) => x.anlass === "ueberschuss"));
+  const gesperrt = eigeneWoche(MO, plan); gesperrt.find((t) => t.date === SA).gesperrt = true;
+  const g = V83.pruefen(lage11(MI, gesperrt, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } } })).vorschlaege.find((x) => x.anlass === "ueberschuss");
+  assert.ok(g && g.date === MI && g.optionen[0].aktionen[0].dauer >= 45, JSON.stringify(g));
+  // nie unter 45 min: Rest der Woche nur ein 50-min-Rad → höchstens 5 min wären möglich (< 15) → keine Frage
+  const kurz = eigeneWoche(MO, { [FR]: ["rad_locker"] }); kurz.find((t) => t.date === FR).einheiten[0].dauer = 50;
+  assert.ok(!V83.pruefen(lage11(MI, kurz, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } } })).vorschlaege.some((x) => x.anlass === "ueberschuss"));
+  // bereits erledigt heute: die Einheit von heute ist nicht mehr dran
+  const heuteT = eigeneWoche(MO, { [MI]: ["rad_lang"] }); heuteT.find((t) => t.date === MI).erledigt = ["rad"];
+  assert.ok(!V83.pruefen(lage11(MI, heuteT, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } } })).vorschlaege.some((x) => x.anlass === "ueberschuss"));
+  // angenommen: Mein Plan hat die kürzere Einheit, Rückweg stellt sie her; der Entscheid besteht die Prüfung (JS)
+  const E = anwendenWochen(T, p.optionen[0].aktionen, MI).get(MO);
+  assert.ok(E, "Eintrag für die Woche");
+  const e = V83.eintrag(p, { status: "angenommen", jetzt: "2026-11-18T07:00:00Z" });
+  assert.equal(V83.eintragPruefen(e), null);
+  assert.equal(e.art, "kuerzen");
+  // Angenommenes zählt: nach dem Kürzen am Samstag (135 → 95) bleiben von 65 min Ziel noch 25 → nächste Einheit (Mittwoch 70 → höchstens 21 → 20 min)
+  const T2 = eigeneWoche(MO, plan); T2.find((t) => t.date === SA).einheiten[0].dauer = 95;
+  const L2 = lage11(MI, T2, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } }, entscheide: [e] });
+  const q = V83.pruefen(L2).vorschlaege.find((x) => x.anlass === "ueberschuss");
+  assert.ok(q && q.date === MI && q.optionen[0].aktionen[0].dauer === 50, JSON.stringify(q && q.optionen[0]));
+  // …und ist auch diese angenommen (zusammen 60 von 65 min), bleibt Ruhe
+  const T3 = eigeneWoche(MO, plan); T3.find((t) => t.date === SA).einheiten[0].dauer = 95; T3.find((t) => t.date === MI).einheiten[0].dauer = 50;
+  const e2 = V83.eintrag(q, { status: "angenommen", jetzt: "2026-11-18T07:05:00Z" });
+  assert.ok(!V83.pruefen(lage11(MI, T3, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } }, entscheide: [e, e2] })).vorschlaege.some((x) => x.anlass === "ueberschuss"));
+  // abgelehnt: dieselbe Frage kommt nicht wieder
+  const ab = V83.eintrag(p, { status: "abgelehnt", jetzt: "2026-11-18T07:00:00Z" });
+  assert.ok(!V83.pruefen(lage11(MI, eigeneWoche(MO, plan), { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 200 } }, entscheide: [ab] })).vorschlaege.some((x) => x.id === p.id));
+  // Python-Prüfung (tools/tagescoach.py) kennt Anlass und Art
+  const py = execFileSync("python3", ["-I", "-c", `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(__dirname, "..", "tools"))}); import tagescoach
+e = json.loads(sys.stdin.read()); print(json.dumps(tagescoach.pruefen(e)))`], { input: JSON.stringify(e) }).toString().trim();
+  assert.equal(py, "null");
 });
 
 test("tagescoach-1.1 schmerz: leicht → Läufe 3 Tage locker und kürzer; deutlich → weglassen oder Rad; anhaltend → ganze Woche mit Rat zur Abklärung", () => {

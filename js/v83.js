@@ -18,7 +18,11 @@
      Aufbau-Grenze (10 % über dem längsten Lauf der 30 Tage) – die Woche wird nie länger als Mein Plan.
    - schmerz: Schmerzen an Beinen oder Füssen im Check-in von heute → Laufkilometer bremsen (leicht: Läufe der nächsten 3 Tage locker und 30 % kürzer;
      deutlich: Läufe heute und morgen weglassen oder locker Rad statt Laufen; an 3 der letzten 5 Tage: die ganze Woche, mit dem Rat zur Abklärung).
-   - Tauschen geht seither auch in die nächste Woche (entfernen und hinzufügen statt verschieben). */
+   - Tauschen geht seither auch in die nächste Woche (entfernen und hinzufügen statt verschieben).
+   tagescoach-1.2 (V9.99.27, Silas am 11.12.2026: «was passiert, wenn ich überziehe oder an einem trainingsfreien Tag trainiere?»):
+   - ueberschuss: hat eine Sportart in der laufenden Woche bisher mindestens 45 min (und 25 %) mehr als Mein Plan – auch durch Training an einem freien Tag –,
+     schlägt der Coach vor, die längste kommende lockere oder lange Einheit derselben Sportart zu kürzen: um etwa die Hälfte des Mehr, höchstens 30 % der Einheit,
+     nie unter 45 min. Harte Einheiten bleiben; angenommene Kürzungen zählen mit, damit nicht jeden Tag eine weitere kommt. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
   const V83 = factory(node ? require("./v64.js") : root && root.V64, node ? require("./v66.js") : root && root.V66, node ? require("./v74.js") : root && root.V74, node ? require("./tagesform.js") : root && root.TF);
@@ -27,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.1", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.2", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -58,12 +62,16 @@
    *  V9.99.18 coach-auto-1.2 (Silas 10.12.2026, «Coach-Vorschläge: immer fragen»): die Liste ist leer – jeder Vorschlag erscheint als Frage, nichts wird still angenommen.
    *  Das überholt seine Aussage vom 6.12. («ich brauche keine Mitteilung … ich vertraue dir»). Wieder still: Einträge in die Liste setzen (frühere Liste: ausgefallen, nachholen, zeit, umfang, morgen, last). */
   V83.AUTO = [];
-  const ANLASS = ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang"];
+  const ANLASS = ["schmerz", "morgen", "last", "gang", "ausgefallen", "zeit", "nachholen", "umfang", "ueberschuss"];
   V83.ANLASS = ANLASS;
-  const ARTEN = ["tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1"];
+  const ARTEN = ["tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1", "kuerzen"];
   // tagescoach-1.1 (eigene Festlegungen): Umfang nachholen ab 20 fehlenden Minuten, mindestens 15 und höchstens die Hälfte der Einheit mehr;
   // Schmerzen an diesen Orten bremsen das Laufen (leicht: 70 % der Dauer, 3 Tage; deutlich: 2 Tage ohne Laufen; anhaltend = 3 der letzten 5 Check-ins)
   V83.UMFANG = { min_defizit: 20, min_plus: 15, max_anteil: 0.5 };
+  // V9.99.27 ueberschuss-1.0 (eigene Festlegung): ab 45 min und 25 % mehr als Mein Plan in der Woche bisher (ohne Plan der Sportart: ab 45 min) → die längste kommende
+  // lockere oder lange Einheit derselben Sportart um etwa die Hälfte des Mehr kürzen, höchstens 30 % der Einheit (mindestens 15 min), nie unter 45 min.
+  // Nur die Spitze kappen: bereits geleisteter lockerer Umfang bleibt Training, aber die Müdigkeit läuft mit; die harten Einheiten bleiben der Reiz.
+  V83.UEBERSCHUSS = { min_plus: 45, faktor: 1.25, anteil: 0.5, max_anteil: 0.3, min_minus: 15, min_rest: 45 };
   // V9.89.0 abgebrochen-1.0 (Silas 7.12.2026: «wenn ein Training nicht richtig ausgeführt wird, muss der Plan intuitiv planen»): eine harte Einheit zählt auch dann als
   // ausgefallen, wenn nur ein Bruchteil gemacht wurde – weniger als 60 % der geplanten Dauer UND (bei bekannter geplanter Last) weniger als 40 % der Last,
   // ohne bekannte Last weniger als 50 % der Dauer. Bewusst streng: ein zu lockerer oder verkürzter, aber echter Versuch ist kein Ausfall (das Nachholen ersetzt eine
@@ -362,6 +370,23 @@
     }
     return best;
   }
+  /** Kürzen (ueberschuss): längste kommende lockere oder lange Einheit derselben Sportart in der laufenden Woche, um etwa die Hälfte des Mehr (höchstens 30 % der
+   *  Einheit, nie unter 45 min und nie unter ihrer Mindestdauer); offen = noch zu kürzende Minuten. Nichts Hartes, Festes oder von der Ampel Geändertes. → { t, U, minus } oder null */
+  function kuerzen(T, h, sport, offen) {
+    const K = V83.UEBERSCHUSS; let best = null;
+    for (const t of T) {
+      if (t.date < h || t.mo !== montag(h) || t.gesperrt || t.rennen || t.vorbei) continue;
+      if (t.date === h && (t.erledigt || []).includes(sport)) continue;
+      for (const E of t.einheiten) {
+        if (E.sport !== sport || fest(E) || V83.hart(E) || E.quelle === "bibliothek" || E.gesperrt || E.ampel || E.kraft_plan) continue;
+        const U = imPlan(t, E), B = V66.bereich(U.vorlage || U.id); if (!B || B.fest || !isNum(U.dauer)) continue;
+        const minus = r5(Math.min(offen, Math.floor(U.dauer * K.max_anteil), U.dauer - Math.max(K.min_rest, isNum(B.min) ? B.min : 0)));
+        if (minus < K.min_minus) continue;
+        if (!best || minus > best.minus || (minus === best.minus && U.art === "lang")) best = { t, U, minus };
+      }
+    }
+    return best;
+  }
   /** Schmerzen an Beinen oder Füssen im Check-in von heute → { stufe, orte, anhaltend } oder null. */
   V83.schmerz = function (befinden, h) {
     const S = V83.SCHMERZ, von = add(h, -(S.fenster - 1));
@@ -536,7 +561,29 @@
         [{ art: "verlaengern", titel: `«${b.U.titel}» ${dauerT(neu)} statt ${dauerT(b.U.dauer)}`, aktionen: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: neu }],
           rueck: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: b.U.dauer }], markiert: [{ date: b.t.date, uid: b.U.uid, vorher: `verlängert, statt ${dauerT(b.U.dauer)}` }] }]);
     }
-    if (aus || WB) out.geprueft.push(aus ? `gestern ${aus} Schlüsseleinheit${aus === 1 ? "" : "en"} ausgefallen` : "Woche bisher wie geplant oder nichts zu verlängern");
+    // 2d) Überschuss (ueberschuss-1.0): in der Woche bisher mehr als Mein Plan (auch durch Training an einem freien Tag) → längste kommende lockere Einheit derselben Sportart kürzen
+    let ueberHin = 0;
+    if (WB) {
+      const K = V83.UEBERSCHUSS, gekuerzt = {};                                // schon angenommene Kürzungen dieser Woche zählen mit (sonst käme jeden Tag die nächste Einheit dran)
+      for (const e of L.entscheide || []) {
+        if (!e || e.anlass !== "ueberschuss" || e.status !== "angenommen" || e.woche !== montag(h)) continue;
+        const r = (e.rueck || []).find((a) => a && a.art === "dauer"), t = T[idx.get(e.date)], x = t && r && !t.vorbei ? t.einheiten.find((y) => y.uid === r.uid) : null;
+        if (x && isNum(x.dauer) && r.dauer > x.dauer) gekuerzt[x.sport] = (gekuerzt[x.sport] || 0) + (r.dauer - x.dauer);
+      }
+      for (const sp of ["rad", "lauf", "schwimm"]) {
+        const ist = WB.ist[sp] || 0, plan = WB.plan[sp] || 0, ueber = Math.round(ist - plan), offen = ueber * K.anteil - (gekuerzt[sp] || 0);   // insgesamt etwa die Hälfte des Mehr; Angenommenes zählt
+        if (ueber < K.min_plus || (plan > 0 && ist < K.faktor * plan) || offen < K.min_minus) continue;
+        ueberHin++;
+        const b = kuerzen(T, h, sp, offen); if (!b) continue;
+        const neu = b.U.dauer - b.minus, wort = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" }[sp];
+        const gr = [`Diese Woche bisher ${dauerT(ist)} ${wort} absolviert, ${plan > 0 ? `${dauerT(plan)} geplant` : "nichts geplant"} – ≈ ${dauerT(ueber)} mehr.`,
+          `«${b.U.titel}» am ${V83.wt(b.t.date)} um ${dauerT(b.minus)} kürzer: etwa die Hälfte des Mehr, höchstens ${Math.round(K.max_anteil * 100)} % der Einheit. Die harten Einheiten bleiben; so wächst die Woche nicht noch weiter über Mein Plan.`];
+        vorschlag("ueberschuss", b.t, b.U, `${b.t.date === h ? "Heute" : V83.wt(b.t.date)}: «${b.U.titel}» auf ${dauerT(neu)} kürzen?`, gr,
+          [{ art: "kuerzen", titel: `«${b.U.titel}» ${dauerT(neu)} statt ${dauerT(b.U.dauer)}`, aktionen: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: neu }],
+            rueck: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: b.U.dauer }], markiert: [{ date: b.t.date, uid: b.U.uid, vorher: `gekürzt, statt ${dauerT(b.U.dauer)}` }] }]);
+      }
+    }
+    if (aus || WB) out.geprueft.push(aus ? `gestern ${aus} Schlüsseleinheit${aus === 1 ? "" : "en"} ausgefallen` : ueberHin ? "Woche bisher über Mein Plan" : "Woche bisher wie geplant oder nichts zu verlängern");
 
     // 3) Zeit: an einem Tag weniger Zeit als geplant (gilt für festgehaltene Wochen; eine automatisch verteilte Woche passt sich selbst an)
     let knapp = 0;
@@ -577,7 +624,7 @@
 
   /* ---------------- Entscheid (Eingabe «tagescoach» → coach_entscheide) ---------------- */
   const UID = /^[A-Za-z0-9_.:-]{1,80}$/;
-  const ID = /^co-(\d{4}-\d{2}-\d{2})-(morgen|last|zeit|nachholen|ausgefallen|schmerz|umfang|gang)-([A-Za-z0-9_.:-]{1,80})$/;
+  const ID = /^co-(\d{4}-\d{2}-\d{2})-(morgen|last|zeit|nachholen|ausgefallen|schmerz|umfang|gang|ueberschuss)-([A-Za-z0-9_.:-]{1,80})$/;
   V83.STATUS = ["angenommen", "abgelehnt", "zurueck"];
   /** Entscheid zu einem Vorschlag. p = Vorschlag, o = { status, option (Index), jetzt } → Eintrag */
   V83.eintrag = function (p, o) {

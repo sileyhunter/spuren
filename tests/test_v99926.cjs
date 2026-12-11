@@ -26,7 +26,7 @@ test("Aufbau-Hinweis nur, wenn die Woche nicht schon eine Erholungswoche ist", (
 });
 
 test("Doku und Service Worker", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99926-krank-hinweis-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:926-krank-hinweis|927-coach-ueberschuss)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.26 · /);
   assert.match(R("docs/anleitung/plan.md"), /krank-hinweis-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.26 \(/);

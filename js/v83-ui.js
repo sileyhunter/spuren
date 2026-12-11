@@ -14,7 +14,7 @@
   const bereit = () => { C = UI() && UI().C; return !!(C && C.D && V83() && V64() && P() && P().kontextFuer); };
   const heute = () => C.iso(C.today);
   const lokal = () => ((UI() && UI().Inbox && UI().Inbox.data) || {}).tagescoach || [];
-  const ANLASS_WORT = { morgen: "Morgenwerte", last: "Belastung", zeit: "Zeit", nachholen: "Ampel", ausgefallen: "Ausgefallen", schmerz: "Schmerzen", umfang: "Umfang", gang: "Tagesform" };
+  const ANLASS_WORT = { morgen: "Morgenwerte", last: "Belastung", zeit: "Zeit", nachholen: "Ampel", ausgefallen: "Ausgefallen", schmerz: "Schmerzen", umfang: "Umfang", ueberschuss: "Überschuss", gang: "Tagesform" };
   const neuZeichnen = () => { try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); } };
 
   /** Entscheide (Daten, darüber das Gerät) → Map id → Eintrag. */

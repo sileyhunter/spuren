@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.27 · 11.12.2026 · Coach fragt bei zu viel Umfang (tagescoach-1.2)
+Silas am 11.12.2026: «Passt alles automatisch an? Was passiert, wenn ich überziehe oder an einem trainingsfreien Tag trainiere?» Durchgerechnet mit der Demo-Woche (gleiche Logik): Härter als geplant, auch eine harte Einheit an einem freien Tag, löst schon die Coach-Frage für den nächsten harten Tag aus. Mehr *Umfang* als geplant (zum Beispiel zweieinhalb Stunden locker an einem freien Tag) und eine ganze überzogene Woche blieben dagegen ohne Reaktion – das Wochenende lief unverändert weiter.
+- Neue Coach-Frage «Überschuss»: Hast du in der Woche bisher mindestens 45 Minuten und ein Viertel mehr einer Sportart gemacht als in Mein Plan (auch ohne geplante Einheit), fragt der Coach, ob die längste kommende lockere oder lange Einheit derselben Sportart kürzer werden soll – um etwa die Hälfte des Mehr, höchstens 30 % der Einheit, nie unter 45 Minuten (lange Ausfahrt nie unter 1 h 30 min). Beispiel: «Sa: «Lange Ausfahrt» auf 1 h 30 min kürzen?»
+- Harte Einheiten, Tests, Kurse, gesperrte Tage und von der Ampel geänderte Einheiten bleiben; am Montag und bei Krankheitszeichen kommt keine Frage. Immer nur eine Frage, nie still (Annehmen, Ablehnen, Rückgängig wie bei den anderen Coach-Fragen).
+- Angenommene Kürzungen zählen mit: Das Ziel ist zusammen etwa die Hälfte des Mehr, damit nicht jeden Tag die nächste Einheit drankommt.
+- Die nächste Woche bleibt unverändert (sie rechnet von der Basis am Wochenstart).
+- `js/v83.js` (`V83.UEBERSCHUSS`, `kuerzen`, Anlass `ueberschuss`, Art `kuerzen`, Version `tagescoach-1.2`), `js/v83-ui.js`, `js/wissen.js` (Kapitel «Der tägliche Coach»), `tools/tagescoach.py`, `sw.js` (Cache `notebook-v99927-coach-ueberschuss-2026-12-10`), `tests/test_v83.cjs`, `tests/test_v99927.cjs`.
+
 ## V9.99.26 · 11.12.2026 · Krankheits-Regel in gespeicherten Wochen ehrlich (krank-hinweis-1.0)
 Beim Durchrechnen von V9.99.25 mit den echten Wochen (nur lokal, nichts gespeichert) fiel auf: Eine gespeicherte Woche ändert die Regel nie still, ein Test darin blieb also stehen – der Hinweis sagte aber «nicht eingeplant».
 - Steht der Test in der Woche noch, heisst der Hinweis jetzt zum Beispiel: «Stufentest am 17.12. steht noch in deiner gespeicherten Woche (Rückkehr nach Krankheit, Test frühestens ab 21.12.) – im Testkalender verschieben». Der Testkalender zeigt dazu «Tag passt nicht» mit Vorschlag (eingeplant wird nur mit deinem Ja).

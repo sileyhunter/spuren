@@ -6,10 +6,10 @@ hier wird nur die Form des Entscheids geprüft (die Einheiten im Rückweg prüft
 import datetime as dt
 import re
 
-ID_RE = re.compile(r"^co-(\d{4}-\d{2}-\d{2})-(morgen|last|zeit|nachholen|ausgefallen|schmerz|umfang|gang)-([A-Za-z0-9_.:-]{1,80})$")
+ID_RE = re.compile(r"^co-(\d{4}-\d{2}-\d{2})-(morgen|last|zeit|nachholen|ausgefallen|schmerz|umfang|gang|ueberschuss)-([A-Za-z0-9_.:-]{1,80})$")
 UID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 STATUS = ("angenommen", "abgelehnt", "zurueck")
-ARTEN = ("tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1")
+ARTEN = ("tauschen", "locker", "kurz", "nachholen", "verlaengern", "weglassen", "rad", "z1", "kuerzen")
 AKTIONEN = ("verschieben", "ersetzen", "dauer", "entfernen", "hinzufuegen")
 QUELLEN = ("vorschlag", "eigen", "bibliothek")
 
