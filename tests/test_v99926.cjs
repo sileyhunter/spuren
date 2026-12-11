@@ -1,0 +1,33 @@
+/* V9.99.26 krank-hinweis-1.0: gespeicherte (festgehaltene) Wochen. Die Krankheits-Regel ändert eine gespeicherte Woche nie still; der Test bleibt stehen
+   und der Hinweis sagt es ehrlich (statt «nicht eingeplant»). Gefunden beim Durchrechnen mit echten Wochen (eine Woche war gespeichert). */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+
+test("Gespeicherte Woche: Hinweis «steht noch in deiner gespeicherten Woche» statt «nicht eingeplant», wenn der Test dort noch steht", () => {
+  const u = R("js/v64-ui.js");
+  assert.match(u, /const krankFest = \(x\) =>/);
+  assert.match(u, /steht noch in deiner gespeicherten Woche/);
+  assert.match(u, /e\.art === "test"/, "nur wenn die Woche den Test wirklich noch enthält");
+  assert.match(u, /wPlan: krankFest\(w\)/);
+  assert.match(u, /const wH = krankFest\(/);
+  assert.match(u, /Diese Woche ist gespeichert und bleibt, wie sie ist/, "auch der «lockere Woche»-Hinweis sagt es, wenn die gespeicherte Woche nicht locker ist");
+  // die Umschreibung selbst (gleiche Regeln wie im Code) auf Beispielen
+  const re = /^(.+ am (\d+)\.(\d+)\.) nicht eingeplant (\(.+\)) – im Testkalender verschieben$/;
+  const m = re.exec("Stufentest am 17.12. nicht eingeplant (Rückkehr nach Krankheit, Test frühestens ab 21.12.) – im Testkalender verschieben");
+  assert.ok(m && m[1] === "Stufentest am 17.12." && +m[2] === 17 && +m[3] === 12 && m[4] === "(Rückkehr nach Krankheit, Test frühestens ab 21.12.)");
+  assert.ok(re.exec("CSS-Test am 5.1. nicht eingeplant (du bist krank) – im Testkalender verschieben"));
+});
+
+test("Aufbau-Hinweis nur, wenn die Woche nicht schon eine Erholungswoche ist", () => {
+  assert.match(R("js/v64.js"), /KR\.aufbau && !c\.erholung\) hinweise\.push\("Nach der Krankheit:/);
+});
+
+test("Doku und Service Worker", () => {
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99926-krank-hinweis-2026-12-10"/);
+  assert.match(R("CHANGELOG.md"), /## V9\.99\.26 · /);
+  assert.match(R("docs/anleitung/plan.md"), /krank-hinweis-1\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.26 \(/);
+});

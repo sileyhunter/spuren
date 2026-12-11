@@ -203,8 +203,20 @@
     const lagerHinweis = !lagerW ? null : lagerW.art === "nach" ? "Erholungswoche nach dem Trainingslager: weniger Umfang, nur eine Schlüsseleinheit – der Körper nimmt die Lagerwochen jetzt auf."
       : lagerW.rennen ? "Trainingslager in einer Rennwoche: kein Zuschlag, das Rennen geht vor."
       : `Trainingslager (${lagerW.tage} Tag${lagerW.tage === 1 ? "" : "e"} in dieser Woche): ${lagerW.faktor > 1.005 ? "+" + Math.round((lagerW.faktor - 1) * 100) + " % Umfang, alle Sportarten haben Zeit" : "Umfang wie geplant (Grenze 20 h)"}.`;
-    const wH = lagerHinweis && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: [lagerHinweis].concat(wa.hinweise) }) : wa;
-    return { lagerW, w: wH, wPlan: w, w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
+    // V9.99.25 krank-rueckkehr-1.0: eine festgehaltene (gespeicherte) Woche ändert die Krankheits-Regel nie still – der Test bleibt stehen und der Hinweis sagt das ehrlich
+    const krankFest = (x) => {
+      if (!krankW || !x || !Array.isArray(x.hinweise) || !Array.isArray(x.tage)) return x;
+      let geaendert = false;
+      const h = x.hinweise.map((t) => {
+        const m = typeof t === "string" ? /^(.+ am (\d+)\.(\d+)\.) nicht eingeplant (\(.+\)) – im Testkalender verschieben$/.exec(t) : null;
+        if (m && x.tage.some((d) => d.date && +d.date.slice(8) === +m[2] && +d.date.slice(5, 7) === +m[3] && (d.einheiten || []).some((e) => e.art === "test"))) { geaendert = true; return `${m[1]} steht noch in deiner gespeicherten Woche ${m[4]} – im Testkalender verschieben`; }
+        if (x.festgehalten && !x.erholung && typeof t === "string" && /^Rückkehr nach (längerer )?Krankheit: lockere Woche/.test(t)) { geaendert = true; return t + ". Diese Woche ist gespeichert und bleibt, wie sie ist – «Anpassen» rechnet sie locker"; }
+        return t;
+      });
+      return geaendert ? Object.assign({}, x, { hinweise: h }) : x;
+    };
+    const wH = krankFest(lagerHinweis && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: [lagerHinweis].concat(wa.hinweise) }) : wa);
+    return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
       vorher, vorherDatum,
       sportart: SA, aufteilung75: AUF, auto, autoIn, modell };
   }

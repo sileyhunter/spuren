@@ -512,6 +512,7 @@ Krank testen bringt nichts: Puls, Laktat und Leistung sind verschoben. Die Regel
 - **ab 7 Tagen (lang):** Rückkehrwoche, zweite leichte Woche mit dem Test, danach eine Aufbauwoche mit 15 % weniger Umfang (`V75.KRANK.aufbau_faktor`).
 - **Solange du krank bist:** Test gesperrt bis in drei Tage. Nur der Plan-Status «Krank» löst es aus (nicht das Krankheitszeichen im Check-in).
 - **Nichts still verschoben:** `V64.woche` plant gesperrte Tests nicht ein und schreibt «nicht eingeplant – im Testkalender verschieben»; `V62.abgleich` zeigt die automatische Sperre (`auto: true`) als Kollision mit Vorschlag, der nie selbst in der Sperre liegt. Die Sperre wird nicht als Abwesenheit gespeichert (`tpKrankSperre` in `index.html`, getrennt von `tpSperren`).
+- **Gespeicherte Woche (V9.99.26, krank-hinweis-1.0):** Eine festgehaltene Woche ändert die Regel nie still. Steht der Test dort noch, sagt der Hinweis «steht noch in deiner gespeicherten Woche …» (`krankFest` in `V64UI.kontextFuer`); verschoben wird im Testkalender.
 - **Festgehalten** wird beim Wechsel Krank → Aktiv (`pe-status` `krank { von, bis }`, Prüfung in `V75.pruefen` und `tools/merge_daily.py`, 120 Tage höchstens); Regel ändern = `V75.KRANK`, `tests/test_v99925.cjs`.
 
 ## Profil-Kopf: Name und Mitglied seit (V9.99.23, profil-kopf-1.0; Silas am 11.12.2026)

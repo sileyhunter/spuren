@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.26 · 11.12.2026 · Krankheits-Regel in gespeicherten Wochen ehrlich (krank-hinweis-1.0)
+Beim Durchrechnen von V9.99.25 mit den echten Wochen (nur lokal, nichts gespeichert) fiel auf: Eine gespeicherte Woche ändert die Regel nie still, ein Test darin blieb also stehen – der Hinweis sagte aber «nicht eingeplant».
+- Steht der Test in der Woche noch, heisst der Hinweis jetzt zum Beispiel: «Stufentest am 17.12. steht noch in deiner gespeicherten Woche (Rückkehr nach Krankheit, Test frühestens ab 21.12.) – im Testkalender verschieben». Der Testkalender zeigt dazu «Tag passt nicht» mit Vorschlag (eingeplant wird nur mit deinem Ja).
+- Ist die gespeicherte Woche nicht locker, sagt der Hinweis «Rückkehr nach Krankheit: lockere Woche …» zusätzlich, dass die Woche so bleibt und «Anpassen» sie locker rechnet.
+- Der Hinweis «Nach der Krankheit: etwas weniger Umfang …» erscheint nicht mehr in einer Woche, die ohnehin Erholungswoche ist.
+- Geprüft mit den echten Wochen (kurz, mittel, lang, noch krank): Erholung, Stunden, Hinweise, Testkalender; keine Konsolenfehler.
+- `js/v64-ui.js` (`krankFest`), `js/v64.js`, `sw.js` (Cache `notebook-v99926-krank-hinweis-2026-12-10`), `tests/test_v99926.cjs`.
+
 ## V9.99.25 · 11.12.2026 · Nach der Krankheit: Rückkehrwoche und Test erst später (krank-rueckkehr-1.0)
 Silas am 11.12.2026: «Wenn ich krank bin, macht es keinen Sinn zu testen. Vielleicht macht es auch Sinn, nach der Krankheit mit einer Erholungswoche zu starten, vielleicht eine zweite für den Test, und erst dann wieder Belastungswochen.» Puls, Laktat und Leistung sind nach einer Krankheit verschoben, ein Test setzte die Zonen falsch.
 - **Regel nach Dauer** (Tage von «Krank ab» bis zum Tag vor dem Wechsel auf «Aktiv»): 1–2 Tage = keine Erholungswoche, die ersten zwei Tage danach kein Test; 3–6 Tage = eine Rückkehrwoche als Erholungswoche, Test erst danach (kehrst du ab Freitag zurück, zählt der Rest der Woche locker dazu); ab 7 Tagen = Rückkehrwoche plus zweite leichte Woche, in der der Test möglich ist, danach eine Aufbauwoche mit etwa 15 % weniger Umfang. Verpasste Wochen werden nicht nachgeholt.
