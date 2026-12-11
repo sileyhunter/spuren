@@ -180,20 +180,23 @@
       const art = b.dataset.peSt;
       if (art === jetzt.art) { V59().schliessen(); return; }
       ov.querySelectorAll("button").forEach((x) => (x.disabled = true));
-      const felder = art === "aktiv" ? { art } : { art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() };
+      // V9.99.25 krank-rueckkehr-1.0: von «Krank» zurück auf «Aktiv» hält die Seite die Krankheit fest (von = «Krank ab», bis = gestern); daraus folgen die lockere Rückkehrwoche und die Testsperre
+      const krankVon = art === "aktiv" && jetzt.art === "krank" && jetzt.ab && jetzt.ab < heute() ? { krank: { von: jetzt.ab, bis: V64().addDays(heute(), -1) } } : null;
+      const felder = art === "aktiv" ? Object.assign({ art }, krankVon) : { art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() };
       let f = await sichern("pe-status", felder, true);
       if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();
       if (f) { ov.querySelectorAll("button").forEach((x) => (x.disabled = false)); const p = ov.querySelector("[data-pef]"); p.textContent = f; p.hidden = false; return; }
       V59().schliessen();
-      toast(art === "aktiv" ? "Status: Aktiv. Der Plan wurde neu gerechnet." : `Status: ${V75().STATUS_TXT[art]}. Ab heute ist kein Training geplant.`);
+      const rk = krankVon && V75().krankText ? V75().krankText(V75().krankPlan(M.einstellungen(), heute())) : "";
+      toast(art === "aktiv" ? `Status: Aktiv. Der Plan wurde neu gerechnet.${rk ? " " + rk : ""}` : `Status: ${V75().STATUS_TXT[art]}. Ab heute ist kein Training geplant.`, rk ? 11000 : undefined);
       if (typeof zur === "function") zur();
     }));
   };
   /** Kurze Bestätigung unten am Bildschirm (nach «Fertig ✓», wenn das Blatt schon zu ist). */
-  function toast(t) {
+  function toast(t, ms) {
     let el = document.getElementById("pe-toast");
     if (!el) { el = document.createElement("p"); el.id = "pe-toast"; el.className = "pe-toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
-    el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 4500);
+    el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, ms || 4500);
   }
 
   /* ---------- Steigerung: Bereiche, Kurve ---------- */

@@ -185,7 +185,7 @@
      Die Tageseinstellungen sind eine harte Grenze (Silas 29.11.). Eingetragene Termine werden nie still verschoben: die Seite zeigt den Widerspruch,
      den Termin im Wochenplan und einen Ersatztermin-Vorschlag. Verpasste Tests (bis 28 Tage zurück) bekommen ebenfalls nur einen Vorschlag –
      eingeplant wird nichts ohne Silas' Ja. Rein, ohne DOM.
-     ctx: { heute, verf(date) → {min, sport}|null, sperren, rennen, planTests(mo) → [{date, kind, sport}] (Tests im Wochenplan) }.
+     ctx: { heute, verf(date) → {min, sport}|null, sperren (auch automatische: { von, bis, auto: true, text }), rennen, planTests(mo) → [{date, kind, sport}] (Tests im Wochenplan) }.
      Ergebnis je Test (gleiche Reihenfolge): { kollision: Text|null, plan: Datum|null (Wochenplan-Termin, wenn er vom Testkalender abweicht),
      verpasst: Bool, ersatz: Datum|null }. */
   const SPN = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
@@ -226,8 +226,10 @@
       }
       const im = planTests(montagVon(t.date)).find((x) => x.kind === t.kind && (!x.sport || sp.includes(x.sport)));
       if (im && im.date !== t.date) aus.plan = im.date;
-      aus.kollision = V62.testGrund(t, t.date, verf);
-      if (aus.kollision) aus.ersatz = aus.plan && !V62.testGrund(t, aus.plan, verf) ? aus.plan : ersatzNah(t, t.date);
+      // V9.99.25 krank-rueckkehr-1.0: eine automatische Sperre (krank oder gerade zurück, mit «text») gilt wie ein Widerspruch zu den Tageseinstellungen; Abwesenheiten von Hand bleiben wie bisher
+      const as = sperre(t.date, ctx.sperren);
+      aus.kollision = V62.testGrund(t, t.date, verf) || (as && as.auto && as.text ? as.text : null);
+      if (aus.kollision) aus.ersatz = aus.plan && !V62.testGrund(t, aus.plan, verf) && !sperre(aus.plan, ctx.sperren) ? aus.plan : ersatzNah(t, t.date);
       return aus;
     });
   };

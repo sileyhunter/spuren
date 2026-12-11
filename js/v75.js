@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
@@ -89,7 +89,7 @@
   const montagVon = (iso) => add(iso, 1 - wtNr(iso));
   /** Standard: Start aus der Basis-Fitness (ab START_AB), keine eigene Fitness, 100 %, keine Indoor-Phase, alle Hilfsmittel, Bahnlänge wie bisher (Gerät
    *  bzw. Enduco), Kraul und Rücken, kein Anfänger-Modus. */
-  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, urlaub: null, status: null, rennen: [],
+  V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, urlaub: null, status: null, krank: null, rennen: [],
     schwimm: { hilfsmittel: V75.HILFSMITTEL.slice(), pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false },   // V7.6.2 kurs-1.0
     kraft: { aktiv: false, modus: "auto", tage: [1, 2, 3, 4, 5, 6, 7], wt: null, uhrzeit: null, dauer: V75.KRAFT.dauer, notiz: null }, kraftWochen: {},
     lang: { rad: [], lauf: [] }, sportart: "triathlon", garmin: Object.assign({}, V75.GARMIN.standard), stand: {} });
@@ -134,6 +134,11 @@
       case "pe-status":                                                    // V9.99.1 status-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
         if (!V75.STATUS.includes(e.art)) return "Status: Aktiv, Krank, Verletzt oder Trainingspause";
         if (e.art !== "aktiv" && !istDatum(e.ab)) return "Status: «ab» als Datum";
+        if (e.krank != null) {                                               // V9.99.25 krank-rueckkehr-1.0: die letzte Krankheit (von … bis), wird beim Wechsel Krank → Aktiv festgehalten
+          if (e.art !== "aktiv" || typeof e.krank !== "object" || Array.isArray(e.krank)) return "Status: Krankheit nur bei «Aktiv» mit von und bis";
+          if (!istDatum(e.krank.von) || !istDatum(e.krank.bis)) return "Status: Krankheit von und bis als Datum";
+          if (e.krank.bis < e.krank.von || (T(e.krank.bis) - T(e.krank.von)) / 864e5 > 120) return "Status: Krankheit bis nicht vor von, höchstens 120 Tage";
+        }
         return null;
       case "pe-garmin":                                                    // V9.6 garmin-auto-1.0
         if (!V75.GARMIN.modi.includes(e.modus)) return "Automatisch senden: aus, nur Tage mit Häkchen oder alle Tage";
@@ -327,7 +332,7 @@
     for (const [id, x] of M) {
       if (id === "pe-start") E.start = x.art;
       else if (id === "pe-sportart") E.sportart = x.art;
-      else if (id === "pe-status") E.status = x.art !== "aktiv" ? { art: x.art, ab: x.ab } : null;
+      else if (id === "pe-status") { E.status = x.art !== "aktiv" ? { art: x.art, ab: x.ab } : null; E.krank = x.art === "aktiv" && x.krank ? { von: x.krank.von, bis: x.krank.bis } : null; }
       else if (id === "pe-garmin") E.garmin = { modus: x.modus, ab: x.ab || V75.GARMIN.standard.ab };
       else if (id.startsWith("pe-basis-")) E.basis[id.slice(9)] = isNum(x.wert) ? x.wert : null;
       else if (id === "pe-steigerung") E.steigerung = x.wert;
@@ -542,5 +547,51 @@
   };
   /** Wert für das Feld drinnen beim Speichern (einheit-felder-1.1): nur ausdrücklich, wenn es von der Phase abweicht – sonst entfernt (null). */
   V75.drinnenFeld = (E, sport, datum, drinnen) => { const p = V75.indoorAm(E, sport, datum); return drinnen ? (p ? null : true) : (p ? false : null); };
+  /* ---------- V9.99.25 krank-rueckkehr-1.0 (Silas 11.12.2026: «nach der Krankheit mit einer Erholungswoche starten, vielleicht eine zweite für den Test, erst dann wieder Belastung») ----------
+   *  Krank testen bringt nichts: Puls, Laktat und Leistung sind nach einer Krankheit verschoben, der Test setzte die Zonen falsch. Je nach Dauer der Krankheit (Tage von «Krank ab»
+   *  bis zum Tag vor dem Wechsel auf «Aktiv»):
+   *  kurz (1–2 Tage): keine Erholungswoche, die ersten zwei Tage danach kein Test;
+   *  mittel (3–6 Tage): eine Rückkehrwoche als Erholungswoche (kehrst du ab Freitag zurück, zählt der Rest der Woche locker dazu und die Woche danach ist die Rückkehrwoche),
+   *    Test erst danach;
+   *  lang (ab 7 Tagen): Rückkehrwoche, dann eine zweite leichte Woche, in der der Test möglich ist; die Woche danach mit etwas weniger Umfang (Aufbau).
+   *  Solange du krank bist, gilt der Test bis in drei Tage als gesperrt (die Rückkehr ist offen). Verpasste Wochen werden nicht nachgeholt. */
+  V75.KRANK = { kurz_bis: 2, mittel_bis: 6, test_kurz_tage: 2, vorlauf_tage: 3, aufbau_faktor: 0.85 };
+  /** E = Einstellungen (status, krank), heute = Datum → null | { aktuell, von, bis, tage, art «kurz»|«mittel»|«lang», rueckkehr, erholung [Montage], aufbau (Montag|null), sperreVon, sperreBis, testAb } */
+  V75.krankPlan = function (E, heute) {
+    if (!E || !istDatum(heute)) return null;
+    const st = E.status && E.status.art === "krank" && istDatum(E.status.ab) ? E.status : null;
+    if (st) {
+      const tage = Math.max(1, Math.round((T(heute) - T(st.ab)) / 864e5) + 1);
+      return { aktuell: true, von: st.ab, bis: null, tage, art: null, rueckkehr: null, erholung: [], aufbau: null, sperreVon: st.ab, sperreBis: add(heute, V75.KRANK.vorlauf_tage), testAb: add(heute, V75.KRANK.vorlauf_tage + 1) };
+    }
+    const z = E.krank;
+    if (!z || !istDatum(z.von) || !istDatum(z.bis) || z.bis < z.von) return null;
+    const K = V75.KRANK, tage = Math.round((T(z.bis) - T(z.von)) / 864e5) + 1, r = add(z.bis, 1), wd = wtNr(r);
+    let art = "kurz", erholung = [], aufbau = null, sperreBis = add(r, K.test_kurz_tage - 1);
+    if (tage > K.kurz_bis) {
+      const w1 = wd <= 4 ? montagVon(r) : add(montagVon(r), 7);               // erste volle Rückkehrwoche (ab Freitag: die Woche danach, der Rest dieser Woche ist locker)
+      erholung = wd <= 4 ? [w1] : [montagVon(r), w1];
+      sperreBis = add(w1, 6);
+      if (tage <= K.mittel_bis) art = "mittel";
+      else { art = "lang"; const w2 = add(w1, 7); erholung.push(w2); aufbau = add(w2, 7); }
+    }
+    return { aktuell: false, von: z.von, bis: z.bis, tage, art, rueckkehr: r, erholung, aufbau, sperreVon: z.von, sperreBis, testAb: add(sperreBis, 1) };
+  };
+  /** Was für die Woche mit dem Montag mo gilt: { erholung, aufbau, art, tage, testSperreVon, testSperreBis, testAb, aktuell } oder null. */
+  V75.krankWoche = function (P, mo) {
+    if (!P) return null;
+    const erholung = P.erholung.includes(mo), aufbau = P.aufbau === mo, tests = P.sperreBis >= mo && P.sperreVon <= add(mo, 6);
+    if (!erholung && !aufbau && !tests) return null;
+    return { erholung, aufbau, art: P.art, tage: P.tage, aktuell: P.aktuell, testSperreVon: P.sperreVon, testSperreBis: tests ? P.sperreBis : null, testAb: P.testAb };
+  };
+  /** Ein Satz für die Bestätigung nach dem Wechsel auf «Aktiv». */
+  V75.krankText = function (P) {
+    if (!P || P.aktuell || !P.art) return "";
+    const tg = (iso) => `${+iso.slice(8)}.${+iso.slice(5, 7)}.`, n = P.tage === 1 ? "1 Tag" : `${P.tage} Tagen`;
+    if (P.art === "kurz") return `Nach ${n} Krankheit: noch kein Test bis ${tg(add(P.testAb, -1))}, sonst weiter nach Plan.`;
+    if (P.art === "mittel") return `Nach ${n} Krankheit: eine lockere Rückkehrwoche, Test frühestens ab ${tg(P.testAb)}`;
+    return `Nach ${n} Krankheit: zwei lockere Wochen, der Test in der zweiten (ab ${tg(P.testAb)}), danach die Belastung langsam wieder aufbauen.`;
+  };
+
   return V75;
 });

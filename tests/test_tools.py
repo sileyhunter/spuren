@@ -2593,7 +2593,14 @@ check("Urlaub (pe-urlaub): gültig sind Liste mit Datum von/bis (bis nicht vor v
 _ST_FAELLE = [{"id": "pe-status", "art": "aktiv"}, {"id": "pe-status", "art": "krank", "ab": "2026-12-09"}, {"id": "pe-status", "art": "verletzt", "ab": "2026-12-09"},
               {"id": "pe-status", "art": "pause", "ab": "2026-12-09"}, {"id": "pe-status", "art": "krank"}, {"id": "pe-status", "art": "krank", "ab": None},
               {"id": "pe-status", "art": "krank", "ab": "2026-13-40"}, {"id": "pe-status", "art": "krank", "ab": "2026-02-30"}, {"id": "pe-status", "art": "gesund", "ab": "2026-12-09"},
-              {"id": "pe-status"}, {"id": "pe-status", "art": None}, {"id": "pe-status", "art": "aktiv", "ab": "2026-12-09"}, {"id": "pe-status", "art": "krank", "ab": 20261209}]
+              {"id": "pe-status"}, {"id": "pe-status", "art": None}, {"id": "pe-status", "art": "aktiv", "ab": "2026-12-09"}, {"id": "pe-status", "art": "krank", "ab": 20261209},
+              # V9.99.25 krank-rueckkehr-1.0: letzte Krankheit (von … bis) nur bei «aktiv»
+              {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-12-07", "bis": "2026-12-14"}}, {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-12-07", "bis": "2026-12-07"}},
+              {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-12-14", "bis": "2026-12-07"}}, {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-12-07"}},
+              {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-12-07", "bis": "2026-02-30"}}, {"id": "pe-status", "art": "aktiv", "krank": "ja"},
+              {"id": "pe-status", "art": "aktiv", "krank": [1, 2]}, {"id": "pe-status", "art": "krank", "ab": "2026-12-09", "krank": {"von": "2026-12-07", "bis": "2026-12-08"}},
+              {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-01-01", "bis": "2026-04-30"}}, {"id": "pe-status", "art": "aktiv", "krank": {"von": "2026-01-01", "bis": "2026-05-02"}},
+              {"id": "pe-status", "art": "aktiv", "krank": None}]
 _rst = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
                        json.dumps(_ST_FAELLE)], cwd=ROOT, capture_output=True, text=True)
 _st_js = json.loads(_rst.stdout or "[]")
@@ -2601,6 +2608,8 @@ _st_py = [merge_daily.planeinstellung_pruefen(e) for e in _ST_FAELLE]
 check("Status (pe-status): Python prüft wie die Seite (V75.pruefen) – gleiche Entscheide in allen Fällen",
       len(_st_js) == len(_ST_FAELLE) and [x is None for x in _st_js] == [x is None for x in _st_py], _rst.stderr + str(list(zip(_st_js, _st_py))))
 check("Status (pe-status): gültig sind Aktiv (ohne Datum) und Krank, Verletzt, Pause mit Datum", [x is None for x in _st_py[:6]] == [True, True, True, True, False, False] and all(x is not None for x in _st_py[6:11]))
+check("Status (pe-status): Krankheit (von … bis) gilt nur bei Aktiv, mit Datum, bis nicht vor von, höchstens 120 Tage",
+      [x is None for x in _st_py[13:]] == [True, True, False, False, False, False, False, False, True, False, True], str(_st_py[13:]))
 check("Trainingslager (pe-lager): gültig nur mit Datum, 3–28 Tage, Umfang 110–160 in 5er-Schritten (oder ohne Umfang); beide leer = kein Lager",
       [x is None for x in _lg_py] == [True, True, True, False, False, True, True, False, False, False, False, False, False, False, True, False] + [True, True, False, True, False, False, False, False, False, False], str(_lg_py))
 

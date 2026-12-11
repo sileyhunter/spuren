@@ -505,6 +505,15 @@ Leitlinie ab jetzt: Silas legt Zeit und Sportart fest, die Seite macht daraus de
 - **Rennen als Anker:** Taper, Rennwoche und B-Rennen mit Mini-Taper und Erholungswoche danach bestehen seit V6.4 (`V64.woche`, `AN.saison`); unverändert.
 - Regel ändern = `pauseGrund` und `keinTraining` in `js/v66.js`, `V74UI.autoErholung`, `tests/test_v9760.cjs`.
 
+## Nach der Krankheit: Rückkehrwoche und Test erst später (V9.99.25, krank-rueckkehr-1.0; Silas am 11.12.2026)
+Krank testen bringt nichts: Puls, Laktat und Leistung sind verschoben. Die Regel richtet sich nach der Dauer (`V75.krankPlan`; Tage von «Krank ab» bis zum Tag vor dem Wechsel auf «Aktiv»):
+- **1–2 Tage (kurz):** keine Erholungswoche, die ersten zwei Tage danach kein Test, sonst weiter nach Plan.
+- **3–6 Tage (mittel):** eine Rückkehrwoche als Erholungswoche (`V64UI.kontextFuer`: Erholung, Stunden ×0,65); bei Rückkehr ab Freitag zählt der Rest der Woche locker dazu und die Woche danach ist die Rückkehrwoche. Test erst danach.
+- **ab 7 Tagen (lang):** Rückkehrwoche, zweite leichte Woche mit dem Test, danach eine Aufbauwoche mit 15 % weniger Umfang (`V75.KRANK.aufbau_faktor`).
+- **Solange du krank bist:** Test gesperrt bis in drei Tage. Nur der Plan-Status «Krank» löst es aus (nicht das Krankheitszeichen im Check-in).
+- **Nichts still verschoben:** `V64.woche` plant gesperrte Tests nicht ein und schreibt «nicht eingeplant – im Testkalender verschieben»; `V62.abgleich` zeigt die automatische Sperre (`auto: true`) als Kollision mit Vorschlag, der nie selbst in der Sperre liegt. Die Sperre wird nicht als Abwesenheit gespeichert (`tpKrankSperre` in `index.html`, getrennt von `tpSperren`).
+- **Festgehalten** wird beim Wechsel Krank → Aktiv (`pe-status` `krank { von, bis }`, Prüfung in `V75.pruefen` und `tools/merge_daily.py`, 120 Tage höchstens); Regel ändern = `V75.KRANK`, `tests/test_v99925.cjs`.
+
 ## Profil-Kopf: Name und Mitglied seit (V9.99.23, profil-kopf-1.0; Silas am 11.12.2026)
 Kopf des Bereichs Profil wie bei enduco: Kreis (Foto, sonst Initiale, sonst Symbol), Name, «Mitglied seit 30. Oktober 2026» (Eröffnungsdatum der Seite, `MITGLIED_SEIT` in `js/v59.js`), darunter die Datenzeile. Der Name wird im Profil eingegeben (`V59.profilnameFormular`, `profilnameSetzen`: höchstens 40 Zeichen, ohne `<` und `>`) und liegt nur auf dem Gerät (localStorage «sf.profilname»); er gelangt nie ins Repository, in die Demo-Daten oder eine Sicherung.
 

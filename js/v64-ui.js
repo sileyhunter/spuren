@@ -92,6 +92,14 @@
       if (!erholung) { erholung = true; stunden = halb(Math.min(stunden, basisH) * 0.65); }
       if (nachR.stufe === "frei") stunden = halb(Math.min(stunden, basisH * 0.55));
     }
+    // V9.99.25 krank-rueckkehr-1.0 (js/v75.js: V75.krankPlan): nach einer Krankheit eine lockere Rückkehrwoche (bei 7 und mehr Tagen zwei, die zweite mit dem Test), danach etwas weniger
+    // Umfang; Rennen, Taper und Trainingslager gehen vor. Tests in der Sperre plant V.woche nicht ein (Hinweis im Testkalender).
+    const krankP = !vorbei && E75 && P75 && P75.krankPlan ? P75.krankPlan(E75, h) : null, krankW = krankP && P75.krankWoche ? P75.krankWoche(krankP, mo) : null;
+    if (krankW && !(lagerW && lagerW.art === "lager") && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6))) {
+      const halbK = (x) => Math.max(1, Math.round(x * 2) / 2);
+      if (krankW.erholung && !erholung) { erholung = true; stunden = halbK(stunden * 0.65); }
+      else if (krankW.aufbau && !erholung) stunden = halbK(stunden * P75.KRANK.aufbau_faktor);
+    }
     const wahl = V.wahl(wahlEintrag(), S && S.haupt ? S.haupt.date : null, mo), basisModell = V.modellFuer(wahl, mo);
     // V8.5 automatisch-1.0 (js/v85.js, js/v85-ui.js): mit «Automatisch» je Woche Verteilung und Zahl harter Einheiten an Land aus Phase, Zeit, Verträglichkeit
     // und Ermüdung (startet wie «kombiniert»); autoIn bleibt für die Vorschau im Trainingsmodell, auch wenn ein anderes Modell gewählt ist
@@ -154,7 +162,7 @@
     const mitAkt = (w) => (AK && AK.size ? window.V77.einplanen(w, AK, { ctxE }) : w);
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = V.laeufe(C.D.activities).concat(offset > 0 ? geplanteLaeufe(offset) : []);
-    const X0 = mitKraft(mitAkt(V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, rennen: rennen(), css_s: css ? css.s : null,
+    const X0 = mitKraft(mitAkt(V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, abwechslung: true, sportart: SA, harte, autoGrund }))), w0 = X0.roh;
     // V7.2 verfuegbarkeit-1.0 / eigenplan-1.1: ab der laufenden Woche nach deiner Verfügbarkeit verteilt (ganze Woche, unabhängig vom heutigen Tag).
     // Wochen ohne eigene Änderungen folgen ihr von selbst; ganz festgehaltene Wochen zeigen das Gespeicherte; ältere, nur teilweise gespeicherte
@@ -186,7 +194,7 @@
     let wErh = null;
     const erh = (d) => {
       if (!wErh) {
-        wErh = abgestimmt(mitKraft(mitAkt(V.woche({ woche: mo, phase, erholung: true, stunden: Math.max(1, Math.round(stunden * 0.65 * 2) / 2), aufteilung, modell, tests, nachRennen: nachR, rennen: rennen(), css_s: css ? css.s : null,
+        wErh = abgestimmt(mitKraft(mitAkt(V.woche({ woche: mo, phase, erholung: true, stunden: Math.max(1, Math.round(stunden * 0.65 * 2) / 2), aufteilung, modell, tests, nachRennen: nachR, krank: krankW, rennen: rennen(), css_s: css ? css.s : null,
           intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, abwechslung: true, sportart: SA }))).v);
       }
       return ((wErh.tage.find((t) => t.date === d) || {}).einheiten) || [];

@@ -153,7 +153,10 @@
   function testHinweis(day) {
     if (!C.tests) return "";
     const morgen = L().addDays ? L().addDays(day, 1) : null, NAME = { stufentest: "Stufentest", check: "Laktat-Kurzcheck", css: "CSS-Test" };
-    const T = C.tests().filter((t) => !t.done && (t.date === day || t.date === morgen));
+    // V9.99.25 krank-rueckkehr-1.0: in der Krankheits- und Rückkehr-Sperre kein «Test heute/morgen»
+    let gesperrt = () => false;
+    try { const E = window.V75UI && window.V75UI.einstellungen ? window.V75UI.einstellungen() : null, P = E && window.V75 && window.V75.krankPlan ? window.V75.krankPlan(E, day) : null; if (P && P.sperreBis) gesperrt = (d) => d >= P.sperreVon && d <= P.sperreBis; } catch (e) { console.error(e); }
+    const T = C.tests().filter((t) => !t.done && (t.date === day || t.date === morgen) && !gesperrt(t.date));
     return T.map((t) => `<div class="card ek-test"><span class="abschnitt">${V6().icon("ampel", 15)}${t.date === day ? "Test heute" : "Test morgen"}${t.status === "vorschlag" ? " · Vorschlag" : ""}</span>
       <b>${esc(NAME[t.kind] || t.kind)}${t.kind === "stufentest" && t.sport ? ({ lauf: " Laufen", rad: " Rad", beide: " Rad und Laufen" }[t.sport] || "") : ""}</b><small>${esc(t.note || "")}</small></div>`).join("");
   }

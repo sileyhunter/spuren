@@ -916,11 +916,21 @@
       });
     }
     if (NR && !NR.rennwoche) hinweise.push(NR.stufe === "frei" ? `Woche nach ${NR.name}: Erholung – nichts Hartes, nichts Langes; ganz weglassen ist in Ordnung` : `Nach ${NR.name}: leichte Woche, Belastung erst wieder aufbauen`);
+    // V9.99.25 krank-rueckkehr-1.0: Rückkehr nach Krankheit (c.krank = V75.krankWoche): lockere Woche, Aufbau, Test erst später
+    const KR = c.krank || null;
+    if (KR && KR.aktuell) hinweise.push("Du bist krank: Tests nicht eingeplant, bis die Rückkehr klar ist – nach der Krankheit gilt eine lockere Rückkehr");
+    else if (KR && KR.erholung) hinweise.push(KR.art === "lang" ? "Rückkehr nach längerer Krankheit: lockere Woche, nichts Hartes, nichts Langes – der Test kommt in der zweiten leichten Woche"
+      : "Rückkehr nach Krankheit: lockere Woche, nichts Hartes, nichts Langes – Belastung erst danach wieder aufbauen");
+    else if (KR && KR.aufbau) hinweise.push("Nach der Krankheit: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen");
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
     const tests = (c.tests || []).filter((t) => t && t.date >= woche && t.date <= add(woche, 6) && !t.done).sort((a, b) => a.date.localeCompare(b.date));
     let testPlus = 0;                                                          // V9.92.0: um so viele Minuten machen die Tests die Woche länger (für den Hinweis unten)
     for (const t of tests) {
+      if (KR && KR.testSperreBis && t.date >= KR.testSperreVon && t.date <= KR.testSperreBis && !t.erledigt) {       // krank-rueckkehr-1.0: nach der Krankheit noch kein Test – nichts wird still verschoben, der Testkalender zeigt Widerspruch und Vorschlag
+        hinweise.push(`${t.kind === "css" ? "CSS-Test" : t.kind === "check" ? "Laktat-Kurzcheck" : "Stufentest"} am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (${KR.aktuell ? "du bist krank" : "Rückkehr nach Krankheit, Test frühestens ab " + (+KR.testAb.slice(8)) + "." + (+KR.testAb.slice(5, 7)) + "."}) – im Testkalender verschieben`);
+        continue;
+      }
       if (NR && NR.stufe === "frei" && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (Woche nach ${NR.name}) – im Testkalender verschieben`); continue; }
       const tg = tage.find((x) => x.date === t.date); if (!tg || tg.rennen) continue;
       if (t.kind === "check") {

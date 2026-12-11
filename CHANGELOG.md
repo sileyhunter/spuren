@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.25 · 11.12.2026 · Nach der Krankheit: Rückkehrwoche und Test erst später (krank-rueckkehr-1.0)
+Silas am 11.12.2026: «Wenn ich krank bin, macht es keinen Sinn zu testen. Vielleicht macht es auch Sinn, nach der Krankheit mit einer Erholungswoche zu starten, vielleicht eine zweite für den Test, und erst dann wieder Belastungswochen.» Puls, Laktat und Leistung sind nach einer Krankheit verschoben, ein Test setzte die Zonen falsch.
+- **Regel nach Dauer** (Tage von «Krank ab» bis zum Tag vor dem Wechsel auf «Aktiv»): 1–2 Tage = keine Erholungswoche, die ersten zwei Tage danach kein Test; 3–6 Tage = eine Rückkehrwoche als Erholungswoche, Test erst danach (kehrst du ab Freitag zurück, zählt der Rest der Woche locker dazu); ab 7 Tagen = Rückkehrwoche plus zweite leichte Woche, in der der Test möglich ist, danach eine Aufbauwoche mit etwa 15 % weniger Umfang. Verpasste Wochen werden nicht nachgeholt.
+- **Tests werden nie still verschoben:** In der Sperre (solange du krank bist, bis in drei Tage; danach nach der Regel) plant die Woche den Test nicht ein und sagt es («… nicht eingeplant – im Testkalender verschieben»). Der Testkalender zeigt die Sperre als Kollision mit einem Vorschlag; eingeplant wird nur mit deinem Ja. Auf Home erscheint in der Sperre kein «Test heute/morgen».
+- **Festgehalten wird beim Wechsel Krank → Aktiv** (`pe-status` mit `krank { von, bis }`, nur bei «Aktiv», höchstens 120 Tage); danach rechnet der Plan die Wochen neu, die Bestätigung nennt die Regel in einem Satz.
+- `js/v75.js` (`KRANK`, `krankPlan`, `krankWoche`, `krankText`, Prüfung), `js/v75-ui.js`, `js/v64-ui.js` (Erholung und Aufbau), `js/v64.js` (Hinweise, Test-Sperre), `js/v62.js` (automatische Sperre = Kollision), `js/v6-heute.js`, `index.html` (`tpKrankSperre`, `tpSperrenAlle`), `tools/merge_daily.py`, `sw.js` (Cache `notebook-v99925-krank-rueckkehr-2026-12-10`), `tests/test_v99925.cjs`, `tests/test_tools.py`, `tools/durchklick_krank.py`.
+
 ## V9.99.24 · 11.12.2026 · Planeinstellungen nur noch unter «Plan verwalten» (plan-ort-1.0)
 Silas am 11.12.2026 («mach es wie bei enduco oder so, wie es am logischsten ist») und am 10.12.2026 («jedes nur an einem Ort»). Bei enduco stehen Planeinstellungen, Trainingsmodell und Testkalender nur unter Plan → «Plan verwalten», nicht im Profil.
 - **Profil → Training** führt nur noch «Intensitätszonen» und «Trainingsmetriken». Die Zeilen «Trainingsmodell», «Planeinstellungen» und «Testkalender» sind dort weg, samt der «Geändert»-Marke und dem Einsprung in die Planeinstellungen.

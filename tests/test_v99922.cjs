@@ -25,5 +25,5 @@ test("Dokumentation und Cache führen V9.99.22", () => {
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.22 /);
   assert.match(R("docs/anleitung/plan.md"), /einstellungen-ordnung-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.22/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:922-einstellungen|923-profil-kopf|924-plan-ort)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr)-2026-12-10"/);
 });

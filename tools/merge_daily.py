@@ -792,6 +792,15 @@ def planeinstellung_pruefen(e):
             return "Status: Aktiv, Krank, Verletzt oder Trainingspause"
         if e.get("art") != "aktiv" and _pe_datum(e.get("ab")) is None:
             return "Status: «ab» als Datum"
+        k = e.get("krank")
+        if k is not None:                                # V9.99.25 krank-rueckkehr-1.0: letzte Krankheit (von … bis), nur bei «Aktiv» (gleiche Regeln wie js/v75.js)
+            if e.get("art") != "aktiv" or not isinstance(k, dict):
+                return "Status: Krankheit nur bei «Aktiv» mit von und bis"
+            von, bis = _pe_datum(k.get("von")), _pe_datum(k.get("bis"))
+            if von is None or bis is None:
+                return "Status: Krankheit von und bis als Datum"
+            if bis < von or (bis - von).days > 120:
+                return "Status: Krankheit bis nicht vor von, höchstens 120 Tage"
         return None
     if i == "pe-verpflegung":                            # V8.1.1 verpflegung-1.0: Produkte unterwegs/davor/danach, Glukose + Fruktose, höchstens g/h
         return verpflegung.einstellung_pruefen(e)
