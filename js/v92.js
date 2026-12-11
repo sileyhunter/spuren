@@ -36,6 +36,7 @@
     for (const t of tage || []) for (const e of t.einheiten || []) {
       const x = { uid: e.uid || null, id: e.id || e.vorlage || null, titel: e.titel || "Einheit", dauer: isNum(e.dauer) ? e.dauer : 0, sport: e.sport || null, date: t.date };
       if (e.dicht) x.dicht = true; if (e.zusatz) x.zusatz = true;                // V9.5 zeit-intensitaet-1.0: von der Seite verdichtet bzw. dazugefügt
+      Object.defineProperty(x, "e", { value: e });                                 // ergebnis-bild-1.0: die Einheit für das Profil-Bild (nicht aufzählbar: Vergleiche und JSON bleiben gleich)
       out.push(x);
     }
     return out;
@@ -67,7 +68,8 @@
    *  → { verschoben [{titel, von, nach, dauer}], gekuerzt [{titel, date, von, nach}], laenger [...], weg [{titel, date, dauer}], neu [{titel, date, dauer}] } */
   /** Paare (vorher, nachher): über die Kennung, sonst gleiche Vorlage am selben Tag, sonst am nächsten Tag. → { A, B, paare } (frei = ohne Partner) */
   function paaren(vor, nach) {
-    const A = (vor || []).map((x) => Object.assign({ frei: true }, x)), B = (nach || []).map((x) => Object.assign({ frei: true }, x)), paare = [];
+    const kop = (x) => { const c = Object.assign({ frei: true }, x); if (x.e) Object.defineProperty(c, "e", { value: x.e }); return c; };
+    const A = (vor || []).map(kop), B = (nach || []).map(kop), paare = [];
     for (const b of B) { if (!b.uid) continue; const a = A.find((x) => x.frei && x.uid === b.uid && x.id === b.id); if (a) { a.frei = b.frei = false; paare.push([a, b]); } }
     for (const b of B) { if (!b.frei) continue; const a = A.find((x) => x.frei && x.id === b.id && x.date === b.date); if (a) { a.frei = b.frei = false; paare.push([a, b]); } }
     for (const b of B) {
@@ -85,13 +87,14 @@
   V92.diff = function (vor, nach) {
     const { A, B, paare } = paaren(vor, nach);
     const D = { verschoben: [], gekuerzt: [], laenger: [], weg: [], neu: [] };
+    const mit = (x, a, b) => { Object.defineProperty(x, "a", { value: a || null }); Object.defineProperty(x, "b", { value: b || null }); return x; };   // ergebnis-bild-1.0: Einträge vorher/nachher fürs Bild (nicht aufzählbar)
     for (const [a, b] of paare) {
-      if (a.date !== b.date) D.verschoben.push({ titel: b.titel, von: a.date, nach: b.date, dauer: b.dauer, vorher: a.dauer });
-      if (b.dauer < a.dauer) D.gekuerzt.push({ titel: b.titel, date: b.date, von: a.dauer, nach: b.dauer });
-      else if (b.dauer > a.dauer) D.laenger.push({ titel: b.titel, date: b.date, von: a.dauer, nach: b.dauer });
+      if (a.date !== b.date) D.verschoben.push(mit({ titel: b.titel, von: a.date, nach: b.date, dauer: b.dauer, vorher: a.dauer }, a, b));
+      if (b.dauer < a.dauer) D.gekuerzt.push(mit({ titel: b.titel, date: b.date, von: a.dauer, nach: b.dauer }, a, b));
+      else if (b.dauer > a.dauer) D.laenger.push(mit({ titel: b.titel, date: b.date, von: a.dauer, nach: b.dauer }, a, b));
     }
-    for (const a of A) if (a.frei) D.weg.push({ titel: a.titel, date: a.date, dauer: a.dauer });
-    for (const b of B) if (b.frei) D.neu.push({ titel: b.titel, date: b.date, dauer: b.dauer });
+    for (const a of A) if (a.frei) D.weg.push(mit({ titel: a.titel, date: a.date, dauer: a.dauer }, a, null));
+    for (const b of B) if (b.frei) D.neu.push(mit({ titel: b.titel, date: b.date, dauer: b.dauer }, null, b));
     const ord = (x, y) => String(x.date || x.von).localeCompare(String(y.date || y.von));
     for (const k of Object.keys(D)) D[k].sort(ord);
     D.leer = !paare.some(([a, b]) => a.date !== b.date || a.dauer !== b.dauer) && !D.weg.length && !D.neu.length;
@@ -102,7 +105,7 @@
     const out = [], neuGenutzt = new Set();
     // V9.73.0 testumfeld-1.0: eine harte oder lange Einheit, die wegen eines Tests locker wurde, steht als eine Zeile mit Grund (statt «entfällt» und «neu»)
     const ers = (x) => (ersatz || []).find((m) => m.titel === x.titel && m.tag === V92.kurz(x.date));
-    for (const x of D.weg) { const m = ers(x); if (!m) continue; const n = D.neu.find((y) => y.titel === m.neu && y.date === x.date && !neuGenutzt.has(y)); if (n) { neuGenutzt.add(n); x.ersetztDurch = n; } }
+    for (const x of D.weg) { const m = ers(x); if (!m) continue; const n = D.neu.find((y) => y.titel === m.neu && y.date === x.date && !neuGenutzt.has(y)); if (n) { neuGenutzt.add(n); x.ersetztDurch = n; if (m.grund) x.ersatzGrund = m.grund; } }
     for (const x of D.verschoben) { const g = grund ? grund(x.titel, x.nach) : null; out.push(`«${x.titel}» ${V92.kurz(x.von)} → ${V92.kurz(x.nach)}${x.dauer < x.vorher ? `, ${V92.dauer(x.dauer)} statt ${V92.dauer(x.vorher)}` : ""}${g ? ` (${g})` : ""}`); }
     for (const x of D.gekuerzt) if (!D.verschoben.some((v) => v.titel === x.titel && v.nach === x.date)) out.push(`«${x.titel}» am ${V92.kurz(x.date)} ${V92.dauer(x.nach)} statt ${V92.dauer(x.von)}`);
     for (const x of D.laenger) if (!D.verschoben.some((v) => v.titel === x.titel && v.nach === x.date)) out.push(`«${x.titel}» am ${V92.kurz(x.date)} ${V92.dauer(x.nach)} statt ${V92.dauer(x.von)}`);
@@ -111,6 +114,30 @@
       out.push(`«${x.titel}» (${V92.kurz(x.date)}) entfällt`);
     }
     for (const x of D.neu) if (!neuGenutzt.has(x)) out.push(`«${x.titel}» neu am ${V92.kurz(x.date)}`);
+    return out;
+  };
+  /**
+   * ergebnis-bild-1.0 (Silas 11.12.2026, wie enduco «Überprüfen»): dieselben Änderungen wie V92.zeilen, aber als Einträge für das Bild
+   * (V83UI.bildHTML): { k (Nummer der Änderung), was (Neu | Vorher | Entfällt | Verschoben), aktion, sport, name, date, min, nach, vorMin, e, ziele }.
+   * Aufruf NACH V92.zeilen (das merkt sich bei «ersetzt durch» in x.ersetztDurch). grund(titel, nach) wie bei V92.zeilen; gruende = [{ date, titel, text }] (kurze Gründe aus zielBericht).
+   */
+  V92.bild = function (D, grund, gruende) {
+    const out = []; let k = 0;
+    const mk = (kk, was, aktion, titel, date, min, li, extra) => Object.assign({ k: kk, was, aktion, sport: (li && li.sport) || null, name: titel, date, min, e: (li && li.e) || null, ziele: [] }, extra || {});
+    const gr = (date, titel) => { const g = (gruende || []).find((m) => m.date === date && m.titel === titel); return g ? [g.text] : []; };
+    const verschoben = (x) => (D.verschoben || []).some((v) => v.titel === x.titel && v.nach === x.date);
+    for (const x of D.verschoben || []) { k++; const g = grund ? grund(x.titel, x.nach) : null; out.push(mk(k, "Verschoben", "verschieben", x.titel, x.von, x.dauer, x.b, { nach: x.nach, vorMin: x.vorher, ziele: g ? [g.charAt(0).toUpperCase() + g.slice(1)] : gr(x.nach, x.titel) })); }
+    for (const [L, kl] of [[D.gekuerzt, "gekuerzt"], [D.laenger, "laenger"]]) for (const x of L || []) {
+      if (verschoben(x)) continue;
+      k++; out.push(mk(k, "Vorher", "dauer", x.titel, x.date, x.von, x.a), mk(k, "Neu", "dauer", x.titel, x.date, x.nach, x.b, { ziele: gr(x.date, x.titel) }));
+    }
+    const genutzt = new Set((D.weg || []).map((x) => x.ersetztDurch).filter(Boolean));
+    for (const x of D.weg || []) {
+      k++;
+      if (x.ersetztDurch) { const n = x.ersetztDurch; out.push(mk(k, "Vorher", "ersetzen", x.titel, x.date, x.dauer, x.a), mk(k, "Neu", "ersetzen", n.titel, n.date, n.dauer, n.b, { ziele: x.ersatzGrund ? [x.ersatzGrund.charAt(0).toUpperCase() + x.ersatzGrund.slice(1)] : [] })); }
+      else out.push(mk(k, "Entfällt", "entfernen", x.titel, x.date, x.dauer, x.a));
+    }
+    for (const x of D.neu || []) if (!genutzt.has(x)) { k++; out.push(mk(k, "Neu", "hinzufuegen", x.titel, x.date, x.dauer, x.b, { ziele: gr(x.date, x.titel) })); }
     return out;
   };
   /** V9.73.0 testumfeld-1.0: Meldungen ««A» am Mi durch «B» ersetzt (Grund)» → [{ titel, tag, neu, grund }]. */

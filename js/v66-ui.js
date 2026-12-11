@@ -418,6 +418,8 @@
     return null;
   };
   M.uhrNoch = (ds) => { const x = tagVon(ds); return x ? uhrNochListe(ds, x.t) : []; };   // V9.2: gesendet, aber heute nicht mehr im Plan
+  /** Kurzer Grund einer Zeile aus dem Zielprotokoll für das Bild (ergebnis-bild-1.0). */
+  const kurzGrund = (z) => (z.art === "laenger" ? "Die Zeit war da" : z.art === "zusatz" ? "Zusätzlich, die Zeit war da" : z.art === "dicht" ? "Kürzer, dafür mit Tempo-Anteilen: gleiche Last" : "");
   /** Bericht nach dem Umplanen: was sich geändert hat (mit Grund), Wochenlast vorher → nachher, was fehlt, ↶ (Woche und Verfügbarkeit davor). */
   function berichtBauen(mo, vor, nach, E, o) {
     if (!V92() || !vor || !nach) return null;
@@ -427,12 +429,15 @@
     // V9.27 anpassen-grenzen-1.0: das Trainingsrelevanteste zuerst – Tests, dann Schlüsseleinheiten und lange Einheiten, dann der Rest (stabil; eigene Festlegung)
     const rang = (z) => (/test/i.test(z) ? 0 : /VO2|Schwelle|Tempo|Intervall|Laktat|Lang|Schlüssel/i.test(z) ? 1 : 2);
     const zeilen = ZB.zeilen.concat(V92().zeilen(D, V92().grundAus(V ? V.meldungen : []), V92().ersatzAus ? V92().ersatzAus(V ? V.meldungen : []) : null)).map((z, i) => ({ z, i })).sort((a, b) => rang(a.z) - rang(b.z) || a.i - b.i).map((x) => x.z);
+    // ergebnis-bild-1.0: dieselben Änderungen als Bild-Einträge (Ergebnisblatt); was nicht Einheit-Änderung ist (Bestätigung, Woche danach) bleibt als Text in rest
+    let detail = []; try { detail = V92().bild ? V92().bild(D0, V92().grundAus(V ? V.meldungen : []), (V && V.ziel && V66().zielZeilen ? V66().zielZeilen(V.ziel) : []).map((z) => ({ date: z.date, titel: z.titel, text: kurzGrund(z) }))) : []; } catch (e) { console.error(e); }
+    const rest = []; for (const b of (o && o.bestaetigt) || []) rest.push(`${V92().tag(b.date)}: ${V92().dauer(b.min)} – auf deine Bestätigung`);
     for (const b of (o && o.bestaetigt) || []) zeilen.unshift(`${V92().tag(b.date)}: ${V92().dauer(b.min)} – auf deine Bestätigung`);
-    for (const z of (o && o.folge) || []) zeilen.push(z);                         // V9.2.1: was sich in der Woche danach geändert hat
+    for (const z of (o && o.folge) || []) { zeilen.push(z); rest.push(z); }       // V9.2.1: was sich in der Woche danach geändert hat
     const stW = statusWoche(mo);     // V9.99.1 status-1.0: bei Krank, Verletzt, Trainingspause kein Hinweis «mehr geplant als verfügbar»
     const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => (stW ? /Rennwoche|^Testumfeld:/ : / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche|^Testumfeld:/).test(m));   // V9.73.0: Testumfeld
     try { const h = heute(); if (h >= mo && h <= add(mo, 6)) { const x = tagVon(h), L = x ? uhrNochListe(h, x.t) : []; if (L.length) hinweise.unshift(`Auf der Uhr steht noch ${L.map((y) => `«${y}»`).join(", ")} – heute nicht mehr im Plan (die Uhr wird für heute nicht automatisch geändert).`); } } catch (e) { console.error(e); }
-    return { mo, am: Date.now(), zeilen, hinweise, leer: D.leer && !zeilen.length, vorher: { tl: vor.tl, min: vor.min }, nachher: { tl: nach.tl, min: nach.min, offen: nach.tlOffen },
+    return { mo, am: Date.now(), zeilen, detail, rest, hinweise, leer: D.leer && !zeilen.length, vorher: { tl: vor.tl, min: vor.min }, nachher: { tl: nach.tl, min: nach.min, offen: nach.tlOffen },
       fehlt: V && V.fehlt && !statusWoche(mo) ? V.fehlt : null, wahl: V && V.wahl ? Object.assign({}, V.wahl) : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),
       gestrichen: !!(E && E.gestrichen && E.gestrichen.length), undo: { E: vor.E, vf: (o && o.vfAlt) || [], daten: C.D, folge: !!(o && o.vorFolge) } };
   }

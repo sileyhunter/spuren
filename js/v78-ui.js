@@ -515,11 +515,13 @@
   function ergebnisBlatt(mo, B, was) {
     const imEnt = !!(EN() && EN().aktiv && EN().aktiv()), titel = was === "Woche neu" ? "Woche neu geplant" : was;   // V9.99.19: auch ausserhalb des Bearbeitens (gespeichert, «Verwerfen» nimmt zurück)
     const W = V6(), wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null, tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "";
+    // ergebnis-bild-1.0 (Silas 11.12.2026): wie die Coach-Karte und enduco «Überprüfen» – Zeilen mit Symbol, Profil-Bild, Abschnitte statt Text; ohne Bild-Einträge bleibt die Textliste
+    let bild = ""; try { bild = B.detail && B.detail.length && window.V83UI && window.V83UI.bildHTML ? window.V83UI.bildHTML(B.detail) : ""; } catch (e) { console.error(e); }
     const zeile = (z) => { const k = String(z).indexOf(" → "); return k < 0 ? `<li class="k4-erg-z">${esc(z)}</li>` : `<li class="k4-erg-z"><s>${esc(z.slice(0, k))}</s><span class="k4-erg-pf" aria-hidden="true">→</span><b>${esc(z.slice(k + 3))}</b></li>`; };
     const ov = window.V59.blatt("k4-erg", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2>
         <p class="sub">KW ${W.isoWoche(mo)}${tl ? " · " + esc(tl) : ""}${wahl ? ` · Vorschlag ${wahl.n} von ${wahl.von}` : ""}</p></div>
-      <h3 class="abschnitt">${W.icon("tausch", 16)} Folgende Änderungen wurden vorgenommen</h3>
-      <ul class="k4-erg-l">${B.zeilen.map(zeile).join("")}</ul>
+      ${bild ? `${bild}${B.rest && B.rest.length ? `<ul class="k4-erg-l k4-erg-rest">${B.rest.map(zeile).join("")}</ul>` : ""}` : `<h3 class="abschnitt">${W.icon("tausch", 16)} Folgende Änderungen wurden vorgenommen</h3>
+      <ul class="k4-erg-l">${B.zeilen.map(zeile).join("")}</ul>`}
       ${B.fehlt ? `<p class="k4-b-f">Fehlt: ${esc(window.V92 ? window.V92.dauer(B.fehlt.min) : window.ZEIT.min(B.fehlt.min))}${isNum(B.fehlt.tl) ? ` (${B.fehlt.tl} TL)` : ""}</p>` : ""}
       <p class="hint">${imEnt ? "Die Änderung gilt erst mit ✓ oben. «Verwerfen» nimmt diesen Schritt zurück." : "Die Änderung ist gespeichert. «Verwerfen» nimmt sie zurück."}</p>
       <div class="blatt-fuss k4-erg-f"><button type="button" class="btn k4-erg-v" data-k4ev>${W.icon("schliessen", 16)} Verwerfen</button><button type="button" class="btn primary k4-anp-ok" data-k4ea>Akzeptieren ${W.icon("haken", 16)}</button></div>`);

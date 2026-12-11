@@ -1,4 +1,4 @@
-"""Durchklick-Test «Coach-Karte als Bild, genaue Anpassung und Garmin» (V9.99.29/.30, tagescoach-1.3, anpassung-genau-1.0, anpassung-bild-1.0, coach-garmin-1.0, garmin-sofort-1.0): Chrome headless gegen demo.html (iPhone-Format dunkel, erfundene Daten, feste Uhr).
+"""Durchklick-Test «Coach-Karte als Bild, genaue Anpassung und Garmin» (V9.99.29/.30, tagescoach-1.3, anpassung-genau-1.0, anpassung-bild-1.0, coach-garmin-1.0): Chrome headless gegen demo.html (iPhone-Format dunkel, erfundene Daten, feste Uhr).
 
 Aufruf im Repository: python3 -I tools/durchklick_coach_genau.py [Ordner für Bilder]
 Geprüft wird: (1) die Coach-Frage «Überschuss» zeigt eine Bild-Zeile mit Symbol, Titel, Tag, Dauer alt → neu in Grün, Profil-Bild und den Zielen in Zahlen (Watt, Puls); die Z1-Frage zeigt «Getauscht» (alt durchgestrichen, neu); (2) eine Änderung an einer Einheit von heute, die NICHT auf der Uhr ist,
@@ -118,7 +118,7 @@ def main():
         s.evaluate("""(a) => { const D = window.V5UI.C.D; D.plan_garmin = [{ uid: a.uid, date: a.date, fassung: 'alte-fassung', workout_id: 111, scheduled_id: 222, titel: a.titel, quelle: 'eigen', entfernt: false }]; }""", tg)
         s.evaluate(PATCH, {"uid": tg["uid"], "vorlage": tg["vorlage"], "suffix": "-b"})
         t3 = coach()
-        pruefe("auf der Uhr: Karte nennt Garmin und das Ersetzen (Schalter aus: beim nächsten Update)", "Garmin: die gesendete Einheit wird beim nächsten Update (:15) ersetzt" in t3 and "Getauscht" in t3, t3[:500])
+        pruefe("auf der Uhr: Karte nennt Garmin und das Ersetzen (beim nächsten Update)", "Garmin: die gesendete Einheit wird beim nächsten Update (:15) ersetzt" in t3 and "Getauscht" in t3, t3[:500])
         s.locator("#coach").scroll_into_view_if_needed()
         s.screenshot(path=str(BILDER / "coach-genau-garmin-frage.png"))
         s.locator('#coach [data-co="an"]').first.click()
@@ -127,33 +127,12 @@ def main():
         o = auftr[-1] if auftr else {}
         pruefe("Auftrag «heute» für heute mit der neuen Fassung", o.get("id") == f"gs-{tg['date']}" and o.get("modus") == "heute" and any(u["uid"] == tg["uid"] and u["fassung"] != "alte-fassung" for u in o.get("einheiten", [])), str(auftr))
         t4 = coach()
-        pruefe("danach: «✓» nennt das Ersetzen mit dem nächsten Update (Schalter aus; im Demo geht «sofort» nicht)", "Garmin: wird mit dem nächsten Update ersetzt (:15)." in t4 and "Rückgängig" in t4, t4[:400])
+        pruefe("danach: «✓» nennt das Ersetzen mit dem nächsten Update ", "Garmin: wird mit dem nächsten Update ersetzt (:15)." in t4 and "Rückgängig" in t4, t4[:400])
         s.screenshot(path=str(BILDER / "coach-genau-garmin-angenommen.png"))
         s.locator('#coach [data-co="zurueck"]').first.click()
         s.wait_for_timeout(1800)
         t5 = coach()
         pruefe("Rückgängig geht ohne Fehler (Garmin bleibt im Auftrag nachgeführt)", "Rückgängig" not in t5 and "NaN" not in t5 and "undefined" not in t5, t5[:300])
-        # ---- 3) «Garmin sofort» (Schalter an, Aufruf an GitHub abgefangen: es geht nichts raus) ----
-        s.evaluate("() => { window.__sofort = 0; window.EG.sofortAn = () => true; window.EG.sofort = async () => { window.__sofort++; return { ok: true }; }; }")
-        s.evaluate(PATCH, {"uid": tg["uid"], "vorlage": tg["vorlage"], "suffix": "-c"})
-        t6 = coach()
-        pruefe("Schalter an: die Karte sagt «sofort ersetzt»", "Garmin: die gesendete Einheit wird sofort ersetzt" in t6, t6[:400])
-        s.locator('#coach [data-co="an"]').first.click()
-        s.wait_for_timeout(1800)
-        t7 = coach()
-        pruefe("Annehmen: das Ereignis geht genau einmal raus, die Notiz sagt «wird jetzt ersetzt»", s.evaluate("() => window.__sofort") == 1 and "Garmin: wird jetzt ersetzt" in t7, t7[:400])
-        s.screenshot(path=str(BILDER / "coach-bild-sofort-angenommen.png"))
-        s.locator('#coach [data-co="zurueck"]').first.click()
-        s.wait_for_timeout(1800)
-        coach()
-        pruefe("Rückgängig führt Garmin ebenfalls sofort nach", s.evaluate("() => window.__sofort") == 2)
-        s.evaluate("() => { window.EG.sofort = async () => ({ ok: false, grund: 'kein Netz' }); }")
-        s.evaluate(PATCH, {"uid": tg["uid"], "vorlage": tg["vorlage"], "suffix": "-d"})
-        coach()
-        s.locator('#coach [data-co="an"]').first.click()
-        s.wait_for_timeout(1800)
-        t8 = coach()
-        pruefe("Sofort geht nicht: die Notiz nennt das nächste Update und den Grund, nichts bricht", "nächsten Update ersetzt (:15)" in t8 and "Sofort ging nicht: kein Netz" in t8 and "NaN" not in t8 and "undefined" not in t8, t8[:400])
         s.evaluate("() => { if (window.V83.__orig) window.V83.pruefen = window.V83.__orig; }")
 
         pruefe("keine Konsolenfehler", not konsole, str(konsole[:3]))

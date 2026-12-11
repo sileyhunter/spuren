@@ -173,17 +173,11 @@
    *  Betrifft eine angenommene (oder zurückgeholte) Änderung eine Einheit von heute, die schon auf der Uhr ist, legt die Seite einen Auftrag «heute» an; das Tag-Update (stündlich um :15)
    *  sendet die neue Fassung und trägt die alte aus und löscht sie (eigene Einheiten). Nie, wenn nichts auf der Uhr ist; Enduco-Workouts bleiben unberührt. Das Ergebnis steht in `U.garmin[id]`. */
   U.garmin = {};
-  /** garmin-sofort-1.0 (Silas 11.12.2026: «direkt an Garmin, nicht erst in einer Stunde»): Ist «Garmin sofort» eingeschaltet (Einstellungen → Direkt speichern), schickt die Seite nach dem Senden des Auftrags
-   *  ein Ereignis an GitHub; dort startet ein Ablauf das Tag-Update sofort (docs/anleitung/garmin.md). Ohne das oder bei einem Fehler bleibt es beim nächsten Update um :15. */
   async function garminHeute(id, aktionen) {
     const h = heute();
     if (!U66() || !U66().heuteNachfuehren || !(aktionen || []).some((a) => a.date === h || a.nach === h)) return;
     let r = null; try { r = await U66().heuteNachfuehren(h); } catch (e) { console.error(e); r = { fehler: "Ging nicht" }; }
-    if (!r) { U.garmin[id] = null; return; }
-    if (r.fehler) { U.garmin[id] = `Garmin: Auftrag konnte nicht angelegt werden (${r.fehler}) – in der Einheit «An Garmin senden».`; return; }
-    let s = null; try { s = EG() && EG().sofortAn && EG().sofortAn() ? await EG().sofort() : null; } catch (e) { console.error(e); s = { ok: false, grund: "Ging nicht" }; }
-    U.garmin[id] = s && s.ok ? "Garmin: wird jetzt ersetzt (etwa 3 Minuten), dann die Uhr synchronisieren."
-      : `Garmin: wird mit dem nächsten Update ersetzt (:15).${s && s.grund && s.grund !== "aus" ? ` Sofort ging nicht: ${s.grund}.` : ""}`;
+    U.garmin[id] = r ? (r.fehler ? `Garmin: Auftrag konnte nicht angelegt werden (${r.fehler}) – in der Einheit «An Garmin senden».` : "Garmin: wird mit dem nächsten Update ersetzt (:15).") : null;
   }
   U.annehmen = async function (id, o) {
     if (!bereit()) return "Seite noch nicht bereit";
@@ -251,19 +245,20 @@
     if (S.neu.length) html.push(kopf("plus", "Hinzugefügt") + S.neu.map((x) => zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)).join(""));
     if (S.tausch.length) html.push(kopf("tausch", "Getauscht") + S.tausch.map((x) => `${zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)}<div class="co-tz" aria-hidden="true">${W.icon("tausch", 16)}</div>${zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)}`).join(""));
     if (S.aendern.length) html.push(kopf("stift", "Geändert") + S.aendern.map((x) => {
-      const n = x.neu, info = x.verschoben ? `<span class="co-gruen">${esc(tagK(n.date))} → ${esc(tagK(n.nach))}</span> · ${esc(dauerK(n.min))}` : `${esc(tagK(n.date))} · <span class="co-gruen">${esc(dauerK(x.alt.min))} → ${esc(dauerK(n.min))}</span>`;
+      const n = x.neu, info = x.verschoben ? `<span class="co-gruen">${esc(n.date.slice(0, 7) === n.nach.slice(0, 7) ? tagK(n.date).replace(/ [^ ]+$/, "") : tagK(n.date))} → ${esc(tagK(n.nach))}</span> · ${n.vorMin != null && n.vorMin !== n.min ? `<span class="co-gruen">${esc(dauerK(n.vorMin))} → ${esc(dauerK(n.min))}</span>` : esc(dauerK(n.min))}` : `${esc(tagK(n.date))} · <span class="co-gruen">${esc(dauerK(x.alt.min))} → ${esc(dauerK(n.min))}</span>`;
       return zeileHTML(n, info, false);
     }).join(""));
     if (S.weg.length) html.push(kopf("schliessen", "Entfällt") + S.weg.map((x) => zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)).join(""));
     return `<div class="co-bild">${html.join("")}</div>`;
   }
+  /** ergebnis-bild-1.0: dieselbe Bild-Darstellung für das Ergebnisblatt der Woche (js/v78-ui.js); detail = Einträge von V92.bild. */
+  U.bildHTML = (detail) => bildHTML(null, { detail });
   /** Garmin-Zeile: ändert die Option eine Einheit von heute, die schon auf der Uhr ist, sagt die Karte, dass die Seite sie ersetzen lässt (das Annehmen gilt als Ja). */
   function garminHTML(o) {
     if (!U66() || !U66().heuteAufUhr) return "";
     const h = heute(), w = (o.aktionen || []).filter((a) => a.date === h || a.nach === h).map((a) => U66().heuteAufUhr(h, a.uid)).filter(Boolean);
     if (!w.length) return "";
-    const sofort = EG() && EG().sofortAn && EG().sofortAn();
-    return `<p class="co-garmin">${w.includes("ja") ? (sofort ? "Garmin: die gesendete Einheit wird sofort ersetzt." : "Garmin: die gesendete Einheit wird beim nächsten Update (:15) ersetzt.") : "Garmin: die gesendete Einheit bleibt auf der Uhr (heute zu spät); im Chat neu senden lassen."}</p>`;
+    return `<p class="co-garmin">${w.includes("ja") ? "Garmin: die gesendete Einheit wird beim nächsten Update (:15) ersetzt." : "Garmin: die gesendete Einheit bleibt auf der Uhr (heute zu spät); im Chat neu senden lassen."}</p>`;
   }
   const OPT_KNOPF = { locker: "Lieber locker", rad: "Rad statt Laufen" };
   function vorschlagHTML(p) {

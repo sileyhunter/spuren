@@ -229,27 +229,6 @@
   EG.planen = function (ms) { if (!S.ctx) return; if (S.timer) clearTimeout(S.timer); S.timer = setTimeout(() => { S.timer = null; EG.senden(); }, ms == null ? 1500 : ms); };
   EG.geaendert = () => EG.planen();
   EG.testen = () => EG.senden({ probe: true });
-  /* ---- garmin-sofort-1.0 (Silas 11.12.2026): Tag-Update sofort anstossen, wenn der Coach eine Einheit von heute ändert ----
-   * Die Seite kann Claude nicht selbst aufrufen (die Schnittstelle erlaubt keine Aufrufe aus dem Browser). Darum: nach dem Senden der Eingaben ein Ereignis «garmin-heute» an GitHub
-   * (repository_dispatch, derselbe Schlüssel, «Contents: Read and write» genügt); dort startet .github/workflows/garmin-sofort.yml das Tag-Update. Schalter pro Gerät, standardmässig aus. */
-  const LSS = "sf.eg.sofort";
-  EG.EREIGNIS = "garmin-heute";
-  EG.sofortAn = () => { try { return localStorage.getItem(LSS) === "1"; } catch (e) { return false; } };
-  EG.sofortSetzen = (an) => { try { if (an) localStorage.setItem(LSS, "1"); else localStorage.removeItem(LSS); } catch (e) { /* ohne Speicher */ } };
-  /** Anfrage an GitHub (rein, damit sie in Node geprüft werden kann). */
-  EG.sofortAnfrage = (token) => ({ url: `https://api.github.com/repos/${EG.REPO}/dispatches`, init: { method: "POST", cache: "no-store",
-    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" }, body: JSON.stringify({ event_type: EG.EREIGNIS }) } });
-  /** Offene Eingaben senden, dann das Ereignis schicken. → { ok: true } | { ok: false, grund, status? } */
-  EG.sofort = async function () {
-    if (!EG.sofortAn()) return { ok: false, grund: "aus" };
-    if (!EG.aktiv()) return { ok: false, grund: "Seite nicht entsperrt" };
-    const token = await schluessel(); if (!token) return { ok: false, grund: "kein Schlüssel" };
-    for (let i = 0; i < 40 && S.busy; i++) await new Promise((r) => setTimeout(r, 250));
-    await EG.senden();
-    const st = EG.status(); if (st.offen > 0 || st.zustand !== "bereit") return { ok: false, grund: "Eingabe noch nicht gesendet" };
-    try { const q = EG.sofortAnfrage(token), r = await fetch(q.url, q.init); return r.status === 204 ? { ok: true } : { ok: false, status: r.status, grund: `GitHub ${r.status}` }; }
-    catch (e) { return { ok: false, grund: "kein Netz" }; }
-  };
   /** Start: ctx = { Inbox, vault: () => window.SPUREN_VAULT, demo } */
   EG.starten = function (ctx) {
     S.ctx = ctx;

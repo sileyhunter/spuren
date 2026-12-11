@@ -536,12 +536,6 @@
           <li>Permissions → Repository permissions → <b>Contents: Read and write</b> (sonst nichts).</li>
           <li>«Generate token», den Schlüssel kopieren (beginnt mit github_pat_) und oben einfügen.</li></ol>
           <p class="hint">Der Schlüssel liegt mit deinem Seitenschlüssel verschlüsselt auf diesem Gerät, nie im Repository. Risiko: Wer dein Gerät und dein Seitenpasswort hat, kann in dieses eine Repository schreiben, aber nirgends sonst. Widerrufen kannst du ihn jederzeit auf GitHub. Pro Gerät einmal einrichten.</p></details>
-        ${hat ? `<label class="row es-sofort"><input type="checkbox" data-es-sofort ${E.sofortAn() ? "checked" : ""}> <span><b>Garmin sofort</b>: ändert der Coach eine Einheit von heute, die schon auf der Uhr ist, wird sie gleich ersetzt (sonst beim nächsten Update um :15)</span></label>
-        <details class="es-hilfe"><summary>So richtest du «Garmin sofort» ein (einmal, etwa 5 Minuten)</summary><ol>
-          <li>Auf <b>claude.ai/code/routines</b> die Aufgabe «Spuren &amp; Formkurve: Tag-Update» öffnen → Bearbeiten → Auslöser hinzufügen → <b>API</b> → speichern. Dann die <b>URL</b> kopieren und «Token erzeugen» (er wird nur einmal gezeigt).</li>
-          <li>Auf github.com das Repository <b>sileyhunter/spuren</b> → Settings → Secrets and variables → Actions → «New repository secret»: <b>ROUTINE_FIRE_URL</b> (die URL) und <b>ROUTINE_FIRE_TOKEN</b> (der Token).</li>
-          <li>Hier den Haken bei «Garmin sofort» setzen. Der GitHub-Schlüssel braucht nur «Contents: Read and write» (wie oben).</li></ol>
-          <p class="hint">Ohne diese Einrichtung passiert nichts Schlimmes: Der Ablauf meldet «nicht eingerichtet», das Tag-Update läuft wie bisher um :15.</p></details>` : ""}
         ${(eg.dateien || []).length ? `<details><summary>Zuletzt gesendet</summary><ul class="es-l">${eg.dateien.slice(-8).reverse().map((d) => `<li>${new Date(d.zeit).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${d.n} ${d.art === "bestaetigung" ? "Bestätigung" : "Eingabe"}${d.n === 1 ? "" : "n"}</li>`).join("")}</ul></details>` : ""}`}
       </section>
       <section class="es" id="es-verlauf"><h3>Garmin-Verlauf einlesen</h3>${verlaufHtml()}</section>
@@ -557,7 +551,6 @@
     V.profilbildBinden(ov);
     const f = ov.querySelector("#es-gh"), msg = ov.querySelector("#es-msg");
     if (f) f.onsubmit = async (e) => { e.preventDefault(); try { await E.schluesselSetzen(f.t.value); f.t.value = ""; msg.textContent = "Gespeichert. Ich sende jetzt, was offen ist."; await E.senden(); V.einstellungen(); } catch (err) { msg.textContent = err.message; } };
-    const so = ov.querySelector("[data-es-sofort]"); if (so && E && E.sofortSetzen) so.onchange = () => { E.sofortSetzen(so.checked); if (msg) msg.textContent = so.checked ? "«Garmin sofort» ist an (nur auf diesem Gerät)." : "«Garmin sofort» ist aus."; };
     ov.querySelectorAll("[data-es]").forEach((b) => (b.onclick = async () => {
       const a = b.dataset.es; b.disabled = true;
       if (a === "test") { msg.textContent = "Teste …"; await E.testen(); msg.textContent = E.status().text; }

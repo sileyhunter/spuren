@@ -59,59 +59,22 @@ test("Texte: kurz – ein Satz Grund, kein Fliesstext je Option mehr", () => {
   assert.ok(!/co-opt co-alt/.test(k));
 });
 
-/* ---------- Garmin sofort ---------- */
-test("Eingang: Ereignis «garmin-heute» an das Repository, derselbe Schlüssel, nur POST, nichts anderes im Inhalt", () => {
-  const q = EG.sofortAnfrage("github_pat_test");
-  assert.equal(q.url, "https://api.github.com/repos/sileyhunter/spuren/dispatches");
-  assert.equal(q.init.method, "POST"); assert.equal(q.init.headers.Authorization, "Bearer github_pat_test");
-  assert.deepEqual(JSON.parse(q.init.body), { event_type: "garmin-heute" });
-  assert.equal(EG.EREIGNIS, "garmin-heute");
+/* ---------- Garmin sofort: mit V9.99.32 wieder ausgebaut (Silas 11.12.2026: «dann lassen wir das mit einer Stunde») ---------- */
+test("Garmin sofort ist ausgebaut: kein Ereignis, kein Schalter, kein Ablauf; die Karte sagt «beim nächsten Update (:15)»", () => {
+  const e = R("js/eingang.js"), ui = R("js/v83-ui.js"), v59 = R("js/v59.js");
+  assert.ok(!/sofortAn|sofortSetzen|sofortAnfrage|garmin-heute/.test(e + ui + v59), "keine Reste");
+  assert.ok(!fs.existsSync(path.join(__dirname, "..", ".github/workflows/garmin-sofort.yml")));
+  const i = ui.indexOf("async function garminHeute"), f = ui.slice(i, i + 900);
+  assert.ok(/wird mit dem nächsten Update ersetzt \(:15\)/.test(f));
+  assert.ok(/beim nächsten Update \(:15\) ersetzt/.test(ui));
 });
 
-test("Eingang: ohne Schalter geht nichts raus; erst werden offene Eingaben gesendet, dann das Ereignis", async () => {
-  assert.equal(EG.sofortAn(), false, "Node ohne localStorage: aus");
-  assert.deepEqual(await EG.sofort(), { ok: false, grund: "aus" });
-  const src = R("js/eingang.js"), i = src.indexOf("EG.sofort = async function"), f = src.slice(i, i + 1300);
-  assert.ok(f.indexOf("EG.senden()") > 0 && f.indexOf("EG.senden()") < f.indexOf("fetch(q.url"), "zuerst senden");
-  assert.ok(/st\.offen > 0/.test(f) && /r\.status === 204/.test(f));
+test("Doku: CHANGELOG nennt V9.99.30 (Karte als Bild) und den Ausbau von «Garmin sofort»", () => {
+  const c = R("CHANGELOG.md");
+  assert.ok(/V9\.99\.30/.test(c) && /anpassung-bild-1\.0/.test(c) && /garmin-sofort-1\.0/.test(c) && /ausgebaut/.test(c));
 });
 
-test("Coach: nach dem Annehmen mit Auftrag «heute» ruft die Seite EG.sofort (nur wenn eingeschaltet) und sagt es in einem Satz; sonst :15", () => {
-  const ui = R("js/v83-ui.js"), i = ui.indexOf("async function garminHeute"), f = ui.slice(i, i + 1900);
-  assert.ok(/sofortAn\(\) \? await EG\(\)\.sofort\(\)/.test(f), "nur mit Schalter");
-  assert.ok(/wird jetzt ersetzt/.test(f) && /nächsten Update/.test(f) && /Sofort ging nicht/.test(f));
-  assert.ok(/sofort ersetzt/.test(ui) && /beim nächsten Update \(:15\)/.test(ui), "Zeile in der Karte vorher");
-});
-
-test("Einstellungen: Schalter «Garmin sofort» mit Anleitung (nur mit Schlüssel); pro Gerät", () => {
-  const f = R("js/v59.js");
-  assert.ok(f.includes("data-es-sofort") && f.includes("sofortSetzen") && f.includes("ROUTINE_FIRE_URL") && f.includes("ROUTINE_FIRE_TOKEN") && f.includes("claude.ai/code/routines"));
-});
-
-test("Ablauf garmin-sofort.yml: nur repository_dispatch «garmin-heute», keine Rechte, ohne Geheimnisse still, URL geprüft, Token nie ausgegeben", () => {
-  const y = R(".github/workflows/garmin-sofort.yml");
-  assert.ok(/repository_dispatch:\s*\n\s*types: \[garmin-heute\]/.test(y));
-  assert.ok(/permissions: \{\}/.test(y));
-  assert.ok(/if \[ -z "\$ROUTINE_FIRE_URL" \] \|\| \[ -z "\$ROUTINE_FIRE_TOKEN" \]/.test(y) && /exit 0/.test(y), "nicht eingerichtet: kein Fehler");
-  assert.ok(/https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/\*\/fire/.test(y), "URL-Form geprüft");
-  assert.ok(/anthropic-beta: experimental-cc-routine-2026-04-01/.test(y) && /Authorization: Bearer \$ROUTINE_FIRE_TOKEN/.test(y));
-  assert.ok(!/echo[^\n]*ROUTINE_FIRE_TOKEN/.test(y) && !/set -x/.test(y), "Token nie ausgeben");
-  assert.ok(!/checkout|SPUREN_PW|data\.enc/.test(y), "kein Zugriff auf das Repository oder das Seitenpasswort");
-  assert.ok(R("js/eingang.js").includes('"garmin-heute"'), "gleicher Ereignisname wie die Seite");
-});
-test("Ablauf: das Shell-Skript im Ablauf ist syntaktisch in Ordnung", () => {
-  const y = R(".github/workflows/garmin-sofort.yml"), i = y.indexOf("run: |\n") + 7, sh = y.slice(i).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
-  const tmp = path.join(require("node:os").tmpdir(), `gs-${process.pid}.sh`);
-  fs.writeFileSync(tmp, sh); try { execFileSync("bash", ["-n", tmp]); } finally { fs.unlinkSync(tmp); }
-});
-
-test("Doku: Anleitung beschreibt Einrichtung und Grenzen", () => {
-  const g = R("docs/anleitung/garmin.md"), c = R("CHANGELOG.md");
-  assert.ok(/garmin-sofort-1\.0/.test(g) && /ROUTINE_FIRE_TOKEN/.test(g));
-  assert.ok(/V9\.99\.30/.test(c) && /anpassung-bild-1\.0/.test(c) && /garmin-sofort-1\.0/.test(c));
-});
-
-test("sw.js: Cache-Name V9.99.30", () => { assert.match(R("sw.js"), /notebook-v99(?:930-coach-bild-2026-12-10|931-intensitaet-2026-12-11)/); });
+test("sw.js: Cache-Name V9.99.30", () => { assert.match(R("sw.js"), /notebook-v99(?:930-coach-bild-2026-12-10|931-intensitaet-2026-12-11|932-ergebnis-bild-2026-12-11)/); });
 test("Syntax aller geänderten Dateien", () => {
   for (const f of ["js/v83.js", "js/v83-ui.js", "js/eingang.js", "js/v59.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);
 });
