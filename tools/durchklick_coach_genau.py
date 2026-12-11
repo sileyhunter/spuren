@@ -79,7 +79,7 @@ def main():
         pruefe("Überschuss-Frage da", "kürzen?" in t1 and "Annehmen" in t1, t1[:300])
         det = s.evaluate("""() => [...document.querySelectorAll('#coach .co-v > .co-bild .co-z')].map((z) => ({ text: z.innerText.replace(/\\s+/g, ' ').trim(), gruen: (z.querySelector('.co-gruen') || {}).innerText || '', profil: !!z.querySelector('.co-zb svg.profil rect'), icon: !!z.querySelector('.mo-sp svg'), alt: z.classList.contains('alt') }))""")
         koepfe = s.evaluate("() => [...document.querySelectorAll('#coach .co-v > .co-bild .co-h')].map((h) => h.innerText.trim())")
-        pruefe("Bild-Zeile: Abschnitt «Geändert», Dauer alt → neu in Grün, Symbol, Profil-Bild, Zahlen (Watt, Puls) in einer kleinen Zeile", koepfe == ["Geändert"] and len(det) == 1 and "1 h 30 min" in det[0]["gruen"] and "→" in det[0]["gruen"] and det[0]["profil"] and det[0]["icon"] and " W" in det[0]["text"] and "Puls" in det[0]["text"], str(det) + str(koepfe))
+        pruefe("Bild-Zeile: Abschnitt «Geändert», Dauer alt → neu in Grün, Symbol, Profil-Bild, Zahlen (Watt, Puls) in einer kleinen Zeile", koepfe == ["Geändert"] and len(det) == 1 and "1 h 30 min" in det[0]["gruen"].replace("\u00a0", " ") and "→" in det[0]["gruen"] and det[0]["profil"] and det[0]["icon"] and " W" in det[0]["text"] and "Puls" in det[0]["text"], str(det) + str(koepfe))
         pruefe("wenig Text: die Karte hat keine alte Textliste mehr und die zweite Option nur hinter «Oder»", s.evaluate("() => !document.querySelector('#coach .co-detail') && !document.querySelector('#coach .co-opt.co-alt')"))
         pruefe("nirgends NaN oder undefined", "NaN" not in t1 and "undefined" not in t1, t1[:300])
         s.locator("#coach").scroll_into_view_if_needed()

@@ -222,7 +222,7 @@ test("index.html lädt die zwei Dateien nach den Bausteinen und dem Intensitäts
 test("sw.js: Dateien im Offline-Paket, neuer Cache-Name", () => {
   const s = R("sw.js");
   for (const f of ["js/laktat.js", "js/laktat-ui.js"]) assert.ok(s.includes(`"${f}"`), f);
-  assert.match(s, /const CACHE = "notebook-v99(?:933-laktat|934-zyklus-mind)-2026-12-11"/);
+  assert.match(s, /const CACHE = "notebook-v99(?:933-laktat|934-zyklus-mind|935-umbruch)-2026-12-11"/);
 });
 
 test("Die Karte «Laktat und Schwellen» öffnet das Blatt; «Alle Details» führt in die alte Seite mit gleicher Sportart", () => {

@@ -1,5 +1,10 @@
 # Änderungen
 
+## V9.99.35 · 11.12.2026 · Bild-Zeilen brechen nicht mitten in der Angabe um (bild-umbruch-1.0)
+Beim Ansehen des Ergebnisblatts mit acht Änderungen auf einmal (Demo-Daten) fiel auf: «1 h 5 min» und «Di., 8. → Sa., 12. Dez.» rissen bei schmalem Platz mitten in der Angabe auseinander.
+- In den Bild-Zeilen (Ergebnisblatt und Coach-Karte) sind die Leerzeichen innerhalb einer Dauer («1 h 5 min») und vor dem Pfeil («2 h → 1 h 30 min») geschützt: Umbruch nur noch zwischen den Angaben, nicht mitten drin.
+- `js/v83-ui.js` (`NB`, `dauerK`, Pfeile bei Verschoben, Dauer und Tausch), `tools/durchklick_coach_genau.py` (Prüfung unabhängig von geschützten Leerzeichen), `sw.js` (Cache `notebook-v99935-umbruch-2026-12-11`), `tests/test_v99935.cjs`.
+
 ## V9.99.34 · 11.12.2026 · Zyklus-Blatt: bei «mind.» kein falsches «unter» (zyklus-mind-1.0)
 Silas am 11.12.2026: «ja beheben» (Randfall, den die Prüfung mit echten Wochen gefunden hatte).
 - Steht bei «Mein Plan» ein «mind.» (einzelne Einheiten ohne TL ≈, z. B. Tests oder Schwimmen ohne CSS-Test), ist die Zahl nur eine Untergrenze. Das Blatt «Gesamtumfang» sagte trotzdem «unter dem Bereich» oder «im Bereich des Vorschlags». Jetzt: liegt schon die Untergrenze über dem Bereich, steht «Mein Plan liegt schon jetzt über dem Bereich des Vorschlags»; sonst «TL ≈ von Mein Plan ist noch unvollständig (Einheiten ohne TL ≈): «unter» oder «im Bereich» lässt sich erst mit vollständigen Zahlen sagen.» Ohne «mind.» ändert sich nichts.

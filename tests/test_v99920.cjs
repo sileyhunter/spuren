@@ -35,5 +35,5 @@ test("Dokumentation und Cache führen V9.99.20", () => {
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.20 /);
   assert.match(R("docs/anleitung/plan.md"), /kopf-klein-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.20/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind)-2026-12-1[01]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch)-2026-12-1[01]"/);
 });

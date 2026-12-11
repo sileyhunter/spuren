@@ -216,7 +216,8 @@
    *  Getauscht = alt durchgestrichen, Tauschzeichen, neu; Geändert = Tag oder Dauer in Grün; Hinzugefügt; Entfällt. Die Zahlen (Pace bzw. Watt und Puls) stehen als eine kleine Zeile unter dem Titel. */
   const SPK = (sp) => `var(--sp-${["rad", "lauf", "schwimm", "wandern", "ski"].includes(sp) ? sp : "andere"})`;
   const tagK = (d) => (window.V78 && window.V78.tagText ? window.V78.tagText(d).replace(/^([A-Za-zÄÖÜäöü]{2})[A-Za-zÄÖÜäöü]*,/, "$1.,") : d);   // «Mittwoch, 9. Dez.» → «Mi., 9. Dez.»
-  const dauerK = (m) => (V6() && V6().dauerText ? V6().dauerText(m * 60) : `${m} min`);
+  const NB = "\u00a0";   // geschütztes Leerzeichen: «1 h 5 min» und «a →» brechen nicht mitten in der Angabe um (bild-umbruch-1.0)
+  const dauerK = (m) => (V6() && V6().dauerText ? V6().dauerText(m * 60) : `${m} min`).replace(/ /g, NB);
   function profilBild(e, h) {
     try {
       const sk = window.TR && window.TR.zonen && C && C.D ? window.TR.zonen(C.D.zonen).skalen : null;
@@ -245,7 +246,7 @@
     if (S.neu.length) html.push(kopf("plus", "Hinzugefügt") + S.neu.map((x) => zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)).join(""));
     if (S.tausch.length) html.push(kopf("tausch", "Getauscht") + S.tausch.map((x) => `${zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)}<div class="co-tz" aria-hidden="true">${W.icon("tausch", 16)}</div>${zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)}`).join(""));
     if (S.aendern.length) html.push(kopf("stift", "Geändert") + S.aendern.map((x) => {
-      const n = x.neu, info = x.verschoben ? `<span class="co-gruen">${esc(n.date.slice(0, 7) === n.nach.slice(0, 7) ? tagK(n.date).replace(/ [^ ]+$/, "") : tagK(n.date))} → ${esc(tagK(n.nach))}</span> · ${n.vorMin != null && n.vorMin !== n.min ? `<span class="co-gruen">${esc(dauerK(n.vorMin))} → ${esc(dauerK(n.min))}</span>` : esc(dauerK(n.min))}` : `${esc(tagK(n.date))} · <span class="co-gruen">${esc(dauerK(x.alt.min))} → ${esc(dauerK(n.min))}</span>`;
+      const n = x.neu, info = x.verschoben ? `<span class="co-gruen">${esc(n.date.slice(0, 7) === n.nach.slice(0, 7) ? tagK(n.date).replace(/ [^ ]+$/, "") : tagK(n.date))}${NB}→ ${esc(tagK(n.nach))}</span> · ${n.vorMin != null && n.vorMin !== n.min ? `<span class="co-gruen">${esc(dauerK(n.vorMin))}${NB}→ ${esc(dauerK(n.min))}</span>` : esc(dauerK(n.min))}` : `${esc(tagK(n.date))} · <span class="co-gruen">${esc(dauerK(x.alt.min))}${NB}→ ${esc(dauerK(n.min))}</span>`;
       return zeileHTML(n, info, false);
     }).join(""));
     if (S.weg.length) html.push(kopf("schliessen", "Entfällt") + S.weg.map((x) => zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)).join(""));
