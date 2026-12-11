@@ -2523,3 +2523,9 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .es > label.row > span, .es-l label.row > span { flex: 1 1 auto; min-width: 0; }
 .es > label.row > input[type="checkbox"], .es-l label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .es-thema label.row { flex-basis: 100%; }
+/* V9.99.23 profil-kopf-1.0: Initiale im Kreis, Zeile «Mitglied seit» in Kapitälchen, Datenzeile leise darunter, Namensfeld unter den Knöpfen */
+.es-profil .es-ini { font: 700 30px/1 var(--f-body); color: var(--fg); }
+.es-profil .pf-titel .pf-daten { font: 500 12.5px/1.35 var(--f-body); color: var(--muted); }
+.es-profil .pf-name-form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 2px; }
+.es-profil .pf-name-form input { flex: 1 1 180px; min-width: 0; max-width: 260px; padding: 10px 12px; font: 500 16px/1.3 var(--f-body); }
+.es-profil .pf-name-form .btn { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--fg); font: 600 14px/1.3 var(--f-body); text-decoration: none; }

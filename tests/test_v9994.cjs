@@ -114,5 +114,5 @@ test("Oberfläche: eigene Ansicht in Analyse, Skripte in index.html und sw.js, D
 test("CSS ohne feste Farben, Cache nachgeführt", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("V9.99.4 rennen-1.0"));
   assert.ok(a.length > 200 && !/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen)-2026-12-(?:09|10)/);
+  assert.match(R("sw.js"), /notebook-v99(?:94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf)-2026-12-(?:09|10)/);
 });

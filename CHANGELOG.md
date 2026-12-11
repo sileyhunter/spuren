@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.23 · 11.12.2026 · Profil-Kopf wie bei enduco: Name und «Mitglied seit» (profil-kopf-1.0)
+Silas am 11.12.2026 («Mitglied seit: Eröffnungsdatum der Webseite eingeben; mach es wie bei enduco oder so, wie es am logischsten ist»). enduco zeigt im Profil den Kreis, den Namen und «Mitglied seit».
+- **Kopf im Bereich Profil:** Kreis (Foto, sonst die Initiale des Namens, sonst das Personen-Symbol), darunter der Name (ohne Namen «Dein Profil»), die Zeile «Mitglied seit 30. Oktober 2026» in Kapitälchen und leiser darunter «Trainingsdaten seit … · N Aktivitäten».
+- **«Mitglied seit»** ist der Tag, an dem die Seite eröffnet wurde (Repository erstellt am 30.10.2026); fest im Code (`MITGLIED_SEIT` in `js/v59.js`).
+- **Name:** «Name festlegen» bzw. «Name ändern» unter dem Kreis öffnet ein Feld (höchstens 40 Zeichen, Leerzeichen bereinigt, `<` und `>` fallen weg, leer entfernt den Namen). Der Name steht nicht im Code und nicht im Repository; er bleibt wie das Foto nur auf diesem Gerät (localStorage «sf.profilname», in der Demo mit Vorsatz «demo.»).
+- `js/v59.js`, `css/v6.css`, `sw.js` (Cache `notebook-v99923-profil-kopf-2026-12-10`), `tests/test_v99923.cjs`, `tools/durchklick_profil.py`.
+
 ## V9.99.22 · 11.12.2026 · Einstellungen aufgeräumt (einstellungen-ordnung-1.0)
 Silas am 10.12.2026 («Einstellungen aufräumen wie enduco: schlichte Liste, jedes nur an einem Ort»). Das Blatt «Einstellungen» führte oben noch einmal dieselben Zeilen wie der Bereich Profil (Planeinstellungen, Trainingszonen, Laktat, Testkalender, Trainingsmodell, Labor, Methodische Grundlagen, Enduco-Datenbestand).
 - **Profil** (Bereich der Leiste): Ressourcen, Training, Allgemein – hier stehen die Zeilen zu Training und Labor, jede einmal.

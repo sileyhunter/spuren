@@ -19,6 +19,24 @@
    * → mitten quadratisch zugeschnitten, auf 256 px verkleinert, als JPEG (ohne EXIF, ohne Ort) nur auf diesem Gerät gespeichert (localStorage «sf.profilbild»). Es gelangt nie ins Repository,
    * nie in die Demo-Daten und nie in eine Sicherung. Das Bild ersetzt auch das Symbol oben rechts. */
   const PB_KEY = "sf.profilbild", PB_PX = 256;
+  /* V9.99.23 profil-kopf-1.0 (Silas am 11.12.2026: «Mitglied seit: Eröffnungsdatum der Webseite eingeben; mach es wie bei enduco»): der Kopf im Bereich Profil zeigt wie bei enduco Kreis, Name und
+   * «Mitglied seit». Der Name steht nicht im Code, du gibst ihn im Profil ein; er bleibt wie das Foto nur auf diesem Gerät (localStorage «sf.profilname»). Ohne Foto zeigt der Kreis die Initiale.
+   * «Mitglied seit» ist der Tag, an dem die Seite eröffnet wurde (Repository erstellt am 30.10.2026). */
+  const PN_KEY = "sf.profilname", PN_MAX = 40, MITGLIED_SEIT = "2026-10-30";
+  const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const datumLang = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? `${+m[3]}. ${MONATE[+m[2] - 1]} ${m[1]}` : ""; };
+  const profilname = () => { const n = lsGet(PN_KEY); return n && typeof n === "string" ? n : ""; };
+  const kreisHTML = (px) => { const b = lsGet(PB_KEY); if (b && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b)) return profilbildHTML(px); const n = profilname(); return n ? `<span class="es-ini" aria-hidden="true">${esc(Array.from(n)[0].toLocaleUpperCase("de-CH"))}</span>` : profilbildHTML(px); };
+  V.profilnameSetzen = function (t) { const n = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, PN_MAX); lsSet(PN_KEY, n || null); return n; };
+  V.profilnameFormular = function (el) {
+    if (!el || el.querySelector(".pf-name-form")) return;
+    const reihe = el.querySelector(".es-av-k"); if (!reihe) return;
+    reihe.insertAdjacentHTML("afterend", `<form class="pf-name-form" novalidate><input id="pf-name-in" type="text" maxlength="${PN_MAX}" autocomplete="off" autocapitalize="words" placeholder="Dein Name" aria-label="Dein Name" value="${esc(profilname())}"><button class="btn" type="submit" data-pn="ok">Speichern</button><button class="btn" type="button" data-pn="abbr">Abbrechen</button></form>`);
+    const f = el.querySelector(".pf-name-form"), inp = f.querySelector("input");
+    f.onsubmit = (ev) => { ev.preventDefault(); V.profilnameSetzen(inp.value); V.profilSeite(); };
+    f.querySelector('[data-pn="abbr"]').onclick = () => f.remove();
+    inp.focus();
+  };
   const profilbildHTML = (px) => { const b = lsGet(PB_KEY); return b && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b) ? `<img src="${b}" alt="" width="${PB_PX}" height="${PB_PX}">` : ico("person", px || 34); };
   /** Datei → quadratisches JPEG (data-URL). Dreht nach EXIF, schneidet mittig zu. Wirft bei Nicht-Bildern. */
   V.profilbildVerkleinern = async function (datei) {
@@ -49,14 +67,14 @@
     const sagen = (t, fehler) => { if (msg) { msg.textContent = t; msg.classList.toggle("down", !!fehler); } };
     const knopf = ov.querySelector('[data-pb="wahl"]'); if (knopf) knopf.onclick = () => inp.click();
     const weg = ov.querySelector('[data-pb="weg"]');
-    if (weg) weg.onclick = () => { lsSet(PB_KEY, null); V.profilbildAnwenden(); if (kreis) kreis.innerHTML = profilbildHTML(34); weg.remove(); if (knopf) knopf.textContent = "Foto wählen"; sagen("Foto entfernt."); };
+    if (weg) weg.onclick = () => { lsSet(PB_KEY, null); V.profilbildAnwenden(); if (kreis) kreis.innerHTML = kreisHTML(34); weg.remove(); if (knopf) knopf.textContent = "Foto wählen"; sagen("Foto entfernt."); };
     inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
       try {
         sagen("Foto wird verkleinert …");
         const url = await V.profilbildVerkleinern(f);
         try { localStorage.setItem(lsKey(PB_KEY), url); } catch (e) { throw new Error("Auf diesem Gerät ist kein Platz zum Speichern (Seitendaten im Browser voll)."); }
-        V.profilbildAnwenden(); if (kreis) kreis.innerHTML = profilbildHTML(34);
+        V.profilbildAnwenden(); if (kreis) kreis.innerHTML = kreisHTML(34);
         if (knopf) knopf.textContent = "Foto ändern";
         if (!ov.querySelector('[data-pb="weg"]') && knopf) { const w2 = document.createElement("button"); w2.className = "btn"; w2.type = "button"; w2.dataset.pb = "weg"; w2.textContent = "Entfernen"; knopf.after(w2); V.profilbildBinden(ov); }
         sagen("Profilbild gespeichert (nur auf diesem Gerät).");
@@ -468,11 +486,12 @@
     const el = $("profil-seite"); if (!el || !C) return;
     const zeile = (z, ic, t, u) => `<li><button type="button" data-esz="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ico("weiter", 18)}</button></li>`;
     const A0 = (C.D.activities || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
-    el.innerHTML = `<div class="es-profil pf-kopf"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${profilbildHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
-        <div class="pf-titel"><b>Dein Profil</b>
-        <small>${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</small>${(() => { const u = window.V75UI, j = u && u.statusJetzt ? u.statusJetzt() : { art: "aktiv" }; return u && u.status ? `<button type="button" class="pf-status${j.art === "aktiv" ? "" : " an"}" data-pf-status aria-label="Status ändern: ${esc(u.statusText(j.art))}">${u.statusSym(j.art, 16)}<span>${esc(u.statusText(j.art))}</span>${ico("weiter", 14)}</button>` : ""; })()}</div>
-        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}</div>
-        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Das Foto bleibt auf diesem Gerät, es wird nirgends gespeichert oder gesendet.</p></div>
+    el.innerHTML = `<div class="es-profil pf-kopf"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${kreisHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
+        <div class="pf-titel"><b>${esc(profilname() || "Dein Profil")}</b>
+        <small>Mitglied seit ${esc(datumLang(MITGLIED_SEIT))}</small>
+        <span class="pf-daten">${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</span>${(() => { const u = window.V75UI, j = u && u.statusJetzt ? u.statusJetzt() : { art: "aktiv" }; return u && u.status ? `<button type="button" class="pf-status${j.art === "aktiv" ? "" : " an"}" data-pf-status aria-label="Status ändern: ${esc(u.statusText(j.art))}">${u.statusSym(j.art, 16)}<span>${esc(u.statusText(j.art))}</span>${ico("weiter", 14)}</button>` : ""; })()}</div>
+        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}<button class="btn" type="button" data-pn="aendern">${profilname() ? "Name ändern" : "Name festlegen"}</button></div>
+        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Foto und Name bleiben auf diesem Gerät, sie werden nirgends gespeichert oder gesendet.</p></div>
       <section class="es" id="pf-res"><h3>Ressourcen</h3><ul class="v6-aktionen">
         ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}</ul></section>
       <section class="es" id="pf-train"><h3>Training</h3><ul class="v6-aktionen">
@@ -487,6 +506,7 @@
         ${zeile("labor", "trend", "Labor", "Rechennachweise, Modellversionen, Datenqualität, Enduco im Einzelnen")}
         ${zeile("bibliothek", "plan", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
     V.profilbildBinden(el);
+    const pnB = el.querySelector('[data-pn="aendern"]'); if (pnB) pnB.onclick = () => V.profilnameFormular(el);
     const stB = el.querySelector("[data-pf-status]"); if (stB) stB.onclick = () => window.V75UI.status(() => V.profilSeite());      // V9.99.1 status-1.0
     const marke = () => { const b = el.querySelector('[data-esz="plan-einstellungen"] b'); if (!b) return; const m = b.querySelector(".pe-geaendert"); const n = window.V75UI && window.V75UI.entwurfAnzahl ? window.V75UI.entwurfAnzahl() : 0;
       if (n && !m) b.insertAdjacentHTML("beforeend", ' <span class="pe-geaendert">Geändert</span>'); else if (!n && m) m.remove(); };
