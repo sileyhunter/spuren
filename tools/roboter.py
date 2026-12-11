@@ -667,9 +667,21 @@ def sz_plan(s):
     with s.schritt("Plan öffnen", kritisch=True):
         s.pruefe("Plan zeigt Phasen", s.p.locator(".pl-ph-k").count() > 0)
         s.lage("Plan Start")
-    with s.schritt("Plan: erste Phase öffnen"):
+    with s.schritt("Plan: erste Phase öffnen (Phasenblatt mit Wochen)"):
         s.tippe(s.p.locator(".pl-ph-k").first)
+        s.pruefe("Phasenblatt zeigt Wochen mit Pille", s.p.locator("#v59-ov .pb-w .pb-pille").count() > 0)
         s.lage("Phase")
+        for _ in range(2):                                       # ‹ › blättern, solange es weitere Phasen gibt
+            nxt = s.p.locator("#v59-ov .pb-pf[data-pb='1']")
+            if nxt.count() and nxt.is_enabled():
+                s.tippe(nxt)
+        blatt_zu(s)
+    with s.schritt("Plan: Alle anzeigen (volle Phasenliste)"):
+        if s.p.locator(".pl-alle").count():
+            s.tippe(s.p.locator(".pl-alle").first)
+            s.pruefe("volle Liste zeigt Einträge", s.p.locator("#v59-ov .pl-voll .pl-st").count() > 0)
+            s.lage("Phasen alle")
+            blatt_zu(s)
     durchgehen(s, "plan", lambda: s.klick(s.p.get_by_role("button", name="Plan verwalten").first), "Plan verwalten", cap=8)
     durchgehen(s, "plan", lambda: s.klick(s.p.get_by_role("button", name="Sonderphase").first), "Sonderphase", cap=4)
     durchgehen(s, "profil", lambda: s.klick(s.p.locator("#profil-seite [data-esz=einstellungen]")), "Einstellungen", cap=8)

@@ -2675,3 +2675,28 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .er-mon[data-fokus="ermuedung"] .er-s-fit, .er-mon[data-fokus="ermuedung"] .er-s-form, .er-mon[data-fokus="ermuedung"] .er-fl { opacity: .25; }
 .er-mon[data-fokus="form"] .er-s-fit, .er-mon[data-fokus="form"] .er-s-erm, .er-mon[data-fokus="form"] .er-fl { opacity: .25; }
 @media (max-width: 360px) { .er-wrap .td-kz { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; } }
+
+/* V9.99.37 phase-blatt-1.0: Phase antippen = Blatt mit Wochen (Tage + Pille), «Alle anzeigen» = volle Liste mit Lager, Urlaub, Krank */
+.pb-kopf { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.pb-t { text-align: center; min-width: 0; } .pb-t h2 { margin: 0; font-size: 22px; } .pb-t p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.pb-pf { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+.pb-pf:disabled { opacity: .3; cursor: default; }
+.pb-wochen { list-style: none; margin: 0; padding: 14px 8px; background: var(--surface-2); border-radius: 22px; display: flex; flex-direction: column; gap: 16px; }
+.pb-w button { width: 100%; border: 0; background: none; color: var(--fg); font-family: var(--f-body); display: flex; flex-direction: column; gap: 8px; padding: 0; cursor: pointer; text-align: center; }
+.pb-tage { display: grid; grid-template-columns: repeat(7, 1fr); }
+.pb-tage i { font: 600 16px/28px var(--f-body); font-style: normal; font-variant-numeric: tabular-nums; }
+.pb-tage i.heute { background: var(--accent); color: var(--pl-weiss); border-radius: 50%; width: 28px; justify-self: center; }
+.pb-pille { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; padding: 9px 10px; border-radius: 999px; background: var(--btn-2); border: 1.5px solid transparent; font-size: 13px; }
+.pb-pille b { font-weight: 600; } .pb-art { white-space: nowrap; }
+.pb-z { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .pb-z b { color: var(--fg); }
+.pb-w.jetzt .pb-pille { border-color: var(--good); }
+.pb-w.war .pb-tage, .pb-w.war .pb-pille { opacity: .72; }
+.pb-fl { color: var(--pl-rennen); display: inline-flex; }
+.pb-w button:focus-visible, .pb-pf:focus-visible { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 2px; border-radius: 12px; }
+.pb-titel { text-align: center; margin: 4px 0 14px; font-size: 22px; }
+.pl-voll { margin-bottom: 8px; }
+.pl-st.pl-so .pl-marke { left: 1px; top: 19px; width: 24px; height: 24px; display: grid; place-items: center; }
+.pl-st.pl-so .pl-marke.pl-so-lager { background: var(--pl-lager); color: var(--pl-lager-fg); }
+.pl-st.pl-so .pl-marke.pl-so-urlaub { background: var(--pl-saeule); color: var(--pl-weiss); }
+.pl-st.pl-so .pl-marke.pl-so-krank { background: var(--warn); color: var(--bg); }
+.pl-ro { cursor: default; }

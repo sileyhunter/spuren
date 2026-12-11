@@ -53,18 +53,54 @@
   }
 
   /* ---------- Phasen als Zeitstrahl ---------- */
-  /** V9.74.0 phasen-wochen-1.0: Dauer und Training Score je Woche beim Aufklappen – dieselbe Rechnung wie das Wochenband im Kalender (V78UI.wochenZahlenFuer:
-   *  Mein Plan, sonst absolviert; «≥» wenn die Last offen ist). Erst beim Aufklappen gerechnet, nicht für alle Wochen der Saison auf einmal. */
-  function wochenZahlenFuellen(ul) {
+  /* V9.99.37 phase-blatt-1.0 (Silas 11.12.2026: «sieht dies aus wie auf enduco?»): wie bei enduco öffnet eine Phase ein Blatt (Name, Zeitraum, ‹ ›, je Woche die Tage und eine Pille
+   *  «Phase | Wochenart · Dauer · TL»); «Alle anzeigen» öffnet die ganze Saison als Liste mit Lager, Urlaub, Krank und Rennen als eigenen Einträgen. */
+  const MON = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
+  const dlang = (iso) => { const [y, m, d] = iso.split("-"); return `${+d}. ${MON[+m - 1]} ${y}`; };
+  const dtage = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5) + 1;
+  const dauerT = (von, bis) => { const t = dtage(von, bis), w = Math.floor(t / 7), r = t % 7; return w ? `${w} ${w === 1 ? "Woche" : "Wochen"}${r ? ` ${r} T.` : ""}` : `${t} ${t === 1 ? "Tag" : "Tage"}`; };
+  let ST = null;                                   // Zustand für die Blätter: { ph: [Phasen], ART, h }
+  function wochenZahlenPille(ul) {
     const V = window.V78UI; if (!V || !V.wochenZahlenFuer) return;
     const felder = [...ul.querySelectorAll("[data-kwz]")]; if (!felder.length) return;
-    const Z = V.wochenZahlenFuer(felder.map((f) => f.dataset.kwz));
+    const Z = V.wochenZahlenFuer(felder.map((f) => f.dataset.kwz)), W = V6();
     felder.forEach((f) => {
       const z = Z.get(f.dataset.kwz); if (!z) { f.textContent = "–"; return; }
-      f.innerHTML = `<b>${esc(z.h)}</b><span aria-hidden="true"> · </span><b>${esc(String(z.tl).replace(/^mind\. /, "≥ "))} TL</b> <small>${esc(z.was)}</small>`;
+      f.innerHTML = `<b>${esc(z.h)}</b>${W.icon("uhr", 14)}<b>${esc(String(z.tl).replace(/^mind\. /, "≥ "))} TL</b><span class="sr-only"> ${esc(z.was)}</span>`;
       f.title = `${z.was}: ${z.h}, TL ${z.tl}`;
     });
   }
+  P.phasenBlatt = function (i) {
+    const V59 = window.V59; if (!ST || !V59 || !ST.ph[i]) return;
+    const W = V6(), e = ST.ph[i], h = ST.h, ART = ST.ART;
+    const woche = (w) => {
+      const jetzt = h >= w.woche && h <= FK().addDays(w.woche, 6), art = ART.get(w.woche), mo = w.woche;
+      const tage = [0, 1, 2, 3, 4, 5, 6].map((k) => { const d = FK().addDays(mo, k); return `<i${d === h ? ' class="heute"' : ""}>${+d.slice(8)}</i>`; }).join("");
+      const wa = art ? art.text : w.erholung ? "Erholung" : "";
+      const flagge = (w.rennen || []).length ? `<span class="pb-fl" title="${esc((w.rennen || []).join(", "))}">${W.icon("flagge", 13)}</span>` : "";
+      return `<li class="pb-w${jetzt ? " jetzt" : ""}${mo < h && !jetzt ? " war" : ""}"><button type="button" data-kwblatt="${esc(mo)}" aria-label="KW ${W.isoWoche(mo)}: Wochenblatt öffnen">
+        <span class="pb-tage" aria-hidden="true">${tage}</span>
+        <span class="pb-pille"><b class="pb-art">${esc(e.name)}${wa ? ` | ${esc(wa)}` : ""}</b>${flagge}<span class="pb-z" data-kwz="${esc(mo)}"></span></span></button></li>`;
+    };
+    const pf = (d, ic, txt) => `<button type="button" class="pb-pf" data-pb="${d}" aria-label="${txt}"${ST.ph[i + d] ? "" : " disabled"}>${W.icon(ic, 20)}</button>`;
+    const ov = V59.blatt("phase", `<div class="pb-kopf">${pf(-1, "zurueck", "Vorherige Phase")}<div class="pb-t"><h2 id="v59-ov-h" tabindex="-1">${esc(e.name)}</h2><p class="sub">${esc(dlang(e.von))} – ${esc(dlang(e.bis))}</p></div>${pf(1, "weiter", "Nächste Phase")}</div>
+      <ol class="pb-wochen">${e.wochen.map(woche).join("")}</ol>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Schliessen">${W.icon("zurueck", 22)}</button></div>`);
+    ov.querySelectorAll("[data-pb]").forEach((b) => (b.onclick = () => P.phasenBlatt(i + Number(b.dataset.pb))));
+    ov.querySelectorAll("[data-kwblatt]").forEach((b) => (b.onclick = () => window.V66UI && window.V66UI.wochenblatt(b.dataset.kwblatt)));
+    wochenZahlenPille(ov.querySelector(".pb-wochen"));
+    const jetzt = ov.querySelector(".pb-w.jetzt"); if (jetzt && jetzt.scrollIntoView) jetzt.scrollIntoView({ block: "center" });
+  };
+  P.alleBlatt = function () {
+    const V59 = window.V59; if (!ST || !V59) return;
+    const W = V6(), ov = V59.blatt("phasen-alle", `<h2 id="v59-ov-h" class="pb-titel" tabindex="-1">Trainingsphasen</h2>
+      <ol class="pl-zeit pl-voll">${ST.alle.join("")}</ol>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Schliessen">${W.icon("zurueck", 22)}</button></div>`);
+    ov.querySelectorAll("[data-plph]").forEach((b) => (b.onclick = () => P.phasenBlatt(Number(b.dataset.plph))));
+    ov.querySelectorAll("[data-plrennen]").forEach((b) => (b.onclick = () => { V59.schliessen(); if (window.APP) window.APP.showTab("plan-rennen"); }));
+    ov.querySelectorAll("[data-plso]").forEach((b) => (b.onclick = () => { const U = window.V75UI, f = b.dataset.plso === "lager" ? U && U.lager : U && U.urlaub; if (f) f.call(U, () => P.zeichnen()); }));
+    const aktiv = ov.querySelector(".pl-st.aktiv"); if (aktiv && aktiv.scrollIntoView) aktiv.scrollIntoView({ block: "center" });
+  };
   function phasenZeichnen(S) {
     const box = $("pl-phasen"); if (!box) return;
     const W = V6(), h = heuteISO();
@@ -73,46 +109,46 @@
     const L = S.alle && S.ab ? S.alle.filter((w) => w.woche >= S.ab) : S.wochen;
     const seg = W.phasenSegmente(L, h), R = rennen();
     const ART = window.V66 ? window.V66.wochenart(window.V75UI && window.V75UI.wochenMitLager ? window.V75UI.wochenMitLager(S.alle || S.wochen) : (S.alle || S.wochen)) : new Map();   // V9.99.17: wie geplant (Lager)   // V6.6 wochenblatt-1.0: Belastung 1–3, Erholung, Taper, Rennwoche
-    const items = [];
     // plan-enduco-1.0: senkrechter Balken – erledigt grün, ▶ = jetzt, Flagge = Rennen. Sichtbar sind das letzte Rennen, die laufende Phase und das Nächste.
-    const rennZeile = (r, war) => `<li class="pl-st pl-ziel${r.prio === "A" ? " a" : ""}${war ? " war" : ""}"><button type="button" class="pl-zk" data-plrennen><span class="pl-marke flagge" aria-hidden="true">${W.icon("flagge", 14)}</span>
+    const rennZeile = (r, war) => `<li class="pl-st pl-ziel${r.prio === "A" ? " a" : ""}${war ? " war" : ""}" data-von="${esc(r.date)}"><button type="button" class="pl-zk" data-plrennen><span class="pl-marke flagge" aria-hidden="true">${W.icon("flagge", 14)}</span>
         <span class="pl-ph-t"><b>${esc(r.short || r.name)}</b><small>1 Tag · ${esc(dch(r.date))} · ${esc(r.prio)}-Rennen</small></span>${W.icon("weiter", 18)}</button></li>`;
+    // Sonderphasen aus den Planeinstellungen (Lager, Urlaub, Krank): nur in der vollen Liste
+    const sonder = (typ, von, bis, titel, icon, klick) => `<li class="pl-st pl-so${bis < h ? " war" : ""}${h >= von && h <= bis ? " jetzt" : ""}" data-von="${esc(von)}"><${klick ? `button type="button" data-plso="${typ}"` : `div`} class="pl-zk${klick ? "" : " pl-ro"}"><span class="pl-marke pl-so-${typ}" aria-hidden="true">${W.icon(icon, 14)}</span>
+        <span class="pl-ph-t"><b>${esc(titel)}</b><small>${esc(dauerT(von, bis))} · ${esc(dkurz(von))} – ${esc(dch(bis))}</small></span>${klick ? W.icon("weiter", 18) : "<span></span>"}</${klick ? "button" : "div"}></li>`;
+    const E = window.V75UI && window.V75UI.einstellungen ? (window.V75UI.einstellungen() || {}) : {};
+    const sond = [];
+    for (const l of E.lager || []) sond.push(sonder("lager", l.von, l.bis, "Trainingslager", "zelt", true));
+    for (const u of E.urlaub || []) sond.push(sonder("urlaub", u.von, u.bis, u.notiz ? `Urlaub · ${u.notiz}` : "Urlaub", "sonne", true));
+    if (E.krank && E.krank.von && E.krank.bis) sond.push(sonder("krank", E.krank.von, E.krank.bis, "Krank", "warm", false));
+    if (E.status && E.status.art === "krank" && E.status.ab) sond.push(sonder("krank", E.status.ab, h > E.status.ab ? h : E.status.ab, "Krank", "warm", false));
+    const items = [], ph = [], alle = [];
     const letztes = R.filter((r) => r.date < h && r.date < (seg[0] ? seg[0].von : h)).pop();
     if (letztes) items.push(rennZeile(letztes, true));
     seg.forEach((s) => {
       const [name, farbe] = P.PHASE[s.phase] || [s.phase, "--muted"], n = s.wochen.length;
       const wa = s.aktiv ? s.wochen.find((w) => h >= w.woche && h <= FK().addDays(w.woche, 6)) : null;
       const wiText = wa && isNum(wa.phaseNr) && (wa.basis || wa.phase) === s.phase ? ` · Woche ${wa.phaseNr} von ${wa.phaseN}` : "";
-      const wochen = s.wochen.map((w) => {
-        const jetzt = h >= w.woche && h <= FK().addDays(w.woche, 6);
-        const art = ART.get(w.woche);
-        return `<li class="${jetzt ? "jetzt" : ""}${window.V66UI ? " pl-w-klick" : ""}" ${window.V66UI ? `data-kwblatt="${esc(w.woche)}" role="button" tabindex="0" aria-label="KW ${W.isoWoche(w.woche)}: Wochenblatt öffnen"` : ""}><span>KW ${W.isoWoche(w.woche)} · ${esc(dkurz(w.woche))}–${esc(dkurz(FK().addDays(w.woche, 6)))}</span>
-          <span class="pl-w-tags">${art ? `<em class="pl-tag${art.art === "erholung" ? " erh" : ""}">${esc(art.text)}</em>` : w.erholung ? `<em class="pl-tag erh">Erholung</em>` : ""}${(w.rennen || []).map((x) => `<em class="pl-tag rennen">${esc(x)}</em>`).join("")}</span>
-          <span class="pl-w-h" data-kwz="${esc(w.woche)}"></span></li>`;
-      }).join("");
-      items.push(`<li class="pl-st pl-ph${s.aktiv ? " aktiv" : ""}${s.bis < h ? " war" : ""}" style="--ph:var(${farbe})">
-        <button type="button" class="pl-ph-k" aria-expanded="false"><span class="pl-marke" aria-hidden="true"></span>
+      const idx = ph.length; ph.push({ name, farbe, von: s.von, bis: s.bis, wochen: s.wochen });
+      items.push(`<li class="pl-st pl-ph${s.aktiv ? " aktiv" : ""}${s.bis < h ? " war" : ""}" style="--ph:var(${farbe})" data-von="${esc(s.von)}">
+        <button type="button" class="pl-ph-k" data-plph="${idx}" aria-haspopup="dialog"><span class="pl-marke" aria-hidden="true"></span>
           <span class="pl-ph-t"><b>${esc(name)}${s.aktiv ? `<span class="sr-only"> (jetzt)</span>` : ""}</b><small>${s.aktiv && !wiText ? "noch " : ""}${n} ${n === 1 ? "Woche" : "Wochen"}${wiText} · ${esc(dkurz(s.von))} – ${esc(dch(s.bis))}</small></span>
-          ${W.icon("weiter", 18)}</button>
-        <ul class="pl-wochen" hidden>${wochen}</ul></li>`);
+          ${W.icon("weiter", 18)}</button></li>`);
       for (const r of R) if (r.date >= s.von && r.date <= s.bis) items.push(rennZeile(r, r.date < h));
     });
+    // volle Liste: Phasen, Rennen und Sonderphasen nach Beginn sortiert (vergangene Rennen, Urlaube und Krankheiten vor der laufenden Phase eingeschlossen)
+    const vorher = R.filter((r) => r.date < (seg[0] ? seg[0].von : h) && r !== letztes).map((r) => rennZeile(r, true));
+    for (const x of vorher.concat(items, sond)) alle.push(x);
+    alle.sort((a, b) => ((a.match(/data-von="([^"]+)"/) || [])[1] || "").localeCompare((b.match(/data-von="([^"]+)"/) || [])[1] || ""));   // stabil: gleiche Tage behalten die Reihenfolge
+    ST = { ph, ART, h, alle };
     const iA = items.findIndex((x) => x.startsWith(`<li class="pl-st pl-ph aktiv`)), bis = (iA < 0 ? 0 : iA) + 1;     // bis und mit dem Nächsten
-    const sicht = items.map((x, i) => (i > bis ? x.replace('<li class="pl-st ', '<li class="pl-st pl-mehr ') : x)), mehr = items.length > bis + 1;
-    box.innerHTML = `<ol class="pl-zeit${mehr ? " kurz" : ""}">${sicht.join("")}</ol>
-      ${mehr ? `<button type="button" class="pl-alle" aria-expanded="false"><b>Alle anzeigen</b>${W.icon("weiter", 18)}</button>` : ""}
+    const mehr = items.length > bis + 1 || sond.length > 0 || vorher.length > 0;
+    const sicht = items.map((x, i) => (i > bis ? x.replace('<li class="pl-st ', '<li class="pl-st pl-mehr ') : x));
+    box.innerHTML = `<ol class="pl-zeit${items.length > bis + 1 ? " kurz" : ""}">${sicht.join("")}</ol>
+      ${mehr ? `<button type="button" class="pl-alle" aria-haspopup="dialog"><b>Alle anzeigen</b>${W.icon("weiter", 18)}</button>` : ""}
       <p class="hint">Phasen rückwärts ab ${esc(S.haupt.name)} (${esc(S.regel)}): ${esc(S.annahmen)}. Vorschlag zur Orientierung – Mein Plan führt, Enduco steht als Referenz daneben. Wochenstunden überall gleich gezählt: nur Schwimmen, Rad und Laufen; «absolviert» = Bewegungszeit, «geplant» = Mein Plan (Krafttraining und andere Sportarten stehen in eigenen Zeilen).</p>`;
-    const alle = box.querySelector(".pl-alle");
-    if (alle) alle.onclick = () => { const kurz = box.querySelector(".pl-zeit").classList.toggle("kurz"); alle.setAttribute("aria-expanded", String(!kurz)); alle.querySelector("b").textContent = kurz ? "Alle anzeigen" : "Weniger anzeigen"; };
+    const alleB = box.querySelector(".pl-alle"); if (alleB) alleB.onclick = () => P.alleBlatt();
     box.querySelectorAll("[data-plrennen]").forEach((b) => (b.onclick = () => window.APP && window.APP.showTab("plan-rennen")));
-    // V6.6 wochenblatt-1.0: jede KW antippen → Wochenblatt (Wochenart, Stunden, TL ≈, Schlüsseleinheiten)
-    box.querySelectorAll("[data-kwblatt]").forEach((li) => { li.onclick = () => window.V66UI.wochenblatt(li.dataset.kwblatt);
-      li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.V66UI.wochenblatt(li.dataset.kwblatt); } }; });
-    box.querySelectorAll(".pl-ph-k").forEach((b) => (b.onclick = () => {
-      const ul = b.parentElement.querySelector(".pl-wochen"), auf = ul.hidden;
-      ul.hidden = !auf; b.setAttribute("aria-expanded", String(auf)); b.parentElement.classList.toggle("offen", auf);
-      if (auf) wochenZahlenFuellen(ul);
-    }));
+    box.querySelectorAll("[data-plph]").forEach((b) => (b.onclick = () => P.phasenBlatt(Number(b.dataset.plph))));
   }
 
   /* ---------- Wochenstunden je Sportart: absolviert (gefüllt) und geplant (Rand), Phasen darunter ---------- */

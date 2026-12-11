@@ -68,8 +68,8 @@ test("Phasen ohne Mein Plan: Rückfall auf den Vorschlag (nicht leer), Beschrift
 
 test("Phasen: Dauer und TL je Woche aus derselben Rechnung wie das Kalenderband (V78UI.wochenZahlenFuer)", () => {
   const p = R("js/v6-plan.js"), k = R("js/v78-ui.js");
-  assert.match(p, /data-kwz="\$\{esc\(w\.woche\)\}"/);
-  assert.match(p, /window\.V78UI/); assert.match(p, /wochenZahlenFuer\(/); assert.match(p, /if \(auf\) wochenZahlenFuellen\(ul\)/);
+  assert.match(p, /data-kwz="\$\{esc\(mo\)\}"/);   // V9.99.36 phase-blatt-1.0: die Wochen stehen im Phasenblatt (mo = Montag der Woche)
+  assert.match(p, /window\.V78UI/); assert.match(p, /wochenZahlenFuer\(/); assert.match(p, /wochenZahlenPille\(ov\.querySelector\("\.pb-wochen"\)\)/);
   assert.match(k, /N\.wochenZahlenFuer = function/);
   assert.match(k, /const w = woche\(V78\(\)\.montag\(m\)\); let Z = wochenZahlen\(w, h\);/);          // gleiche Funktion wie das Band
   // die frühere Summe «absolviert · geplant» aus anderer Quelle ist weg

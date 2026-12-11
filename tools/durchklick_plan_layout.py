@@ -66,25 +66,40 @@ def main():
         seite.wait_for_selector("#map canvas", state="attached", timeout=15000)
         seite.wait_for_timeout(800)
 
-        # 1. Phasen: Wochen aufklappen
+        # 1. Phasen: Phase antippen öffnet das Blatt mit den Wochen (phase-blatt-1.0)
         seite.evaluate("location.hash = '#plan'")
         seite.wait_for_selector("#pl-phasen .pl-ph-k", timeout=8000)
         seite.wait_for_timeout(400)
         seite.locator("#pl-phasen .pl-ph-k").first.click()
+        seite.wait_for_selector("#v59-ov .pb-w", timeout=8000)
         seite.wait_for_timeout(500)
-        felder = seite.evaluate("""() => [...document.querySelectorAll('#pl-phasen .pl-ph.offen .pl-w-h')].map((f) => ({ mo: f.dataset.kwz, t: f.textContent.trim() }))""")
-        pruefe("Phase aufgeklappt zeigt Wochenzeilen", len(felder) > 0, str(felder))
+        felder = seite.evaluate("""() => [...document.querySelectorAll('#v59-ov .pb-z')].map((f) => ({ mo: f.dataset.kwz, t: f.textContent.trim() }))""")
+        pruefe("Phasenblatt zeigt Wochenzeilen", len(felder) > 0, str(felder))
         pruefe("Wochenzeilen: weder NaN noch undefined", all("NaN" not in f["t"] and "undefined" not in f["t"] for f in felder), str(felder[:3]))
         mit = [f for f in felder if "TL" in f["t"]]
         pruefe("mindestens eine Woche mit Dauer und TL", len(mit) > 0, str(felder[:4]))
+        tage = seite.evaluate("""() => [...document.querySelectorAll('#v59-ov .pb-w')].every((w) => w.querySelectorAll('.pb-tage i').length === 7)""")
+        pruefe("jede Woche zeigt sieben Tageszahlen", tage is True, str(tage))
         gleich = seite.evaluate("""() => {
-          const f = [...document.querySelectorAll('#pl-phasen .pl-ph.offen .pl-w-h')].filter((x) => x.textContent.includes('TL'));
+          const f = [...document.querySelectorAll('#v59-ov .pb-z')].filter((x) => x.textContent.includes('TL'));
           if (!f.length) return null;
           const Z = window.V78UI.wochenZahlenFuer(f.map((x) => x.dataset.kwz));
           return f.every((x) => { const z = Z.get(x.dataset.kwz); return z && x.textContent.includes(z.h) && x.textContent.includes(String(z.tl).replace(/^mind\\. /, '≥ ')); });
         }""")
         pruefe("Zahlen = Wochenband im Kalender (V78UI)", gleich is True, str(gleich))
         seite.screenshot(path=str(BILDER / "phasen_wochen.png"))
+        seite.locator("#v59-ov .pb-w button").first.click()
+        seite.wait_for_selector("#v59-ov [data-mpkal]", timeout=8000)
+        pruefe("Woche antippen öffnet das Wochenblatt", seite.locator("#v59-ov [data-mpkal]").count() == 1)
+        seite.keyboard.press("Escape")
+        seite.wait_for_timeout(300)
+        seite.locator("#pl-phasen .pl-alle").click()
+        seite.wait_for_selector("#v59-ov .pl-voll .pl-st", timeout=8000)
+        n_alle = seite.locator("#v59-ov .pl-voll .pl-st").count()
+        pruefe("«Alle anzeigen» öffnet die volle Liste", n_alle >= seite.locator("#pl-phasen .pl-zeit > .pl-st").count(), str(n_alle))
+        seite.screenshot(path=str(BILDER / "phasen_alle.png"))
+        seite.keyboard.press("Escape")
+        seite.wait_for_timeout(300)
 
         # 2. Planeinstellungen → Trainingsverfügbarkeit = Standard-Editor
         seite.evaluate("window.V75UI.flow({ seite: 'allgemein' })")
