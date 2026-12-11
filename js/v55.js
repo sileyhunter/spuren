@@ -8,6 +8,8 @@
   const DAY = 864e5;
   const SYS = [["indoor", "Rolle (Zwift)"], ["rennrad", "Rennrad draussen"], ["mtb", "MTB/Gravel draussen"]];
   const ST = { w: 12, ref: "vorjahr", sport: "", sys: null, von: null, bis: null, last: null };
+  // V9.99.38: das Blatt «Leistungsentwicklung» (js/entwicklung-ui.js) liest und setzt dieselbe Auswahl (Zeitraum, Referenz, Sportart) und rechnet mit denselben Regeln wie diese Seite
+  V.zustand = ST; V.rechne = (C) => rechne(C); V.perioden = (C) => perioden(C);
   const pill = (s) => (window.V5UI && V5UI.badge ? V5UI.badge(s) : `<span class="badge">${s}</span>`);   // gleiche Pillen wie überall
 
   function perioden(C) {
