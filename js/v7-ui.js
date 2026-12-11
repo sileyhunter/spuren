@@ -204,6 +204,9 @@
     box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
       if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }   // V9.99.7: Blatt statt Ansicht
       if (b.dataset.ziel === "checkin") { V59().checkinUebersicht(); return; }   // V9.99.13: Kachel «Check-in» öffnet die Übersicht (wie auf «Heute»)
+      if (b.dataset.ziel === "intensitaet" && window.INUI) {   // V9.99.30: Blatt «Intensitätsverteilung»; die bisherige Ansicht (Garmin-Zonen, Diagramm) bleibt über «Alle Details ansehen»
+        INUI.blatt({ sport: FS, detail: (sp, wochen) => { geh("intensitaet"); const s1 = $("z-sport"), r1 = $("z-range"); const f = (el, v, opt) => { if (el && [...el.options].some((x) => x.value === String(v))) { el.value = String(v); el.dispatchEvent(new Event("change")); } }; f(s1, sp || "rad"); f(r1, wochen); } }); return;
+      }
       if (b.dataset.ziel === "umfang" && window.TDUI) { TDUI.blatt({ sport: FS, detail: () => geh("umfang") }); return; }   // V9.99.8: Blatt «Trainingsdaten»; die alte Ansicht bleibt über «Alle Wochen und Jahre» und «Jahresstatistik»
       const [v, id] = b.dataset.ziel.split("#"); geh(v, id);
     }));
