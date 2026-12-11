@@ -481,7 +481,7 @@
   };
   /* ======================= Profil als Bereich (V9.96.0, register-enduco-1.0) =======================
    * Silas am 9.12.2026: das Register wie bei enduco (Home, Kalender, Plan, Analyse, Profil), die Karte als Zusatz. Profil ist jetzt ein Bereich der Leiste mit Kopf (Foto, Datenstand)
-   * und Listen wie bei enduco: Ressourcen, Training, Allgemein. Die Listen öffnen dieselben Ansichten und Blätter wie bisher; «Einstellungen» öffnet das bekannte Blatt (Daten, Darstellung). */
+   * und Listen wie bei enduco: Ressourcen, Training, Allgemein (V9.99.24: Planeinstellungen, Trainingsmodell und Testkalender stehen nur noch unter Plan → Plan verwalten, wie bei enduco). Die Listen öffnen dieselben Ansichten und Blätter wie bisher; «Einstellungen» öffnet das bekannte Blatt (Daten, Darstellung). */
   V.profilSeite = function () {
     const el = $("profil-seite"); if (!el || !C) return;
     const zeile = (z, ic, t, u) => `<li><button type="button" data-esz="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ico("weiter", 18)}</button></li>`;
@@ -496,10 +496,7 @@
         ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}</ul></section>
       <section class="es" id="pf-train"><h3>Training</h3><ul class="v6-aktionen">
         ${zeile("laktat#zc-card", "fokus", "Intensitätszonen", "Zonen je Sportart aus deinen Schwellen, Freigabe und Verlauf")}
-        ${zeile("laktat", "ampel", "Trainingsmetriken", "Laktat-Stufentests, Einzelmessungen, LT1 und LT2")}
-        ${zeile("plan-modell", "intervall", "Trainingsmodell", "Verteilung der Intensität je Sportart")}
-        ${zeile("plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang")}
-        ${zeile("plan-tests", "kalender", "Testkalender", "Wann welcher Test sinnvoll ist")}</ul></section>
+        ${zeile("laktat", "ampel", "Trainingsmetriken", "Laktat-Stufentests, Einzelmessungen, LT1 und LT2")}</ul></section>
       <section class="es" id="pf-allg"><h3>Allgemein</h3><ul class="v6-aktionen">
         ${zeile("einstellungen", "regler", "Einstellungen", "Darstellung, Erklärtexte, ausgeblendete Karten")}
         ${zeile("einstellungen#direkt", "plan", "Verbundene Geräte und Daten", "Direkt speichern (GitHub), Garmin-Verlauf einlesen")}
@@ -508,13 +505,8 @@
     V.profilbildBinden(el);
     const pnB = el.querySelector('[data-pn="aendern"]'); if (pnB) pnB.onclick = () => V.profilnameFormular(el);
     const stB = el.querySelector("[data-pf-status]"); if (stB) stB.onclick = () => window.V75UI.status(() => V.profilSeite());      // V9.99.1 status-1.0
-    const marke = () => { const b = el.querySelector('[data-esz="plan-einstellungen"] b'); if (!b) return; const m = b.querySelector(".pe-geaendert"); const n = window.V75UI && window.V75UI.entwurfAnzahl ? window.V75UI.entwurfAnzahl() : 0;
-      if (n && !m) b.insertAdjacentHTML("beforeend", ' <span class="pe-geaendert">Geändert</span>'); else if (!n && m) m.remove(); };
-    marke();
-    if (!el._marke) { el._marke = true; document.addEventListener("planentwurf", marke); }
     el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");
-      if (v === "plan-einstellungen" && window.V75UI && window.V75UI.flow) { window.V75UI.flow({ zurueck: () => V.schliessen() }); return; }
       if (v === "einstellungen") { V.einstellungen(id || undefined); return; }
       if (window.APP && window.APP.showTab) window.APP.showTab(v); else location.hash = "#" + v;
       if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);

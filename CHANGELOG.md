@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.99.24 · 11.12.2026 · Planeinstellungen nur noch unter «Plan verwalten» (plan-ort-1.0)
+Silas am 11.12.2026 («mach es wie bei enduco oder so, wie es am logischsten ist») und am 10.12.2026 («jedes nur an einem Ort»). Bei enduco stehen Planeinstellungen, Trainingsmodell und Testkalender nur unter Plan → «Plan verwalten», nicht im Profil.
+- **Profil → Training** führt nur noch «Intensitätszonen» und «Trainingsmetriken». Die Zeilen «Trainingsmodell», «Planeinstellungen» und «Testkalender» sind dort weg, samt der «Geändert»-Marke und dem Einsprung in die Planeinstellungen.
+- **Plan → Plan verwalten** bleibt der eine Ort: Planeinstellungen (mit «Geändert»-Marke, wenn Änderungen vorgemerkt sind), Rennen, Trainingsmodell, Wochenstunden, Aufbau-Check, Testkalender.
+- `js/v59.js`, `sw.js` (Cache `notebook-v99924-plan-ort-2026-12-10`), `tests/test_v99924.cjs`, angepasst: `tests/test_v9960.cjs`, `test_v9990.cjs`, `test_v99914.cjs`, `test_v99922.cjs`, `tools/durchklick_planliste.py`, `durchklick_planentwurf.py`, `durchklick_einstellungen.py`.
+
 ## V9.99.23 · 11.12.2026 · Profil-Kopf wie bei enduco: Name und «Mitglied seit» (profil-kopf-1.0)
 Silas am 11.12.2026 («Mitglied seit: Eröffnungsdatum der Webseite eingeben; mach es wie bei enduco oder so, wie es am logischsten ist»). enduco zeigt im Profil den Kreis, den Namen und «Mitglied seit».
 - **Kopf im Bereich Profil:** Kreis (Foto, sonst die Initiale des Namens, sonst das Personen-Symbol), darunter der Name (ohne Namen «Dein Profil»), die Zeile «Mitglied seit 30. Oktober 2026» in Kapitälchen und leiser darunter «Trainingsdaten seit … · N Aktivitäten».

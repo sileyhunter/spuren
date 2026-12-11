@@ -28,7 +28,8 @@ test("Bedienung: Leiste mit «Geändert», «Änderungen rückgängig machen», 
   assert.match(S, /M\.entwurfVerwerfen = function/);
   assert.match(S, /const n = M\.entwurfAnzahl\(\), f2 = await M\.planAktualisieren\(\)/);
   assert.match(R("js/v7-ui.js"), /entwurfMarke/);
-  assert.match(R("js/v59.js"), /document\.addEventListener\("planentwurf", marke\)/);
+  assert.doesNotMatch(R("js/v59.js"), /addEventListener\("planentwurf"/);     // V9.99.24: die Marke «Geändert» steht nur noch im Blatt «Plan verwalten» (wird beim Zurückkehren neu gezeichnet)
+  assert.match(R("js/v7-ui.js"), /V75UI\.flow\(\{ zurueck: \(\) => M\.planVerwalten\(\) \}\)/);
 });
 
 test("Plan rechnet erst beim Aktualisieren neu (Ereignis «meinplan» nur in nachher())", () => {
@@ -43,5 +44,5 @@ test("CSS: Marke und Leiste nur mit Variablen", () => {
   const c = R("css/v6.css"), a = c.slice(c.indexOf("planentwurf-1.0"));
   assert.match(a, /\.pe-geaendert \{[^}]*var\(--warn\)/);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(a.replace(/\/\*[\s\S]*?\*\//g, "")), "keine festen Farben");
-  assert.match(R("sw.js"), /notebook-v99(?:90-analyse-filter|91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf)-2026-12-(?:09|10)/);
+  assert.match(R("sw.js"), /notebook-v99(?:90-analyse-filter|91-status|92-checkin|93-regler|94-rennen|95-checkin-uebersicht|96-rennen-erfassen|97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort)-2026-12-(?:09|10)/);
 });

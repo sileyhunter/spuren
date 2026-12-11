@@ -27,8 +27,10 @@ test("Profil: eigener Bereich in der Leiste, Labor, Wissen und Enduco-Datenbesta
 test("Profil-Seite: Ressourcen, Training, Allgemein – nichts aus dem alten Profilblatt geht verloren", () => {
   const s = R("js/v59.js");
   const ab = s.slice(s.indexOf("V.profilSeite = function"), s.indexOf("V.einstellungen = function"));
-  for (const z of ["wissen", "laktat#zc-card", '"laktat"', "plan-modell", "plan-einstellungen", "plan-tests", "einstellungen", "einstellungen#direkt", '"labor"', "bibliothek"]) assert.ok(ab.includes(z), "Zeile fehlt: " + z);
-  for (const t of ["Intensitätszonen", "Trainingsmetriken", "Trainingsmodell", "Planeinstellungen", "Testkalender", "Wissen", "Labor"]) assert.ok(ab.includes(`"${t}"`), t);
+  for (const z of ["wissen", "laktat#zc-card", '"laktat"', "einstellungen", "einstellungen#direkt", '"labor"', "bibliothek"]) assert.ok(ab.includes(z), "Zeile fehlt: " + z);
+  for (const z of ["plan-modell", "plan-einstellungen", "plan-tests"]) assert.ok(!ab.includes(z), "V9.99.24: nur noch unter Plan verwalten: " + z);
+  for (const t of ["Intensitätszonen", "Trainingsmetriken", "Wissen", "Labor"]) assert.ok(ab.includes(`"${t}"`), t);
+  for (const t of ["Trainingsmodell", "Planeinstellungen", "Testkalender"]) assert.ok(!ab.includes(`"${t}"`), "nur noch unter Plan verwalten: " + t);
   // das Blatt «Einstellungen» behält Daten, Darstellung und ausgeblendete Karten
   const bl = s.slice(s.indexOf("V.einstellungen = function"));
   for (const id of ["es-direkt", "es-verlauf", "es-bed", "es-aus"]) assert.ok(bl.includes(`id="${id}"`), id);

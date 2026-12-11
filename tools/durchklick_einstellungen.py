@@ -63,8 +63,10 @@ def main():
         titel = s.eval_on_selector_all("#profil-seite h3", "els => els.map(e => e.textContent.trim())")
         pruefe("Profil: Ressourcen, Training, Allgemein", titel == ["Ressourcen", "Training", "Allgemein"], str(titel))
         text = s.inner_text("#profil-seite")
-        for t in ("Planeinstellungen", "Intensitätszonen", "Testkalender", "Trainingsmodell", "Labor", "Enduco-Datenbestand", "Einstellungen"):
+        for t in ("Intensitätszonen", "Trainingsmetriken", "Labor", "Enduco-Datenbestand", "Einstellungen"):
             pruefe(f"Profil nennt «{t}»", t in text)
+        for t in ("Planeinstellungen", "Testkalender", "Trainingsmodell"):       # V9.99.24: wie bei enduco nur unter Plan → Plan verwalten
+            pruefe(f"Profil nennt «{t}» nicht mehr", t not in text)
         s.screenshot(path=str(BILDER / "profil.png"))
         for ziel in ("einstellungen", "einstellungen#direkt"):
             s.click(f'#profil-seite [data-esz="{ziel}"]')

@@ -56,12 +56,14 @@ def main():
                     route.abort()
 
             s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
-            s.goto(f"http://127.0.0.1:{port}/demo.html#profil")
-            s.wait_for_selector("#profil-seite [data-esz=plan-einstellungen]", timeout=15000)
+            s.goto(f"http://127.0.0.1:{port}/demo.html#plan")
+            s.wait_for_selector("[data-planv]", timeout=15000)
             s.wait_for_timeout(600)
             s.evaluate("window.__mp = 0; document.addEventListener('meinplan', () => { window.__mp++; })")
             t = f"[{thema} {breite}] "
-            s.locator("#profil-seite [data-esz=plan-einstellungen]").click()
+            s.locator("[data-planv]").click()
+            s.wait_for_selector("[data-ziel=plan-einstellungen]", timeout=8000)
+            s.locator("[data-ziel=plan-einstellungen]").click()
             s.wait_for_selector("[data-pe-assi]", timeout=8000)
             zeilen = s.locator(".pe-liste > li > button").count()
             pruefe(t + "Liste: Titel «Planeinstellungen», keine Schritt-Punkte", "Planeinstellungen" in s.locator("#v59-ov-h").inner_text() and s.locator(".pe-punkte").count() == 0)

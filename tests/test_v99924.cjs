@@ -1,0 +1,35 @@
+/* V9.99.24 plan-ort-1.0 (Silas 10./11.12.2026: «wie bei enduco, jedes nur an einem Ort»): Planeinstellungen, Trainingsmodell und Testkalender stehen
+   nur noch unter Plan → «Plan verwalten», nicht mehr zusätzlich im Bereich Profil. Quelltext-Prüfung; den Durchklick macht tools/durchklick_planliste.py. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+const S = R("js/v59.js");
+const profil = S.slice(S.indexOf("V.profilSeite = function"), S.indexOf("V.einstellungen = function"));
+
+test("Profil: keine Zeilen für Planeinstellungen, Trainingsmodell, Testkalender mehr; Training enthält Zonen und Metriken", () => {
+  for (const z of ["plan-einstellungen", "plan-modell", "plan-tests", "pe-geaendert", "entwurfAnzahl"]) assert.ok(!profil.includes(z), z);
+  for (const t of ['"Intensitätszonen"', '"Trainingsmetriken"']) assert.ok(profil.includes(t), t);
+  assert.ok(!/V75UI\.flow\(/.test(S), "kein Planeinstellungen-Aufruf mehr in v59.js");
+});
+
+test("Plan verwalten: führt die drei Zeilen weiterhin (Planeinstellungen mit «Geändert»-Marke, Trainingsmodell, Testkalender)", () => {
+  const u = R("js/v7-ui.js");
+  const pv = u.slice(u.indexOf("M.planVerwalten = function"), u.indexOf("M.sonderphase = function"));
+  for (const z of ["plan-einstellungen", "plan-rennen", "plan-modell", "plan-stunden", "plan-aufbau", "plan-tests"]) assert.ok(pv.includes(`"${z}"`), z);
+  assert.ok(pv.includes("entwurfMarke"), "Marke «Geändert» an der Zeile Planeinstellungen");
+  assert.match(pv, /V75UI\.flow\(\{ zurueck: \(\) => M\.planVerwalten\(\) \}\)/);
+});
+
+test("Jede Planzeile hat genau einen Ort: nirgends sonst im Profil oder in den Einstellungen", () => {
+  const e = S.slice(S.indexOf("V.einstellungen = function"));
+  for (const z of ["plan-einstellungen", "plan-modell", "plan-tests"]) assert.ok(!e.includes(z), "Einstellungen: " + z);
+});
+
+test("Doku und Service Worker", () => {
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99924-plan-ort-2026-12-10"/);
+  assert.match(R("CHANGELOG.md"), /## V9\.99\.24 · /);
+  assert.match(R("docs/anleitung/plan.md"), /plan-ort-1\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.24 \(/);
+});

@@ -10,7 +10,7 @@ const profil = S.slice(S.indexOf("V.profilSeite = function"), S.indexOf("V.einst
 const blatt = S.slice(S.indexOf("V.einstellungen = function"));
 
 test("Profil führt Training und Labor, jede Zeile genau einmal", () => {
-  for (const z of ['zeile("wissen"', 'zeile("laktat#zc-card"', 'zeile("laktat"', 'zeile("plan-modell"', 'zeile("plan-einstellungen"', 'zeile("plan-tests"', 'zeile("einstellungen"', 'zeile("einstellungen#direkt"', 'zeile("labor"', 'zeile("bibliothek"'])
+  for (const z of ['zeile("wissen"', 'zeile("laktat#zc-card"', 'zeile("laktat"', 'zeile("einstellungen"', 'zeile("einstellungen#direkt"', 'zeile("labor"', 'zeile("bibliothek"'])
     assert.equal(profil.split(z).length - 1, 1, z);
 });
 
@@ -25,5 +25,5 @@ test("Dokumentation und Cache führen V9.99.22", () => {
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.22 /);
   assert.match(R("docs/anleitung/plan.md"), /einstellungen-ordnung-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.22/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:922-einstellungen|923-profil-kopf)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:922-einstellungen|923-profil-kopf|924-plan-ort)-2026-12-10"/);
 });
