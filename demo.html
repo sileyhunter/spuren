@@ -1700,7 +1700,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         <div id="last-vgl"></div>
       </div>
       <div class="card w12" id="year-card">
-        <div class="card-head"><div><h2>Jahr <span id="v53-year-y"></span>: Ziele und Verlauf</h2><div class="sub">Stand heute gegen das Soll bis heute · gleicher Kalenderzeitraum wie in den Vorjahren</div></div>
+        <div class="card-head"><div><h2>Jahr <span id="v53-year-y"></span>: Ziele und Verlauf</h2><div class="sub">Stand seit 1. Januar, verglichen mit dem gleichen Datum im Vorjahr · Soll nur bei eigenem Ziel</div></div>
           <div class="row"><select id="v53-goal-sport" aria-label="Sportart"></select><select id="v53-cum-metric" aria-label="Messgrösse"><option value="h">Stunden</option><option value="km">Kilometer</option><option value="hm">Höhenmeter</option></select></div></div>
         <div id="v53-goals"></div>
         <h3 class="mini-h">Kumuliert seit 1. Januar</h3>
@@ -2306,6 +2306,9 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/entwicklung-ui.js"></script>
 <!-- V9.99.39 Plan-Unterseiten als Zeilen und Blätter (Testkalender, Trainingsmodell, Aufbau-Check): js/plan-unter.js = Bausteine -->
 <script src="js/plan-unter.js"></script>
+<!-- V9.99.40 «Trainingsumfang» als Menü mit Blättern (js/umfang.js = Rechnung, js/umfang-ui.js = Blätter: Wochenlast, Jahresziele, Jahresstatistik, Jahre im Vergleich, Erholung und Körper) -->
+<script src="js/umfang.js"></script>
+<script src="js/umfang-ui.js"></script>
 <script src="js/trainingseffekt.js"></script>
 <script src="js/v81.js"></script>
 <script src="js/v81-ui.js"></script>
@@ -5198,8 +5201,8 @@ const TABS = {
       const R = RL.slice(0, 12), sp = ks.filter((k) => k === "rad" || RL.some((r) => r[k] && r[k][0]));
       const c = (r, k, j) => (r[k] ? r[k][j] : 0), T = (r, j) => ks.reduce((s, k) => s + c(r, k, j), 0), Z = (r, k) => R.reduce((s, x) => s + c(x, k, r), 0);
       const pfeil = (a, b) => (Math.round(a) === Math.round(b) ? fmt(a) : `${fmt(a)} → <b>${fmt(b)}</b>`);
-      const pA = FK.pmcMorgen(pmc("tss0"), iso(today)) || {}, pB = FK.pmcMorgen(pmc("tssL"), iso(today)) || {};     // status-1.1: Stand zu Tagesbeginn wie auf «Heute»
-      const vF = (k) => (pA[k] == null ? "–" : adopted ? `${pB[k]} (früher ${pA[k]})` : `${pA[k]} → ${pB[k]}`);
+      const pS = FK.pmcMorgen(pmc(), iso(today)) || {};     // V9.99.40 umfang-blatt-1.0: Stand zu Tagesbeginn aus der Standardreihe wie auf «Heute» und «Monitoring» (vorher drei verschiedene Werte aus tss0 und tssL; tssL entstand vor der Kraft-Last)
+      const vF = (k) => (pS[k] == null ? "–" : k === "form" ? (pS[k] > 0 ? "+" + pS[k] : pS[k] < 0 ? "−" + Math.abs(pS[k]) : "0") : String(pS[k]));
       const rad0 = Z(0, "rad"), rad1 = Z(1, "rad"), all0 = R.reduce((s, r) => s + T(r, 0), 0), all1 = R.reduce((s, r) => s + T(r, 1), 0);
       const pct = (a, b) => (a ? `${b >= a ? "+" : "−"}${fmt(Math.abs((b / a - 1) * 100))} %` : "–");
       const ref = V59L.lastRef(D.config, iso(today)).r, first = LAST_REF[0];

@@ -219,6 +219,8 @@
       if (b.dataset.ziel === "laktat" && window.LAUI) {   // V9.99.33: Blatt «Laktat und Schwellen»; die bisherige Seite (Prüftabelle, Zonen-Vorschlag, Testbibliothek, Testzentrum) bleibt über «Alle Details ansehen»
         LAUI.blatt({ sport: FS, detail: (sp) => { geh("laktat"); const w = sp === "lauf" ? "lauf" : "rad"; let n = 0; const t = setInterval(() => { const k = document.querySelector(`#lz-head [data-sp="${w}"]`); if (k || ++n > 30) { clearInterval(t); if (k && k.getAttribute("aria-pressed") !== "true") k.click(); } }, 100); } }); return;
       }
+      if (b.dataset.ziel === "umfang" && window.UMUI) { UMUI.menue({ sport: FS, detail: (id) => geh("umfang", id || undefined) }); return; }   // V9.99.40: Menü mit Blättern (Trainingsdaten, Wochenlast, Jahresziele, Jahresstatistik, Jahre im Vergleich, Erholung und Körper); die bisherige Seite bleibt über «Alle Details ansehen»
+      if (b.dataset.ziel === "umfang#year-card" && window.UMUI) { UMUI.statistik({ detail: (id) => geh("umfang", id || "year-card") }); return; }   // V9.99.40: «Jahresstatistik» in «Weitere Analysen» als Blatt
       if (b.dataset.ziel === "umfang" && window.TDUI) { TDUI.blatt({ sport: FS, detail: () => geh("umfang") }); return; }   // V9.99.8: Blatt «Trainingsdaten»; die alte Ansicht bleibt über «Alle Wochen und Jahre» und «Jahresstatistik»
       const [v, id] = b.dataset.ziel.split("#"); geh(v, id);
     }));

@@ -252,7 +252,7 @@ test("index.html lädt die drei Dateien in der richtigen Reihenfolge, nach dem T
 test("sw.js: Dateien im Offline-Paket, neuer Cache-Name", () => {
   const s = R("sw.js");
   for (const f of ["js/analyse-bausteine.js", "js/intensitaet.js", "js/intensitaet-ui.js"]) assert.ok(s.includes(`"${f}"`), f);
-  assert.match(s, /const CACHE = "notebook-v99(?:931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter)-2026-12-11"/);
+  assert.match(s, /const CACHE = "notebook-v99(?:931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang)-2026-12-11"/);
 });
 
 test("Die Karte «Intensitätsverteilung» öffnet das Blatt; «Alle Details» führt in die alte Ansicht", () => {

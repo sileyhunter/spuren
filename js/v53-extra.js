@@ -36,21 +36,24 @@
       ohneMv: bew ? list.filter((a) => a.mv == null).length : 0 });
     const L = actsOf(C, sp).filter((a) => a.date.startsWith(year)), Lp = actsOf(C, sp).filter((a) => a.date.startsWith(String(Y - 1)));
     const ytd = sum(L), last = sum(Lp);
-    const nice = (v, step) => Math.max(step, Math.ceil(v / step) * step);
+    /* V9.99.40 umfang-blatt-1.0 (Silas 11.12.2026, Entscheidung 21): keine Vorgabe aus dem Vorjahr mehr (früher samt «Soll heute»). Ohne eigenes Ziel nur Stand und Vorjahresvergleich; Balken, Prozent und Soll nur für ein eigenes Ziel. */
     const all = store.get("sf.ziele", {}), mine = all[sp || "alle"] || {};
-    const tgt = { km: mine.km || nice(last.km || 1000, 500), h: mine.h || nice(last.h || 100, 25), hm: mine.hm || nice(last.hm || 10000, 5000) };
+    const tgt = { km: mine.km || 0, h: mine.h || 0, hm: mine.hm || 0 };
     const own = { km: !!mine.km, h: !!mine.h, hm: !!mine.hm };
     const doy = Math.round((C.today - new Date(Y, 0, 1)) / DAY) + 1, ndays = Math.round((new Date(Y + 1, 0, 1) - new Date(Y, 0, 1)) / DAY), frac = doy / ndays;
+    const vorTxt = (k, unit, dec) => { const a = last[k], b = ytd[k]; return a > 0 ? `Vorjahr bis heute ${C.fmt(a, dec)} ${unit} (${b >= a ? "+" : "−"}${C.fmt(Math.abs((b / a - 1) * 100))} %)` : "Vorjahr bis heute: keine Einheiten"; };
     const row = (k, label, unit, dec) => {
-      const v = ytd[k], t = tgt[k], soll = t * frac, diff = v - soll, pct = Math.round((100 * v) / t);
+      const v = ytd[k];
+      if (!own[k]) return `<div class="goal"><span class="gl">${label}</span><b>${C.fmt(v, dec)} ${unit}</b><small>${vorTxt(k, unit, dec)}</small></div>`;
+      const t = tgt[k], soll = t * frac, diff = v - soll, pct = Math.round((100 * v) / t);
       return `<div class="goal"><span class="gl">${label}</span><span class="gbar" role="img" aria-label="${label}: ${C.fmt(v, dec)} von ${C.fmt(t)} ${unit}, Soll bis heute ${C.fmt(soll, dec)}"><i style="width:${Math.min(100, (100 * v) / t).toFixed(1)}%"></i><em style="left:${(100 * frac).toFixed(1)}%"></em></span>
-        <b>${C.fmt(v, dec)} ${unit}</b><small>${pct} % von ${C.fmt(t)} ${unit}${own[k] ? "" : " (Vorjahr aufgerundet)"}</small><small class="${diff >= 0 ? "good-t" : "warn-t"}">Soll heute ${C.fmt(soll, dec)} ${unit}: ${diff >= 0 ? "+" : "−"}${C.fmt(Math.abs(diff), dec)} ${unit}</small></div>`;
+        <b>${C.fmt(v, dec)} ${unit}</b><small>${pct} % von ${C.fmt(t)} ${unit}</small><small>${vorTxt(k, unit, dec)}</small><small class="${diff >= 0 ? "good-t" : "warn-t"}">Soll heute ${C.fmt(soll, dec)} ${unit}: ${diff >= 0 ? "+" : "−"}${C.fmt(Math.abs(diff), dec)} ${unit}</small></div>`;
     };
     const ohne = ytd.ohneMv + last.ohneMv;
     box.innerHTML = `<div class="goal-rows">${row("h", "Zeit", "h", 0)}${row("km", "Distanz", "km", 0)}${row("hm", "Höhenmeter", "m", 0)}</div>
-      <details class="more"><summary>Ziele bearbeiten</summary><form class="v53-gform" id="v53-gform"><label>Ziel h<input name="h" inputmode="numeric" value="${own.h ? tgt.h : ""}" placeholder="${tgt.h}"></label><label>Ziel km<input name="km" inputmode="numeric" value="${own.km ? tgt.km : ""}" placeholder="${tgt.km}"></label><label>Ziel Hm<input name="hm" inputmode="numeric" value="${own.hm ? tgt.hm : ""}" placeholder="${tgt.hm}"></label></form>
-        <p class="hint">Nur auf diesem Gerät gespeichert. Leer lassen = Vorjahr ${Y - 1} aufgerundet (${window.ZEIT.std(last.h)}, ${C.fmt(last.km)} km, ${C.fmt(last.hm)} m).</p></details>
-      <p class="hint">Zeit = ${zeitName} (Regel ${(C.D.versions && C.D.versions.zeit && C.D.versions.zeit.v) || "zeit-1.0"}) für ${Y} und für das Vorjahresziel ${Y - 1}, also derselbe Zeitbegriff.${ohne ? ` ${ohne} ${ohne === 1 ? "Einheit" : "Einheiten"} ohne Sekundenwerte zählen mit der Timer-Zeit.` : ` Alle Einheiten beider Jahre haben eine ${zeitName}.`} Strich = Soll bis heute (${Math.round(frac * 100)} % des Jahres).</p>`;
+      <details class="more"><summary>Ziele bearbeiten</summary><form class="v53-gform" id="v53-gform"><label>Ziel h<input name="h" inputmode="numeric" value="${own.h ? tgt.h : ""}" placeholder="kein Ziel"></label><label>Ziel km<input name="km" inputmode="numeric" value="${own.km ? tgt.km : ""}" placeholder="kein Ziel"></label><label>Ziel Hm<input name="hm" inputmode="numeric" value="${own.hm ? tgt.hm : ""}" placeholder="kein Ziel"></label></form>
+        <p class="hint">Nur auf diesem Gerät gespeichert. Leer lassen = kein Ziel (dann nur Stand und Vergleich mit ${Y - 1}).</p></details>
+      <p class="hint">Zeit = ${zeitName} (Regel ${(C.D.versions && C.D.versions.zeit && C.D.versions.zeit.v) || "zeit-1.0"}) für ${Y} und für den Vergleich mit ${Y - 1}, also derselbe Zeitbegriff.${ohne ? ` ${ohne} ${ohne === 1 ? "Einheit" : "Einheiten"} ohne Sekundenwerte zählen mit der Timer-Zeit.` : ` Alle Einheiten beider Jahre haben eine ${zeitName}.`} ${own.h || own.km || own.hm ? `Strich = Soll bis heute (${Math.round(frac * 100)} % des Jahres).` : ""}</p>`;
     $("v53-gform").onchange = (e) => {
       const f = e.currentTarget, a = store.get("sf.ziele", {});
       a[sp || "alle"] = { km: +f.km.value || undefined, h: +f.h.value || undefined, hm: +f.hm.value || undefined };
