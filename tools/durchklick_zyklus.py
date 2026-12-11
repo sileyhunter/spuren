@@ -3,7 +3,7 @@
 Aufruf im Repository: python3 -I tools/durchklick_zyklus.py [Ordner für Bilder]
 Geprüft wird (Profil → Chip → «Status ändern», Datum vorgespult): Krank ab 7.12., Aktiv am 5.1.2027 (29 Tage). Die Demo-Saison plant am 18.1. eine Erholungswoche (6,5 h):
 mit der Krankheit sind 4.1. und 11.1. lockere Rückkehrwochen, am 18.1. entfällt die Erholungswoche (Aufbauwoche mit 85 % des normalen Umfangs, Hinweis «Zyklus beginnt hier neu»),
-Beschriftung Erholung, Erholung, Belastung 1, Belastung 2; kein NaN oder undefined, keine Konsolenfehler. Fehler: Exit-Code 1."""
+Beschriftung Erholung, Erholung, Belastung 1, Belastung 2; dazu (V9.99.34) der Hinweis im Gesamtumfang bei «mind.»; kein NaN oder undefined, keine Konsolenfehler. Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
 import socketserver
@@ -110,6 +110,22 @@ def main():
         tag("2027-01-12"); status("aktiv")
         m2 = {mo: s.evaluate(WK, mo) for mo in ["2027-01-18"]}
         pruefe("2 Tage krank (11.–12.1.): Erholungswoche am 18.1. bleibt, kein Neustart-Hinweis", m2["2027-01-18"]["erh"] and not any("entfällt" in h for h in m2["2027-01-18"]["hin"]), str(m2))
+
+
+        # «mind.» im Gesamtumfang (V9.99.34, zyklus-mind-1.0): ist die Zahl nur eine Untergrenze, steht nie «unter» oder «im Bereich des Vorschlags»
+        tag("2026-12-07"); status("aktiv")
+        ZY = """(mo) => { const box = document.createElement('div'), ras = document.createElement('div'); document.body.appendChild(box); document.body.appendChild(ras);
+          try { window.V78UI.zyklus(box, ras, null, null, mo); const k1 = box.querySelector('.k4-z'); const z = k1 ? k1.querySelector('.k4-z-zahl b') : null, h = k1 ? k1.querySelector('p.hint') : null;
+            return { zahl: z ? z.textContent : null, hint: h ? h.textContent : null }; } finally { box.remove(); ras.remove(); } }"""
+        import datetime as _dt
+        mo0 = _dt.date(2026, 12, 7)
+        Z = [(mo, s.evaluate(ZY, mo)) for mo in [(mo0 + _dt.timedelta(days=7 * i)).isoformat() for i in range(14)]]
+        mind = [(mo, z) for mo, z in Z if z["zahl"] and z["zahl"].startswith("mind.")]
+        voll = [(mo, z) for mo, z in Z if z["zahl"] and not z["zahl"].startswith("mind.") and z["hint"]]
+        pruefe("14 Wochen: mindestens eine Woche mit «mind.» in der Demo", len(mind) >= 1, str([m for m, _ in Z][:3]))
+        pruefe("«mind.»: Hinweis sagt «noch unvollständig» oder «schon jetzt über», nie «liegt unter» oder «liegt im Bereich»",
+               all(("noch unvollständig" in z["hint"] or "schon jetzt über dem Bereich" in z["hint"]) and "Mein Plan liegt unter" not in z["hint"] and "Mein Plan liegt im Bereich" not in z["hint"] for _, z in mind), str(mind[:2]))
+        pruefe("ohne «mind.»: der gewohnte Satz «Mein Plan liegt …», nichts von «unvollständig»", len(voll) >= 1 and all("Mein Plan liegt " in z["hint"] and "unvollständig" not in z["hint"] for _, z in voll), str(voll[:2]))
 
         pruefe("keine Konsolenfehler", not konsole, str(konsole[:3]))
         br.close()

@@ -693,14 +693,14 @@
     const h = heute();
     // 1 Gesamtumfang: TL ≈ Mein Plan und absolviert gegen den Bereich des Vorschlags, Verfügbarkeit
     const zeilen = [d.plan ? ["Mein Plan", d.plan.tl, "plan"] : null, isNum(d.ist) ? ["absolviert", d.ist, "ist"] : null].filter(Boolean);
-    const max = Math.max(1, ...zeilen.map((z) => z[1]), d.bereich ? d.bereich[1] : 0) * 1.12, lage = d.plan ? V78().lage(d.plan.tl, d.bereich) : null;
+    const max = Math.max(1, ...zeilen.map((z) => z[1]), d.bereich ? d.bereich[1] : 0) * 1.12, lage = d.plan ? V78().lage(d.plan.tl, d.bereich, !!d.plan.offen) : null;   // zyklus-mind-1.0: bei «mind.» nur «über» sicher
     const LAGE = { unter: "unter dem Bereich des Vorschlags", im: "im Bereich des Vorschlags", ueber: "über dem Bereich des Vorschlags" };
     const knapp = !d.vfOffen && d.vf > 0 && d.planMin > 0.9 * d.vf;
     const vfWert = d.vfOffen === 7 ? "offen" : `${hmT(d.vf)}${d.vfOffen ? ` + ${d.vfOffen} ${d.vfOffen === 1 ? "Tag" : "Tage"} offen` : ""}`;
     const k1 = `<div class="card k4-z"><h3 class="abschnitt">${W.icon("uhr", 16)} Gesamtumfang</h3>
       <div class="k4-z-zahl"><b>${d.plan ? (d.plan.offen ? "mind. " : "") + d.plan.tl : isNum(d.ist) ? d.ist : "–"}</b><span>TL ${d.plan ? "≈ Mein Plan" : "absolviert"}</span>${d.bereich ? `<small>Bereich ${d.bereich[0]}–${d.bereich[1]}</small>` : ""}</div>
       ${zeilen.length ? balken(zeilen, max, d.bereich) : ""}
-      ${lage ? `<p class="hint">Mein Plan liegt ${esc(LAGE[lage])}. Bereich = TL ≈ des Wochenvorschlags (${d.vor.tl}) ± 7,5 % – eigene Festlegung (${esc(V78().VERSIONS.zyklus)}).</p>` : ""}
+      ${lage ? `<p class="hint">${lage === "offen" ? "TL ≈ von Mein Plan ist noch unvollständig (Einheiten ohne TL ≈): «unter» oder «im Bereich» lässt sich erst mit vollständigen Zahlen sagen." : `Mein Plan liegt ${d.plan.offen ? "schon jetzt " : ""}${esc(LAGE[lage])}.`} Bereich = TL ≈ des Wochenvorschlags (${d.vor.tl}) ± 7,5 % – eigene Festlegung (${esc(V78().VERSIONS.zyklus)}).</p>` : ""}
       <button type="button" class="mp-zeile k4-vf" data-k4vf><span>${knapp ? `<i class="k4-punkt" aria-hidden="true"></i>` : ""}Trainingsverfügbarkeit</span><b>${esc(vfWert)}</b>${W.icon("weiter", 16)}</button>
       ${knapp ? `<p class="warn-t">Mein Plan braucht ${esc(hmT(d.planMin))} von ${esc(hmT(d.vf))} – dein Training kann leiden, wenn die Zeit knapp ist. Mehr Zeit eintragen oder die Woche anpassen.</p>` : ""}</div>`;
     // 2 Fitness-Entwicklung (fitness-prognose-1.0)

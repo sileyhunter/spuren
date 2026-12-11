@@ -146,8 +146,9 @@
   V78.SPANNE = 0.075;
   /** Bereich [tief, hoch] um eine Wochenlast (TL ≈ des Vorschlags ± 7,5 %); ohne Last null. */
   V78.bereich = (tl, spanne) => (isNum(tl) && tl > 0 ? [Math.round(tl * (1 - (isNum(spanne) ? spanne : V78.SPANNE))), Math.round(tl * (1 + (isNum(spanne) ? spanne : V78.SPANNE)))] : null);
-  /** Wo eine Zahl zum Bereich liegt: "unter", "im", "ueber" (ohne Bereich null). */
-  V78.lage = (x, b) => (!b || !isNum(x) ? null : x < b[0] ? "unter" : x > b[1] ? "ueber" : "im");
+  /** Wo eine Zahl zum Bereich liegt: "unter", "im", "ueber" (ohne Bereich null). zyklus-mind-1.0 (V9.99.34): ist x nur eine Untergrenze (offen = «mind.», Einheiten ohne TL ≈),
+   *  ist sicher nur «ueber»; sonst "offen" (zu früh für «unter» oder «im»). */
+  V78.lage = (x, b, offen) => (!b || !isNum(x) ? null : offen ? (x > b[1] ? "ueber" : "offen") : x < b[0] ? "unter" : x > b[1] ? "ueber" : "im");
   /** Minuten locker/mittel/hart der Einheiten (tid-1.0: nur Rad und Laufen). Einheiten ohne «minuten» aus ihren Abschnitten über DREI (Zone → Bereich). */
   V78.drei = function (einheiten, DREI) {
     const z = { locker: 0, mittel: 0, hart: 0 };

@@ -1,5 +1,10 @@
 # Änderungen
 
+## V9.99.34 · 11.12.2026 · Zyklus-Blatt: bei «mind.» kein falsches «unter» (zyklus-mind-1.0)
+Silas am 11.12.2026: «ja beheben» (Randfall, den die Prüfung mit echten Wochen gefunden hatte).
+- Steht bei «Mein Plan» ein «mind.» (einzelne Einheiten ohne TL ≈, z. B. Tests oder Schwimmen ohne CSS-Test), ist die Zahl nur eine Untergrenze. Das Blatt «Gesamtumfang» sagte trotzdem «unter dem Bereich» oder «im Bereich des Vorschlags». Jetzt: liegt schon die Untergrenze über dem Bereich, steht «Mein Plan liegt schon jetzt über dem Bereich des Vorschlags»; sonst «TL ≈ von Mein Plan ist noch unvollständig (Einheiten ohne TL ≈): «unter» oder «im Bereich» lässt sich erst mit vollständigen Zahlen sagen.» Ohne «mind.» ändert sich nichts.
+- `js/v78.js` (`V78.lage(x, bereich, offen)`: dritter Parameter, ohne ihn wie bisher), `js/v78-ui.js` (`zyklusKarten`), `sw.js` (Cache `notebook-v99934-zyklus-mind-2026-12-11`), `tests/test_v99934.cjs`.
+
 ## V9.99.33 · 11.12.2026 · Blatt «Laktat und Schwellen» wie in enduco (laktat-blatt-1.0)
 Silas am 11.12.2026: «du kannst weitermachen». Etappe 8 der Angleichung der Analyse an enduco (Entscheidungen 1 und 4 in `claude/entscheidungen-enduco-10-12-analyse.md`): Laktat als Blätter statt als lange Seite.
 - **Hauptblatt:** Analyse → Karte «Laktat und Schwellen» öffnet ein Blatt mit Schalter Rad / Laufen, zwei Zeilen LT1 und LT2 (die Zonengrenzen des gültigen Profils, dieselben Zahlen wie die Karte; Zusatz «Zonen ab …», Chip «Test … · vorläufig»), der Kurve (eigenes SVG, kein Chart.js: Stufentests als Linien, LT1/LT2 als Bänder des neuesten gezeigten Tests, Einzelmessungen als Rauten; Punkt antippen öffnet die Messung; LT1/LT2 antippen hebt das Band hervor; Testchips blenden Tests ein und aus) und den Zeilen Zonen ›, Tests ›, Einzelmessungen ›, Einordnung und Grundlage ›.

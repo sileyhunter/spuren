@@ -78,6 +78,6 @@ test("Doku: CHANGELOG, plan.md, dateien.md, garmin.md nennen V9.99.32", () => {
 });
 
 test("sw.js: Cache-Name V9.99.32; Syntax der geänderten Dateien", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:932-ergebnis-bild|933-laktat)-2026-12-11"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:932-ergebnis-bild|933-laktat|934-zyklus-mind)-2026-12-11"/);
   for (const f of ["js/v92.js", "js/v66-ui.js", "js/v78-ui.js", "js/v83-ui.js", "js/eingang.js", "js/v59.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);
 });

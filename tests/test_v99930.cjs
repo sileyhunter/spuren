@@ -74,7 +74,7 @@ test("Doku: CHANGELOG nennt V9.99.30 (Karte als Bild) und den Ausbau von «Garmi
   assert.ok(/V9\.99\.30/.test(c) && /anpassung-bild-1\.0/.test(c) && /garmin-sofort-1\.0/.test(c) && /ausgebaut/.test(c));
 });
 
-test("sw.js: Cache-Name V9.99.30", () => { assert.match(R("sw.js"), /notebook-v99(?:930-coach-bild-2026-12-10|931-intensitaet-2026-12-11|932-ergebnis-bild-2026-12-11|933-laktat-2026-12-11)/); });
+test("sw.js: Cache-Name V9.99.30", () => { assert.match(R("sw.js"), /notebook-v99(?:930-coach-bild-2026-12-10|931-intensitaet-2026-12-11|932-ergebnis-bild-2026-12-11|933-laktat-2026-12-11|934-zyklus-mind-2026-12-11)/); });
 test("Syntax aller geänderten Dateien", () => {
   for (const f of ["js/v83.js", "js/v83-ui.js", "js/eingang.js", "js/v59.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);
 });
