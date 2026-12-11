@@ -6,9 +6,10 @@ const R = (p) => fs.readFileSync(p, "utf8");
 test("einheit-doppelt-1.1: die Zeile «diese Woche · Spitze» im Plan-Aufbau hängt keine Einheit an eine Zeit mit Einheit", () => {
   const js = R("js/v64-ui.js");
   assert.doesNotMatch(js, /diese Woche · Spitze \$\{fmt\(max\)\} \$\{einheit\}/);
-  assert.match(js, /\$\{einheit \? " " \+ einheit : ""\} diese Woche · Spitze \$\{fmt\(max\)\}\$\{einheit \? " " \+ einheit : ""\}/);
-  assert.match(js, /reihe\("Rad", "rad", Wk\.map\(\(w\) => w\.rad_h \* 60\), hm, ""\)/);          // Zeit mit Einheit, darum keine zusätzliche
-  assert.match(js, /reihe\("Laufen", "lauf", Wk\.map\(\(w\) => w\.lauf_km\), km1, "km"\)/);       // Zahlen ohne Einheit behalten ihre
+  // V9.99.39: die Zeile steht unter der Kurve («pu-unter»); die Einheit kommt genau einmal aus wort() – bei der Zeit steckt das «h» schon in hm()
+  assert.match(js, /<p class="pu-unter">\$\{esc\(x\.wort\(jt\)\)\} diese Woche · Spitze \$\{esc\(x\.wort\(max\)\)\}<\/p>/);
+  assert.match(js, /rad: \{ name: "Rad", reihe: Wk\.map\(\(w\) => \(\{ iso: w\.woche, v: w\.rad_h \}\)\), fmt: n1, marke: \(v\) => hm\(v \* 60\), wort: \(v\) => hm\(v \* 60\) \}/);   // Zeit mit Einheit, darum keine zusätzliche
+  assert.match(js, /wort: \(v\) => `\$\{km1\(v\)\} km`/);       // Zahlen ohne Einheit bekommen ihre genau einmal
 });
 
 test("netz-lauf-1.1: Fehlertexte von BRouter im Bericht, Abläufe per Commit-Nachricht «roboter-nur: …»", () => {

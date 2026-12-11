@@ -112,7 +112,7 @@ test("Einbindung: Skripte nach v78-ui.js, Service Worker kennt beide Dateien, Ca
   assert.ok(h.indexOf('<script src="js/formkurve.js"></script>') < a);
   const sw = R("sw.js");
   assert.ok(sw.includes('"js/status-verlauf.js", "js/status-verlauf-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung)-2026-12-(?:09|1[01])"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:97-status-verlauf|98-trainingsdaten|99-rennen-verlauf|910-vergleich-enduco|911-rennen-ueberlagerung|912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter)-2026-12-(?:09|1[01])"/);
   assert.ok(R("demo.html").includes('<script src="js/status-verlauf-ui.js"></script>'), "Demo neu erzeugt (tools/make_demo.py)");
 });
 

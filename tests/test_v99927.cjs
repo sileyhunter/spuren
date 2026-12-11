@@ -24,7 +24,7 @@ test("Kürzen bleibt vorsichtig: nie hart, nie unter 45 min, höchstens 30 %", (
 test("Wissen, Doku und Service Worker", () => {
   assert.match(R("js/wissen.js"), /Zu viel Umfang \(1\.2\)/);
   assert.match(R("js/wissen.js"), /tagescoach-1\.(?:2|3)\)\.<\/b> Acht Fälle/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung)-2026-12-1[01]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter)-2026-12-1[01]"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.27 · /);
   assert.match(R("docs/anleitung/plan.md"), /tagescoach-1\.2 \(V9\.99\.27/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.27 \(/);

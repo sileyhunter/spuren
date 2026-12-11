@@ -13,7 +13,7 @@
   const M = (window.V64UI = window.V64UI || {});
   const $ = (id) => document.getElementById(id);
   const V64 = () => window.V64, WS = () => window.WS, V6 = () => window.V6, AN = () => window.AN, FK = () => window.FK, TR = () => window.TR;
-  const UI = () => window.V5UI, V59 = () => window.V59, H = () => window.V6H;
+  const UI = () => window.V5UI, V59 = () => window.V59, H = () => window.V6H, PU = () => window.PU, AB = () => window.AB;   // V9.99.39: Bausteine der Plan-Unterseiten (js/plan-unter.js, js/analyse-bausteine.js)
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let C = null, WOCHE = 0, LETZTE = null;
@@ -546,34 +546,58 @@
   };
   M.profil = (e, sk) => profil(e, sk); M.chip = (k) => chip(k); M.hauptKey = (e) => hauptKey(e);
 
+  /* V9.99.39 plan-unter-1.0: Trainingsmodell als Liste (Name und eine Zeile), Einzelheiten im Blatt dahinter; die Auswahl gilt erst nach «Übernehmen» */
+  let MOST = null;
   function modellZeichnen() {
     const box = $("mo-wahl"); if (!box) return;
     const V = V64(), S = saison(), e = wahlEintrag(), wahl = V.wahl(e, S && S.haupt ? S.haupt.date : null, V.montag(heuteISO()));
     const jetzt = V.modellFuer(wahl, V.montag(heuteISO())), I = V.intensitaet(e), autoGew = wahl.modell === "automatisch";
     const mitWechsel = (m) => m === "kombiniert" || m === "automatisch";
-    const zeile = (sp, name) => `<div class="mo-int-z"><span class="mo-int-n">${name}</span><div class="mo-int-seg" role="radiogroup" aria-label="${name}: höchste Intensität">${
-      V.STUFEN.map((st) => `<label><input type="radio" name="i_${sp}" value="${st}"${I[sp] === st ? " checked" : ""}><span>${esc({ locker: "locker", schwelle: "Schwelle", alles: "alles" }[st])}</span></label>`).join("")}</div></div>`;
-    const iText = [["schwimm", "Schwimmen"], ["rad", "Rad"], ["lauf", "Laufen"]].map(([sp, n]) => `${n} ${V.STUFE_TEXT[I[sp]]}`).join(" · ");
-    const opts = V.REIHE.map((id) => { const Mo = V.MODELLE[id];
-      return `<label class="mo-opt"><input type="radio" name="m" value="${id}"${id === wahl.modell ? " checked" : ""}><span><b>${esc(Mo.name)}${Mo.standard ? ` <em class="mo-std">Standard</em>` : ""}</b><small>${esc(Mo.kurz)}</small></span></label>`; }).join("");
-    box.innerHTML = `<form id="mo-form" class="mo-form"><fieldset class="mo-liste"><legend class="mini-h">Modell</legend>${opts}</fieldset>
-        <label class="mo-wechsel"${!mitWechsel(wahl.modell) ? " hidden" : ""}>Rennspezifisch ab<input type="date" name="w" value="${esc(wahl.wechsel)}" required></label>
-        <fieldset class="mo-int"><legend class="mini-h">Intensität je Sportart</legend>${zeile("schwimm", "Schwimmen")}${zeile("rad", "Rad")}${zeile("lauf", "Laufen")}
-          <small class="mo-int-h">Höchste Intensität je Sportart. «Schwelle» = bis Tempo und knapp unter LT2, im Schwimmen CSS – keine VO2max-Intervalle. «locker» = nur Grundlage (Renntempo zählt dazu). Im Schwimmen plant der Vorschlag ohnehin höchstens CSS.</small></fieldset>
-        <div class="row mo-knoepfe"><button class="btn primary" type="submit">Übernehmen</button><button type="button" class="btn" data-wissen="modelle">Modelle erklärt</button></div></form>
-      <p class="mo-jetzt keep" role="status">${autoGew ? `Diese Woche entscheidet <b>«Automatisch»</b> (Gründe unten)` : `Diese Woche gilt <b>${esc(V.MODELLE[jetzt].name)}</b>${wahl.modell === "kombiniert" ? (jetzt === "polarisiert" ? `, ab ${esc(dch(wahl.wechsel))} rennspezifisch` : ` (seit ${esc(dch(wahl.wechsel))})`) : ""}`}.${e ? "" : " Standard – noch nicht gespeichert."}<br><span class="mo-int-jetzt">Intensität: ${esc(iText)}</span></p>
+    const SPN = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" }, SPW = ["schwimm", "rad", "lauf"];
+    const weicht = (x) => x.m !== wahl.modell || (mitWechsel(x.m) && x.w !== wahl.wechsel) || SPW.some((sp) => x.i[sp] !== I[sp]);
+    if (!MOST || !weicht(MOST)) MOST = { m: wahl.modell, w: wahl.wechsel, i: Object.assign({}, I) };   // ohne offene Änderung immer der gespeicherte Stand
+    const st = MOST, dirty = weicht(st);
+    const iText = SPW.map((sp) => `${SPN[sp]} ${V.STUFE_TEXT[I[sp]]}`).join(" · ");
+    const modelle = V.REIHE.map((id) => { const Mo = V.MODELLE[id];
+      return { id, name: Mo.name, kurz: Mo.kurz, standard: !!Mo.standard, quellen: (Mo.quellen || []).length, teile: (Mo.teile || []).map((t) => ({ name: V.MODELLE[t].name, kurz: V.MODELLE[t].kurz })) }; });
+    const pf = V6().icon("zurueck", 16), zu = V6().icon("zurueck", 22);
+    const hint = `Gespeichert wird verschlüsselt mit «Direkt speichern» (${esc(V.VERSIONS.modell)}, ${esc(V.VERSIONS.intensitaet)}). Das Modell bestimmt die Schlüsseleinheiten im Wochenvorschlag; liegt eine über deiner Intensität je Sportart, nimmt der Vorschlag die nächst leichtere derselben Sportart und verschiebt nichts. Phase und Stunden bleiben wie im Wochenstunden-Vorschlag. Enduco und Garmin bleiben unverändert.`;
+    box.innerHTML = `<p class="mo-jetzt keep" role="status">${autoGew ? `Diese Woche entscheidet <b>«Automatisch»</b> (Gründe unten)` : `Diese Woche gilt <b>${esc(V.MODELLE[jetzt].name)}</b>${wahl.modell === "kombiniert" ? (jetzt === "polarisiert" ? `, ab ${esc(dch(wahl.wechsel))} rennspezifisch` : ` (seit ${esc(dch(wahl.wechsel))})`) : ""}`}.${e ? "" : " Standard – noch nicht gespeichert."}<br><span class="mo-int-jetzt">Intensität: ${esc(iText)}</span></p>
+      <h3 class="abschnitt">Modell</h3>
+      ${PU().modellListe(modelle, st.m, pf)}
+      <h3 class="abschnitt">Intensität je Sportart</h3>
+      ${PU().intensitaetListe(SPW.map((sp) => ({ sp, name: SPN[sp], text: V.STUFE_TEXT[st.i[sp]] })), pf)}
+      ${dirty ? `<div class="row mo-knoepfe"><button class="btn primary" type="button" data-mo-ok>Übernehmen</button><button class="btn" type="button" data-mo-zurueck>Zurücksetzen</button></div>` : ""}
       <div id="mo-auto" class="v85-box"></div>
-      <p class="hint">Gespeichert wird verschlüsselt mit «Direkt speichern» (${esc(V.VERSIONS.modell)}, ${esc(V.VERSIONS.intensitaet)}). Das Modell bestimmt die Schlüsseleinheiten im Wochenvorschlag; liegt eine über deiner Intensität je Sportart, nimmt der Vorschlag die nächst leichtere derselben Sportart und verschiebt nichts. Phase und Stunden bleiben wie im Wochenstunden-Vorschlag. Enduco und Garmin bleiben unverändert.</p>`;
-    const f = $("mo-form");
-    f.addEventListener("change", (ev) => { if (ev.target.name === "m") f.querySelector(".mo-wechsel").hidden = !mitWechsel(ev.target.value); });
+      ${PU().zeilen([{ titel: "Modelle erklärt", sub: "Im Wissen nachlesen", attr: 'data-wissen="modelle"' }, { titel: "So wirkt das Modell", sub: "Speichern, Schlüsseleinheiten, Grenzen", attr: "data-mo-info" }], pf)}`;
     if (window.V85UI && window.V85UI.zeichnen) window.V85UI.zeichnen($("mo-auto"), autoGew);
-    f.onsubmit = async (ev) => {
-      ev.preventDefault();
-      const m = f.elements.m.value, w = f.elements.w.value;
+    // Blatt eines Modells: Beschreibung, Bestandteile, Wechseldatum; «Dieses Modell wählen» nimmt es in die Auswahl (gespeichert wird erst mit «Übernehmen»)
+    box.querySelectorAll("[data-mm]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.mm, m = modelle.find((x) => x.id === id); if (!m) return;
+      const ov = V59().blatt("modell-wahl", PU().modellBlatt(m, { gewaehlt: st.m === id, mitWechsel: mitWechsel(id), wechsel: st.w, zurueck: zu }));
+      const k = ov.querySelector("[data-mm-wahl]");
+      if (k) k.onclick = () => {
+        if (mitWechsel(id)) { const f = ov.querySelector('input[name="w"]'); if (!f || !/^\d{4}-\d{2}-\d{2}$/.test(f.value)) { if (f && f.reportValidity) f.reportValidity(); return; } st.w = f.value; }
+        st.m = id; V59().schliessen(); modellZeichnen();
+      };
+    }));
+    // Blatt der Intensität einer Sportart: drei Stufen, wählt sofort in die Auswahl
+    box.querySelectorAll("[data-mi]").forEach((b) => (b.onclick = () => {
+      const sp = b.dataset.mi, HILFE = { locker: "Nur Grundlage (Renntempo zählt dazu).", schwelle: sp === "schwimm" ? "Bis CSS-Tempo, keine VO2max-Intervalle." : "Bis Tempo und knapp unter LT2, keine VO2max-Intervalle.", alles: "Auch VO2max-Intervalle und harte Abschnitte." };
+      const ov = V59().blatt("modell-intensitaet", PU().intensitaetBlatt(SPN[sp], V.STUFEN.map((x) => ({ id: x, text: V.STUFE_TEXT[x], hilfe: HILFE[x] })), st.i[sp],
+        "Im Schwimmen plant der Vorschlag ohnehin höchstens CSS.", zu));
+      ov.querySelectorAll("[data-mi-w]").forEach((k) => (k.onclick = () => { st.i[sp] = k.dataset.miW; V59().schliessen(); modellZeichnen(); }));
+    }));
+    const info = box.querySelector("[data-mo-info]");
+    if (info) info.onclick = () => V59().blatt("modell-info", `${PU().titel("So wirkt das Modell")}<p class="ek-text">${hint}</p>${PU().fuss(zu)}`);
+    const zr = box.querySelector("[data-mo-zurueck]"); if (zr) zr.onclick = () => { MOST = null; modellZeichnen(); };
+    const ok = box.querySelector("[data-mo-ok]");
+    if (ok) ok.onclick = async () => {
+      const m = st.m, w = st.w;
       if (!V.MODELLE[m] || (mitWechsel(m) && !/^\d{4}-\d{2}-\d{2}$/.test(w))) return;
-      const intensitaet = {}; for (const sp of ["schwimm", "rad", "lauf"]) { const x = f.elements["i_" + sp].value; intensitaet[sp] = V.STUFEN.includes(x) ? x : "alles"; }
+      const intensitaet = {}; for (const sp of SPW) intensitaet[sp] = V.STUFEN.includes(st.i[sp]) ? st.i[sp] : "alles";
       await UI().Inbox.upsert("modell", { id: "modell", modell: m, wechsel: mitWechsel(m) ? w : wahl.wechsel, intensitaet, v: V.VERSIONS.modell, vi: V.VERSIONS.intensitaet, geaendert: new Date().toISOString() });
-      M.zeichnen();
+      MOST = null; M.zeichnen();
     };
   }
 
@@ -591,35 +615,51 @@
       : "In den letzten 30 Tagen kein Lauf: kein Vergleich möglich. Nach einer Pause kurz und locker wieder beginnen und erst dann verlängern.";
     // geplante Läufe (Enduco über Garmin), heute bis +13 Tage
     const bis = V.addDays(h, 13), plan = (C.D.planned || []).filter((p) => p && p.sport === "lauf" && p.date >= h && p.date <= bis).sort((a, b) => a.date.localeCompare(b.date));
-    const planLi = plan.map((p) => {
+    const planZ = plan.map((p) => {
       const e = H() && H().profilVon ? H().profilVon(p) : null, k = e ? V.planKm(e.wo) : null, gr = V.laufGrenze(A.laeufe, p.date, h);
       const hat = k && k.km > 0, d = e && isNum(e.dauer) ? e.dauer : p.dur_s;
-      const urteil = !hat || !gr ? `<span class="ab-u offen">${!gr ? "kein Vergleich" : "Distanz offen"}</span>`
-        : k.km > gr.km ? `<span class="ab-u ueber">über ${km1(gr.km)} km</span>` : k.vollst ? `<span class="ab-u ok">passt</span>` : `<span class="ab-u offen">bis hier passt</span>`;
-      return `<li><span class="ab-pl"><b>${esc(wt(p.date))} ${esc(dkurz(p.date))}</b> ${esc(String(p.title || "Lauf").trim())}<small>${isNum(d) ? hm(d / 60) : "Dauer offen"}${hat ? ` · ${k.vollst ? "≈" : "mind. ≈"} ${km1(k.km)} km` : ""}</small></span>${urteil}</li>`;
-    }).join("");
-    // Sprünge der letzten 12 Wochen
-    const sprLi = A.spruenge.map((r) => `<li><span class="ab-pl"><b>${esc(dkurz(r.date))} · ${km1(r.km)} km</b> +${Math.round(r.anteil * 100)} % gegenüber ${km1(r.ref.km)} km (${esc(dkurz(r.ref.date))})
-        <small>${esc(V.KLASSE_TEXT[r.klasse])} · in der Studie rund ${komma(V.HRR[r.klasse].toFixed(1))}-mal so hohe Verletzungsrate</small></span></li>`).join("");
-    // Verlauf: 12 Wochen je Sportart
-    const reihe = (name, sp, werte, fmt, einheit) => {
-      const max = Math.max(0, ...werte), n = werte.length;
-      const bars = werte.map((v, i) => `<i class="${i === n - 1 ? "jetzt" : ""}" style="height:${max > 0 ? Math.max(v > 0 ? 5 : 0, Math.round((v / max) * 100)) : 0}%"></i>`).join("");
-      return `<div class="ab-reihe"><div class="ab-rk"><span class="ab-rn" style="--sp:${spFarbe(sp)}">${W.sportIcon(sp, 15)}${esc(name)}</span><span class="ab-rw"><b>${fmt(werte[n - 1])}</b>${einheit ? " " + einheit : ""} diese Woche · Spitze ${fmt(max)}${einheit ? " " + einheit : ""}</span></div>
-        <div class="ab-bars" style="--sp:${spFarbe(sp)}" role="img" aria-label="${esc(name)} je Woche, letzte ${n} Wochen: ${werte.map((v) => fmt(v)).join(", ")} ${einheit}">${bars}</div></div>`;
+      const chip = !hat || !gr ? { text: !gr ? "kein Vergleich" : "Distanz offen", ton: "muted" }
+        : k.km > gr.km ? { text: `über ${km1(gr.km)} km`, ton: "warn" } : k.vollst ? { text: "passt", ton: "good" } : { text: "bis hier passt", ton: "muted" };
+      return { titel: String(p.title || "Lauf").trim(), sub: `${wt(p.date)} ${dkurz(p.date)} · ${isNum(d) ? hm(d / 60) : "Dauer offen"}${hat ? ` · ${k.vollst ? "≈" : "mind. ≈"} ${km1(k.km)} km` : ""}`, chip };
+    });
+    // Sprünge der letzten 12 Wochen: der Chip nennt die Klasse, die Studienzahl steht in der Zeile
+    const sprZ = A.spruenge.map((r) => ({ titel: `${dkurz(r.date)} · ${km1(r.km)} km`, chip: { text: V.KLASSE_TEXT[r.klasse].replace(/ \(.*\)$/, ""), ton: r.klasse === "gross" ? "bad" : "warn" },
+      sub: `+${Math.round(r.anteil * 100)} % gegenüber ${km1(r.ref.km)} km (${dkurz(r.ref.date)}) · in der Studie rund ${komma(V.HRR[r.klasse].toFixed(1))}-mal so hohe Verletzungsrate` }));
+    // Verlauf: 12 Wochen je Sportart als Kurve (Schalter Laufen / Schwimmen / Rad)
+    const Wk = A.wochen, n1 = (v) => komma(String(Math.round(v * 10) / 10));
+    const SER = { lauf: { name: "Laufen", reihe: Wk.map((w) => ({ iso: w.woche, v: w.lauf_km })), fmt: n1, marke: (v) => `${n1(v)} km`, wort: (v) => `${km1(v)} km` },
+      schwimm: { name: "Schwimmen", reihe: Wk.map((w) => ({ iso: w.woche, v: w.schwimm_m })), fmt: tausend, marke: (v) => `${tausend(v)} m`, wort: (v) => `${tausend(v)} m` },
+      rad: { name: "Rad", reihe: Wk.map((w) => ({ iso: w.woche, v: w.rad_h })), fmt: n1, marke: (v) => hm(v * 60), wort: (v) => hm(v * 60) } };
+    const kurve = (k) => { const x = SER[k], max = Math.max(0, ...x.reihe.map((q) => q.v)), jt = x.reihe[x.reihe.length - 1].v;
+      return `${PU().aufbauKurve(x.reihe, x.fmt, `${x.name} je Woche, letzte ${x.reihe.length} Wochen: ${x.reihe.map((q) => x.wort(q.v)).join(", ")}`, x.marke)}
+        <p class="pu-unter">${esc(x.wort(jt))} diese Woche · Spitze ${esc(x.wort(max))}</p>`; };
+    const hint = `${esc(V.VERSIONS.aufbau)} nach Frandsen et al. 2025: jeder Lauf gegen den längsten Lauf der 30 Tage davor (Distanz; frühere Läufe am selben Tag zählen mit). Die Raten stammen aus einer Beobachtungsstudie mit über 5000 Läuferinnen und Läufern und sagen über einen einzelnen Lauf nichts Sicheres. Geplante Läufe: Distanz aus den Pace-Zielen der Schritte geschätzt (≈); offene Schritte zählen nicht. Schwimmen und Rad: keine geprüfte Grenze – der Verlauf zeigt, wie schnell du steigerst. Der Wochenvorschlag hält die Grenze selbst ein (${esc(V.VERSIONS.woche)}).`;
+    const grundText = `${kern} <span class="ab-fuer">(${fuer})</span>`;
+    const blatt = () => {
+      const ov = V59().blatt("aufbau-grundlage", `${PU().titel("So wurde gerechnet")}
+        <h3 class="abschnitt">Deine Grenze</h3><p class="ek-text pu-roh" role="status">${grundText}</p>
+        <h3 class="abschnitt">Methode</h3><p class="ek-text">${hint}</p>
+        ${PU().fuss(V6().icon("zurueck", 22), `<button type="button" class="btn primary gross" data-wissen="aufbau">Aufbau erklärt</button>`)}`);
+      return ov;
     };
-    const Wk = A.wochen;
-    box.innerHTML = `<div class="kv mo-kv"><div><b>${g ? km1(g.km) + " km" : "–"}</b><span>nächster Lauf höchstens</span></div><div><b>${g ? km1(g.ref.km) + " km" : "–"}</b><span>längster, 30 Tage</span></div><div><b>${km1(jetzt.lauf_km)} km</b><span>Laufen diese Woche</span></div></div>
-      <p class="ab-kern keep" role="status">${kern} <span class="ab-fuer">(${fuer})</span></p>
-      ${plan.length ? `<h3 class="abschnitt">Geplante Läufe (Enduco, 14 Tage)</h3><ul class="ab-liste">${planLi}</ul>` : ""}
-      <h3 class="abschnitt">Sprünge der letzten 12 Wochen</h3>
-      ${sprLi ? `<ul class="ab-liste">${sprLi}</ul>` : `<p class="ab-leer">Kein Lauf mehr als 10 % über dem längsten der 30 Tage davor.</p>`}
+    const zeilenPf = V6().icon("zurueck", 16);
+    box.innerHTML = `${PU().aufbauKz({ naechster: g ? km1(g.km) : null, laengster: g ? km1(g.ref.km) : null, woche: km1(jetzt.lauf_km), fuer: fuer === "ab morgen" ? "ab morgen" : "heute" })}
+      <p class="pu-hinweis" role="status">${g ? `Zählt bis ${esc(dkurz(g.bis))}${A.danach && isNum(A.danach.km) ? `; danach höchstens <b>${km1(A.danach.km)} km</b>, wenn kein längerer Lauf dazukommt` : ""}.` : "In den letzten 30 Tagen kein Lauf: kein Vergleich möglich. Nach einer Pause kurz und locker wieder beginnen."}</p>
       <h3 class="abschnitt">Verlauf, 12 Wochen</h3>
-      <div class="ab-verlauf">${reihe("Laufen", "lauf", Wk.map((w) => w.lauf_km), km1, "km")}${reihe("Schwimmen", "schwimm", Wk.map((w) => w.schwimm_m), tausend, "m")}${reihe("Rad", "rad", Wk.map((w) => w.rad_h * 60), hm, "")}
-        <div class="ab-achse"><span>vor 11 Wochen</span><span>diese Woche</span></div></div>
-      <div class="row mo-knoepfe"><button type="button" class="btn" data-wissen="aufbau">Aufbau erklärt</button></div>
-      <p class="hint">${esc(V.VERSIONS.aufbau)} nach Frandsen et al. 2025: jeder Lauf gegen den längsten Lauf der 30 Tage davor (Distanz; frühere Läufe am selben Tag zählen mit). Die Raten stammen aus einer Beobachtungsstudie mit über 5000 Läuferinnen und Läufern und sagen über einen einzelnen Lauf nichts Sicheres. Geplante Läufe: Distanz aus den Pace-Zielen der Schritte geschätzt (≈); offene Schritte zählen nicht. Schwimmen und Rad: keine geprüfte Grenze – der Verlauf zeigt, wie schnell du steigerst. Der Wochenvorschlag hält die Grenze selbst ein (${esc(V.VERSIONS.woche)}).</p>`;
+      ${AB().seg([["lauf", "Laufen"], ["schwimm", "Schwimmen"], ["rad", "Rad"]], ABSP, { attr: "data-abs", label: "Sportart" })}
+      <div class="pu-plot" data-abplot>${kurve(ABSP)}</div>
+      ${plan.length ? `<h3 class="abschnitt">Geplante Läufe (Enduco, 14 Tage)</h3>${PU().laeufeListe(planZ)}` : ""}
+      <h3 class="abschnitt">Sprünge der letzten 12 Wochen</h3>
+      ${sprZ.length ? PU().laeufeListe(sprZ) : `<p class="pu-leer">Kein Lauf mehr als 10 % über dem längsten der 30 Tage davor.</p>`}
+      ${PU().zeilen([{ titel: "So wurde gerechnet", sub: "Grenze, Studie und Schätzung der Distanz", attr: 'data-abk="grenze"' }, { titel: "Aufbau erklärt", sub: "Im Wissen nachlesen", attr: 'data-wissen="aufbau"' }], zeilenPf)}`;
+    box.querySelectorAll("[data-abs]").forEach((b) => (b.onclick = () => {
+      ABSP = b.dataset.abs;
+      box.querySelectorAll("[data-abs]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      box.querySelector("[data-abplot]").innerHTML = kurve(ABSP);
+    }));
+    box.querySelectorAll("[data-abk]").forEach((b) => (b.onclick = () => blatt()));
   }
+  let ABSP = "lauf";   // V9.99.39: gewählte Sportart der Verlaufskurve (bleibt beim Neuzeichnen)
 
   /* ---------- Wissen ---------- */
   const version = (mod, key) => { const o = window[mod]; return o && o.VERSIONS && o.VERSIONS[key] ? o.VERSIONS[key] : null; };

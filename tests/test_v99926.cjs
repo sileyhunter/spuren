@@ -26,7 +26,7 @@ test("Aufbau-Hinweis nur, wenn die Woche nicht schon eine Erholungswoche ist", (
 });
 
 test("Doku und Service Worker", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung)-2026-12-1[01]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter)-2026-12-1[01]"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.26 · /);
   assert.match(R("docs/anleitung/plan.md"), /krank-hinweis-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.26 \(/);

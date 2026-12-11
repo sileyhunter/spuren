@@ -1636,9 +1636,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   <section class="view" id="view-plan-tests" role="region" aria-label="Testkalender" hidden>
     <div class="dash">
       <div class="card w12" id="pl-tests-card">
-        <h2>Testkalender</h2>
-        <div class="sub">Wann ein Stufentest, ein kurzer Laktat-Check oder ein CSS-Test (Schwimmen, 400 m und 200 m) Sinn macht. Kurz-Checks am besten am Ende einer lockeren Woche, damit die Werte vergleichbar sind. Die Vorschläge passe ich auf Wunsch an.</div>
-        <div class="tablewrap"><table class="t" id="t-tests" data-liste></table></div>
+        <div class="card-head"><div><h2>Testkalender</h2><div class="sub">Wann ein Stufentest, ein Laktat-Check oder ein CSS-Test Sinn macht</div></div></div>
+        <div id="t-tests"></div>
         <div id="tp-extra"></div>
       </div>
     </div>
@@ -2305,6 +2304,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/kurve.js"></script>
 <script src="js/entwicklung.js"></script>
 <script src="js/entwicklung-ui.js"></script>
+<!-- V9.99.39 Plan-Unterseiten als Zeilen und Blätter (Testkalender, Trainingsmodell, Aufbau-Check): js/plan-unter.js = Bausteine -->
+<script src="js/plan-unter.js"></script>
 <script src="js/trainingseffekt.js"></script>
 <script src="js/v81.js"></script>
 <script src="js/v81-ui.js"></script>
@@ -5596,36 +5597,48 @@ function testAbgleich(tests) {
     return V62.abgleich(tests, { heute: iso(today), verf: window.V64UI && V64UI.verfuegbarkeit ? V64UI.verfuegbarkeit() : null, sperren: tpSperrenAlle(), rennen: window.V6 ? V6.rennenPrio(alleRennen()) : [], planTests });
   } catch (e) { console.error(e); return []; }
 }
-function drawTests() {                         // Testkalender (seit V6.0.2 unter Plan)
+function drawTests() {                         // Testkalender (seit V6.0.2 unter Plan); V9.99.39 plan-unter-1.0: Zeilen mit Status-Chip, Grund im Blatt dahinter (js/plan-unter.js)
   const el = document.getElementById("t-tests"); if (!el) return;
   const tests = testsWithStatus(), next = tests.find((t) => !t.done && pd(t.date) >= today), ab = testAbgleich(tests);
   const wtD = (d) => `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][pd(d).getDay()]} ${dateCH(d)}`;
-  el.innerHTML = `<tr><th>Datum</th><th>Test</th><th>Warum</th><th>Status</th></tr>` + tests.map((t, i) => {
+  // V9.30.0 testabgleich-1.0: eine Quelle – Widerspruch zu den Tageseinstellungen, Termin im Wochenplan, Ersatz-Vorschlag (nichts wird ohne dein Ja geändert)
+  const rows = tests.map((t, i) => {
     const a = ab[i] || {};
-    // V9.30.0 testabgleich-1.0: eine Quelle – Widerspruch zu den Tageseinstellungen, Termin im Wochenplan, Ersatz-Vorschlag (nichts wird ohne dein Ja geändert)
-    const zus = a.kollision ? `<br><small class="hint warn-t">Tag passt nicht: ${esc(a.kollision)}.${a.plan ? ` Im Wochenplan: ${esc(wtD(a.plan))}.` : ""}${a.ersatz && a.ersatz !== a.plan ? ` Vorschlag: ${esc(wtD(a.ersatz))}.` : ""}</small>`
-      : a.plan ? `<br><small class="hint">Im Wochenplan: ${esc(wtD(a.plan))}.</small>` : a.verpasst && a.ersatz ? `<br><small class="hint">Ersatztermin-Vorschlag: ${esc(wtD(a.ersatz))} – eingeplant wird nur mit deinem Ja.</small>` : "";
-    return `<tr><td>${dateCH(t.date)}</td><td>${testName(t)}</td><td style="white-space:normal">${esc(t.note || "")}${t.regel ? ` <small class="hint">(${esc(t.regel)})</small>` : ""}${zus}</td><td>${t.done ? `<span class="badge ok">erledigt</span>` : t === next ? `<span class="badge next">als Nächstes</span>` : pd(t.date) < today ? `<span class="badge">verpasst</span>` : t.status === "geplant" ? `<span class="badge info">geplant</span>` : `<span class="badge">Vorschlag</span>`}</td></tr>`;
-  }).join("");
+    return { name: testName(t), datum: wtD(t.date), status: PU.testStatus(t, { naechster: t === next, vorbei: pd(t.date) < today }), grund: t.note || "", regel: t.regel || "",
+      kollision: a.kollision || null, plan: a.plan ? wtD(a.plan) : null, ersatz: a.ersatz ? wtD(a.ersatz) : null, verpasst: !!a.verpasst };
+  });
+  el.innerHTML = PU.testListe(rows, V6.icon("zurueck", 16));
+  el.querySelectorAll("[data-tk]").forEach((b) => (b.onclick = () => V59.blatt("test", PU.testBlatt(Object.assign({ zurueck: V6.icon("zurueck", 22) }, rows[+b.dataset.tk])))));
   tpExtra();
 }
-/** V6.2: Regelverstösse bei eingetragenen Terminen (nie still geändert) und Abwesenheiten, in denen keine Tests geplant werden. */
+/** V6.2: Regelverstösse bei eingetragenen Terminen (nie still geändert) und Abwesenheiten, in denen keine Tests geplant werden.
+ *  V9.99.39: Warnungen bleiben sichtbar; Abwesenheiten (Liste und Eingabe) und Regeln stehen hinter je einer Zeile. */
 function tpExtra() {
   const box = document.getElementById("tp-extra"); if (!box) return;
-  const tp = testplanSeite(), sp = tpSperren(), I = window.V5UI && V5UI.Inbox;
+  const tp = testplanSeite(), sp = tpSperren(), I = window.V5UI && V5UI.Inbox, pf = V6.icon("zurueck", 16), zu = V6.icon("zurueck", 22);
   box.innerHTML = `${tp.konflikte.map((k) => `<p class="verdict warn">${esc(k.text)}.${k.vorschlag ? ` Vorschlag nach Regel: ${dateCH(k.vorschlag)}${k.folge ? ` – ${esc(k.folge)}` : ""}.` : ""}</p>`).join("")}
     ${tpKrankSperre().map((x) => `<p class="verdict warn">Kein Test: ${esc(x.text)}.</p>`).join("")}
-    <h3 class="mini-h">Abwesenheiten – keine Tests</h3>
-    ${sp.length ? `<ul class="tp-sp">${sp.map((x, i) => `<li><span>${dateCH(x.von)}–${dateCH(x.bis)}${x.grund ? " · " + esc(x.grund) : ""}</span><button class="btn" type="button" data-tpx="${i}" aria-label="Abwesenheit entfernen">×</button></li>`).join("")}</ul>` : `<p class="hint">Noch keine eingetragen (z. B. Ferien oder Reisen ohne Messgeräte).</p>`}
-    ${I ? `<form class="tp-sp-form row" id="tp-sp-form"><label>von<input type="date" name="von" required></label><label>bis<input type="date" name="bis" required></label>
-      <label>Grund<input type="text" name="grund" maxlength="40" placeholder="z. B. Ferien"></label><button class="btn" type="submit">Hinzufügen</button></form>` : ""}
-    <p class="hint">Regeln ${esc((window.V62 && V62.VERSIONS.testplan) || "testplan-1.0")}: CSS alle 6–8 Wochen am gleichen Wochentag, Rad-Stufentest alle 8 Wochen am Samstag einer Erholungswoche
+    ${PU.zeilen([{ titel: "Abwesenheiten – keine Tests", sub: sp.length ? `${sp.length} eingetragen` : "noch keine eingetragen", attr: "data-tpa" },
+      { titel: "Regeln des Testplans", sub: "Abstände, Wochentage, Sperrzeiten", attr: "data-tpr" }], pf)}`;
+  const sichern = async (L) => { I.data.notizen = Object.assign({}, I.data.notizen, { "tp-sperren": L.length ? JSON.stringify(L) : null }); await I.save(); TP_CACHE = null; drawTests(); abwBlatt(); };
+  function abwBlatt() {
+    const sp2 = tpSperren();
+    const ov = V59.blatt("test-abwesenheit", `${PU.titel("Abwesenheiten", "keine Tests in dieser Zeit")}
+      ${sp2.length ? `<ul class="tp-sp">${sp2.map((x, i) => `<li><span>${dateCH(x.von)}–${dateCH(x.bis)}${x.grund ? " · " + esc(x.grund) : ""}</span><button class="btn" type="button" data-tpx="${i}" aria-label="Abwesenheit entfernen">×</button></li>`).join("")}</ul>` : `<p class="hint">Noch keine eingetragen (z. B. Ferien oder Reisen ohne Messgeräte).</p>`}
+      ${I ? `<form class="tp-sp-form row" id="tp-sp-form"><label>von<input type="date" name="von" required></label><label>bis<input type="date" name="bis" required></label>
+        <label>Grund<input type="text" name="grund" maxlength="40" placeholder="z. B. Ferien"></label><button class="btn" type="submit">Hinzufügen</button></form>` : ""}
+      ${PU.fuss(zu)}`);
+    ov.querySelectorAll("[data-tpx]").forEach((b) => (b.onclick = () => sichern(sp2.filter((_, i) => i !== +b.dataset.tpx))));
+    const f = ov.querySelector("#tp-sp-form");
+    if (f) f.onsubmit = (e) => { e.preventDefault(); const von = f.von.value, bis = f.bis.value; if (!von || !bis || bis < von) return; sichern(sp2.concat({ von, bis, grund: f.grund.value.trim() || null })); };
+  }
+  const a1 = box.querySelector("[data-tpa]"); if (a1) a1.onclick = () => abwBlatt();
+  const r1 = box.querySelector("[data-tpr]");
+  if (r1) r1.onclick = () => V59.blatt("test-regeln", `${PU.titel("Regeln des Testplans")}
+    <p class="ek-text">Wann ein Stufentest, ein kurzer Laktat-Check oder ein CSS-Test (Schwimmen, 400 m und 200 m) Sinn macht. Kurz-Checks am besten am Ende einer lockeren Woche, damit die Werte vergleichbar sind. Die Vorschläge passe ich auf Wunsch an.</p>
+    <p class="ek-text">Regeln ${esc((window.V62 && V62.VERSIONS.testplan) || "testplan-1.0")}: CSS alle 6–8 Wochen am gleichen Wochentag, Rad-Stufentest alle 8 Wochen am Samstag einer Erholungswoche
       (zuerst ein ausbelasteter, wenn der letzte es nicht war), Lauf-Stufentest alle 8–12 Wochen in einer anderen Erholungswoche, Kurzcheck alle 2 Wochen in einer Grundlagenfahrt;
-      kein Stufentest 14 Tage vor einem Rennen, in der Woche danach und im Taper. Eingetragene Termine gehen vor. Gespeichert wird verschlüsselt mit «Direkt speichern».</p>`;
-  const sichern = async (L) => { I.data.notizen = Object.assign({}, I.data.notizen, { "tp-sperren": L.length ? JSON.stringify(L) : null }); await I.save(); TP_CACHE = null; drawTests(); };
-  box.querySelectorAll("[data-tpx]").forEach((b) => (b.onclick = () => sichern(sp.filter((_, i) => i !== +b.dataset.tpx))));
-  const f = document.getElementById("tp-sp-form");
-  if (f) f.onsubmit = (e) => { e.preventDefault(); const von = f.von.value, bis = f.bis.value; if (!von || !bis || bis < von) return; sichern(sp.concat({ von, bis, grund: f.grund.value.trim() || null })); };
+      kein Stufentest 14 Tage vor einem Rennen, in der Woche danach und im Taper. Eingetragene Termine gehen vor. Gespeichert wird verschlüsselt mit «Direkt speichern».</p>${PU.fuss(zu)}`);
 }
 
 function calEvents(ds) {

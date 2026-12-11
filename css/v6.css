@@ -2750,3 +2750,24 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .en-frei .btn { align-self: flex-start; }
 .en-wrap .ab-z-r b { font-variant-numeric: tabular-nums; }
 .en-wahl .ab-pfeil { display: none; }
+
+/* V9.99.39 plan-unter-1.0 – Plan-Unterseiten als Zeilen und Blätter (Testkalender, Trainingsmodell, Aufbau-Check); nur Variablen */
+.pu-zeilen { margin: 0; }
+.pu-z { text-align: left; }
+.pu-z .pu-v { flex: none; width: 24px; display: grid; place-items: center; }
+.pu-z .ab-z-t small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pu-info .ab-z-t small { line-height: 1.4; }
+.pu-r { align-items: flex-start; cursor: default; }
+.pu-info .ab-z-r { flex: none; }
+.pu-rad { display: block; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-2); background: transparent; }
+.pu-rad.an { border: 6px solid var(--accent); background: var(--surface); }
+.ab-chip-info { --chc: var(--accent); }
+.pu-hinweis { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.pu-leer { margin: 0; font-size: 14px; color: var(--muted); }
+.pu-unter { margin: 4px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+.pu-plot { width: 100%; max-width: 560px; margin: 4px auto 0; }
+.pu-wechsel { margin: 4px 0; }
+.pu-kz { margin: 0; }
+.pu-roh b { font-weight: 650; }
+#mo-wahl, #pl-tests-card #t-tests, #tp-extra { display: flex; flex-direction: column; gap: 12px; } #mo-wahl .abschnitt { margin: 6px 0 -4px; }
