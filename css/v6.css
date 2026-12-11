@@ -2593,3 +2593,37 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .ab-kz { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 76px; }
 .ab-ax span.ab-l { transform: none; }
 .ab-ax span.ab-r { transform: translateX(-100%); }
+
+/* V9.99.33 laktat-blatt-1.0 (Silas 11.12.2026: «du kannst weitermachen», Etappe 8): Blätter «Laktat und Schwellen» – Kurve als eigenes SVG, Testchips, feste Zeilen für Zonen und Messwerte, grosse Zahl der Messung.
+   Nur Variablen, hell und dunkel; ohne die Eigenschaften, die alte Safari oder ältere Abnahmetests nicht zulassen. */
+.la-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.la-g { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+.la-yl, .la-xl { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: tabular-nums; }
+.la-band { opacity: .14; }
+.la-band.la-an { opacity: .32; }
+.la-band-lt1 { fill: var(--lt1); } .la-band-lt2 { fill: var(--lt2); }
+.la-edge { stroke-width: 1; stroke-dasharray: 4 3; }
+.la-edge-lt1 { stroke: var(--lt1); } .la-edge-lt2 { stroke: var(--lt2); }
+.la-bl { font: 700 11px var(--f-body); }
+.la-bl-lt1 { fill: var(--lt1); } .la-bl-lt2 { fill: var(--lt2); }
+.la-line { fill: none; stroke: var(--tc, var(--accent)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.la-dot { fill: var(--tc, var(--accent)); stroke: var(--surface); stroke-width: 1.5; }
+.la-raute { fill: var(--zc-anaerob); stroke: var(--surface); stroke-width: 1.5; }
+.la-hit { fill: transparent; cursor: pointer; outline: none; }
+.la-hit:focus-visible { stroke: var(--fg); stroke-width: 2; }
+.la-achse { display: flex; justify-content: space-between; margin: -2px 0 0; font-size: 11px; color: var(--muted); }
+.la-tchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.la-tchip { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface-2); color: var(--fg); font: 600 12.5px/1.2 var(--f-body); }
+.la-tchip i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--tc, var(--muted)); }
+.la-tchip[aria-pressed="false"] { opacity: .55; }
+.la-zk { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n w" "s w"; cursor: default; row-gap: 0; }
+.la-zk .td-kn { grid-area: n; } .la-zk .td-pw { grid-area: s; } .la-zk .td-kw { grid-area: w; text-align: right; }
+.la-gross { margin: 4px 0 0; text-align: center; }
+.la-gross b { font: 700 60px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.la-gross small { margin-left: 6px; font-size: 15px; color: var(--muted); }
+.la-paare { list-style: none; margin: 0; padding: 0 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.4; }
+.la-paare li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.la-paare small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.la-dl { margin: 0; }
+.la-flags { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.la-zk .td-kw .la-vor { margin-right: 3px; }

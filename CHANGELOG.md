@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.99.33 · 11.12.2026 · Blatt «Laktat und Schwellen» wie in enduco (laktat-blatt-1.0)
+Silas am 11.12.2026: «du kannst weitermachen». Etappe 8 der Angleichung der Analyse an enduco (Entscheidungen 1 und 4 in `claude/entscheidungen-enduco-10-12-analyse.md`): Laktat als Blätter statt als lange Seite.
+- **Hauptblatt:** Analyse → Karte «Laktat und Schwellen» öffnet ein Blatt mit Schalter Rad / Laufen, zwei Zeilen LT1 und LT2 (die Zonengrenzen des gültigen Profils, dieselben Zahlen wie die Karte; Zusatz «Zonen ab …», Chip «Test … · vorläufig»), der Kurve (eigenes SVG, kein Chart.js: Stufentests als Linien, LT1/LT2 als Bänder des neuesten gezeigten Tests, Einzelmessungen als Rauten; Punkt antippen öffnet die Messung; LT1/LT2 antippen hebt das Band hervor; Testchips blenden Tests ein und aus) und den Zeilen Zonen ›, Tests ›, Einzelmessungen ›, Einordnung und Grundlage ›.
+- **Zonenblatt:** Puls / Leistung (Rad) bzw. Puls / Pace (Laufen), Zonenbalken, fünf Zeilen mit Farbpunkt (Vorwort «bis», «ab», «langsamer als» klein, Zahl gross), «Zonen vom … ›» (Freigabe und Rechenweg), «Vergleich mit vorher ›» (LT1/LT2 jetzt und im Test davor).
+- **Messblatt:** grosse Zahl in mmol/l, Chips (Status, «Einzelwert, keine Schwelle»), Leistung/Tempo, Puls, Zeit in der Einheit bzw. Stufe, «In dieser Einheit» mit Urteil je Paar (gleich / steigt / sinkt / nicht vergleichbar), «Alle Angaben und Quelle ›» (alles, was die alte Seite zeigte). Listenblätter für Tests (mit LT1/LT2 je Test und den Stufen) und Einzelmessungen (je Einheit).
+- **Nichts geht verloren:** «Alle Details ansehen» und «Prüftabelle, Zonen-Vorschlag und Freigabe» führen in die bisherige Seite (gleiche Sportart); dort bleiben Prüftabelle «Zonen nach Puls», Zonen-Vorschlag, Testbibliothek mit «Test bestätigen», Testzentrum, Kurzchecks, Entwürfe vom Handy.
+- **Rechnung (`js/laktat.js`):** ohne Browser testbar; Zahlen aus `FK.lactateData`, `FK.cockpit`, `D.schwellen.tests`. Eine Schwelle entsteht nie aus einer Einzelmessung.
+- `js/laktat.js`, `js/laktat-ui.js`, `js/v7-ui.js` (Karte öffnet das Blatt), `css/v6.css` (Abschnitt `la-`), `index.html`, `sw.js` (Cache `notebook-v99933-laktat-2026-12-11`), `tests/test_v99933.cjs`, `tools/durchklick_laktat_blatt.py`.
+- Offen (nur auf dem iPhone zu sehen): Punkt 327 in `docs/offen-nach-v55.md`.
+
 ## V9.99.32 · 11.12.2026 · Ergebnisblatt als Bild, «Garmin sofort» ausgebaut (ergebnis-bild-1.0)
 Silas am 11.12.2026: «dann lassen wir das mit einer Stunde. du kannst weitermachen» (nach dem Angebot, das Ergebnisblatt wie die Coach-Karte darzustellen).
 - **Ergebnisblatt als Bild (ergebnis-bild-1.0):** Nach einer Änderung an der Woche zeigt das Blatt die Änderungen wie die Coach-Karte und enduco «Überprüfen»: Zeilen mit Sportart-Symbol, Titel, Tag, Dauer und Profil-Bild, gruppiert in «Hinzugefügt», «Getauscht» (alt durchgestrichen, neu darunter), «Geändert» (Tag oder Dauer in Grün) und «Entfällt»; ein kurzer Grund als kleine Zeile. Bestätigungen und Änderungen der Woche danach bleiben als Text darunter. Kalender-Bericht und Tagesblatt unverändert.

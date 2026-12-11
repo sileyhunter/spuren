@@ -207,6 +207,9 @@
       if (b.dataset.ziel === "intensitaet" && window.INUI) {   // V9.99.30: Blatt «Intensitätsverteilung»; die bisherige Ansicht (Garmin-Zonen, Diagramm) bleibt über «Alle Details ansehen»
         INUI.blatt({ sport: FS, detail: (sp, wochen) => { geh("intensitaet"); const s1 = $("z-sport"), r1 = $("z-range"); const f = (el, v, opt) => { if (el && [...el.options].some((x) => x.value === String(v))) { el.value = String(v); el.dispatchEvent(new Event("change")); } }; f(s1, sp || "rad"); f(r1, wochen); } }); return;
       }
+      if (b.dataset.ziel === "laktat" && window.LAUI) {   // V9.99.33: Blatt «Laktat und Schwellen»; die bisherige Seite (Prüftabelle, Zonen-Vorschlag, Testbibliothek, Testzentrum) bleibt über «Alle Details ansehen»
+        LAUI.blatt({ sport: FS, detail: (sp) => { geh("laktat"); const w = sp === "lauf" ? "lauf" : "rad"; let n = 0; const t = setInterval(() => { const k = document.querySelector(`#lz-head [data-sp="${w}"]`); if (k || ++n > 30) { clearInterval(t); if (k && k.getAttribute("aria-pressed") !== "true") k.click(); } }, 100); } }); return;
+      }
       if (b.dataset.ziel === "umfang" && window.TDUI) { TDUI.blatt({ sport: FS, detail: () => geh("umfang") }); return; }   // V9.99.8: Blatt «Trainingsdaten»; die alte Ansicht bleibt über «Alle Wochen und Jahre» und «Jahresstatistik»
       const [v, id] = b.dataset.ziel.split("#"); geh(v, id);
     }));
