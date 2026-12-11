@@ -148,6 +148,7 @@
     const I = intensitaet28(FS);
     const pa = C.pmcHeute ? C.pmcHeute() : null, st = pa ? W.status(pa.form) : null, r = UI().lastReadiness, [bw, bf] = r ? BEREIT[r.status] || [r.status, "--fg"] : ["–", "--muted"];
     const L = laktatWerte();
+    const AB = window.AB, eh = window.ER && AB ? ER.stand(FK(), D, t) : null, er = eh ? eh.r : null, ez = er ? ER.zone(FK(), er.erholung) : null;   // V9.99.36: jüngster Tag mit Morgenwerten für die Karte «Erholung»
     const pv = M.planvergleichDaten(12), lw = pv ? pv.wochen.filter((w) => w.status === "ok" && w.abgeschlossen).pop() : null;
     const sg = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0");
     const karte = (ziel, ic, titel, inhalt, extra) => `<button type="button" class="card v7-karte${extra ? " " + extra : ""}" data-ziel="${ziel}">
@@ -169,9 +170,14 @@
         ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}
         <span class="v7-k-fuss">${I.basis === "profil" ? "nach Puls in deinen Zonen (Grenzen LT1 und LT2)" : "nach Garmin-Pulszonen (noch ohne eigenes Profil)"}</span>`
         : `<p class="v7-k-leer">${FS === "schwimm" ? "Beim Schwimmen gibt es keine Pulszonen – die Verteilung zeigt Rad und Laufen." : "Keine Einheiten mit Puls in den letzten 4 Wochen."}</p>`),
-      karte("erholung", "status", "Belastung und Erholung", pa ? `<span class="v7-k-unter">Stand zu Tagesbeginn</span>
+      /* V9.99.36: «Belastung und Erholung» ist in zwei Karten mit je einem Blatt aufgeteilt (Entscheidung 2): «Erholung» (Morgenwerte, Schlaf, Belastung) und «Monitoring» (Fitness, Ermüdung, Form) */
+      eh ? karte("erholung", "herz", "Erholung", er && (er.erholung != null || er.schlaf != null || er.strain != null) ? `<span class="v7-k-unter">${eh.istHeute ? "Heute" : "Stand " + ER.datumKurz(eh.tag)}</span>
+        <div class="v7-k-zahlen"><div><b>${er.erholung != null ? er.erholung + " %" : "–"}</b><span>Erholung</span></div><div><b>${er.schlaf != null ? er.schlaf + " %" : "–"}</b><span>Schlaf</span></div><div><b>${er.strain != null ? AB.zahl(er.strain, 1) : "–"}</b><span>Belastung</span></div></div>
+        <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${ez ? FK().zonenFarbe(er.erholung) : "var(--muted)"}">${esc(ez ? ER.WORT[ez] : "Erholung offen")}</b>${r ? ` · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b>` : ""}</span>`
+        : `<p class="v7-k-leer">Noch keine Morgenwerte von Garmin.</p>`) : "",
+      karte("monitoring", "status", "Monitoring", pa ? `<span class="v7-k-unter">Stand zu Tagesbeginn</span>
         <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
-        <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b> · Trendmodell, keine Messung</span>`
+        <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Trendmodell, keine Messung</span>`
         : `<p class="v7-k-leer">Noch zu wenige Einheiten für Fitness und Form.</p>`),
       karte("leistung", "trend", "Leistungsentwicklung", `<span class="v7-k-unter">Rad · Laufen · Schwimmen</span>
         <p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p>`),
@@ -207,6 +213,8 @@
       if (b.dataset.ziel === "intensitaet" && window.INUI) {   // V9.99.30: Blatt «Intensitätsverteilung»; die bisherige Ansicht (Garmin-Zonen, Diagramm) bleibt über «Alle Details ansehen»
         INUI.blatt({ sport: FS, detail: (sp, wochen) => { geh("intensitaet"); const s1 = $("z-sport"), r1 = $("z-range"); const f = (el, v, opt) => { if (el && [...el.options].some((x) => x.value === String(v))) { el.value = String(v); el.dispatchEvent(new Event("change")); } }; f(s1, sp || "rad"); f(r1, wochen); } }); return;
       }
+      if (b.dataset.ziel === "erholung" && window.ERUI) { ERUI.blatt({ detail: () => geh("erholung", "ringe-card"), detailMon: () => geh("erholung", "pmc-card") }); return; }   // V9.99.36: Blatt «Erholung»; die bisherige Seite bleibt über «Alle Details ansehen»
+      if (b.dataset.ziel === "monitoring") { if (window.ERUI) ERUI.monitoring({ detail: () => geh("erholung", "pmc-card") }); else geh("erholung", "pmc-card"); return; }   // V9.99.36: Blatt «Monitoring»
       if (b.dataset.ziel === "laktat" && window.LAUI) {   // V9.99.33: Blatt «Laktat und Schwellen»; die bisherige Seite (Prüftabelle, Zonen-Vorschlag, Testbibliothek, Testzentrum) bleibt über «Alle Details ansehen»
         LAUI.blatt({ sport: FS, detail: (sp) => { geh("laktat"); const w = sp === "lauf" ? "lauf" : "rad"; let n = 0; const t = setInterval(() => { const k = document.querySelector(`#lz-head [data-sp="${w}"]`); if (k || ++n > 30) { clearInterval(t); if (k && k.getAttribute("aria-pressed") !== "true") k.click(); } }, 100); } }); return;
       }

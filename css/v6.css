@@ -2627,3 +2627,51 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .la-dl { margin: 0; }
 .la-flags { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .la-zk .td-kw .la-vor { margin-right: 3px; }
+
+/* V9.99.36 erholung-blatt-1.0 (Silas 11.12.2026: «du kannst weitermachen», Etappe 9): Blätter «Erholung» und «Monitoring» – Graf als eigenes SVG, Kopf mit Zahl und Wort, Monitoring mit zwei Feldern.
+   Nur Variablen, hell und dunkel; die WHOOP-Farben setzt das Blatt selbst als --wh-… (aus FK.WHOOP), ohne die Eigenschaften, die alte Safari oder ältere Abnahmetests nicht zulassen. */
+.er-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.er-plot { border-radius: 12px; outline: none; max-width: 560px; margin-left: auto; margin-right: auto; }
+.er-plot:focus-visible { outline: 2px solid var(--line-2); }
+.er-g { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+.er-null { stroke: var(--line-2); stroke-width: 1.2; }
+.er-yl, .er-yr, .er-xl { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: tabular-nums; }
+.er-yl { fill: var(--wh-belastung); font-weight: 700; }
+.er-yr { font-weight: 700; }
+.er-xl-an { fill: var(--fg); font-weight: 700; }
+.er-sel { fill: var(--fg); opacity: .08; }
+.er-bar { fill: var(--wh-belastung); opacity: .9; }
+.er-erh { fill: none; stroke: var(--fg); stroke-opacity: .45; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.er-erh.er-vorn { stroke-opacity: .8; }
+.er-schlaf { fill: none; stroke: var(--wh-schlaf); stroke-opacity: .75; stroke-width: 1.5; stroke-linejoin: round; }
+.er-schlaf.er-vorn { stroke-opacity: 1; stroke-width: 2.4; }
+.er-spkt { fill: var(--wh-schlaf); }
+.er-pkt { fill: var(--surface); stroke-width: 3; }
+.er-dim { opacity: .25; }
+.er-wert { fill: var(--fg); stroke: var(--sheet, var(--bg)); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font: 700 11px var(--f-body); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.er-wert.er-wert-in { fill: var(--accent-fg); stroke: none; font-size: 10px; }
+.er-refband { fill: var(--muted); opacity: .2; stroke: none; }
+.er-refl { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.er-refp { fill: var(--surface); stroke: var(--fg); stroke-width: 2; }
+.er-refp-an { fill: var(--fg); }
+.er-bildtext { text-align: center; }
+.er-ampel { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 16px; border-left: 4px solid var(--erc, var(--line-2)); background: var(--surface-2); }
+.er-zahl { flex: none; font: 700 46px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.er-zahl small { margin-left: 3px; font-size: 16px; color: var(--muted); }
+.er-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.er-wort { font: 650 16px/1.25 var(--f-body); }
+.er-satz { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.er-stand .td-zeit small { display: block; margin-top: 2px; }
+.er-fl { fill: var(--mon-fit); fill-opacity: .16; stroke: none; }
+.er-m-fit { fill: none; stroke: var(--mon-fit); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.er-m-erm { fill: none; stroke: var(--mon-erm); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.er-m-form { fill: var(--mon-form); }
+.er-m-form.er-neg { fill-opacity: .6; }
+.er-mark { stroke: var(--fg); stroke-width: 1.2; }
+.er-mp { stroke: var(--surface); stroke-width: 1.5; }
+.er-m-fit-p { fill: var(--mon-fit); }
+.er-m-erm-p { fill: var(--mon-erm); }
+.er-mon[data-fokus="fitness"] .er-s-erm, .er-mon[data-fokus="fitness"] .er-s-form, .er-mon[data-fokus="fitness"] .er-fl { opacity: .25; }
+.er-mon[data-fokus="ermuedung"] .er-s-fit, .er-mon[data-fokus="ermuedung"] .er-s-form, .er-mon[data-fokus="ermuedung"] .er-fl { opacity: .25; }
+.er-mon[data-fokus="form"] .er-s-fit, .er-mon[data-fokus="form"] .er-s-erm, .er-mon[data-fokus="form"] .er-fl { opacity: .25; }
+@media (max-width: 360px) { .er-wrap .td-kz { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; } }
