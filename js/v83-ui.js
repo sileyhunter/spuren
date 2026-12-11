@@ -7,7 +7,7 @@
   "use strict";
   const U = (window.V83UI = window.V83UI || {});
   const UI = () => window.V5UI, V83 = () => window.V83, V64 = () => window.V64, P = () => window.V64UI, V66 = () => window.V66, U66 = () => window.V66UI;
-  const V6 = () => window.V6, FK = () => window.FK, V74UI = () => window.V74UI, V82 = () => window.V82;
+  const V6 = () => window.V6, EG = () => window.EG, FK = () => window.FK, V74UI = () => window.V74UI, V82 = () => window.V82;
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let C = null;
@@ -173,11 +173,17 @@
    *  Betrifft eine angenommene (oder zurückgeholte) Änderung eine Einheit von heute, die schon auf der Uhr ist, legt die Seite einen Auftrag «heute» an; das Tag-Update (stündlich um :15)
    *  sendet die neue Fassung und trägt die alte aus und löscht sie (eigene Einheiten). Nie, wenn nichts auf der Uhr ist; Enduco-Workouts bleiben unberührt. Das Ergebnis steht in `U.garmin[id]`. */
   U.garmin = {};
+  /** garmin-sofort-1.0 (Silas 11.12.2026: «direkt an Garmin, nicht erst in einer Stunde»): Ist «Garmin sofort» eingeschaltet (Einstellungen → Direkt speichern), schickt die Seite nach dem Senden des Auftrags
+   *  ein Ereignis an GitHub; dort startet ein Ablauf das Tag-Update sofort (docs/anleitung/garmin.md). Ohne das oder bei einem Fehler bleibt es beim nächsten Update um :15. */
   async function garminHeute(id, aktionen) {
     const h = heute();
     if (!U66() || !U66().heuteNachfuehren || !(aktionen || []).some((a) => a.date === h || a.nach === h)) return;
     let r = null; try { r = await U66().heuteNachfuehren(h); } catch (e) { console.error(e); r = { fehler: "Ging nicht" }; }
-    U.garmin[id] = r ? (r.fehler ? `Garmin: Auftrag konnte nicht angelegt werden (${r.fehler}) – in der Einheit «An Garmin senden».` : "Garmin: die Einheit wird mit dem nächsten Update ersetzt (stündlich um :15).") : null;
+    if (!r) { U.garmin[id] = null; return; }
+    if (r.fehler) { U.garmin[id] = `Garmin: Auftrag konnte nicht angelegt werden (${r.fehler}) – in der Einheit «An Garmin senden».`; return; }
+    let s = null; try { s = EG() && EG().sofortAn && EG().sofortAn() ? await EG().sofort() : null; } catch (e) { console.error(e); s = { ok: false, grund: "Ging nicht" }; }
+    U.garmin[id] = s && s.ok ? "Garmin: wird jetzt ersetzt (etwa 3 Minuten), dann die Uhr synchronisieren."
+      : `Garmin: wird mit dem nächsten Update ersetzt (:15).${s && s.grund && s.grund !== "aus" ? ` Sofort ging nicht: ${s.grund}.` : ""}`;
   }
   U.annehmen = async function (id, o) {
     if (!bereit()) return "Seite noch nicht bereit";
@@ -212,27 +218,63 @@
   const wtLang = (iso) => ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"][(new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7];
   // V9.5.2 coach-einfach-1.0 (Silas 23.11.: «braucht es diese Infos? … möglichst einfach aussehen und einfach handhaben»): je Vorschlag Titel, ein Grund, was sich ändert, zwei Knöpfe;
   // die Karte erscheint nur, wenn es etwas zu entscheiden gibt (oder gerade etwas angenommen wurde – dann mit «Rückgängig»). Erklärungen nur noch hinter ⓘ.
-  /** anpassung-genau-1.0 (Silas 11.12.2026): Was nachher gilt und was vorher galt, mit den Zielen in Zahlen (Pace bzw. Watt und Puls) – damit man beim Bestätigen sieht, was sich ändert. */
-  function detailHTML(p, o) {
-    const D = (o && o.detail) || []; if (!D.length) return "";
-    return `<ul class="co-detail">${D.map((b) => `<li class="co-d-${b.was === "Neu" ? "neu" : "alt"}"><b>${b.date !== p.date ? `${esc(V83().wt(b.date))} · ` : ""}${esc(b.was)}:</b> ${esc(b.titel)}${(b.ziele || []).map((z) => `<span class="co-ziel">${esc(z)}</span>`).join("")}</li>`).join("")}</ul>`;
+  /** anpassung-bild-1.0 (Silas 11.12.2026, wie enduco «Überprüfen»): jede Änderung als Zeile mit Sportart-Symbol, Titel, Tag und Dauer und dem Profil-Bild der Einheit (wie in Mein Plan);
+   *  Getauscht = alt durchgestrichen, Tauschzeichen, neu; Geändert = Tag oder Dauer in Grün; Hinzugefügt; Entfällt. Die Zahlen (Pace bzw. Watt und Puls) stehen als eine kleine Zeile unter dem Titel. */
+  const SPK = (sp) => `var(--sp-${["rad", "lauf", "schwimm", "wandern", "ski"].includes(sp) ? sp : "andere"})`;
+  const tagK = (d) => (window.V78 && window.V78.tagText ? window.V78.tagText(d).replace(/^([A-Za-zÄÖÜäöü]{2})[A-Za-zÄÖÜäöü]*,/, "$1.,") : d);   // «Mittwoch, 9. Dez.» → «Mi., 9. Dez.»
+  const dauerK = (m) => (V6() && V6().dauerText ? V6().dauerText(m * 60) : `${m} min`);
+  function profilBild(e, h) {
+    try {
+      const sk = window.TR && window.TR.zonen && C && C.D ? window.TR.zonen(C.D.zonen).skalen : null;
+      return e && e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P() && P().profil ? V6().profilSVG(P().profil(e, sk), { h }) : "";
+    } catch (err) { return ""; }
+  }
+  function zeileHTML(b, info, alt) {
+    const ziel = (b.ziele && b.ziele[0]) || "";
+    return `<div class="co-z${alt ? " alt" : ""}"><span class="mo-sp" style="--sp:${SPK(b.sport)}">${V6().sportIcon(b.sport, 18)}</span>
+      <div class="co-zt"><b>${alt ? `<s>${esc(b.name)}</s>` : esc(b.name)}</b><small>${info}</small>${ziel ? `<small class="co-ziel">${esc(ziel)}</small>` : ""}</div>
+      <div class="co-zb" aria-hidden="true">${profilBild(b.e, 30)}</div></div>`;
+  }
+  function bildHTML(p, o) {
+    const D = (o && o.detail) || []; if (!D.length || !V6() || !V6().sportIcon) return "";
+    const G = new Map(); D.forEach((b, i) => { const k = b.k != null ? b.k : `i${i}`; if (!G.has(k)) G.set(k, []); G.get(k).push(b); });
+    const S = { neu: [], tausch: [], aendern: [], weg: [] };
+    for (const L of G.values()) {
+      const neu = L.find((b) => b.was === "Neu"), alt = L.find((b) => b.was === "Vorher"), weg = L.find((b) => b.was === "Entfällt"), vs = L.find((b) => b.was === "Verschoben");
+      if (neu && alt) (neu.aktion === "dauer" ? S.aendern : S.tausch).push({ neu, alt });
+      else if (neu) S.neu.push({ neu });
+      else if (vs) S.aendern.push({ neu: vs, verschoben: true });
+      else if (weg) S.weg.push({ alt: weg });
+    }
+    const W = V6(), kopf = (ic, t) => `<h4 class="co-h">${W.icon(ic, 16)} ${t}</h4>`;
+    const html = [];
+    if (S.neu.length) html.push(kopf("plus", "Hinzugefügt") + S.neu.map((x) => zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)).join(""));
+    if (S.tausch.length) html.push(kopf("tausch", "Getauscht") + S.tausch.map((x) => `${zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)}<div class="co-tz" aria-hidden="true">${W.icon("tausch", 16)}</div>${zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)}`).join(""));
+    if (S.aendern.length) html.push(kopf("stift", "Geändert") + S.aendern.map((x) => {
+      const n = x.neu, info = x.verschoben ? `<span class="co-gruen">${esc(tagK(n.date))} → ${esc(tagK(n.nach))}</span> · ${esc(dauerK(n.min))}` : `${esc(tagK(n.date))} · <span class="co-gruen">${esc(dauerK(x.alt.min))} → ${esc(dauerK(n.min))}</span>`;
+      return zeileHTML(n, info, false);
+    }).join(""));
+    if (S.weg.length) html.push(kopf("schliessen", "Entfällt") + S.weg.map((x) => zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)).join(""));
+    return `<div class="co-bild">${html.join("")}</div>`;
   }
   /** Garmin-Zeile: ändert die Option eine Einheit von heute, die schon auf der Uhr ist, sagt die Karte, dass die Seite sie ersetzen lässt (das Annehmen gilt als Ja). */
   function garminHTML(o) {
     if (!U66() || !U66().heuteAufUhr) return "";
     const h = heute(), w = (o.aktionen || []).filter((a) => a.date === h || a.nach === h).map((a) => U66().heuteAufUhr(h, a.uid)).filter(Boolean);
     if (!w.length) return "";
-    return `<p class="co-garmin">${w.includes("ja") ? "Garmin: die schon gesendete Einheit wird ersetzt (alte weg, neue drauf) – mit dem nächsten Update, stündlich um :15." : "Garmin: die gesendete Einheit bleibt auf der Uhr (Update dafür heute zu spät); im Chat neu senden lassen."}</p>`;
+    const sofort = EG() && EG().sofortAn && EG().sofortAn();
+    return `<p class="co-garmin">${w.includes("ja") ? (sofort ? "Garmin: die gesendete Einheit wird sofort ersetzt." : "Garmin: die gesendete Einheit wird beim nächsten Update (:15) ersetzt.") : "Garmin: die gesendete Einheit bleibt auf der Uhr (heute zu spät); im Chat neu senden lassen."}</p>`;
   }
+  const OPT_KNOPF = { locker: "Lieber locker", rad: "Rad statt Laufen" };
   function vorschlagHTML(p) {
     const o1 = p.optionen[0], o2 = p.optionen[1];
     return `<div class="co-v" data-co-id="${esc(p.id)}">
       <div class="co-kopf"><b>${esc(p.titel)}</b></div>
-      ${p.grund && p.grund.length ? `<p class="co-grund">${esc(p.grund[0])}</p>` : ""}
-      <p class="co-opt">${esc(o1.titel)}</p>${detailHTML(p, o1)}${garminHTML(o1)}
-      ${o2 ? `<p class="co-opt co-alt"><span>Oder:</span> ${esc(o2.titel)}</p>${detailHTML(p, o2)}${garminHTML(o2)}` : ""}
+      ${p.grund && p.grund.length ? `<p class="co-grund" tabindex="0" role="button" aria-expanded="false" title="Antippen: ganzer Grund">${esc(p.grund[0])}</p>` : ""}
+      ${bildHTML(p, o1) || `<p class="co-opt">${esc(o1.titel)}</p>`}${garminHTML(o1)}
+      ${o2 ? `<details class="co-oder"><summary>Oder: ${esc(o2.titel)}</summary>${bildHTML(p, o2)}${garminHTML(o2)}
+        <button type="button" class="btn" data-co="an" data-id="${esc(p.id)}" data-o="1" title="${esc(o2.titel)}">${OPT_KNOPF[o2.art] || "Lieber so"}</button></details>` : ""}
       <div class="row co-knoepfe"><button type="button" class="btn primary" data-co="an" data-id="${esc(p.id)}" data-o="0">Annehmen</button>
-        ${o2 ? `<button type="button" class="btn" data-co="an" data-id="${esc(p.id)}" data-o="1" title="${esc(o2.titel)}">${o2.art === "locker" ? "Lieber locker" : o2.art === "rad" ? "Rad statt Laufen" : "Lieber so"}</button>` : ""}
         <button type="button" class="btn" data-co="ab" data-id="${esc(p.id)}">Ablehnen</button></div>
       <p class="co-fehler warn-t" role="status" hidden></p></div>`;
   }
@@ -265,6 +307,9 @@
     const H = (R.leichter || []).filter((x) => x.date === ds).map((x) => leichterHTML(x, false)).join("");
     return (H ? `<div class="co-tag">${H}</div>` : "") + (L.length ? `<div class="co-tag"><h3 class="abschnitt">${V6().icon("coach", 16)} Vorschlag des Coaches</h3>${L.map(vorschlagHTML).join("")}</div>` : "");
   };
+  /** Der Grund ist auf zwei Zeilen gekürzt; antippen zeigt ihn ganz. */
+  const grundUm = (ev) => { const g = ev.target && ev.target.closest ? ev.target.closest(".co-grund") : null; if (!g || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return; ev.preventDefault(); const auf = g.classList.toggle("offen"); g.setAttribute("aria-expanded", auf ? "true" : "false"); };
+  document.addEventListener("click", grundUm); document.addEventListener("keydown", grundUm);
   document.addEventListener("click", async (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest("[data-co]") : null; if (!b) return;
     ev.preventDefault();

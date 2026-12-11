@@ -409,26 +409,30 @@
     const mit = L.filter((x) => x && x.text), haupt = mit.filter((x) => x.key !== "z1");
     return (haupt.length ? haupt : mit).slice(0, 3).map((x) => `${ABSCHNITT[x.key] || x.name}: ${x.text}`);
   };
-  /** Beschreibung einer Option → [{ was: «Neu»|«Vorher»|«Entfällt»|«Verschoben», date, titel, ziele: [] }]. T = Tage der Lage, skalen = Zonenprofil. */
+  /** Beschreibung einer Option → [{ was: «Neu»|«Vorher»|«Entfällt»|«Verschoben», date, titel, ziele: [], k, aktion, sport, name, min, nach, e }].
+   *  k = Nummer der Aktion (Neu und Vorher derselben Aktion gehören zusammen), name = Titel ohne Anführungszeichen, min = Dauer in Minuten, e = die Einheit (für das Profil-Bild). T = Tage der Lage, skalen = Zonenprofil. */
   V83.beschreibe = function (opt, T, skalen) {
     const out = [], tag = (d) => (T || []).find((t) => t.date === d);
+    let k = -1;
     for (const a of (opt && opt.aktionen) || []) {
+      k++;
       const t = tag(a.date), U0 = t ? (t.einheiten || []).find((e) => e.uid === a.uid) : null, U = U0 ? ((t.plan || []).find((x) => x.uid === a.uid) || U0) : null;
       const ctx = { phase: t && t.phase, css_s: null };
       const titelVon = (e, d) => `«${e.titel}» ${ZEIT.min(Math.round(d != null ? d : e.dauer))}`;
+      const E = (was, e, titel, ziele, d) => ({ was, date: a.date, titel, ziele, k, aktion: a.art, sport: e.sport || null, name: e.titel, min: Math.round(d != null ? d : e.dauer), nach: a.nach || null, e });   // anpassung-bild-1.0
       let alt = null; try { alt = U ? V66.einheit(V83.spec(U), ctx) || U : null; } catch (err) { alt = U; }
       if (a.art === "ersetzen" || a.art === "hinzufuegen") {
         let neu = null; try { neu = V66.einheit(Object.assign({ uid: a.uid || "x" }, a.einheit), ctx); } catch (err) { neu = null; }
         if (!neu) continue;
-        out.push({ was: "Neu", date: a.date, titel: titelVon(neu), ziele: V83.zieleZeilen(neu, skalen) });
-        if (alt && a.art === "ersetzen") out.push({ was: "Vorher", date: a.date, titel: titelVon(alt), ziele: V83.zieleZeilen(alt, skalen) });
+        out.push(E("Neu", neu, titelVon(neu), V83.zieleZeilen(neu, skalen)));
+        if (alt && a.art === "ersetzen") out.push(E("Vorher", alt, titelVon(alt), V83.zieleZeilen(alt, skalen)));
       } else if (a.art === "dauer" && alt) {
         let neu = null; try { neu = V66.einheit(Object.assign(V83.spec(U), { dauer: a.dauer }), ctx); } catch (err) { neu = null; }
         if (!neu) continue;
-        out.push({ was: "Neu", date: a.date, titel: titelVon(neu, a.dauer), ziele: V83.zieleZeilen(neu, skalen) });
-        out.push({ was: "Vorher", date: a.date, titel: titelVon(alt), ziele: [] });
-      } else if (a.art === "entfernen" && alt) out.push({ was: "Entfällt", date: a.date, titel: titelVon(alt), ziele: [] });
-      else if (a.art === "verschieben" && alt) out.push({ was: "Verschoben", date: a.date, titel: `${titelVon(alt)} von ${V83.wt(a.date)} auf ${V83.wt(a.nach)}`, ziele: V83.zieleZeilen(alt, skalen) });
+        out.push(E("Neu", neu, titelVon(neu, a.dauer), V83.zieleZeilen(neu, skalen), a.dauer));
+        out.push(E("Vorher", alt, titelVon(alt), []));
+      } else if (a.art === "entfernen" && alt) out.push(E("Entfällt", alt, titelVon(alt), []));
+      else if (a.art === "verschieben" && alt) out.push(E("Verschoben", alt, `${titelVon(alt)} von ${V83.wt(a.date)} auf ${V83.wt(a.nach)}`, V83.zieleZeilen(alt, skalen)));
     }
     return out;
   };

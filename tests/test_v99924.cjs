@@ -28,7 +28,7 @@ test("Jede Planzeile hat genau einen Ort: nirgends sonst im Profil oder in den E
 });
 
 test("Doku und Service Worker", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9992(?:4-plan-ort|5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:92(?:4-plan-ort|5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)|930-coach-bild)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.24 · /);
   assert.match(R("docs/anleitung/plan.md"), /plan-ort-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.24 \(/);

@@ -74,7 +74,7 @@ test("Einbau: Stunden und Hinweise in kontextFuer und V64.woche, Beschriftung in
 
 test("Doku und Service Worker", () => {
   assert.equal(V75.VERSIONS.krankzyklus, "krank-zyklus-1.0");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:928-krank-zyklus|929-coach-genau)-2026-12-10"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:928-krank-zyklus|929-coach-genau|930-coach-bild)-2026-12-10"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.28 · /);
   assert.match(R("docs/anleitung/plan.md"), /krank-zyklus-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.28 \(/);

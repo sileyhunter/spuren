@@ -44,7 +44,8 @@ const gang = (L) => V83.pruefen(L).vorschlaege.filter((p) => p.anlass === "gang"
 test("Lauf müde: oberes Z1 – Neu mit Pace und Puls, Vorher mit Z2-Pace und Puls", () => {
   const p = gang(lage(FR, MUEDE))[0], d = p.optionen[0].detail;
   assert.ok(Array.isArray(d) && d.length === 2, JSON.stringify(d));
-  assert.deepEqual(d[0], { was: "Neu", date: FR, titel: "«Lauf locker (Z1)» 45 min", ziele: ["oberes Z1: 6:25–6:55/km · Puls bis 127"] });
+  const kern = (x) => ({ was: x.was, date: x.date, titel: x.titel, ziele: x.ziele });   // ab V9.99.30 tragen die Einträge zusätzlich Felder für die Grafik (siehe test_v99930)
+  assert.deepEqual(kern(d[0]), { was: "Neu", date: FR, titel: "«Lauf locker (Z1)» 45 min", ziele: ["oberes Z1: 6:25–6:55/km · Puls bis 127"] });
   assert.equal(d[1].was, "Vorher"); assert.equal(d[1].titel, "«Lauf locker» 45 min");
   assert.deepEqual(d[1].ziele, ["Z2: 6:25–5:20/km · Puls 127–146"], "Vorher: das Z2 der Einheit, wie es die Einheit-Seite zeigt");
 });
@@ -91,12 +92,12 @@ test("Entscheid enthält `detail` nicht (nur abgeleitet, nichts gespeichert)", (
 /* ---------- Oberfläche und Garmin ---------- */
 test("Oberfläche: die Karte zeigt Neu und Vorher mit den Zielen, die zweite Option sichtbar; nach dem Annehmen geht ein Auftrag «heute» an Garmin", () => {
   const ui = R("js/v83-ui.js"), g = R("js/v66-ui.js");
-  assert.ok(ui.includes("co-detail") && ui.includes("detailHTML"), "Karte: Beschreibung der Anpassung");
+  assert.ok(ui.includes("co-bild") && ui.includes("bildHTML"), "Karte: Beschreibung der Anpassung (ab V9.99.30 als Bild-Zeilen)");
   assert.ok(/U66\(\)\.heuteNachfuehren/.test(ui), "nach Annehmen und Rückgängig: Garmin nachführen");
   assert.ok(g.includes("M.heuteNachfuehren = async function") && g.includes("M.heuteAufUhr"), "V66UI: Garmin nachführen und Anzeige");
   assert.ok(/garminAuftragSpeichern\(ds, "heute"/.test(g), "Auftrag «heute»");
   assert.ok(g.includes('"geaendert"') || g.includes("geaendert"), "nur geänderte Fassungen");
-  assert.ok(R("css/v6.css").includes(".co-detail"));
+  assert.ok(R("css/v6.css").includes(".co-bild"));
 });
 
 test("Garmin: nur heute, nur bis 22:30, nur Einheiten, die schon auf der Uhr sind – sonst nichts senden", () => {
@@ -113,7 +114,7 @@ test("Texte: das Update läuft stündlich (nicht mehr «13, 15, 17, 19, 21 oder 
 });
 
 test("sw.js: Cache-Name V9.99.29", () => {
-  assert.match(R("sw.js"), /notebook-v99929-coach-genau-2026-12-10/);
+  assert.match(R("sw.js"), /notebook-v99(?:929-coach-genau|930-coach-bild)-2026-12-10/);
 });
 test("Syntax aller geänderten Dateien", () => {
   for (const f of ["js/v83.js", "js/v83-ui.js", "js/v66-ui.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);
