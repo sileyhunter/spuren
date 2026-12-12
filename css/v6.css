@@ -2984,3 +2984,10 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .rn-etappen li:first-child { border-top: 0; }
 .rn-etappen span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rn-weg { color: var(--bad); }
+
+/* V9.99.47 optionen-heute-2.0: Erklärung zu «Optionen für heute» hinter «So wird gerechnet ›» */
+.ek-rechnung { margin: 4px 0 14px; }
+.ek-rechnung h3 { margin: 0 0 4px; font: 650 15px/1.3 var(--f-body); }
+.ek-rechnung p { margin: 0 0 6px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.ek-mehr { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: 600 14px/1.3 var(--f-body); cursor: pointer; }
+.ek-mehr svg { color: var(--muted); flex: none; }

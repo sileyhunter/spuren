@@ -260,21 +260,22 @@
     ];
     akt.splice(1, 0, ["plus", "Training planen", "Eigene Einheit für heute (Mein Plan)", "hinzu"]);
     if (pa && window.SVUI) akt.splice(2, 0, ["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"]);   // V9.99.7 status-verlauf-1.0
+    if (!pa) akt.push(["info", "So wird gerechnet", "Planen und Garmin kurz erklärt", "rechnung"]);   // V9.99.47 optionen-heute-2.0: ohne Status steht die Zeile in der Liste, sonst im Statusblock
     const html = `<div class="blatt-titel">${W.icon("plus", 34)}<h2 id="v59-ov-h" tabindex="-1">Optionen für heute</h2></div>
       ${pa ? `<div class="kv ek-kv"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
       <div class="st-block"><div class="st-kopf"><span class="abschnitt">${W.icon("status", 15)}Trainingsstatus</span><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b></div>
         <div class="st-skala" role="img" aria-label="Form ${sg(pa.form)} auf der Skala von hoher Belastung bis Formverlust">${W.statusBaender().map((b) => `<i style="left:${(b.von * 100).toFixed(1)}%;width:${((b.bis - b.von) * 100).toFixed(1)}%;background:${b.farbe}"></i>`).join("")}<span class="st-marke" style="left:${(lage * 100).toFixed(1)}%"></span></div>
         <div class="st-enden"><span>hohe Belastung</span><span>Formverlust</span></div>
-        <p class="st-text">${esc(st.text)}. Stand zu Tagesbeginn: Fitness und Ermüdung bis ${esc(pa.bis ? kurzDatum(pa.bis) : "gestern")}, die Einheiten von heute zählen ab morgen früh – wie bei der Ampel.
-          Form = Fitness − Ermüdung (${esc(pa.v)}); Bänder nach Coggan, eigene Wörter (${esc(W.VERSIONS.status)}). Kein medizinisches Mass.</p></div>`
+        <p class="st-text">${esc(st.text)}.</p>
+        <button type="button" class="ek-mehr" data-akt="rechnung">So wird gerechnet ${W.icon("weiter", 16)}</button></div>`
         : `<p class="ek-ohne">Für den Trainingsstatus fehlen noch Einheiten.</p>`}
       <ul class="v6-aktionen">${akt.map(([ic, t, s, a]) => `<li><button type="button" data-akt="${a}">${W.icon(ic, 22)}<span><b>${esc(t)}</b><small>${esc(s)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>
-      <p class="ek-quelle">Eigene Einheiten planst du in Mein Plan (Kalender, Tag antippen). Nach Garmin geht nur, was du mit «An Garmin senden» auslöst.</p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`;
     const ov = V59().blatt("optionen", html);
     ov.querySelectorAll("[data-akt]").forEach((b) => (b.onclick = () => {
       const a = b.dataset.akt;
       if (a === "checkin") { V59().checkinUebersicht(); return; }
+      if (a === "rechnung") { H.rechnung(); return; }
       if (a === "statusverlauf") { window.SVUI.blatt({ zurueck: () => H.optionen() }); return; }   // ‹ führt zurück zu «Optionen für heute»
       if (a === "fueling") gehe("ausdauer", "fu-card");
       if (a === "laktat") gehe("laktat");
@@ -282,6 +283,20 @@
       if (a === "kalender") gehe("kalender");
       if (a === "hinzu" && window.V66UI && window.V66UI.hinzufuegen) window.V66UI.hinzufuegen(heuteISO(), () => V59().schliessen());
     }));
+  };
+  /** V9.99.47 optionen-heute-2.0: Erklärung zu «Optionen für heute» hinter «So wird gerechnet ›»; ohne interne Kürzel. ‹ führt zurück zu den Optionen. */
+  H.rechnung = function () {
+    C = UI() && UI().C; if (!C) return;
+    const W = V6(), pa = C.pmcHeute ? C.pmcHeute() : null;
+    const html = `<div class="blatt-titel">${W.icon("info", 34)}<h2 id="v59-ov-h" tabindex="-1">So wird gerechnet</h2></div>
+      ${pa ? `<div class="ek-rechnung"><h3>Trainingsstatus</h3>
+        <p>Form = Fitness − Ermüdung. Stand zu Tagesbeginn: Fitness und Ermüdung bis ${esc(pa.bis ? kurzDatum(pa.bis) : "gestern")}; die Einheiten von heute zählen ab morgen früh, wie bei der Ampel.</p>
+        <p>Die Bänder folgen Coggan, die Wörter sind eigene. Kein medizinisches Mass.</p></div>` : ""}
+      <div class="ek-rechnung"><h3>Eigene Einheiten und Garmin</h3>
+        <p>Eigene Einheiten planst du in Mein Plan (Kalender, Tag antippen). Nach Garmin geht nur, was du mit «An Garmin senden» auslöst.</p></div>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-rz-zur aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`;
+    const ov = V59().blatt("optionen", html);
+    ov.querySelector("[data-rz-zur]").onclick = () => H.optionen();
   };
 
   /* ---------- Bereitschaft als Blatt ---------- */

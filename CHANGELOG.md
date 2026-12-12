@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.47 · 12.12.2026 · «Optionen für heute» ohne Erklärabsatz (optionen-heute-2.0)
+Silas am 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen» (Vorschlag 2 in `claude/vorschlag-optik-enduco-12-12-teil2.md`).
+- **Statusblock kurz:** Unter dem Band steht nur noch der eine Satz zum Zustand («frisch, gut für Rennen und Tests.»). Der lange Absatz mit Stand zu Tagesbeginn, Coggan und den internen Kürzeln (`pmc-…`, `status-…`) ist weg, ebenso der Hinweis zu Mein Plan und Garmin am Ende des Blatts.
+- **«So wird gerechnet ›»:** Eine Zeile im Statusblock (ohne Status in der Liste) öffnet ein Blatt mit beiden Texten, ohne interne Kürzel; ‹ führt zurück zu «Optionen für heute».
+- Geändert: `js/v6-heute.js` (`H.optionen`, neu `H.rechnung`), `css/v6.css`; neu `tools/durchklick_optionen_heute.py` (15 Schritte), `tests/test_v99947.cjs`.
+- Offen (nur auf dem iPhone zu sehen): Punkt 338 in `docs/offen-nach-v55.md`.
+
 ## V9.99.46 · 12.12.2026 · Rennen eintragen in Schritten, Rennen-Blatt mit Kacheln (rennen-schritte-1.0, rennen-blatt-1.0)
 Silas am 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen» (Vorschlag «Rennen eintragen als Schritte» in `claude/vorschlag-optik-enduco-12-12-teil2.md`).
 - **Rennen eintragen und ändern in fünf Schritten:** Sportart (mit Strecke), Priorität (drei Zeilen mit Auswahlkreis), Name, Datum, Zielzeit (grosse Felder Std/Min/Sek mit dem Tempo darunter). Oben steht «Schritt n von 5» mit fünf Balken; die Balken lassen sich antippen, der Fuss hat «Zurück» und «Weiter», im letzten Schritt «Übernehmen». Jeder Schritt prüft seine Angaben sofort und meldet, was fehlt; die endgültige Prüfung und die Speicherung sind unverändert (`rennenPruefen`).

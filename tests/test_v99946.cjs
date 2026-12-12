@@ -8,8 +8,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
-test("sw.js: Cache-Name V9.99.46", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"/);
+test("sw.js: Cache-Name V9.99.46 oder neuer", () => {
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:946-rennen-schritte|947-optionen-heute)-2026-12-12"/);
 });
 
 test("Rennen eintragen: fünf Schritte mit Fortschritt, Prioritäts-Zeilen und Zielzeit-Kacheln", () => {
