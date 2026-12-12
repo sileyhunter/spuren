@@ -2881,3 +2881,25 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .wl-fw { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wl-fw b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; font: 700 18px/1.15 var(--f-display); font-variant-numeric: tabular-nums; }
 .wl-fw b small { font: 600 13px/1.15 var(--f-display); color: var(--muted); white-space: nowrap; }
+
+/* V9.99.42 reaktionen-blatt-1.0 / ausdauer-blatt-1.0: Blätter «Deine Reaktionen» und «Ausdauer und Verpflegung» (Zeilen, Kennzahlen, Tabellen); nur Variablen, Zeilen der Kennzahlen wie «Trainingsumfang» (um-stat) */
+.ra-wrap, .ad-wrap { display: flex; flex-direction: column; gap: 12px; }
+.ra-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.ra-h { margin: 6px 0 0; font: 650 15px/1.3 var(--f-body); }
+.ra-stat li.ra-schlecht, .ra-tab li.ra-schlecht { background: var(--surface-2); box-shadow: 0 0 0 1px var(--bad); }
+.ra-stat li.ra-schlecht .um-sw b { color: var(--bad); }
+.ra-tab { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ra-tab li { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; padding: 8px 14px; border-radius: 14px; }
+.ra-kopfz { font-size: 12px; color: var(--muted); }
+.ra-g { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ra-g b { font: 600 15px/1.3 var(--f-body); }
+.ra-g small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ra-w { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+.ra-satz { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+.ra-satz.ra-warn { box-shadow: 0 0 0 1px var(--warn); }
+.ra-zus { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ra-zus li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); }
+.ra-zus b { font: 600 15px/1.3 var(--f-body); }
+.ra-zus small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ra-warnung { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); box-shadow: 0 0 0 1px var(--warn); color: var(--fg); }
+.ra-h small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--f-body); color: var(--muted); }

@@ -25,6 +25,20 @@
     if (neu || !MERK || MERK.k !== k) { let R = null; try { R = V55().rechne(C); } catch (e) { console.error(e); } MERK = { k, R }; }
     return MERK.R;
   }
+  /** Ergebnisse der Rechnung für andere Blätter (Ausdauer und Verpflegung, V9.99.42): mit der gemeinsamen Auswahl von Zeitraum und Referenz, aber ohne den Sportfilter der Auswahl (sonst fehlte z. B. das Rad,
+   *  wenn hier zuletzt «Laufen» gewählt war). Wird je Auswahl nur einmal gerechnet; die Auswahl selbst bleibt unverändert. */
+  let MERK2 = null;
+  U.ergebnisse = function () {
+    if (!bereit()) return null;
+    const ST = V55().zustand, k = [ST.w, ST.ref, ST.von, ST.bis, heute(), (C.D.activities || []).length].join("|");
+    if (!MERK2 || MERK2.k !== k) {
+      const alt = ST.sport; let R = null;
+      ST.sport = "";
+      try { R = V55().rechne(C); } catch (e) { console.error(e); } finally { ST.sport = alt; }
+      MERK2 = { k, R };
+    }
+    return MERK2.R;
+  };
   const zeitText = (z) => ER().zeitraumText(z.von, z.bis);
 
   /** Blatt mit Titel, Inhalt und Zurück-Knopf; zurueckFn nur, wenn das Blatt nicht einfach schliessen soll. */

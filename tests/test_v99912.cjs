@@ -40,7 +40,7 @@ test("CSS: Symbolkreis und Auswahlkreis aus Variablen, gewählter Kreis grün, k
 });
 
 test("Dienste: Cache-Name, CHANGELOG, offene Punkte, Dateiliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco)-2026-12-(?:09|1[01])"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:912-status-aendern|913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-(?:09|1[01])"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.12 · 10\.12\.2026 · Profil-Blatt «Status ändern»/);
   assert.match(R("docs/offen-nach-v55.md"), /\n322\. \*\*V9\.99\.12 /);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.12 \(Status ändern/);
