@@ -27,7 +27,7 @@ test("tippflaeche-1.0: der Roboter zählt eine absolut gelegte ::before/::after-
 test("Version und Doku: V9.82.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.82\.0 · 07\.12\.2026 · Funde des Roboters: Quellen-IDs, Beschriftungen ab 10 px, Tippflächen \(quellen-ids-1\.0, schrift-10-1\.0, tippflaeche-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n281\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[01])"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[012])"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9820\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.82\.0 \(Funde des Roboters/);
   assert.doesNotMatch(R("tests/test_v9820.cjs"), /SPUREN_PW\s*=\s*\S+/);

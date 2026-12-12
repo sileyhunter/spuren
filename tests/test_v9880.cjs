@@ -61,7 +61,7 @@ test("Demo: aus index.html erzeugt und enthält die neuen Teile", () => {
 test("Version und Doku: V9.88.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.88\.0 · 07\.12\.2026 · Heute kompakter, Analyse mit Schalter, Dunkel\/Hell besser treffbar/);
   assert.match(R("docs/offen-nach-v55.md"), /\n287\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[01])"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[012])"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9880\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.88\.0 \(Heute kompakter/);
   assert.doesNotMatch(R("tests/test_v9880.cjs"), /SPUREN_PW\s*=\s*\S+/);

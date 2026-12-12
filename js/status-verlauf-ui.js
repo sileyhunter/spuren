@@ -65,7 +65,7 @@
     const pos = Math.max(0, Math.min(1, (st.wert - lo) / (hi - lo))) * 100;
     return `<span class="v7-k-wort" style="--stc:var(${FARBE[st.stufe]})">${esc(st.text)}</span>
       <span class="v7-band" aria-hidden="true">${stufen}<b style="left:${pos.toFixed(1)}%"></b></span>
-      <span class="v7-k-gross">${komma(st.wert, 2)}</span>${sport ? `<span class="v7-k-unter">${esc(FKURZ[sport])}</span>` : ""}`;
+      <span class="v7-k-gross">${komma(st.wert, 2)}</span>${mini(R)}${sport ? `<span class="v7-k-unter">${esc(FKURZ[sport])}</span>` : ""}`;   // V9.99.43: kleiner Verlauf der letzten drei Monate unter dem Wert
   };
   U.kartenInhalt = function (sport) {
     if (!bereit()) return "";

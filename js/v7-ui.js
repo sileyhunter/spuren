@@ -171,6 +171,22 @@
     }
     return { P: P0, out };
   }
+  /** V9.99.43: Zeilen der Karte «Leistungsentwicklung» wie bei enduco (Name, Wert von bis, Urteil als Chip, kleine Kurve der letzten drei Monate). Die Rechnung (V55.rechne mit Bootstrap) liefert ENUI.ergebnisse(),
+      je Auswahl nur einmal; darum erst kurz nach dem Zeichnen der Seite. Ohne geprüfte Kennzahl bleibt der Satz stehen. Nur Darstellung der bestehenden Ergebnisse, nichts wird neu bewertet. */
+  function leistungFuellen() {
+    const el = document.querySelector("[data-ag-leistung]"), AGm = window.AG, EN = window.EN;
+    if (!el || !AGm || !EN || !window.ENUI || !bereit()) return;
+    try {
+      const R = ENUI.ergebnisse(); if (!R || !R.ergebnisse) return;
+      const F = FK(), t = heute(), TON = { good: "--good", warn: "--warn", bad: "--bad", muted: "--muted" }, AB2 = window.AB;
+      const rows = EN.liste(R.ergebnisse).bewertet.filter((r) => r.median).slice(0, 3).map((r) => {
+        const z = EN.zeile(F, r), p = EN.wert(F, r, r.median.P), q = EN.wert(F, r, r.median.R), d = EN.diff(F, r, r.diff);
+        const werte = EN.reihe(F, r, EN.fenster(F, t, "3M", r.alle)).linie.map((x) => x.v);
+        return `<div class="ag-lz"><div><b>${esc(z.name)}</b><small>${esc(q.text)} → ${esc(p.text)}${p.einheit ? " " + esc(p.einheit) : ""} · ${esc(d.text)}</small></div>${AGm.spark(werte, TON[z.ton] || "--muted") || "<span></span>"}${AB2 ? AB2.chip(z.wort, z.ton) : ""}</div>`;
+      });
+      if (rows.length) el.innerHTML = rows.join("");
+    } catch (e) { console.error(e); }
+  }
   const BEREIT = { bereit: ["Bereit", "--good"], normal: ["Normal", "--fg"], vorsichtig: ["Vorsicht", "--warn"], "nicht beurteilbar": ["offen", "--muted"] };
   function analyseZeichnen() {
     const box = $("v7-analyse"); if (!box || !bereit()) return;
@@ -188,36 +204,67 @@
     /* V9.99.13 (Vergleich mit den enduco-Bildern): «Training Status» und «Check-in» als schmale Karten nebeneinander unter dem Trainingsumfang (ohne Status-Modul bleibt die Zeile weg) */
     const ciL = window.V59L, ciTage = ciL && UI().befinden ? ciL.checkinTage(UI().befinden(), t) : null, ciLetzt = ciTage ? ciL.checkinLetzter(ciTage) : null;
     const ciKurz = (d) => `${+d.slice(8, 10)}.${+d.slice(5, 7)}.`;
+    /* V9.99.43 analyse-grafik-1.0 (Silas 12.12.2026, Vorschläge «Jetzt | Vorschlag | enduco»): Grafik in den Karten – Kurven, Ampelpunkte, Zonenbalken aus js/analyse-grafik.js. Jede Grafik ist für sich gesichert:
+       fehlt der Baustein oder die Rechnung, bleibt die Karte so, wie sie vorher war. Nichts hier rechnet neue Kennzahlen, die Reihen kommen aus den bestehenden Modulen. */
+    const AGm = window.AG, gr = { umfang: "", ci: "", mon: "", er: "", la: "", pv: "" }, pk = (n) => (AGm ? AGm.pkt(n) : "");
+    const sicher = (fn) => { try { return (AGm && fn()) || ""; } catch (e) { console.error(e); return ""; } };
+    gr.umfang = sicher(() => {
+      if (!window.UM) return "";
+      const wl = UM.wochenlast(D.activities, t, 12, FS);
+      if (!(wl.summe > 0)) return "";
+      const k = AGm.kurve([{ werte: wl.wochen.map((w) => Math.round(w.summe)), farbe: FS ? spVar(FS) : "--sp-lauf", flaeche: true, punkte: true }],
+        { h: 92, min: 0, aria: `Training Load je Woche, letzte ${wl.wochen.length} Wochen${FS ? ", " + FILTER_TXT[FS] : ""}`, achse: AGm.monatsAchse(wl.wochen.map((w) => w.von)) });
+      return k ? `${k}<span class="v7-k-fuss">Training Load je Woche · ${Math.round(wl.wochen[wl.wochen.length - 1].summe)} TL diese Woche</span>` : "";
+    });
+    gr.ci = sicher(() => {
+      if (!ciL || !ciTage) return "";
+      const T7 = ciL.checkinTage(UI().befinden(), t, 7);
+      return AGm.punkte(T7.map((x) => { const b = x.summe ? ciL.checkinBand(x.summe.mittel) : null; return { ton: b == null ? "leer" : b === 0 ? "schlecht" : b === 1 ? "mittel" : "gut", text: `${ciKurz(x.date)}: ${x.summe ? x.summe.summe + " von " + x.summe.max : "kein Eintrag"}` }; }), "Check-in der letzten 7 Tage, älteste links");
+    });
+    gr.mon = sicher(() => {
+      if (!window.ER || !pa || !C.pmc) return "";
+      const T = ER.monReihe(FK(), C.pmc(), t, 84, 0), R = [];   // je Woche ein Wert (der jüngste Tag zählt, dann alle 7 Tage zurück): ruhige Kurve, die Tageswerte stehen im Blatt
+      for (let i = T.length - 1; i >= 0; i -= 7) R.unshift(T[i]);
+      return AGm.kurve([{ werte: R.map((r) => r.fitness), farbe: "--mon-fit", flaeche: true }, { werte: R.map((r) => r.ermuedung), farbe: "--mon-erm" }],
+        { h: 96, aria: "Fitness und Ermüdung der letzten 12 Wochen, ein Wert je Woche", achse: AGm.monatsAchse(R.map((r) => r.date)) });
+    });
+    gr.er = sicher(() => {
+      if (!window.ER || !eh) return "";
+      const k = AGm.erholung(ER.reihe(FK(), D, t, 14).T, { aria: "Erholung (Punkte, Farbe der Zone) und Belastung (Balken) der letzten 14 Tage" });
+      return k ? `${k}<span class="v7-k-fuss">${AGm.erholungLegende()}</span>` : "";
+    });
+    gr.la = sicher(() => (window.LAUI && LAUI.karteKurve ? LAUI.karteKurve() : ""));
+    gr.pv = sicher(() => (lw && lw.zonen ? AGm.zonenPaar(lw.zonen.soll, lw.zonen.ist, ZVAR, { namen: ZW }) : ""));
     const ciInhalt = !ciTage ? "" : ciLetzt
-      ? `<span class="v7-k-wort ${ciLetzt.summe.klasse === "normal" ? "gut" : "erhoeht"}">${ciLetzt.summe.klasse === "normal" ? "Normal" : "Erhöht"}</span><span class="v7-k-gross">${ciLetzt.summe.summe}<small>/${ciLetzt.summe.max}</small></span><span class="v7-k-unter">${ciLetzt.date === t ? "heute" : "vom " + ciKurz(ciLetzt.date)}</span>`
+      ? `<span class="v7-k-wort ${ciLetzt.summe.klasse === "normal" ? "gut" : "erhoeht"}">${ciLetzt.summe.klasse === "normal" ? "Normal" : "Erhöht"}</span><span class="v7-k-gross">${ciLetzt.summe.summe}<small>/${ciLetzt.summe.max}</small></span>${gr.ci}<span class="v7-k-unter">${ciLetzt.date === t ? "heute" : "vom " + ciKurz(ciLetzt.date)}</span>`
       : `<span class="v7-k-wort leer">keine Daten</span><span class="v7-k-unter">noch kein Check-in in den letzten ${ciTage.length} Tagen</span>`;
     const paar = window.SVUI && SVUI.kartenKompakt ? `<div class="v7-kartenpaar">${karte("statusverlauf", "status", "Training Status", SVUI.kartenKompakt(FS), "v7-halb")}${ciInhalt ? karte("checkin", "check", "Check-in", ciInhalt, "v7-halb") : ""}</div>` : "";
     const html = [
       karte("umfang", "kalender", "Trainingsumfang", `<span class="v7-k-unter">Diese Woche${FS ? " · " + FILTER_TXT[FS] : ""}</span>
         <div class="v7-k-zahlen"><div><b>${std(u.s)}</b><span>Dauer</span></div><div><b>${Math.round(u.km)} km</b><span>Distanz</span></div><div><b>${Math.round(u.hm)} m</b><span>Höhenmeter</span></div></div>
-        ${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].filter((k) => !FS || k === FS).map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`),
+        ${gr.umfang || `${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].filter((k) => !FS || k === FS).map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`}`),
       paar,
       karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">${FS ? FILTER_TXT[FS] : "Rad und Laufen"} · letzte 4 Wochen</span>
-        <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>locker</span></div><div><b>${I.pct[1]} %</b><span>mittel</span></div><div><b>${I.pct[2]} %</b><span>hart</span></div></div>
+        <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>${pk("--zc-z2")}locker</span></div><div><b>${I.pct[1]} %</b><span>${pk("--zc-z3")}mittel</span></div><div><b>${I.pct[2]} %</b><span>${pk("--zc-z5")}hart</span></div></div>
         ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}
         <span class="v7-k-fuss">${I.basis === "profil" ? "nach Puls in deinen Zonen (Grenzen LT1 und LT2)" : "nach Garmin-Pulszonen (noch ohne eigenes Profil)"}</span>`
         : `<p class="v7-k-leer">${FS === "schwimm" ? "Beim Schwimmen gibt es keine Pulszonen – die Verteilung zeigt Rad und Laufen." : "Keine Einheiten mit Puls in den letzten 4 Wochen."}</p>`),
       /* V9.99.36: «Belastung und Erholung» ist in zwei Karten mit je einem Blatt aufgeteilt (Entscheidung 2): «Erholung» (Morgenwerte, Schlaf, Belastung) und «Monitoring» (Fitness, Ermüdung, Form) */
       eh ? karte("erholung", "herz", "Erholung", er && (er.erholung != null || er.schlaf != null || er.strain != null) ? `<span class="v7-k-unter">${eh.istHeute ? "Heute" : "Stand " + ER.datumKurz(eh.tag)}</span>
         <div class="v7-k-zahlen"><div><b>${er.erholung != null ? er.erholung + " %" : "–"}</b><span>Erholung</span></div><div><b>${er.schlaf != null ? er.schlaf + " %" : "–"}</b><span>Schlaf</span></div><div><b>${er.strain != null ? AB.zahl(er.strain, 1) : "–"}</b><span>Belastung</span></div></div>
-        <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${ez ? FK().zonenFarbe(er.erholung) : "var(--muted)"}">${esc(ez ? ER.WORT[ez] : "Erholung offen")}</b>${r ? ` · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b>` : ""}</span>`
+        ${gr.er}<span class="v7-k-fuss"><b class="st-farbe" style="--stc:${ez ? FK().zonenFarbe(er.erholung) : "var(--muted)"}">${esc(ez ? ER.WORT[ez] : "Erholung offen")}</b>${r ? ` · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b>` : ""}</span>`
         : `<p class="v7-k-leer">Noch keine Morgenwerte von Garmin.</p>`) : "",
       karte("monitoring", "status", "Monitoring", pa ? `<span class="v7-k-unter">Stand zu Tagesbeginn</span>
-        <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
-        <span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Trendmodell, keine Messung</span>`
+        <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>${pk("--mon-fit")}Fitness</span></div><div><b>${pa.ermuedung}</b><span>${pk("--mon-erm")}Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>${pk("--mon-form")}Form</span></div></div>
+        ${gr.mon}<span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Trendmodell, keine Messung</span>`
         : `<p class="v7-k-leer">Noch zu wenige Einheiten für Fitness und Form.</p>`),
       karte("leistung", "trend", "Leistungsentwicklung", `<span class="v7-k-unter">Rad · Laufen · Schwimmen</span>
-        <p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p>`),
+        <div class="ag-lz-box" data-ag-leistung><p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p></div>`),
       karte("laktat", "ampel", "Laktat und Schwellen", L && L.out.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>
         <div class="v7-lt"><span></span><small>LT1</small><small>LT2</small>${L.out.map((x) => `<span>${esc(x.lab)}</span><b>${esc(x.lt1)}<small> ${esc(x.unit)}</small></b><b>${esc(x.lt2)}<small> ${esc(x.unit)}</small></b>`).join("")}</div>
-        <span class="v7-k-fuss">Stufentests, Einzelmessungen, Kurven und Zonen</span>` : `<p class="v7-k-leer">Noch kein bestätigtes Zonenprofil – Tests und Kurven ansehen.</p>`),
+        ${gr.la}<span class="v7-k-fuss">Stufentests, Einzelmessungen, Kurven und Zonen</span>` : `<p class="v7-k-leer">Noch kein bestätigtes Zonenprofil – Tests und Kurven ansehen.</p>`),
       karte("planvergleich", "plan", "Planvergleich", lw ? `<span class="v7-k-unter">KW ${W.isoWoche(lw.mo)} · ${lw.soll.quelle === "mein" ? "Mein Plan" : "Enduco geplant"} gegenüber absolviert</span>
-        <div class="v7-k-zahlen"><div><b>${std(lw.soll.stunden)}</b><span>geplant</span></div><div><b>${std(lw.ist.stunden)}</b><span>absolviert</span></div><div><b>${lw.diff_pct != null ? vz(lw.diff_pct) + Math.abs(lw.diff_pct) + " %" : "n. v."}</b><span>Abweichung</span></div></div>`
+        <div class="v7-k-zahlen"><div><b>${std(lw.soll.stunden)}</b><span>geplant</span></div><div><b>${std(lw.ist.stunden)}</b><span>absolviert</span></div><div><b>${lw.diff_pct != null ? vz(lw.diff_pct) + Math.abs(lw.diff_pct) + " %" : "n. v."}</b><span>Abweichung</span></div></div>${gr.pv}`
         : `<span class="v7-k-unter">Enduco geplant gegenüber absolviert</span><p class="v7-k-text">${pv && pv.wochen.some((w) => w.soll.n) ? "Noch keine abgeschlossene Woche mit vollständigem Enduco-Plan im Garmin-Kalender – die bisherigen Wochen sind als unvollständig sichtbar." : "Noch keine Woche mit Enduco-Plan im Garmin-Kalender."}</p>`),
     ].join("");
     const weitere = [["reaktionen", "status", "Deine Reaktionen", "Erholung nach harten Einheiten, was du bisher verträgst, Blockbilanz"],
@@ -239,6 +286,7 @@
       <h2 class="v7-abschnitt">Weitere Analysen</h2>
       <ul class="v6-aktionen v7-liste">${weitere.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
     box.querySelectorAll("[data-v7sp]").forEach((b) => (b.onclick = () => { filterSetzen(b.dataset.v7sp); analyseZeichnen(); }));
+    if (AGm && window.ENUI && ENUI.ergebnisse) setTimeout(leistungFuellen, 60);   // V9.99.43: Zeilen der Karte «Leistungsentwicklung» – erst nach dem Zeichnen, die Rechnung dauert einen Moment
     box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
       if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }   // V9.99.7: Blatt statt Ansicht
       if (b.dataset.ziel === "checkin") { V59().checkinUebersicht(); return; }   // V9.99.13: Kachel «Check-in» öffnet die Übersicht (wie auf «Heute»)

@@ -129,7 +129,7 @@ test("Demo, Stile nur mit Variablen, Version, CHANGELOG, offene Punkte", () => {
   assert.ok(i > 0);
   const bl = css.slice(i).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(bl.length > 200 && !/#[0-9a-fA-F]{3,8}\b/.test(bl), "nur Variablen");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-1[01]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik)-2026-12-1[012]"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.15 · 10\.12\.2026 · Rennen: offizielle Zeit und Platz/);
   assert.match(R("docs/offen-nach-v55.md"), /\n325\. \*\*V9\.99\.15 /);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.15 \(Rennen: offizielle Zeit/);

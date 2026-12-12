@@ -2903,3 +2903,41 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .ra-zus small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .ra-warnung { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); box-shadow: 0 0 0 1px var(--warn); color: var(--fg); }
 .ra-h small { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--f-body); color: var(--muted); }
+
+/* ===== V9.99.43 analyse-grafik-1.0 (Silas 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen»; Vorschläge «Jetzt | Vorschlag | enduco»; Gestaltung eigen) =====
+   Grafik in den Karten der Analyse-Übersicht (js/analyse-grafik.js): Kurve mit Fläche und Punkten, Ampelpunkte, Reihe aus Punkten und Balken, Zonenbalken, Laktat-Mini, Zeilen der Leistungsentwicklung.
+   Jedes Element bekommt seine Farbe über --ag-c (nur Variablen, hell und dunkel von selbst). */
+.ag-svg { display: block; width: 100%; height: auto; }
+.ag-g { fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 4; }
+.ag-yr, .ag-xl, .ag-yl { fill: var(--muted); font: 500 10px var(--f-body); }
+.ag-yr { text-anchor: end; }
+.ag-l { fill: none; stroke: var(--ag-c, var(--accent)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ag-fl { fill: var(--ag-c, var(--accent)); fill-opacity: .16; stroke: none; }
+.ag-p { fill: var(--surface); stroke: var(--ag-c, var(--accent)); stroke-width: 1.6; }
+.ag-halo { fill: var(--ag-c, var(--accent)); fill-opacity: .22; }
+.ag-m { fill: var(--ag-c, var(--accent)); }
+.ag-bar { fill: var(--mon-form); fill-opacity: .7; }
+.ag-er { fill: none; stroke: var(--ag-c, var(--muted)); stroke-width: 2; }
+.ag-er-heute { fill: var(--ag-c, var(--muted)); }
+.ag-pkt { display: inline-block; width: 8px; height: 8px; margin: 0 5px 0 0; border-radius: 50%; background: var(--ag-c, var(--muted)); vertical-align: baseline; }
+.v7-k-fuss .ag-pkt { margin: 0 4px 0 6px; }
+.ag-leg { display: inline-flex; align-items: center; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.ag-leg .ag-pkt:first-child { margin-left: 0; }
+.ag-sep { margin: 0 6px; }
+.ag-dots { display: flex; align-items: center; gap: 6px; }
+.ag-dot { display: block; width: 11px; height: 11px; border-radius: 50%; background: var(--ag-c); }
+.ag-dot.leer { background: none; border: 1.5px solid var(--ag-c); box-sizing: border-box; }
+.ag-zb { display: flex; gap: 2px; height: var(--ag-h, 8px); border-radius: 4px; overflow: hidden; min-width: 0; }
+.ag-zb i { display: block; min-width: 3px; }
+.ag-zb.leer { background: var(--surface-2); }
+.ag-paar { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px 8px; align-items: center; font-size: 11.5px; color: var(--muted); }
+.ag-band { fill: var(--ag-c); fill-opacity: .13; }
+.ag-lt { stroke: var(--ag-c); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.ag-ltl { fill: var(--ag-c); font: 600 10px var(--f-body); }
+.ag-spark { display: block; width: 62px; height: 26px; }
+.ag-lz-box { display: flex; flex-direction: column; }
+.ag-lz { display: grid; grid-template-columns: minmax(0, 1fr) 62px auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ag-lz:first-child { border-top: 0; padding-top: 0; }
+.ag-lz b { font: 650 14px/1.25 var(--f-body); }
+.ag-lz small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.v7-k-zahlen .ag-pkt { margin-right: 5px; }

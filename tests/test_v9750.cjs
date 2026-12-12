@@ -68,7 +68,7 @@ test("Coach-auto: der Umfang-Vorschlag (fehlender Lauf-Umfang nach ausgelassenem
 });
 
 test("Dokumentation und Cache führen V9.75.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[01])"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[012])"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.75\.0 /);
   assert.match(R("docs/anleitung/plan.md"), /anpassung-leise-1\.0/);
   assert.match(R("docs/anleitung/plan.md"), /coach-auto-1\.0/);

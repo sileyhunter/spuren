@@ -32,7 +32,7 @@ test("einheit-doppelt-1.0: der Roboter erkennt doppelte Einheiten («41 min h»)
 test("Version und Doku: V9.85.0 in CHANGELOG, offene Punkte, Cache-Name, Anleitung; keine echten Werte", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.85\.0 · 07\.12\.2026 · Routenleiste: kein doppeltes «h» mehr hinter der Dauer \(einheit-doppelt-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n284\./);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[01])"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[012])"/);
   assert.match(R("CLAUDE.md"), /tests\/test_v9850\.cjs/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.85\.0 \(Routenleiste/);
   assert.doesNotMatch(R("tests/test_v9850.cjs"), /SPUREN_PW\s*=\s*\S+/);

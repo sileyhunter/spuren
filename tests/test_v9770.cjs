@@ -46,7 +46,7 @@ test("Abnahme Simulator: Mittwoch deutlich härter gefahren als geplant – die 
 });
 
 test("Dokumentation und Cache führen V9.77.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[01])"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9[0-9]{3,4}-[a-z-]+-2026-12-(?:0[6789]|1[012])"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.77\.0 /);
   assert.match(R("docs/anleitung/plan.md"), /coach-auto-1\.1/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.77\.0/);
