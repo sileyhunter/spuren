@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.48 · 12.12.2026 · Workout-Historie in der Analyse (workout-historie-1.0)
+Silas am 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen» (Vorschlag «Workout-Historie» in `claude/vorschlag-optik-enduco-12-12.md`).
+- **Karte «Workout-Historie»:** In der Analyse unter dem Planvergleich, vor «Weitere Analysen». Raster der letzten vier Wochen (Montag bis Sonntag, die letzte ist die laufende Woche): je Tag die Sportsymbole der Einheiten (höchstens drei) und ein oder zwei Intensitätspunkte (locker, mittel, hart), heute rot umrandet, Tage nach heute blass. Darunter die Legende. Die Sportart der Analyse (Alle, Rad, Laufen, Schwimmen) gilt auch hier.
+- **Intensität:** nur aus den Zonenzeiten der Einheit (hart ab 10 % in Zone 4–5, mittel ab 25 % in Zone 3–5, sonst locker); ohne Zonenzeiten gibt es keinen Punkt, nichts wird geraten.
+- **Blatt «Workout-Verlauf»:** Antippen der Karte öffnet eine Liste mit Segment Woche | Monat. Je Gruppe (KW mit Datum, Monat) die Summe (Einheiten, Dauer, TL), darunter die Einheiten mit Symbol, Name, Wochentag, Datum, Startzeit, Dauer, TL und Intensität; «Alle Aktivitäten ›» führt in die bisherige Ansicht. «Aktivitäten» bleibt in «Weitere Analysen».
+- Neu: `js/historie.js` (Rechnung ohne DOM), `js/historie-ui.js` (Karte, Blatt); geändert: `js/v7-ui.js`, `index.html`, `sw.js`, `css/v6.css`; `tools/durchklick_historie.py` (21 Schritte), `tests/test_v99948.cjs`.
+- Offen (nur auf dem iPhone zu sehen): Punkt 339 in `docs/offen-nach-v55.md`.
+
 ## V9.99.47 · 12.12.2026 · «Optionen für heute» ohne Erklärabsatz (optionen-heute-2.0)
 Silas am 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen» (Vorschlag 2 in `claude/vorschlag-optik-enduco-12-12-teil2.md`).
 - **Statusblock kurz:** Unter dem Band steht nur noch der eine Satz zum Zustand («frisch, gut für Rennen und Tests.»). Der lange Absatz mit Stand zu Tagesbeginn, Coggan und den internen Kürzeln (`pmc-…`, `status-…`) ist weg, ebenso der Hinweis zu Mein Plan und Garmin am Ende des Blatts.

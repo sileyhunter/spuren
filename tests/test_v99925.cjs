@@ -136,7 +136,7 @@ test("Status-Blatt: beim Wechsel Krank → Aktiv wird die Krankheit festgehalten
 });
 
 test("Doku und Service Worker", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:92(?:5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute)-2026-12-1[012]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:92(?:5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie)-2026-12-1[012]"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.25 · /);
   assert.match(R("docs/anleitung/plan.md"), /krank-rueckkehr-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.25 \(/);

@@ -266,7 +266,8 @@
         ${gr.la}<span class="v7-k-fuss">Stufentests, Einzelmessungen, Kurven und Zonen</span>` : `<p class="v7-k-leer">Noch kein bestätigtes Zonenprofil – Tests und Kurven ansehen.</p>`),
       karte("planvergleich", "plan", "Planvergleich", lw ? `<span class="v7-k-unter">KW ${W.isoWoche(lw.mo)} · ${lw.soll.quelle === "mein" ? "Mein Plan" : "Enduco geplant"} gegenüber absolviert</span>
         <div class="v7-k-zahlen"><div><b>${std(lw.soll.stunden)}</b><span>geplant</span></div><div><b>${std(lw.ist.stunden)}</b><span>absolviert</span></div><div><b>${lw.diff_pct != null ? vz(lw.diff_pct) + Math.abs(lw.diff_pct) + " %" : "n. v."}</b><span>Abweichung</span></div></div>${gr.pv}`
-        : `<span class="v7-k-unter">Enduco geplant gegenüber absolviert</span><p class="v7-k-text">${pv && pv.wochen.some((w) => w.soll.n) ? "Noch keine abgeschlossene Woche mit vollständigem Enduco-Plan im Garmin-Kalender – die bisherigen Wochen sind als unvollständig sichtbar." : "Noch keine Woche mit Enduco-Plan im Garmin-Kalender."}</p>`),
+        : `<span class="v7-k-unter">Enduco geplant gegenüber absolviert</span><p class="v7-k-text">${pv && pv.wochen.some((w) => w.soll.n) ? "Noch keine abgeschlossene Woche mit vollständigem Enduco-Plan im Garmin-Kalender – die bisherigen Wochen sind als unvollständig sichtbar." : "Noch keine Woche mit Enduco-Plan im Garmin-Kalender."}</p>`),,
+      window.HIUI && window.HI ? (() => { let h = ""; try { h = HIUI.karte(FS); } catch (e) { console.error(e); } return h ? karte("historie", "ablauf", "Workout-Historie", h) : ""; })() : "",   // V9.99.48 workout-historie-1.0
     ].join("");
     const weitere = [["reaktionen", "status", "Deine Reaktionen", "Erholung nach harten Einheiten, was du bisher verträgst, Blockbilanz"],
       ["ausdauer", "energie", "Ausdauer und Verpflegung", "Ermüdungsresistenz, lange Ausfahrt, Koppelläufe, Train your Gut"],
@@ -289,7 +290,8 @@
     box.querySelectorAll("[data-v7sp]").forEach((b) => (b.onclick = () => { filterSetzen(b.dataset.v7sp); analyseZeichnen(); }));
     if (AGm && window.ENUI && ENUI.ergebnisse) setTimeout(leistungFuellen, 60);   // V9.99.43: Zeilen der Karte «Leistungsentwicklung» – erst nach dem Zeichnen, die Rechnung dauert einen Moment
     box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
-      if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }   // V9.99.7: Blatt statt Ansicht
+      if (b.dataset.ziel === "statusverlauf") { if (window.SVUI) SVUI.blatt({ sport: FS }); return; }
+      if (b.dataset.ziel === "historie" && window.HIUI) { HIUI.blatt({ sport: FS, detail: () => geh("tagebuch") }); return; }   // V9.99.48: Blatt «Workout-Verlauf»; «Alle Aktivitäten» führt in die bisherige Ansicht   // V9.99.7: Blatt statt Ansicht
       if (b.dataset.ziel === "checkin") { V59().checkinUebersicht(); return; }   // V9.99.13: Kachel «Check-in» öffnet die Übersicht (wie auf «Heute»)
       if (b.dataset.ziel === "intensitaet" && window.INUI) {   // V9.99.30: Blatt «Intensitätsverteilung»; die bisherige Ansicht (Garmin-Zonen, Diagramm) bleibt über «Alle Details ansehen»
         INUI.blatt({ sport: FS, detail: (sp, wochen) => { geh("intensitaet"); const s1 = $("z-sport"), r1 = $("z-range"); const f = (el, v, opt) => { if (el && [...el.options].some((x) => x.value === String(v))) { el.value = String(v); el.dispatchEvent(new Event("change")); } }; f(s1, sp || "rad"); f(r1, wochen); } }); return;

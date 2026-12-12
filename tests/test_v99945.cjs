@@ -9,7 +9,7 @@ const path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
 test("sw.js: Cache-Name V9.99.45", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:945-profil-blaetter|946-rennen-schritte|947-optionen-heute)-2026-12-12"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie)-2026-12-12"/);
 });
 
 test("Profil: «Intensitätszonen» und «Trainingsmetriken» öffnen zuerst ein Blatt, die bisherige Seite bleibt hinter dem Knopf", () => {

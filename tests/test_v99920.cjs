@@ -35,5 +35,5 @@ test("Dokumentation und Cache führen V9.99.20", () => {
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.20 /);
   assert.match(R("docs/anleitung/plan.md"), /kopf-klein-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.20/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute)-2026-12-1[012]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie)-2026-12-1[012]"/);
 });

@@ -239,7 +239,7 @@ test("Einbindung: Skripte in der richtigen Reihenfolge, Service Worker, Hooks in
   const a = html.indexOf('js/kurve.js'), b = html.indexOf('js/umfang.js'), c = html.indexOf('js/umfang-ui.js');
   assert.ok(a > 0 && b > a && c > b, "kurve.js vor umfang.js vor umfang-ui.js");
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v99(?:940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"|const CACHE = "notebook-v99947-optionen-heute-2026-12-12"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"|const CACHE = "notebook-v99947-optionen-heute-2026-12-12"|const CACHE = "notebook-v99948-historie-2026-12-12"/);
   assert.ok(sw.includes('"js/umfang.js"') && sw.includes('"js/umfang-ui.js"'));
   const v7 = R("js/v7-ui.js");
   assert.ok(/dataset\.ziel === "umfang" && window\.UMUI\) \{ UMUI\.menue\(/.test(v7), "Karte öffnet das Menü");
