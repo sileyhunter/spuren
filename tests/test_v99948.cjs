@@ -19,7 +19,7 @@ const ACTS = [
 
 test("sw.js: Cache-Name V9.99.48 und neue Dateien im Shell", () => {
   const s = R("sw.js");
-  assert.match(s, /const CACHE = "notebook-v99948-historie-2026-12-12"/);
+  assert.match(s, /const CACHE = "notebook-v99948-historie-2026-12-12"|const CACHE = "notebook-v99949-rennen-schwimmen-2026-12-12"/);
   assert.ok(s.includes('"js/historie.js"') && s.includes('"js/historie-ui.js"'));
 });
 

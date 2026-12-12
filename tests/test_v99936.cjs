@@ -270,7 +270,7 @@ test("Skripte in index.html: nach laktat-ui.js, je einmal; im Offline-Paket", ()
   assert.match(h, /id="ringe-card"/);
   const s = R("sw.js");
   for (const f of ["js/erholung.js", "js/erholung-ui.js"]) assert.ok(s.includes(`"${f}"`), f);
-  assert.match(s, /const CACHE = "notebook-v99(?:936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"|const CACHE = "notebook-v99947-optionen-heute-2026-12-12"|const CACHE = "notebook-v99948-historie-2026-12-12"/);
+  assert.match(s, /const CACHE = "notebook-v99(?:936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"|const CACHE = "notebook-v99947-optionen-heute-2026-12-12"|const CACHE = "notebook-v99948-historie-2026-12-12"|const CACHE = "notebook-v99949-rennen-schwimmen-2026-12-12"/);
 });
 
 test("Analyse: zwei Karten statt einer, Klick öffnet das Blatt, «Alle Details» führt in die alte Seite", () => {

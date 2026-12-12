@@ -219,19 +219,27 @@
     else { st.id = null; st.f = leer(); }
   }
   const inbox = () => { const I = UI() && UI().Inbox; return I && I.data ? I : null; };
-  async function speichern(box) {
-    lies(box);
-    const I = inbox(); if (!I) { st.fehler = "Speicher auf diesem Gerät nicht bereit."; return U.zeichnen(); }
-    const liste = aktuelle(), f = st.f;
-    const aus = RN().aus({ id: st.id, name: f.name, datum: f.datum, sport: f.sport, aktivitaeten: reihenfolge(f), serie: f.serie && f.serie !== "__neu" ? f.serie : "",
-      serie_name: f.serie === "__neu" ? f.serie_name : f.serie ? (reihen(liste).find(([id]) => id === f.serie) || [])[1] || "" : "", notiz: f.notiz,
+  /** V9.99.49 rennen-blatt-1.0: Kern des Speicherns, gemeinsam für die Seite und das Blatt «Rennen eintragen» (f = Felder des Formulars, id = Kennung beim Ändern).
+   *  → { fehler } oder { eintrag }; gespeichert ist erst, wenn { eintrag } zurückkommt. */
+  U.sichern = async function (f, id) {
+    if (!bereit()) return { fehler: "Seite nicht bereit." };
+    const I = inbox(); if (!I) return { fehler: "Speicher auf diesem Gerät nicht bereit." };
+    const liste = aktuelle();
+    const aus = RN().aus({ id, name: f.name, datum: f.datum, sport: f.sport, aktivitaeten: reihenfolge(f), serie: f.serie && f.serie !== "__neu" ? f.serie : "",
+      serie_name: f.serie === "__neu" ? f.serie_name : f.serie ? (reihen(liste).find(([k]) => k === f.serie) || [])[1] || "" : "", notiz: f.notiz,
       off_zeit: f.off_zeit, off_platz: f.off_platz, off_von: f.off_von, off_alt: f.off_alt }, C.D.activities, liste.map((r) => r.id));
-    if (aus.fehler) { st.fehler = aus.fehler; return U.zeichnen(); }
+    if (aus.fehler) return { fehler: aus.fehler };
     const e = aus.eintrag;
     if (f.serie && f.serie !== "__neu") e.serie = f.serie;
     await I.upsert("rennen", e);
     if ((I.data.rennen_entfernt || []).includes(e.id)) { I.data.rennen_entfernt = I.data.rennen_entfernt.filter((x) => x !== e.id); if (I.data.eg && I.data.eg.gesendet) delete I.data.eg.gesendet["rennen_entfernt|" + e.id]; await I.save(); }
-    st.offen = false; st.id = null; st.f = null; st.fehler = ""; st.auf = new Set([e.id]);
+    return { eintrag: e };
+  };
+  async function speichern(box) {
+    lies(box);
+    const r = await U.sichern(st.f, st.id);
+    if (r.fehler) { st.fehler = r.fehler; return U.zeichnen(); }
+    st.offen = false; st.id = null; st.f = null; st.fehler = ""; st.auf = new Set([r.eintrag.id]);
     U.zeichnen();
   }
   /** Die gewählten Aktivitäten in der Reihenfolge ihres Starts. */
@@ -239,12 +247,17 @@
     const k = RN().kandidaten(C.D.activities, f.datum, f.sport).map((x) => x.id);
     return f.aktivitaeten.slice().sort((a, b) => (k.indexOf(a) < 0 ? 99 : k.indexOf(a)) - (k.indexOf(b) < 0 ? 99 : k.indexOf(b)));
   }
-  async function loeschen(id) {
+  /** V9.99.49: Rennen löschen (gemeinsam für die Seite und das Blatt). */
+  U.entfernen = async function (id) {
+    if (!bereit()) return;
     const I = inbox(); if (!I) return;
     I.data.rennen = (I.data.rennen || []).filter((r) => r.id !== id);
     const gesendet = ((I.data.eg || {}).gesendet || {})["rennen|" + id];
     if (((C.D.rennen_ergebnisse || []).some((r) => r.id === id) || gesendet) && !(I.data.rennen_entfernt || []).includes(id)) (I.data.rennen_entfernt = I.data.rennen_entfernt || []).push(id);
     await I.save();
+  };
+  async function loeschen(id) {
+    await U.entfernen(id);
     st.loeschen = null; U.zeichnen();
   }
   /** Rennen aus den Daten mit den Eingaben auf diesem Gerät. */
@@ -252,6 +265,10 @@
     const I = inbox();
     return RN().zusammen(C.D.rennen_ergebnisse, I && I.data.rennen, I && I.data.rennen_entfernt);
   }
+  /** V9.99.49: Rennen mit den Eingaben auf diesem Gerät, Reihen und Kennungen der lokalen Einträge (für das Blatt «Rennen»). */
+  U.liste = function () { return bereit() ? aktuelle() : []; };
+  U.reihen = (liste) => reihen(liste);
+  U.lokaleIds = function () { const I = inbox(); return new Set(((I && I.data.rennen) || []).map((r) => r.id)); };
   function verdrahten(box) {
     box.querySelector("[data-rn-neu]")?.addEventListener("click", () => { oeffnen(null); U.zeichnen(); box.querySelector("[data-rn-form] input[name=name]")?.focus(); });
     const fm = box.querySelector("[data-rn-form]");

@@ -255,7 +255,7 @@ test("Skripte in index.html: nach erholung-ui.js, kurve vor entwicklung vor entw
   for (const f of ["kurve", "entwicklung", "entwicklung-ui"]) assert.equal((h.match(new RegExp(`<script src="js/${f}\\.js"></script>`, "g")) || []).length, 1, f);
   const s = R("sw.js");
   for (const f of ["js/kurve.js", "js/entwicklung.js", "js/entwicklung-ui.js"]) assert.ok(s.includes(`"${f}"`), f);
-  assert.match(s, /const CACHE = "notebook-v99(?:938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"|const CACHE = "notebook-v99947-optionen-heute-2026-12-12"|const CACHE = "notebook-v99948-historie-2026-12-12"/);
+  assert.match(s, /const CACHE = "notebook-v99(?:938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"|const CACHE = "notebook-v99947-optionen-heute-2026-12-12"|const CACHE = "notebook-v99948-historie-2026-12-12"|const CACHE = "notebook-v99949-rennen-schwimmen-2026-12-12"/);
 });
 
 test("Analyse: Karte «Leistungsentwicklung» öffnet das Blatt, «Alle Details» führt in die alte Seite", () => {

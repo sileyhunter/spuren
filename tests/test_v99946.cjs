@@ -9,7 +9,7 @@ const path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
 test("sw.js: Cache-Name V9.99.46 oder neuer", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:946-rennen-schritte|947-optionen-heute|948-historie)-2026-12-12"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen)-2026-12-12"/);
 });
 
 test("Rennen eintragen: fünf Schritte mit Fortschritt, Prioritäts-Zeilen und Zielzeit-Kacheln", () => {

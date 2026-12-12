@@ -42,6 +42,27 @@
   const gesendet = (t) => !!(window.EG && UI() && UI().Inbox && window.EG.istGesendet(UI().Inbox.data, "css", t));
   V.status = (t) => (t.geschaetzt ? pill("geschätzt", "noch nicht geschwommen") : t._lokal ? (gesendet(t) ? pill("gesendet", "kommt mit dem nächsten Update") : pill("entwurf", "auf dem Gerät")) : pill(t.validiert === false ? "vorschau" : "bestätigt"));
 
+  /** V9.99.49 schwimmen-blatt-1.0: Eintrag aus den Eingaben (rein, ohne DOM) – gemeinsam für die Seite und das Blatt «CSS-Test eintragen».
+   *  w = { datum, becken: "25"|"50"|"frei", reihenfolge, pause, wtemp, einschwimmen, geschaetzt, quelle, notiz } (Text oder Zahl); alt = vorhandener Test oder {}; t4/t2 = Sekunden; css = berechneter CSS. */
+  V.itemAus = function (w, alt, t4, t2, css) {
+    alt = alt || {};
+    const frei = w.becken === "frei", wt = w.wtemp !== "" && w.wtemp != null ? +w.wtemp : null, pa = w.pause !== "" && w.pause != null ? +w.pause : null;
+    return { id: alt.id || `css-${w.datum}-${Date.now().toString(36)}`, datum: w.datum, t400: t4, t200: t2, css_s: +css.toFixed(1),
+      becken: frei ? null : +w.becken, wasser: { art: frei ? "Freiwasser" : "Hallen-/Freibad", temp_c: wt },
+      protokoll: { reihenfolge: w.reihenfolge, pause_min: pa, einschwimmen: String(w.einschwimmen || "").trim() || null },
+      quelle: w.geschaetzt ? "Schätzung" : w.quelle, notiz: String(w.notiz || "").trim() || null, validiert: !w.geschaetzt, ...(w.geschaetzt ? { geschaetzt: true } : {}), v: V.VERSION,
+      erfasst: alt.erfasst || new Date().toISOString(), ...(alt.id ? { korrigiert: new Date().toISOString() } : {}) };
+  };
+  /** Speichern in den Eingang dieses Geräts (wie bisher) und die Entwicklung neu rechnen. */
+  V.sichern = async function (item) {
+    await UI().Inbox.upsert("css", item);
+    if (window.V55 && V55.refresh) V55.refresh();
+  };
+  /** Meldung nach dem Speichern. */
+  V.meldung = (C, item, css) => `Gespeichert: CSS <b>${mmss(css)} /100 m</b> vom ${C.esc(C.dateCH(item.datum))}${window.EG && window.EG.aktiv && window.EG.aktiv() && window.EG.hatSchluessel() ? " – wird direkt gesendet und kommt mit dem nächsten Update in die Daten." : " – auf diesem Gerät; mit «Direkt speichern» oder «Exportieren» in die Daten."}`;
+  V.tests = () => tests();
+  V.wtag = (iso) => wtag(iso);
+
   /* ---------------- CSS-Test (css-2.0: einziger Massstab, zwei Zeiten genügen) ---------------- */
   V.css = function (C) {
     const box = $("sw-css"); if (!box) return;
@@ -87,16 +108,11 @@
       ev.preventDefault();
       const t4 = V.parseZeit(f.t400.value), t2 = V.parseZeit(f.t200.value), p = V.pruefe(t4, t2);
       if (p.fehler.length) { live(); f.t400.focus(); return; }
-      const alt = e || {};
-      const item = { id: alt.id || `css-${f.datum.value}-${Date.now().toString(36)}`, datum: f.datum.value, t400: t4, t200: t2, css_s: +p.css.toFixed(1),
-        becken: f.becken.value === "frei" ? null : +f.becken.value, wasser: { art: f.becken.value === "frei" ? "Freiwasser" : "Hallen-/Freibad", temp_c: f.wtemp.value ? +f.wtemp.value : null },
-        protokoll: { reihenfolge: f.reihenfolge.value, pause_min: f.pause.value !== "" ? +f.pause.value : null, einschwimmen: f.einschwimmen.value.trim() || null },
-        quelle: f.geschaetzt.checked ? "Schätzung" : f.quelle.value, notiz: f.notiz.value.trim() || null, validiert: !f.geschaetzt.checked, ...(f.geschaetzt.checked ? { geschaetzt: true } : {}), v: V.VERSION,
-        erfasst: alt.erfasst || new Date().toISOString(), ...(alt.id ? { korrigiert: new Date().toISOString() } : {}) };
-      await UI().Inbox.upsert("css", item);
-      MSG = `Gespeichert: CSS <b>${mmss(p.css)} /100 m</b> vom ${C.esc(C.dateCH(item.datum))}${window.EG && window.EG.aktiv && window.EG.aktiv() && window.EG.hatSchluessel() ? " – wird direkt gesendet und kommt mit dem nächsten Update in die Daten." : " – auf diesem Gerät; mit «Direkt speichern» oder «Exportieren» in die Daten."}`;
+      const item = V.itemAus({ datum: f.datum.value, becken: f.becken.value, reihenfolge: f.reihenfolge.value, pause: f.pause.value, wtemp: f.wtemp.value, einschwimmen: f.einschwimmen.value,
+        geschaetzt: f.geschaetzt.checked, quelle: f.quelle.value, notiz: f.notiz.value }, e || {}, t4, t2, p.css);
+      await V.sichern(item);
+      MSG = V.meldung(C, item, p.css);
       EDIT = null; V.css(C);
-      if (window.V55 && V55.refresh) V55.refresh();
     };
     // Liste
     const rows = L.slice().reverse();

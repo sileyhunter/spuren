@@ -68,6 +68,8 @@ def main():
         eintrag = s.locator("[data-ziel='rennen']")
         pruefe("Analyse listet «Rennen» unter den weiteren Analysen", eintrag.count() == 1 and "Rennen" in eintrag.inner_text(), eintrag.inner_text() if eintrag.count() else "fehlt")
         eintrag.click()
+        s.wait_for_selector('#v59-ov[data-art="rb-haupt"]', timeout=6000)   # V9.99.49: zuerst das Blatt «Rennen», «Alle Details ansehen» führt auf die bisherige Seite
+        s.locator("#v59-ov .td-detail").click()
         s.wait_for_selector(".rn-karte", timeout=15000)
         s.wait_for_timeout(400)
         pruefe("Ansicht Rennen offen, Zurück nennt Analyse", location_hash(s) == "rennen")

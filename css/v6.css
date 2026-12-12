@@ -3022,3 +3022,34 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .hi-legende u { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--c, var(--muted)); text-decoration: none; }
 .hi-k .hi-pk { margin-top: 0; }
 .hi-k { white-space: nowrap; }
+
+/* V9.99.49 rennen-liste-1.0 / schwimmen-blatt-1.0: Blätter «Rennen» (Liste nach Jahr, Einzelblatt, Vergleich, Eintragen) und «Schwimmen» (CSS, Zonen, Test eintragen, Übungen); nur Variablen */
+.rb-wrap, .sb-wrap { display: flex; flex-direction: column; gap: 12px; }
+.rb-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; padding: 14px; border-radius: 14px; background: var(--surface-2); }
+.rb-zeit { font: 700 34px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.rb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-kopf small { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.rb-form { display: flex; flex-direction: column; gap: 12px; }
+.rb-form textarea { width: 100%; min-height: 56px; font-size: 16px; padding: 8px 10px; resize: vertical; box-sizing: border-box; }
+.rb-form .rn-aktwahl { margin: 0; }
+.rb-loeschen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.rb-ue { margin-top: 8px; overflow-x: auto; }
+.sb-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; padding: 14px; border-radius: 14px; background: var(--surface-2); }
+.sb-lab { font-size: 13px; color: var(--muted); }
+.sb-css { font: 700 34px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.sb-kopf i { font-style: normal; font-size: 14px; color: var(--muted); }
+.sb-kopf small { flex-basis: 100%; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.sb-kopf.sb-leer .sb-css { color: var(--muted); }
+.sb-form { display: flex; flex-direction: column; gap: 12px; }
+.sb-zeiten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sb-zeitfeld { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.sb-zeitfeld input { width: 100%; min-height: 64px; box-sizing: border-box; padding: 8px 12px; font: 700 30px/1.1 var(--f-display); font-variant-numeric: tabular-nums; text-align: center; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 14px; }
+.sb-live { min-height: 1.4em; margin: 0; }
+.sb-live.sb-bad { color: var(--bad); }
+.sb-mehr { margin: 0; }
+.sb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sb-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: 600 14px/1 var(--f-body); }
+.sb-chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+@media (max-width: 360px) { .rb-zeit, .sb-css { font-size: 30px; } .sb-zeitfeld input { font-size: 26px; } }
+.rb-form .css-grid label[hidden], .rb-form p[hidden], .sb-form p[hidden] { display: none; }
+.sb-wrap .la-zk .td-kw b { font-size: 22px; }
