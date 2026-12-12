@@ -2955,3 +2955,6 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .es-profil .pf-name-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 2px 8px; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .es-profil .pf-name-b svg { color: var(--muted); flex: none; }
 .es-profil.pf-blatt { margin: 4px 0 8px; gap: 10px; }
+
+/* V9.99.45 profil-blaetter-1.0: Eckwerte unter dem Zonenbalken im Blatt «Intensitätszonen» */
+.la-eck { margin: 6px 0 2px; }

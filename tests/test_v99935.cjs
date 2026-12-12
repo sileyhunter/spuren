@@ -28,6 +28,6 @@ test("Doku und Cache: CHANGELOG, plan.md, dateien.md nennen bild-umbruch-1.0; sw
   assert.ok(/V9\.99\.35/.test(R("CHANGELOG.md")) && /bild-umbruch-1\.0/.test(R("CHANGELOG.md")));
   assert.ok(/bild-umbruch-1\.0/.test(R("docs/anleitung/plan.md")));
   assert.ok(/V9\.99\.35/.test(R("docs/anleitung/dateien.md")));
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"/);
   for (const f of ["js/v83-ui.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);
 });

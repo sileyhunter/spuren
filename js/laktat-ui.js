@@ -87,7 +87,7 @@
   U.blatt = function (o) {
     if (!bereit()) return;
     o = o || {};
-    if (!o.behalten) { ST.o = { zurueck: o.zurueck, detail: o.detail }; ST.sel = null; ST.shown = null; if (o.sport !== undefined) ST.sp = LA().sport(o.sport); }
+    if (!o.behalten) { ST.profil = false; ST.o = { zurueck: o.zurueck, detail: o.detail }; ST.sel = null; ST.shown = null; if (o.sport !== undefined) ST.sp = LA().sport(o.sport); }
     const sp = ST.sp, D = C.D, LD = L(), tests = LA().tests(LD, sp), singles = LA().einzel(LD, sp);
     ST.shown = LA().auswahl(tests, ST.shown);
     const kn = LA().kennzahlen(FK(), D, heute(), sp);
@@ -160,8 +160,9 @@
     if (!bereit()) return;
     const sp = ST.sp, ck = FK().cockpit(C.D.zonen, C.D.schwellen, heute()), ms = LA().metriken(sp);
     if (!ms.some((m) => m[0] === ST.zm)) ST.zm = "puls";
-    const back = () => haupt();
-    if (!ck) { unter("laktat-zonen", "Zonen", `<p class="td-hinweis">Noch kein Zonenprofil. Zonen entstehen nie automatisch aus LT1 und LT2; sie werden mit deiner Freigabe gesetzt.</p>`, back); return; }
+    const pr = !!ST.profil;   // V9.99.45: aus dem Profil geöffnet (Blatt «Intensitätszonen»): Titel ohne Sportart, Sportart wählbar, Zurück schliesst, «Anpassen» führt zur bisherigen Seite
+    const back = pr ? () => V59().schliessen() : () => haupt();
+    if (!ck) { unter("laktat-zonen", pr ? "Intensitätszonen" : "Zonen", `<p class="td-hinweis">Noch kein Zonenprofil. Zonen entstehen nie automatisch aus LT1 und LT2; sie werden mit deiner Freigabe gesetzt.</p>`, back); return; }
     const k = LA().cockpitSkala(ck, sp, ST.zm);
     const P = ck.profil;
     let koerper;
@@ -170,19 +171,81 @@
       const s = k.skala, Z = LA().zonenZeilen(s), fr = (v) => FK().scaleFrac(s, v);
       const teile = s.zonen.map((z, i) => { const a = fr(z.von == null ? s.umfang[0] : z.von), b = fr(z.bis == null ? s.umfang[1] : z.bis); return { name: z.z, pct: Math.round(Math.abs(b - a) * 1000) / 10, farbe: ZFARBEN[i % ZFARBEN.length] }; });
       const hatVorher = !!(k.vorher && (k.vorher.lt1 || k.vorher.lt2));
+      // V9.99.45: unter dem Balken die Eckwerte (Ruhepuls, LT1, LT2) in Worten – nur beim Puls und nur, was es gibt
+      const eck = [];
+      if (pr && s.metrik === "puls") {
+        const ruhe = window.ZA && window.ZA.ruhepuls ? window.ZA.ruhepuls(C.D.days || [], heute(), 14) : null;
+        if (isNum(ruhe)) eck.push(`Ruhepuls ${ruhe} bpm`);
+        for (const w of ["lt1", "lt2"]) { const t = k.aktuell && k.aktuell[w]; if (t && isNum(t.lo)) eck.push(`${w.toUpperCase()} ${LA().schwelleText(t, s)}`); }
+      }
       koerper = `${AB().zonenbalken(teile, `Zonen nach ${ST.zm}: ${Z.map((z) => `${z.z} ${z.bereich}`).join(", ")}`)}
+        ${eck.length ? `<p class="ab-zeitzeile la-eck"><span class="td-zeit"><small>${esc(eck.join(" · "))}</small></span></p>` : ""}
         ${zkListe(Z.map((z, i) => zk(z.z, z.text, z.wert, z.einheit, ZFARBEN[i % ZFARBEN.length], z.vor)).join(""))}
-        ${zeilen([{ titel: `Zonen vom ${LA().datum(P.gueltig_ab)}`, sub: "Freigabe und Rechenweg", attr: 'data-la="profil"' }].concat(hatVorher ? [{ titel: "Vergleich mit vorher", sub: "LT1 und LT2 jetzt und im Test davor", attr: 'data-la="vergleich"' }] : []))}`;
+        ${zeilen([{ titel: `Zonen vom ${LA().datum(P.gueltig_ab)}`, sub: "Freigabe und Rechenweg", attr: 'data-la="profil"' }].concat(hatVorher ? [{ titel: "Vergleich mit vorher", sub: "LT1 und LT2 jetzt und im Test davor", attr: 'data-la="vergleich"' }] : []))}
+        ${pr ? `<p class="ab-text">Zonen entstehen nie automatisch aus LT1 und LT2, sondern nur mit deiner Freigabe.</p>` : ""}`;
     }
-    const ov = unter("laktat-zonen", `Zonen ${NAMEN[sp]}`, `${AB().seg(ms, ST.zm, { attr: "data-la-zm", label: "Messgrösse" })}
+    const sportSeg = pr ? AB().seg(Object.keys(NAMEN).map((x) => [x, NAMEN[x]]), sp, { attr: "data-la-sp", label: "Sportart" }) : "";
+    const kannDetail = typeof ST.o.detail === "function";
+    const ov = unter("laktat-zonen", pr ? "Intensitätszonen" : `Zonen ${NAMEN[sp]}`, `${sportSeg}${AB().seg(ms, ST.zm, { attr: "data-la-zm", label: "Messgrösse" })}
       <p class="ab-zeitzeile"><span class="td-zeit">${esc(P.name)}<small>gültig ab ${esc(LA().datum(P.gueltig_ab))}${P.gueltig_bis ? ` bis ${esc(LA().datum(P.gueltig_bis))}` : ""}</small></span></p>
       ${koerper}
-      ${typeof ST.o.detail === "function" ? `<button type="button" class="btn td-detail" data-la="detail">Prüftabelle, Zonen-Vorschlag und Freigabe</button>` : ""}`, back);
+      ${kannDetail && !pr ? `<button type="button" class="btn td-detail" data-la="detail">Prüftabelle, Zonen-Vorschlag und Freigabe</button>` : ""}`, back,
+    pr && kannDetail ? `<button type="button" class="btn primary" data-la="detail">Anpassen</button>` : "");
+    ov.querySelectorAll("[data-la-sp]").forEach((b) => (b.onclick = () => { ST.sp = LA().sport(b.dataset.laSp); U.zonen(); }));
     ov.querySelectorAll("[data-la-zm]").forEach((b) => (b.onclick = () => { ST.zm = b.dataset.laZm; U.zonen(); }));
     const a = (n, f) => { const e = ov.querySelector(`[data-la="${n}"]`); if (e) e.onclick = f; };
     a("profil", () => U.profil(ck));
     a("vergleich", () => U.vergleich(k));
     a("detail", () => { V59().schliessen(); ST.o.detail(sp); });
+  };
+  /** V9.99.45 profil-blaetter-1.0: Blatt «Intensitätszonen» aus dem Profil (o = { detail }). Gleiche Zonen und Rechnung wie das Zonenblatt der Analyse; nichts davon ändert Zonen. */
+  U.profilZonen = function (o) {
+    if (!bereit()) return false;
+    ST.profil = true; ST.o = { detail: o && o.detail }; ST.sel = null; ST.shown = null;
+    if (!NAMEN[ST.sp]) ST.sp = "rad";
+    U.zonen();
+    return true;
+  };
+  /** V9.99.45 profil-blaetter-1.0: Blatt «Trainingsmetriken» aus dem Profil: Körpergewicht, Herzfrequenz (Unterblatt), Laktat und Schwellen; «Alle Details ansehen» führt zur bisherigen Seite. */
+  U.metriken = function (o) {
+    if (!bereit()) return false;
+    ST.profil = true; ST.o = { detail: o && o.detail };
+    const ruhe = window.ZA && window.ZA.ruhepuls ? window.ZA.ruhepuls(C.D.days || [], heute(), 14) : null;
+    const W = (C.D.weights || []).filter((x) => x && isNum(x.kg)).sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
+    const ck = FK().cockpit(C.D.zonen, C.D.schwellen, heute());
+    const lt = (sp) => { const k = ck ? LA().kennzahlen(FK(), C.D, heute(), sp) : null; return k && k.lt1 && k.lt2 ? `${k.lt1.text} / ${k.lt2.text} ${k.lt1.einheit}` : ""; };
+    const ltT = ["rad", "lauf"].map((sp) => ({ sp, t: lt(sp) })).filter((x) => x.t).map((x) => `${NAMEN[x.sp]} ${x.t}`).join(" · ");
+    const kz = W ? zkListe(zk("Körpergewicht", `letzte Wägung ${LA().datum(W.date)}`, LA().zahl(W.kg, 1), "kg")) : "";
+    const ov = unter("laktat-metriken", "Trainingsmetriken", `${kz}
+      ${zeilen([{ titel: "Herzfrequenz", sub: "Ruhepuls und Schwellenpuls je Sportart", rechts: isNum(ruhe) ? `${ruhe} bpm` : "", attr: 'data-la="hf"' },
+        { titel: "Laktat und Schwellen", sub: ltT ? `LT1 / LT2: ${ltT}` : "Stufentests, Einzelmessungen, LT1 und LT2", attr: 'data-la="laktat"' }])}
+      <p class="ab-text">Die Zonen selbst stehen unter «Intensitätszonen». Metriken werden hier nur angezeigt; sie ändern keine Zonen.</p>`, () => V59().schliessen(),
+    typeof ST.o.detail === "function" ? `<button type="button" class="btn primary" data-la="detail">Alle Details ansehen</button>` : "");
+    const a = (n, f) => { const e = ov.querySelector(`[data-la="${n}"]`); if (e) e.onclick = f; };
+    a("hf", () => U.herzfrequenz());
+    a("laktat", () => U.blatt({ sport: ST.sp, detail: ST.o.detail, zurueck: () => U.metriken({ detail: ST.o.detail }) }));
+    a("detail", () => { V59().schliessen(); ST.o.detail(ST.sp); });
+    return true;
+  };
+  /** Unterblatt «Herzfrequenz»: Ruhepuls (Median der letzten 14 Tage) und je Sportart Schwellenpuls LT1 und LT2 aus dem gültigen Zonenprofil; Maximalpuls nur, wenn ihn das Profil nennt. */
+  U.herzfrequenz = function () {
+    if (!bereit()) return;
+    const ck = FK().cockpit(C.D.zonen, C.D.schwellen, heute());
+    const ruhe = window.ZA && window.ZA.ruhepuls ? window.ZA.ruhepuls(C.D.days || [], heute(), 14) : null;
+    const teile = [];
+    for (const sp of Object.keys(NAMEN)) {
+      const k = ck ? LA().cockpitSkala(ck, sp, "puls") : null; if (!k) continue;
+      const s = k.skala, z = [];
+      if (isNum(s.hfmax) && s.hfmax > 0) z.push(zk("Max. Puls", "laut Zonenprofil", LA().zahl(s.hfmax, 0), "bpm"));
+      for (const w of ["lt1", "lt2"]) {
+        const t = k.aktuell && k.aktuell[w], x = t && isNum(t.lo) ? LA().schwelleText(t, s) : null;
+        z.push(zk(`Schwellenpuls ${w.toUpperCase()}`, t ? `Test ${LA().datum(t.datum)}` : "kein Test", x ? x.replace(/ (\/km|W|bpm)$/, "") : "–", x ? (x.match(/(\/km|W|bpm)$/) || [""])[0] : "", w === "lt1" ? "--lt1" : "--lt2"));
+      }
+      teile.push(`<h3 class="abschnitt">${esc(NAMEN[sp])}</h3>${zkListe(z.join(""))}`);
+    }
+    unter("laktat-hf", "Herzfrequenz", `${isNum(ruhe) ? zkListe(zk("Ruhepuls", "Median der letzten 14 Tage", LA().zahl(ruhe, 0), "bpm")) : `<p class="td-hinweis">Noch kein Ruhepuls aus den letzten Tagen.</p>`}
+      ${teile.join("") || `<p class="td-hinweis">Noch kein Zonenprofil mit Puls.</p>`}
+      <p class="ab-text">Schwellenpuls ist der Puls an LT1 und LT2 im jeweiligen Stufentest. Die Pulszonen stehen unter «Intensitätszonen».</p>`, () => U.metriken({ detail: ST.o.detail }));
   };
   U.profil = function (ck) {
     const P = ck.profil, esc2 = esc;

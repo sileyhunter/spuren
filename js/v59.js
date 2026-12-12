@@ -516,11 +516,18 @@
         ${zeile("bibliothek", "notiz", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
     el.querySelectorAll("[data-pf-profil]").forEach((b) => (b.onclick = () => V.profilBlatt()));
     const stB = el.querySelector("[data-pf-status]"); if (stB) stB.onclick = () => window.V75UI.status(() => V.profilSeite());      // V9.99.1 status-1.0
+    const gehe = (v, id) => {
+      if (window.APP && window.APP.showTab) window.APP.showTab(v); else location.hash = "#" + v;
+      if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
+    };
     el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");
       if (v === "einstellungen") { V.einstellungen(id || undefined); return; }
-      if (window.APP && window.APP.showTab) window.APP.showTab(v); else location.hash = "#" + v;
-      if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
+      // V9.99.45 profil-blaetter-1.0: «Intensitätszonen» und «Trainingsmetriken» öffnen zuerst ein Blatt; die bisherige Seite bleibt hinter «Anpassen» bzw. «Alle Details ansehen»
+      const L = window.LAUI;
+      if (v === "laktat" && id === "zc-card" && L && L.profilZonen && L.profilZonen({ detail: () => gehe("laktat", "zc-card") })) return;
+      if (v === "laktat" && !id && L && L.metriken && L.metriken({ detail: () => gehe("laktat") })) return;
+      gehe(v, id);
     }));
   };
   V.einstellungen = function (abschnitt, ausListe) {

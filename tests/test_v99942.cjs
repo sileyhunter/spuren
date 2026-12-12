@@ -244,7 +244,7 @@ test("Einbindung: Skripte in der richtigen Reihenfolge, Service Worker, Hooks in
   const i = (s) => html.indexOf(`<script src="js/${s}.js">`);
   assert.ok(i("umfang-ui") > 0 && i("reaktionen") > i("umfang-ui") && i("reaktionen-ui") > i("reaktionen") && i("ausdauer") > i("reaktionen-ui") && i("ausdauer-ui") > i("ausdauer"), "Reihenfolge der Skripte");
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v99942-reaktionen-ausdauer-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"/);
+  assert.match(sw, /const CACHE = "notebook-v99942-reaktionen-ausdauer-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"/);
   for (const f of ["reaktionen", "reaktionen-ui", "ausdauer", "ausdauer-ui"]) assert.ok(sw.includes(`"js/${f}.js"`), f);
   const v7 = R("js/v7-ui.js");
   assert.ok(/dataset\.ziel === "reaktionen" && window\.RAUI\) \{ RAUI\.blatt\(/.test(v7), "Karte öffnet das Blatt «Deine Reaktionen»");
