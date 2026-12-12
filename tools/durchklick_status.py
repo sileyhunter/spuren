@@ -147,7 +147,7 @@ def main():
         s.locator("#nav-profil").click()
         s.wait_for_selector("[data-pf-status]", timeout=8000)
         k = s.locator(".pf-kopf")
-        pruefe("Profil-Kopf: Titel, Kapitälchen-Zeile, Chip mit Symbolkreis, Foto-Knopf darunter", k.locator(".pf-titel b").inner_text().strip() == "Dein Profil" and k.locator(".pf-titel small").count() == 1 and k.locator("[data-pf-status] .pe-st-sym svg").count() == 1 and k.locator("[data-pb=wahl]").count() == 1)
+        pruefe("Profil-Kopf: Titel mit Stift, Kapitälchen-Zeile, Chip mit Symbolkreis, Foto und Name öffnen das Profil-Blatt", k.locator(".pf-titel b").inner_text().strip() == "Dein Profil" and k.locator(".pf-titel small").count() == 1 and k.locator("[data-pf-status] .pe-st-sym svg").count() == 1 and k.locator(".pf-av-b[data-pf-profil]").count() == 1 and k.locator(".pf-name-b[data-pf-profil]").count() == 1 and k.locator("[data-pb=wahl]").count() == 0)
         s.screenshot(path=str(BILDER / "profil-kopf.png"))
         ctx.close()
         br.close()
