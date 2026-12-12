@@ -290,6 +290,7 @@
   }
   const RN_NAME = () => V75().RENNEN.namen;
   const RN_PRIO = { A: "Hauptrennen", B: "wichtiges Vorbereitungsrennen", C: "Test- oder Spassrennen" };
+  const RN_PRIO_KURZ = { A: "Hauptrennen", B: "Vorbereitung", C: "Test oder Spass" };
   /** Eine Zeile je Rennen: Sportart, Strecke, Zielzeit. */
   function rennenKurz(r) {
     const K = V75().rennenKennzahlen(r), teile = [RN_NAME()[r.sport] || null].concat(K.etappen.map((e) => e.text)).filter(Boolean);
@@ -297,8 +298,16 @@
     return teile.join(" · ") || "Sportart und Strecke fehlen noch";
   }
   M.rennenKurz = rennenKurz;
+  /** Rennen mit der Priorität, die der Plan wirklich anwendet (V6.rennenPrio): gibt es kein A-Rennen, wird das letzte Rennen, das kein C ist, zum Hauptrennen. */
+  function mitPrio(L) {
+    try {
+      const P = window.V6 && window.V6.rennenPrio ? window.V6.rennenPrio(L) : null;
+      if (P) return L.map((r) => { const x = P.find((y) => y.rid === r.rid); return x && x.prio ? Object.assign({}, r, { prio: x.prio }) : r; });
+    } catch (e) { /* ohne Plan-Regel: gespeicherte Priorität */ }
+    return L;
+  }
   function rennenBlatt(i, zur) {
-    const L = M.rennenAlle(basis());
+    const L = mitPrio(M.rennenAlle(basis()));
     const zeilen = L.map((r) => `<li><button type="button" data-rn="${esc(r.rid)}"><span><b>${esc(r.name)}</b><small>${esc(tagLang(r.date))} · ${esc(r.prio || "B")} · ${esc(rennenKurz(r))}</small></span>${pfeil()}</button></li>`).join("");
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Rennen</h2>
         <p class="sub">Datum und Priorität steuern den Plan (Aufbau, Taper, Erholung). Sportart, Strecke, Höhenmeter und Zielzeit zeigen dir, worauf du trainierst und mit welchem Tempo.</p></div>
@@ -307,7 +316,7 @@
       <div class="row"><button type="button" class="btn primary" data-rn-neu${L.length >= V75().RENNEN.max ? " disabled" : ""}>+ Rennen hinzufügen</button></div>
       <p class="hint">${esc(V75().VERSIONS.rennen)}: Rennen, die schon in deinen Daten stehen, kannst du ergänzen (Strecke, Zielzeit), ändern oder ausblenden; neue gelten sofort im Plan. Höchstens ${V75().RENNEN.max} Rennen.
         Der Wochenplan bleibt auf Schwimmen, Rad und Laufen ausgelegt – andere Sportarten legen Datum, Priorität und Zielwerte fest, ersetzen aber nicht den Triathlon-Plan.</p>${fuss("")}`);
-    ov.querySelectorAll("[data-rn]").forEach((b) => (b.onclick = () => rennenEdit(i, b.dataset.rn, zur)));
+    ov.querySelectorAll("[data-rn]").forEach((b) => (b.onclick = () => rennenDetail(i, b.dataset.rn, zur)));
     ov.querySelector("[data-rn-neu]").onclick = () => rennenEdit(i, null, zur);
     if (zur) ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
     return ov;
@@ -326,25 +335,75 @@
     if (sport === "ski") return `<div class="pe-daten">${num("hm", "Aufstieg", "Hm")}${num("km", "Strecke (freiwillig)", "km")}</div>`;
     return `<div class="pe-daten">${num("km", "Strecke", "km")}${num("hm", "Höhenmeter aufwärts", "Hm")}</div>`;
   }
+  /** V9.99.46 rennen-blatt-1.0: Blatt eines eingetragenen Rennens mit Kacheln (Sportart, Distanz, Zielzeit, Priorität), den Strecken je Sportart und «Rennen ändern». Ohne Sportart (Rennen aus den Daten ohne Strecke) geht es gleich zum Eintragen.
+   *  Löschen (bei Rennen aus den Daten: Ausblenden) mit zweitem Antippen zur Bestätigung; das Hauptrennen (A) lässt sich ändern, aber nicht löschen. */
+  function rennenDetail(i, rid, zur) {
+    const L = mitPrio(M.rennenAlle(basis())), r = rid ? L.find((x) => x.rid === rid) : null;
+    if (!r || !r.sport) { rennenEdit(i, rid, zur); return null; }
+    const ausDaten = /^c-\d{4}-\d{2}-\d{2}$/.test(r.rid), K = V75().rennenKennzahlen(r), N = V75().RENNEN.klassen;
+    const tage = Math.round((new Date(r.date + "T12:00:00Z") - new Date(heute() + "T12:00:00Z")) / 86400000);
+    const wann = tage === 0 ? "heute" : tage === 1 ? "morgen" : tage > 1 ? `in ${tage} Tagen` : tage === -1 ? "gestern" : `vor ${-tage} Tagen`;
+    const distanz = r.sport === "triathlon" ? (r.klasse && N[r.klasse] ? N[r.klasse].name : "Eigene Strecken") : (K.etappen[0] ? K.etappen[0].text.split(" · ")[0] : "–");
+    const ETN = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen", ski: "Aufstieg" };
+    const kachel = (t, w) => `<div class="rn-kachel"><small>${esc(t)}</small><b>${esc(w)}</b></div>`;
+    const etappen = r.sport === "triathlon" ? K.etappen : [];
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 56)}<h2 id="v59-ov-h" tabindex="-1">${esc(r.name)}</h2>
+        <p class="sub">${esc(tagLang(r.date))} · ${esc(wann)}</p></div>
+      <div class="rn-kacheln">${kachel("Sportart", RN_NAME()[r.sport] || "–")}${kachel("Distanz", distanz)}${kachel("Zielzeit", K.zeit || "–")}${kachel("Priorität", `${r.prio || "B"} · ${RN_PRIO_KURZ[r.prio || "B"] || ""}`)}</div>
+      ${etappen.length ? `<ul class="rn-etappen">${etappen.map((e) => `<li>${ic(e.sport, 22)}<b>${esc(ETN[e.sport] || e.sport)}</b><span>${esc(e.text)}</span></li>`).join("")}</ul>` : ""}
+      ${K.tempo.length ? `<p class="ek-text">${esc(K.tempo.join(" · "))}</p>` : ""}
+      <p class="warn-t" data-pef hidden></p>
+      <div class="row"><button type="button" class="btn primary" data-rn-aendern>Rennen ändern ${ic("weiter", 16)}</button></div>
+      ${r.prio === "A" ? `<p class="hint">Das Hauptrennen kannst du ändern, aber nicht löschen. Soll es ein anderes sein, setze dort die Priorität neu.</p>` : ""}
+      ${fuss(r.prio === "A" ? "" : `<button type="button" class="btn rn-weg" data-rn-loeschen>${ausDaten ? "Ausblenden" : "Löschen"}</button>`)}`);
+    const zurueck = () => (zur ? zur() : rennenBlatt(i));
+    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zurueck));
+    ov.querySelector("[data-rn-aendern]").onclick = () => rennenEdit(i, rid, zur, null, true);
+    const weg = ov.querySelector("[data-rn-loeschen]");
+    if (weg) {
+      let scharf = false;
+      weg.onclick = async () => {
+        if (!scharf) { scharf = true; weg.textContent = ausDaten ? "Wirklich ausblenden?" : "Wirklich löschen?"; return; }
+        const fe = ov.querySelector("[data-pef]");
+        ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        const liste = rennenListe().filter((x) => x.rid !== r.rid).concat(ausDaten ? [{ rid: r.rid, weg: true }] : []);
+        const f = await sichern("pe-rennen", { liste }, true);
+        if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); fe.textContent = f + "."; fe.hidden = false; scharf = false; return; }
+        toast(ausDaten ? "Rennen ausgeblendet." : "Rennen gelöscht.");
+        zurueck();
+      };
+    }
+    return ov;
+  }
   /** Blatt zum Eintragen oder Ändern: zuerst die Sportart, dann die passenden Felder. rid = null → neues Rennen. zur = was «‹» tut (sonst zurück zur Liste). */
-  function rennenEdit(i, rid, zur, vor) {
-    const L = M.rennenAlle(basis()), alt = rid ? L.find((r) => r.rid === rid) : null;
+  function rennenEdit(i, rid, zur, vor, ausDetail) {
+    const L = mitPrio(M.rennenAlle(basis())), alt = rid ? L.find((r) => r.rid === rid) : null;
     const R0 = alt ? Object.assign({}, alt) : Object.assign({ sport: null, prio: "B", date: "", name: "", short: "" }, vor || {});
     const ausDaten = !!alt && /^c-\d{4}-\d{2}-\d{2}$/.test(alt.rid);        // Rennen aus den Daten (auch ergänzt): nicht löschen, sondern ausblenden – sonst käme es in der alten Fassung zurück
     const z0 = Number.isInteger(R0.ziel_s) ? R0.ziel_s : null, zh = z0 != null ? Math.floor(z0 / 3600) : "", zm = z0 != null ? Math.floor((z0 % 3600) / 60) : "", zs = z0 != null ? z0 % 60 : "";
     const sportChips = V75().RENNEN.sportarten.map((k) => `<label class="pe-chip"><input type="radio" name="rn-sport" value="${k}"${R0.sport === k ? " checked" : ""}><span>${esc(RN_NAME()[k])}</span></label>`).join("");
+    /* V9.99.46 rennen-schritte-1.0 (Silas 12.12.2026, Vorschlag «Rennen eintragen in Schritten»): dieselben Felder, dieselbe Prüfung und Speicherung wie bisher, aber in fünf Schritten: Sportart (mit Strecke), Priorität, Name, Datum, Zielzeit. */
+    const SCHRITTE = 5, PRIO_ZEILEN = { A: ["Hauptrennen", "Priorität A"], B: ["Wichtiges Vorbereitungsrennen", "Priorität B"], C: ["Test- oder Spassrennen", "Priorität C"] };
+    const prioZeilen = ["A", "B", "C"].map((p) => `<li><button type="button" class="rn-pz" data-rn-p="${p}" aria-pressed="${(R0.prio || "B") === p}"><i class="rn-kreis" aria-hidden="true"></i><span><b>${esc(PRIO_ZEILEN[p][0])}</b><small>${esc(PRIO_ZEILEN[p][1])}</small></span></button></li>`).join("");
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">${alt ? "Rennen ändern" : "Neues Rennen"}</h2>
-        <p class="sub">${ausDaten ? "Dieses Rennen steht in deinen Daten. Was du hier einträgst, ergänzt es." : "Zuerst die Sportart, dann passen sich die Felder an."}</p></div>
-      <fieldset class="pe-chips"><legend>Sportart</legend>${sportChips}</fieldset>
-      <div data-rn-felder>${R0.sport ? rennenFelder(R0.sport, R0) : `<p class="hint">Wähle oben die Sportart.</p>`}</div>
-      <label>Name<input type="text" data-rn-name maxlength="60" value="${esc(R0.name || "")}" placeholder="z. B. Ironman 70.3 Kraichgau"></label>
-      <div class="pe-daten"><label>Kurzname<input type="text" data-rn-short maxlength="20" value="${esc(R0.short || "")}" placeholder="z. B. Kraichgau"></label><label>Datum<input type="date" data-rn-date value="${esc(R0.date || "")}"></label></div>
-      <label>Priorität<select data-rn-prio>${["A", "B", "C"].map((p) => `<option value="${p}"${R0.prio === p ? " selected" : ""}>${p} – ${esc(RN_PRIO[p])}</option>`).join("")}</select></label>
-      <fieldset class="pe-chips"><legend>Zielzeit (freiwillig)</legend><div class="pe-daten rn-zeit"><label>Std<input type="text" inputmode="numeric" data-rz="h" value="${zh}"></label><label>Min<input type="text" inputmode="numeric" data-rz="m" value="${zm}"></label><label>Sek<input type="text" inputmode="numeric" data-rz="s" value="${zs}"></label></div></fieldset>
-      <p class="ek-text" data-rn-tempo role="status" aria-live="polite"></p>
-      <p class="warn-t" data-pef hidden></p>${fuss(`${alt ? `<button type="button" class="btn" data-rn-weg>${ausDaten ? "Ausblenden" : "Löschen"}</button>` : ""}${okKnopf()}`)}`);
-    const zurueck = () => (zur ? zur() : rennenBlatt(i));      // vom Plan aus: «‹» schliesst und kehrt zum Plan zurück, aus den Planeinstellungen: zur Liste
-    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zurueck));
+        <p class="sub">${ausDaten ? "Dieses Rennen steht in deinen Daten. Was du hier einträgst, ergänzt es." : "In fünf Schritten: Sportart, Priorität, Name, Datum, Zielzeit."}</p></div>
+      <div class="rn-fort" data-rn-fort></div>
+      <section class="rn-s" data-rn-s="1"><p class="rn-frage">Welche Sportart?</p><fieldset class="pe-chips"><legend>Sportart</legend>${sportChips}</fieldset>
+        <div data-rn-felder>${R0.sport ? rennenFelder(R0.sport, R0) : `<p class="hint">Wähle oben die Sportart.</p>`}</div></section>
+      <section class="rn-s" data-rn-s="2" hidden><p class="rn-frage">Wie wichtig ist das Rennen?</p><ul class="v6-aktionen rn-prio">${prioZeilen}</ul>
+        <select data-rn-prio hidden aria-hidden="true">${["A", "B", "C"].map((p) => `<option value="${p}"${(R0.prio || "B") === p ? " selected" : ""}>${p} – ${esc(RN_PRIO[p])}</option>`).join("")}</select>
+        <p class="hint">Datum und Priorität steuern den Plan: Aufbau, Taper und Erholung richten sich danach.</p></section>
+      <section class="rn-s" data-rn-s="3" hidden><p class="rn-frage">Wie heisst das Rennen?</p>
+        <label>Name<input type="text" data-rn-name maxlength="60" value="${esc(R0.name || "")}" placeholder="z. B. Ironman 70.3 Kraichgau"></label>
+        <label>Kurzname<input type="text" data-rn-short maxlength="20" value="${esc(R0.short || "")}" placeholder="z. B. Kraichgau"></label></section>
+      <section class="rn-s" data-rn-s="4" hidden><p class="rn-frage">Wann findet es statt?</p>
+        <label>Datum<input type="date" data-rn-date value="${esc(R0.date || "")}"></label>
+        <p class="hint">Je früher du das Rennen einträgst, desto mehr Zeit hat der Plan für Aufbau und Taper.</p></section>
+      <section class="rn-s" data-rn-s="5" hidden><p class="rn-frage">Welche Zielzeit?</p>
+        <fieldset class="pe-chips"><legend>Zielzeit (freiwillig)</legend><div class="pe-daten rn-zeit rn-kacheln"><label>Std<input type="text" inputmode="numeric" data-rz="h" value="${zh}"></label><label>Min<input type="text" inputmode="numeric" data-rz="m" value="${zm}"></label><label>Sek<input type="text" inputmode="numeric" data-rz="s" value="${zs}"></label></div></fieldset>
+        <p class="ek-text" data-rn-tempo role="status" aria-live="polite"></p></section>
+      <p class="warn-t" data-pef hidden></p>${fuss(`${alt && R0.prio !== "A" ? `<button type="button" class="btn rn-weg" data-rn-weg>${ausDaten ? "Ausblenden" : "Löschen"}</button>` : ""}<button type="button" class="btn primary" data-rn-weiter>Weiter ${ic("weiter", 16)}</button><button type="button" class="btn primary" data-peok hidden>Übernehmen ${ic("haken", 18)}</button>`)}`);
+    const zurueck = () => (ausDetail ? rennenDetail(i, rid, zur) : zur ? zur() : rennenBlatt(i));      // V9.99.46: aus dem Rennen-Blatt zurück dorthin; vom Plan aus: «‹» schliesst und kehrt zum Plan zurück, aus den Planeinstellungen: zur Liste
     const wert = (k) => { const e = ov.querySelector(`[data-rf="${k}"]`); return e ? zahlLesen(e.value) : null; };
     const sportNun = () => { const c = ov.querySelector('input[name="rn-sport"]:checked'); return c ? c.value : null; };
     const lesen = () => {
@@ -379,6 +438,41 @@
     ov.querySelectorAll('input[name="rn-sport"]').forEach((x) => (x.onchange = felderNeu));
     ov.querySelectorAll("[data-rz]").forEach((x) => (x.oninput = tempo));
     bindFelder(); tempo();
+    // ---- Schritte (rennen-schritte-1.0)
+    let schritt = 1;
+    const hinweis = (t) => { const fe = ov.querySelector("[data-pef]"); fe.textContent = t || ""; fe.hidden = !t; };
+    const zeige = (n) => {
+      schritt = n;
+      ov.querySelectorAll("[data-rn-s]").forEach((e) => { e.hidden = +e.dataset.rnS !== n; });
+      ov.querySelector("[data-rn-fort]").innerHTML = `<span class="rn-fort-t" role="status">Schritt ${n} von ${SCHRITTE}</span><span class="rn-fort-b">${Array.from({ length: SCHRITTE }, (_, k) => `<button type="button" data-rn-gehe="${k + 1}" class="${k + 1 <= n ? "an" : ""}" aria-label="Schritt ${k + 1}"${k + 1 === n ? ' aria-current="step"' : ""}></button>`).join("")}</span>`;
+      ov.querySelectorAll("[data-rn-gehe]").forEach((b) => (b.onclick = () => gehe(+b.dataset.rnGehe)));
+      ov.querySelector("[data-rn-weiter]").hidden = n >= SCHRITTE; ov.querySelector("[data-peok]").hidden = n < SCHRITTE;
+      hinweis(""); tempo();
+    };
+    /** Meldung zu einem Schritt oder "" (die endgültige Prüfung beim Übernehmen bleibt dieselbe wie bisher). */
+    const pruefeSchritt = (n) => {
+      const r = lesen();
+      if (n === 1) {
+        if (!r.sport) return "Sportart wählen.";
+        const f = V75().rennenPruefen(Object.assign({}, r, { rid: "x", name: "x", short: "x", date: "2026-01-01", prio: "B", ziel_s: null }));
+        return f ? f + "." : "";
+      }
+      if (n === 3) return !r.name ? "Name eintragen." : !r.short ? "Kurzname eintragen." : "";
+      if (n === 4) return !r.date ? "Datum wählen." : "";
+      return "";
+    };
+    const gehe = (n) => {
+      if (n < 1 || n > SCHRITTE) return;
+      for (let k = schritt; k < n; k++) { const m = pruefeSchritt(k); if (m) { zeige(k); hinweis(m); return; } }
+      zeige(n);
+    };
+    ov.querySelector("[data-rn-weiter]").onclick = () => gehe(schritt + 1);
+    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = () => (schritt > 1 ? zeige(schritt - 1) : zurueck())));
+    ov.querySelectorAll("[data-rn-p]").forEach((b) => (b.onclick = () => {
+      ov.querySelector("[data-rn-prio]").value = b.dataset.rnP;
+      ov.querySelectorAll("[data-rn-p]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    }));
+    zeige(1);
     const speichern = async (neueListe, ok) => {
       const fe = ov.querySelector("[data-pef]");
       if (neueListe.length > V75().RENNEN.max) { fe.textContent = "Höchstens 20 Rennen."; fe.hidden = false; return; }
@@ -390,7 +484,7 @@
     };
     const ohneAlt = () => rennenListe().filter((x) => x.rid !== (alt ? alt.rid : null));
     const weg = ov.querySelector("[data-rn-weg]");
-    if (weg) weg.onclick = () => speichern(ohneAlt().concat(ausDaten ? [{ rid: alt.rid, weg: true }] : []), ausDaten ? "Rennen ausgeblendet." : "Rennen gelöscht.");
+    if (weg) { let scharf = false; weg.onclick = () => { if (!scharf) { scharf = true; weg.textContent = ausDaten ? "Wirklich ausblenden?" : "Wirklich löschen?"; return; } speichern(ohneAlt().concat(ausDaten ? [{ rid: alt.rid, weg: true }] : []), ausDaten ? "Rennen ausgeblendet." : "Rennen gelöscht."); }; }      // zweites Antippen bestätigt
     ov.querySelector("[data-peok]").onclick = () => {
       const r = lesen(), fe = ov.querySelector("[data-pef]");
       if (!r.sport) { fe.textContent = "Sportart wählen."; fe.hidden = false; return; }
@@ -407,7 +501,7 @@
   M.rennenEdit = function (rid, nachher, vor) {
     if (!bereit()) return;
     const zu = () => { V59().schliessen(); if (typeof nachher === "function") nachher(); };
-    rennenEdit(0, rid || null, zu, vor);
+    if (rid) rennenDetail(0, rid, zu); else rennenEdit(0, null, zu, vor);      // V9.99.46: ein eingetragenes Rennen zeigt zuerst sein Blatt, ein neues geht gleich in die Schritte
   };
   /** Von aussen (Plan → Sonderphase): Trainingslager. «‹» auf dem ersten Blatt und Speichern führen mit zurueck() dorthin zurück. */
   M.lager = function (zurueck) {

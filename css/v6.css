@@ -2958,3 +2958,29 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 
 /* V9.99.45 profil-blaetter-1.0: Eckwerte unter dem Zonenbalken im Blatt «Intensitätszonen» */
 .la-eck { margin: 6px 0 2px; }
+
+/* V9.99.46 rennen-schritte-1.0 / rennen-blatt-1.0: Rennen eintragen in fünf Schritten, Rennen-Blatt mit Kacheln */
+.rn-fort { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 10px; }
+.rn-fort-t { font: 600 11.5px/1.3 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.rn-fort-b { display: flex; gap: 4px; }
+.rn-fort-b button { position: relative; width: 30px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.rn-fort-b button::after { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 8px; border-radius: 4px; background: var(--line-2); }
+.rn-fort-b button.an::after { background: var(--race); }
+.rn-frage { margin: 0 0 12px; font: 650 20px/1.25 var(--f-body); }
+.rn-s > label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+.rn-s input[type="date"], .rn-s input[type="text"] { min-height: 48px; font-size: 16px; }
+.rn-prio button { grid-template-columns: 26px minmax(0, 1fr); }
+.rn-kreis { display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--line-2); background: var(--surface-2); }
+.rn-pz[aria-pressed="true"] .rn-kreis { border-color: var(--race); background: var(--race); }
+.rn-pz[aria-pressed="true"] { outline: 2px solid var(--race); outline-offset: -2px; }
+.rn-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.rn-kacheln.rn-zeit { grid-template-columns: repeat(3, 1fr); }
+.rn-kacheln.rn-zeit input { min-height: 56px; font-size: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.rn-kachel { background: var(--surface); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.rn-kachel small { display: block; color: var(--muted); font-size: 12px; }
+.rn-kachel b { display: block; margin-top: 2px; font: 700 17px/1.25 var(--f-body); overflow-wrap: anywhere; }
+.rn-etappen { list-style: none; margin: 0 0 10px; padding: 0; }
+.rn-etappen li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.rn-etappen li:first-child { border-top: 0; }
+.rn-etappen span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rn-weg { color: var(--bad); }

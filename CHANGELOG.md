@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.46 · 12.12.2026 · Rennen eintragen in Schritten, Rennen-Blatt mit Kacheln (rennen-schritte-1.0, rennen-blatt-1.0)
+Silas am 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen» (Vorschlag «Rennen eintragen als Schritte» in `claude/vorschlag-optik-enduco-12-12-teil2.md`).
+- **Rennen eintragen und ändern in fünf Schritten:** Sportart (mit Strecke), Priorität (drei Zeilen mit Auswahlkreis), Name, Datum, Zielzeit (grosse Felder Std/Min/Sek mit dem Tempo darunter). Oben steht «Schritt n von 5» mit fünf Balken; die Balken lassen sich antippen, der Fuss hat «Zurück» und «Weiter», im letzten Schritt «Übernehmen». Jeder Schritt prüft seine Angaben sofort und meldet, was fehlt; die endgültige Prüfung und die Speicherung sind unverändert (`rennenPruefen`).
+- **Löschen/Ausblenden** steht auf jedem Schritt und verlangt ein zweites Antippen («Wirklich löschen?» bzw. «Wirklich ausblenden?»). Das Hauptrennen (A) lässt sich ändern, aber nicht löschen.
+- **Rennen-Blatt:** Ein Rennen mit Sportart öffnet zuerst ein Blatt mit Flagge, Name, Datum und Tagen bis zum Rennen, vier Kacheln (Sportart, Distanz, Zielzeit, Priorität), den Strecken je Sportart und dem Tempo; «Rennen ändern ›» öffnet die Schritte, Zurück im ersten Schritt führt wieder ins Blatt. Rennen ohne Sportart (aus den Daten) öffnen gleich die Schritte.
+- **Priorität wie im Plan:** Blatt, Liste und Schritte zeigen die Priorität, die der Plan anwendet (gibt es kein A-Rennen, ist das letzte Rennen, das kein C ist, das Hauptrennen); vorher zeigte der Editor die gespeicherte, die Karte im Plan die wirksame Priorität.
+- Geändert: `js/v75-ui.js` (`rennenEdit` in Schritten, neu `rennenDetail`, `mitPrio`), `css/v6.css`; `tools/durchklick_rennen.py` auf die Schritte umgeschrieben (42 Schritte); neuer Test `tests/test_v99946.cjs`.
+- Offen (nur auf dem iPhone zu sehen): Punkt 337 in `docs/offen-nach-v55.md`.
+
 ## V9.99.45 · 12.12.2026 · Profil: Blätter «Intensitätszonen» und «Trainingsmetriken» (profil-blaetter-1.0)
 Silas am 12.12.2026: «alle sachen die du mir gezeigt hast kannst du anpassen» (Vorschlag Teil B in `claude/vorschlag-optik-enduco-12-12.md`). Zweite Hälfte des Profils: Die beiden Zeilen unter «Training» öffnen zuerst ein Blatt statt der langen Seite «Laktat».
 - **«Intensitätszonen»:** Blatt mit Auswahl Rad | Laufen, Messgrösse (Puls, Leistung bzw. Pace), Zonenbalken, darunter beim Puls die Eckwerte (Ruhepuls, LT1, LT2), fünf Zonenzeilen mit Farbpunkt und Wert, «Zonen vom …» (Freigabe und Rechenweg), bei Vorgängertests «Vergleich mit vorher» und der Hinweis, dass Zonen nie automatisch aus LT1 und LT2 entstehen, sondern nur mit deiner Freigabe. Unten links Zurück (schliesst das Blatt), rechts «Anpassen»: führt zur bisherigen Seite mit Prüftabelle, Zonen-Vorschlag und Freigabe. Es ist dasselbe Zonenblatt wie in der Analyse (gleiche Rechnung), nur aus dem Profil geöffnet; es ändert keine Zonen.

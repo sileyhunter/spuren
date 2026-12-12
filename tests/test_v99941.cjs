@@ -50,7 +50,7 @@ function umgebung(extra) {
 const akt = (o) => Object.assign({ id: "a1", sport: "lauf", name: "Lockerer Lauf", date: "2026-12-11", start: "12:05", km: 8.2, mv: 2580, tss: 53 }, o || {});
 
 test("Version, Cache und Dateien: sw.js V9.99.41, Syntax", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:941-heute-enduco|942-reaktionen-ausdauer)-2026-12-11"|const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"|const CACHE = "notebook-v99944-profil-liste-2026-12-12"|const CACHE = "notebook-v99945-profil-blaetter-2026-12-12"|const CACHE = "notebook-v99946-rennen-schritte-2026-12-12"/);
   for (const f of ["js/v7-ui.js", "js/v6-heute.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);
 });
 

@@ -10,7 +10,7 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const ohneKommentare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 test("sw.js: Cache-Name V9.99.44", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:944-profil-liste|945-profil-blaetter|945-profil-blaetter)-2026-12-12"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:944-profil-liste|945-profil-blaetter|946-rennen-schritte|945-profil-blaetter|946-rennen-schritte)-2026-12-12"/);
 });
 
 test("Einstellungen: Liste mit vier Zeilen und Unterblättern, alles untereinander bleibt", () => {
