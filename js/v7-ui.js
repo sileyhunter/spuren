@@ -244,20 +244,21 @@
         <div class="v7-k-zahlen"><div><b>${std(u.s)}</b><span>Dauer</span></div><div><b>${Math.round(u.km)} km</b><span>Distanz</span></div><div><b>${Math.round(u.hm)} m</b><span>Höhenmeter</span></div></div>
         ${gr.umfang || `${miniBalken(U)}<span class="v7-k-fuss">${["schwimm", "rad", "lauf"].filter((k) => !FS || k === FS).map((k) => `<span class="v7-k-eintrag"><i style="background:${spVar(k)}"></i>${SPW[k]} ${std(u[k])}</span>`).join(" ")}</span>`}`),
       paar,
-      karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">${FS ? FILTER_TXT[FS] : "Rad und Laufen"} · letzte 4 Wochen</span>
-        <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>${pk("--zc-z2")}locker</span></div><div><b>${I.pct[1]} %</b><span>${pk("--zc-z3")}mittel</span></div><div><b>${I.pct[2]} %</b><span>${pk("--zc-z5")}hart</span></div></div>
-        ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}
-        <span class="v7-k-fuss">${I.basis === "profil" ? "nach Puls in deinen Zonen (Grenzen LT1 und LT2)" : "nach Garmin-Pulszonen (noch ohne eigenes Profil)"}</span>`
-        : `<p class="v7-k-leer">${FS === "schwimm" ? "Beim Schwimmen gibt es keine Pulszonen – die Verteilung zeigt Rad und Laufen." : "Keine Einheiten mit Puls in den letzten 4 Wochen."}</p>`),
+      karte("monitoring", "status", "Monitoring", pa ? `<span class="v7-k-unter">Stand zu Tagesbeginn</span>
+        <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>${pk("--mon-fit")}Fitness</span></div><div><b>${pa.ermuedung}</b><span>${pk("--mon-erm")}Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>${pk("--mon-form")}Form</span></div></div>
+        ${gr.mon}<span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Trendmodell, keine Messung</span>`
+        : `<p class="v7-k-leer">Noch zu wenige Einheiten für Fitness und Form.</p>`),
+      /* V9.99.44 analyse-reihenfolge-1.0: Reihenfolge wie bei enduco: Umfang, Status und Check-in, Monitoring, Erholung, Intensität, Leistung, Laktat, Planvergleich */
       /* V9.99.36: «Belastung und Erholung» ist in zwei Karten mit je einem Blatt aufgeteilt (Entscheidung 2): «Erholung» (Morgenwerte, Schlaf, Belastung) und «Monitoring» (Fitness, Ermüdung, Form) */
       eh ? karte("erholung", "herz", "Erholung", er && (er.erholung != null || er.schlaf != null || er.strain != null) ? `<span class="v7-k-unter">${eh.istHeute ? "Heute" : "Stand " + ER.datumKurz(eh.tag)}</span>
         <div class="v7-k-zahlen"><div><b>${er.erholung != null ? er.erholung + " %" : "–"}</b><span>Erholung</span></div><div><b>${er.schlaf != null ? er.schlaf + " %" : "–"}</b><span>Schlaf</span></div><div><b>${er.strain != null ? AB.zahl(er.strain, 1) : "–"}</b><span>Belastung</span></div></div>
         ${gr.er}<span class="v7-k-fuss"><b class="st-farbe" style="--stc:${ez ? FK().zonenFarbe(er.erholung) : "var(--muted)"}">${esc(ez ? ER.WORT[ez] : "Erholung offen")}</b>${r ? ` · Ampel <b class="k-farbe" style="--kc:var(${bf})">${esc(bw)}</b>` : ""}</span>`
         : `<p class="v7-k-leer">Noch keine Morgenwerte von Garmin.</p>`) : "",
-      karte("monitoring", "status", "Monitoring", pa ? `<span class="v7-k-unter">Stand zu Tagesbeginn</span>
-        <div class="v7-k-zahlen"><div><b>${pa.fitness}</b><span>${pk("--mon-fit")}Fitness</span></div><div><b>${pa.ermuedung}</b><span>${pk("--mon-erm")}Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>${pk("--mon-form")}Form</span></div></div>
-        ${gr.mon}<span class="v7-k-fuss"><b class="st-farbe" style="--stc:${st.farbe}">${esc(st.name)}</b> · Trendmodell, keine Messung</span>`
-        : `<p class="v7-k-leer">Noch zu wenige Einheiten für Fitness und Form.</p>`),
+      karte("intensitaet", "fokus", "Intensitätsverteilung", I.pct ? `<span class="v7-k-unter">${FS ? FILTER_TXT[FS] : "Rad und Laufen"} · letzte 4 Wochen</span>
+        <div class="v7-k-zahlen"><div><b>${I.pct[0]} %</b><span>${pk("--zc-z2")}locker</span></div><div><b>${I.pct[1]} %</b><span>${pk("--zc-z3")}mittel</span></div><div><b>${I.pct[2]} %</b><span>${pk("--zc-z5")}hart</span></div></div>
+        ${segBalken([[I.z[0], "--zc-z2"], [I.z[1], "--zc-z3"], [I.z[2], "--zc-z5"]], `Verteilung locker ${I.pct[0]} %, mittel ${I.pct[1]} %, hart ${I.pct[2]} %`)}
+        <span class="v7-k-fuss">${I.basis === "profil" ? "nach Puls in deinen Zonen (Grenzen LT1 und LT2)" : "nach Garmin-Pulszonen (noch ohne eigenes Profil)"}</span>`
+        : `<p class="v7-k-leer">${FS === "schwimm" ? "Beim Schwimmen gibt es keine Pulszonen – die Verteilung zeigt Rad und Laufen." : "Keine Einheiten mit Puls in den letzten 4 Wochen."}</p>`),
       karte("leistung", "trend", "Leistungsentwicklung", `<span class="v7-k-unter">Rad · Laufen · Schwimmen</span>
         <div class="ag-lz-box" data-ag-leistung><p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p></div>`),
       karte("laktat", "ampel", "Laktat und Schwellen", L && L.out.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>

@@ -81,6 +81,8 @@ def main():
         ctx, s = neue_seite()
         pruefe("Leiste: ohne Foto das Symbol", s.locator("#nav-profil-kreis svg").count() == 1 and s.locator("#nav-profil-kreis img").count() == 0)
         s.locator("#nav-profil").click()
+        s.wait_for_selector("#profil-seite .pf-av-b", timeout=8000)
+        s.locator("#profil-seite .pf-av-b").click()      # V9.99.44: Kreis antippen öffnet das Blatt «Profil»
         s.wait_for_selector("#es-av-in", state="attached", timeout=8000)
         pruefe("Profil: Knopf «Foto wählen», noch kein «Entfernen»", s.locator("[data-pb=wahl]").inner_text().strip() == "Foto wählen" and s.locator("[data-pb=weg]").count() == 0)
         s.screenshot(path=str(BILDER / "profil-ohne-foto.png"))
@@ -102,6 +104,8 @@ def main():
         s.wait_for_timeout(500)
         pruefe("nach dem Neuladen noch da", s.locator("#nav-profil-kreis img.kopf-foto").count() == 1)
         s.locator("#nav-profil").click()
+        s.wait_for_selector("#profil-seite .pf-av-b", timeout=8000)
+        s.locator("#profil-seite .pf-av-b").click()
         s.wait_for_selector("[data-pb=weg]", timeout=8000)
         s.locator("[data-pb=weg]").click()
         pruefe("Entfernen: Symbol zurück, nichts gespeichert", s.locator("#nav-profil-kreis svg").count() == 1 and s.locator("#nav-profil-kreis img").count() == 0 and s.evaluate("localStorage.getItem('demo.sf.profilbild')") is None)

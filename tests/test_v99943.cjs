@@ -161,7 +161,7 @@ test("Einbindung: Skript nach kurve.js, Service Worker, Hooks in Analyse, Laktat
   assert.ok(i("kurve") > 0 && i("analyse-grafik") > i("kurve"), "analyse-grafik.js nach kurve.js");
   assert.equal(zaehle(html, /<script src="js\/analyse-grafik\.js"><\/script>/g), 1);
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v99943-analyse-grafik-2026-12-12"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:943-analyse-grafik|944-profil-liste|944-profil-liste)-2026-12-12"/);
   assert.ok(sw.includes('"js/analyse-grafik.js"'));
   const v7 = R("js/v7-ui.js");
   for (const k of ["gr.umfang", "gr.ci", "gr.mon", "gr.er", "gr.la", "gr.pv", "leistungFuellen", "data-ag-leistung"]) assert.ok(v7.includes(k), k);

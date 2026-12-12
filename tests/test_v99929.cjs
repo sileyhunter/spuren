@@ -114,7 +114,7 @@ test("Texte: das Update läuft stündlich (nicht mehr «13, 15, 17, 19, 21 oder 
 });
 
 test("sw.js: Cache-Name V9.99.29", () => {
-  assert.match(R("sw.js"), /notebook-v99(?:929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik)-2026-12-1[012]/);
+  assert.match(R("sw.js"), /notebook-v99(?:929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste)-2026-12-1[012]/);
 });
 test("Syntax aller geänderten Dateien", () => {
   for (const f of ["js/v83.js", "js/v83-ui.js", "js/v66-ui.js", "sw.js"]) execFileSync(process.execPath, ["--check", path.join(__dirname, "..", f)]);

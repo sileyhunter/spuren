@@ -33,7 +33,7 @@
     const reihe = el.querySelector(".es-av-k"); if (!reihe) return;
     reihe.insertAdjacentHTML("afterend", `<form class="pf-name-form" novalidate><input id="pf-name-in" type="text" maxlength="${PN_MAX}" autocomplete="off" autocapitalize="words" placeholder="Dein Name" aria-label="Dein Name" value="${esc(profilname())}"><button class="btn" type="submit" data-pn="ok">Speichern</button><button class="btn" type="button" data-pn="abbr">Abbrechen</button></form>`);
     const f = el.querySelector(".pf-name-form"), inp = f.querySelector("input");
-    f.onsubmit = (ev) => { ev.preventDefault(); V.profilnameSetzen(inp.value); V.profilSeite(); };
+    f.onsubmit = (ev) => { ev.preventDefault(); V.profilnameSetzen(inp.value); V.profilSeite(); if (V._ovArt === "profil") V.profilBlatt(); };
     f.querySelector('[data-pn="abbr"]').onclick = () => f.remove();
     inp.focus();
   };
@@ -87,7 +87,7 @@
     C = ctx;
     beobachten();
     V.profilbildAnwenden();
-    if (EG()) EG().beiStatus(() => { if ($("checkin")) V.checkin(); if (!$("v59-ov").hidden && V._ovArt === "einst") V.einstellungen(); });
+    if (EG()) EG().beiStatus(() => { if ($("checkin")) V.checkin(); if (!$("v59-ov").hidden && V._ovArt === "einst") V.einstellungen(V._ezAb || undefined, V._ezListe); });
     window.addEventListener("keydown", (e) => { const ex = document.getElementById("ex"); if (e.key === "Escape" && !$("v59-ov").hidden && !(ex && !ex.hidden)) V.schliessen(); });
   };
 
@@ -482,16 +482,28 @@
   /* ======================= Profil als Bereich (V9.96.0, register-enduco-1.0) =======================
    * Silas am 9.12.2026: das Register wie bei enduco (Home, Kalender, Plan, Analyse, Profil), die Karte als Zusatz. Profil ist jetzt ein Bereich der Leiste mit Kopf (Foto, Datenstand)
    * und Listen wie bei enduco: Ressourcen, Training, Allgemein (V9.99.24: Planeinstellungen, Trainingsmodell und Testkalender stehen nur noch unter Plan → Plan verwalten, wie bei enduco). Die Listen öffnen dieselben Ansichten und Blätter wie bisher; «Einstellungen» öffnet das bekannte Blatt (Daten, Darstellung). */
+  /** V9.99.44 profil-kopf-2.0: Blatt «Profil» mit Kreis (Foto wählen), Name ändern und dem Hinweis, wo Foto und Name bleiben. */
+  V.profilBlatt = function () {
+    const ov = oeffne("profil", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Profil</h2></div>
+      <div class="es-profil pf-blatt"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${kreisHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
+        <div class="pf-titel"><b>${esc(profilname() || "Dein Profil")}</b></div>
+        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}<button class="btn" type="button" data-pn="aendern">${profilname() ? "Name ändern" : "Name festlegen"}</button></div>
+        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Foto und Name bleiben auf diesem Gerät, sie werden nirgends gespeichert oder gesendet.</p></div>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${ico("zurueck", 22)}</button></div>`);
+    V.profilbildBinden(ov);
+    const pnB = ov.querySelector('[data-pn="aendern"]'); if (pnB) pnB.onclick = () => V.profilnameFormular(ov.querySelector(".pf-blatt"));
+    V.nachSchliessen("profil-blatt", () => { if ($("profil-seite")) V.profilSeite(); });   // Kreis und Name auf der Seite nachführen
+    return ov;
+  };
   V.profilSeite = function () {
     const el = $("profil-seite"); if (!el || !C) return;
     const zeile = (z, ic, t, u) => `<li><button type="button" data-esz="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ico("weiter", 18)}</button></li>`;
     const A0 = (C.D.activities || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
-    el.innerHTML = `<div class="es-profil pf-kopf"><label class="es-avatar-w" title="Profilbild wählen"><span class="es-avatar" id="es-av">${kreisHTML(34)}</span><span class="es-av-plus" aria-hidden="true">+</span><input type="file" id="es-av-in" accept="image/*" aria-label="Profilbild wählen" hidden></label>
-        <div class="pf-titel"><b>${esc(profilname() || "Dein Profil")}</b>
+    /* V9.99.44 profil-kopf-2.0 (Silas 12.12.2026, Vorschlag «Profil-Kopf»): Kreis und Name sind ein Knopf; er öffnet das Blatt «Profil» mit Foto wählen, Name ändern und dem Hinweis. Auf der Seite stehen keine Knöpfe und kein Hinweistext mehr. */
+    el.innerHTML = `<div class="es-profil pf-kopf"><button type="button" class="es-avatar-w pf-av-b" data-pf-profil aria-label="Profil: Foto und Name"><span class="es-avatar">${kreisHTML(34)}</span></button>
+        <div class="pf-titel"><button type="button" class="pf-name-b" data-pf-profil aria-label="Name und Foto ändern"><b>${esc(profilname() || "Dein Profil")}</b>${ico("stift", 15)}</button>
         <small>Mitglied seit ${esc(datumLang(MITGLIED_SEIT))}</small>
-        <span class="pf-daten">${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</span>${(() => { const u = window.V75UI, j = u && u.statusJetzt ? u.statusJetzt() : { art: "aktiv" }; return u && u.status ? `<button type="button" class="pf-status${j.art === "aktiv" ? "" : " an"}" data-pf-status aria-label="Status ändern: ${esc(u.statusText(j.art))}">${u.statusSym(j.art, 16)}<span>${esc(u.statusText(j.art))}</span>${ico("weiter", 14)}</button>` : ""; })()}</div>
-        <div class="es-av-k"><button class="btn" type="button" data-pb="wahl">${lsGet(PB_KEY) ? "Foto ändern" : "Foto wählen"}</button>${lsGet(PB_KEY) ? `<button class="btn" type="button" data-pb="weg">Entfernen</button>` : ""}<button class="btn" type="button" data-pn="aendern">${profilname() ? "Name ändern" : "Name festlegen"}</button></div>
-        <p class="hint es-av-hint" id="es-av-msg" aria-live="polite">Foto und Name bleiben auf diesem Gerät, sie werden nirgends gespeichert oder gesendet.</p></div>
+        <span class="pf-daten">${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</span>${(() => { const u = window.V75UI, j = u && u.statusJetzt ? u.statusJetzt() : { art: "aktiv" }; return u && u.status ? `<button type="button" class="pf-status${j.art === "aktiv" ? "" : " an"}" data-pf-status aria-label="Status ändern: ${esc(u.statusText(j.art))}">${u.statusSym(j.art, 16)}<span>${esc(u.statusText(j.art))}</span>${ico("weiter", 14)}</button>` : ""; })()}</div></div>
       <section class="es" id="pf-res"><h3>Ressourcen</h3><ul class="v6-aktionen">
         ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}</ul></section>
       <section class="es" id="pf-train"><h3>Training</h3><ul class="v6-aktionen">
@@ -499,11 +511,10 @@
         ${zeile("laktat", "ampel", "Trainingsmetriken", "Laktat-Stufentests, Einzelmessungen, LT1 und LT2")}</ul></section>
       <section class="es" id="pf-allg"><h3>Allgemein</h3><ul class="v6-aktionen">
         ${zeile("einstellungen", "regler", "Einstellungen", "Darstellung, Erklärtexte, ausgeblendete Karten")}
-        ${zeile("einstellungen#direkt", "plan", "Verbundene Geräte und Daten", "Direkt speichern (GitHub), Garmin-Verlauf einlesen")}
+        ${zeile("einstellungen#direkt", "geraet", "Verbundene Geräte und Daten", "Direkt speichern (GitHub), Garmin-Verlauf einlesen")}
         ${zeile("labor", "trend", "Labor", "Rechennachweise, Modellversionen, Datenqualität, Enduco im Einzelnen")}
-        ${zeile("bibliothek", "plan", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
-    V.profilbildBinden(el);
-    const pnB = el.querySelector('[data-pn="aendern"]'); if (pnB) pnB.onclick = () => V.profilnameFormular(el);
+        ${zeile("bibliothek", "notiz", "Enduco-Datenbestand", "Workouts aus Garmin, nur zur Auswertung")}</ul></section>`;
+    el.querySelectorAll("[data-pf-profil]").forEach((b) => (b.onclick = () => V.profilBlatt()));
     const stB = el.querySelector("[data-pf-status]"); if (stB) stB.onclick = () => window.V75UI.status(() => V.profilSeite());      // V9.99.1 status-1.0
     el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");
@@ -512,7 +523,8 @@
       if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
     }));
   };
-  V.einstellungen = function (abschnitt) {
+  V.einstellungen = function (abschnitt, ausListe) {
+    V._ezListe = ausListe === true;   // Zurück im Unterblatt: aus der Liste geöffnet → zur Liste, sonst schliessen
     if (!C) return;
     const E = EG(), st = E ? E.status() : null, aktiv = E && E.aktiv(), hat = E && E.hatSchluessel();
     const eg = (UI().Inbox.data && UI().Inbox.data.eg) || { dateien: [] };
@@ -520,9 +532,11 @@
     const karten = [...document.querySelectorAll("[data-ausblendbar]")].filter((el) => el.id);
     const titel = (el) => (el.querySelector("h2") || {}).textContent || el.id;
     // V9.99.22 einstellungen-ordnung-1.0: Training und Labor stehen nur noch im Profil (Bereich «Profil»); dieses Blatt führt Daten, Darstellung und ausgeblendete Karten
-    const ov = oeffne("einst", `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Einstellungen</h2><button class="btn" data-x>Schliessen</button></div>
-      <h3 class="es-gruppe">Daten</h3>
-      <section class="es" id="es-direkt"><h3>Direkt speichern (GitHub)</h3>
+    /* V9.99.44 einstellungen-liste-1.0 (Silas 12.12.2026, Vorschlag «Einstellungen als Liste», Vorbild die Einstellungen-Liste von enduco; Gestaltung und Texte eigen): ohne Angabe zeigt das Blatt eine Liste mit Symbol, Titel, Untertitel und aktuellem Wert; jede Zeile öffnet ein kleines Unterblatt mit
+       genau diesem Abschnitt. Die Abschnitte selbst (Direkt speichern, Garmin-Verlauf, Darstellung, Erklärtexte, ausgeblendete Karten) sind unverändert; «Alle Einstellungen untereinander» zeigt sie wie bisher in einem Blatt. */
+    const tKopf = `<div class="te-head"><h2 id="v59-ov-h" tabindex="-1">Einstellungen</h2><button class="btn" data-x>Schliessen</button></div>
+      `;
+    const tDirekt = `<section class="es" id="es-direkt"><h3>Direkt speichern (GitHub)</h3>
         ${C.IS_DEMO ? `<p class="hint">In der Demo wird nichts gesendet.</p>` : !aktiv ? `<p class="hint">Erst mit deinem Seitenpasswort entsperren.</p>` : `
         <p class="es-st${st && st.zustand === "fehler" ? " down" : ""}" role="status">${hat ? "Schlüssel gespeichert (verschlüsselt auf diesem Gerät)." : "Noch kein Schlüssel: Eingaben bleiben auf diesem Gerät, Rückweg «Exportieren»."} ${st ? esc(st.text) : ""}${st && st.offen ? ` <b>${st.offen}</b> Eingabe${st.offen === 1 ? "" : "n"} noch nicht gesendet.` : ""}</p>
         <form class="es-f" id="es-gh" autocomplete="off"><label>GitHub-Schlüssel${hat ? " ersetzen" : ""}<input type="password" name="t" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label>
@@ -538,24 +552,54 @@
           <p class="hint">Der Schlüssel liegt mit deinem Seitenschlüssel verschlüsselt auf diesem Gerät, nie im Repository. Risiko: Wer dein Gerät und dein Seitenpasswort hat, kann in dieses eine Repository schreiben, aber nirgends sonst. Widerrufen kannst du ihn jederzeit auf GitHub. Pro Gerät einmal einrichten.</p></details>
         ${(eg.dateien || []).length ? `<details><summary>Zuletzt gesendet</summary><ul class="es-l">${eg.dateien.slice(-8).reverse().map((d) => `<li>${new Date(d.zeit).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${d.n} ${d.art === "bestaetigung" ? "Bestätigung" : "Eingabe"}${d.n === 1 ? "" : "n"}</li>`).join("")}</ul></details>` : ""}`}
       </section>
-      <section class="es" id="es-verlauf"><h3>Garmin-Verlauf einlesen</h3>${verlaufHtml()}</section>
-      <h3 class="es-gruppe">Darstellung</h3>
-      <section class="es" id="es-bed"><h3>Design und Erklärtexte</h3>
-        <div class="es-thema" role="radiogroup" aria-label="Darstellung"><span>Darstellung</span>
+      `;
+    const tVerlauf = `<section class="es" id="es-verlauf"><h3>Garmin-Verlauf einlesen</h3>${verlaufHtml()}</section>
+      `;
+    const tThema = `<div class="es-thema" role="radiogroup" aria-label="Darstellung"><span>Darstellung</span>
           <label class="row"><input type="radio" name="es-thema" value="auto" ${["hell", "dunkel"].includes(lsGet("sf.theme")) ? "" : "checked"}> Automatisch (wie iPhone)</label>
           <label class="row"><input type="radio" name="es-thema" value="hell" ${lsGet("sf.theme") === "hell" ? "checked" : ""}> Hell</label>
-          <label class="row"><input type="radio" name="es-thema" value="dunkel" ${lsGet("sf.theme") === "dunkel" ? "checked" : ""}> Dunkel</label></div>
-        <label class="row"><input type="checkbox" data-erkl ${V.erklImmer() ? "checked" : ""}> <span>Erklärtexte, Regeln und Quellen immer zeigen (sonst hinter dem Knopf <b>i</b> je Karte)</span></label></section>
-      <section class="es" id="es-aus"><h3>Ausgeblendete Karten</h3><p class="hint">Ausgeblendet heisst nicht gelöscht: Die Daten bleiben. Einblenden gilt für dieses Gerät.</p>
-        <ul class="es-l">${karten.map((el) => `<li><label class="row"><input type="checkbox" data-ein="${esc(el.id)}" ${ein.has(el.id) ? "checked" : ""}> <span><b>${esc(titel(el))}</b><br><small>${esc(el.dataset.ausblendbar)}</small></span></label></li>`).join("") || "<li>Keine.</li>"}</ul></section>`);
+          <label class="row"><input type="radio" name="es-thema" value="dunkel" ${lsGet("sf.theme") === "dunkel" ? "checked" : ""}> Dunkel</label></div>`;
+    const tErkl = `<label class="row"><input type="checkbox" data-erkl ${V.erklImmer() ? "checked" : ""}> <span>Erklärtexte, Regeln und Quellen immer zeigen (sonst hinter dem Knopf <b>i</b> je Karte)</span></label>`;
+    const tAus = `<section class="es" id="es-aus"><h3>Ausgeblendete Karten</h3><p class="hint">Ausgeblendet heisst nicht gelöscht: Die Daten bleiben. Einblenden gilt für dieses Gerät.</p>
+        <ul class="es-l">${karten.map((el) => `<li><label class="row"><input type="checkbox" data-ein="${esc(el.id)}" ${ein.has(el.id) ? "checked" : ""}> <span><b>${esc(titel(el))}</b><br><small>${esc(el.dataset.ausblendbar)}</small></span></label></li>`).join("") || "<li>Keine.</li>"}</ul></section>`;
+    const tBed = `<section class="es" id="es-bed"><h3>Design und Erklärtexte</h3>
+        ${tThema}
+        ${tErkl}</section>`;
+    const ANAME = { verlauf: "direkt", bed: "darstellung", aus: "ausgeblendet", liste: "" };
+    const ab = ANAME[abschnitt] != null ? ANAME[abschnitt] : abschnitt;   // alte Namen: «verlauf», «bed», «aus»
+    V._ezAb = ab;
+    const themaWort = lsGet("sf.theme") === "hell" ? "Hell" : lsGet("sf.theme") === "dunkel" ? "Dunkel" : "Automatisch";
+    const zl = (z, ic, t, u, r) => `<li><button type="button" class="es-zl" data-ez="${z}">${ico(ic, 22)}<span><b>${esc(t)}</b><small>${esc(u)}</small></span><span class="es-wert">${esc(r || "")}</span>${ico("weiter", 18)}</button></li>`;
+    const UNTER = {   // Unterblätter: Titel und Inhalt
+      direkt: ["Verbundene Geräte und Daten", `${tDirekt}${tVerlauf}`],
+      darstellung: ["Darstellung", `<section class="es" id="es-bed">${tThema}</section>`],
+      erklaert: ["Erklärtexte", `<section class="es" id="es-erkl"><p class="hint">Regeln, Rechenwege und Quellen stehen bei jeder Karte hinter dem Knopf <b>i</b>. Hier kannst du sie immer zeigen.</p>${tErkl}</section>`],
+      ausgeblendet: ["Ausgeblendete Karten", tAus],
+    };
+    let html;
+    if (ab === "alle") html = `${tKopf}\n      <h3 class="es-gruppe">Daten</h3>\n      ${tDirekt}${tVerlauf}<h3 class="es-gruppe">Darstellung</h3>\n      ${tBed}${tAus}`;
+    else if (UNTER[ab]) html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(UNTER[ab][0])}</h2></div>
+      <div class="es-unter">${UNTER[ab][1]}</div>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" ${V._ezListe ? "data-ez-zurueck" : "data-x"} aria-label="Zurück">${ico("zurueck", 22)}</button></div>`;
+    else html = `<div class="blatt-titel">${ico("regler", 56)}<h2 id="v59-ov-h" tabindex="-1">Einstellungen</h2></div>
+      <ul class="v6-aktionen es-liste">
+        ${zl("direkt", "geraet", "Verbundene Geräte und Daten", "Direkt speichern, Garmin-Verlauf einlesen", C.IS_DEMO ? "Demo" : hat ? "verbunden" : "offen")}
+        ${zl("darstellung", "sonne", "Darstellung", "Hell, dunkel oder automatisch", themaWort)}
+        ${zl("erklaert", "ablauf", "Erklärtexte", "Regeln und Quellen bei den Karten", V.erklImmer() ? "immer" : "hinter ⓘ")}
+        ${zl("ausgeblendet", "mehr", "Ausgeblendete Karten", "Karten wieder einblenden, Daten bleiben", String(karten.filter((el) => !ein.has(el.id) && el.hasAttribute("data-ausgeblendet")).length))}</ul>
+      <button type="button" class="btn td-detail" data-ez="alle">Alle Einstellungen untereinander</button>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${ico("zurueck", 22)}</button></div>`;
+    const ov = oeffne("einst", html);
+    ov.querySelectorAll("[data-ez]").forEach((b) => (b.onclick = () => V.einstellungen(b.dataset.ez, b.dataset.ez !== "alle")));
+    const zz = ov.querySelector("[data-ez-zurueck]"); if (zz) zz.onclick = () => V.einstellungen();
     V.profilbildBinden(ov);
     const f = ov.querySelector("#es-gh"), msg = ov.querySelector("#es-msg");
-    if (f) f.onsubmit = async (e) => { e.preventDefault(); try { await E.schluesselSetzen(f.t.value); f.t.value = ""; msg.textContent = "Gespeichert. Ich sende jetzt, was offen ist."; await E.senden(); V.einstellungen(); } catch (err) { msg.textContent = err.message; } };
+    if (f) f.onsubmit = async (e) => { e.preventDefault(); try { await E.schluesselSetzen(f.t.value); f.t.value = ""; msg.textContent = "Gespeichert. Ich sende jetzt, was offen ist."; await E.senden(); V.einstellungen("direkt", V._ezListe); } catch (err) { msg.textContent = err.message; } };
     ov.querySelectorAll("[data-es]").forEach((b) => (b.onclick = async () => {
       const a = b.dataset.es; b.disabled = true;
       if (a === "test") { msg.textContent = "Teste …"; await E.testen(); msg.textContent = E.status().text; }
       if (a === "senden") { await E.senden(); msg.textContent = E.status().text; }
-      if (a === "weg") { E.schluesselEntfernen(); V.einstellungen(); return; }
+      if (a === "weg") { E.schluesselEntfernen(); V.einstellungen("direkt", V._ezListe); return; }
       b.disabled = false;
     }));
     ov.querySelectorAll('input[name="es-thema"]').forEach((r) => (r.onchange = () => { lsSet("sf.theme", r.value === "auto" ? null : r.value); location.reload(); }));
@@ -584,7 +628,7 @@
   }
   function verlaufBinden(ov) {
     const I = UI().Inbox, inp = ov.querySelector("[data-gv]"), info = ov.querySelector("[data-gv-info]"), weg = ov.querySelector("[data-gv-weg]");
-    if (weg) weg.onclick = async () => { I.data.garmin_verlauf = null; await I.save(); V.einstellungen("verlauf"); };
+    if (weg) weg.onclick = async () => { I.data.garmin_verlauf = null; await I.save(); V.einstellungen("verlauf", V._ezListe); };
     if (!inp || !info) return;
     inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
@@ -600,7 +644,7 @@
           <dt>Werte</dt><dd>${fNamen(p.anzahl)}</dd>${p.verworfen ? `<dt>Verworfen</dt><dd>${p.verworfen} Tage mit ungültigen Werten</dd>` : ""}</dl>
         ${schon ? `<p class="hint keep">Diese Datei ist schon eingespielt.</p>` : `<div class="row"><button class="btn primary" type="button" data-gv-ok>Einlesen</button></div>`}`;
       const ok = info.querySelector("[data-gv-ok]");
-      if (ok) ok.onclick = async () => { I.data.garmin_verlauf = G; await I.save(); V.einstellungen("verlauf"); };
+      if (ok) ok.onclick = async () => { I.data.garmin_verlauf = G; await I.save(); V.einstellungen("verlauf", V._ezListe); };
     };
   }
 

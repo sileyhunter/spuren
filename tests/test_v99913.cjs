@@ -33,9 +33,12 @@ test("Profil-Kopf: Titel gross, Zeile in Kapitälchen, Chip mit Symbolkreis, Fot
   const P = R("js/v59.js"), i = P.indexOf('<div class="es-profil pf-kopf">'), blk = P.slice(i, i + 1900);
   assert.ok(i > 0);
   assert.match(blk, /Dein Profil/); assert.doesNotMatch(blk, /Silas/, "kein Name im Profil-Kopf");
-  assert.ok(blk.indexOf('class="pf-titel"') < blk.indexOf('class="es-av-k"') && blk.indexOf('class="es-av-k"') < blk.indexOf('id="es-av-msg"'), "Titel, dann Foto-Knöpfe, dann Hinweis");
+  // V9.99.44 profil-kopf-2.0: Foto-Knöpfe und Hinweis stehen im Blatt «Profil» (V.profilBlatt), der Titel auf der Seite
+  const bl = P.slice(P.indexOf("V.profilBlatt = function"), P.indexOf("V.profilSeite = function"));
+  assert.ok(blk.indexOf('class="pf-titel"') > 0 && !blk.includes('class="es-av-k"'), "auf der Seite nur der Titel");
+  assert.ok(bl.indexOf('class="pf-titel"') < bl.indexOf('class="es-av-k"') && bl.indexOf('class="es-av-k"') < bl.indexOf('id="es-av-msg"'), "Blatt: Titel, dann Foto-Knöpfe, dann Hinweis");
   assert.match(blk, /data-pf-status aria-label="Status ändern: \$\{esc\(u\.statusText\(j\.art\)\)\}">\$\{u\.statusSym\(j\.art, 16\)\}<span>\$\{esc\(u\.statusText\(j\.art\)\)\}<\/span>\$\{ico\("weiter", 14\)\}<\/button>/);
-  for (const s of ['data-pb="wahl"', 'data-pb="weg"', 'id="es-av-in"', 'id="es-av"', 'id="es-av-msg"']) assert.ok(blk.includes(s), s);
+  for (const s of ['data-pb="wahl"', 'data-pb="weg"', 'id="es-av-in"', 'id="es-av"', 'id="es-av-msg"']) assert.ok(bl.includes(s), s);
   assert.match(P, /\[data-pf-status\]"\); if \(stB\) stB\.onclick = \(\) => window\.V75UI\.status\(\(\) => V\.profilSeite\(\)\)/);
 });
 
@@ -93,6 +96,6 @@ test("CSS V9.99.13: Kartenpaar, Sportart-Knopf, Chip-Symbol, Profil-Kopf, Home-K
 });
 
 test("Version: Dienst-Cache V9.99.13", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik)-2026-12-\d\d"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:913-krank-optik|914-planliste|915-rennen-offiziell|917-wochenart-lager|918-coach-fragt|919-ergebnis-liste|920-kopf-klein|921-urlaub|922-einstellungen|923-profil-kopf|924-plan-ort|925-krank-rueckkehr|926-krank-hinweis|927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste)-2026-12-\d\d"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.13 /);
 });

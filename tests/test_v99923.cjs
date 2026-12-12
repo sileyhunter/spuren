@@ -14,9 +14,11 @@ test("Kopf: Name (Rückfall «Dein Profil»), «Mitglied seit» mit fest eingetr
   assert.match(kopf, /<small>Mitglied seit \$\{esc\(datumLang\(MITGLIED_SEIT\)\)\}<\/small>/);
   assert.match(kopf, /<span class="pf-daten">\$\{A0 \? `Trainingsdaten seit/);
   assert.match(S, /MITGLIED_SEIT = "2026-10-30"/);
-  assert.equal((kopf.slice(kopf.indexOf('class="pf-titel"'), kopf.indexOf('class="es-av-k"')).match(/<small>/g) || []).length, 1, "genau eine Kapitälchen-Zeile");
+  assert.equal((kopf.slice(kopf.indexOf('class="pf-titel"')).match(/<small>/g) || []).length, 1, "genau eine Kapitälchen-Zeile");
   assert.ok(!/Silas|Deplazes/.test(S.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1")), "kein Name im Code (Kommentare ausgenommen)");
-  assert.match(kopf, /data-pn="aendern">\$\{profilname\(\) \? "Name ändern" : "Name festlegen"\}/);
+  // V9.99.44: Foto- und Namenknöpfe stehen im Blatt «Profil»
+  const blatt = S.slice(S.indexOf("V.profilBlatt = function"), S.indexOf("V.profilSeite = function"));
+  assert.match(blatt, /data-pn="aendern">\$\{profilname\(\) \? "Name ändern" : "Name festlegen"\}/);
   assert.match(S, /localStorage «sf\.profilname»/);
 });
 
@@ -51,5 +53,5 @@ test("Dokumentation und Cache führen V9.99.23", () => {
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.23 /);
   assert.match(R("docs/anleitung/plan.md"), /profil-kopf-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.23/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:92(?:3-profil-kopf|4-plan-ort|5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik)-2026-12-1[012]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:92(?:3-profil-kopf|4-plan-ort|5-krank-rueckkehr|6-krank-hinweis|7-coach-ueberschuss|8-krank-zyklus|9-coach-genau)|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste)-2026-12-1[012]"/);
 });

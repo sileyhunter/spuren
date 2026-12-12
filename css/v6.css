@@ -2941,3 +2941,17 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .ag-lz b { font: 650 14px/1.25 var(--f-body); }
 .ag-lz small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .v7-k-zahlen .ag-pkt { margin-right: 5px; }
+
+/* V9.99.44 einstellungen-liste-1.0: Einstellungen als Liste (Symbol, Titel, Untertitel, Wert, ›) */
+.v6-aktionen.es-liste button.es-zl { grid-template-columns: 24px minmax(0, 1fr) auto 18px; }
+.es-zl .es-wert { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.es-zl > svg:first-child { color: var(--fg); }
+.es-unter { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.es-liste + .td-detail { margin-top: 12px; }
+
+/* V9.99.44 profil-kopf-2.0: Kreis und Name sind Knöpfe (öffnen das Blatt «Profil»), kleiner Stift am Namen */
+.es-profil .pf-av-b { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+.es-profil .pf-av-b:focus-visible, .es-profil .pf-name-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+.es-profil .pf-name-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 2px 8px; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.es-profil .pf-name-b svg { color: var(--muted); flex: none; }
+.es-profil.pf-blatt { margin: 4px 0 8px; gap: 10px; }

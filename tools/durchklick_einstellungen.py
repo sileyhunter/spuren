@@ -2,7 +2,7 @@
 
 Aufruf im Repository: python3 -I tools/durchklick_einstellungen.py [Ordner für Bilder]
 Geprüft wird: Profil zeigt Ressourcen, Training, Allgemein mit je einer Zeile je Ziel; «Einstellungen» öffnet das Blatt mit Daten, Darstellung und ausgeblendeten Karten ohne
-Zeilen, die das Profil schon hat (Planeinstellungen, Trainingszonen, Labor …); «Verbundene Geräte und Daten» öffnet dasselbe Blatt; Schliessen. Fehler: Exit-Code 1."""
+Zeilen, die das Profil schon hat (Planeinstellungen, Trainingszonen, Labor …); «Verbundene Geräte und Daten» öffnet gleich das Unterblatt; Schliessen. V9.99.44: «Einstellungen» ist eine Liste mit vier Zeilen und Unterblättern. Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
 import socketserver
@@ -68,21 +68,63 @@ def main():
         for t in ("Planeinstellungen", "Testkalender", "Trainingsmodell"):       # V9.99.24: wie bei enduco nur unter Plan → Plan verwalten
             pruefe(f"Profil nennt «{t}» nicht mehr", t not in text)
         s.screenshot(path=str(BILDER / "profil.png"))
-        for ziel in ("einstellungen", "einstellungen#direkt"):
-            s.click(f'#profil-seite [data-esz="{ziel}"]')
-            s.wait_for_selector("#es-bed", timeout=8000)
-            blatt = s.inner_text("#v59-ov")
-            pruefe(f"Blatt via {ziel}: Daten, Darstellung, ausgeblendete Karten", all(x in blatt for x in ("Direkt speichern", "Garmin-Verlauf", "Design und Erklärtexte", "Ausgeblendete Karten")))
-            pruefe(f"Blatt via {ziel}: keine Zeilen des Profils", not any(x in blatt for x in NUR_IM_PROFIL), str([x for x in NUR_IM_PROFIL if x in blatt]))
-            pruefe(f"Blatt via {ziel}: keine Profil-Zeilen als Knöpfe", s.locator("#v59-ov [data-esz]").count() == 0)
-            # Kästchen und Text stehen nebeneinander (nicht Kästchen über dem Text)
-            lage = s.evaluate("""() => [...document.querySelectorAll('#v59-ov .es > label.row, #v59-ov .es-l label.row')].map(l => { const c = l.querySelector('input'), t = l.querySelector('span'); if (!c || !t) return null; const a = c.getBoundingClientRect(), b = t.getBoundingClientRect(); return Math.abs((a.top + a.height / 2) - (b.top + 10)) < 24 && a.right <= b.left + 2; }).filter(x => x !== null)""")
-            pruefe(f"Blatt via {ziel}: Kästchen links vom Text ({len(lage)} Zeilen)", len(lage) > 0 and all(lage), str(lage))
-            if ziel == "einstellungen":
-                s.screenshot(path=str(BILDER / "einstellungen.png"))
+        def zu():
             s.click("#v59-ov [data-x]")
             s.wait_for_timeout(300)
-            pruefe(f"Schliessen via {ziel}", s.locator("#es-bed").count() == 0 or not s.locator("#es-bed").is_visible())
+
+        # V9.99.44 einstellungen-liste-1.0: «Einstellungen» zeigt eine Liste, jede Zeile öffnet ein kleines Unterblatt
+        s.click('#profil-seite [data-esz="einstellungen"]')
+        s.wait_for_selector("#v59-ov .es-liste", timeout=8000)
+        liste = s.eval_on_selector_all("#v59-ov .es-zl", "els => els.map(e => e.dataset.ez)")
+        pruefe("Liste: vier Zeilen", liste == ["direkt", "darstellung", "erklaert", "ausgeblendet"], str(liste))
+        blatt = s.inner_text("#v59-ov")
+        pruefe("Liste: Titel der Zeilen", all(x in blatt for x in ("Verbundene Geräte und Daten", "Darstellung", "Erklärtexte", "Ausgeblendete Karten")))
+        pruefe("Liste: keine Zeilen des Profils", not any(x in blatt for x in NUR_IM_PROFIL), str([x for x in NUR_IM_PROFIL if x in blatt]))
+        pruefe("Liste: Symbole in jeder Zeile", s.locator("#v59-ov .es-zl > svg:first-child").count() == 4)
+        pruefe("Liste: keine Formularfelder auf der Liste", s.locator("#v59-ov input").count() == 0)
+        br_ok = s.evaluate("() => { const b = document.querySelector('#v59-ov .te-box'); return b.scrollWidth <= b.clientWidth + 1; }")
+        pruefe("Liste: nichts ragt seitlich heraus", br_ok)
+        s.screenshot(path=str(BILDER / "einstellungen.png"))
+        erwartet = {"direkt": ("#es-direkt", "Direkt speichern"), "darstellung": ("#es-bed", "Darstellung"), "erklaert": ("#es-erkl", "Regeln, Rechenwege"), "ausgeblendet": ("#es-aus", "Ausgeblendete Karten")}
+        for z, (sel, wort) in erwartet.items():
+            s.click(f'#v59-ov .es-zl[data-ez="{z}"]')
+            s.wait_for_selector(f"#v59-ov {sel}", timeout=8000)
+            pruefe(f"Unterblatt {z}: Inhalt", wort in s.inner_text("#v59-ov"))
+            pruefe(f"Unterblatt {z}: Zurück führt zur Liste", s.locator("#v59-ov [data-ez-zurueck]").count() == 1)
+            if z == "darstellung":
+                pruefe("Unterblatt Darstellung: drei Auswahlen", s.locator('#v59-ov input[name="es-thema"]').count() == 3)
+            if z == "erklaert":
+                pruefe("Unterblatt Erklärtexte: ein Kästchen, links vom Text", s.locator("#v59-ov input[data-erkl]").count() == 1 and s.evaluate("() => { const l = document.querySelector('#v59-ov label.row'), c = l.querySelector('input').getBoundingClientRect(), t = l.querySelector('span').getBoundingClientRect(); return c.right <= t.left + 2; }"))
+            if z == "direkt":
+                pruefe("Unterblatt Direkt: Garmin-Verlauf dabei", "Garmin-Verlauf" in s.inner_text("#v59-ov"))
+            if z == "ausgeblendet":
+                lage = s.evaluate("""() => [...document.querySelectorAll('#v59-ov .es-l label.row')].map(l => { const c = l.querySelector('input'), t = l.querySelector('span'); if (!c || !t) return null; return c.getBoundingClientRect().right <= t.getBoundingClientRect().left + 2; })""")
+                pruefe(f"Unterblatt Ausgeblendet: Kästchen links vom Text ({len(lage)} Zeilen)", len(lage) > 0 and all(lage), str(lage))
+            s.screenshot(path=str(BILDER / f"einstellungen-{z}.png"))
+            s.click("#v59-ov [data-ez-zurueck]")
+            s.wait_for_selector("#v59-ov .es-liste", timeout=8000)
+        # alles untereinander wie bisher
+        s.click('#v59-ov [data-ez="alle"]')
+        s.wait_for_selector("#es-bed", timeout=8000)
+        blatt = s.inner_text("#v59-ov")
+        pruefe("Alles untereinander: Daten, Darstellung, ausgeblendete Karten", all(x in blatt for x in ("Direkt speichern", "Garmin-Verlauf", "Design und Erklärtexte", "Ausgeblendete Karten")))
+        pruefe("Alles untereinander: keine Zeilen des Profils", not any(x in blatt for x in NUR_IM_PROFIL))
+        zu()
+        pruefe("Schliessen aus «alles untereinander»", s.locator("#es-bed").count() == 0 or not s.locator("#es-bed").is_visible())
+        # Schliessen aus der Liste
+        s.click('#profil-seite [data-esz="einstellungen"]')
+        s.wait_for_selector("#v59-ov .es-liste", timeout=8000)
+        zu()
+        pruefe("Schliessen aus der Liste", s.locator("#v59-ov .es-liste").count() == 0)
+        # «Verbundene Geräte und Daten» im Profil öffnet gleich das Unterblatt
+        s.click('#profil-seite [data-esz="einstellungen#direkt"]')
+        s.wait_for_selector("#es-direkt", timeout=8000)
+        blatt = s.inner_text("#v59-ov")
+        pruefe("Profil «Verbundene Geräte und Daten»: Unterblatt mit Garmin-Verlauf", all(x in blatt for x in ("Direkt speichern", "Garmin-Verlauf")))
+        pruefe("Profil «Verbundene Geräte und Daten»: keine Zeilen des Profils", not any(x in blatt for x in NUR_IM_PROFIL))
+        pruefe("Profil «Verbundene Geräte und Daten»: Zurück schliesst (nicht aus der Liste geöffnet)", s.locator("#v59-ov [data-ez-zurueck]").count() == 0 and s.locator("#v59-ov [data-x]").count() >= 1)
+        zu()
+        pruefe("Schliessen aus dem Unterblatt", s.locator("#es-direkt").count() == 0)
         ctx.close()
         br.close()
     srv.shutdown()
