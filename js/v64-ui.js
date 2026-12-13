@@ -73,7 +73,16 @@
       const i = S.wochen.findIndex((w) => w.woche === mo);
       if (i >= 0) {
         phase = S.wochen[i].phase; erholung = !!S.wochen[i].erholung; ausSaison = true;
-        if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF, vorbei ? null : E75.lager); ri = i; stunden = R[i].summe; aufteilung = R[i].aufteilung; erholung = !!R[i].erholung; lagerW = R[i].lager || null; }   // V9.90.0 trainingslager-1.0: Zuschlag im Lager, Erholung danach
+        if (ba) { R = P75.rampe(S.wochen, ba, vg.spitze, E75.steigerung, AUF, vorbei ? null : E75.lager); ri = i; stunden = R[i].summe; aufteilung = R[i].aufteilung; erholung = !!R[i].erholung; lagerW = R[i].lager || null;   // V9.90.0 trainingslager-1.0: Zuschlag im Lager, Erholung danach
+          // V9.99.55 erholung-kapazitaet-1.0 (Plan-Qualität 13.12.2026): ist deine Wochenzeit kleiner als die Belastungswoche, die die Saison rechnet (z. B. 10 h Zeit bei 14 h Ziel), füllt die Belastungswoche
+          // die ganze Zeit – eine Erholungswoche mit 65 % des Ziels (9 h) wäre dann 92 % der Belastungswoche und keine Erholung mehr; ebenso der Taper. Darum zählt für Erholung, B-Rennen und Taper die
+          // Zeit, die wirklich da ist: Faktor × (Wochenzeit, höchstens das Ziel). Ohne Zeitangabe oder mit genug Zeit bleibt alles, wie es war.
+          const rohH = R[i].roh && isFinite(R[i].roh.summe) ? R[i].roh.summe : 0, fakR = rohH > 0 ? R[i].summe / rohH : 1;
+          if (!vorbei && !lagerW && fakR < 0.99 && rohH > 0 && verfuegbarkeit()) {
+            const vf0 = verfuegbarkeit(); let kap = 0, alle = true;
+            for (let k = 0; k < 7; k++) { const x = vf0(V.addDays(mo, k)); if (!x || !isNum(x.min)) { alle = false; break; } kap += x.min; }
+            if (alle && kap > 0 && (kap / 60) * 0.95 < rohH) stunden = Math.max(1, Math.round(fakR * (kap / 60) * 0.95 * 2) / 2);
+          } }
         else stunden = AN().saisonStunden(S.wochen, vg.jetzt, vg.spitze)[i];
       }
     }

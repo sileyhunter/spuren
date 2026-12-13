@@ -916,6 +916,17 @@
       });
     }
     if (NR && !NR.rennwoche) hinweise.push(NR.stufe === "frei" ? `Woche nach ${NR.name}: Erholung – nichts Hartes, nichts Langes; ganz weglassen ist in Ordnung` : `Nach ${NR.name}: leichte Woche, Belastung erst wieder aufbauen`);
+    // V9.99.55 krank-rueckkehr-2.0 (Plan-Qualität 13.12.2026): die Rückkehrwoche nach einer Krankheit ist so locker, wie ihr Hinweis sagt – «nichts Hartes, nichts Langes». Vorher stand der
+    // Hinweis über einer normalen Erholungswoche mit Schlüsseleinheit und langer Ausfahrt. Wie die Woche nach einem A-Rennen: Schlüsseleinheit → locker (Rad 60, Lauf 40 min), lange Einheit → locker
+    // (Rad 90, Lauf 45 min); Tests (die zweite leichte Woche nach langer Krankheit) und der Schwimmkurs bleiben.
+    if (c.krank && c.krank.erholung && !c.krank.aktuell) {
+      for (const t of tage) t.einheiten = t.einheiten.map((e) => {
+        if (!["rad", "lauf", "schwimm"].includes(e.sport) || e.id === "schwimm_kurs" || e.art === "test") return e;
+        if (e.schluessel || e.art === "schluessel_s") return V64.einheit(e.sport + "_locker", o(e.sport === "schwimm" ? e.dauer : Math.max(30, Math.min(e.dauer, e.sport === "rad" ? 60 : 40))));
+        if (e.art === "lang") return V64.einheit(e.sport + "_locker", o(Math.min(e.dauer, e.sport === "rad" ? 90 : 45)));
+        return e;
+      });
+    }
     // V9.99.25 krank-rueckkehr-1.0: Rückkehr nach Krankheit (c.krank = V75.krankWoche): lockere Woche, Aufbau, Test erst später
     const KR = c.krank || null;
     if (KR && KR.aktuell) hinweise.push("Du bist krank: Tests nicht eingeplant, bis die Rückkehr klar ist – nach der Krankheit gilt eine lockere Rückkehr");

@@ -10,7 +10,7 @@ const { simulator, addDays } = require("./sim/lauf.cjs");
 const V66 = require("../js/v66.js");
 const V83 = require("../js/v83.js");
 
-const START = "2026-11-30", W2 = "2026-12-07", W3 = "2026-12-14", W4 = addDays(W3, 7);
+const START = "2026-11-30", W2 = "2026-12-07", W3 = "2026-12-14", W4 = addDays(W3, 7), W5 = addDays(W3, 14);
 const R = (f) => fs.readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
 const neu = async (tag, tage) => { const sim = simulator({ start: START }); await sim.tage(START, tage || 14); sim.S.tag(tag || W3, "07:00"); return sim; };
 const vf = (sim, d, min, sport) => sim.win.V66.vfEintrag({ date: d }, { min, sport: sport || null }, "2026-12-14T06:00:00.000Z");
@@ -36,7 +36,8 @@ test("Karte bleibt, wo Silas etwas wissen oder entscheiden muss: «Anpassen» (V
   await U.planen(W4, { vf: [vf(sim, addDays(W4, 5), 120, ["lauf"])] }); sim.S.neu();
   assert.equal(await U.aendern(W4, { art: "umplanen", weiter: true }), null); sim.S.neu();
   assert.match(html(), /Vorschlag \d+ von \d+/, "wer «Anpassen» drückt, sieht den Vorschlag");
-  await U.planen(W4, { vf: Array.from({ length: 7 }, (_, i) => vf(sim, addDays(W4, i), 30)) }); sim.S.neu();
+  // V9.99.55 erholung-kapazitaet-1.0: in einer Erholungswoche (W4) rechnet die Seite das Ziel schon auf die Zeit, die da ist – die Zeitnot meldet darum eine Belastungswoche (W5)
+  await U.planen(W5, { vf: Array.from({ length: 7 }, (_, i) => vf(sim, addDays(W5, i), 30)) }); sim.S.neu();
   const B = U.bericht();
   assert.ok(B.fehlt || (B.hinweise && B.hinweise.length), "die Woche hat zu wenig Zeit: " + JSON.stringify(B.hinweise));
   assert.match(html(), /k4-bericht/, "dann bleibt die Karte");

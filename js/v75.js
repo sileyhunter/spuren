@@ -491,7 +491,9 @@
     let vor = null;
     return L.map((w, i) => {
       let roh = {}, gedeckelt = false, fak = 1;
-      if (w.phase === "Taper") { const f = i === L.length - 1 ? 0.4 : 0.6; for (const s of SPORT) roh[s] = Z[s]; fak = f; }
+      // V9.99.55 taper-von-ist-1.0 (Plan-Qualität 13.12.2026): der Taper senkt den Umfang der letzten Belastungswoche (Mujika: 40–60 % weniger über zwei Wochen), nicht den einer Spitze, die
+      // der Plan nie erreicht hat – bei kurzer Vorlaufzeit (Rennen in 2 bis 8 Wochen, 10-%-Deckel) lag die Taper-Woche vorher bei 90 % der Belastungswoche davor. Wie bisher, wenn die Spitze erreicht ist.
+      if (w.phase === "Taper") { const f = i === L.length - 1 ? 0.4 : 0.6; for (const s of SPORT) roh[s] = vor ? Math.min(Z[s], vor[s]) : Z[s]; fak = f; }
       else {
         const anteil = Math.min(1, (st / 100) * i / Math.max(1, N - 1));
         for (const s of SPORT) roh[s] = B[s] + (Z[s] - B[s]) * anteil;

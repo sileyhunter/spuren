@@ -829,7 +829,7 @@
         else P.weg.push({ titel: p.koppel.titel, date: T[i].date, grund: erlaubt(i, "lauf") ? "keine Zeit nach der Ausfahrt" : "Laufen an diesem Tag nicht möglich", id: p.koppel.id, dauer: p.koppel.dauer, sport: p.koppel.sport, tl: tlVon(p.koppel) });
       }
     };
-    const kurz = (p, i) => { const n = kuerzer(p.e, Math.min(p.e.dauer, rest(i)), opt.o || {}); if (n && ORD.has(p.e)) ORD.set(n, ORD.get(p.e)); return n && n.dauer < p.e.dauer && n.dauer <= rest(i) ? n : null; };
+    const kurz = (p, i, grenze) => { const lim = isNum(grenze) ? grenze : rest(i), n = kuerzer(p.e, Math.min(p.e.dauer, lim), opt.o || {}); if (n && ORD.has(p.e)) ORD.set(n, ORD.get(p.e)); return n && n.dauer < p.e.dauer && n.dauer <= lim ? n : null; };
     // 1. Runde: jede Einheit bleibt an ihrem Tag, wenn die Sportart dort geht und Zeit da ist (wenn nötig gekürzt)
     const offen = [];
     for (const p of L) {
@@ -849,6 +849,9 @@
         offen.push(p); continue;
       }
       if (k && erlaubt(i, "lauf") && rest(i) >= p.e.dauer + k.dauer) { setzen(p, i, p.e, true); continue; }
+      // V9.99.55 koppel-vor-ausfahrt-1.0 (Plan-Qualität 13.12.2026): passt die Ausfahrt, aber der Koppellauf danach nicht mehr in den Tag, wird die Ausfahrt gekürzt (nicht unter drei Viertel, wie jede lange
+      // Einheit) – der Koppellauf ist in der wettkampfspezifischen Phase die wichtigere Einheit als die letzten Minuten der Ausfahrt. Vorher fiel er weg («keine Zeit nach der Ausfahrt»).
+      if (k && erlaubt(i, "lauf") && rest(i) - k.dauer >= minDauer(p.e) && rest(i) - k.dauer < p.e.dauer) { const nk = kurz(p, i, rest(i) - k.dauer); if (nk) { setzen(p, i, nk, true); continue; } }
       if (rest(i) >= p.e.dauer) { setzen(p, i, p.e, false); continue; }
       // am eigenen Tag nur wenig kürzen (höchstens ein Viertel, mindestens 15 min erlaubt); sonst lieber ganz an einem anderen Tag
       const n = rest(i) >= minDauer(p.e) && p.e.dauer - rest(i) <= Math.max(15, 0.25 * p.e.dauer) ? kurz(p, i) : null;
