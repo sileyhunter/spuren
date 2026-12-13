@@ -20,9 +20,11 @@ _dk = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_dk)
 ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 
-# Wochenzustand der Demo als Text (Tag: Titel/Dauer, …) – vorher und nach «Verwerfen» muss er gleich sein
-STAND = """() => { const mo = window.V78.montag(new Date().toLocaleDateString('sv-SE')), st = window.V66UI.stand(mo);
-  return JSON.stringify(st.liste.map((x) => [x.date, x.titel, x.dauer])); }"""
+# Zustand der Demo als Text (Tag: Titel/Dauer, …) für diese und die nächste Woche – vorher und nach «Verwerfen» muss er gleich sein.
+# Zwei Wochen, weil der Test eine Einheit nach heute verschiebt: am Sonntag liegt sie schon in der nächsten Woche (sonst sähe «gespeichert» wie «unverändert» aus).
+STAND = """() => { const mo = window.V78.montag(new Date().toLocaleDateString('sv-SE')), d = new Date(mo + 'T12:00:00'); d.setDate(d.getDate() + 7);
+  const mo2 = d.toLocaleDateString('sv-SE'), z = (m) => window.V66UI.stand(m).liste.map((x) => [x.date, x.titel, x.dauer]);
+  return JSON.stringify([z(mo), z(mo2)]); }"""
 
 
 def main():
