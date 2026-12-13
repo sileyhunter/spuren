@@ -67,9 +67,10 @@
   --mk-a: #117a70; }
 :root:not([data-theme="light"]) {
   color-scheme: dark;
-  --bg: #000; --surface: #1f1f22; --surface-2: #2b2b2f; --sheet: #141416; --nav: #18181b;
+  --bg: #000; --surface: #1c1c1e; --surface-2: #2b2b2f; --sheet: #141416; --nav: #18181b;
   --line: rgba(255, 255, 255, .09); --line-2: rgba(255, 255, 255, .18);
-  --fg: #fcfcfc; --muted: #a4a4a7; --faint: #98989c;
+  --fg: #fcfcfc; --muted: #8e8e93; --faint: #98989c;
+  --tx-titel: #e3e3e6; --pille: #c7c7cc; --pille-fg: #111113; --nav-aus: #6e6e73;   /* V9.99.52 schrift-enduco-1.0: Kartentitel, helle Sport-Pille, nicht aktive Leiste */
   --accent: #3d8ef6; --accent-fg: #fff; --accent-2: #f5520c; --accent-soft: rgba(61, 142, 246, .16); --accent-text: #5a9ff7;
   --good: #66dd8a; --warn: #fcc12b; --bad: #ec5a44; --strain: #4f69f8; --sleep: #8b7df2; --info: #4a97f7;
   --te-0: #8e8e93; --te-1: #4a97f7; --te-2: #4cc46e; --te-3: #f59a2b; --te-4: #ec5a44; --te-an: #8b6cf6;   /* V9.45.0 Trainingseffekt (trainingseffekt-1.0): Skala 0–5 wie in Garmin Connect (grau bis 2, blau, grün, orange, rot bei 5; --te-an = Punkt des anaeroben Hauptnutzens), hell im Block unten */
@@ -89,6 +90,7 @@
   --wx-temp: #f0a35e; --wx-uv: #f3d36b;
   --panel-shadow: rgba(0, 0, 0, .5); --swatch-line: rgba(255, 255, 255, .2);
   --mk-a: #1f6fd1;
+  --tx-titel: #0b0b0c; --pille: #e5e5e5; --pille-fg: #0b0b0c; --nav-aus: #66666b;
 }
 
 /* ---------- Grundfläche, Kopf ---------- */
@@ -101,7 +103,7 @@ header.top { background: var(--bg); border-bottom: 0; }
 .dash { gap: 12px; }
 
 /* ---------- Karten, Titel, Abschnittstitel, Kennzahlen ---------- */
-.card { background: var(--surface); border: 0; border-radius: var(--r-card); padding: 18px; box-shadow: none; gap: 12px; }
+.card { background: var(--surface); border: 0; border-radius: var(--r-card); padding: 16px; box-shadow: none; gap: 12px; }
 :root[data-theme="light"] .card { border: 0; box-shadow: 0 4px 22px rgba(0, 0, 0, .07); }
 .card h2 { font: 600 17px/1.3 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .card h2.big { font-size: 26px; }
@@ -3069,3 +3071,52 @@ button.bl-z { cursor: pointer; }
 .bl-feld { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 .bl-feld input { width: 100%; min-height: 48px; box-sizing: border-box; padding: 8px 12px; font: 400 16px var(--f-body); color: var(--fg); background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 14px; }
 .bl-form p[hidden] { display: none; }
+
+/* ---------- V9.99.52 schrift-enduco-1.0: Schriftgrössen und Grautöne wie enduco (im gleichen Massstab neben den enduco-Bildern gemessen) ----------
+   Dunkel: Nebentext und Karten etwas dunkler (--muted, --surface), Kartenrand 16 px. Analyse: Seitentitel grau, helle Sport-Pille, Kartentitel fett ohne Symbol,
+   Kennzahlen halbfett. Heute und Plan: leisere Titel und Zeilen. Untere Leiste: nicht aktive Bereiche dezent. */
+#view-analyse .v7-kopf .v7-h1.gross { font: 600 22px/1.2 var(--f-body); color: var(--muted); letter-spacing: 0; }
+.v7-an-sport { background: var(--pille); color: var(--pille-fg); font-size: 13.5px; }
+.v7-k-kopf { display: flex; justify-content: space-between; gap: 8px; font: 700 11px/1.2 var(--f-body); letter-spacing: .04em; color: var(--tx-titel); }
+.v7-k-kopf > svg:first-child:not(:last-child) { display: none; }
+.v7-k-kopf > svg:last-child { margin-left: auto; flex: none; }
+.v7-k-zahlen b { font-weight: 600; }
+.v7-k-zahlen span { font-size: 11px; }
+.v7-k-unter { font-size: 12px; }
+.gruss h2 { font-size: 20px; }
+.gr-lage { font-size: 13.5px; }
+.ek-kopfzeile h2 { font: 500 15px/1.2 var(--f-body); color: var(--muted); }
+.ek-titel b { font-size: 15px; font-weight: 600; }
+.ek-titel span { font-size: 12px; }
+.pk-t b { font-size: 11px; }
+.pk-wert { margin-top: 6px; font: 600 19px/1.2 var(--f-body); } .pk-wert small { font: 500 11px/1.2 var(--f-body); color: var(--muted); }
+.pk-sub { font-size: 12px; }
+.pl-ph-t b { font-size: 15px; font-weight: 600; } .pl-ph-t small { font-size: 12px; }
+.pl-alle { font-size: 15px; } .pl-alle b { font-weight: 500; }
+.ph-chip { font-size: 13.5px; }
+nav.leiste button { color: var(--nav-aus); font-weight: 500; }
+nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
+/* Kalender: Titel, Wochentage, Zahlen und Zeilen kleiner und leiser; heutiger gewählter Tag als weisser Kreis (heute nicht gewählt: orange Zahl); Phasenleiste flach */
+#view-kalender .card-head h2 { font: 600 18px/1.4 var(--f-body); }
+#view-kalender .kal-heute { font-size: 13.5px; }
+#view-kalender .k4-r-wt { font-size: 11px; font-weight: 600; color: var(--muted); }
+#view-kalender .k4-r-d { font-size: 13.5px; }
+#view-kalender .k4-r-t.heute .k4-r-d { background: none; color: var(--race); font-weight: 700; }
+#view-kalender .k4-r-t.heute.sel .k4-r-d, #view-kalender .k4-r-t.sel .k4-r-d { background: var(--fg); color: var(--bg); font-weight: 700; }
+#view-kalender .k4-bearb { font-size: 13.5px; }
+#view-kalender .k4-wbar { padding: 9px 14px; }
+#view-kalender .k4-wbar b { font-size: 14.5px; }
+#view-kalender .k4-wbar-z { font-size: 12px; } #view-kalender .k4-wbar-z > span { font-size: 12px; }
+#view-kalender .k4-tk b { font-size: 15px; }
+#view-kalender .k4-et b { font-size: 14px; }
+#view-kalender .k4-zeile { font-size: 13px; }
+#view-kalender .k4-ez span { font-size: 12px; }
+/* Profil: Name, Zeilentitel und Untertitel kleiner, keine Trennlinien zwischen den Abschnitten */
+#view-profil .pf-name-b b { font-size: 22px; }
+#view-profil .es { border-top: 0; }
+#view-profil .es b { font-size: 14px; font-weight: 500; }
+#view-profil .es small { font-size: 11.5px; }
+
+#view-kalender .k4-wk b { font-size: 14.5px; }
+#view-kalender .k4-wk span, #view-kalender .k4-wk small { font-size: 12px; }
+#view-kalender .k4-tk b { font-size: 13.5px; }

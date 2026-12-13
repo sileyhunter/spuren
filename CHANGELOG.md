@@ -1,5 +1,18 @@
 # Änderungen
 
+## V9.99.52 · 13.12.2026 · Schrift und Grössen wie enduco (schrift-enduco-1.0)
+Silas am 13.12.2026: «kannst du weitere sachen anpacken und mehr in enduco style bauen?» (Befund `claude/befund-optik-enduco-12-12-nachmittag.md`). Nur Darstellung (`css/v6.css`, Abschnitt «V9.99.52 schrift-enduco-1.0» am Dateiende); Rechnung und Speicher unverändert. Die Seite wurde im gleichen Massstab (444 Pixel breit) Pixel für Pixel neben die enduco-Bilder gelegt und die Texthöhen und Grautöne abgelesen.
+- **Dunkel, überall:** Nebentext und Beschriftungen leiser (`--muted` von #a4a4a7 auf #8e8e93), Karten etwas dunkler (`--surface` #1c1c1e), Kartenrand 16 statt 18 Pixel. Neue Variablen `--tx-titel`, `--pille`, `--pille-fg`, `--nav-aus` (dunkel und hell).
+- **Analyse:** Seitentitel «Analyse» 22 Pixel, halbfett, grau; Sport-Pille hell mit dunkler Schrift; Kartentitel fett, klein, ohne Symbol (Pfeil bleibt); Kennzahlen halbfett; Zusatzzeilen 12 Pixel.
+- **Heute:** «Heutiges Training» leise (15 Pixel, grau, normal), Gruss 20 Pixel, Zeilentitel 15 Pixel halbfett, kleinere Nebenzeilen.
+- **Plan:** Kennzahlen der Kacheln 19 Pixel halbfett, Plan-Zeile klein daneben, Phasenzeilen 15 Pixel halbfett, Knopfreihe 13,5 Pixel.
+- **Kalender:** Monatstitel 18 Pixel, Wochentage und Zahlen kleiner; der gewählte (heute: der vorgewählte) Tag als weisser Kreis mit dunkler Zahl, heute ohne Auswahl als orange Zahl; Phasenleiste und Wochenköpfe 14,5 Pixel, Tagestitel 13,5 Pixel, Zeilen 14 Pixel; «Bearbeiten» 13,5 Pixel.
+- **Profil:** Name 22 Pixel, Zeilentitel 14 Pixel, Untertitel 11,5 Pixel, keine Trennlinien zwischen den Abschnitten.
+- **Untere Leiste:** nicht aktive Bereiche dezent (`--nav-aus`), aktiver Bereich weiss und halbfett.
+- Bewusst unverändert: Hell-Design, Farben der Zonen und Sportarten, alle Bedienelemente und Texte.
+- Geändert: `css/v6.css`, `sw.js`; Tests: `tests/test_v99952.cjs`; ältere Tests nur im Muster für den Cache-Namen und das Datum erweitert.
+- Offen (nur auf dem iPhone zu sehen): Punkt 343 in `docs/offen-nach-v55.md`.
+
 ## V9.99.51 · 13.12.2026 · Blatt «Bestleistungen» (bestleistungen-blatt-1.0)
 Silas am 13.12.2026: «auch die Sachen, die man unter Analyse aufklappt, können mehr im enduco-Stil gebaut werden». «Bestleistungen» öffnete bisher die alte Seite «Leistung» mit der Karte samt Chart.js; jetzt ein Blatt wie die anderen. Rechnung und Speicher bleiben unverändert (Lauf-Bestzeiten aus `tools/bestleistungen.py`, Rad-Werte aus `a.pdc`, offizielle Zeiten im Eingang «pb»); die bisherige Karte bleibt über «Alle Details ansehen» erreichbar.
 - **Schalter Laufen | Rad** (startet mit der Sportart des Filters der Analyse, sonst Laufen, wenn es Bestzeiten gibt).
