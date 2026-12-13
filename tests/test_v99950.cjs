@@ -1,0 +1,46 @@
+/* V9.99.50 – Karte «Laktat und Schwellen» in der Analyse zeigt beide Sportarten (karte-laktat-sport-1.0).
+   Vorher stand nur die Kurve des Rad-Tests da (Laufen nur ohne Rad-Test), der Sportfilter oben rechts wirkte nicht.
+   Aufbau im Quelltext (js/laktat-ui.js, js/v7-ui.js, sw.js); Verhalten im Browser: tools/durchklick_analyse.py (Alle: zwei Kurven, Rad, Laufen: je eine). Alle Werte hier sind erfunden. */
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const ohneKommentare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+test("karteKurve nimmt den Sportfilter: Rad oder Laufen einzeln, sonst beide untereinander", () => {
+  const s = ohneKommentare(R("js/laktat-ui.js"));
+  assert.match(s, /U\.karteKurve = function \(fs\)/);
+  assert.match(s, /for \(const sp of fs === "rad" \|\| fs === "lauf" \? \[fs\] : \["rad", "lauf"\]\)/);
+  assert.ok(s.includes("teile.push("), "jede Sportart bringt ihren Teil");
+  assert.ok(s.includes('return teile.join("")'), "alle Teile zusammen");
+  assert.ok(!/if \(svg\) return `\$\{svg\}/.test(s), "kein vorzeitiges Zurückgeben der ersten Sportart mehr");
+  assert.match(s, /v7-k-unter v7-k-la">\$\{esc\(NAMEN\[sp\]\)\} · Stufentest vom/, "Zeile «Sportart · Stufentest vom …» über jeder Kurve");
+});
+
+test("Analyse-Karte: Filter geht an die Kurve und an die Zahlenzeilen", () => {
+  const raw = R("js/v7-ui.js"), s = ohneKommentare(raw);
+  assert.ok(s.includes("LAUI.karteKurve(FS)"), "Filter an die Kurve");
+  assert.ok(s.includes('out.push({ sp: d, lab,'), "Zeile weiss ihre Sportart");
+  assert.match(s, /const lOut = L \? L\.out\.filter\(\(x\) => FS !== "rad" && FS !== "lauf" \|\| x\.sp === FS\) : \[\];/);
+  assert.ok(s.includes("L && lOut.length") && s.includes("lOut.map("), "Karte benutzt die gefilterten Zeilen");
+  assert.ok(!s.includes("L.out.map("), "keine ungefilterte Tabelle mehr");
+});
+
+test("Filterlogik wie im Quelltext: Alle und Schwimmen beide Zeilen, Rad oder Laufen nur eine", () => {
+  const out = [{ sp: "rad", lab: "Rad" }, { sp: "lauf", lab: "Laufen" }];
+  const f = (FS) => out.filter((x) => FS !== "rad" && FS !== "lauf" || x.sp === FS).map((x) => x.lab);
+  assert.deepEqual(f(""), ["Rad", "Laufen"]);
+  assert.deepEqual(f("schwimm"), ["Rad", "Laufen"]);
+  assert.deepEqual(f("rad"), ["Rad"]);
+  assert.deepEqual(f("lauf"), ["Laufen"]);
+});
+
+test("Service Worker, Doku und Durchklick", () => {
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99950-laktat-karte-2026-12-12"/);
+  assert.match(R("CHANGELOG.md"), /^# Änderungen\n\n## V9\.99\.50 · 13\.12\.2026 · Laktat-Karte zeigt Rad und Laufen \(karte-laktat-sport-1\.0\)/);
+  assert.match(R("docs/offen-nach-v55.md"), /\n341\. \*\*V9\.99\.50 Laktat-Karte/);
+  const dk = R("tools/durchklick_analyse.py");
+  assert.ok(dk.includes("Laktat-Karte") && dk.includes('data-ziel="laktat"'), "Durchklick prüft die Karte");
+});

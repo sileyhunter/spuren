@@ -167,7 +167,7 @@
     const out = [];
     for (const [d, m, lab] of [["rad", "leistung", "Rad"], ["lauf", "pace", "Laufen"]]) {
       const sc = (P0.skalen || []).find((x) => x.disziplin === d && x.metrik === m); if (!sc) continue;
-      out.push({ lab, lt1: fmt(sc, grenze(sc, "Z2")), lt2: fmt(sc, grenze(sc, "Z3")), unit: /s\/km/.test(sc.unit || "") ? "/km" : sc.unit || "" });
+      out.push({ sp: d, lab, lt1: fmt(sc, grenze(sc, "Z2")), lt2: fmt(sc, grenze(sc, "Z3")), unit: /s\/km/.test(sc.unit || "") ? "/km" : sc.unit || "" });
     }
     return { P: P0, out };
   }
@@ -196,6 +196,7 @@
     const I = intensitaet28(FS);
     const pa = C.pmcHeute ? C.pmcHeute() : null, st = pa ? W.status(pa.form) : null, r = UI().lastReadiness, [bw, bf] = r ? BEREIT[r.status] || [r.status, "--fg"] : ["–", "--muted"];
     const L = laktatWerte();
+    const lOut = L ? L.out.filter((x) => FS !== "rad" && FS !== "lauf" || x.sp === FS) : [];   // V9.99.50: mit Sportfilter Rad oder Laufen nur diese Zeile
     const AB = window.AB, eh = window.ER && AB ? ER.stand(FK(), D, t) : null, er = eh ? eh.r : null, ez = er ? ER.zone(FK(), er.erholung) : null;   // V9.99.36: jüngster Tag mit Morgenwerten für die Karte «Erholung»
     const pv = M.planvergleichDaten(12), lw = pv ? pv.wochen.filter((w) => w.status === "ok" && w.abgeschlossen).pop() : null;
     const sg = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0");
@@ -233,7 +234,7 @@
       const k = AGm.erholung(ER.reihe(FK(), D, t, 14).T, { aria: "Erholung (Punkte, Farbe der Zone) und Belastung (Balken) der letzten 14 Tage" });
       return k ? `${k}<span class="v7-k-fuss">${AGm.erholungLegende()}</span>` : "";
     });
-    gr.la = sicher(() => (window.LAUI && LAUI.karteKurve ? LAUI.karteKurve() : ""));
+    gr.la = sicher(() => (window.LAUI && LAUI.karteKurve ? LAUI.karteKurve(FS) : ""));   // V9.99.50: Sportfilter wirkt, ohne Filter Rad und Laufen
     gr.pv = sicher(() => (lw && lw.zonen ? AGm.zonenPaar(lw.zonen.soll, lw.zonen.ist, ZVAR, { namen: ZW }) : ""));
     const ciInhalt = !ciTage ? "" : ciLetzt
       ? `<span class="v7-k-wort ${ciLetzt.summe.klasse === "normal" ? "gut" : "erhoeht"}">${ciLetzt.summe.klasse === "normal" ? "Normal" : "Erhöht"}</span><span class="v7-k-gross">${ciLetzt.summe.summe}<small>/${ciLetzt.summe.max}</small></span>${gr.ci}<span class="v7-k-unter">${ciLetzt.date === t ? "heute" : "vom " + ciKurz(ciLetzt.date)}</span>`
@@ -261,8 +262,8 @@
         : `<p class="v7-k-leer">${FS === "schwimm" ? "Beim Schwimmen gibt es keine Pulszonen – die Verteilung zeigt Rad und Laufen." : "Keine Einheiten mit Puls in den letzten 4 Wochen."}</p>`),
       karte("leistung", "trend", "Leistungsentwicklung", `<span class="v7-k-unter">Rad · Laufen · Schwimmen</span>
         <div class="ag-lz-box" data-ag-leistung><p class="v7-k-text">Puls bei gleicher Leistung, Leistungskurve, Effizienz, Bestleistungen – nur geprüfte Vergleiche.</p></div>`),
-      karte("laktat", "ampel", "Laktat und Schwellen", L && L.out.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>
-        <div class="v7-lt"><span></span><small>LT1</small><small>LT2</small>${L.out.map((x) => `<span>${esc(x.lab)}</span><b>${esc(x.lt1)}<small> ${esc(x.unit)}</small></b><b>${esc(x.lt2)}<small> ${esc(x.unit)}</small></b>`).join("")}</div>
+      karte("laktat", "ampel", "Laktat und Schwellen", L && lOut.length ? `<span class="v7-k-unter">${esc(L.P.name || "Aktives Zonenprofil")}${L.P.freigabe && L.P.freigabe.datum ? " · bestätigt" : ""}</span>
+        <div class="v7-lt"><span></span><small>LT1</small><small>LT2</small>${lOut.map((x) => `<span>${esc(x.lab)}</span><b>${esc(x.lt1)}<small> ${esc(x.unit)}</small></b><b>${esc(x.lt2)}<small> ${esc(x.unit)}</small></b>`).join("")}</div>
         ${gr.la}<span class="v7-k-fuss">Stufentests, Einzelmessungen, Kurven und Zonen</span>` : `<p class="v7-k-leer">Noch kein bestätigtes Zonenprofil – Tests und Kurven ansehen.</p>`),
       karte("planvergleich", "plan", "Planvergleich", lw ? `<span class="v7-k-unter">KW ${W.isoWoche(lw.mo)} · ${lw.soll.quelle === "mein" ? "Mein Plan" : "Enduco geplant"} gegenüber absolviert</span>
         <div class="v7-k-zahlen"><div><b>${std(lw.soll.stunden)}</b><span>geplant</span></div><div><b>${std(lw.ist.stunden)}</b><span>absolviert</span></div><div><b>${lw.diff_pct != null ? vz(lw.diff_pct) + Math.abs(lw.diff_pct) + " %" : "n. v."}</b><span>Abweichung</span></div></div>${gr.pv}`

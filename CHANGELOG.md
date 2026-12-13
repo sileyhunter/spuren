@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.50 · 13.12.2026 · Laktat-Karte zeigt Rad und Laufen (karte-laktat-sport-1.0)
+Silas am 13.12.2026 (Bild der Analyse): «warum steht da nur Rad? und nicht Laufen zum Beispiel?»
+- **Ursache:** Die kleine Kurve auf der Karte «Laktat und Schwellen» (V9.99.43) zeichnete nur die erste Sportart mit Stufentest, also Rad; Laufen erschien nur, wenn es keinen Rad-Test gab. Der Sportfilter oben rechts galt für die Kurve und die Zahlen nicht.
+- **Neu:** Ohne Filter (Alle, Schwimmen) zeigt die Karte beide Kurven untereinander, jede mit ihrer Zeile «Rad · Stufentest vom …» bzw. «Laufen · Stufentest vom …». Mit dem Filter «Rad» oder «Laufen» steht nur diese Sportart da, Kurve und Zahlenzeile (LT1/LT2).
+- Gleiche Rechnung wie das Blatt (`LA.referenz`, `LA.schwellen`, `LA.kurve`); nichts wird neu berechnet. Geändert: `js/laktat-ui.js` (`karteKurve(fs)`), `js/v7-ui.js`, `sw.js`; `tests/test_v99950.cjs`, `tools/durchklick_analyse.py` (Karte für Alle, Rad, Laufen).
+- Offen (nur auf dem iPhone zu sehen): Punkt 341 in `docs/offen-nach-v55.md`.
+
 ## V9.99.49 · 12.12.2026 · Blätter «Rennen» und «Schwimmen» wie bei enduco (rennen-liste-1.0, schwimmen-blatt-1.0)
 Silas am 12.12.2026: «kannst du weiter machen?» (Etappe 13, Entscheidungen 9 und 10 in `claude/entscheidungen-enduco-10-12-analyse.md`). Die Rechnung und der Speicher bleiben unverändert; die bisherigen Seiten bleiben über «Alle Details ansehen» erreichbar.
 - **Blatt «Rennen»** (Analyse → Weitere Analysen → Rennen): Vergleiche (Reihen über die Jahre) als Zeilen oben, darunter die vergangenen Rennen nach Jahr mit Datum, Name, Sportart, Distanz, Zeit und Chip «offiziell»; Pille «+ Rennen eintragen».

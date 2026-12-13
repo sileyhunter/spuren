@@ -67,20 +67,21 @@
       <p class="la-achse"><span>${sport === "lauf" ? "Tempo in min/km" : "Leistung in W"}</span><span>Blutlaktat in mmol/l</span></p>`;
   }
 
-  /** V9.99.43 (analyse-grafik-1.0): kleine Laktatkurve für die Karte «Laktat und Schwellen» in der Analyse (Vorbild enduco): die Stufenkurve des jüngsten Tests (Rad zuerst, sonst Laufen) mit den Bändern von LT1 und LT2.
+  /** V9.99.43 (analyse-grafik-1.0), V9.99.50 (karte-laktat-sport-1.0): kleine Laktatkurven für die Karte «Laktat und Schwellen» in der Analyse (Vorbild enduco): die Stufenkurve des jüngsten Tests je Sportart mit den Bändern von LT1 und LT2.
+   *  Sportfilter der Analyse: "rad" oder "lauf" zeigt nur diese Sportart, sonst (Alle, Schwimmen) Rad und Laufen untereinander, jede mit ihrer Zeile «Sport · Stufentest vom …». Vorher stand nur die erste Sportart mit Test (Rad) da.
    *  Gleiche Rechnung wie das Hauptblatt (LA.referenz, LA.schwellen, LA.baender, LA.kurve), nur kleiner gezeichnet. Ohne Test mit mindestens zwei Laktatwerten: "". */
-  U.karteKurve = function () {
+  U.karteKurve = function (fs) {
     if (!bereit() || !window.AG) return "";
-    const D = C.D, LD = L();
-    for (const sp of ["rad", "lauf"]) {
+    const D = C.D, LD = L(), teile = [];
+    for (const sp of fs === "rad" || fs === "lauf" ? [fs] : ["rad", "lauf"]) {
       const tests = LA().tests(LD, sp); if (!tests.length) continue;
       const ref = LA().referenz(tests, LA().auswahl(tests, null)); if (!ref) continue;
       const r = LA().schwellen(D, ref.id), reihen = [{ id: ref.id, idx: 0, punkte: LA().punkte(ref).map((p) => ({ x: p.x, la: p.la, ref: p.ref })) }].filter((x) => x.punkte.length >= 2);
       const K = reihen.length ? LA().kurve({ sport: sp, reihen, einzel: [], baender: LA().baender(r, sp) }) : null;
       const svg = K ? window.AG.laktat(K, { achse: "mmol/l", aria: `Laktatkurve ${NAMEN[sp]} mit den Schwellen LT1 und LT2` }) : "";
-      if (svg) return `${svg}<span class="v7-k-unter">${esc(NAMEN[sp])} · Stufentest vom ${esc(LA().datumKurz(ref.datum))}</span>`;
+      if (svg) teile.push(`<span class="v7-k-unter v7-k-la">${esc(NAMEN[sp])} · Stufentest vom ${esc(LA().datumKurz(ref.datum))}</span>${svg}`);
     }
-    return "";
+    return teile.join("");
   };
 
   /* ------------------------------------------------------------------ Hauptblatt */
