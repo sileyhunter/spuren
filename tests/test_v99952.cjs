@@ -12,7 +12,7 @@ const k = css.indexOf("/* ---------- V9.99.52 schrift-enduco-1.0");
 const block = css.slice(k);
 
 test("sw.js: Cache-Name V9.99.52", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"/);
 });
 
 test("css/v6.css: Abschnitt V9.99.52 vorhanden und nur mit Variablen (kein color-mix, kein inset, keine festen Farben)", () => {

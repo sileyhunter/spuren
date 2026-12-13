@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.99.53 · 13.12.2026 · Körper und Energie als Blätter, Zahlenformat (koerper-blatt-1.0, zahlenformat-1.0)
+Silas am 13.12.2026: «kannst du eieter machen?» (Etappe 14a, Entscheidung 11 in `claude/entscheidungen-enduco-10-12-analyse.md`). Die Rechnung bleibt dieselbe wie auf der bisherigen Seite «Körper»; die Seite bleibt über «Alle Details ansehen» erreichbar.
+- **Blatt «Körper und Energie»** (Analyse → Weitere Analysen → Körper und Energie): vier Zeilen mit › – Gewicht, Energiebilanz, Makros, Protein und Kohlenhydrate pro kg – mit Kurzwert rechts.
+- **Gewicht:** Zeitraum als Schalter 1 M / 3 M / 6 M / 1 J (statt Auswahlfeld), Kennzahlzeilen «Letzte Messung», «Schnitt 7 Tage», «Gegenüber vor 30 Tagen», eigene Kurve (`js/kurve.js`) mit 7-Tage-Schnitt und Messpunkten; Auswahl per Maus, Finger (erst nach waagrechtem Ziehen) und Pfeiltasten, Esc hebt sie auf.
+- **Energiebilanz:** 7 / 28 / 90 Tage; die drei Kennzahlzeilen (Bilanz, Gegessen, Verbraucht) wählen die Kurve; bei der Bilanz Nulllinie; Tageskarte mit gegessen, verbraucht und Bilanz.
+- **Makros:** Schnitt der letzten 7 oder 28 Tage mit Balken der Energieanteile und Zeilen für Protein (auch pro kg), Kohlenhydrate und Fett.
+- **Protein und Kohlenhydrate pro kg:** je Tag der letzten 6 Wochen mit Trainingsdauer, Richtwert und Chips «im Bereich / darunter / darüber» (Wort, nicht nur Farbe); Quellen Thomas et al. 2016 und Jäger et al. 2017.
+- **Zahlenformat (zahlenformat-1.0):** Dezimalkomma und typografisches Minus in den Anzeigen, kein «−0» (`fmt` in `index.html`, `num` in `js/v5-ui.js` und `js/training-ui.js`, `dez` in `js/planer-schlank.js`, `f1` in `js/explorer.js`, `fmt1` in `js/formkurve.js`, `zahl` in `js/wochenurteil.js`); in den neuen Blättern feste Dezimalstellen («4,0» statt «4»).
+- Neu: `js/koerper.js` (Rechnung ohne DOM, testbar), `js/koerper-ui.js` (Blätter); geändert: `js/v7-ui.js`, `index.html`, `sw.js`, `css/v6.css`, die genannten Zahlenformat-Dateien, `tests/test_v9150.cjs`; `tools/durchklick_koerper.py` (59 Schritte), `tests/test_v99951.cjs`; Cache-Namen in den älteren Tests nachgeführt.
+
 ## V9.99.52 · 13.12.2026 · Schrift und Grössen wie enduco (schrift-enduco-1.0)
 Silas am 13.12.2026: «kannst du weitere sachen anpacken und mehr in enduco style bauen?» (Befund `claude/befund-optik-enduco-12-12-nachmittag.md`). Nur Darstellung (`css/v6.css`, Abschnitt «V9.99.52 schrift-enduco-1.0» am Dateiende); Rechnung und Speicher unverändert. Die Seite wurde im gleichen Massstab (444 Pixel breit) Pixel für Pixel neben die enduco-Bilder gelegt und die Texthöhen und Grautöne abgelesen.
 - **Dunkel, überall:** Nebentext und Beschriftungen leiser (`--muted` von #a4a4a7 auf #8e8e93), Karten etwas dunkler (`--surface` #1c1c1e), Kartenrand 16 statt 18 Pixel. Neue Variablen `--tx-titel`, `--pille`, `--pille-fg`, `--nav-aus` (dunkel und hell).

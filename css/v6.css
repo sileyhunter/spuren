@@ -3120,3 +3120,15 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 #view-kalender .k4-wk b { font-size: 14.5px; }
 #view-kalender .k4-wk span, #view-kalender .k4-wk small { font-size: 12px; }
 #view-kalender .k4-tk b { font-size: 13.5px; }
+/* ---------- V9.99.53 koerper-blatt-1.0 (Silas am 13.12.2026, Etappe 14a; Entscheidung 11): Blätter «Körper und Energie». Wiederverwendet werden .en-plot, .en-auswahl, .en-karte, .en-leg (Kurve mit Auswahl) und .um-stat; neu sind nur die Tageszeilen «Protein und Kohlenhydrate pro kg». Nur Variablen. */
+.ko-wrap { display: flex; flex-direction: column; gap: 14px; }
+.ko-plot { min-height: 120px; }
+.ko-tage { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ko-tag { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.ko-tag:first-child { border-top: 0; }
+.ko-d { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ko-d b { font: 600 15px/1.3 var(--f-body); }
+.ko-d small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ko-v { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.ko-v > span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ko-v b { font: 700 16px/1.2 var(--f-display); color: var(--fg); font-variant-numeric: tabular-nums; }

@@ -14,7 +14,7 @@
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const UI = () => window.V5UI, C = () => window.V5UI && V5UI.C;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const f0 = (x) => (isNum(x) ? Math.round(x).toLocaleString("de-CH") : "–"), f1 = (x) => (isNum(x) ? (Math.round(x * 10) / 10).toFixed(1) : "–");
+  const f0 = (x) => (isNum(x) ? Math.round(x).toLocaleString("de-CH") : "–"), f1 = (x) => (isNum(x) ? (Math.round(x * 10) / 10).toFixed(1).replace(".", ",").replace(/^-(?=0,0$)/, "").replace(/^-/, "−") : "–");   // V9.99.50 zahlenformat-1.0
   const hms = (s) => { if (!isNum(s)) return "–"; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
   const dur = (s) => (isNum(s) ? window.ZEIT.hms(s) : "–");   // V9.79.0 zeitformat-2.0: Dauern wie enduco («1 h 18 min»); hms/hmsL bleiben für Positionen in der Aufzeichnung
   /** V9.26.1: Zeit immer als h:mm:ss – «1:10» heisst bei hms() 1 min 10 s, in den Laktat-Angaben wurde das als 1 h 10 gelesen. */

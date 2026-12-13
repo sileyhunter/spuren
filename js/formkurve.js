@@ -772,7 +772,7 @@
     return { v: FK.VERSIONS.readiness, datum: dateISO, status, gruende: reasons.slice(0, 4).map((r) => r.txt), alle_gruende: reasons, indikatoren: ind, vertrauen, empfehlung: empf,
       harte_einheit: status === "bereit" || status === "normal" ? "möglich" : "nicht empfohlen", nachtdienst: shift };
   };
-  const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString("de-CH");
+  const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString("de-CH").replace(/\./g, ",").replace(/^-/, "−");   // V9.99.50 zahlenformat-1.0
   /* ---------------- Ampel an den eigenen Daten prüfen (ampel-pruefung-1.1; V6.3 1.0) ----------------
    * Gleichmässige 10-min-Blöcke (eb-1.0: Rad um 200 W, Laufen um 5:30/km, je System) zeigen den Puls bei gleicher Leistung. Je Block der
    * Unterschied zum Mittel derselben Blockart in den 60 Tagen davor (mind. 4 Blöcke), gruppiert nach dem Ampel-Stand jenes Morgens

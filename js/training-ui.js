@@ -9,7 +9,7 @@
   const UI = () => window.V5UI, C = () => window.V5UI && window.V5UI.C, D = () => (C() && C().D) || {};
   const R = () => window.RTUI, RT = () => window.RT, TR = () => window.TR, FK = () => window.FK;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const num = (v, d) => (isNum(v) ? Number(v).toLocaleString("de-CH", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) : "–");
+  const num = (v, d) => { if (!isNum(v)) return "–"; const s = Number(v).toLocaleString("de-CH", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/\./g, ",").replace(/^[-−]/, "−"); return /^−0(,0+)?$/.test(s) ? s.slice(1) : s; };   // V9.99.50 zahlenformat-1.0
   const km = (m) => num(m / 1000, m < 10000 ? 1 : 1);
   const dur = (s) => (isNum(s) ? window.ZEIT.hms(s) : "–");   // V9.29.0 zeitformat-1.0
   const tz = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" });

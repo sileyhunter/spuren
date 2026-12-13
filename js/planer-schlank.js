@@ -81,7 +81,7 @@
   PS.magnetBrauchtZustimmung = (sport, consent) => { const c = consent || {}; return sport === "skitour" ? !c.skirouten : !c.routing; };
 
   /* Untere Leiste: km · ↑ · ↓ · Zeit */
-  const dez = (n, d) => Number(n).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const dez = (n, d) => Number(n).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\./g, ",").replace(/^-/, "−");   // V9.99.50 zahlenformat-1.0
   PS.zeit = (s) => (!isNum(s) || s < 0 ? null : ZEIT.hms(s));   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   PS.leiste = function (r) {
     if (!r || !isNum(r.laenge_m)) return null;

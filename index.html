@@ -2327,6 +2327,9 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <!-- V9.99.51 «Bestleistungen» als Blatt (js/bestleistungen.js = Anordnung ohne neue Rechnung, js/bestleistungen-ui.js = Blätter) -->
 <script src="js/bestleistungen.js"></script>
 <script src="js/bestleistungen-ui.js"></script>
+<!-- V9.99.53 «Körper und Energie» als Blätter (js/koerper.js = Rechnung ohne DOM, js/koerper-ui.js = Blätter); die bisherige Seite bleibt über «Alle Details ansehen» -->
+<script src="js/koerper.js"></script>
+<script src="js/koerper-ui.js"></script>
 <script src="js/trainingseffekt.js"></script>
 <script src="js/v81.js"></script>
 <script src="js/v81-ui.js"></script>
@@ -2472,7 +2475,7 @@ const POINT_CATS = {
 const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const DAY = 864e5;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (n, d = 0) => (n == null || !isFinite(n)) ? "–" : Number(n).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n, d = 0) => { if (n == null || !isFinite(n)) return "–"; const s = Number(n).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\./g, ",").replace(/^[-−]/, "−"); return /^−0(,0+)?$/.test(s) ? s.slice(1) : s; };   // V9.99.51 zahlenformat-1.0: Komma und typografisches Minus wie auf den neuen Blättern (AB.zahl), kein «−0»
 const pd = (s) => { const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };

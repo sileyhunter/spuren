@@ -9,7 +9,7 @@ const path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
 test("sw.js: Cache-Name V9.99.47", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco)-2026-12-1[23]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper)-2026-12-1[23]"/);
 });
 
 test("Optionen für heute: nur ein Satz zum Zustand, kein Erklärabsatz, keine internen Kürzel auf dem Blatt", () => {

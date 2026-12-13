@@ -8,7 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const FK = () => window.FK;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const num = (v, d = 0) => (v == null || !isFinite(v) ? "–" : Number(v).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const num = (v, d = 0) => { if (v == null || !isFinite(v)) return "–"; const s = Number(v).toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\./g, ",").replace(/^[-−]/, "−"); return /^−0(,0+)?$/.test(s) ? s.slice(1) : s; };   // V9.99.50 zahlenformat-1.0: Komma, typografisches Minus
   const isoToday = () => C.iso(C.today);
   const dch = (s) => (s ? C.dateCH(s) : "–");
   V.esc = esc; V.num = num; V.$ = $;
