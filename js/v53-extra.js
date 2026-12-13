@@ -103,6 +103,8 @@
   }
   const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  /** V9.99.54 (tagebuch-3.0): Wochenstunden als «9:06» (eine Zeile, nie umgebrochen); im Beschrieb bleibt «9 h 6 min». */
+  const hm = (sec) => { const m = Math.round((sec || 0) / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
   function diary(C) {
     const box = $("v53-diary"); if (!box) return;
     const wk0 = new Date(weekKey(C.today)), SP = ["schwimm", "rad", "lauf", "ski", "wandern", "andere"].filter((k) => C.SPORTS[k]);
@@ -120,23 +122,27 @@
         const lab = `${C.dateCH(k)}: ${o.n} ${o.n === 1 ? "Aktivität" : "Aktivitäten"}, ${C.hmm(o.s)}, meist ${(C.SPORTS[sp] || C.SPORTS.andere).label}`;
         cells.push(`<button type="button" class="tb-tag" data-tbtag="${k}" aria-label="${esc(lab)} – Tag öffnen" title="${esc(lab)}"><i class="on" style="--r:${r.toFixed(1)}px;--c:${(C.SPORTS[sp] || C.SPORTS.andere).color}"></i></button>`);
       }
-      rows.push(`<div class="v53-wk"><span>${start.getDate()}.${start.getMonth() + 1}.</span>${cells.join("")}<b>${C.hmm(tot)}</b></div>`);
+      rows.push(`<div class="v53-wk"><span>${start.getDate()}.${start.getMonth() + 1}.</span>${cells.join("")}<b title="${esc(C.hmm(tot))}">${hm(tot)}</b></div>`);
     }
     const legende = `<div class="tb-legende" aria-label="Farben der Sportarten">${SP.filter((k) => !TB.sport || k === TB.sport).map((k) => `<span><i style="--c:${C.SPORTS[k].color}"></i>${esc(C.SPORTS[k].label)}</span>`).join("")}</div>`;
     const liste = A.filter((a) => a.date >= von && a.date <= C.iso(C.today)).sort((x, y) => (y.date + (y.start || "")).localeCompare(x.date + (x.start || "")));
-    const zeile = (a) => { const d = new Date(a.date + "T12:00:00"), s = C.SPORTS[a.sport] || C.SPORTS.andere;
-      const z = [C.hmm(effS(C, a)), a.km ? C.fmt(a.km, 1) + " km" : "", a.hm ? C.fmt(a.hm) + " Hm" : "", isNum(a.tl2 ?? a.tss) ? "TL " + C.fmt(a.tl2 ?? a.tss) : ""].filter(Boolean).join(" · ");
-      return `<li><button type="button" class="tb-akt" data-ex="${esc(a.id)}" aria-label="${esc(a.name || s.label)}, ${C.dateCH(a.date)} – Aktivität öffnen">
-        <span class="tb-d"><b>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</b>${a.start ? `<small>${esc(a.start)}</small>` : ""}</span>
-        <i style="--c:${s.color}" aria-hidden="true"></i><span class="tb-n"><b>${esc(a.name || s.label)}</b><small>${esc(z)}</small></span></button></li>`; };
-    box.innerHTML = `<div class="tb-filter"><label>Sportart <select id="tb-sport">${[["", "Alle Sportarten"]].concat(SP.map((k) => [k, C.SPORTS[k].label])).map(([v, n]) => `<option value="${v}"${v === TB.sport ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
+    const zeile = (a) => { const d = new Date(a.date + "T12:00:00"), s = C.SPORTS[a.sport] || C.SPORTS.andere, tl = a.tl2 ?? a.tss;
+      const z = [`${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`, a.start || "", C.hmm(effS(C, a)), a.km ? C.fmt(a.km, 1) + " km" : "", a.hm ? C.fmt(a.hm) + " Hm" : ""].filter(Boolean).join(" · ");
+      return `<li><button type="button" class="td-e" data-ex="${esc(a.id)}" aria-label="${esc(a.name || s.label)}, ${C.dateCH(a.date)} – Aktivität öffnen">
+        <span class="td-ei" style="--tdc:${s.color}">${window.V6 ? V6.sportIcon(a.sport, 20) : ""}</span><span class="td-et"><b>${esc(a.name || s.label)}</b><small>${esc(z)}</small></span>${isNum(tl) && tl > 0 ? `<span class="td-el"><b>${C.fmt(tl)}</b><small>TL</small></span>` : ""}</button></li>`; };
+    /* V9.99.54: Sportart über die Pille unten rechts (Auswahlblatt mit allen Sportarten); ohne js/filterwahl-ui.js bleibt die Auswahlliste */
+    const SPOPT = [{ k: "", w: "Alle Sportarten", icon: "analyse" }].concat(SP.map((k) => ({ k, w: C.SPORTS[k].label, sport: k }))), pille = !!(window.FWUI && FWUI.bereit());
+    box.innerHTML = `${pille ? "" : `<div class="tb-filter"><label>Sportart <select id="tb-sport">${[["", "Alle Sportarten"]].concat(SP.map((k) => [k, C.SPORTS[k].label])).map(([v, n]) => `<option value="${v}"${v === TB.sport ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>`}
       ${legende}
       <div class="v53-wk head"><span></span>${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((x) => `<em>${x}</em>`).join("")}<b>h</b></div>${rows.join("")}
       <p class="hint">Kreisgrösse = Bewegungszeit des Tages (ohne Halte), Farbe = Sportart mit der meisten Zeit. Tag antippen: alle Aktivitäten des Tages.</p>
       <div class="row tb-mehr"><button type="button" class="btn" id="tb-mehr">8 Wochen mehr</button>${TB.wochen > 8 ? `<button type="button" class="btn" id="tb-weniger">Nur 8 Wochen</button>` : ""}</div>
       <h3 class="mini-h">Aktivitäten ${TB.wochen > 8 ? `der letzten ${TB.wochen} Wochen` : "der letzten 8 Wochen"} (${liste.length})</h3>
-      ${liste.length ? `<ul class="tb-liste">${liste.map(zeile).join("")}</ul>` : `<p class="hint">Keine Aktivitäten${TB.sport ? " dieser Sportart" : ""} in diesem Zeitraum.</p>`}`;
-    $("tb-sport").onchange = (e) => { TB.sport = e.target.value; store.set("sf.tb.sport", TB.sport); streak(C); diary(C); };
+      ${liste.length ? `<ul class="td-liste tb-liste">${liste.map(zeile).join("")}</ul>` : `<p class="hint">Keine Aktivitäten${TB.sport ? " dieser Sportart" : ""} in diesem Zeitraum.</p>`}`;
+    const setze = (k) => { if (k === TB.sport) return; TB.sport = k; store.set("sf.tb.sport", TB.sport); streak(C); diary(C); };
+    if (pille) FWUI.pille("view-tagebuch", { text: FWUI.wort(SPOPT, TB.sport) || "Alle Sportarten", sport: TB.sport, icon: "analyse", label: `Sportart wählen: ${FWUI.wort(SPOPT, TB.sport) || "Alle Sportarten"}`,
+      klick: () => FWUI.blatt({ titel: "Sportart", optionen: SPOPT, aktuell: TB.sport, zurueck: setze }) });
+    else { const sel = $("tb-sport"); if (sel) sel.onchange = (e) => setze(e.target.value); }
     $("tb-mehr").onclick = () => { TB.wochen = Math.min(104, TB.wochen + 8); diary(C); };
     const w8 = $("tb-weniger"); if (w8) w8.onclick = () => { TB.wochen = 8; diary(C); };
     box.querySelectorAll("[data-tbtag]").forEach((b) => (b.onclick = () => { if (window.APP && window.APP.tagBlatt) window.APP.tagBlatt(b.dataset.tbtag); }));

@@ -178,7 +178,7 @@ test("Einbindung: index.html, Service Worker, CSS nur mit Variablen", () => {
   assert.ok(ix.indexOf("js/bestleistungen.js") > 0 && ix.indexOf("js/bestleistungen.js") < ix.indexOf("js/bestleistungen-ui.js"), "Rechnung vor Oberfläche");
   assert.ok(ix.indexOf("js/bestleistungen-ui.js") > ix.indexOf("js/schwimmen-blatt-ui.js"));
   assert.ok(sw.includes('"js/bestleistungen.js"') && sw.includes('"js/bestleistungen-ui.js"'));
-  assert.match(sw, /const CACHE = "notebook-v99951-bestleistungen-2026-12-12"|const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"/);
+  assert.match(sw, /const CACHE = "notebook-v99951-bestleistungen-2026-12-12"|const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"/);
   const block = css.slice(css.indexOf("/* V9.99.51 bestleistungen-blatt-1.0"));
   assert.ok(block.length > 300);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|hsl\(/.test(block), "keine festen Farben");

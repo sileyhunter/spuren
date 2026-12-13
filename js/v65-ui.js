@@ -13,6 +13,8 @@
   const STUFE_WORT = { alles: "hart", schwelle: "Schwelle", locker: "locker", offen: "offen" };
   const spFarbe = (sp) => `var(--sp-${["rad", "lauf", "schwimm"].includes(sp) ? sp : "andere"})`;
   const F = { sport: "alle", suche: "", stufe: "alle" };
+  const STUFEN = [["alle", "alle Stufen"], ["alles", "hart"], ["schwelle", "Schwelle"], ["locker", "locker"], ["offen", "offen"]];
+  const STUFEN_OPT = [{ k: "alle", w: "Alle Stufen", icon: "analyse" }, { k: "alles", w: "Hart" }, { k: "schwelle", w: "Schwelle" }, { k: "locker", w: "Locker" }, { k: "offen", w: "Offen" }];
   let C = null, E = [], ZEIGEN = 30;
   const STUFE = new Map();
 
@@ -57,12 +59,13 @@
     }
     E = V65().eintraege(B, C.D.activities || []);
     const S = V65().stand(B, E);
+    const pille = !!(window.FWUI && FWUI.bereit());   // V9.99.54: Stufe über die Pille unten rechts, sonst bleibt die Auswahlliste
     box.innerHTML = `<div class="kv bib-kv"><div><b>${S.n}</b><span>Workouts seit ${esc(dch(S.seit))}</span></div><div><b>${S.mitSchritten}</b><span>mit Schritten</span></div>
         <div><b>${S.mitTermin}</b><span>mit Termin</span></div><div><b>${S.gelaufen}</b><span>auf der Uhr gelaufen</span></div></div>
       <p class="bib-je keep">${["rad", "lauf", "schwimm"].map((k) => `<span><i style="background:${spFarbe(k)}"></i>${SPORT_WORT[k]} ${S.je[k]}</span>`).join("")}${S.versionen > S.n ? `<span>${S.versionen - S.n} geänderte Fassung${S.versionen - S.n > 1 ? "en" : ""}</span>` : ""}</p>
       <div class="seg bib-seg" role="group" aria-label="Sportart">${Object.entries(SPORT_WORT).map(([k, w]) => `<button type="button" data-bsp="${k}" aria-pressed="${F.sport === k}">${w}</button>`).join("")}</div>
       <div class="bib-filter"><label class="sr-only" for="bib-suche">Suchen in Titel und Text</label><input id="bib-suche" type="search" placeholder="Suchen (Titel, Text, Übung)" value="${esc(F.suche)}" autocomplete="off">
-        <label class="sr-only" for="bib-stufe">Stufe</label><select id="bib-stufe">${[["alle", "alle Stufen"], ["alles", "hart"], ["schwelle", "Schwelle"], ["locker", "locker"], ["offen", "offen"]].map(([k, w]) => `<option value="${k}"${F.stufe === k ? " selected" : ""}>${w}</option>`).join("")}</select></div>
+${pille ? "" : `<label class="sr-only" for="bib-stufe">Stufe</label><select id="bib-stufe">${STUFEN.map(([k, w]) => `<option value="${k}"${F.stufe === k ? " selected" : ""}>${w}</option>`).join("")}</select>`}</div>
       <ol class="bib-liste" id="bib-liste"></ol>
       <p class="hint">${esc(V65().VERSIONS.liste)} (Daten ${esc((C.D.versions && C.D.versions.enduco_bib && C.D.versions.enduco_bib.v) || "bib-1.0")}): jedes Enduco-Workout, das über Garmin kam – auch wenn es dort
         gelöscht oder geändert wird; eine geänderte Fassung bleibt neben der alten. Datum = Termin im Garmin-Kalender (ab 13.11.2026 gesammelt), sonst der Tag des Exports.
@@ -70,7 +73,10 @@
         Die Schritte älterer Workouts holt das Nacht-Update nach und nach. Stand ${esc(dch(S.stand))}.</p>`;
     box.querySelectorAll("[data-bsp]").forEach((b) => (b.onclick = () => { F.sport = b.dataset.bsp; ZEIGEN = 30; M.zeichnen(); }));
     $("bib-suche").oninput = (ev) => { F.suche = ev.target.value; ZEIGEN = 30; liste(); };
-    $("bib-stufe").onchange = (ev) => { F.stufe = ev.target.value; ZEIGEN = 30; liste(); };
+    const setzeStufe = (k) => { if (k === F.stufe) return; F.stufe = k; ZEIGEN = 30; liste(); };
+    if (pille) FWUI.pille("view-bibliothek", { text: FWUI.wort(STUFEN_OPT, F.stufe) || "Alle Stufen", icon: "analyse", label: `Stufe wählen: ${FWUI.wort(STUFEN_OPT, F.stufe) || "Alle Stufen"}`,
+      klick: () => FWUI.blatt({ titel: "Stufe", optionen: STUFEN_OPT, aktuell: F.stufe, zurueck: (k) => { setzeStufe(k); M.zeichnen(); } }) });
+    else $("bib-stufe").onchange = (ev) => setzeStufe(ev.target.value);
     liste();
     monate();
     uebungen();

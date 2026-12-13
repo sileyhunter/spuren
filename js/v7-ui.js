@@ -623,12 +623,12 @@
       ["bibliothek", null, "plan", "Enduco-Datenbestand", "Alle Enduco-Workouts aus Garmin mit Fassungen und Terminen"],
       ["labor", "mo-woche-card", "intervall", "Woche nach Modell und Enduco", "Vorschlag je Tag neben dem Enduco-Plan, «Ich folge»"],
       ["labor", "vg-card", "trend", "Vorschlag und Enduco über die Wochen", "Wochenweise nachgerechnet"],
-      ["labor", "v56-plan", "check", "Enduco-Workouts auf der Uhr", "Einzelne Workouts: Dauer, Zielbereich, Hauptteil"],
+      ["labor", "v56-plan-card", "check", "Enduco-Workouts auf der Uhr", "Einzelne Workouts: Dauer, Zielbereich, Hauptteil"],
       ["labor", "db-card", "status", "Datenbasis und Prüfung", "Datenqualität, Referenzsatz"],
       ["labor", "method-card", "fokus", "Modellversionen und Rechennachweis", "Trainingslast-Methoden und Versionen"]];
     box.innerHTML = `<div class="card v7-labor-intro"><p>Hier liegt alles, was du nicht täglich brauchst: Rechennachweise, Modellversionen, Methoden und die Enduco-Daten im Einzelnen. Die normale Bedienung kommt ohne diesen Bereich aus.</p></div>
       <ul class="v6-aktionen v7-liste">${L.map(([v, id, ic, t2, s2]) => `<li><button type="button" data-ziel="${v}${id ? "#" + id : ""}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
-    box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => { const [v, id] = b.dataset.ziel.split("#"); if (v === "labor") { const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } else geh(v, id); }));
+    box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => { const [v, id] = b.dataset.ziel.split("#"); if (v === "labor") { if (window.LAUI && LAUI.bereit()) LAUI.karte(id); else { const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } } else geh(v, id); }));
   }
 
   /* ---------------- Seitenleiste ab 1024 px: Abstand oben ---------------- */

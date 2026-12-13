@@ -1877,7 +1877,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
           <div class="row" style="margin-top:10px"><button class="btn" type="button" id="btn-proof">Rechennachweis exportieren</button></div>
           <p class="hint" id="proof-note">Der Export enthält die Rechenschritte mit deinen Zahlen (Form der letzten 10 Tage, Zonen, Belegkennzahlen), aber keine Passwörter, Schlüssel oder Zugangsdaten. Er bleibt auf diesem Gerät, bis du ihn teilst.</p>
         </div>
-      <div class="card w12">
+      <div class="card w12" id="v56-plan-card">
         <div class="card-head"><div><h2>Geplant gegenüber absolviert</h2><div class="sub">Enduco-Workouts, wie sie auf der Uhr ausgeführt wurden: Dauer, Zielbereich, Hauptteil, Gefühl, gleiche Einheit früher</div></div></div>
         <div id="v56-plan"></div>
       </div>
@@ -2245,6 +2245,10 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v5-ui.js"></script>
 <script src="js/v5-ausdauer.js"></script>
 <script src="js/v5-extra.js"></script>
+<!-- V9.99.54 Filterpille unten rechts mit Auswahlblatt (Tagebuch, Bibliothek); ohne den Baustein bleibt die Auswahlliste -->
+<script src="js/filterwahl-ui.js"></script>
+<!-- V9.99.54 Labor: nur das Menü auf der Seite, die Karten öffnen als Blätter (js/labor-ui.js) -->
+<script src="js/labor-ui.js"></script>
 <script src="js/v53-extra.js"></script>
 <script src="js/v55.js"></script>
 <script src="js/v55-schwimmen.js"></script>
@@ -5116,8 +5120,15 @@ const TABS = {
         Object.entries(V).map(([k, v]) => `<tr><td>${esc(NAMES[k] || k)}</td><td>${esc(typeof v === "string" ? v : v.v)}</td><td class="wrap"><small>${esc((v && v.text) || "")}</small></td></tr>`).join("");
       document.getElementById("db-note").textContent = "Referenz-Einheiten und Handwerte liegen verschlüsselt in den Daten. Ändert sich eine Regel, steigt ihre Version, und die Prüfung zeigt, welche gespeicherten Werte sich dadurch ändern würden."
         + (fl.length && fl.at(-1).fehlt && fl.at(-1).fehlt.length ? ` Letzte Nacht ohne FIT: ${fl.at(-1).fehlt.map((x) => dateCH(x.date)).join(", ")}.` : "");
+      window.LABOR_DB = { ok: P ? !!P.ok : null, datum: P ? P.datum : null, einheiten: P ? P.einheiten : null,   // V9.99.54 (labor-blatt-1.0): Quelle für das Blatt «Datenbasis und Prüfung» (Zahlen wie in den Tabellen darunter)
+        rows: [...document.getElementById("db-kv").children].map((d) => [d.querySelector("span").textContent, d.querySelector("b").textContent]), note: document.getElementById("db-note").textContent,
+        einzel: R ? R.einheiten.map((u) => { const a = P && P.a3.find((x) => x.id === u.id), s5 = st(u.id);
+          return { name: u.name, warum: u.warum || "", wie: (u.hand || {}).wie || "", mv: a ? ZEIT.hms(a.mv) : null, hand: a ? ZEIT.hms(a.hand) : null, abw: a ? (a.abw_pct >= 0 ? "+" : "") + fmt(a.abw_pct, 2) + " %" : null, abwOk: a ? !!a.ok : null,
+            stufen: s5 ? `${s5.n} von ${s5.soll_n}` : null, stufenOk: s5 ? !!s5.ok : null, grenze: s5 ? `±${fmt(s5.toleranz, s5.toleranz < 1 ? 1 : 0)} ${s5.toleranz < 1 ? "km/h" : "W"}` : null }; }) : [],
+        regeln: Object.entries(V).map(([k, v]) => ({ name: NAMES[k] || k, v: typeof v === "string" ? v : v.v, text: (v && v.text) || "" })) };
     },
     models() {                          // Daten & Methode: Regelversionen der Seite mit Codeort
+      window.LABOR_MODELLE = MODEL_ROWS();    // V9.99.54 (labor-blatt-1.0): Quelle für das Blatt «Modellversionen und Rechennachweis»
       document.getElementById("t-models").innerHTML = `<tr><th>Bereich</th><th>Version</th><th>Regel</th><th>Codeort</th></tr>` +
         MODEL_ROWS().map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1] || "–")}</td><td class="wrap"><small>${esc(r[2])}</small></td><td class="wrap"><small><code>${esc(r[3])}</code></small></td></tr>`).join("");
     },

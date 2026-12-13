@@ -3132,3 +3132,32 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .ko-v { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .ko-v > span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .ko-v b { font: 700 16px/1.2 var(--f-display); color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* V9.99.54 filterwahl-1.0 / tagebuch-3.0: Filterpille unten rechts (Tagebuch, Bibliothek), Auswahlblatt ohne Symbol-Spalte, Wochenstunden in einer Zeile, Aktivitätenliste wie in den Trainingsdaten */
+.fw-platz { height: 84px; }
+.fw-slot { position: sticky; bottom: 0; height: 0; z-index: 5; pointer-events: none; }
+.fw-slot .fw-pille { position: absolute; right: 16px; bottom: 16px; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 999px; font-weight: 600; box-shadow: var(--shadow); }
+.fw-slot .fw-pille svg { flex: none; }
+.fw-sw.fw-ohne { grid-template-columns: minmax(0, 1fr) 26px; padding-left: 14px; }
+.v53-wk b { white-space: nowrap; }
+.tb-liste.td-liste { gap: 6px; margin: 4px 0 0; }
+
+/* V9.99.54 labor-blatt-1.0: Seite «Labor» nur mit Menü; Karten und Tabellen erscheinen im Blatt ohne eigene Kartenfläche */
+#view-labor.la-menue .dash > .card { display: none; }
+.la-wrap .card { background: none; padding: 0; box-shadow: none; border-radius: 0; }
+.la-wrap .card-head h2 { display: none; }
+.la-wrap .card-head { margin-top: 0; }
+.la-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 4px 0 12px; }
+.la-liste { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.la-z { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; min-height: 52px; padding: 8px 14px; border-radius: 14px; }
+.la-n { flex: 1; min-width: 0; font-weight: 600; }
+.la-w { flex: none; text-align: right; font: 700 18px/1.1 var(--f-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.la-note { margin-top: 12px; }
+.la-e { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.la-einzel { gap: 6px; }
+.la-e > b { font-weight: 600; }
+.la-e small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.la-d { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.la-d > span:first-child { min-width: 0; color: var(--fg); }
+.la-v { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.la-export { margin: 14px 0 4px; }

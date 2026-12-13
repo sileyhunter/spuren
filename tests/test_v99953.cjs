@@ -121,7 +121,7 @@ test("Einbindung: Skripte in index.html (nach schwimmen-blatt-ui, je einmal), Of
   const i = (f) => ix.indexOf(`<script src="${f}"></script>`);
   assert.ok(i("js/analyse-bausteine.js") < i("js/koerper-ui.js") && i("js/kurve.js") < i("js/koerper-ui.js"), "Bausteine und Kurve vor der Oberfläche");
   assert.ok(i("js/schwimmen-blatt-ui.js") < i("js/koerper.js") && i("js/koerper.js") < i("js/koerper-ui.js"));
-  assert.match(sw, /const CACHE = "notebook-v99953-koerper-2026-12-13"/);
+  assert.match(sw, /const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"/);
 });
 
 test("Oberfläche: Hauptblatt mit vier Zeilen, Hook in der Analyse, Zahlenformat in den Anzeigen", () => {
@@ -147,7 +147,7 @@ test("CSS: Block V9.99.53 ohne Farbwerte und ohne verbotene Muster", () => {
 });
 
 test("Doku: CHANGELOG, Punkt in offen-nach-v55, dateien.md nennen koerper-blatt-1.0", () => {
-  assert.match(R("CHANGELOG.md"), /^# Änderungen\s+## V9\.99\.53 .*koerper-blatt-1\.0/);
+  assert.match(R("CHANGELOG.md"), /## V9\.99\.53 .*koerper-blatt-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /V9\.99\.53 .*koerper-blatt-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.53 .*koerper-blatt-1\.0/);
 });
