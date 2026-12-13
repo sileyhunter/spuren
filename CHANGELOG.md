@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.51 · 13.12.2026 · Blatt «Bestleistungen» (bestleistungen-blatt-1.0)
+Silas am 13.12.2026: «auch die Sachen, die man unter Analyse aufklappt, können mehr im enduco-Stil gebaut werden». «Bestleistungen» öffnete bisher die alte Seite «Leistung» mit der Karte samt Chart.js; jetzt ein Blatt wie die anderen. Rechnung und Speicher bleiben unverändert (Lauf-Bestzeiten aus `tools/bestleistungen.py`, Rad-Werte aus `a.pdc`, offizielle Zeiten im Eingang «pb»); die bisherige Karte bleibt über «Alle Details ansehen» erreichbar.
+- **Schalter Laufen | Rad** (startet mit der Sportart des Filters der Analyse, sonst Laufen, wenn es Bestzeiten gibt).
+- **Laufen:** drei Zeilen (10 km, Halbmarathon, Marathon) mit Zeit gross, Datum und Lauf darunter (antippen öffnet die Einheit); gibt es eine offizielle Zeit, steht sie als eigene Zeile mit Anlass und Chip «Resultat» darunter und wird nie mit der Schätzung verrechnet. Zeilen mit ›: «Alle Distanzen» (Bestzeit und letzte 12 Monate je Distanz), «Offizielle Zeit eintragen» (Distanz als Chips, grosses Zeitfeld, Anlass, Datum, Prüfung der Zeit, Speichern ✓; gleicher Eintrag wie auf der bisherigen Seite, ein Neuer überschreibt den alten), «Quelle und Methode».
+- **Rad:** Schalter Draussen | Rolle (nie gemischt), Leistungskurve (Vorjahr, dieses Jahr, letzte 8 Wochen gestrichelt; eigenes SVG, kein Chart.js), darunter je Dauer (5 s bis 2 h) der Bestwert der letzten 12 Monate mit «letzte 8 Wochen: N W · P %» oder «keine Fahrt»; Zeile antippen öffnet die Fahrt; «So wurde gerechnet».
+- Neu: `js/bestleistungen.js` (`BL`, rein, Node-fähig), `js/bestleistungen-ui.js` (`BLUI`); geändert: `js/v7-ui.js` (Zeile «Bestleistungen», Untertitel «Bestzeiten Laufen, Leistungskurve Rad»), `index.html`, `sw.js`, `css/v6.css`; `tests/test_v99951.cjs`, `tools/durchklick_bestleistungen.py` (59 Schritte, Rad-Werte gegen eine unabhängige Nachrechnung).
+- Offen (nur auf dem iPhone zu sehen): Punkt 342 in `docs/offen-nach-v55.md`.
+
 ## V9.99.50 · 13.12.2026 · Laktat-Karte zeigt Rad und Laufen (karte-laktat-sport-1.0)
 Silas am 13.12.2026 (Bild der Analyse): «warum steht da nur Rad? und nicht Laufen zum Beispiel?»
 - **Ursache:** Die kleine Kurve auf der Karte «Laktat und Schwellen» (V9.99.43) zeichnete nur die erste Sportart mit Stufentest, also Rad; Laufen erschien nur, wenn es keinen Rad-Test gab. Der Sportfilter oben rechts galt für die Kurve und die Zahlen nicht.

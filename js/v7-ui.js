@@ -274,7 +274,7 @@
       ["ausdauer", "energie", "Ausdauer und Verpflegung", "Ermüdungsresistenz, lange Ausfahrt, Koppelläufe, Train your Gut"],
       ["tagebuch", "ablauf", "Aktivitäten", "Serie und Trainingstagebuch – jede Einheit im Explorer"],
       ["rennen", "flagge", "Rennen", "Vergangene Wettkämpfe, Serien im Vergleich, Einordnung gegen deine Zonen"],
-      ["leistung#bests-card", "flagge", "Bestleistungen", "Lauf-Bestzeiten aus den Sekundenwerten"],
+      ["leistung#bests-card", "flagge", "Bestleistungen", "Bestzeiten Laufen, Leistungskurve Rad"],
       ["umfang#year-card", "kalender", "Jahresstatistik", "Jahre im Vergleich"],
       ["schwimmen", "schwimm", "Schwimmen", "CSS-Tests und Technikübungen"],
       ["koerper", "beine", "Körper und Energie", "Gewicht, Energiebilanz, Makros"]];
@@ -306,6 +306,7 @@
       if (b.dataset.ziel === "umfang" && window.UMUI) { UMUI.menue({ sport: FS, detail: (id) => geh("umfang", id || undefined) }); return; }   // V9.99.40: Menü mit Blättern (Trainingsdaten, Wochenlast, Jahresziele, Jahresstatistik, Jahre im Vergleich, Erholung und Körper); die bisherige Seite bleibt über «Alle Details ansehen»
       if (b.dataset.ziel === "ausdauer" && window.ADUI) { ADUI.blatt({ detail: (id) => geh("ausdauer", id || undefined) }); return; }   // V9.99.42: Blatt «Ausdauer und Verpflegung» mit fünf Zeilen; die bisherige Seite bleibt über «Alle Details ansehen»
       if (b.dataset.ziel === "rennen" && window.RBUI) { RBUI.blatt({ detail: () => geh("rennen") }); return; }   // V9.99.49: Blatt «Rennen» (Liste nach Jahr, Einzelblatt, Vergleich); die bisherige Seite bleibt über «Alle Details ansehen»
+      if (b.dataset.ziel === "leistung#bests-card" && window.BLUI) { BLUI.blatt({ sport: FS, detail: () => geh("leistung", "bests-card") }); return; }   // V9.99.51: Blatt «Bestleistungen» (Laufen: Bestzeiten, Rad: Leistungskurve); die bisherige Karte bleibt über «Alle Details ansehen»
       if (b.dataset.ziel === "schwimmen" && window.SBUI) { SBUI.blatt({ detail: () => geh("schwimmen") }); return; }   // V9.99.49: Blatt «Schwimmen» (CSS, Zonen, Test eintragen, Übungen); die bisherige Seite bleibt über «Alle Details ansehen»
       if (b.dataset.ziel === "reaktionen" && window.RAUI) { RAUI.blatt({ detail: (id) => geh("reaktionen", id || undefined) }); return; }   // V9.99.42: Blatt «Deine Reaktionen» mit vier Zeilen; die bisherige Seite bleibt über «Alle Details ansehen»
       if (b.dataset.ziel === "umfang#year-card" && window.UMUI) { UMUI.statistik({ detail: (id) => geh("umfang", id || "year-card") }); return; }   // V9.99.40: «Jahresstatistik» in «Weitere Analysen» als Blatt

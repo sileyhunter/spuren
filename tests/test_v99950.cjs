@@ -38,8 +38,8 @@ test("Filterlogik wie im Quelltext: Alle und Schwimmen beide Zeilen, Rad oder La
 });
 
 test("Service Worker, Doku und Durchklick", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99950-laktat-karte-2026-12-12"/);
-  assert.match(R("CHANGELOG.md"), /^# Änderungen\n\n## V9\.99\.50 · 13\.12\.2026 · Laktat-Karte zeigt Rad und Laufen \(karte-laktat-sport-1\.0\)/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99950-laktat-karte-2026-12-12"|const CACHE = "notebook-v99951-bestleistungen-2026-12-12"/);
+  assert.match(R("CHANGELOG.md"), /## V9\.99\.50 · 13\.12\.2026 · Laktat-Karte zeigt Rad und Laufen \(karte-laktat-sport-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n341\. \*\*V9\.99\.50 Laktat-Karte/);
   const dk = R("tools/durchklick_analyse.py");
   assert.ok(dk.includes("Laktat-Karte") && dk.includes('data-ziel="laktat"'), "Durchklick prüft die Karte");
