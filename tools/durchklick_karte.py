@@ -75,6 +75,35 @@ def ebenen_auf(seite):
         seite.click("#btn-layers"); seite.wait_for_timeout(300)
 
 
+REITER_KARTE = ('[data-base', '#lay-base', '#lay-ausland')
+REITER_SPUREN = ('#mode-heat', '#heat-jahr', '#heat-4w', '#mode-sport', '[data-heat', '[data-look', '#heat-look')
+REITER_EBENEN = ('[data-vorlage', '#lay-vorlagen', '#lay-punkte', '[data-pt', '#btn-wind', '#lay-mehr', '[data-ov', '#btn-3d')
+
+
+def reiter_fuer(sel):
+    """V9.99.55 karte-einfach-2.0: das Ebenen-Blatt hat drei Reiter; welcher Reiter gehört zum angeklickten Element?"""
+    for namen, reiter in ((REITER_KARTE, "karte"), (REITER_SPUREN, "spuren"), (REITER_EBENEN, "ebenen")):
+        if any(n in sel for n in namen):
+            return reiter
+    return None
+
+
+def mit_reitern(seite):
+    """Packt seite.click so ein, dass vor einem Tipp auf ein Element im Ebenen-Blatt der passende Reiter offen ist (nur wenn das Blatt offen ist)."""
+    orig = seite.click
+
+    def klick(sel, *a, **k):
+        if isinstance(sel, str) and "#lay-aktiv" in sel:
+            seite.evaluate("() => { const d = document.getElementById('lay-deck'); if (d) d.open = true; }")
+        r = reiter_fuer(sel) if isinstance(sel, str) else None
+        if r:
+            erg = seite.evaluate("(t) => { const l = document.getElementById('layers'); if (!l || l.hidden) return 'zu'; if (typeof ebenenReiter !== 'function') return 'keine Funktion'; ebenenReiter(t); return 'ok ' + t; }", r)
+            if erg != 'ok ' + r: print('REITER?', sel, r, erg)
+        return orig(sel, *a, **k)
+    seite.click = klick
+    return seite
+
+
 def ebenen_zu(seite):
     if not seite.evaluate("document.getElementById('layers').hidden"):
         seite.click("#btn-layers"); seite.wait_for_timeout(300)
@@ -170,7 +199,7 @@ def main():
         br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"], headless=True)
         for name, w, h, farbe in (("handy-dunkel", 390, 844, "dark"), ("handy-hell", 390, 844, "light"), ("desktop", 1280, 800, "dark")):
             ctx = br.new_context(viewport={"width": w, "height": h}, color_scheme=farbe, service_workers="block", geolocation={"latitude": 47.0, "longitude": 9.0}, permissions=["geolocation"])
-            seite = ctx.new_page()
+            seite = mit_reitern(ctx.new_page())
             seite.on("console", lambda m: konsole.append(f"[{name}] {m.text}") if m.type == "error" else None)
             seite.on("pageerror", lambda e: konsole.append(f"[{name}] Seitenfehler: {e}"))
 
@@ -214,8 +243,15 @@ def main():
             pruefe(f"{name}: Aktive Ebenen zeigt Grundkarte (Start: Landeskarte s/w)", "Landeskarte s/w" in K("document.getElementById('lay-aktiv').textContent"))
             # V9.44.0 ebenen-kacheln-1.0 / grundkarten-sw-1.0 (K3): Kacheln, Startkarte schwarz-weiss, kein CARTO mehr
             ZAEHL_BLATT = "(() => { const p = document.getElementById('layers'); p.scrollTop = 0; const r = p.getBoundingClientRect(); return [...p.querySelectorAll('button, input, select, summary')].filter((e) => { if (e.closest('[hidden]') || e.closest('details:not([open]) > :not(summary)')) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 && b.left >= r.left - 1 && b.right <= r.right + 1; }).map((e) => (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 18)); })()"
-            ol = K(ZAEHL_BLATT)
-            pruefe(f"{name}: Ebenen-Blatt: höchstens 10 Bedienelemente ohne Blättern (Zähler)", len(ol) <= 10, f"{len(ol)}: {ol}")
+            ohne_reiter = lambda l: [x for x in l if x not in ('Karte', 'Spuren', 'Ebenen')]      # die Reiterleiste ist die Navigation, nicht der Inhalt des Reiters
+            ol = ohne_reiter(K(ZAEHL_BLATT))
+            pruefe(f"{name}: Ebenen-Blatt, Reiter «Karte»: höchstens 10 Bedienelemente ohne Blättern (Zähler)", len(ol) <= 10, f"{len(ol)}: {ol}")
+            for rt in ("spuren", "ebenen"):      # V9.99.55 karte-einfach-2.0: auch die beiden anderen Reiter haben höchstens 10 Bedienelemente ohne Blättern
+                seite.evaluate(f"ebenenReiter('{rt}')")
+                ol2 = ohne_reiter(K(ZAEHL_BLATT))
+                pruefe(f"{name}: Ebenen-Blatt, Reiter «{rt.capitalize()}»: höchstens 10 Bedienelemente ohne Blättern (Zähler)", len(ol2) <= 10, f"{len(ol2)}: {ol2}")
+            pruefe(f"{name}: Ebenen-Blatt: drei Reiter Karte · Spuren · Ebenen, genau einer ist gewählt, nur dessen Inhalt ist sichtbar", K("(() => { const t = [...document.querySelectorAll('#lay-tabs [data-lt]')]; const p = [...document.querySelectorAll('#layers .lay-pane')]; return t.map((b) => b.textContent.trim()).join() === 'Karte,Spuren,Ebenen' && t.filter((b) => b.getAttribute('aria-selected') === 'true').length === 1 && p.filter((e) => !e.hidden).length === 1 && p.length === 3; })()"))
+            seite.evaluate("ebenenReiter('karte')")
             pruefe(f"{name}: Kartentyp: zwölf Kacheln unter «Schweiz» und «Ausland», alle sichtbar ohne Wischen, jede mit Länderkürzel; Start = Landeskarte s/w", K("(() => { const k = [...document.querySelectorAll('#lay-base .ebk[data-base]')], r = document.getElementById('lay-base'); return r.scrollWidth <= r.clientWidth + 2 && r.querySelectorAll('.lay-h2').length === 2 && k.length === 12 && k.every((b) => b.querySelector('.kp').dataset.land) && document.querySelector('#lay-base [data-base=grau]').getAttribute('aria-pressed') === 'true' && document.querySelector('#lay-base [data-base=nacht]').getAttribute('aria-pressed') === 'false'; })()"))
             pruefe(f"{name}: Startkarte: schwarz-weisse Landeskarte sichtbar, Nacht aus, Fläche statt Weltkarte darunter", K("(() => { const L = window.__karte.layers; const v = (i) => L.get(i).layout.visibility; return v('grau') !== 'none' && v('nacht') === 'none' && v('weltHell') !== 'none' && v('weltDunkel') === 'none' && L.get('weltHell').type === 'background'; })()"))
             pruefe(f"{name}: kein CARTO mehr: keine Kachelquelle, keine Adresse, keine Nennung", K("(() => { const s = JSON.stringify([...window.__karte.sources.values()]); return !/carto/i.test(s) && !window.__karte.sources.has('weltDunkel') && !window.__karte.sources.has('weltHell'); })()") and "CARTO" not in K("document.getElementById('lay-quellen-liste').textContent"))
@@ -325,6 +361,7 @@ def main():
             K(CZ)
             seite.click("#btn-layers")
             pruefe(f"{name}: CZ: Blatt hebt «Ausland» hervor, alle Auslandskarten sind sichtbar (kein Wischen nötig)", K("(() => { const r = document.getElementById('lay-base'), h = r.querySelector('.lay-h2[data-region=ausland]'), t = [...r.querySelectorAll('[data-region=ausland].ebk')]; return r.dataset.region === 'ausland' && getComputedStyle(h).display !== 'none' && t.length === 7 && t.every((e) => { const q = e.getBoundingClientRect(); return q.width >= 44 && q.height >= 44 && q.right <= r.getBoundingClientRect().right + 2; }) && r.scrollWidth <= r.clientWidth + 2; })()"))
+            seite.evaluate("ebenenReiter('ebenen')")
             pruefe(f"{name}: CZ: Jagdposten stehen oben im Blatt, nicht unter «Weitere Ebenen»", K("!!document.querySelector('#layers #lay-punkte [data-pt=jagd]') && !document.querySelector('#lay-mehr [data-pt=jagd]') && document.querySelector('#lay-punkte [data-pt=jagd]').offsetParent !== null"))
             pruefe(f"{name}: CZ: Jagdposten anfangs aus", K(f"document.querySelector('{JAGD}').getAttribute('aria-pressed')") == "false")
             seite.click(JAGD)
@@ -667,7 +704,7 @@ def main():
         ERFUNDEN = "TESTSCHLUESSEL_erfunden-0123456789abcdef"
         ERFUNDEN_TF = "TFTESTSCHLUESSEL_erfunden-0123456789"      # V9.46.0: erfundener Thunderforest-Schlüssel
         ctx = br.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", service_workers="block")
-        seite = ctx.new_page()
+        seite = mit_reitern(ctx.new_page())
         seite.on("console", lambda m: konsole.append(f"[mapy] {m.text}") if m.type == "error" else None)
         seite.on("pageerror", lambda e: konsole.append(f"[mapy] Seitenfehler: {e}"))
         angefragt = []

@@ -3161,3 +3161,19 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .la-d > span:first-child { min-width: 0; color: var(--fg); }
 .la-v { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .la-export { margin: 14px 0 4px; }
+
+/* V9.99.55 karte-einfach-2.0: Ebenen-Blatt mit drei Reitern, einheitliche Eingabefelder in der Karte, GPX-Import im Einklapp-Feld */
+.lay-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-2); position: sticky; top: 0; z-index: 2; }
+.lay-tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.lay-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.lay-pane { display: flex; flex-direction: column; gap: 6px; }
+.lay-pane[hidden] { display: none; }
+#view-karte input[type=text], #view-karte input[type=search], #view-karte input[type=number], #view-karte input[type=date], #view-karte input[type=datetime-local], #view-karte input[type=time], #view-karte select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; }
+#view-karte select { padding-left: 12px; padding-right: 8px; text-overflow: ellipsis; }
+#view-karte .gpx-mehr { margin-top: 10px; }
+#view-karte .gpx-mehr > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; }
+#view-karte .gpx-mehr[open] > summary { margin-bottom: 6px; }
+.lay-deck > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; margin: 0; list-style: none; }
+.lay-deck > summary::-webkit-details-marker { display: none; }
+.lay-deck > summary::before { content: "▸"; font-size: 12px; margin-right: 6px; transition: transform .15s; }
+.lay-deck[open] > summary::before { transform: rotate(90deg); }

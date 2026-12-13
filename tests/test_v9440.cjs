@@ -40,7 +40,7 @@ test("Nacht ist die Landeskarte s/w, abgedunkelt (keine eigene Kachelquelle)", (
 
 test("Kartentyp-Kacheln: alle Typen in einer Reihe, je ein Vorschaubild und ein Name, nichts ging verloren", () => {
   const b = blatt();
-  const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-h">Sport-Karten</div>'));
+  const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-pane" id="lp-spuren"'));
   const ids = [...reihe.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["grau", "farbe", "nacht", "winter", "luft", "ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win", "tf_out"]);
   assert.equal([...reihe.matchAll(/class="kp kp-/g)].length, ids.length, "ein Vorschaubild je Kartentyp");
@@ -51,16 +51,16 @@ test("Kartentyp-Kacheln: alle Typen in einer Reihe, je ein Vorschaubild und ein 
 
 test("Sport-Karten: Keine · Skitour · Wandern · Rad · Jagd, «Keine» zuerst und gewählt", () => {
   const b = blatt();
-  const reihe = b.slice(b.indexOf('id="lay-vorlagen"'), b.indexOf('<div class="lay-h">Meine Spuren</div>'));
+  const reihe = b.slice(b.indexOf('id="lay-vorlagen"'), b.indexOf('id="lay-punkte"'));
   const ids = [...reihe.matchAll(/data-vorlage="([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["keine", "skitour", "wandern", "rad", "jagd"]);
   assert.match(reihe, /data-vorlage="keine" aria-pressed="true"/);
   assert.match(HTML, /if \(id === "keine"\)/);
 });
 
-test("Reihenfolge im Blatt: Kartentyp, Sport-Karten, Meine Spuren, Farben, Ebenen, Weitere Ebenen, Gelände, Deckkraft, Quellen", () => {
+test("Reihenfolge im Blatt (ab V9.99.55 drei Reiter): Kartentyp, Meine Spuren, Farben, Sport-Karten, Ebenen, Weitere Ebenen, Gelände, Deckkraft, Quellen", () => {
   const b = blatt();
-  const pos = ["Kartentyp</div>", "Sport-Karten</div>", "Meine Spuren</div>", "Farben der Heatmap</div>", 'id="lay-punkte"', 'id="lay-mehr"', "Gelände</div>", "Deckkraft</div>", 'id="lay-quellen"']
+  const pos = ["Kartentyp</div>", "Meine Spuren</div>", "Farben der Heatmap</div>", "Sport-Karten</div>", 'id="lay-punkte"', 'id="lay-mehr"', "Gelände</div>", "Deckkraft</summary>", 'id="lay-quellen"']
     .map((s) => b.indexOf(s));
   pos.forEach((p, i) => assert.ok(p >= 0, "fehlt Nr. " + i));
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i] > pos[i - 1], "Reihenfolge bei Nr. " + i);
@@ -124,7 +124,7 @@ test("Heatmap-Farben: auf der Landeskarte s/w (hell) gilt die dunklere Rampe, au
 test("V9.44.1: Kartentypen als Gitter mit den Überschriften «Schweiz» und «Ausland» – alle sichtbar, nichts hinter dem Rand versteckt", () => {
   const b = blatt();
   assert.match(b, /class="ebk-reihe ebk-gitter" id="lay-base"/);
-  const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-h">Sport-Karten</div>'));
+  const reihe = b.slice(b.indexOf('id="lay-base"'), b.indexOf('<div class="lay-pane" id="lp-spuren"'));
   assert.match(reihe, /<div class="lay-h2" data-region="ch">Schweiz<\/div>/);
   assert.match(reihe, /<details class="ebk-ausland" id="lay-ausland">\s*<summary class="lay-h2" data-region="ausland">Ausland/);      // V9.44.2: zugeklappt, höchstens 10 Bedienelemente ohne Blättern
   assert.ok(reihe.indexOf('data-region="ch">Schweiz') < reihe.indexOf('data-base="grau"'), "Schweiz steht vor den Schweizer Karten");
@@ -184,7 +184,7 @@ test("V9.44.3: Karten eines einzelnen Landes sagen, dass sie ausserhalb leer sin
 
 test("Service Worker: neuer Speichername und alle Module in der Hülle", () => {
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v9(?:4(4[0-6]|50|6[01]|70|80|90|91|92)-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer|route-loeschen|wind-unten|ringe-whoop|trainingseffekt|thunderforest|ringe-graf|alltag|route-speichern|stand-balken|stundentakt|stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse|884-bremse-watchdog|890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status|992-checkin|993-regler|994-rennen|995-checkin-uebersicht|996-rennen-erfassen|997-status-verlauf|998-trainingsdaten|999-rennen-verlauf|9910-vergleich-enduco|9911-rennen-ueberlagerung|9912-status-aendern|9913-krank-optik|9914-planliste|9915-rennen-offiziell|9917-wochenart-lager|9918-coach-fragt|9919-ergebnis-liste|9920-kopf-klein|9921-urlaub|9922-einstellungen|9923-profil-kopf|9924-plan-ort|9925-krank-rueckkehr|9926-krank-hinweis|9927-coach-ueberschuss|9928-krank-zyklus|9929-coach-genau|9930-coach-bild|9931-intensitaet|9932-ergebnis-bild|9933-laktat|9934-zyklus-mind|9935-umbruch|9936-erholung|9937-phasenblatt|9938-entwicklung|9939-planunter|9940-umfang|9941-heute-enduco|9942-reaktionen-ausdauer|9943-analyse-grafik|9944-profil-liste|9945-profil-blaetter|9946-rennen-schritte|9947-optionen-heute|9948-historie|9949-rennen-schwimmen|9950-laktat-karte|9951-bestleistungen|9952-schrift-enduco|9953-koerper|9954-tagebuch)-/);
+  assert.match(sw, /const CACHE = "notebook-v9(?:4(4[0-6]|50|6[01]|70|80|90|91|92)-(ebenen-kacheln|ebenen-gitter|wind-mitte|grundkarten-leer|route-loeschen|wind-unten|ringe-whoop|trainingseffekt|thunderforest|ringe-graf|alltag|route-speichern|stand-balken|stundentakt|stand-heute)|500-stufen|501-hoehe|510-wetter-reihe|520-tagesform|530-planer-fuss|540-lauf-gang|550-spuren-kacheln|560-wochenurteil|570-ringe-tippen|580-eigene-spuren|590-alltags-puls|591-ro-warnung|600-wetter-wind|610-zone-stufe|620-stufentest|630-text-diaet|640-tests-automatisch|650-planer-ruhig|660-start-schneller|670-lange-strecken|680-teilen-netz|690-lauftest-wende|700-werte-im-graf|710-nachher-in-aktivitaet|720-abstecher-weg|730-testumfeld|740-plan-layout|750-anpassung-leise|760-wiedereinstieg|770-coach-auto|780-wetter-plan|790-zeitformat-enduco|800-roboter|810-woche-start|820-quellen-schrift|830-bib-flaeche|850-einheit-roboter|860-plan-einheit|880-heute-schalter|883-brouter-bremse|884-bremse-watchdog|890-plan-anpassung|891-saison-danach|892-skitour-anschluss|900-trainingslager|901-profilbild|902-rennen|903-mtb-anstieg|904-stufentest-plausibel|910-karte-feinschliff|911-szenarien|920-entscheide|930-pause|940-selbst-gefahren|950-plan-enduco|960-register-enduco|970-plan-entwurf|980-kalender-enduco|990-analyse-filter|991-status|992-checkin|993-regler|994-rennen|995-checkin-uebersicht|996-rennen-erfassen|997-status-verlauf|998-trainingsdaten|999-rennen-verlauf|9910-vergleich-enduco|9911-rennen-ueberlagerung|9912-status-aendern|9913-krank-optik|9914-planliste|9915-rennen-offiziell|9917-wochenart-lager|9918-coach-fragt|9919-ergebnis-liste|9920-kopf-klein|9921-urlaub|9922-einstellungen|9923-profil-kopf|9924-plan-ort|9925-krank-rueckkehr|9926-krank-hinweis|9927-coach-ueberschuss|9928-krank-zyklus|9929-coach-genau|9930-coach-bild|9931-intensitaet|9932-ergebnis-bild|9933-laktat|9934-zyklus-mind|9935-umbruch|9936-erholung|9937-phasenblatt|9938-entwicklung|9939-planunter|9940-umfang|9941-heute-enduco|9942-reaktionen-ausdauer|9943-analyse-grafik|9944-profil-liste|9945-profil-blaetter|9946-rennen-schritte|9947-optionen-heute|9948-historie|9949-rennen-schwimmen|9950-laktat-karte|9951-bestleistungen|9952-schrift-enduco|9953-koerper|9954-tagebuch|9955-karte-einfach)-/);
   for (const f of ["js/karte-ebenen.js", "js/karte-heat.js", "js/karte-filter.js"]) assert.ok(sw.includes(`"${f}"`), "fehlt in sw.js: " + f);
 });
 

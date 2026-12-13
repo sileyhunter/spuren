@@ -242,7 +242,7 @@ test("Speichern: itemAus baut denselben Eintrag wie bisher (Becken, Wasser, Prot
 /* ---------------- Aufbau im Quelltext ---------------- */
 test("sw.js: Cache-Name V9.99.49 und die vier neuen Dateien im Shell", () => {
   const s = R("sw.js");
-  assert.match(s, /const CACHE = "notebook-v99949-rennen-schwimmen-2026-12-12"|const CACHE = "notebook-v99950-laktat-karte-2026-12-12"|const CACHE = "notebook-v99951-bestleistungen-2026-12-12"|const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"/);
+  assert.match(s, /const CACHE = "notebook-v99949-rennen-schwimmen-2026-12-12"|const CACHE = "notebook-v99950-laktat-karte-2026-12-12"|const CACHE = "notebook-v99951-bestleistungen-2026-12-12"|const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"/);
   for (const f of ["rennen-blatt", "rennen-blatt-ui", "schwimmen-blatt", "schwimmen-blatt-ui"]) assert.ok(s.includes(`"js/${f}.js"`), f);
 });
 

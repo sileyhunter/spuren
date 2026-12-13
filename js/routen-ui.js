@@ -225,11 +225,11 @@
           </div>
           <p class="hint" id="pl-gs-stand" role="status"></p>
           <details class="rp-garmin" id="rp-garmin" hidden><summary>So kommt die Strecke auf Fenix und Edge</summary>
-            <ol><li>«GPX herunterladen» tippen: Die Datei landet in der Dateien-App (Downloads).</li>
-              <li>In der Dateien-App die Datei lange drücken → Teilen → Garmin Connect (allenfalls unter «Mehr»).</li>
-              <li>Streckentyp wählen (z. B. Rennrad) und speichern; in Garmin Connect bei der Strecke «An Gerät senden».</li></ol>
-            <p class="hint">Fehlt Garmin Connect im Teilen-Menü, verdrängt es oft eine andere App, die GPX öffnet. Sonst geht es in Garmin Connect im
-              Browser: Training → Strecken → Importieren.</p>
+            <ol><li>«Teilen» tippen und im Teilen-Menü «Connect» (Garmin Connect) wählen.</li>
+              <li>Streckentyp wählen (z. B. Rennradfahren), Vorschau prüfen, «Speichern».</li>
+              <li>In Garmin Connect bei der Strecke «An Gerät senden».</li></ol>
+            <p class="hint">Fehlt «Connect» im Teilen-Menü: «GPX herunterladen», dann in der Dateien-App die Datei lange drücken → Teilen → Connect (allenfalls unter «Mehr»).
+              Sonst geht es in Garmin Connect im Browser: Training → Strecken → Importieren.</p>
             ${SG.UPLOAD_MOEGLICH ? `<p class="hint"><b>Kürzer:</b> «An Garmin senden» bereitet die Strecke nach deinem Ja vor; auf Zuruf im Chat («schick die Strecken») legt Claude sie in Garmin Connect an (nur dort, nie aufs Gerät). Dann in Garmin Connect bei der
               Strecke «An Gerät senden» tippen.</p>` : `<p class="hint">Direkt aus dem Notebook nach Garmin senden geht noch nicht: Der Garmin-Dienst kann die Datei nicht aus dem Notebook übernehmen (am 24.11.2026 geprüft). Bis dahin der Weg oben.</p>`}</details>
         </div>
@@ -2678,7 +2678,7 @@
     const name = $("pl-name").value.trim() || (window.TRUI && window.TRUI.gpxName && window.TRUI.gpxName()) || `${sportDef().label} ${C.dateCH(RS.isoDatum(ST.startUnix) || C.iso(C.today))}`;
     const file = gpxDatei(name);
     const text = gpxText(name);
-    if (alsDatei) { dateiSichern(file, text); msg(`«${file}» gesichert – weiter mit «So kommt die Strecke auf Fenix und Edge».`); $("rp-garmin").open = true; return; }
+    if (alsDatei) { dateiSichern(file, text); msg(`«${file}» gesichert (Dateien → Downloads) – weiter mit «So kommt die Strecke auf Fenix und Edge».`); $("rp-garmin").open = true; return; }
     msg(await C.shareOrDownload(file, text));
   }
   /* ---------------- V9.14.0 gpx-export-2.0 (Routen 7.2): Strecke an Garmin senden ----------------
