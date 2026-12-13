@@ -3223,3 +3223,70 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .sv-sw b { font-weight: 500; }
 .sv-sw { grid-template-columns: 22px minmax(0, 1fr) 24px; gap: 16px; padding: 8px 8px 8px 18px; font: 500 14px/1.2 var(--f-body); }
 .sv-pille, .td-pille { min-height: 50px; padding: 0 22px; font-size: 14px; }
+/* ---------- V9.99.58 kalender-zeile-1.0 (Chat 3 «Kalender wie enduco», Etappe A; Bilder 022, 027, 030 im Massstab 444 Pixel breit gemessen): Phasenkopf als flache Leiste in einer Zeile, kleinere «…»-Knöpfe, ruhigere Zeilen, Mini-Profile niedriger und gestuft. Nur Variablen. ---------- */
+#view-kalender .k4-kopf { padding-bottom: 0; }
+#view-kalender .k4-wbar { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding: 8px 18px 6px; border-radius: 20px 20px 0 0; }
+#view-kalender .k4-wbar b { flex: 1 1 auto; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--wk-text); white-space: normal; }
+#view-kalender .k4-wbar-z, #view-kalender .k4-wbar-z > span { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--wk-text); white-space: nowrap; }
+#view-kalender .k4-wk { padding: 10px 0 6px; align-items: center; }
+#view-kalender .k4-wk b { font-size: 13.5px; font-weight: 600; }
+#view-kalender .k4-wk span { font-size: 11px; font-weight: 700; }
+#view-kalender .k4-tag { padding: 11px 0 18px; }
+#view-kalender .k4-tk { min-height: 30px; }
+#view-kalender .k4-tk .k4-mehr svg, #view-kalender .k4-wk .rp-ib svg { width: 15px; height: 15px; padding: 2px; }
+#view-kalender .k4-anz { font-size: 12.5px; }
+#view-kalender .k4-e:not(.k4-e-ed) { padding: 6px 0 0; row-gap: 1px; }
+#view-kalender .k4-et b { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+#view-kalender .k4-ez { gap: 1px 10px; }
+#view-kalender .k4-ez span { font-size: 11.5px; line-height: 1.2; }
+#view-kalender .k4-prof { width: 108px; }
+#view-kalender .k4-prof svg { height: 19px; }
+/* Leiste unter dem Raster: Ansichts-Knöpfe niedriger, Schrift kleiner */
+#view-kalender .kal-ans { height: auto; }
+#view-kalender .kal-ans button { width: 42px; height: 34px; min-height: 34px; }
+#view-kalender .kal-leiste { padding: 6px 0 4px; }
+#view-kalender .k4-bearb { font-size: 13px; }
+/* kalender-zeile-1.0, Zyklus (zyklus-karten-1.0): Raster mit kleineren Zahlen, heute als Zahl in Warnfarbe, gewählter Tag weisser Kreis; Wochenzeile schmaler */
+#view-kalender .k4-zg-d span i { width: 24px; height: 24px; font-size: 13.5px; }
+#view-kalender .kal-v7.k4 .k4-zg-d span.heute i, #view-kalender .k4-zg-d span.heute i { background: none; color: var(--race); font-weight: 700; }
+#view-kalender .k4-zg-d span.sel i, #view-kalender .kal-v7.k4 .k4-zg-d span.sel i, #view-kalender .kal-v7.k4 .k4-zg-d span.sel.heute i { background: var(--fg); color: var(--bg); font-weight: 700; }
+#view-kalender .k4-zg-wt span { font-size: 11px; font-weight: 600; }
+#view-kalender .k4-zg .k4-zw, #view-kalender .k4-zg .k4-zw.sel { min-height: 24px; padding: 3px 12px; margin-bottom: 4px; }
+#view-kalender .k4-zg .k4-zw b { font-size: 11px; font-weight: 700; }
+#view-kalender .k4-zg .k4-zw-z { font-size: 11px; font-weight: 600; }
+/* Karten: Titel klein, fett, Grossbuchstaben mit Symbol und ⓘ; Training Load, Bereich, Verfügbarkeit, Fitness, Verteilung und Fokus kompakt */
+#view-kalender .k4-z { padding: 14px 16px; gap: 10px; }
+#view-kalender .k4-zt { display: flex; align-items: center; gap: 6px; margin: 0; font: 700 11px/1.2 var(--f-body); letter-spacing: .02em; text-transform: uppercase; color: var(--tx-titel); }
+#view-kalender .k4-zt > span { flex: 1; min-width: 0; }
+#view-kalender .k4-zi { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -6px -6px -6px 0; padding: 0; border: 0; background: none; color: var(--muted); }
+#view-kalender .k4-zi svg { width: 15px; height: 15px; }
+#view-kalender .k4-zl { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
+#view-kalender .k4-zl b { font: 600 14px/1.2 var(--f-body); font-variant-numeric: tabular-nums; }
+#view-kalender .k4-zl-s { font-size: 11px; color: var(--muted); }
+#view-kalender .k4-zs { margin: 0; font-size: 11.5px; color: var(--muted); }
+#view-kalender .k4-bal-z { grid-template-columns: 62px minmax(0, 1fr) 36px; font-size: 11px; }
+#view-kalender .k4-bal-z b { font-size: 12px; font-weight: 600; }
+#view-kalender .k4-vfz { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; width: 100%; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--fg); text-align: left; font: inherit; }
+#view-kalender .k4-vfz .k4-vf-t { font: 600 13px/1.3 var(--f-body); }
+#view-kalender .k4-vfz b { font: 600 13px/1.3 var(--f-body); color: var(--fg); }
+#view-kalender .k4-vfz svg { width: 14px; height: 14px; color: var(--muted); }
+#view-kalender .k4-vfz .k4-vf-w { grid-column: 1 / -1; margin-top: 2px; font-size: 11.5px; color: var(--warn); }
+#view-kalender .k4-zf { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); align-items: center; gap: 10px; }
+#view-kalender .k4-zf-z { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#view-kalender .k4-zf-z b { font: 700 24px/1.1 var(--f-body); }
+#view-kalender .k4-zf-z span, #view-kalender .k4-zf-z small { font-size: 11px; color: var(--muted); }
+#view-kalender .k4-fit.klein { width: 100%; height: auto; }
+#view-kalender .k4-z3 .k4-stapel, #view-kalender .k4-z4 .k4-stapel { height: 10px; border-radius: 5px; }
+#view-kalender .k4-z .kw-leg { font-size: 11.5px; margin: 0; }
+#view-kalender .k4-chip-b { border: 0; color: var(--fg); font: 500 12px/1.2 var(--f-body); min-height: 28px; cursor: pointer; }
+#view-kalender .k4-chip-b svg { width: 13px; height: 13px; color: var(--muted); }
+.k4-fk-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 10px; }
+.k4-fk-kv > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.k4-fk-kv b { font: 700 18px/1.2 var(--f-body); }
+.k4-fk-kv span { font-size: 11.5px; color: var(--muted); }
+.k4-fk-n { font-size: 12px; color: var(--muted); }
+/* Etappe D: «Anpassen oder neu?» wie enduco 040/041 – Erklärung mittig, klein, gedämpft; die Begriffe fett */
+#v59-ov[data-art="k4-anp"] .k4-anp-t { text-align: center; font-size: 13px; line-height: 1.45; color: var(--muted); margin: 0 0 12px; }
+#v59-ov[data-art="k4-anp"] .k4-anp-t b { color: var(--fg); }
+#v59-ov[data-art="k4-anp"] .te-box > .mp-zeile { margin-top: 6px; }
+#view-kalender .k4-fit.klein .k4-fit-heute { display: none; }

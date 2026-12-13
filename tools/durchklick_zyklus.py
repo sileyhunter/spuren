@@ -115,7 +115,7 @@ def main():
         # «mind.» im Gesamtumfang (V9.99.34, zyklus-mind-1.0): ist die Zahl nur eine Untergrenze, steht nie «unter» oder «im Bereich des Vorschlags»
         tag("2026-12-07"); status("aktiv")
         ZY = """(mo) => { const box = document.createElement('div'), ras = document.createElement('div'); document.body.appendChild(box); document.body.appendChild(ras);
-          try { window.V78UI.zyklus(box, ras, null, null, mo); const k1 = box.querySelector('.k4-z'); const z = k1 ? k1.querySelector('.k4-z-zahl b') : null, h = k1 ? k1.querySelector('p.hint') : null;
+          try { window.V78UI.zyklus(box, ras, null, null, mo); const k1 = box.querySelector('.k4-z'); const z = k1 ? k1.querySelector('.k4-zl b') : null, h = k1 ? k1.querySelector('p.k4-zs') : null;   /* V9.99.58 zyklus-karten-1.0: kompakte Karte, Kurzsatz statt langem Hinweis */
             return { zahl: z ? z.textContent : null, hint: h ? h.textContent : null }; } finally { box.remove(); ras.remove(); } }"""
         import datetime as _dt
         mo0 = _dt.date(2026, 12, 7)

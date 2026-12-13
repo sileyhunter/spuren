@@ -210,9 +210,9 @@
     const W = V6(), S = V66().schaetzung(e, w.bz);
     const q = e.kraft_plan ? "Krafttraining" : e.art === "draussen" ? "draussen" : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
     let prof = ""; try {
-      // V9.3 woche-look-1.0: in der Liste flacher abgestuft wie die Vorlage (lockere Teile nicht als dünne Linie): h' = 0,35 + 0,65 × h
+      // V9.3 woche-look-1.0: in der Liste flacher abgestuft wie die Vorlage (lockere Teile nicht als dünne Linie); V9.99.58 kalender-zeile-1.0: h' = 0,22 + 0,78 × h – Einlaufen etwa 0,37, Z2 0,51, Z3 0,65, VO2max 0,91 wie die Höhen der enduco-Profile (Bilder 027, 039 gemessen)
       const pr = e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? P().profil(e) : null;
-      prof = pr ? W.profilSVG(Object.assign({}, pr, { balken: pr.balken.map((b) => Object.assign({}, b, { h: 0.35 + 0.65 * b.h })) }), { h: 28 }) : "";
+      prof = pr ? W.profilSVG(Object.assign({}, pr, { balken: pr.balken.map((b) => Object.assign({}, b, { h: 0.22 + 0.78 * b.h })) }), { h: 28 }) : "";
     } catch (err) { prof = ""; }
     // V9.3 woche-look-1.0: Schloss und weisses Sportsymbol vor dem Titel, darunter Dauer, Distanz ≈ und TL ≈ mit Abstand; die Quelle steht im Tagesblatt
     const dt = isNum(e.dauer) ? window.ZEIT.min(Math.round(e.dauer)) : "";
@@ -490,8 +490,8 @@
   function anpassenBlatt(mo) {
     const W = V6();
     const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Anpassen oder neu?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
-      <p><b>Anpassen</b> zeigt einen anderen Wochenplan, der zu deinen Angaben passt. Zeit und Sportarten, die du für einen Tag eingestellt hast, gelten als Grenze; gesperrte und vergangene Tage und deine eigenen Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
-      <p><b>Neu</b> setzt die Woche zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, und die Seite zeigt den besten Plan. Mit ↶ stellst du alles wieder her.</p>
+      <p class="k4-anp-t"><b>Anpassen</b> zeigt einen anderen Wochenplan, der zu deinen Angaben passt. Zeit und Sportarten, die du für einen Tag eingestellt hast, gelten als Grenze; gesperrte und vergangene Tage und deine eigenen Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
+      <p class="k4-anp-t"><b>Neu</b> setzt die Woche zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, und die Seite zeigt den besten Plan. Mit ↶ stellst du alles wieder her.</p>
       <p class="hint">Mehr Trainingszeit und weniger gesperrte Einheiten geben der Seite mehr Freiheit, die Ziele der Woche zu erreichen. Eine Einheit sperrst du mit dem Schloss; sie bleibt bei «Anpassen», aber nicht bei «Neu».</p>
       ${window.V92UI ? `<button type="button" class="mp-zeile" data-k4we><span>${W.icon("kalender", 18)} Woche einstellen – Zeiten, Sportarten, Sperren</span>${W.icon("weiter", 16)}</button>` : ""}
       <div class="blatt-fuss k4-anp-f"><button type="button" class="btn k4-neu" data-k4neu>Neu ${W.icon("loeschen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4anpok>Anpassen ${W.icon("funken", 16)}</button></div>`);
@@ -665,12 +665,12 @@
     if (ds <= h) { const A = P0.FK && P0.PM && P0.PM.length ? P0.FK.pmcMorgen(P0.PM, ds) : null; return A && isNum(A.fitness) ? { f: A.fitness, gemessen: true } : null; }
     const x = P0.tag.get(ds); return x ? Object.assign({ gemessen: false }, x) : null;
   }
-  function fitnessSVG(von, ende, selEnde) {
+  function fitnessSVG(von, ende, selEnde, klein) {
     const P0 = prognose(), h = heute(), pk = [];
     for (let d = V78().montag(von); d <= ende; d = add(d, 7)) { const x = fitAm(d); if (x) pk.push(Object.assign({ d }, x)); }
     if (P0.ziel && !pk.some((x) => x.d === P0.ziel.date)) { const x = fitAm(P0.ziel.date); if (x) pk.push(Object.assign({ d: P0.ziel.date }, x)); }
     if (pk.length < 2) return "";
-    const W0 = 320, H0 = 92, t0 = Date.parse(pk[0].d), t1 = Date.parse(pk[pk.length - 1].d);
+    const W0 = klein ? 200 : 320, H0 = klein ? 70 : 92, t0 = Date.parse(pk[0].d), t1 = Date.parse(pk[pk.length - 1].d);
     const werte = pk.flatMap((x) => [x.f, isNum(x.lo) ? x.lo : x.f, isNum(x.hi) ? x.hi : x.f]), lo = Math.min(...werte) - 2, hi = Math.max(...werte) + 2;
     const X = (d) => (8 + ((Date.parse(d) - t0) / Math.max(1, t1 - t0)) * (W0 - 16)).toFixed(1), Y = (f) => (H0 - 10 - ((f - lo) / Math.max(1, hi - lo)) * (H0 - 22)).toFixed(1);
     const g = pk.filter((x) => x.gemessen), p = pk.filter((x) => !x.gemessen), p0 = g.length ? [g[g.length - 1]].concat(p) : p;
@@ -678,54 +678,89 @@
     const linie = (L, gestr) => (L.length > 1 ? `<polyline points="${L.map((x) => `${X(x.d)},${Y(x.f)}`).join(" ")}" style="fill:none;stroke:var(--mon-fit);stroke-width:2${gestr ? ";stroke-dasharray:4 4" : ""}"/>` : "");
     const sel = pk.find((x) => x.d === selEnde), ziel = P0.ziel ? pk.find((x) => x.d === P0.ziel.date) : null;
     const hx = X(h);
-    return `<svg class="k4-fit" viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Fitness je Woche, gemessen und mit dem Plan fortgeschrieben">${band}
+    return `<svg class="k4-fit${klein ? " klein" : ""}" viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Fitness je Woche, gemessen und mit dem Plan fortgeschrieben">${band}
       <line x1="${hx}" y1="4" x2="${hx}" y2="${H0 - 6}" style="stroke:var(--line);stroke-width:1"/>${linie(g, false)}${linie(p0, true)}
       ${sel ? `<circle cx="${X(sel.d)}" cy="${Y(sel.f)}" r="4.5" style="fill:var(--fg)"/>` : ""}${ziel ? `<circle cx="${X(ziel.d)}" cy="${Y(ziel.f)}" r="4.5" style="fill:var(--race)"/>` : ""}
-      <text x="${hx}" y="${H0 - 1}" text-anchor="middle" style="fill:var(--muted);font-size:10px">heute</text></svg>`;
+      <text class="k4-fit-heute" x="${hx}" y="${H0 - 1}" text-anchor="middle" style="fill:var(--muted);font-size:10px">heute</text></svg>`;
   }
   function balken(L, max, bereich) {
     const p = (x) => Math.max(0, Math.min(100, (100 * x) / max));
     const band = bereich ? `<span class="k4-bal-ber" style="left:${p(bereich[0]).toFixed(1)}%;width:${(p(bereich[1]) - p(bereich[0])).toFixed(1)}%"></span>` : "";
     return L.map(([name, x, art]) => `<div class="k4-bal-z"><span>${esc(name)}</span><span class="k4-bal" aria-hidden="true">${band}<span class="k4-bal-w ${art}" style="width:${p(x).toFixed(1)}%"></span></span><b>${x}</b></div>`).join("");
   }
+  /* V9.99.58 zyklus-karten-1.0 (Chat 3, Bilder 023–026): kompakte Karten wie enduco – Titel klein mit Symbol und ⓘ, die langen Erklärungen stehen hinter ⓘ, Fokus-Chips öffnen ein Blatt. Rechnung unverändert. */
+  const zi = (k, t) => `<button type="button" class="k4-zi" data-k4zi="${k}" aria-label="Erklärung: ${esc(t)}">${V6().icon("info", 16)}</button>`;
+  const FOKUS_TEXT = {
+    z1: "Sehr locker, deutlich unter der ersten Schwelle (LT1): erholt und lockert, ohne neue Ermüdung zu setzen. Auch die Pausen zwischen harten Abschnitten liegen hier.",
+    z2: "Unter LT1, ganze Sätze sprechen ist möglich. Hier entsteht die aerobe Grundlage; der grösste Teil des Trainings liegt in diesem Bereich.",
+    fatmax: "Oberer Teil der Grundlage, knapp unter LT1: gleichmässig und lange haltbar, auch das Renntempo langer Rennen.",
+    z3: "Zwischen LT1 und LT2: zügig, die Atmung wird tiefer. Viel Zeit hier ermüdet mehr als Grundlage, ohne den Reiz harter Intervalle.",
+    sweet: "Oberer Teil zwischen LT1 und LT2, knapp unter der Schwelle: lange haltbar und doch anstrengend, nicht über LT2.",
+    z4: "Um LT2 (im Schwimmen das CSS-Tempo): die höchste Intensität, die sich über längere Zeit halten lässt.",
+    z5: "Über LT2, nahe der maximalen Sauerstoffaufnahme: kurze Abschnitte mit Pausen, alle Wiederholungen gleich stark.",
+    vo2: "Über LT2, nahe der maximalen Sauerstoffaufnahme: kurze Abschnitte mit Pausen, alle Wiederholungen gleich stark.",
+    anaerob: "Deutlich härter als das VO2max-Tempo: sehr kurze, sehr harte Abschnitte mit langen Pausen.",
+    neuro: "Kurze Antritte für Technik und Nervensystem mit langen Pausen – sie sollen schnell machen, nicht müde.",
+    sprint: "Maximale Sprints von wenigen Sekunden, danach ganz locker.",
+  };
+  /** Blatt zu einem Info-Knopf der Zyklus-Karten (ZS.info wird in zyklusKarten gefüllt). */
+  function zyklusInfo(k) {
+    const W = V6(), I = ZS.info && ZS.info[k]; if (!I || !window.V59 || !window.V59.blatt) return;
+    window.V59.blatt("k4-zinfo", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(I.titel)}</h2>${I.sub ? `<p class="sub">${esc(I.sub)}</p>` : ""}</div>${I.html}
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`);
+  }
+  /** Blatt «Fokus Intensität» (Chip in der Karte): Zeit der Zone in dieser Woche und eine kurze Erklärung. */
+  function fokusBlatt(kk) {
+    const W = V6(), F = (ZS.fokus || []).find((x) => x[0] === kk); if (!F || !window.V59 || !window.V59.blatt) return;
+    const gesamt = (ZS.fokus || []).reduce((s2, x) => s2 + x[1], 0), z = (window.V64 && window.V64.FARBE && window.V64.FARBE[kk]) || kk, anteil = gesamt ? Math.round((100 * F[1]) / gesamt) : 0;
+    window.V59.blatt("k4-zfokus", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(ZNAME(kk))}</h2><p class="sub">Fokus Intensität · KW ${W.isoWoche(ZS.mo)}</p></div>
+      <div class="k4-fk-kv"><div><b>${esc(hmT(F[1]))}</b><span>Zeit in der Woche</span></div><div><b>${anteil} %</b><span>der Zeit mit Zielzone</span></div></div>
+      <p class="ek-text">${esc(FOKUS_TEXT[z] || FOKUS_TEXT[kk] || "Zielbereich eines Abschnitts von Mein Plan.")}</p>
+      <p class="ek-text k4-fk-n">Gezählt werden die geplanten Abschnitte aller Einheiten von Mein Plan in dieser Woche, ohne Pausen. Die Grenzen der Zone stehen in deinem aktiven Zonenprofil (Profil → Intensitätszonen).</p>
+      <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button><button type="button" class="btn primary" data-wissen="zonen">Im Wissen nachlesen</button></div>`);
+  }
   function zyklusKarten(mo) {
     const W = V6(), d = zyklusDaten(mo); if (!d) return `<p class="warn-t">Woche nicht berechenbar.</p>`;
-    const h = heute();
-    // 1 Gesamtumfang: TL ≈ Mein Plan und absolviert gegen den Bereich des Vorschlags, Verfügbarkeit
+    const h = heute(); ZS.info = {}; ZS.fokus = d.fokus; ZS.mo = ZS.mo || mo;
+    // 1 Gesamt Umfang: Training Load (TL ≈ Mein Plan und absolviert) gegen den Bereich des Vorschlags, Verfügbarkeit
     const zeilen = [d.plan ? ["Mein Plan", d.plan.tl, "plan"] : null, isNum(d.ist) ? ["absolviert", d.ist, "ist"] : null].filter(Boolean);
     const max = Math.max(1, ...zeilen.map((z) => z[1]), d.bereich ? d.bereich[1] : 0) * 1.12, lage = d.plan ? V78().lage(d.plan.tl, d.bereich, !!d.plan.offen) : null;   // zyklus-mind-1.0: bei «mind.» nur «über» sicher
     const LAGE = { unter: "unter dem Bereich des Vorschlags", im: "im Bereich des Vorschlags", ueber: "über dem Bereich des Vorschlags" };
     const knapp = !d.vfOffen && d.vf > 0 && d.planMin > 0.9 * d.vf;
     const vfWert = d.vfOffen === 7 ? "offen" : `${hmT(d.vf)}${d.vfOffen ? ` + ${d.vfOffen} ${d.vfOffen === 1 ? "Tag" : "Tage"} offen` : ""}`;
-    const k1 = `<div class="card k4-z"><h3 class="abschnitt">${W.icon("uhr", 16)} Gesamtumfang</h3>
-      <div class="k4-z-zahl"><b>${d.plan ? (d.plan.offen ? "mind. " : "") + d.plan.tl : isNum(d.ist) ? d.ist : "–"}</b><span>TL ${d.plan ? "≈ Mein Plan" : "absolviert"}</span>${d.bereich ? `<small>Bereich ${d.bereich[0]}–${d.bereich[1]}</small>` : ""}</div>
+    const wert = d.plan ? (d.plan.offen ? "mind. " : "") + d.plan.tl : isNum(d.ist) ? d.ist : "–";
+    const kurz = lage ? (lage === "offen" ? "TL ≈ ist noch unvollständig." : `Mein Plan liegt ${d.plan.offen ? "schon jetzt " : ""}${LAGE[lage]}.`) : "";
+    ZS.info.umfang = { titel: "Gesamt Umfang", sub: `KW ${W.isoWoche(mo)}`, html: `<p class="ek-text">Training Load (TL ≈) ist eine Schätzung aus deinem Zonenprofil: Mein Plan zählt die geplanten Einheiten, «absolviert» das, was Garmin schon aufgezeichnet hat.</p>
+      ${lage ? `<p class="ek-text">${lage === "offen" ? "TL ≈ von Mein Plan ist noch unvollständig (Einheiten ohne TL ≈): «unter» oder «im Bereich» lässt sich erst mit vollständigen Zahlen sagen." : `Mein Plan liegt ${d.plan.offen ? "schon jetzt " : ""}${esc(LAGE[lage])}.`} Bereich = TL ≈ des Wochenvorschlags (${d.vor.tl}) ± 7,5 % – eigene Festlegung (${esc(V78().VERSIONS.zyklus)}).</p>` : ""}
+      <p class="ek-text">Trainingsverfügbarkeit ist die Summe der Zeiten, die du für die Tage der Woche eingestellt hast. Braucht Mein Plan über 90 % davon, kann das Training leiden.</p>` };
+    const k1 = `<div class="card k4-z k4-z1"><h3 class="abschnitt k4-zt">${W.icon("uhr", 14)}<span>Gesamt Umfang</span>${zi("umfang", "Gesamt Umfang")}</h3>
+      <div class="k4-zl"><span>Training Load</span><b>${esc(String(wert))}</b></div>
       ${zeilen.length ? balken(zeilen, max, d.bereich) : ""}
-      ${lage ? `<p class="hint">${lage === "offen" ? "TL ≈ von Mein Plan ist noch unvollständig (Einheiten ohne TL ≈): «unter» oder «im Bereich» lässt sich erst mit vollständigen Zahlen sagen." : `Mein Plan liegt ${d.plan.offen ? "schon jetzt " : ""}${esc(LAGE[lage])}.`} Bereich = TL ≈ des Wochenvorschlags (${d.vor.tl}) ± 7,5 % – eigene Festlegung (${esc(V78().VERSIONS.zyklus)}).</p>` : ""}
-      <button type="button" class="mp-zeile k4-vf" data-k4vf><span>${knapp ? `<i class="k4-punkt" aria-hidden="true"></i>` : ""}Trainingsverfügbarkeit</span><b>${esc(vfWert)}</b>${W.icon("weiter", 16)}</button>
-      ${knapp ? `<p class="warn-t">Mein Plan braucht ${esc(hmT(d.planMin))} von ${esc(hmT(d.vf))} – dein Training kann leiden, wenn die Zeit knapp ist. Mehr Zeit eintragen oder die Woche anpassen.</p>` : ""}</div>`;
-    // 2 Fitness-Entwicklung (fitness-prognose-1.0)
+      ${d.bereich ? `<div class="k4-zl k4-zl-s"><span>Bereich des Vorschlags</span><span>${d.bereich[0]} – ${d.bereich[1]}</span></div>` : ""}
+      ${kurz ? `<p class="k4-zs">${esc(kurz)}</p>` : ""}
+      <button type="button" class="k4-vf k4-vfz" data-k4vf><span class="k4-vf-t">${knapp ? `<i class="k4-punkt" aria-hidden="true"></i>` : ""}Trainingsverfügbarkeit</span><b>${esc(vfWert)}</b>${W.icon("weiter", 16)}${knapp ? `<small class="k4-vf-w">Mein Plan braucht ${esc(hmT(d.planMin))} von ${esc(hmT(d.vf))} – dein Training kann leiden, wenn die Zeit knapp ist.</small>` : ""}</button></div>`;
+    // 2 Fitness Entwicklung (fitness-prognose-1.0)
     const P0 = prognose(), ende = add(mo, 7), fE = fitAm(ende), z = P0.ziel;
     const von = add(mo < V78().montag(h) ? mo : V78().montag(h), -42), bisC = z ? z.date : P0.bis || add(h, 21);
     const ohne = [...P0.ohne], std = [...P0.stunde];
-    const k2 = `<div class="card k4-z"><h3 class="abschnitt">${W.icon("trend", 16)} Fitness-Entwicklung</h3>
-      <div class="k4-z-zahl">${z ? `<b>≈ ${z.f}</b><span>Fitness am ${esc(z.name)}</span><small>Band ${z.lo}–${z.hi}</small>` : `<b>${fE ? (fE.gemessen ? "" : "≈ ") + Math.round(fE.f) : "–"}</b><span>Fitness Ende der Woche</span>`}</div>
-      ${fitnessSVG(von, bisC, ende)}
-      ${z && fE ? `<p class="kw-leg"><i class="k4-pkt" style="background:var(--fg)"></i>Ende dieser Woche ${fE.gemessen ? "" : "≈ "}${Math.round(fE.f)} · <i class="k4-pkt" style="background:var(--race)"></i>${esc(z.name)} ≈ ${z.f}</p>` : ""}
-      <p class="hint">Bis heute gemessen (pmc-2.1), danach fortgeschrieben (gestrichelt): bis drei Wochen voraus mit Mein Plan (TL ≈), dann mit den Wochenstunden der Steigerung × deiner Last pro Stunde je Sportart. Einheiten ohne TL ≈ (z. B. Tests, Schwimmen ohne CSS-Test) mit deiner Last pro Stunde der Sportart${std.length ? ` (${esc(std.slice(0, 3).join(", "))}${std.length > 3 ? " …" : ""})` : ""}. Band: 7,5 % weniger bzw. mehr Last. Ein Modell (${esc(V78().VERSIONS.prognose)}), keine Vorhersage${ohne.length ? `; nicht gezählt: ${esc(ohne.slice(0, 3).join(", "))}` : ""}.</p></div>`;
-    // 3 Intensitätsverteilung (tid-1.0)
+    ZS.info.fitness = { titel: "Fitness Entwicklung", sub: `KW ${W.isoWoche(mo)}`, html: `<p class="ek-text">Bis heute gemessen (pmc-2.1), danach fortgeschrieben (gestrichelt): bis drei Wochen voraus mit Mein Plan (TL ≈), dann mit den Wochenstunden der Steigerung × deiner Last pro Stunde je Sportart. Einheiten ohne TL ≈ (z. B. Tests, Schwimmen ohne CSS-Test) mit deiner Last pro Stunde der Sportart${std.length ? ` (${esc(std.slice(0, 3).join(", "))}${std.length > 3 ? " …" : ""})` : ""}. Band: 7,5 % weniger bzw. mehr Last. Ein Modell (${esc(V78().VERSIONS.prognose)}), keine Vorhersage${ohne.length ? `; nicht gezählt: ${esc(ohne.slice(0, 3).join(", "))}` : ""}.</p>` };
+    const k2 = `<div class="card k4-z k4-z2"><h3 class="abschnitt k4-zt">${W.icon("trend", 14)}<span>Fitness Entwicklung</span>${zi("fitness", "Fitness Entwicklung")}</h3>
+      <div class="k4-zf"><div class="k4-zf-z">${z ? `<b>≈ ${z.f}</b><span>Fitness am ${esc(z.name)}</span><small>Band ${z.lo}–${z.hi}</small>` : `<b>${fE ? (fE.gemessen ? "" : "≈ ") + Math.round(fE.f) : "–"}</b><span>Fitness Ende der Woche</span>`}</div>${fitnessSVG(von, bisC, ende, true)}</div>
+      ${z && fE ? `<p class="kw-leg"><i class="k4-pkt" style="background:var(--fg)"></i>Ende dieser Woche ${fE.gemessen ? "" : "≈ "}${Math.round(fE.f)} · <i class="k4-pkt" style="background:var(--race)"></i>${esc(z.name)} ≈ ${z.f}</p>` : ""}</div>`;
+    // 3 Intensitätsverteilung im Zyklus (tid-1.0)
     const A = d.drei.anteil, pc = (x) => Math.round(x * 100);
-    const k3 = `<div class="card k4-z"><h3 class="abschnitt">${W.icon("tacho", 16)} Intensitätsverteilung</h3>
+    ZS.info.tid = { titel: "Intensitätsverteilung", sub: `KW ${W.isoWoche(mo)}`, html: `<p class="ek-text">Rad und Laufen nach den Zielen der Abschnitte von Mein Plan (tid-1.0): locker = Z1–Z2 und Renntempo, mittel = Z3, hart = Z4–Z5. Pausen zählen nicht. Schwimmen und Krafttraining sind nicht dabei.</p>` };
+    const k3 = `<div class="card k4-z k4-z3"><h3 class="abschnitt k4-zt">${W.icon("tacho", 14)}<span>Intensitätsverteilung im Zyklus</span>${zi("tid", "Intensitätsverteilung")}</h3>
       ${A ? `<span class="v7-stapel k4-stapel">${[["locker", "--zc-z2"], ["mittel", "--zc-z3"], ["hart", "--zc-z5"]].filter(([k]) => d.drei[k] > 0).map(([k, v]) => `<i style="flex:${d.drei[k]};background:var(${v})"></i>`).join("")}</span>
         <p class="kw-leg"><i style="background:var(--zc-z2)"></i>locker ${pc(A.locker)} % · <i style="background:var(--zc-z3)"></i>mittel ${pc(A.mittel)} % · <i style="background:var(--zc-z5)"></i>hart ${pc(A.hart)} %</p>`
-        : `<p class="hint">${d.gilt ? "Keine geplanten Rad- oder Laufminuten mit Ziel." : "Für diese Woche war kein eigener Plan gespeichert."}</p>`}
-      <p class="hint">Rad und Laufen nach den Zielen der Abschnitte von Mein Plan (tid-1.0): locker = Z1–Z2 und Renntempo, mittel = Z3, hart = Z4–Z5.</p></div>`;
-    // 4 Fokus der Woche
+        : `<p class="hint">${d.gilt ? "Keine geplanten Rad- oder Laufminuten mit Ziel." : "Für diese Woche war kein eigener Plan gespeichert."}</p>`}</div>`;
+    // 4 Fokus Intensitäten: Minuten je Zone, Chips öffnen ein Blatt
     const F = d.fokus, fs = F.reduce((s2, x) => s2 + x[1], 0);
-    const k4 = `<div class="card k4-z"><h3 class="abschnitt">${W.icon("fokus", 16)} Fokus der Woche</h3>
+    ZS.info.fokus = { titel: "Fokus Intensitäten", sub: `KW ${W.isoWoche(mo)}`, html: `<p class="ek-text">Minuten je Zone aus den Abschnitten aller Einheiten von Mein Plan in dieser Woche, ohne Pausen. Eine Zone antippen zeigt ihre Zeit und eine kurze Erklärung.</p>` };
+    const k4 = `<div class="card k4-z k4-z4"><h3 class="abschnitt k4-zt">${W.icon("fokus", 14)}<span>Fokus Intensitäten im Zyklus</span>${zi("fokus", "Fokus Intensitäten")}</h3>
       ${fs ? `<span class="v7-stapel k4-stapel">${F.map(([kk, m]) => `<i style="flex:${m};background:${ZFARBE(kk)}"></i>`).join("")}</span>
-        <p class="k4-chips">${F.slice(0, 6).map(([kk, m]) => `<span class="k4-chip"><i class="zpunkt" style="--zc:${ZFARBE(kk)}"></i>${esc(ZNAME(kk))} · ${esc(hmT(m))}</span>`).join("")}</p>`
-        : `<p class="hint">Keine geplanten Abschnitte.</p>`}
-      <p class="hint">Minuten je Zone aus den Abschnitten aller Einheiten von Mein Plan, ohne Pausen.</p></div>`;
+        <p class="k4-chips">${F.slice(0, 6).map(([kk, m]) => `<button type="button" class="k4-chip k4-chip-b" data-k4fz="${esc(kk)}" style="--zc:${ZFARBE(kk)}"><i class="zpunkt" style="--zc:${ZFARBE(kk)}"></i>${esc(ZNAME(kk))} · ${esc(hmT(m))}${W.icon("info", 14)}</button>`).join("")}</p>`
+        : `<p class="hint">Keine geplanten Abschnitte.</p>`}</div>`;
     return k1 + k2 + k3 + k4;
   }
   function zyklusRaster() {
@@ -761,6 +796,8 @@
       <button type="button" class="btn k4-inliste" data-k4inliste>${V6().icon("kalender", 16)} Tage dieser Woche in der Liste</button>`;
     try { M().wocheBinden(box, ZS.mo, neu); } catch (e) { console.error(e); }
     const v = box.querySelector("[data-k4vf]"); if (v) v.onclick = () => M().verfuegbarkeitWoche && M().verfuegbarkeitWoche(null, ZS.mo);   // V9.2: «Woche einstellen» dieser Woche
+    box.querySelectorAll("[data-k4zi]").forEach((b) => (b.onclick = () => zyklusInfo(b.dataset.k4zi)));       // V9.99.58: ⓘ an den Karten
+    box.querySelectorAll("[data-k4fz]").forEach((b) => (b.onclick = () => fokusBlatt(b.dataset.k4fz)));      // V9.99.58: Fokus-Chip → Blatt
     const l = box.querySelector("[data-k4inliste]"); if (l) l.onclick = () => window.APP && window.APP.kalenderListe && window.APP.kalenderListe(ZS.mo);
   };
   N.stand = () => ({ von: ST.von, bis: ST.bis, sel: ST.sel, offen: ST.offen, ms: ST.ms });
