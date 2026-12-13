@@ -447,6 +447,31 @@
       p.replaceWith(d); d.append(sm, p);
     });
   };
+  /** V9.99.57 blatt-griff-1.0 (enduco: «Ziehen am Griff schliesst das Blatt»): Wer im obersten Streifen des Blatts (Griff und Titelrand) nach unten zieht, schiebt das Blatt mit;
+   *  ab 90 Pixel (oder kurz und schnell ab 30) schliesst es, sonst federt es zurück. Nur bei ganz oben stehendem Inhalt; nach oben ziehen und Scrollen im Inhalt bleiben wie bisher.
+   *  Finger: Touch-Ereignisse (waagrecht/senkrecht entscheidet die erste Bewegung, preventDefault nur beim Ziehen nach unten), Maus: Zeigerereignisse. */
+  const GRIFF = { zone: 36, weit: 90, kurz: 30, zeit: 250 };
+  V.griff = function (ov) {
+    const box = ov && ov.querySelector && ov.querySelector(".te-box"); if (!box) return;
+    let y0 = null, dy = 0, t0 = 0, aktiv = false;
+    const imStreifen = (y) => { const r = box.getBoundingClientRect(); return y - r.top <= GRIFF.zone && box.scrollTop <= 0; };
+    const los = (y, t) => { if (!imStreifen(y)) return false; y0 = y; dy = 0; t0 = t; aktiv = false; return true; };
+    const bewegt = (y) => { if (y0 == null) return false; const d = y - y0; if (!aktiv) { if (d < -4) { y0 = null; return false; } if (d < 6) return false; aktiv = true; } dy = Math.max(0, d); box.style.transition = "none"; box.style.transform = `translateY(${dy}px)`; return true; };
+    const fertig = (t) => {
+      if (y0 == null) return; const war = aktiv; y0 = null; aktiv = false;
+      if (!war) return;
+      if (dy >= GRIFF.weit || (dy >= GRIFF.kurz && t - t0 < GRIFF.zeit)) { V.schliessen(); return; }
+      box.style.transition = "transform .18s ease-out"; box.style.transform = "";
+    };
+    box.addEventListener("touchstart", (e) => { if (e.touches.length === 1) los(e.touches[0].clientY, e.timeStamp); else y0 = null; }, { passive: true });
+    box.addEventListener("touchmove", (e) => { if (e.touches.length === 1 && bewegt(e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
+    box.addEventListener("touchend", (e) => fertig(e.timeStamp), { passive: true });
+    box.addEventListener("touchcancel", () => { if (aktiv) { box.style.transition = "transform .18s ease-out"; box.style.transform = ""; } y0 = null; aktiv = false; }, { passive: true });
+    let maus = false;
+    box.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button !== 0 || !los(e.clientY, e.timeStamp)) return; maus = true; try { box.setPointerCapture(e.pointerId); } catch (x) { /* ohne Capture geht es auch */ } });
+    box.addEventListener("pointermove", (e) => { if (maus) bewegt(e.clientY); });
+    ["pointerup", "pointercancel"].forEach((n) => box.addEventListener(n, (e) => { if (maus) { maus = false; fertig(e.timeStamp); } }));
+  };
   let kurzBeobachter = null;
   function oeffne(art, html) {
     const ov = $("v59-ov"); V._ovArt = art; ov.dataset.art = String(art || "");   // V9.3: Aussehen je Blatt (z. B. Tagesblatt)
@@ -457,6 +482,7 @@
     ov.querySelectorAll("[data-x]").forEach((b) => (b.onclick = V.schliessen));
     ov.onclick = (e) => { if (e.target === ov) V.schliessen(); };
     const h = $("v59-ov-h"); if (h) h.focus();
+    V.griff(ov);
     return ov;
   }
   V.blatt = oeffne;                  // V6.0.1: Blätter für Check-in, Einheit, Optionen, Bereitschaft (js/v6-heute.js)

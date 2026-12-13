@@ -38,7 +38,7 @@ test("Filterlogik wie im Quelltext: Alle und Schwimmen beide Zeilen, Rad oder La
 });
 
 test("Service Worker, Doku und Durchklick", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99950-laktat-karte-2026-12-12"|const CACHE = "notebook-v99951-bestleistungen-2026-12-12"|const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99950-laktat-karte-2026-12-12"|const CACHE = "notebook-v99951-bestleistungen-2026-12-12"|const CACHE = "notebook-v99952-schrift-enduco-2026-12-13"|const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.50 · 13\.12\.2026 · Laktat-Karte zeigt Rad und Laufen \(karte-laktat-sport-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n341\. \*\*V9\.99\.50 Laktat-Karte/);
   const dk = R("tools/durchklick_analyse.py");

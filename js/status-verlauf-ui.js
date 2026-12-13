@@ -17,6 +17,16 @@
   const FTXT = Object.fromEntries(FILTER);
   const FKURZ = { "": "Alle", rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" };
   const FARBE = { wenig: "--info", ueblich: "--good", hoch: "--warn", sehr: "--bad" };   // Farbe je Stufe (Variablen der Seite)
+  /** Ein Satz je Stufe für «So liest du den Status» (eigene Worte, eigene Stufen). */
+  const STUFEN_SATZ = {
+    wenig: "Du hast zuletzt deutlich weniger trainiert als in den Wochen davor. Gut zum Erholen; bleibt es lange so, lässt die Fitness nach.",
+    ueblich: "Deine Last liegt nahe an dem, was du gewohnt bist. Hier bewegst du dich in den meisten Wochen.",
+    hoch: "Du trainierst mehr als gewohnt. Für kurze, harte Phasen in Ordnung; plane danach Erholung ein.",
+    sehr: "Deutlich mehr als gewohnt. Nur kurz sinnvoll; achte auf Schlaf, Erholung und die nächsten Einheiten.",
+  };
+  U.stufenSatz = STUFEN_SATZ;
+  /** Bereich einer Stufe als Kurztext: «unter 0,8», «0,8–1,3», «über 1,5». */
+  U.bereich = (g) => (g.von == null ? `unter ${komma(g.bis, 1)}` : g.bis == null ? `über ${komma(g.von, 1)}` : `${komma(g.von, 1)}–${komma(g.bis, 1)}`);
   const kurz = (iso) => `${+String(iso).slice(8, 10)}.${+String(iso).slice(5, 7)}.`;
   const achsText = (iso, lang) => (lang ? `${kurz(iso)}${String(iso).slice(2, 4)}` : kurz(iso));
   const lang = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
@@ -145,7 +155,7 @@
       const gv = AX.map((a) => `<i class="sv-gv" style="left:${(SV().breite(a.i, n) * 100).toFixed(2)}%"></i>`).join("");
       const achse = AX.map((a) => `<span style="left:${(SV().breite(a.i, n) * 100).toFixed(2)}%">${esc(achsText(a.date, z[1] > 180))}</span>`).join("");
       const summe = T.reduce((s, x) => s + x.tage, 0), bereich = n ? `${dKurz(R[0].date)}${R[0].date.slice(0, 4) !== R[n - 1].date.slice(0, 4) ? " " + R[0].date.slice(0, 4) : ""} – ${dKurz(R[n - 1].date)} ${R[n - 1].date.slice(0, 4)}` : "";
-      const grenzen = G.map((g) => `${g.text} ${g.grenze}`).join(", ");
+      const stufenText = (g) => `<li class="sv-st" style="--stc:var(${FARBE[g.k]})"><span class="sv-st-k"><i class="sv-punkt"></i><b style="color:var(${FARBE[g.k]})">${esc(g.text)}</b><span class="sv-st-g">${esc(U.bereich(g))}</span></span><p>${esc(STUFEN_SATZ[g.k] || "")}</p></li>`;
       wrap.innerHTML = `<div class="seg sv-zr" role="group" aria-label="Zeitraum">${SV().ZEITRAEUME.map(([k]) => `<button type="button" data-sv-zr="${k}" aria-pressed="${k === S.zr}">${k}</button>`).join("")}</div>
         <div class="sv-nav"><button type="button" class="sv-pfeil" data-sv-nav="1" aria-label="Früherer Zeitraum"${frueher ? "" : " disabled"}>${W.icon("zurueck", 18)}</button>
           <span class="sv-zeit" aria-live="polite">${esc(bereich || "Noch keine Daten")}</span>
@@ -158,8 +168,9 @@
         <div class="sv-ax" aria-hidden="true">${achse}</div>
         <ul class="sv-liste" aria-label="Tage je Zustand">${T.map((x) => `<li class="sv-zeile"><i class="sv-punkt" style="--stc:var(${FARBE[x.k]})"></i><b>${esc(x.text)}</b><span class="sv-tage">${x.tage} ${x.tage === 1 ? "Tag" : "Tage"}</span><span class="sv-pct">${x.pct} %</span></li>`).join("")}</ul>
         <div class="sv-erkl"><h3>So liest du den Status</h3>
-          <p>Ermüdung (7 Tage) geteilt durch Fitness (42 Tage): unter 0,8 hast du zuletzt wenig trainiert, über 1,3 deutlich mehr als gewohnt. Ein Modell aus deiner Trainingslast, kein medizinisches Mass.</p>
-          <p class="sv-fuss">Stufen: ${esc(grenzen)}. ${summe ? `${summe} von ${n} Tagen mit Wert` : `Kein Tag mit Wert`} · bis gestern, die Einheiten von heute zählen ab morgen früh · eigene Orientierung (${esc(SV().VERSION)}).</p></div>`;
+          <p>Ermüdung (7 Tage) geteilt durch Fitness (42 Tage). Ein Modell aus deiner Trainingslast, kein medizinisches Mass.</p>
+          <ul class="sv-stufen">${G.map(stufenText).join("")}</ul>
+          <p class="sv-fuss">${summe ? `${summe} von ${n} Tagen mit Wert` : `Kein Tag mit Wert`} · bis gestern, die Einheiten von heute zählen ab morgen früh · eigene Orientierung (${esc(SV().VERSION)}).</p></div>`;
       wrap.querySelectorAll("[data-sv-zr]").forEach((b) => (b.onclick = () => { S.zr = b.dataset.svZr; S.versatz = 0; zeichnen(); }));
       wrap.querySelectorAll("[data-sv-nav]").forEach((b) => (b.onclick = () => { if (b.disabled) return; S.versatz = Math.max(0, S.versatz + (+b.dataset.svNav)); zeichnen(); }));
       const plot = wrap.querySelector(".sv-plot");
@@ -174,7 +185,14 @@
         const von = S.sel != null ? S.sel : R.length - 1, j = SV().naechsterMitWert(R, von, e.key === "ArrowLeft" ? -1 : 1);
         if (j != null) auswahl(j);
       });
-      fussSetzen(); markeSetzen();
+      fussSetzen(); markeSetzen(); kopfStreifen();
+    }
+    /** Der Kopf (Titel, Zeitraum, Datumszeile) liegt wie bei enduco auf einem dunkleren Streifen: Höhe als Variable am Blatt. */
+    function kopfStreifen() {
+      const box = ov.querySelector(".te-box"), nav = wrap.querySelector(".sv-nav");
+      if (!box || !nav) return;
+      const b = box.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (b.height > 0) box.style.setProperty("--sv-kopfh", `${Math.round(n.bottom - b.top + box.scrollTop + 10)}px`);
     }
     zeichnen();
   };
