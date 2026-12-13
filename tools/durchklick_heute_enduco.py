@@ -81,7 +81,7 @@ def main():
               return L.length ? V.einheitKarte(L[0].e, L[0].date) : ''; }""")
             pruefe(f"{tag}: die Demo-Woche hat eine Einheit aus Mein Plan", bool(html), "")
             pruefe(f"{tag}: Karte einer geplanten Einheit hat die leise Zahlenzeile, keine grossen Zahlen und die kleine Quelle «Mein Plan»",
-                   'class="card ek-karte v7-ek ek-e"' in html and 'class="ek-met"' in html and "ek-zahlen" not in html and 'class="ek-quelle"' in html and "Mein Plan" in html, html[:120])
+                   'class="card ek-karte v7-ek ek-e ek-ruhig"' in html and 'class="ek-ik"' in html and 'class="ek-met"' in html and "ek-zahlen" not in html and 'class="ek-quelle"' in html and "Mein Plan" in html, html[:120])
             geplant = s.locator("#heute-plan .v7-ek.ek-e")
             if geplant.count():
                 k = geplant.first
@@ -91,7 +91,7 @@ def main():
             if gemacht:
                 s.wait_for_timeout(300)
                 a = s.locator("#heute-plan .v7-akt.ek-e").first
-                pruefe(f"{tag}: erledigte Aktivität zeigt die Spur als Linie", a.locator(".ek-spur:not(.ohne) svg path").count() == 1, "")
+                pruefe(f"{tag}: erledigte Aktivität zeigt ein kleines Zeichen vor dem Titel (keine Kachel, keine Spur)", a.locator(".ek-titel b .ek-ik svg").count() == 1 and a.locator(".ek-spur").count() == 0, "")
                 pruefe(f"{tag}: Chip «60 % ✓» mit Workout-Auswertung", a.locator(".v7-erledigt.ek-ziel").inner_text().strip().startswith("60 %"), a.locator(".v7-erledigt").inner_text())
                 via = a.locator(".ek-via").evaluate("(e) => getComputedStyle(e, '::before').content")
                 pruefe(f"{tag}: Name, Datum mit Uhrzeit und «via Garmin» stehen da", a.locator(".ek-titel b").inner_text().strip() != "" and a.locator(".ek-wann").count() == 1 and "via" in via, via)

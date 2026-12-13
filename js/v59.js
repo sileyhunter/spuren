@@ -23,11 +23,12 @@
    * «Mitglied seit». Der Name steht nicht im Code, du gibst ihn im Profil ein; er bleibt wie das Foto nur auf diesem Gerät (localStorage «sf.profilname»). Ohne Foto zeigt der Kreis die Initiale.
    * «Mitglied seit» ist der Tag, an dem die Seite eröffnet wurde (Repository erstellt am 30.10.2026). */
   const PN_KEY = "sf.profilname", PN_MAX = 40, MITGLIED_SEIT = "2026-10-30";
+  V.MITGLIED_SEIT = MITGLIED_SEIT;     // V9.99.80 heute-woche-1.0: Anfang des Plans für «Du bist in Woche X von Y» (js/heute-woche.js)
   const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
   const datumLang = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? `${+m[3]}. ${MONATE[+m[2] - 1]} ${m[1]}` : ""; };
   const profilname = () => { const n = lsGet(PN_KEY); return n && typeof n === "string" ? n : ""; };
   const kreisHTML = (px) => { const b = lsGet(PB_KEY); if (b && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b)) return profilbildHTML(px); const n = profilname(); return n ? `<span class="es-ini" aria-hidden="true">${esc(Array.from(n)[0].toLocaleUpperCase("de-CH"))}</span>` : profilbildHTML(px); };
-  V.profilnameSetzen = function (t) { const n = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, PN_MAX); lsSet(PN_KEY, n || null); return n; };
+  V.profilnameSetzen = function (t) { const n = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, PN_MAX); lsSet(PN_KEY, n || null); try { V.profilbildAnwenden(); } catch (e) { /* noch nicht bereit */ } return n; };
   V.profilnameFormular = function (el) {
     if (!el || el.querySelector(".pf-name-form")) return;
     const reihe = el.querySelector(".es-av-k"); if (!reihe) return;
@@ -54,14 +55,19 @@
     if (bmp.close) bmp.close();
     return cv.toDataURL("image/jpeg", 0.85);
   };
-  /** Symbol im Kreis der Leiste (Profil) durch das Foto ersetzen (oder zurück). */
+  /** Symbol im Kreis der Leiste (Profil): Foto, sonst der Anfangsbuchstabe des Namens (V9.99.80 leiste-profil-1.0, Auftrag Chat 5), sonst das Personensymbol; dazu ein kleiner Punkt am Kreis für den
+   *  Status (Aktiv grün, Krank und Verletzt gelb, Pause violett). Der Name steht nur auf diesem Gerät (localStorage), nie im Code. */
   V.profilbildAnwenden = function () {
     const b = document.getElementById("nav-profil-kreis"); if (!b) return;
     if (!b.dataset.sym) b.dataset.sym = b.innerHTML;
-    const x = lsGet(PB_KEY), ok = x && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
-    b.classList.toggle("mit-foto", !!ok);
-    b.innerHTML = ok ? `<img class="kopf-foto" src="${x}" alt="" width="26" height="26">` : b.dataset.sym;
+    const x = lsGet(PB_KEY), ok = x && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x), n = profilname();
+    let art = "aktiv"; try { const u = window.V75UI; if (u && u.statusJetzt) art = (u.statusJetzt() || {}).art || "aktiv"; } catch (e) { art = "aktiv"; }
+    b.classList.toggle("mit-foto", !!ok); b.classList.toggle("mit-ini", !ok && !!n);
+    b.innerHTML = (ok ? `<img class="kopf-foto" src="${x}" alt="" width="26" height="26">` : n ? `<span class="nav-ini" aria-hidden="true">${esc(Array.from(n)[0].toUpperCase())}</span>` : b.dataset.sym)
+      + `<i class="nav-punkt" data-status="${esc(art)}" aria-hidden="true"></i>`;
+    const k = document.getElementById("nav-profil"); if (k) k.setAttribute("aria-description", `Status: ${window.V75UI && window.V75UI.statusText ? window.V75UI.statusText(art) : "Aktiv"}`);   // der Name des Knopfs bleibt «Profil» (Roboter und Vorlesen suchen ihn so)
   };
+  document.addEventListener("sf-status", () => { try { V.profilbildAnwenden(); } catch (e) { /* Leiste bleibt, wie sie ist */ } });
   V.profilbildBinden = function (ov) {
     const inp = ov.querySelector("#es-av-in"), msg = ov.querySelector("#es-av-msg"), kreis = ov.querySelector("#es-av"); if (!inp) return;
     const sagen = (t, fehler) => { if (msg) { msg.textContent = t; msg.classList.toggle("down", !!fehler); } };
@@ -87,6 +93,7 @@
     C = ctx;
     beobachten();
     V.profilbildAnwenden();
+    window.addEventListener("hashchange", () => { try { V.profilbildAnwenden(); } catch (e) { /* Leiste bleibt */ } });   // Status kann sich nach dem Laden der Daten ändern
     if (EG()) EG().beiStatus(() => { if ($("checkin")) V.checkin(); if (!$("v59-ov").hidden && V._ovArt === "einst") V.einstellungen(V._ezAb || undefined, V._ezListe); });
     window.addEventListener("keydown", (e) => { const ex = document.getElementById("ex"); if (e.key === "Escape" && !$("v59-ov").hidden && !(ex && !ex.hidden)) V.schliessen(); });
   };
@@ -617,7 +624,7 @@
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" ${V._ezListe ? "data-ez-zurueck" : "data-x"} aria-label="Zurück">${ico("zurueck", 22)}</button></div>`;
     else html = `<div class="blatt-titel">${ico("regler", 56)}<h2 id="v59-ov-h" tabindex="-1">Einstellungen</h2></div>
       <ul class="v6-aktionen es-liste">
-        ${zl("direkt", "geraet", "Verbundene Geräte und Daten", "Direkt speichern, Garmin-Verlauf einlesen", C.IS_DEMO ? "Demo" : hat ? "verbunden" : "offen")}
+        <!-- V9.99.80 einstellungen-einmal-1.0 (Auftrag Chat 5): «Verbundene Geräte und Daten» steht in der Hauptliste des Profils (Allgemein), nicht noch einmal hier – jedes nur an einem Ort -->
         ${zl("darstellung", "sonne", "Darstellung", "Hell, dunkel oder automatisch", themaWort)}
         ${zl("erklaert", "ablauf", "Erklärtexte", "Regeln und Quellen bei den Karten", V.erklImmer() ? "immer" : "hinter ⓘ")}
         ${zl("ausgeblendet", "mehr", "Ausgeblendete Karten", "Karten wieder einblenden, Daten bleiben", String(karten.filter((el) => !ein.has(el.id) && el.hasAttribute("data-ausgeblendet")).length))}</ul>

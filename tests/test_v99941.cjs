@@ -66,18 +66,18 @@ test("Kartenspur: Linie aus a.poly als eigenes SVG, ohne Spur leer, kaputte Spur
   assert.equal(U.spurSVG(null), "");
 });
 
-test("Aktivität: Spur links, Datum mit Uhrzeit, leise Zeile, Chip nur mit echter Zahl", () => {
+test("Aktivität: kleines Zeichen vor dem Titel (seit heute-karte-ruhig-1.0), Datum mit Uhrzeit, leise Zeile, Chip nur mit echter Zahl", () => {
   const U = umgebung();
   const mit = U.aktKarte(akt({ poly: polyEncode(SCHLEIFE), wk: { im_ziel: 60 } }), null);
-  assert.ok(/class="card ek-karte v7-akt ek-e"/.test(mit));
-  assert.ok(/class="ek-spur" style="--sp:var\(--sp-lauf\)"><svg viewBox/.test(mit), "Spur als Kartenvorschau");
+  assert.ok(/class="card ek-karte v7-akt ek-e ek-ruhig"/.test(mit));
+  assert.ok(/<b><span class="ek-ik" style="--sp:var\(--sp-lauf\)" aria-hidden="true"><svg data-sport="lauf">/.test(mit) && !/ek-spur/.test(mit), "kleines Zeichen der Sportart vor dem Titel, keine Kachel mit Spur mehr");
   assert.ok(/<span class="ek-wann">Fr\., 11\. Dez\. 12:05<\/span>/.test(mit), "kurzer Wochentag, Datum, Uhrzeit");
   assert.ok(/<span class="ek-met"><span>8,2 km<\/span><span>43 min<\/span><span>53 TL<\/span><span class="ek-via">Garmin<\/span><\/span>/.test(mit), "km, Dauer, TL, Quelle");
   assert.ok(/class="v7-erledigt ek-ziel"[^>]*>60 % <svg data-icon="haken">/.test(mit), "«60 % ✓» aus a.wk.im_ziel");
   assert.ok(/aria-label="erledigt, 60 Prozent der Workout-Zeit im Zielbereich"/.test(mit));
   assert.ok(/data-ex="a1"/.test(mit) && /aria-label="Aktivität analysieren: Lockerer Lauf"/.test(mit), "Antippen öffnet die Aktivität wie bisher");
   const ohne = U.aktKarte(akt(), null);
-  assert.ok(/class="ek-spur ohne"[^>]*><svg data-sport="lauf">/.test(ohne), "ohne Spur: Zeichen der Sportart");
+  assert.ok(/class="ek-ik"[^>]*><svg data-sport="lauf">/.test(ohne), "auch ohne Spur das kleine Zeichen der Sportart");
   assert.ok(/class="v7-erledigt">erledigt <svg data-icon="haken">/.test(ohne), "ohne Workout-Auswertung nur «erledigt» – nie eine erfundene Zahl");
   assert.ok(!/ek-ziel/.test(ohne) && !/ %/.test(ohne.replace(/<[^>]+>/g, "")));
   const nan = U.aktKarte(akt({ wk: { im_ziel: null } }), null);
@@ -109,8 +109,8 @@ test("Einheit aus Mein Plan: Titel, leise Zeile, Balken, Quelle klein; Coach-/Am
   // meinTag braucht den Plan; die Karte fällt ohne Schätzung auf die Dauer zurück – beides ist erlaubt
   const e = { uid: "u1", sport: "lauf", titel: "Lauf locker", dauer: 35, teile: [{ x: 1 }], quelle: "eigen", ampel: { von: "x" } };
   const h = U.einheitKarte(e, "2026-12-11");
-  assert.ok(/class="card ek-karte v7-ek ek-e"/.test(h));
-  assert.ok(/<div class="ek-titel"><b>Lauf locker<\/b><span class="ek-met"><span>35 min<\/span>/.test(h), "Titel und eine leise Zeile");
+  assert.ok(/class="card ek-karte v7-ek ek-e ek-ruhig"/.test(h));
+  assert.ok(/<div class="ek-titel"><b><span class="ek-ik"[^>]*><svg data-sport="lauf"[^>]*><\/svg><\/span>Lauf locker<\/b><span class="ek-met"><span>35 min<\/span>/.test(h), "kleines Zeichen, Titel und eine leise Zeile");
   assert.ok(!/ek-zahlen/.test(h), "keine grossen Zahlen mehr");
   assert.ok(/<svg class="profil" data-h="36">/.test(h) && /<p class="ek-quelle">Laufen · Mein Plan · Coach · gestern 18:00 · Ampel<\/p>/.test(h), "Balken, darunter die Quelle mit Coach- und Ampel-Marke");
   assert.ok(/data-v7ek="2026-12-11\|u1"/.test(h));
@@ -141,8 +141,7 @@ test("CSS-Block heute-enduco-1.0: nur Variablen, keine festen Farben (der orange
   assert.ok(i > 0);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(t) && !/rgba?\(/.test(t) && !/[;{]\s*inset:/.test(t) && !/color-mix/.test(t), "keine festen Farben, kein inset, kein color-mix");
   assert.ok(/:root \{\n  --wl-heute: #c9430a; --wl-heute-fg: #fff;/.test(c), "der orange Kreis wie bisher, als Variable im ersten :root-Block");
-  for (const k of [".ek-e", ".ek-akt", ".ek-spur", ".ek-passt", ".wl-pille", ".wl-pu", ".wl-ring", ".wl-fw"]) assert.ok(t.includes(k), k);
-  assert.ok(/:root\[data-theme="light"\] \.ek-spur:not\(\.ohne\) svg/.test(t), "helles Design: Zeichen etwas dunkler");
+  for (const k of [".ek-e", ".ek-akt", ".ek-ik", ".ek-passt", ".wl-pille", ".wl-pu", ".wl-ring", ".wl-fw"]) assert.ok(t.includes(k), k);
 });
 
 test("Doku: CHANGELOG, offen-nach-v55, dateien.md nennen heute-enduco-1.0", () => {

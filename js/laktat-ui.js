@@ -157,6 +157,11 @@
   };
 
   /* ------------------------------------------------------------------ Zonen */
+  /** V9.99.80 profil-zonen-namen-1.0 (Auftrag Chat 5, enduco 098): im Blatt «Intensitätszonen» des Profils steht hinter jeder Zone ihr Name und ein Satz, was sie bedeutet – nur bei fünf Zonen und nur, wenn
+   *  das Profil keinen eigenen Text mitbringt (z.text). Eigene Worte; die Grenzen kommen weiter aus dem Zonenprofil, hier steht keine Zahl. */
+  const ZONEN_TEXT = [["Erholung", "Sehr locker: Erholung und Aufwärmen."], ["Grundlage", "Locker und gleichmässig: Ausdauergrundlage."], ["Tempo", "Zügig, spürbar anstrengend, aber kontrolliert."],
+    ["Schwelle", "Hart: im Bereich der Laktatschwelle, nur begrenzt haltbar."], ["Intensiv", "Sehr hart: kurze Intervalle und Spitzen."]];
+  const zoneName = (Z, i) => (Z.length === 5 && ZONEN_TEXT[i] ? { name: ZONEN_TEXT[i][0], text: ZONEN_TEXT[i][1] } : null);
   U.zonen = function () {
     if (!bereit()) return;
     const sp = ST.sp, ck = FK().cockpit(C.D.zonen, C.D.schwellen, heute()), ms = LA().metriken(sp);
@@ -181,7 +186,7 @@
       }
       koerper = `${AB().zonenbalken(teile, `Zonen nach ${ST.zm}: ${Z.map((z) => `${z.z} ${z.bereich}`).join(", ")}`)}
         ${eck.length ? `<p class="ab-zeitzeile la-eck"><span class="td-zeit"><small>${esc(eck.join(" · "))}</small></span></p>` : ""}
-        ${zkListe(Z.map((z, i) => zk(z.z, z.text, z.wert, z.einheit, ZFARBEN[i % ZFARBEN.length], z.vor)).join(""))}
+        ${zkListe(Z.map((z, i) => { const n = pr ? zoneName(Z, i) : null; return zk(n ? `${z.z} · ${n.name}` : z.z, z.text || (n ? n.text : ""), z.wert, z.einheit, ZFARBEN[i % ZFARBEN.length], z.vor); }).join(""))}
         ${zeilen([{ titel: `Zonen vom ${LA().datum(P.gueltig_ab)}`, sub: "Freigabe und Rechenweg", attr: 'data-la="profil"' }].concat(hatVorher ? [{ titel: "Vergleich mit vorher", sub: "LT1 und LT2 jetzt und im Test davor", attr: 'data-la="vergleich"' }] : []))}
         ${pr ? `<p class="ab-text">Zonen entstehen nie automatisch aus LT1 und LT2, sondern nur mit deiner Freigabe.</p>` : ""}`;
     }

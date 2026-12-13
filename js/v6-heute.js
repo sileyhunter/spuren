@@ -251,15 +251,16 @@
     const W = V6(), pa = C.pmcHeute ? C.pmcHeute() : null, st = pa ? W.status(pa.form) : null;
     const sg = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0");
     const lage = pa ? W.statusLage(pa.form) : null;
+    // V9.99.80 optionen-heute-3.0: erst die Zeilen wie bei enduco (Training planen = «Add Workout», Eigene Aktivität planen, Editier-Modus), dann die eigenen
     const akt = [
       ["check", "Check-in", befundHeute() ? "Befinden von heute ansehen oder ändern" : "Fünf kurze Fragen zum Befinden", "checkin"],
-      ["energie", "Verpflegung erfassen", "Fueling einer Einheit (Ausdauer)", "fueling"],
-      ["trend", "Laktat eintragen", "Kurzcheck oder Stufentest (Laktat)", "laktat"],
-      ["schwimm", "CSS-Test eintragen", "400 m und 200 m (Schwimmen)", "css"],
-      ["kalender", "Kalender öffnen", "Woche und Monat mit geplanten Einheiten", "kalender"],
+      ["plus", "Training planen", "Eigene Einheit für heute (Mein Plan)", "hinzu"],
+      ["stift", "Editier-Modus", "Einheiten im Kalender hinzufügen, löschen, bearbeiten", "editieren"],
+      ["kalender", "Eigene Aktivität planen", "Sportart, Dauer und Anstrengung", "eigen"],
     ];
-    akt.splice(1, 0, ["plus", "Training planen", "Eigene Einheit für heute (Mein Plan)", "hinzu"]);
-    if (pa && window.SVUI) akt.splice(2, 0, ["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"]);   // V9.99.7 status-verlauf-1.0
+    if (pa && window.SVUI) akt.push(["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"]);   // V9.99.7 status-verlauf-1.0
+    akt.push(["energie", "Verpflegung erfassen", "Fueling einer Einheit (Ausdauer)", "fueling"], ["trend", "Laktat eintragen", "Kurzcheck oder Stufentest (Laktat)", "laktat"],
+      ["schwimm", "CSS-Test eintragen", "400 m und 200 m (Schwimmen)", "css"]);
     if (!pa) akt.push(["info", "So wird gerechnet", "Planen und Garmin kurz erklärt", "rechnung"]);   // V9.99.47 optionen-heute-2.0: ohne Status steht die Zeile in der Liste, sonst im Statusblock
     const html = `<div class="blatt-titel">${W.icon("plus", 34)}<h2 id="v59-ov-h" tabindex="-1">Optionen für heute</h2></div>
       ${pa ? `<div class="kv ek-kv"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
@@ -270,8 +271,10 @@
         <button type="button" class="ek-mehr" data-akt="rechnung">So wird gerechnet ${W.icon("weiter", 16)}</button></div>`
         : `<p class="ek-ohne">Für den Trainingsstatus fehlen noch Einheiten.</p>`}
       <ul class="v6-aktionen">${akt.map(([ic, t, s, a]) => `<li><button type="button" data-akt="${a}">${W.icon(ic, 22)}<span><b>${esc(t)}</b><small>${esc(s)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>
+      ${schnellHTML()}
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`;
     const ov = V59().blatt("optionen", html);
+    schnellBinden(ov);
     ov.querySelectorAll("[data-akt]").forEach((b) => (b.onclick = () => {
       const a = b.dataset.akt;
       if (a === "checkin") { V59().checkinUebersicht(); return; }
@@ -280,10 +283,47 @@
       if (a === "fueling") gehe("ausdauer", "fu-card");
       if (a === "laktat") gehe("laktat");
       if (a === "css") gehe("schwimmen", "sw-css-card");
-      if (a === "kalender") gehe("kalender");
+      if (a === "editieren") { gehe("kalender"); setTimeout(() => { const b = $("kal-bearb"); if (b) b.click(); }, 260); }   // Kalender öffnen, dann «Bearbeiten» wie dort angetippt
+      if (a === "eigen" && window.V66UI && window.V66UI.eigeneAktivitaet) window.V66UI.eigeneAktivitaet(heuteISO(), () => H.optionen());   // ‹ führt zurück zu «Optionen für heute»
       if (a === "hinzu" && window.V66UI && window.V66UI.hinzufuegen) window.V66UI.hinzufuegen(heuteISO(), () => V59().schliessen());
     }));
   };
+  /* V9.99.80 optionen-heute-3.0 (Auftrag Chat 5, enduco 013): unten im Blatt Sportart und Dauer-Schieber – «Zu heute hinzufügen» legt eine eigene Aktivität auf heute (wie «Eigene Aktivität planen»,
+     Anstrengung 3 = locker; Mein Plan, nichts geht nach Garmin). Mit TL ≈ nach der gleichen Rechnung wie die Karten (V66UI.lastGeplant, tl-plan-1.1); ohne Schätzung steht keine Zahl. Heute gesperrt
+     oder Renntag: kein Schieber. Gespeichert wird nur mit dem Knopf, nie beim Ziehen. */
+  const SCHNELL_SP = [["rad", "Rad"], ["lauf", "Laufen"], ["schwimm", "Schwimmen"]];
+  const schnellMoeglich = () => { try { const X = window.V7UI ? window.V7UI.meinTag(heuteISO()) : null; return !!(X && !X.t.gesperrt && !X.t.rennen && window.V66UI && window.V66UI.aendern && window.V66 && window.V64); } catch (e) { return false; } };
+  function schnellHTML() {
+    if (!schnellMoeglich()) return "";
+    const W = V6();
+    return `<div class="oh-schnell" data-oh-schnell><h3 class="abschnitt">Zu heute hinzufügen</h3>
+      <div class="row mp-vf-wahl" role="radiogroup" aria-label="Sportart">${SCHNELL_SP.map(([k, n], i) => `<button type="button" class="chip" role="radio" data-ohsp="${k}" aria-checked="${i === 0}" aria-pressed="${i === 0}"><span class="mo-sp" style="--sp:${spFarbe(k)}">${W.sportIcon(k, 14)}</span>${esc(n)}</button>`).join("")}</div>
+      <label class="mp-dauer"><span>Dauer</span><input type="range" min="15" max="300" step="15" value="60" data-ohdauer aria-label="Dauer in Minuten"><output data-ohdout aria-live="polite"></output></label>
+      <p class="warn-t" data-ohfehler hidden></p>
+      <button type="button" class="btn primary gross" data-ohok>${W.icon("plus", 18)} Zu heute hinzufügen</button></div>`;
+  }
+  function schnellBinden(ov) {
+    const box = ov.querySelector("[data-oh-schnell]"); if (!box) return;
+    const W = V6(), $q = (x) => box.querySelector(x), du = $q("[data-ohdauer]"), fe = $q("[data-ohfehler]");
+    const sport = () => ($q('[data-ohsp][aria-pressed="true"]') || {}).dataset.ohsp || "rad";
+    const einheit = () => ({ vorlage: "eigen", titel: `${(SCHNELL_SP.find((x) => x[0] === sport()) || [0, "Aktivität"])[1]} nach Gefühl`, sport: sport(), dauer: +du.value, rpe: 3 });
+    const zeige = () => {
+      let tl = null;
+      try {
+        const X = window.V7UI.meinTag(heuteISO()), BZ = window.V66.bezug(window.TR ? window.TR.zonen(C.D.zonen).skalen : null, X && X.K && X.K.css ? X.K.css.s : null);
+        const L = window.V66UI.lastGeplant ? window.V66UI.lastGeplant(einheit(), BZ) : null; tl = L && isNum(L.tl) && L.tl > 0 ? L.tl : null;
+      } catch (e) { tl = null; }
+      $q("[data-ohdout]").textContent = W.dauerText(+du.value * 60) + (tl != null ? ` · ≈ ${tl} TL` : "");
+    };
+    du.oninput = zeige; zeige();
+    box.querySelectorAll("[data-ohsp]").forEach((b) => (b.onclick = () => { box.querySelectorAll("[data-ohsp]").forEach((x) => { x.setAttribute("aria-pressed", String(x === b)); x.setAttribute("aria-checked", String(x === b)); }); zeige(); }));
+    $q("[data-ohok]").onclick = async () => {
+      const ds = heuteISO(), mo = window.V64.montag(ds), ok = $q("[data-ohok]"); ok.disabled = true; fe.hidden = true;
+      let f = null; try { f = await window.V66UI.aendern(mo, { art: "hinzufuegen", date: ds, einheit: einheit() }); } catch (e) { console.error(e); f = "Das Speichern hat nicht geklappt."; }
+      if (f) { fe.textContent = f; fe.hidden = false; ok.disabled = false; return; }
+      V59().schliessen();
+    };
+  }
   /** V9.99.47 optionen-heute-2.0: Erklärung zu «Optionen für heute» hinter «So wird gerechnet ›»; ohne interne Kürzel. ‹ führt zurück zu den Optionen. */
   H.rechnung = function () {
     C = UI() && UI().C; if (!C) return;
@@ -375,6 +415,20 @@
     const sub = document.querySelector("#woche-card .card-head [data-wl-sub]");
     if (sub) { let t = ""; try { const K = KK || (window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null); if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }
     box.querySelectorAll("[data-wltag]").forEach((b) => (b.onclick = () => { if (window.APP && window.APP.tagBlatt) window.APP.tagBlatt(b.dataset.wltag); }));   // V6.6
+    try { planZeile(box); } catch (e) { console.error(e); }
+  }
+  /* V9.99.80 heute-woche-1.0 (Auftrag Chat 5): «Du bist in Woche X von Y.» über der Wochenkarte und darin die Punktelinie als Fortschritt im Plan (wie bei enduco).
+     Rechnung in js/heute-woche.js: Anfang = Eröffnung der Seite (V59.MITGLIED_SEIT), Ende = Woche des Hauptrennens aus der Saison (AN.saison, wie der Plan). Ohne Hauptrennen keine Zeile. */
+  function planZeile(box) {
+    const z = $("plan-woche"); if (!z) return;
+    let p = null;
+    try {
+      const R = V6().rennenPrio(C.races ? C.races() : []), S = R.length && window.AN ? window.AN.saison(heuteISO(), R) : null;
+      p = S && S.haupt && window.HW && window.V59 ? window.HW.planWoche(heuteISO(), window.V59.MITGLIED_SEIT, S.haupt.date) : null;
+    } catch (e) { console.error(e); }
+    z.hidden = !p; z.textContent = p ? window.HW.text(p) : "";
+    const alt = box.querySelector(".hw-punkte"); if (alt) alt.remove();
+    const leiste = box.querySelector(".wl"); if (p && leiste) leiste.insertAdjacentHTML("afterend", window.HW.punkte(p));
   }
 
   /* ---------- Klicks ---------- */

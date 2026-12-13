@@ -70,9 +70,10 @@
     const quelle = `${e.uhrzeit ? esc(e.uhrzeit) + " · " : ""}${esc(SPW[e.sport] || "Training")} · Mein Plan · ${q}`;
     // V9.99.41 heute-enduco-1.0: Aussehen wie bei enduco – Titel und darunter eine leise Zeile «54 min  ≈ 1,9 km  ≈ 45 TL», Balken unten; die Quelle (Coach, Ampel, nachgeholt …) bleibt, aber klein
     const titel = `<b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 14)}</span>` : ""}${esc(e.titel)}</b>`;
-    if (!klein) return `<div class="card ek-karte v7-ek ek-e">
-      <div class="ek-oben"><span class="ek-sport" style="--sp:${spVar(e.sport)}">${W.sportIcon(e.sport, 22)}</span>
-        <div class="ek-titel">${titel}<span class="ek-met">${zahlen.map(([w, l]) => `<span>${esc(w)}${l === "TL" ? " TL" : ""}</span>`).join("")}</span></div>
+    // V9.99.80 heute-karte-ruhig-1.0 (Auftrag Chat 5): wie bei enduco eine ruhige Zeile – ein kleines Zeichen der Sportart vor dem Titel statt der Kachel mit grossem Zeichen
+    const ik = `<span class="ek-ik" style="--sp:${spVar(e.sport)}" aria-hidden="true">${W.sportIcon(e.sport, 16)}</span>`;
+    if (!klein) return `<div class="card ek-karte v7-ek ek-e ek-ruhig">
+      <div class="ek-oben"><div class="ek-titel"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 14)}</span>` : ""}${ik}${esc(e.titel)}</b><span class="ek-met">${zahlen.map(([w, l]) => `<span>${esc(w)}${l === "TL" ? " TL" : ""}</span>`).join("")}</span></div>
         <div class="ek-chips">${chips}</div></div>
       ${pr.balken.length ? W.profilSVG(pr, { h: 36, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
       <p class="ek-quelle">${quelle}</p>
@@ -109,14 +110,13 @@
     z.push(dt(isNum(a.mv) ? a.mv : a.dur));
     if (isNum(a.tss) && a.tss > 0) z.push(`${Math.round(a.tss)} TL`);
     const tag = a.date && window.V78 && window.V78.tagText ? window.V78.tagText(a.date).replace(/^(\p{L}{2})\p{L}*,/u, "$1.,") : "", wann = [tag, /^\d{1,2}:\d{2}$/.test(a.start || "") ? a.start : ""].filter(Boolean).join(" ");
-    const spur = M.spurSVG(a), pct = a.wk && isNum(a.wk.im_ziel) ? Math.round(a.wk.im_ziel) : null;
+    const pct = a.wk && isNum(a.wk.im_ziel) ? Math.round(a.wk.im_ziel) : null;
     const chip = pct != null ? `<span class="v7-erledigt ek-ziel" title="Anteil der Zeit im Zielbereich der Workout-Schritte" aria-label="erledigt, ${pct} Prozent der Workout-Zeit im Zielbereich">${pct} % ${W.icon("haken", 14)}</span>`
       : `<span class="v7-erledigt">erledigt ${W.icon("haken", 14)}</span>`;
     let passt = "";
     if (plan) { const pr = M.profil(plan); passt = `<div class="ek-passt"><div><b>${esc(plan.titel)}</b><small>Passt zu deinem Plan · Mein Plan</small></div>${pr.balken.length ? W.profilSVG(pr, { h: 22, label: "Ablauf der geplanten Einheit" }) : ""}</div>`; }
-    return `<div class="card ek-karte v7-akt ek-e">
-      <div class="ek-akt"><span class="ek-spur${spur ? "" : " ohne"}" style="--sp:${spVar(sp)}">${spur || W.sportIcon(a.sport, 24)}</span>
-        <div class="ek-titel"><b>${esc(a.name || SPW[sp])}</b>${wann ? `<span class="ek-wann">${esc(wann)}</span>` : ""}<span class="ek-met">${z.map((w) => `<span>${esc(w)}</span>`).join("")}<span class="ek-via">Garmin</span></span></div>
+    return `<div class="card ek-karte v7-akt ek-e ek-ruhig">
+      <div class="ek-akt"><div class="ek-titel"><b><span class="ek-ik" style="--sp:${spVar(sp)}" aria-hidden="true">${W.sportIcon(a.sport, 16)}</span>${esc(a.name || SPW[sp])}</b>${wann ? `<span class="ek-wann">${esc(wann)}</span>` : ""}<span class="ek-met">${z.map((w) => `<span>${esc(w)}</span>`).join("")}<span class="ek-via">Garmin</span></span></div>
         <div class="ek-rechts">${chip}${window.TE ? window.TE.klein(a) : ""}</div></div>
       ${passt}
       ${window.V81UI && window.V81UI.notizKurz ? window.V81UI.notizKurz(a) : ""}

@@ -395,7 +395,10 @@
     const D = V73(), k = v6Key(s), f = farbe(k), sw = X.sport === "schwimm";
     if (s.art === "abc") {                                               // lauf-abc-1.0 / lauf-uebungen-1.0: aufklappbarer Abschnitt, je Übung Dosierung und Info-Knopf (wie die Technikübungen beim Schwimmen)
       const LUx = window.LU, anz = (s.uebungen || []).length;
-      const zeilen = (s.uebungen || []).map((u) => `<li><div class="v73-abc-u"><b>${esc(u.name)}</b><span>${u.saetze}&nbsp;×&nbsp;${esc(u.wert)}</span><small>${esc(u.text)}</small></div>${LUx && LUx.uebung(u.id) ? `<button type="button" class="v73-i" data-v73lu="${esc(u.id)}" aria-label="Übung erklären: ${esc(u.name)}">${ic("info", 16)}</button>` : ""}</li>`).join("");
+      const zeilen = (s.uebungen || []).map((u) => {   // V9.99.80 lauf-abc-1.1 (Auftrag Chat 5): die ganze Zeile ist der Knopf (Name, Dosierung, ›) statt eines kleinen Info-Knopfs, wie die Übungsliste bei enduco
+        const ok = !!(LUx && LUx.uebung(u.id)), inner = `<span class="v73-abc-u"><b>${esc(u.name)}</b><span>${u.saetze}&nbsp;×&nbsp;${esc(u.wert)}</span><small>${esc(u.text)}</small></span>${ok ? ic("weiter", 16) : ""}`;
+        return ok ? `<li><button type="button" class="v73-abc-z" data-v73lu="${esc(u.id)}" data-v73s="${u.saetze}" data-v73w="${esc(u.wert)}" aria-label="Übung öffnen: ${esc(u.name)}">${inner}</button></li>` : `<li><div class="v73-abc-z">${inner}</div></li>`;
+      }).join("");
       return `<li class="v73-s v73-abc" style="--zc:${f}"><span class="v73-s-ic" title="Lauf-ABC">${ic("technik", 20)}</span>
         <div class="v73-s-m"><details class="v73-abc-d" data-v73abc><summary><span class="v73-abc-k"><b>${esc(s.text)}</b><small>${esc(D.dauerKurz(s.s))} · ${anz} Übungen</small></span>${ic("runter", 16)}</summary>
         ${LUx && LUx.GRUPPE[s.gruppe] ? `<p class="v73-ab-text">${esc(LUx.GRUPPE[s.gruppe])}</p>` : ""}<ol class="v73-abc-l">${zeilen}</ol>
@@ -592,7 +595,7 @@
     sc.querySelectorAll("[data-v73s]").forEach((b) => (b.onclick = () => schrittBlatt(SB[+b.dataset.v73s])));
     sc.querySelectorAll("[data-v73z]").forEach((b) => (b.onclick = () => zoneBlatt(b.dataset.v73z)));
     sc.querySelectorAll("[data-v73u]").forEach((b) => (b.onclick = () => SWUI() && SWUI().uebungBlatt(b.dataset.v73u, () => V59().schliessen())));
-    sc.querySelectorAll("[data-v73lu]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (window.LUUI) window.LUUI.uebungBlatt(b.dataset.v73lu, () => V59().schliessen()); }));
+    sc.querySelectorAll("[data-v73lu]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (window.LUUI) window.LUUI.uebungBlatt(b.dataset.v73lu, () => V59().schliessen(), b.dataset.v73s ? { ds: X.ds, uid: X.e && X.e.uid, saetze: +b.dataset.v73s, wert: b.dataset.v73w } : null); }));
   }
   let LETZT = null;
   function aktion(a) {

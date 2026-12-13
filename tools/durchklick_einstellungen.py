@@ -76,16 +76,16 @@ def main():
         s.click('#profil-seite [data-esz="einstellungen"]')
         s.wait_for_selector("#v59-ov .es-liste", timeout=8000)
         liste = s.eval_on_selector_all("#v59-ov .es-zl", "els => els.map(e => e.dataset.ez)")
-        pruefe("Liste: vier Zeilen", liste == ["direkt", "darstellung", "erklaert", "ausgeblendet"], str(liste))
+        pruefe("Liste: drei Zeilen (Verbundene Geräte stehen nur im Profil)", liste == ["darstellung", "erklaert", "ausgeblendet"], str(liste))
         blatt = s.inner_text("#v59-ov")
-        pruefe("Liste: Titel der Zeilen", all(x in blatt for x in ("Verbundene Geräte und Daten", "Darstellung", "Erklärtexte", "Ausgeblendete Karten")))
+        pruefe("Liste: Titel der Zeilen", all(x in blatt for x in ("Darstellung", "Erklärtexte", "Ausgeblendete Karten")) and "Verbundene Geräte" not in blatt)
         pruefe("Liste: keine Zeilen des Profils", not any(x in blatt for x in NUR_IM_PROFIL), str([x for x in NUR_IM_PROFIL if x in blatt]))
-        pruefe("Liste: Symbole in jeder Zeile", s.locator("#v59-ov .es-zl > svg:first-child").count() == 4)
+        pruefe("Liste: Symbole in jeder Zeile", s.locator("#v59-ov .es-zl > svg:first-child").count() == 3)
         pruefe("Liste: keine Formularfelder auf der Liste", s.locator("#v59-ov input").count() == 0)
         br_ok = s.evaluate("() => { const b = document.querySelector('#v59-ov .te-box'); return b.scrollWidth <= b.clientWidth + 1; }")
         pruefe("Liste: nichts ragt seitlich heraus", br_ok)
         s.screenshot(path=str(BILDER / "einstellungen.png"))
-        erwartet = {"direkt": ("#es-direkt", "Direkt speichern"), "darstellung": ("#es-bed", "Darstellung"), "erklaert": ("#es-erkl", "Regeln, Rechenwege"), "ausgeblendet": ("#es-aus", "Ausgeblendete Karten")}
+        erwartet = {"darstellung": ("#es-bed", "Darstellung"), "erklaert": ("#es-erkl", "Regeln, Rechenwege"), "ausgeblendet": ("#es-aus", "Ausgeblendete Karten")}
         for z, (sel, wort) in erwartet.items():
             s.click(f'#v59-ov .es-zl[data-ez="{z}"]')
             s.wait_for_selector(f"#v59-ov {sel}", timeout=8000)
@@ -119,6 +119,7 @@ def main():
         # «Verbundene Geräte und Daten» im Profil öffnet gleich das Unterblatt
         s.click('#profil-seite [data-esz="einstellungen#direkt"]')
         s.wait_for_selector("#es-direkt", timeout=8000)
+        pruefe("Verbundene Geräte und Daten (aus dem Profil): Direkt speichern und Garmin-Verlauf", "Direkt speichern" in s.inner_text("#v59-ov") and "Garmin-Verlauf" in s.inner_text("#v59-ov"))
         blatt = s.inner_text("#v59-ov")
         pruefe("Profil «Verbundene Geräte und Daten»: Unterblatt mit Garmin-Verlauf", all(x in blatt for x in ("Direkt speichern", "Garmin-Verlauf")))
         pruefe("Profil «Verbundene Geräte und Daten»: keine Zeilen des Profils", not any(x in blatt for x in NUR_IM_PROFIL))

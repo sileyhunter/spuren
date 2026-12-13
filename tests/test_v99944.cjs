@@ -10,18 +10,20 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const ohneKommentare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 
-test("Einstellungen: Liste mit vier Zeilen und Unterblättern, alles untereinander bleibt", () => {
+test("Einstellungen: Liste mit drei Zeilen und Unterblättern (Verbundene Geräte stehen im Profil), alles untereinander bleibt", () => {
   const v = R("js/v59.js"), code = ohneKommentare(v);
   assert.ok(v.includes("einstellungen-liste-1.0"));
   assert.ok(/V\.einstellungen = function \(abschnitt, ausListe\)/.test(code));
-  for (const z of ["direkt", "darstellung", "erklaert", "ausgeblendet"]) assert.ok(code.includes(`zl("${z}"`), z);
+  for (const z of ["darstellung", "erklaert", "ausgeblendet"]) assert.ok(code.includes(`zl("${z}"`), z);
+  assert.ok(!code.includes('zl("direkt"'), "Verbundene Geräte und Daten nur noch in der Hauptliste des Profils");
+  assert.ok(code.includes('"einstellungen#direkt"'));
   assert.ok(code.includes('data-ez="alle"') && code.includes("Alle Einstellungen untereinander"));
   // alte Namen der Abschnitte führen weiter ins richtige Unterblatt
   assert.ok(/ANAME = \{ verlauf: "direkt", bed: "darstellung", aus: "ausgeblendet"/.test(code));
   // Zurück: aus der Liste geöffnet → Liste, sonst schliessen
   assert.ok(code.includes("data-ez-zurueck") && /V\._ezListe \? "data-ez-zurueck" : "data-x"/.test(code));
   // Symbole der Zeilen
-  for (const ic of ["geraet", "sonne", "ablauf", "mehr"]) assert.ok(code.includes(`"${ic}"`), ic);
+  for (const ic of ["geraet", "sonne", "ablauf", "mehr"]) assert.ok(code.includes(`"${ic}"`), ic);   // «geraet» steht in der Profil-Hauptliste
 });
 
 test("Einstellungen: die Abschnitte selbst bleiben unverändert (Direkt speichern, Garmin-Verlauf, Darstellung, Erklärtexte, Karten)", () => {

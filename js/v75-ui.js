@@ -201,6 +201,7 @@
       if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();
       if (f) { ov.querySelectorAll("button").forEach((x) => (x.disabled = false)); const p = ov.querySelector("[data-pef]"); p.textContent = f; p.hidden = false; return; }
       V59().schliessen();
+      try { document.dispatchEvent(new CustomEvent("sf-status", { detail: { art } })); } catch (e) { /* Leiste bleibt */ }   // V9.99.80 leiste-profil-1.0: Punkt an der Leiste nachführen
       const rk = krankVon && V75().krankText ? V75().krankText(V75().krankPlan(M.einstellungen(), heute())) : "";
       toast(art === "aktiv" ? `Status: Aktiv. Der Plan wurde neu gerechnet.${rk ? " " + rk : ""}` : `Status: ${V75().STATUS_TXT[art]}. Ab heute ist kein Training geplant.`, rk ? 11000 : undefined);
       if (typeof zur === "function") zur();

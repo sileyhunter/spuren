@@ -2845,12 +2845,7 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .ek-e > svg.profil { height: 36px; }
 .ek-e .ek-quelle { margin: -2px 0 0; font-size: 11.5px; line-height: 1.3; color: var(--faint); }
 .ek-akt { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
-.ek-spur { width: 58px; height: 58px; border-radius: 12px; background: var(--surface-2); color: var(--sp); display: grid; place-items: center; overflow: hidden; }
-.ek-spur svg { width: 100%; height: 100%; display: block; }
-.ek-spur:not(.ohne) path { fill: none; stroke: var(--sp); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ek-spur.ohne { background: var(--sp); color: var(--bg); }
-.ek-spur.ohne svg { width: 26px; height: 26px; }
-:root[data-theme="light"] .ek-spur:not(.ohne) svg, :root[data-theme="light"] .wl-ic i { filter: brightness(.72) saturate(1.25); }
+:root[data-theme="light"] .wl-ic i { filter: brightness(.72) saturate(1.25); }
 .ek-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
 .ek-e .v7-erledigt { padding: 4px 9px; border-radius: 999px; background: var(--surface-2); font-weight: 700; }
 .ek-passt { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 12px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -3689,3 +3684,54 @@ a.ws-zit { padding: 6px 0; }
 .pe-kopf-liste { display: none; }                                                       /* wie enduco: auf den Blättern der Liste steht kein Etikett über dem Symbol */
 .pv-liste .pe-schalter-z label { background: transparent; border-radius: 12px; min-height: 60px; padding: 8px 6px; }
 .pe-kt { display: block; margin-bottom: 4px; color: var(--fg); font-size: 15px; font-weight: 700; }
+
+
+/* ---------- V9.99.80 heute-profil-1.0 (Auftrag Chat 5: Heute, Profil und untere Leiste wie enduco; nur Variablen) ---------- */
+/* Heute: ruhige Karte mit kleinem Zeichen vor dem Titel; «Du bist in Woche X von Y.» und Punktelinie als Fortschritt im Plan */
+.ek-ruhig .ek-oben { grid-template-columns: minmax(0, 1fr) auto; }
+.ek-ruhig .ek-akt { grid-template-columns: minmax(0, 1fr) auto; }
+.ek-ruhig .ek-titel b { font-size: 15px; font-weight: 600; }
+.ek-ik { display: inline-flex; vertical-align: -2px; margin-right: 8px; color: var(--tx-titel); }
+.ek-ik svg { display: block; width: 16px; height: 16px; }
+.hw-zeile { margin: 6px 4px 0; font: 500 14px/1.3 var(--f-body); color: var(--muted); }
+.hw-zeile[hidden] { display: none; }
+.hw-punkte { position: relative; height: 8px; margin: 14px 2px 6px; background: radial-gradient(circle at 4px 50%, var(--faint) 1.7px, transparent 2.2px) 0 0 / 8px 8px repeat-x; }
+.hw-punkte i { position: absolute; left: 0; top: 0; bottom: 0; background: radial-gradient(circle at 4px 50%, var(--good) 1.7px, transparent 2.2px) 0 0 / 8px 8px repeat-x; }
+/* Wochenstreifen wie bei enduco: nur erledigte Tage in einer Kapsel, geplante und verpasste Tage mit offenen Zeichen (verpasst: blasser) */
+.wl-e .wl-pille.plan, .wl-e .wl-pille.verpasst { border-color: transparent; }
+/* ---------- V9.99.80 optionen-heute-3.0 (Auftrag Chat 5): Optionen für heute mit Sportart und Dauer-Schieber unten; Check-in-Blatt: Wert und Frage etwas leiser wie bei enduco ---------- */
+.oh-schnell { margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.oh-schnell .abschnitt { margin: 0; }
+.oh-schnell .mp-vf-wahl { margin: 2px 0; }
+.oh-schnell .mp-dauer { margin: 2px 0 4px; }
+.oh-schnell .mp-dauer output { min-width: 112px; text-align: right; font: 600 14px/1.2 var(--f-body); font-variant-numeric: tabular-nums; }
+#v59-ov[data-art="checkin"] .ci-r-frage .ci-wert { font-size: 17px; font-weight: 600; }
+#v59-ov[data-art="checkin"] .ci-r-frage .abschnitt { color: var(--tx-titel); }
+.oh-schnell .mp-dauer input[type="range"] { accent-color: var(--good); }
+/* ---------- V9.99.80 lauf-abc-1.1 (Auftrag Chat 5: Athletik/Lauf-ABC wie enduco; nur Variablen) ---------- */
+.v73-abc-l { list-style: none; padding: 0; margin: 8px 0 6px; display: grid; gap: 8px; }
+.v73-abc-z { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 12px; text-align: left; font: inherit; color: var(--fg); background: var(--surface-2); border: 0; border-radius: 14px; }
+button.v73-abc-z { cursor: pointer; }
+button.v73-abc-z:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.v73-abc-z .v73-abc-u b { font-size: 15px; font-weight: 600; }
+.v73-abc-z > svg { flex: none; color: var(--faint); }
+.lu-sub { margin: -4px 0 6px; text-align: center; color: var(--muted); font-size: 14px; }
+.lu-saetze { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 8px; }
+.lu-satz { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; font: inherit; color: var(--fg); background: var(--surface-2); border: 0; border-radius: 14px; }
+.lu-satz b { font-size: 15px; font-weight: 600; }
+.lu-satz > span:last-child { color: var(--muted); font-size: 14px; }
+.lu-ring { width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--accent-text); display: grid; place-items: center; color: var(--bg); }
+.lu-satz[aria-pressed="true"] .lu-ring { background: var(--good); border-color: var(--good); }
+.lu-satz:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.v73-abc:has(.v73-abc-d[open]) { align-items: start; }
+.v73-abc:has(.v73-abc-d[open]) > .v73-s-r { display: none; }
+.v73-abc:has(.v73-abc-d[open]) > .v73-s-m { grid-column: 2 / -1; }
+.v73-abc-d[open] summary { padding-bottom: 2px; }
+/* ---------- V9.99.80 leiste-profil-1.0 (Auftrag Chat 5: untere Leiste wie enduco; nur Variablen) ----------
+   Profil in der Leiste: Kreis mit Foto, sonst Anfangsbuchstabe des Namens, sonst Personensymbol; kleiner Punkt für den Status. */
+nav.leiste button .nav-kreis { position: relative; overflow: visible; }
+nav.leiste button .nav-kreis img { border-radius: 50%; }
+nav.leiste button .nav-ini { font: 600 13px/1 var(--f-body); letter-spacing: 0; }
+nav.leiste button .nav-punkt { position: absolute; right: -4px; bottom: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--nav); }
+nav.leiste button .nav-punkt[data-status="krank"], nav.leiste button .nav-punkt[data-status="verletzt"] { background: var(--warn); }
+nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }

@@ -127,7 +127,7 @@ test("Oberfläche: Karte in der Analyse, Blatt mit Zeitraum, Linie, Ziehen, Spor
   assert.match(a, /karte\("statusverlauf", "status", "Training Status", SVUI\.kartenKompakt\(FS\), "v7-halb"\)/);   // V9.99.13: schmale Karte neben «Check-in»
   assert.match(a, /if \(b\.dataset\.ziel === "statusverlauf"\) \{ if \(window\.SVUI\) SVUI\.blatt\(\{ sport: FS \}\); return; \}/);
   const o = R("js/v6-heute.js");
-  assert.match(o, /akt\.splice\(2, 0, \["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"\]\)/);
+  assert.match(o, /akt\.(?:splice\(2, 0, |push\()\["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"\]\)/);
   assert.match(o, /if \(a === "statusverlauf"\) \{ window\.SVUI\.blatt\(\{ zurueck: \(\) => H\.optionen\(\) \}\); return; \}/);
 });
 
