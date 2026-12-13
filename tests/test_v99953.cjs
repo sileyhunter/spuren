@@ -121,7 +121,7 @@ test("Einbindung: Skripte in index.html (nach schwimmen-blatt-ui, je einmal), Of
   const i = (f) => ix.indexOf(`<script src="${f}"></script>`);
   assert.ok(i("js/analyse-bausteine.js") < i("js/koerper-ui.js") && i("js/kurve.js") < i("js/koerper-ui.js"), "Bausteine und Kurve vor der Oberfläche");
   assert.ok(i("js/schwimmen-blatt-ui.js") < i("js/koerper.js") && i("js/koerper.js") < i("js/koerper-ui.js"));
-  assert.match(sw, /const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"|const CACHE = "notebook-v99958-kalender-karten-2026-12-13"/);
+  assert.match(sw, /const CACHE = "notebook-v99953-koerper-2026-12-13"|const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"|const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"/);
 });
 
 test("Oberfläche: Hauptblatt mit vier Zeilen, Hook in der Analyse, Zahlenformat in den Anzeigen", () => {

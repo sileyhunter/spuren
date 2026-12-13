@@ -3290,3 +3290,25 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 #v59-ov[data-art="k4-anp"] .k4-anp-t b { color: var(--fg); }
 #v59-ov[data-art="k4-anp"] .te-box > .mp-zeile { margin-top: 6px; }
 #view-kalender .k4-fit.klein .k4-fit-heute { display: none; }
+
+
+/* V9.99.59 planvergleich-blatt-1.0 / wissen-blatt-1.0: Planvergleich wie enduco (Kennzahlzeilen, Sportzeilen, zwei Zonenbalken, Details in Blättern); Wissen mit Einleitung hinter einer Zeile */
+.pv-kz-liste { margin-top: 6px; }
+.pv-kz { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n w" "s w"; column-gap: 12px; row-gap: 1px; cursor: default; }
+.pv-kz .td-kn { grid-area: n; display: flex; align-items: center; min-width: 0; }
+.pv-kz .td-pw { grid-area: s; min-width: 0; }
+.pv-kz .td-kw { grid-area: w; text-align: right; }
+.pv-zb { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.pv-zb-leer { font-size: 12px; color: var(--muted); }
+.pv-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+.pv-zk, .pv-zr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.pv-zk { padding: 0 4px 6px; font-size: 11.5px; color: var(--muted); text-align: right; }
+.pv-zl { list-style: none; margin: 0 0 12px; padding: 0; }
+.pv-zr { padding: 10px 4px; border-top: 1px solid var(--line); }
+.pv-zn { display: flex; align-items: center; min-width: 0; font-size: 14px; }
+.pv-zv { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.pv-zv small { color: var(--muted); font-size: 11.5px; }
+.pv-wrap .v7-vl { margin-bottom: 8px; }
+.pv-wrap .v7-nz { margin: 4px 0 10px; }
+.ws-ueber-wrap p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+#ws-inhalt > .ab-zeilen { margin-bottom: 4px; }

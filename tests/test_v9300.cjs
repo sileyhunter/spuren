@@ -30,8 +30,11 @@ test("stunden-eine-zaehlweise-1.0: Heute, Plan und Analyse benutzen dieselben Fu
   assert.match(plan, /const SP3 = W\.SP3, sek = \(x\) => W\.stundenSek\(x\)/);
   assert.match(ana, /w\.soll\.stunden/);
   assert.ok(!/w\.soll\.s\b/.test(ana), "Analyse rechnet nicht mehr mit dem alten Soll aller Einträge");
-  assert.match(ana, /Math\.max\(w\.soll\.stunden, w\.ist\.stunden, 1\)/);
-  assert.match(ana, /Netto, alle Sportarten/, "Netto aller Sportarten steht nur noch als eigene Zeile");
+  /* V9.99.55: die Balken sind Zeilen geworden; die Bausteine stehen in js/planvergleich-ui.js und nehmen dieselben Stunden (w.soll.stunden, w.ist.stunden) */
+  const pvui = fs.readFileSync(__dirname + "/../js/planvergleich-ui.js", "utf8");
+  assert.match(pvui, /PV\.hm\(w\.soll\.stunden\)/);
+  assert.match(pvui, /PV\.hm\(w\.ist\.stunden\)/);
+  assert.match(pvui, /name: "Netto", sub: "alle Sportarten"/, "Netto aller Sportarten steht nur noch als eigene Zeile");
 });
 
 test("subtitel: «Enduco bleibt massgebend» ist weg, Mein Plan führt", () => {

@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.59 · 13.12.2026 · Planvergleich und Wissen wie enduco (planvergleich-blatt-1.0, wissen-blatt-1.0)
+Silas am 13.12.2026: «kannst du eieter machen?» (Etappe 14c, Entscheidungen 14 und 19 in `claude/entscheidungen-enduco-10-12-analyse.md`). Gerechnet wird überall wie bisher (`js/v7.js` unverändert); geändert ist nur die Darstellung.
+- **Planvergleich (planvergleich-blatt-1.0):** Wochenpfeile mit Status; drei Kennzahlzeilen Geplant (Quelle «Mein Plan» oder «Enduco geplant»), Absolviert (Garmin) und Unterschied (mit Vorzeichen und Prozent, ohne gleichen Umfang «n. v.» samt Begründung); «Je Sportart» als drei Zeilen mit Farbpunkt, geplant, absolviert und Unterschied statt der Balkenpaare; «Intensität Rad und Laufen» mit zwei Zonenbalken (geplant, absolviert), Legende und dem Umschalter 5 Zonen | LT1 / LT2. Die Zonentabelle, «Zeit» (Netto, Brutto, Pausen, nicht zuordenbar), «Verlauf» und «So wird gerechnet» stehen hinter Zeilen mit › in Blättern; im Verlauf wechselt das Antippen einer Woche die Woche und schliesst das Blatt. Zeiten als h:mm. Der Leerfall «Noch kein Enduco-Plan erfasst» bleibt.
+- **Wissen (wissen-blatt-1.0):** die Einleitung steht nicht mehr oben auf der Seite, sondern hinter der Zeile «Über dieses Wissen ›» (Blatt mit dem Studienlink); Suche und Kapitel unverändert.
+- Neu: `js/planvergleich-ui.js`; geändert: `js/v7-ui.js` (Planvergleich, `balkenPaar` entfällt), `js/v64-ui.js`, `index.html`, `sw.js`, `css/v6.css`, `demo.html`; `tools/durchklick_planvergleich.py` (52 Schritte), `tests/test_v99959.cjs` (13 Tests); ältere Tests kennen den neuen Cache-Namen.
+
+
 ## V9.99.58 · 13.12.2026 · Kalender wie enduco: Zeile und Zyklus-Karten (kalender-zeile-1.0, zyklus-karten-1.0)
 Chat 3 («Kalender und „Woche anpassen“ wie enduco», Bilder 022–032 und 037–045). Gerechnet wird überall wie bisher; geändert ist die Darstellung, dazu ein Farbfehler.
 - **Zeile (kalender-zeile-1.0):** die Phasenzeile über der Liste ist eine flache Zeile (Name links, Zeit und TL rechts); Wochenkopf, Tagestitel und Einheitentitel kleiner, Abstände wie auf den enduco-Bildern gemessen (Tag 130 px auf 444 px Breite); die Mehr-Knöpfe (⋯) haben ein kleines Symbol, die Fläche bleibt 34 pt; Mini-Profile niedriger und in klaren Stufen (Höhe 0,22 + 0,78 · Stufe), Leiste mit Ansichtsknöpfen schmaler. Das Trainingsmodell bleibt: lockere und lange Einheiten haben weiter nur Einrollen und Hauptteil.

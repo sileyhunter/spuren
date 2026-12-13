@@ -714,13 +714,22 @@
           ${k.quellen.length ? `<h4 class="mini-h">Quellen</h4><ol class="ws-ql">${k.quellen.map(quelleVoll).join("")}</ol>` : ""}
         </div></details>`;
     const alle = Object.keys(W.QUELLEN).sort((a, b) => W.QUELLEN[a].a.localeCompare(W.QUELLEN[b].a, "de") || W.QUELLEN[a].j - W.QUELLEN[b].j);
-    box.innerHTML = `<p class="ws-intro">Nach welchen Modellen die Seite rechnet und wie sie funktionieren – in eigenen Worten, mit den Studien zum Nachlesen. Kursive Kurzzitate wie <a class="ws-zit" href="${esc(W.link("seiler2010"))}" target="_blank" rel="noopener">Seiler 2010</a> öffnen die Studie (DOI). Antippen öffnet ein Kapitel.</p>
+    /* V9.99.59 (wissen-blatt-1.0): die Einleitung steht nicht mehr oben auf der Seite, sondern hinter einer Zeile mit › in einem Blatt (wie enduco) */
+    const intro = `Nach welchen Modellen die Seite rechnet und wie sie funktionieren – in eigenen Worten, mit den Studien zum Nachlesen. Kursive Kurzzitate wie <a class="ws-zit" href="${esc(W.link("seiler2010"))}" target="_blank" rel="noopener">Seiler 2010</a> öffnen die Studie (DOI). Antippen öffnet ein Kapitel.`;
+    const hatBlatt = !!(AB() && V6() && V59() && V59().blatt);
+    box.innerHTML = `${hatBlatt ? AB().zeilen([{ titel: "Über dieses Wissen", sub: "Modelle, Kurzzitate und Quellen", attr: 'id="ws-ueber"' }], V6().icon("zurueck", 16)) : `<p class="ws-intro">${intro}</p>`}
       <label class="ws-such"><span class="mini-h">Suchen</span><input type="search" id="ws-suche" placeholder="z. B. Laktat, Taper, CSS, HRV" autocomplete="off" aria-label="Im Wissen suchen"></label>
       <p class="ws-treffer" id="ws-treffer" role="status" aria-live="polite"></p>
       <div class="ws-liste">${K.map(kap).join("")}
         <details class="ws-k" id="ws-quellen" data-k="quellen"${offen.has("quellen") ? " open" : ""}><summary><span class="ws-nr">∑</span><span class="ws-t"><b>Alle Quellen</b><small>${alle.length} Arbeiten, alphabetisch</small></span>${V6() ? V6().icon("runter", 18) : ""}</summary>
           <div class="ws-body"><ol class="ws-ql">${alle.map(quelleVoll).join("")}</ol>
           <p class="ws-p">Alle Texte hier sind eigene Zusammenfassungen; für Einzelheiten gilt die Originalarbeit. ${esc(W.VERSION)}.</p></div></details></div>`;
+    const ub = $("ws-ueber");
+    if (ub) ub.onclick = () => {
+      const ov = V59().blatt("wissen-ueber", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Über dieses Wissen</h2></div><div class="td-wrap ab-wrap ws-ueber-wrap"><p>${intro}</p><p class="td-hinweis">${esc(W.VERSION)}</p></div>
+        <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${V6().icon("zurueck", 22)}</button></div>`);
+      if (ov) ov.querySelectorAll("a").forEach((l) => { l.target = "_blank"; l.rel = "noopener"; });
+    };
     const such = $("ws-suche"), tr = $("ws-treffer");
     such.oninput = () => {
       const q = such.value.trim().toLowerCase(); let n = 0;

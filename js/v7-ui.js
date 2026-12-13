@@ -377,16 +377,6 @@
     return { wochen: erste < 0 ? wochen.slice(-1) : wochen.slice(erste), verlauf: V7().verlauf(wochen), vollAb };
   };
   let pvWoche = null;
-  function balkenPaar(a, b, max, farbe) {
-    const w = (v) => (max > 0 ? Math.max(0, Math.min(100, (100 * v) / max)) : 0);
-    return `<div class="v7-paar"><div><span>geplant</span><i class="v7-b soll" style="width:${w(a)}%;--f:${farbe}"></i><b>${std(a)}</b></div>
-      <div><span>absolviert</span><i class="v7-b" style="width:${w(b)}%;--f:${farbe}"></i><b>${std(b)}</b></div></div>`;
-  }
-  function stapel(z, vars, label) {
-    const t = z.reduce((s, v) => s + v, 0);
-    if (!t) return `<div class="v7-stapel leer"><span>keine Zeit</span></div>`;
-    return `<div class="v7-stapel" role="img" aria-label="${esc(label)}">${z.map((v, i) => (v > 0 ? `<i style="flex:${v};background:var(${vars[i]})" title="${Math.round((100 * v) / t)} %"></i>` : "")).join("")}</div>`;
-  }
   function planvergleichZeichnen() {
     const box = $("v7-pv"); if (!box || !bereit()) return;
     const W = V6(), R = M.planvergleichDaten(12);
@@ -400,10 +390,8 @@
     if (!pvWoche || !L.some((w) => w.mo === pvWoche)) pvWoche = (abg.length ? abg[abg.length - 1] : L[L.length - 1]).mo;
     const w = L.find((x) => x.mo === pvWoche), i = L.indexOf(w), modus = lsGet("sf.pv.zonen", "5");
     const STAT = { ok: "abgeschlossen", laufend: "laufende Woche", "nur-uhr": "unvollständig · nur Uhr-Workouts", teil: "unvollständig · Kalender lückenhaft", "ohne-plan": "kein Plan" };
-    const maxS = Math.max(w.soll.stunden, w.ist.stunden, 1), maxSp = Math.max(1, ...["schwimm", "rad", "lauf"].map((k) => Math.max(w.je[k].soll, w.je[k].ist)));
     const zS = modus === "3" ? w.zonen.soll3 : w.zonen.soll, zI = modus === "3" ? w.zonen.ist3 : w.zonen.ist;
     const vars = modus === "3" ? DREI.map((x) => x[1]) : ZVAR, namen = modus === "3" ? DREI.map((x) => x[0]) : ZW;
-    const pS = V7().prozent(zS), pI = V7().prozent(zI);
     const nz = [];
     if (w.soll.ohneDauer) nz.push(`${w.soll.ohneDauer} geplante ${w.soll.ohneDauer === 1 ? "Einheit" : "Einheiten"} ohne Dauer (nicht mitgezählt)`);
     if (w.zonen.sollOffen > 0) nz.push(`${dt(w.zonen.sollOffen)} geplant ohne Zielbereich`);
@@ -412,50 +400,58 @@
     const vl = R.verlauf, maxV = Math.max(1, ...L.map((x) => Math.max(x.soll.stunden, x.ist.stunden)));
     const verlauf = L.map((x) => `<button type="button" class="v7-vl-w${x.mo === w.mo ? " akt" : ""}${x.status !== "ok" ? " blass" : ""}" data-pvw="${x.mo}" aria-label="KW ${W.isoWoche(x.mo)}: geplant ${std(x.soll.stunden)}, absolviert ${std(x.ist.stunden)}">
         <span class="v7-vl-s"><i class="soll" style="height:${((100 * x.soll.stunden) / maxV).toFixed(1)}%"></i><i style="height:${((100 * x.ist.stunden) / maxV).toFixed(1)}%"></i></span><small>${W.isoWoche(x.mo)}</small></button>`).join("");
+    /* V9.99.59 (planvergleich-blatt-1.0, Entscheidung 19): Kennzahlzeilen, Zeilen je Sportart, zwei Zonenbalken; Zeit, Verlauf und «So wird gerechnet» hinter Zeilen mit › (Bausteine: js/planvergleich-ui.js) */
+    const PV = window.PVUI, B = window.AB, pf = W.icon("zurueck", 16);   // «ab-pfeil» dreht das Symbol um 180°
+    const zbalken = (z, label) => { const t = PV.zonenTeile(z, vars, namen); return t.length ? B.zonenbalken(t, label) : `<div class="pv-zb-leer">keine Zeit</div>`; };
+    const hinweis = (t) => `<p class="td-hinweis">${t}</p>`;
+    const zeitBlatt = PV.kz(PV.zeitZeilen(w))
+      + (nz.length ? `<h3 class="abschnitt">Nicht zuordenbar</h3><ul class="v7-nz">${nz.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : hinweis("Alle Zeit zugeordnet."))
+      + (w.ist.bruttoFehlt ? hinweis(`${w.ist.bruttoFehlt} Aktivität${w.ist.bruttoFehlt === 1 ? "" : "en"} ohne Gesamtzeit: Brutto = Netto.`) : "");
+    const verlaufBlatt = `<div class="v7-vl" role="group" aria-label="Wochen: geplant (Rand) und absolviert (gefüllt)">${verlauf}</div>
+        <p class="v7-vl-leg"><i class="soll"></i>geplant <i></i>absolviert</p>
+        ${vl.n ? `<p>${vl.n} abgeschlossene ${vl.n === 1 ? "Woche" : "Wochen"} mit Plan (Stunden): geplant ${PV.hm(vl.soll_s)}, absolviert ${PV.hm(vl.ist_s)} (${vz(vl.diff_pct)}${Math.abs(vl.diff_pct)} %); ${vl.treffer} davon innerhalb ±10 %.</p>` : hinweis("Noch keine abgeschlossene Woche mit vollständigem Plan.")}`;
+    const methodeBlatt = `<p>Wochenstunden = Schwimmen, Rad, Laufen (Bewegungszeit); Krafttraining und andere Sportarten stehen für sich.</p>
+        <p>Woche = Montag bis Sonntag (Datum der Aktivität in Schweizer Zeit). Geplant = Enduco-Einheiten aus dem Garmin-Kalender, ohne die selbst gesendeten «IN · …»; stand an einem Tag nichts im Kalender, zählt die Plandauer eines Enduco-Workouts, das auf der Uhr lief. Vergangene Kalendertage ändern sich nach dem Tag nicht mehr – ein später geänderter Plan schreibt alte Wochen nicht um.</p>
+        <p>Ein Urteil (Abweichung, Verlauf) gibt es nur für Wochen mit vollständigem Soll: ab ${R.vollAb ? esc(C.dateCH(R.vollAb)) : "dem ersten Kalendereintrag"} und ohne Enduco-Workouts auf der Uhr, die im Kalender fehlten. Frühere Wochen bleiben sichtbar, aber «unvollständig».</p>
+        <p>Absolviert = Netto-Zeit (Bewegungszeit, sonst Timer-Dauer) der erfassten Aktivitäten; Brutto = Gesamtzeit; Pausen = Brutto − Netto. Zonen nur Rad und Laufen; Schwimmen ohne Zonenvergleich (Puls im Wasser unsicher).</p>
+        <p>Was fehlt, bleibt fehlend: Einheiten ohne Dauer, Schritte ohne Ziel und Zeit ohne Puls stehen unter «Nicht zuordenbar» und werden nie verteilt. ${esc(V7().VERSIONS.planvergleich)}.</p>`;
+    const blaetter = {
+      zonen: ["Intensität im Einzelnen", PV.zonenListe(zS, zI, vars, namen) + hinweis("Geplant: Zielbereiche der Workout-Schritte in deinem Zonenprofil (Leistung bzw. Tempo). Absolviert: Zeit nach Puls in deinen Pulszonen. Unterschiedliche Messgrössen – vergleiche vor allem die Anteile.")],
+      zeit: ["Zeit", zeitBlatt], verlauf: ["Verlauf", verlaufBlatt], methode: ["So wird gerechnet", methodeBlatt],
+    };
     box.innerHTML = `
       <div class="card v7-pv-kopf">
         <div class="v7-pv-nav"><button type="button" class="btn rp-ib" data-pvn="-1" ${i > 0 ? "" : "disabled"} aria-label="Woche davor">${W.icon("zurueck", 18)}</button>
           <div><h2>KW ${W.isoWoche(w.mo)} · ${dkurz(w.mo)}–${dkurz(w.so)}</h2><span class="v7-pill${w.status === "ok" ? "" : " warn"}">${esc(STAT[w.status])}</span></div>
           <button type="button" class="btn rp-ib" data-pvn="1" ${i < L.length - 1 ? "" : "disabled"} aria-label="Woche danach">${W.icon("weiter", 18)}</button></div>
-        <div class="v7-k-zahlen"><div><b>${std(w.soll.stunden)}</b><span>${w.soll.quelle === "mein" ? "Mein Plan" : "Enduco geplant"}</span></div><div><b>${std(w.ist.stunden)}</b><span>Garmin absolviert</span></div>
-          <div><b>${w.diff_pct != null ? `${vz(w.diff_s)}${std(Math.abs(w.diff_s))}` : "n. v."}</b><span>${w.diff_pct != null ? `${vz(w.diff_pct)}${Math.abs(w.diff_pct)} %` : "Abweichung"}</span></div></div>
-        ${balkenPaar(w.soll.stunden, w.ist.stunden, maxS, "var(--accent)")}
-        <p class="hint">Wochenstunden = Schwimmen, Rad, Laufen (Bewegungszeit); Krafttraining und andere Sportarten stehen für sich${w.ist.je.andere > 0 || w.soll.je.andere > 0 ? "" : ""}.</p>
+        ${PV.kz(PV.kopfZeilen(w))}
         ${w.diff_pct == null && w.soll.n ? `<p class="hint warn-t">Kein Prozent: ${w.status === "laufend" ? "die Woche läuft noch" : w.abdeckung && w.abdeckung.anteil < 0.6 ? `der Plan deckt nur ${w.abdeckung.mit} von ${w.abdeckung.n} absolvierten Einheiten ab – Soll und Ist stammen nicht aus gleichem Umfang` : "der Plan der Woche ist unvollständig"}.</p>` : ""}
         ${w.soll.quelle === "mein" && w.ref.n ? `<p class="hint">Enduco zur Referenz: ${std(w.ref.s)} in ${w.ref.n} ${w.ref.n === 1 ? "Eintrag" : "Einträgen"} – zählt nicht ins Soll.</p>` : ""}
       </div>
       <div class="card"><h2 class="v7-h2">Je Sportart</h2>
-        ${["schwimm", "rad", "lauf"].map((k) => `<div class="v7-sp"><span class="v7-sp-k"><span class="ek-sport" style="--sp:${spVar(k)}">${W.sportIcon(k, 16)}</span>${SPW[k]}<small>${w.je[k].diff_pct != null ? `${vz(w.je[k].diff_s)}${std(Math.abs(w.je[k].diff_s))} (${vz(w.je[k].diff_pct)}${Math.abs(w.je[k].diff_pct)} %)` : w.je[k].ist > 0 ? "nicht geplant" : ""}</small></span>
-          ${balkenPaar(w.je[k].soll, w.je[k].ist, maxSp, spVar(k))}</div>`).join("")}
+        ${PV.kz(PV.sportZeilen(w, SPW, { schwimm: "--sp-schwimm", rad: "--sp-rad", lauf: "--sp-lauf" }))}
         ${w.je.andere.ist > 0 || w.je.andere.soll > 0 ? `<p class="hint">Andere Sportarten: geplant ${std(w.je.andere.soll)}, absolviert ${std(w.je.andere.ist)}.</p>` : ""}
       </div>
-      <div class="card"><div class="card-head"><h2 class="v7-h2">Intensität Rad und Laufen</h2>
-          <div class="seg" role="group" aria-label="Einteilung"><button type="button" data-pvz="5" aria-pressed="${modus !== "3"}">5 Zonen</button><button type="button" data-pvz="3" aria-pressed="${modus === "3"}">LT1 / LT2</button></div></div>
-        <div class="v7-st-zeile"><span>geplant</span>${stapel(zS, vars, "Intensität geplant")}</div>
-        <div class="v7-st-zeile"><span>absolviert</span>${stapel(zI, vars, "Intensität absolviert")}</div>
-        <table class="t v7-zt" data-keine-liste><tr><th></th>${namen.map((n2, j) => `<th><i class="v7-dot" style="background:var(${vars[j]})"></i>${esc(n2)}</th>`).join("")}</tr>
-          <tr><td>geplant</td>${zS.map((v, j) => `<td>${pS ? pS[j] + " %" : "–"}<small>${v > 0 ? dt(v) : ""}</small></td>`).join("")}</tr>
-          <tr><td>absolviert</td>${zI.map((v, j) => `<td>${pI ? pI[j] + " %" : "–"}<small>${v > 0 ? dt(v) : ""}</small></td>`).join("")}</tr></table>
-        <p class="hint">Geplant: Zielbereiche der Workout-Schritte in deinem Zonenprofil (Leistung bzw. Tempo). Absolviert: Zeit nach Puls in deinen Pulszonen. Unterschiedliche Messgrössen – vergleiche vor allem die Anteile.</p>
+      <div class="card"><div class="card-head"><h2 class="v7-h2">Intensität Rad und Laufen</h2></div>
+        ${B.seg([["5", "5 Zonen"], ["3", "LT1 / LT2"]], modus === "3" ? "3" : "5", { attr: "data-pvz", label: "Einteilung" })}
+        <div class="pv-zb"><span>geplant</span>${zbalken(zS, "Intensität geplant")}</div>
+        <div class="pv-zb"><span>absolviert</span>${zbalken(zI, "Intensität absolviert")}</div>
+        ${PV.legende(vars, namen)}
+        ${B.zeilen([{ titel: "Intensität im Einzelnen", sub: "Anteile und Zeiten je Zone", attr: 'data-pvb="zonen"' }], pf)}
       </div>
-      <div class="card"><h2 class="v7-h2">Zeit</h2>
-        <div class="v7-k-zahlen"><div><b>${std(w.ist.netto)}</b><span>Netto, alle Sportarten</span></div><div><b>${std(w.ist.brutto)}</b><span>Brutto (gesamt)</span></div><div><b>${std(w.ist.pausen)}</b><span>Pausen</span></div></div>
-        ${nz.length ? `<h3 class="abschnitt">Nicht zuordenbar</h3><ul class="v7-nz">${nz.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="hint">Alle Zeit zugeordnet.</p>`}
-        ${w.ist.bruttoFehlt ? `<p class="hint">${w.ist.bruttoFehlt} Aktivität${w.ist.bruttoFehlt === 1 ? "" : "en"} ohne Gesamtzeit: Brutto = Netto.</p>` : ""}
-      </div>
-      <div class="card"><h2 class="v7-h2">Verlauf</h2>
-        <div class="v7-vl" role="group" aria-label="Wochen: geplant (Rand) und absolviert (gefüllt)">${verlauf}</div>
-        <p class="v7-vl-leg"><i class="soll"></i>geplant <i></i>absolviert</p>
-        ${vl.n ? `<p>${vl.n} abgeschlossene ${vl.n === 1 ? "Woche" : "Wochen"} mit Plan: geplant ${std(vl.soll_s)}, absolviert ${std(vl.ist_s)} (${vz(vl.diff_pct)}${Math.abs(vl.diff_pct)} %); ${vl.treffer} davon innerhalb ±10 %.</p>` : `<p class="hint">Noch keine abgeschlossene Woche mit vollständigem Plan.</p>`}
-      </div>
-      <details class="v7-methode"><summary>So wird gerechnet</summary>
-        <p>Woche = Montag bis Sonntag (Datum der Aktivität in Schweizer Zeit). Geplant = Enduco-Einheiten aus dem Garmin-Kalender, ohne die selbst gesendeten «IN · …»; stand an einem Tag nichts im Kalender, zählt die Plandauer eines Enduco-Workouts, das auf der Uhr lief. Vergangene Kalendertage ändern sich nach dem Tag nicht mehr – ein später geänderter Plan schreibt alte Wochen nicht um.</p>
-        <p>Ein Urteil (Abweichung, Verlauf) gibt es nur für Wochen mit vollständigem Soll: ab ${R.vollAb ? esc(C.dateCH(R.vollAb)) : "dem ersten Kalendereintrag"} und ohne Enduco-Workouts auf der Uhr, die im Kalender fehlten. Frühere Wochen bleiben sichtbar, aber «unvollständig».</p>
-        <p>Absolviert = Netto-Zeit (Bewegungszeit, sonst Timer-Dauer) der erfassten Aktivitäten; Brutto = Gesamtzeit; Pausen = Brutto − Netto. Zonen nur Rad und Laufen; Schwimmen ohne Zonenvergleich (Puls im Wasser unsicher).</p>
-        <p>Was fehlt, bleibt fehlend: Einheiten ohne Dauer, Schritte ohne Ziel und Zeit ohne Puls stehen unter «Nicht zuordenbar» und werden nie verteilt. ${esc(V7().VERSIONS.planvergleich)}.</p></details>`;
+      <div class="card">
+        ${B.zeilen([{ titel: "Zeit", sub: PV.zeitSub(w) + (nz.length ? ` · ${nz.length} nicht zuordenbar` : ""), attr: 'data-pvb="zeit"' },
+          { titel: "Verlauf", sub: PV.verlaufSub(vl), attr: 'data-pvb="verlauf"' },
+          { titel: "So wird gerechnet", sub: "Woche, Plan, Zeit und Zonen", attr: 'data-pvb="methode"' }], pf)}
+      </div>`;
     box.querySelectorAll("[data-pvn]").forEach((b) => (b.onclick = () => { const j = i + +b.dataset.pvn; if (L[j]) { pvWoche = L[j].mo; planvergleichZeichnen(); } }));
-    box.querySelectorAll("[data-pvw]").forEach((b) => (b.onclick = () => { pvWoche = b.dataset.pvw; planvergleichZeichnen(); }));
     box.querySelectorAll("[data-pvz]").forEach((b) => (b.onclick = () => { lsSet("sf.pv.zonen", b.dataset.pvz); planvergleichZeichnen(); }));
+    box.querySelectorAll("[data-pvb]").forEach((b) => (b.onclick = () => {
+      const d = blaetter[b.dataset.pvb]; if (!d || !V59() || !V59().blatt) return;
+      const ov = V59().blatt("pv-" + b.dataset.pvb, `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(d[0])}</h2></div><div class="td-wrap ab-wrap pv-wrap">${d[1]}</div>
+        <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`);
+      if (ov) ov.querySelectorAll("[data-pvw]").forEach((x) => (x.onclick = () => { pvWoche = x.dataset.pvw; V59().schliessen(); planvergleichZeichnen(); }));
+    }));
   }
 
   /* ---------------- Plan (plan-enduco-1.0, Auftrag «Plan im Layout wie enduco», Etappe 1, 8.12.2026) ----------------

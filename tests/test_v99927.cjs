@@ -24,7 +24,7 @@ test("Kürzen bleibt vorsichtig: nie hart, nie unter 45 min, höchstens 30 %", (
 test("Wissen, Doku und Service Worker", () => {
   assert.match(R("js/wissen.js"), /Zu viel Umfang \(1\.2\)/);
   assert.match(R("js/wissen.js"), /tagescoach-1\.(?:2|3)\)\.<\/b> Acht Fälle/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten)-2026-12-1[0123]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:927-coach-ueberschuss|928-krank-zyklus|929-coach-genau|930-coach-bild|931-intensitaet|932-ergebnis-bild|933-laktat|934-zyklus-mind|935-umbruch|936-erholung|937-phasenblatt|938-entwicklung|939-planunter|940-umfang|941-heute-enduco|942-reaktionen-ausdauer|943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten|959-planvergleich)-2026-12-1[0123]"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.27 · /);
   assert.match(R("docs/anleitung/plan.md"), /tagescoach-1\.2 \(V9\.99\.27/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.27 \(/);
