@@ -1355,7 +1355,7 @@
     // V7.5 indoor-phase-1.0: liegt der Tag in einer Indoor-Phase, heisst die Wahl ohne «drinnen» ausdrücklich «draussen»
     const phase = (sp) => !!(window.V75UI && window.V75UI.indoorAm(sp, ds));
     const name = (k, n) => ((k === "rad" || k === "lauf") && phase(k) ? `${n} draussen` : n);
-    const html = `<h2 id="v59-ov-h" tabindex="-1">Training planen</h2><p class="sub">${esc(tagText(ds))}</p>
+    const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Training planen</h2><p class="sub">${esc(tagText(ds))}</p></div>
       <ul class="mp-wahl mp-sporte">${V66().SPORTARTEN.map(([k, n]) => [k, name(k, n)]).map(([k, name]) => `<li><button type="button" class="mp-zeile" data-mpsp="${k}">
         <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(k.replace("_drinnen", ""), 20)}</span><b>${esc(name)}</b>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>
       ${window.V77UI ? window.V77UI.wahlZeilen() : ""}
@@ -1469,7 +1469,7 @@
   function bibBlatt(ds, sp, zurueck) {
     const W = V6(), basis = sp.replace("_drinnen", "");
     const E = (V65() ? V65().vorlagen(bibListe().filter((e) => e.sport === basis && isNum(e.dauer_s) && e.dauer_s >= 300)) : []).map((e) => Object.assign({}, e, { _q: `${e.titel} ${e.text || ""} ${V65().aufbau(e).zeilen.map((z) => z.text).join(" ")}`.toLowerCase() }));
-    const html = `<h2 id="v59-ov-h" tabindex="-1">Vorlagen aus Enduco</h2><p class="sub">${esc(tagText(ds))} · ${E.length} Vorlagen mit Aufbau</p>
+    const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Vorlagen aus Enduco</h2><p class="sub">${esc(tagText(ds))} · ${E.length} Vorlagen mit Aufbau</p></div>
       <input type="search" class="mp-suche" data-mpq placeholder="Titel oder Übung suchen" aria-label="Vorlagen durchsuchen">
       <ul class="mp-wahl" data-mpbl></ul>
       <p class="hint">Eingeplant wird nur in «Mein Plan»; das Workout in Enduco und Garmin bleibt unverändert. Ist es in Garmin nicht mehr da, lädt das Nacht-Update eine Kopie aus den gespeicherten Schritten hoch.</p>
@@ -1491,7 +1491,7 @@
     const W = V6(), basis = sp.replace("_drinnen", ""), sk = skalen();
     const A = V65().aufbau(e, { zone: (art, lo, hi) => V66().zoneVon(basis, art, lo, hi, sk) });
     const sum = [W.dauerText(e.dauer_s), A.meter ? `${A.meter} m` : null, e.pool_m ? `${e.pool_m}-m-Becken` : null].filter(Boolean).join(" · ");
-    const html = `<h2 id="v59-ov-h" tabindex="-1">${esc(e.titel)}</h2><p class="sub">${esc(spName(sp))} · ${esc(sum)}</p>
+    const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(e.titel)}</h2><p class="sub">${esc(spName(sp))} · ${esc(sum)}</p></div>
       <ul class="mp-aufbau">${A.zeilen.map((z) => `<li class="${z.wdh ? "w" : ""}${z.ebene ? " e1" : ""}${z.pause ? " p" : ""}">${esc(z.text)}</li>`).join("")}</ul>
       ${A.uebungen.length ? `<h3 class="abschnitt">Übungen</h3><p class="ek-text">${esc(A.uebungen.join(", "))}</p>` : ""}
       ${A.hilfsmittel.length ? `<p class="hint">Hilfsmittel: ${esc(A.hilfsmittel.join(", "))}</p>` : ""}
@@ -1513,7 +1513,7 @@
     if (!bereit()) return;
     const W = V6(), K = kontext(mo); if (!K) return;
     const ganzVorbei = add(mo, 6) < heute();
-    const html = `<h2 id="v59-ov-h" tabindex="-1">Woche bearbeiten</h2><p class="sub">KW ${V6().isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}</p>
+    const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Woche bearbeiten</h2><p class="sub">KW ${V6().isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}</p></div>
       ${ganzVorbei ? `<p class="hint">Vergangene Wochen nur lesen.</p>` : `<ul class="mp-wahl">
         ${window.V92UI ? `<li><button type="button" class="mp-zeile" data-mpwe><span class="mp-vt"><b>Woche einstellen</b><small>Zeiten, Sportarten und Sperren aller Tage in einem Blatt (${esc(window.V92 ? window.V92.VERSIONS.woche : "")}).</small></span>${W.icon("weiter", 18)}</button></li>` : ""}
         <li><button type="button" class="mp-zeile" data-mpwa="anpassen"><span class="mp-vt"><b>Anpassen</b><small>Der nächste zulässige Wochenplan, der trainingsrelevanteste zuerst; deine Zeiten und Sportarten je Tag, gesperrte Tage, eigene Einheiten und Streichungen bleiben.</small></span></button></li>

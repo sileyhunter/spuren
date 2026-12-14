@@ -112,7 +112,7 @@ test("GPX aus aufgezeichneten Routen: wohlgeformt, Höhe je Trackpunkt, Wegpunkt
 });
 
 test("Cache-Name und Doku nennen karte-einfach-2.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"|const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"|const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"|const CACHE = "notebook-v99962-trainingsdaten-2026-12-14"|const CACHE = "notebook-v99963-plan-2026-12-14"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"|const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"|const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"|const CACHE = "notebook-v99962-trainingsdaten-2026-12-14"|const CACHE = "notebook-v999(?:63-plan|64-abschluss)-2026-12-14"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.55 .*karte-einfach-2\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /346\. \*\*V9\.99\.55 .*karte-einfach-2\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.55 .*karte-einfach-2\.0/);

@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.64 · 14.12.2026 · Abschlusstest, Wiederholung 1 (abschluss-1.0)
+Silas am 13./14.12.2026 (Chat 6, `claude/prompt-chat-6-abschlusstest-13-12.md`). Keine neue Funktion; Querprüfung des Stands V9.99.60 bis V9.99.62 mit Demo-Daten (V9.99.63 Plan-Tab kam beim Abschluss dazu und ist nur durch die automatischen Prüfungen abgedeckt), ein kleiner Fehler behoben, eine Prüflücke geschlossen.
+- **«Training planen» und die Blätter dahinter** (erster Schritt, «Vorlagen aus Enduco», Vorschau einer Vorlage, «Woche bearbeiten»): Titel und Zeile darunter stehen wie bei allen anderen Blättern mittig, 22 px / 650 (vorher links, 21 px / 700).
+- Neu: `tools/durchklick_abschluss.py` (Kontrast aller sichtbaren Texte in Heute, Kalender, Plan, Analyse, Profil und den Analyse-Blättern Training Status, Trainingsumfang, Check-in, dunkel und hell, Grenze 3:1; Titel von «Training planen»; gesperrte Chip-Reihe im Briefing), `tests/test_abschlusstest.cjs` (Quelltext: Titel-Hülle, Blatt-Titel-Mass, Farbvariablen in beiden Designs, Datum im Körper-Durchklick, Version).
+- Geändert: `js/v66-ui.js` (4 Stellen), `sw.js`, ältere Tests (Cache-Name), `demo.html`. Gerechnet und gespeichert wird nichts anders. Die festen Tageszahlen in `tools/durchklick_koerper.py` hat inzwischen schon V9.99.61 behoben.
+- Rückblick: der Abschlusstest auf V9.99.54/56 hatte den zu dunklen Kartentitel in der Analyse (Farbvariablen im falschen Block, behoben in V9.99.57) nicht gefunden, weil er nur Grössen gemessen hat; die neue Kontrastprüfung fängt das ab.
+
 ## V9.99.63 · 14.12.2026 · Plan-Tab wie enduco: Wöchentliche Übersicht, Phasen-Ziele, Plan verwalten (plan-uebersicht-1.0, plan-verwalten-2.0, lager-zeilen-1.0, lager-detail-1.0, wettkampf-liste-1.0, loeschen-dialog-1.0)
 Silas am 13.12.2026: «du kannst beginnen» (Chat 2, Auftrag `claude/prompt-chat-2-plan-wettkampf-13-12.md`, Etappen A bis D; enduco-Bilder 058–083). Plan und Rechenregeln bleiben unverändert; neu sind Blätter und die Darstellung.
 - **Plan-Kopf und Kacheln:** die Kapsel («LANG») hat einen goldenen Rand (neue Variable `--pl-gold`), der Titel ist 17 px statt 22 px, die Kacheln «Fortschritt» und «Training» haben eine feste Mindesthöhe von 148 pt wie bei enduco (vorher 185 pt); sie springt nicht mehr, wenn die Zeit («8 h 25 min / 8 h 40 min») in zwei Zeilen umbricht (dann 154 pt), Säulen und Fortschrittslinie sind etwas höher. (Die Punktezeile war schon grün für vergangene Wochen; in der Demo gibt es keine, darum grau.)
