@@ -62,7 +62,6 @@ test("Punktlage im Verlauf: zwei breite Bänder stufenlos, zwei dünne mittig (R
 });
 
 test("Eingebunden: sw.js hat einen Cache-Namen mit checkin, CHANGELOG und Doku nennen checkin-enduco-1.0", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v999\d+-[a-z0-9-]+-2026-12-1\d"/);
   assert.match(R("CHANGELOG.md"), /checkin-enduco-1\.0/);
   assert.match(R("docs/anleitung/bedienung-design.md"), /checkin-enduco-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /checkin-enduco-1\.0/);

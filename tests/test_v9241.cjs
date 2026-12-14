@@ -50,6 +50,3 @@ test("zwift-export-2.0: Erinnerung «gesendet» / «seither geändert» nur im G
   assert.ok(!/Bearer [A-Za-z0-9]{16,}/.test(ui));
 });
 
-test("zwift-export-2.0: Zwischenspeicher der Seite ist erneuert", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v9\d+/);
-});

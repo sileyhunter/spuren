@@ -101,5 +101,4 @@ test("Dokumentation und Zwischenspeicher: V9.99.65", () => {
   assert.match(R("docs/anleitung/dateien.md"), /karte-bedienung-1\.0/);
   assert.match(R("docs/anleitung/bedienung-design.md"), /karte-bedienung-1\.0/);
   assert.match(R("CLAUDE.md"), /durchklick_karte_bedienung/);
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99965-karte-bedienung-2026-12-14";|const CACHE = "notebook-v99966-checkin-2026-12-14";|const CACHE = "notebook-v99967-zahlen-2026-12-14";|const CACHE = "notebook-v99968-monitoring-2026-12-14";|const CACHE = "notebook-v99969-planer-reiter-2026-12-14";|const CACHE = "notebook-v99970-analyse-2026-12-14"|const CACHE = "notebook-v99971-karte-skitour-text-2026-12-14";|const CACHE = "notebook-v99972-effizienz-2026-12-14"|const CACHE = "notebook-v99973-wissen-links-2026-12-14";|const CACHE = "notebook-v99974-karte-zaehlung-2026-12-14";/);
 });

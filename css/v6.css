@@ -72,7 +72,7 @@
   color-scheme: dark;
   --bg: #000; --surface: #1c1c1e; --surface-2: #2b2b2f; --sheet: #141416; --nav: #18181b;
   --line: rgba(255, 255, 255, .09); --line-2: rgba(255, 255, 255, .18);
-  --fg: #fcfcfc; --muted: #8e8e93; --faint: #98989c;
+  --fg: #fcfcfc; --muted: #94949a; --faint: #98989c;
   --tx-titel: #e3e3e6; --pille: #c7c7cc; --pille-fg: #111113; --nav-aus: #6e6e73; --sheet-kopf: #0e0e0f;   /* V9.99.52 schrift-enduco-1.0: Kartentitel, helle Sport-Pille, nicht aktive Leiste */
   --accent: #3d8ef6; --accent-fg: #fff; --accent-2: #f5520c; --accent-soft: rgba(61, 142, 246, .16); --accent-text: #5a9ff7;
   --good: #66dd8a; --warn: #fcc12b; --bad: #ec5a44; --strain: #4f69f8; --sleep: #8b7df2; --info: #4a97f7;

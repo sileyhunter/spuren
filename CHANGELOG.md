@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.75 · 14.12.2026 · Technik und Bedienbarkeit, Teil 2: Zoom, zwei Textfarben, ein Cache-Namen-Test (technik-zoom-1.0, technik-kontrast-1.0, cache-test-1.0)
+Mit dem Ja zu den Vorschlägen aus dem Befund (`claude/befund-technik-bedienbarkeit-13-12.md`, Vorschläge D, E, J).
+- **Zoom freigegeben (`index.html`):** `maximum-scale=1, user-scalable=no` aus dem Viewport entfernt, und die Sperre der Zwei-Finger-Geste (`gesturestart`/`gesturechange`) gilt nur noch auf der Karte (`#map`, `.maplibregl-map`), dort zoomt die Karte selbst. Ohne diese Sperre lässt sich kleine Schrift vergrössern (WCAG 1.4.4). Eingabefelder bleiben bei 16 px (kein Auto-Zoom beim Antippen).
+- **Zwei Textfarben mit genug Kontrast:** `--muted` dunkel `#8e8e93` → `#94949a` (auf Kachel-Flächen 4,32 → 4,67 : 1; Kartenhintergrund 5,22 → 5,64), `--warn` hell `#b7791f` → `#9c600c` (auf Weiss 3,64 → 5,13, auf der hellen Fläche 4,59 : 1). Alle anderen Farben unverändert; weisse Schrift auf dem blauen Knopf dunkel (3,28 : 1) bleibt eine Gestaltungsfrage und wurde nicht angefasst.
+- **Cache-Name nur noch an einer Stelle geprüft:** aus den alten Tests sind die 133 Prüfungen «`sw.js` trägt den Cache-Namen dieser Version» entfernt (16 ganze Tests, 133 Dateien; drei allgemeine Muster `notebook-v9\d+-` bleiben). Es prüft jetzt `tests/test_offline_shell.cjs`: Format des Namens, Version = oberste CHANGELOG-Version, `SHELL` vollständig. **Bei einer neuen Version muss der Cache-Name in `sw.js` angehoben werden und der oberste CHANGELOG-Eintrag dieselbe Version tragen; die alten Tests werden nicht mehr angefasst.** Trockenlauf und Gegenprobe: Versionserhöhung ohne Testanpassung gibt 0 rote Tests.
+- Prüfung: alle `tests/test_*.cjs` und `tests/test_tools.py` grün; Roboter (alle Ansichten, iPhone dunkel/hell, Desktop) und Durchklicks ohne Fehler; Bilder dunkel/hell vorher und nachher angesehen.
+
 ## V9.99.74 · 14.12.2026 · Karte: Zählung «mit Spur» (karte-zaehlung-1.0)
 Aus dem Befund zu Karte, Routen und Jagd-Wind (`claude/befund-karte-routen-13-12.md`, offener Punkt 3) und Silas' «weiter» am 14.12.2026. Gerechnet wird wie bisher.
 - **Kennzahlzeile:** unten stand «1466 Aktivitäten · …», im Sport-Blatt «Alle Sportarten 862» (nur Aktivitäten mit GPS-Spur). Jetzt «1466 Aktivitäten (862 mit Spur) · 33’029 km · …»; der Zusatz steht nur, wenn nicht alle eine Spur haben. Die Zahl kommt aus derselben Regel wie das Sport-Blatt (`KF.hatGps`).

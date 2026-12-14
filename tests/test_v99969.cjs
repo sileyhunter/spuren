@@ -71,7 +71,6 @@ test("Darstellung: Reiterleiste, Blätter, Pfeile; nur Variablen", () => {
 });
 
 test("Cache-Name, Änderungsliste, offener Punkt, Anleitung, Demo", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v999(?:69-planer-reiter|7\d-[a-z0-9-]+|[89]\d-[a-z0-9-]+)-2026-12-1\d"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.69 .*planer-reiter-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /361\. \*\*V9\.99\.69 .*planer-reiter-1\.0/);
   assert.match(R("docs/anleitung/karte-routen.md"), /Planer-Blatt «Mehr» in vier Reitern \(V9\.99\.69, planer-reiter-1\.0\)/);

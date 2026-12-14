@@ -8,9 +8,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
-test("sw.js: Cache-Name V9.99.47", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten|959-planvergleich|960-einheit-planen|961-technik|962-trainingsdaten|963-plan|964-abschluss|965-karte-bedienung|966-checkin|967-zahlen|968-monitoring|969-planer-reiter|970-analyse|971-karte-skitour-text|972-effizienz|973-wissen-links|974-karte-zaehlung)-2026-12-1[234]"/);
-});
 
 test("Optionen für heute: nur ein Satz zum Zustand, kein Erklärabsatz, keine internen Kürzel auf dem Blatt", () => {
   const v = R("js/v6-heute.js"), a = v.indexOf("H.optionen = function"), b = v.indexOf("H.rechnung = function"), z = v.slice(a, b);

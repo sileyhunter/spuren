@@ -57,7 +57,6 @@ test("Farbvariablen: Kartentitel, Pille und Leiste haben im dunklen und im helle
 });
 
 test("Version V9.99.64: Cache-Name, CHANGELOG, offener Punkt, Dateiliste, Prüfliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v999(?:64-abschluss|65-karte-bedienung|66-checkin|67-zahlen|68-monitoring|69-planer-reiter|70-analyse|71-karte-skitour-text|72-effizienz|73-wissen-links|74-karte-zaehlung)-2026-12-14"/);
   assert.match(R("CHANGELOG.md"), /^# Änderungen\n\n[\s\S]*?## V9\.99\.64 · 14\.12\.2026 · Abschlusstest/);
   assert.match(R("docs/offen-nach-v55.md"), /355\. \*\*V9\.99\.64 /);
   assert.ok(R("docs/anleitung/dateien.md").includes("V9.99.64"));

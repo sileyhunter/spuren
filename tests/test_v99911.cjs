@@ -155,7 +155,6 @@ test("Seite: Knopf lädt erst beim Antippen, Wahl der Achse, Zustand bleibt, Sti
   assert.match(ui, /ue: new Map\(\)/, "fertige Vergleiche bleiben beim Neuzeichnen");
   assert.ok(!/EX\.lade\(/.test(ui.slice(0, ui.indexOf("async function ladeUeber"))) || /EX\.lade\(a\)/.test(ui), "geladen wird nur in den Lade-Funktionen");
   assert.ok(ui.indexOf("EX.lade(a)") > ui.indexOf("async function ladeVerlauf"));
-  assert.match(sw, /const CACHE = "notebook-v99(?:911-rennen-ueberlagerung|[0-9]{2,3}-[a-z-]+)-2026-12-\d\d"/);
   const css = c.slice(c.indexOf("V9.99.11 rennen-ueberlagerung-1.0")).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.ok(css.length > 300 && !/#[0-9a-fA-F]{3,8}\b/.test(css), "nur Variablen");
   for (const k of ["--accent", "--accent-2", "--warn", "--muted"]) assert.ok(css.includes(`var(${k})`), k);

@@ -26,7 +26,6 @@ test("Seite: die Zahl «mit Spur» kommt aus derselben Regel wie das Sport-Blatt
 });
 
 test("Cache-Name, Änderungsliste, offener Punkt, Anleitung, Durchklicks", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v999(?:74-karte-zaehlung|75-[a-z0-9-]+|[89]\d-[a-z0-9-]+)-2026-12-1\d"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.74 .*karte-zaehlung-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /366\. \*\*V9\.99\.74 .*karte-zaehlung-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.74 .*karte-zaehlung-1\.0/);
