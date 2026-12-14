@@ -22,6 +22,7 @@ export const LISTEN = {
   aktivitaet: (e) => e.id,                                                              // V7.7: Aktivität draussen je Tag (aktivitaet-plan-1.0)
   verpflegung: (e) => e.id,                                                             // V8.1.1: Verpflegung je Einheit angepasst (verpflegung-1.0)
   tagescoach: (e) => e.id,                                                              // V8.3: Entscheid zu einem Vorschlag des Tagescoaches (tagescoach-1.0)
+  datei_aktivitaet: (e) => e.id,                                                        // V9.99.94: Aktivität aus .fit/.tcx (datei-import-1.0)
 };
 
 /** Entschlüsselte Eingaben (Struktur wie Inbox.data) → Eingabe für merge_daily.py. */
@@ -46,6 +47,7 @@ export function fuerMerge(d, quelle) {
     aktivitaet_add: clean(d.aktivitaet),                                                // V7.7 aktivitaet-plan-1.0 (merge_daily.aktivitaet_pruefen)
     verpflegung_add: clean(d.verpflegung),                                              // V8.1.1 verpflegung-1.0 (verpflegung.pruefen)
     tagescoach_add: clean(d.tagescoach),                                                // V8.3 tagescoach-1.0 (tagescoach.pruefen)
+    datei_aktivitaet_add: clean(d.datei_aktivitaet),                                    // V9.99.94 datei-import-1.0 (merge_daily.datei_aktivitaet_pruefen)
   };
   if (d.fueling_produkte) out.fueling_produkte = d.fueling_produkte;
   if (Array.isArray(d.startorte)) out.startorte = clean(d.startorte);     // V5.7: ganze Liste (Startorte bleiben verschlüsselt in data.enc.json)

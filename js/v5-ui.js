@@ -45,6 +45,7 @@
       aktivitaet: [],                                                 // V7.7: Aktivität draussen je Tag (aktivitaet-plan-1.0) → plan_aktivitaeten
       verpflegung: [],                                                // V8.1.1: Verpflegung je Einheit angepasst (verpflegung-1.0) → verpflegung_add → plan_verpflegung
       tagescoach: [],                                                 // V8.3: Entscheid zu einem Vorschlag des Tagescoaches (tagescoach-1.0) → tagescoach_add → coach_entscheide
+      datei_aktivitaet: [],                                           // V9.99.94: Aktivität aus .fit/.tcx (datei-import-1.0) → datei_aktivitaet_add → activities
       eg: { gesendet: {}, dateien: [] } }; },                          // V5.9.3 eingang-1.0: was schon direkt gesendet ist (js/eingang.js)
     async ensureVault() {
       if (this.vault) return this.vault;
@@ -82,6 +83,8 @@
         ["tagescoach", "coach_entscheide", (e) => e.id]];
       for (const [loc, key, idf] of pairs) { const m = srv(key, idf); this.data[loc] = (this.data[loc] || []).filter((e) => !(m.has(idf(e)) && same(m.get(idf(e)), stripLocal(e)))); }
       if (Array.isArray(this.data.startorte) && same(this.data.startorte, D.startorte || [])) this.data.startorte = null;
+      // V9.99.94 datei-import-1.0: eine importierte Datei gilt aus den Daten, sobald dieselbe Einheit dort steht (gleiche Kennung oder Tag, Sportart, Start ±3 min – auch von Garmin)
+      if (window.AIMP && Array.isArray(this.data.datei_aktivitaet)) this.data.datei_aktivitaet = this.data.datei_aktivitaet.filter((e) => !window.AIMP.vorhanden(D.activities, e));
       // V7.5.1 planeinstellungen-1.0: eine Einstellung gilt aus den Daten, sobald dort dieselbe oder eine neuere Fassung steht; ungültige (z. B. «pe-basis»
       // aus V7.5, bis die Regel feststeht) fallen weg, statt liegen zu bleiben
       const peD = new Map((D.plan_einstellungen || []).map((x) => [x.id, x]));
@@ -113,7 +116,7 @@
     },
     upsert(list, item, idf) { idf = idf || ((e) => e.id); const L = this.data[list]; const i = L.findIndex((e) => idf(e) === idf(item)); if (i >= 0) L[i] = item; else L.push(item); return this.save(); },
     remove(list, id, idf) { idf = idf || ((e) => e.id); this.data[list] = this.data[list].filter((e) => idf(e) !== id); return this.save(); },
-    count() { const d = this.data || {}; return ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "routen_entfernt", "rennen", "rennen_entfernt", "laktat_punkte_bestaetigt", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach"].reduce((s, k) => s + (d[k] || []).length, 0) + (d.laktat_bestaetigt || []).length + (d.fueling_produkte ? 1 : 0) + (Array.isArray(d.startorte) ? 1 : 0); },
+    count() { const d = this.data || {}; return ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "routen_entfernt", "rennen", "rennen_entfernt", "laktat_punkte_bestaetigt", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach", "datei_aktivitaet"].reduce((s, k) => s + (d[k] || []).length, 0) + (d.laktat_bestaetigt || []).length + (d.fueling_produkte ? 1 : 0) + (Array.isArray(d.startorte) ? 1 : 0); },
     async exportFile() {
       await this.ensureVault();
       const out = { format: "spuren-eingaben-1", erstellt: new Date().toISOString(), demo: !!C.IS_DEMO, salt: this.vault.salt || null, iter: this.vault.iter || null,
@@ -130,7 +133,7 @@
         for (const o of d.startorte) if (o && !L.some((x) => x.id === o.id || x.name === o.name)) L.push(o);
         this.data.startorte = L;
       }
-      for (const k of ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "rennen", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach"]) for (const e of d[k] || []) { const L = (this.data[k] = this.data[k] || []); const idf = k === "befinden" ? (x) => x.date : k === "koppel" ? (x) => x.bike + "|" + x.run : (x) => x.id; if (!L.some((x) => idf(x) === idf(e))) L.push(e); }
+      for (const k of ["fueling", "befinden", "test_entwuerfe", "koppel", "langfahrt", "coach", "pb", "css", "fehler", "rpe", "intervalle", "laktat_punkte", "saison", "trainingsrouten", "routen", "rennen", "modell", "planwahl", "planwoche", "verfuegbarkeit", "garmin_senden", "strecke_senden", "ampel", "planeinstellung", "aktivitaet", "verpflegung", "tagescoach", "datei_aktivitaet"]) for (const e of d[k] || []) { const L = (this.data[k] = this.data[k] || []); const idf = k === "befinden" ? (x) => x.date : k === "koppel" ? (x) => x.bike + "|" + x.run : (x) => x.id; if (!L.some((x) => idf(x) === idf(e))) L.push(e); }
       for (const k of ["laktat_bestaetigt", "laktat_punkte_bestaetigt", "routen_entfernt", "rennen_entfernt"]) for (const id of d[k] || []) if (!(this.data[k] = this.data[k] || []).includes(id)) this.data[k].push(id);
       if (d.fueling_produkte && !this.data.fueling_produkte) this.data.fueling_produkte = d.fueling_produkte;
       await this.save();

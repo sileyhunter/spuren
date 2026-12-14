@@ -256,7 +256,7 @@ test("Version: CHANGELOG, Cache-Name, offen-Punkt und dateien.md nennen karte-of
   const cl = R("CHANGELOG.md");
   const kopf = cl.match(/^## (V9\.99\.93) · [^\n]*karte-offline-1\.0[^\n]*/m);
   assert.ok(kopf, "CHANGELOG: V9.99.93 mit karte-offline-1.0");
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99993-/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v9999\d-/);   // V9.99.94: nicht mehr an V9.99.93 gebunden (Cache-Name prüft nur tests/test_offline_shell.cjs gegen den obersten CHANGELOG-Eintrag)
   assert.match(R("docs/offen-nach-v55.md"), /karte-offline-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /V9\.99\.93[^\n]*karte-offline-1\.0/);
 });

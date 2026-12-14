@@ -71,7 +71,7 @@ def main():
             reihe = s.evaluate("() => [...document.querySelectorAll('#v59-ov [data-akt]')].map((b) => b.dataset.akt).filter((a) => a !== 'rechnung')")
             pruefe(f"{M}: Zeilen Check-in, Training planen, Editier-Modus, Eigene Aktivität planen stehen in dieser Reihenfolge oben", reihe[:4] == ["checkin", "hinzu", "editieren", "eigen"], str(reihe))
             pruefe(f"{M}: «Kalender öffnen» ist weg, die eigenen Zeilen (Verpflegung, Laktat, CSS-Test) bleiben", "kalender" not in reihe and all(a in reihe for a in ("fueling", "laktat", "css")), str(reihe))
-            pruefe(f"{M}: kein «Datei importieren» (später, kein FIT/TCX-Leser im Browser)", "Datei" not in s.locator("#v59-ov").inner_text())
+            pruefe(f"{M}: «Aktivität aus Datei importieren» steht nach den vier Zeilen wie bei enduco (V9.99.94 datei-import-1.0)", len(reihe) > 4 and reihe[4] == "datei", str(reihe))
             sc = s.locator("#v59-ov [data-oh-schnell]")
             pruefe(f"{M}: unten Sportart (Rad, Laufen, Schwimmen) und Schieber", sc.count() == 1 and sc.locator("[data-ohsp]").count() == 3 and sc.locator("[data-ohdauer]").count() == 1)
             di = sc.locator("[data-ohdauer]")

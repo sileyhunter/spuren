@@ -109,7 +109,8 @@ test("Optionen für heute: Zeilen wie enduco, «Kalender öffnen» ersetzt durch
   assert.match(h, /art: "hinzufuegen", date: ds, einheit: einheit\(\)/, "gespeichert wird nur mit dem Knopf, wie bei «Eigene Aktivität planen»");
   assert.match(h, /vorlage: "eigen"[\s\S]*?rpe: 3/);
   for (const sp of ['["rad", "Rad"]', '["lauf", "Laufen"]', '["schwimm", "Schwimmen"]']) assert.ok(h.includes(sp), sp);
-  assert.doesNotMatch(b, /Datei importieren|\.tcx/i, "Datei-Import bewusst später (kein FIT/TCX-Leser im Browser)");
+  // V9.99.94 datei-import-1.0: den FIT/TCX-Leser im Browser gibt es jetzt (js/datei-import.js); die Zeile steht nur, wenn das Modul geladen ist, und zwar nach den vier Zeilen wie bei enduco (Check-in, Training planen, Editier-Modus, Eigene Aktivität planen)
+  assert.match(b, /if \(window\.AIMP\) akt\.splice\(4, 0, \["plus", "Aktivität aus Datei importieren"/, "Zeile «Aktivität aus Datei importieren» nur mit dem Modul AIMP");
 });
 
 test("CSS: Block optionen-heute-3.0 nur Variablen; Check-in: Wert und Frage leiser", () => {

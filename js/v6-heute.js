@@ -261,6 +261,7 @@
     if (pa && window.SVUI) akt.push(["status", "Training Status", "Verlauf über Monate, Tage je Zustand", "statusverlauf"]);   // V9.99.7 status-verlauf-1.0
     akt.push(["energie", "Verpflegung erfassen", "Fueling einer Einheit (Ausdauer)", "fueling"], ["trend", "Laktat eintragen", "Kurzcheck oder Stufentest (Laktat)", "laktat"],
       ["schwimm", "CSS-Test eintragen", "400 m und 200 m (Schwimmen)", "css"]);
+    if (window.AIMP) akt.splice(4, 0, ["plus", "Aktivität aus Datei importieren", "Eine .fit- oder .tcx-Datei von diesem Gerät", "datei"]);   // V9.99.94 datei-import-1.0: nach «Eigene Aktivität planen», die ersten vier Zeilen bleiben wie bei enduco
     if (!pa) akt.push(["info", "So wird gerechnet", "Planen und Garmin kurz erklärt", "rechnung"]);   // V9.99.47 optionen-heute-2.0: ohne Status steht die Zeile in der Liste, sonst im Statusblock
     const html = `<div class="blatt-titel">${W.icon("plus", 34)}<h2 id="v59-ov-h" tabindex="-1">Optionen für heute</h2></div>
       ${pa ? `<div class="kv ek-kv"><div><b>${pa.fitness}</b><span>Fitness</span></div><div><b>${pa.ermuedung}</b><span>Ermüdung</span></div><div><b>${sg(pa.form)}</b><span>Form</span></div></div>
@@ -285,6 +286,7 @@
       if (a === "css") gehe("schwimmen", "sw-css-card");
       if (a === "editieren") { gehe("kalender"); setTimeout(() => { const b = $("kal-bearb"); if (b) b.click(); }, 260); }   // Kalender öffnen, dann «Bearbeiten» wie dort angetippt
       if (a === "eigen" && window.V66UI && window.V66UI.eigeneAktivitaet) window.V66UI.eigeneAktivitaet(heuteISO(), () => H.optionen());   // ‹ führt zurück zu «Optionen für heute»
+      if (a === "datei" && window.AIMP) { window.AIMP.waehlen({ zurueck: () => H.optionen() }); return; }   // V9.99.94 datei-import-1.0: Auswahl, Vorschau, «Importieren»; ‹ führt zurück zu den Optionen
       if (a === "hinzu" && window.V66UI && window.V66UI.hinzufuegen) window.V66UI.hinzufuegen(heuteISO(), () => V59().schliessen());
     }));
   };

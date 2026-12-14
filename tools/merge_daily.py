@@ -411,6 +411,28 @@ def v5_merge(D, N):
         x, y = _upsert(D, "plan_aktivitaeten", [a], what="Aktivität draussen")
         if x or y:
             msg.append(f"Aktivität draussen {a['date']}" + (" entfernt" if a.get("entfernt") else f" ({a['art']}, {a['min']} min, {a['zone'].upper()})"))
+    for a in N.get("datei_aktivitaet_add") or []:       # V9.99.94 datei-import-1.0: Aktivität aus .fit/.tcx – nie doppelt zu einer Einheit, die schon da ist (auch von Garmin)
+        fehler = datei_aktivitaet_pruefen(a)
+        if fehler:
+            msg.append(f"Datei-Aktivität nicht übernommen: {fehler}")
+            continue
+        acts = D.setdefault("activities", [])
+        dup = next((x for x in acts if x.get("id") == a["id"] or (x.get("date") == a["date"] and x.get("sport") == a["sport"]
+                                                                  and abs(minutes(x.get("start", "00:00")) - minutes(a["start"])) <= 3)), None)
+        if dup is not None:
+            msg.append(f"Datei-Aktivität {a['date']} {a['start']} schon vorhanden ({dup.get('name') or dup.get('typ') or 'Aktivität'}): nichts doppelt gezählt")
+            continue
+        rec = {"id": a["id"], "sport": a["sport"], "typ": a["typ"], "name": a["name"], "date": a["date"], "start": a["start"],
+               "km": round(float(a["km"]), 2), "hm": a["hm"], "dur": a["dur"],
+               "tss": tss_for(a["sport"], a["dur"], a.get("hr"), a.get("np"), D.setdefault("config", {})), "src": "datei"}
+        if a.get("indoor"):
+            rec["indoor"] = True
+        for k in ("hr", "watt", "np"):
+            if a.get(k):
+                rec[k] = a[k]
+        acts.append(rec)
+        acts.sort(key=lambda x: (x["date"], x.get("start", "")))
+        msg.append(f"Datei-Aktivität {a['date']} {a['start']} ({a['typ']}, {a['dur'] // 60} min, TSS {rec['tss']}) übernommen")
     for v in N.get("verpflegung_add") or []:            # V8.1.1 verpflegung-1.0: Anpassung je Einheit (gleiche ID ersetzt mit Audit, ältere Fassung nie)
         fehler = verpflegung.pruefen(v)
         if fehler:
@@ -938,6 +960,67 @@ def aktivitaet_pruefen(a):
     n = a.get("notiz")
     if n is not None and (not isinstance(n, str) or len(n) > 300):
         return "Notiz höchstens 300 Zeichen"
+    return None
+
+
+DATEI_SPORT = ("rad", "lauf", "schwimm", "wandern", "ski", "andere")
+DATEI_FELDER = ("id", "date", "start", "sport", "typ", "name", "dur", "km", "hm", "quelle", "format", "geaendert", "indoor", "hr", "watt", "np")
+
+
+def datei_aktivitaet_pruefen(a, heute=None):
+    """V9.99.94 datei-import-1.0: Aktivität aus .fit/.tcx («f» + 8 Hex) – gleiche Regeln wie AIMP.pruefen (js/datei-import.js). → None oder Grund."""
+    def ganz(v, lo, hi):
+        return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+    if not isinstance(a, dict):
+        return "kein Eintrag"
+    if any(k not in DATEI_FELDER for k in a):
+        return "unbekannte Felder"
+    if not isinstance(a.get("id"), str) or re.fullmatch(r"f[0-9a-f]{8}", a["id"]) is None:
+        return "Kennung ungültig"
+    d = a.get("date")
+    try:
+        ok = isinstance(d, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) is not None and dt.date.fromisoformat(d).isoformat() == d
+    except ValueError:
+        ok = False
+    if not ok:
+        return "Datum fehlt"
+    h = heute or dt.datetime.now(ZRH).date()
+    if d < "2000-01-01" or d > (h + dt.timedelta(days=1)).isoformat():
+        return "Datum nicht plausibel"
+    if not isinstance(a.get("start"), str) or re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", a["start"]) is None:
+        return "Start hh:mm"
+    if a.get("sport") not in DATEI_SPORT:
+        return "Sportart unbekannt"
+    if not isinstance(a.get("typ"), str) or not a["typ"] or len(a["typ"]) > 40:
+        return "Bezeichnung fehlt"
+    if not isinstance(a.get("name"), str) or not a["name"] or len(a["name"]) > 80:
+        return "Name fehlt"
+    if not ganz(a.get("dur"), 60, 172800):
+        return "Dauer 1 min bis 48 h"
+    km = a.get("km")
+    if isinstance(km, bool) or not isinstance(km, (int, float)) or not 0 <= km <= 2000 or km != km:
+        return "Distanz 0–2000 km"
+    if not ganz(a.get("hm"), 0, 10000):
+        return "Höhenmeter 0–10000"
+    if a.get("quelle") != "datei":
+        return "Quelle muss «datei» sein"
+    if a.get("format") not in ("fit", "tcx"):
+        return "Format fit oder tcx"
+    g = a.get("geaendert")
+    try:
+        g_ok = isinstance(g, str) and dt.datetime.fromisoformat(g.replace("Z", "+00:00")) is not None
+    except ValueError:
+        g_ok = False
+    if not g_ok:
+        return "ohne Zeitpunkt der Änderung"
+    if "indoor" in a and a["indoor"] is not True:
+        return "indoor nur ja"
+    if "hr" in a and not ganz(a["hr"], 30, 230):
+        return "Puls 30–230"
+    if "watt" in a and not ganz(a["watt"], 0, 2500):
+        return "Leistung 0–2500 W"
+    if "np" in a and not ganz(a["np"], 0, 2500):
+        return "NP 0–2500 W"
     return None
 
 

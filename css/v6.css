@@ -3830,3 +3830,21 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 .off-akt .btn { flex: 1 1 auto; }
 .off-gefahr { border-color: var(--bad-text); color: var(--bad-text); }
 .lay-offline > summary::-webkit-details-marker { display: none; }
+/* ---------- V9.99.94 zeilentitel-1.0 (Chat 4: Befund F3 des Abschlusstests – Zeilentitel in «Optionen für heute», «Einstellungen» und «Workout bearbeiten» wie in den Analyse- und Profil-Blättern 14 px / 600; Werte rechts gleich gross) ---------- */
+.v6-aktionen b { font-size: 14px; font-weight: 600; }
+.v6-aktionen.v73-zeilen button.v73-zeile em { font-size: 14px; font-weight: 600; }
+/* ---------- V9.99.94 datei-import-1.0 (Chat 4: Blatt «Aktivität importieren» – Sportart-Chips, Name, Werte als flache Liste, Hinweis; nur Variablen) ---------- */
+#v59-ov[data-art="datei-import"] .ai-sport { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+#v59-ov[data-art="datei-import"] .ai-sport button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#v59-ov[data-art="datei-import"] .ai-sport button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+#v59-ov[data-art="datei-import"] .ai-name { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+#v59-ov[data-art="datei-import"] .ai-name input { min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; font-size: 15px; }
+#v59-ov[data-art="datei-import"] .ai-karte { padding: 4px 14px; border-radius: 14px; background: var(--surface); }
+#v59-ov[data-art="datei-import"] .ai-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#v59-ov[data-art="datei-import"] .ai-liste li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 38px; border-bottom: 1px solid var(--line); font-size: 14px; }
+#v59-ov[data-art="datei-import"] .ai-liste li:last-child { border-bottom: 0; }
+#v59-ov[data-art="datei-import"] .ai-liste li span { color: var(--muted); }
+#v59-ov[data-art="datei-import"] .ai-liste li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#v59-ov[data-art="datei-import"] .ai-hinweis { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+#v59-ov[data-art="datei-import"] .ai-fehler { color: var(--bad-text); }
+#v59-ov[data-art="datei-import"] .btn[disabled] { opacity: .45; cursor: default; }

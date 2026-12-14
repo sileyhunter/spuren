@@ -1877,6 +1877,35 @@ _ak1 = [x.get("art") for x in _AKD.get("plan_aktivitaeten", [])]
 merge_daily.v5_merge(_AKD, {"aktivitaet_add": [{"id": "ak-2026-12-05", "date": "2026-12-05", "entfernt": True, "geaendert": "2026-11-19T07:00:00Z"}]})
 check("aktivitaet-plan-1.0: eingespielt nach plan_aktivitaeten (ungültige abgelehnt, ältere Fassung nie, entfernt mit Audit)",
       _ak1 == ["skitour"] and [x.get("entfernt") for x in _AKD["plan_aktivitaeten"]] == [True] and any("Aktivit" in str(x.get("was", "")) for x in _AKD["audit"]), str(_AKD)[:400])
+# V9.99.94 datei-import-1.0: Python prüft importierte Aktivitäten (.fit/.tcx) wie die Seite (AIMP.pruefen) und zählt nie doppelt
+_DI = {"id": "f0a1b2c3d", "date": "2026-12-10", "start": "07:30", "sport": "lauf", "typ": "Laufen", "name": "Import · Laufen", "dur": 3000, "km": 8.5, "hm": 40,
+       "quelle": "datei", "format": "fit", "geaendert": "2026-12-14T10:00:00.000Z", "hr": 140}
+_DI_FAELLE = [dict(_DI), dict(_DI, id="x1"), dict(_DI, date="2026-02-30"), dict(_DI, date="2099-01-01"), dict(_DI, date="1999-12-31"), dict(_DI, start="7:30"),
+              dict(_DI, sport="kanu"), dict(_DI, dur=59), dict(_DI, dur=172801), dict(_DI, km=-1), dict(_DI, km=2001), dict(_DI, hm=10001), dict(_DI, quelle="garmin"),
+              dict(_DI, format="gpx"), dict(_DI, geaendert="gestern"), dict(_DI, indoor=False), dict(_DI, indoor=True), dict(_DI, hr=20), dict(_DI, watt=3000),
+              dict(_DI, np=-5), dict(_DI, fremd=1), dict(_DI, name=""), dict(_DI, typ="x" * 41), dict(_DI, km=0), dict(_DI, dur=True)]
+_dij = subprocess.run(["node", "-e", "const A = require('./js/datei-import.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => A.pruefen(e))));",
+                       json.dumps(_DI_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_di_js = json.loads(_dij.stdout or "[]")
+_di_py = [merge_daily.datei_aktivitaet_pruefen(e) for e in _DI_FAELLE]
+check("datei-import-1.0: Python prüft importierte Aktivitäten wie die Seite (gleiche Entscheide in allen Fällen)",
+      len(_di_js) == len(_DI_FAELLE) and [x is None for x in _di_js] == [x is None for x in _di_py], _dij.stderr + str(list(zip(_di_js, _di_py))))
+check("datei-import-1.0: gültig sind nur der Grundfall, indoor=true und km 0",
+      [x is None for x in _di_py] == [True] + [False] * 15 + [True] + [False] * 6 + [True, False], str(_di_py))
+_DID = {"config": {}, "activities": [{"id": "g1", "sport": "rad", "date": "2026-12-10", "start": "07:30", "dur": 3600, "tss": 50}]}
+import contextlib as _ctx_di, io as _io_di  # noqa: E402
+_dibuf = _io_di.StringIO()
+with _ctx_di.redirect_stdout(_dibuf):
+    merge_daily.v5_merge(_DID, {"datei_aktivitaet_add": [dict(_DI), dict(_DI), dict(_DI, id="f11111111", start="07:32"), dict(_DI, id="f22222222", start="09:00", dur=3600, hr=150),
+                                                            dict(_DI, id="f33333333", start="x")]})
+_dim = _dibuf.getvalue()
+_dia = {x["id"]: x for x in _DID["activities"]}
+check("datei-import-1.0: eingespielt – gleiche Einheit nie doppelt (auch nicht gegen Garmin ±3 min), ungültige abgelehnt, mit TSS und Quelle «datei»",
+      sorted(_dia) == ["f0a1b2c3d", "f22222222", "g1"] and _dia["f0a1b2c3d"]["src"] == "datei" and _dia["f0a1b2c3d"]["tss"] > 0 and _dia["f0a1b2c3d"]["km"] == 8.5
+      and [x["id"] for x in _DID["activities"]] == ["g1", "f0a1b2c3d", "f22222222"] and "nichts doppelt gezählt" in _dim and "nicht übernommen: Start hh:mm" in _dim, str(_dim) + str(_DID)[:400])
+_DIG = {"config": {}, "activities": list(_DID["activities"])}
+merge_daily.v5_merge(_DIG, {"datei_aktivitaet_add": [dict(_DI)]})
+check("datei-import-1.0: dieselbe Datei nochmals eingespielt ändert nichts", _DIG["activities"] == _DID["activities"], str(_DIG)[:300])
 # V7.6.2 laktat-hf-1.0: Laktatpunkt mit dem Puls der 10–20 min vor der Messung → Kurzcheck mit Puls max, Pulsanstieg, Zeit und Fenster
 import notizen as _notizen_lh  # noqa: E402
 _LH = {"lactate": [], "laktat_punkte": [{"id": "lp-g10000000009-5400", "act": "g10000000009", "datum": "2026-12-05", "sport": "skitour", "t": 5400, "t_timer": 5280,
