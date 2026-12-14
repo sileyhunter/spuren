@@ -97,6 +97,24 @@ test("Ohne Blöcke verhält sich alles wie bisher (Reihen leer bei zu wenig Einh
   assert.deepStrictEqual(V82.radEffizienz(rennen(9, "gleich", false), null, "2026-12-31"), []);
 });
 
+test("Quelle in der Anzeige (effizienz-quelle-1.0): Satz je System und Ergebnis von Verteilung und Blockbilanz tragen sie", () => {
+  const t = V82.effQuelleText({ rad: { drinnen: "einheit", draussen: "bloecke" }, lauf: null });
+  assert.match(t, /Rad draussen: Blöcke bei 200 W/);
+  assert.match(t, /Rad drinnen: ganze Einheiten/);
+  assert.match(t, /Laufen: zu wenig Messungen/);
+  assert.match(V82.effQuelleText({ rad: { drinnen: null, draussen: null }, lauf: "bloecke" }), /Laufen: Blöcke bei 5:30\/km/);
+  assert.strictEqual(V82.effQuelleText(null), "");
+  const acts = [];
+  for (let i = 0; i < 60; i++) acts.push({ id: "r" + i, sport: "rad", date: addDays("2026-01-05", i * 3), indoor: false, dur: 5400, mv: 5400, np: 160, watt: 160, hr: 130, tss: 60,
+    eb: { v: "eb-1.0", art: "rad200", n: 1, w: 200, hr: 140 + (i % 5) } });
+  const v = V82.verteilung({ activities: acts }, { heute: "2026-12-31" }), b = V82.bloecke({ activities: acts }, { heute: "2026-12-31" });
+  for (const r of [v, b]) { assert.strictEqual(r.effQuelle.rad.draussen, "bloecke"); assert.strictEqual(r.effQuelle.rad.drinnen, null); assert.strictEqual(r.effQuelle.lauf, null); }
+  const ohne = V82.verteilung({ activities: acts.map((a) => { const c = Object.assign({}, a); delete c.eb; return c; }) }, { heute: "2026-12-31" });
+  assert.strictEqual(ohne.effQuelle.rad.draussen, "einheit");
+  assert.match(R("js/reaktionen-ui.js"), /effQuelleText\(Vv\.effQuelle\)/);
+  assert.match(R("js/v82-ui.js"), /effQuelleText\(V\.effQuelle\)/);
+});
+
 test("Texte nennen die Blöcke; Version, CHANGELOG, offene Punkte, Dateiliste", () => {
   assert.match(R("js/v82-ui.js"), /gleichmässigen 10-min-Blöcken bei 200 W/);
   assert.match(R("js/reaktionen-ui.js"), /gleichmässigen 10-min-Blöcken bei 200 W/);
@@ -104,4 +122,7 @@ test("Texte nennen die Blöcke; Version, CHANGELOG, offene Punkte, Dateiliste", 
   assert.match(R("CHANGELOG.md"), /effizienz-bloecke-1\.0/);
   assert.match(R("docs/offen-nach-v55.md"), /effizienz-bloecke-1\.0/);
   assert.match(R("docs/anleitung/dateien.md"), /effizienz-bloecke-1\.0/);
+  assert.match(R("CHANGELOG.md"), /effizienz-quelle-1\.0/);
+  assert.match(R("docs/offen-nach-v55.md"), /effizienz-quelle-1\.0/);
+  assert.match(R("docs/anleitung/dateien.md"), /effizienz-quelle-1\.0/);
 });

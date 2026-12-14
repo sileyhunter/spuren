@@ -100,7 +100,8 @@
         ${letzte.map((b) => `<tr><td>${esc(datum(b.von))}–${esc(datum(b.bis))}</td><td>${b.tid ? b.tid.join("/") : "–"}</td>
           <td>${isNum(b.effRad) ? Math.round(b.effRad * 100) + " %" : "–"}<small>${anz(b.nRad, "Fahrt", "Fahrten")}</small></td><td>${isNum(b.effLauf) ? Math.round(b.effLauf * 100) + " %" : "–"}<small>${anz(b.nLauf, "Lauf", "Läufe")}</small></td></tr>`).join("")}
       </tbody></table></div>
-      <p class="hint">${esc(hinweisVerteilung(V))}</p>`;
+      <p class="hint">${esc(hinweisVerteilung(V))}</p>
+      <p class="hint" data-eff-quelle>${esc(V82().effQuelleText(V.effQuelle))}</p>`;
   }
 
   /* ---------------- Blockbilanz ---------------- */

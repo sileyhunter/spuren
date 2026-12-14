@@ -435,6 +435,12 @@
     const q = (L, f) => { const x = (L || []).find(f); return x ? x.quelle : null; };
     return { rad: { drinnen: q(rad, (p) => p.sys === "drinnen"), draussen: q(rad, (p) => p.sys === "draussen") }, lauf: q(lauf, () => true) };
   };
+  /** Ein Satz für die Anzeige: woher Rad (drinnen, draussen) und Laufen ihre Effizienz haben (effizienz-quelle-1.0). q = effQuelle; ohne q: "". */
+  V82.effQuelleText = function (q) {
+    if (!q) return "";
+    const w = (v, bl) => (v === "bloecke" ? bl : v === "einheit" ? "ganze Einheiten" : "zu wenig Messungen"), r = q.rad || {};
+    return `Quelle der Effizienz – Rad draussen: ${w(r.draussen, "Blöcke bei 200 W")} · Rad drinnen: ${w(r.drinnen, "Blöcke bei 200 W")} · Laufen: ${w(q.lauf, "Blöcke bei 5:30/km")}.`;
+  };
   /** 4-Wochen-Blöcke bis zur letzten abgeschlossenen Woche; opt.anker = Montag einer Erholungswoche (saison-1.2): die Blöcke enden mit solchen Wochen. */
   function bloeckeRoh(ende, n, anker) {
     let letzte = addDays(montag(ende), -7);
@@ -546,7 +552,7 @@
       r.text = `${r.name}: ${r.status === "positiv" ? "mehr ging eher mit besserer Effizienz einher" : r.status === "negativ" ? "mehr ging eher mit schlechterer Effizienz einher"
         : r.instabil ? `kein klarer Zusammenhang – ${inDieser === "negativ" || inDieser === "positiv" ? "in dieser Einteilung klar, aber " : ""}er hängt davon ab, wo die Blöcke beginnen` : "kein klarer Zusammenhang"}${zahlen}.`;
     }
-    return { v: V82.VERSIONS.verteilung, n: H.paare.length, bloecke: H.B, paare: H.paare, zusammenhang: H.Z, text: H.Z.map((z) => z.text), einteilungen: E };
+    return { v: V82.VERSIONS.verteilung, n: H.paare.length, bloecke: H.B, paare: H.paare, zusammenhang: H.Z, text: H.Z.map((z) => z.text), einteilungen: E, effQuelle: ctx.effQuelle };
   };
   /** Blockbilanz der letzten n Blöcke (Standard 6) mit einem Satz je Block. → { v, bloecke: [{…, bilanz, satz}] } */
   V82.bloecke = function (D, opt, ctx0) {
@@ -573,7 +579,7 @@
       out.push(Object.assign({}, b, { delta: { ctl: r1(dCtl), rhr: r1(dR), hrv: r1(dH), effRad: r1(eR), effLauf: r1(eL) }, bilanz: bil,
         satz: s.length ? s.join(" · ") + "." : "Noch zu wenig Daten für eine Bilanz." }));
     }
-    return { v: V82.VERSIONS.bloecke, bloecke: out };
+    return { v: V82.VERSIONS.bloecke, bloecke: out, effQuelle: ctx.effQuelle };
   };
   /** Alles zusammen (für die Seite und die Prüfung): eine gemeinsame Vorbereitung. */
   V82.alles = function (D, opt) {
