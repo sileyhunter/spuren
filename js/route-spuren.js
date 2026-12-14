@@ -36,7 +36,6 @@
     if (r.nicht && r.nicht.test(t)) return false;
     return true;
   };
-  RSP.sportenFuer = (planerSport) => (RSP.REGELN[planerSport] ? RSP.REGELN[planerSport].sport.slice() : []);
 
   const BB = new WeakMap();                      // Rechteck je Spur, einmal gerechnet (die Daten bleiben unverändert)
   const bbox = (pts) => {

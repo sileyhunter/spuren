@@ -36,7 +36,6 @@
     const m = gemerktJeGruppe && gemerktJeGruppe[gid];
     return g.sportarten.includes(m) ? m : g.standard;
   };
-  PS.unterzeile = (sport) => { const g = PS.gruppeVon(sport); return PS.klappt(g) ? g.id : null; };
 
   /* Zustimmung: einmal gebündelt (BRouter = Wegnetz, swisstopo = Skitourenrouten, Open-Meteo = Wetter) */
   PS.DIENSTE = ["routing", "skirouten", "wetter"];

@@ -597,7 +597,6 @@
     return Z ? `<span class="zmarke" style="--zc:${zFarbeKey(Z.farbe)}" title="Zone des Hauptteils">${esc(Z.text)}</span>` : "";
   }
   M.marke = markeHtml;
-  M.markeText = (e) => { const Z = window.V94 && e && Array.isArray(e.teile) ? window.V94.zoneVon(e.teile) : null; return Z ? Z.text : ""; };
 
   /* ---------- Karten ---------- */
   const STAND_WORT = { gesendet: "in Garmin", geaendert: "in Garmin, geändert", wartet: "wird gesendet" };

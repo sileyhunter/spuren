@@ -55,7 +55,6 @@
   /* ---------------- Formate ---------------- */
   FK.pace = (sPerKm) => { if (!isNum(sPerKm) || sPerKm <= 0) return "–"; let m = Math.floor(sPerKm / 60), s = Math.round(sPerKm - m * 60); if (s === 60) { m += 1; s = 0; } return `${m}:${String(s).padStart(2, "0")}`; };
   FK.kmh2pace = (kmh) => (isNum(kmh) && kmh > 0 ? 3600 / kmh : null);
-  FK.pace2kmh = (s) => (isNum(s) && s > 0 ? 3600 / s : null);
 
   /* ---------------- Zonenprofile und Cockpit (cockpit-1.0) ---------------- */
   FK.activeProfile = function (zonen, dateISO) {

@@ -186,7 +186,6 @@
   };
   function alertBox(el, msg) { const p = document.createElement("p"); p.className = "hint down"; p.textContent = msg; el.appendChild(p); setTimeout(() => p.remove(), 6000); }
   V.refreshAll = function () { for (const f of V._refreshers || []) { try { f(); } catch (e) { console.error(e); } } V.syncBar(); };
-  V.onRefresh = (f) => (V._refreshers = (V._refreshers || []).concat(f));
 
   V.init = async function (ctx) {
     C = V.C = ctx;

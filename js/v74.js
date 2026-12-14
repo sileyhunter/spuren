@@ -34,7 +34,6 @@
   const OHNE_RT = { rad_lang_rt: "rad_lang", lauf_lang_rt: "lauf_lang" };
   const TEST_MIN = { rad: 60, lauf: 40, schwimm: 45 };          // statt eines Tests: locker, höchstens so lang (wie vor einem Stufentest)
   const HART_K = new Set(["z3", "z3o", "vo2", "css", "renntempo", "test"]);   // Abschnitte, die bei «vorsichtig» wegfallen (mittel und hart)
-  const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   const WT = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   V74.wochentag = (iso) => WT[(new Date(Date.parse(iso + "T12:00:00Z")).getUTCDay() + 6) % 7];
 
@@ -313,6 +312,5 @@
   V74.ausEintrag = (x) => (x ? { status: x.status, ampel: x.ampel, gruende: x.gruende || [], hinweis: null, trotzdem: V74.wirkung(x.status, x).aus, morgenwerte: !!x.morgenwerte } : null);   // 1.3: «vorsichtig» ohne Akzeptieren wirkt nicht
   /** Kurztext eines Entscheids für Banner und Kalender. */
   V74.titel = (s) => (!s ? "" : s.status === "krank" ? "Ruhetag wegen Krankheitszeichen" : s.status === "vorsichtig" ? "Angepasst wegen Ampel" : "Wie geplant");
-  V74.sportWort = (sp) => SPW[sp] || "Training";
   return V74;
 });

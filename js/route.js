@@ -1688,7 +1688,6 @@
   ];
   RT.hangKlasse = (deg) => (isNum(deg) ? (RT.HANG_KLASSEN.find((c) => deg >= c.lo && deg < c.hi) || RT.HANG_KLASSEN[0]).k : "unbekannt");
   RT.terrarium = (r, g, b) => r * 256 + g + b / 256 - 32768;
-  RT.DEM_URL = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
   /** Kacheln (Web Mercator) für ein Rechteck. */
   RT.demKacheln = function (lon0, lat0, lon1, lat1, z) {
     const n = 2 ** z, tx = (lon) => Math.floor((lon + 180) / 360 * n), ty = (lat) => { const s = Math.sin(lat * RAD); return Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n); };
