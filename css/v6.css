@@ -3566,3 +3566,14 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .dlg-nein { background: var(--btn-back); color: var(--fg); border: 0; }
 .dlg-ja { background: var(--bad-text); color: var(--bg); border: 0; }
 
+/* ---------- V9.99.65 karte-bedienung-1.0: «Weitere Ebenen» und «Quellen und Lizenzen» im Ebenen-Blatt zeigen ihr Pfeilzeichen (auf dem Handy sind alle Aufklapp-Zeilen Flex-Boxen, dort fehlte das Dreieck); Wind-Kachel im Planer ausgegraut */
+.lay-mehr > summary, .lay-quellen > summary { display: flex; align-items: center; gap: 6px; list-style: none; }
+.lay-mehr > summary::-webkit-details-marker, .lay-quellen > summary::-webkit-details-marker { display: none; }
+.lay-mehr > summary::before, .lay-quellen > summary::before { content: "▸"; font-size: 12px; transition: transform .15s; }
+.lay-mehr[open] > summary::before, .lay-quellen[open] > summary::before { transform: rotate(90deg); }
+#btn-wind[aria-disabled="true"] { opacity: .45; }
+.rp-res .nw { white-space: nowrap; }
+.rp-res > div { padding-left: 8px; padding-right: 8px; }
+.rp-res > div > span:first-child { font-size: clamp(9px, 2.6vw, 11px); letter-spacing: 0; }      /* «BEWEGUNGSZEIT» stiess in der schmalen Kachel an den Rand */
+.rp-grvbox > summary > b { margin-right: .35em; }      /* im Handy-Format sind alle Aufklapp-Zeilen Flex-Boxen: das Leerzeichen nach «Achtung: Gravel-Abschnitte» ging verloren */
+.tr-voll { grid-column: 1 / -1; }      /* «Trainingsziel» in «Training → Route» über die ganze Breite (stand allein in halber Breite, Text abgeschnitten) */

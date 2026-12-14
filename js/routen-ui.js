@@ -1582,7 +1582,7 @@
     else {
       const pz = pauseShare(), pw = pz.wegpunkte || 0, arr = ST.startUnix + sim.moving_s * (1 + pz.share) + pw;
       const band = sim.band || [sim.moving_s, sim.moving_s];
-      res = `<div class="rp-res"><div><span>Bewegungszeit</span><b>${dur(sim.moving_s)}</b><small>${dur(band[0])}–${dur(band[1])}</small></div>
+      res = `<div class="rp-res"><div><span>Bewegungszeit</span><b>${dur(sim.moving_s)}</b><small><span class="nw">${dur(band[0])}</span>–<span class="nw">${dur(band[1])}</span></small></div>
         <div><span>Ankunft</span><b>${clock(arr)}</b><small>${clock(ST.startUnix + band[0] * (1 + pz.share) + pw)}–${clock(ST.startUnix + band[1] * (1 + pz.share) + pw)}</small></div>
         <div><span>Ø ${def.art === "fuss" && ST.sport !== "wandern" ? "Pace" : "Tempo"}</span><b>${def.art === "fuss" && ST.sport !== "wandern" ? FK.pace(sim.moving_s / route.L * 1000) : fmt(route.L / sim.moving_s * 3.6, 1)}</b><small>${def.art === "fuss" && ST.sport !== "wandern" ? "min/km" : "km/h"}</small></div></div>
         <p class="hint erkl">${esc(sim.info.modell)}${sim.info.korrektur ? " · " + esc(sim.info.korrektur.text) : ""} · Band: ${esc(sim.fehler.quelle)} ±${fmt(sim.fehler.rel * 100)} %${sim.wind && sim.wind.status === "Prognose" ? ", Wind aus Prognose" : ""}. ${sim.info.hinweise.map(esc).join(" ")}</p>${windHinweis(sim)}`;

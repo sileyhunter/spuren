@@ -436,7 +436,7 @@
         <label>Routenart <select id="tr-art">${[["rund", "Hin und zurück"], ["hin", "Gleicher Weg zurück"], ["ziel", "Zu einem Ziel"]].map(([v, l]) => `<option value="${v}" ${TS.routenart === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         ${TS.routenart === "ziel" ? `<label>Ziel <select id="tr-zielort">${ortOptions(TS.zielId, TS.zielTemp, false)}</select></label>` : ""}
         <label title="Geplante Halte (z. B. Kaffee): verschieben Ankunft, Tageslicht und Wetter entlang der Strecke, zählen nicht zur Trainingsdauer">Stopps unterwegs <select id="tr-pz">${pause.map(([v, l]) => `<option value="${v}" ${TS.pz === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-        <label>Trainingsziel <select id="tr-ziel">${arten.map(([v, l]) => `<option value="${v}" ${TS.artOv === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="tr-voll">Trainingsziel <select id="tr-ziel">${arten.map(([v, l]) => `<option value="${v}" ${TS.artOv === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       </div>
       ${schotter ? `<label class="rp-opt"><input type="checkbox" id="tr-schotter" ${(TS.opts.schotter ?? schotter.standard) ? "checked" : ""}> ${esc(schotter.label)}</label>` : ""}
       <p class="hint">Stopps unterwegs: geplante Halte (z. B. 1 × 15 min Kaffee). Sie verschieben Ankunft, Tageslicht und das Wetter entlang der Strecke, zählen aber nicht zur Trainingsdauer.</p>

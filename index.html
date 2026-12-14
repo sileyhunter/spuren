@@ -1466,7 +1466,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <div class="ebk-reihe ebk-gitter">
               <button class="ebk" type="button" data-ov="wmt_wander" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e8b923;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">Wander&shy;wege</span></button>
               <button class="ebk" type="button" data-ov="wmt_rad" aria-pressed="false"><span class="kp kp-linie" style="--c1:#3a7bd5;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">Rad&shy;routen</span></button>
-              <button class="ebk" type="button" data-ov="wmt_mtb" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e07b24;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">MTB-&shy;Routen</span></button>
+              <button class="ebk" type="button" data-ov="wmt_mtb" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e07b24;--c2:#e9efe0" aria-hidden="true"></span><span class="kn">MTB-Routen</span></button>
             </div>
           </details>
           <div class="lay-h">Gelände</div>
@@ -3769,7 +3769,7 @@ function initLayerPanel() {
   document.querySelectorAll("#lay-tabs [data-lt]").forEach((b) => b.addEventListener("click", () => ebenenReiter(b.dataset.lt)));
   btn.addEventListener("click", () => {
     const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-pressed", String(open)); btn.setAttribute("aria-expanded", String(open));
-    if (open) { regionZeigen(regionJetzt()); aktivNeu(); }      // jagd-ausland-1.0: schaut die Karte ins Ausland, stehen gleich die Auslandskarten da
+    if (open) { panelZu(); sportBlattZu(); regionZeigen(regionJetzt()); aktivNeu(); }      // jagd-ausland-1.0: schaut die Karte ins Ausland, stehen gleich die Auslandskarten da; karte-bedienung-1.0: Filter-/Gespeichert-Blatt und Sportwahl gehen zu (sie verdeckten sonst den Planen-Knopf)
   });
   panel.querySelectorAll("[data-base]").forEach((b) => b.addEventListener("click", () => setBase(b.dataset.base)));
   panel.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => ptSchalten(b.dataset.pt, !pointCats.has(b.dataset.pt))));
@@ -4374,9 +4374,15 @@ function windAuf(auf) {
     windKarten(); windZeichnen(); windSatz(); windLaden(false);
   } else { windOrtenAus(); windZeichnen(); }
 }
+function windPlanerGesperrt() { const w = document.querySelector("#view-karte .map-wrap"); return !!(w && w.classList.contains("planning")) && !windOffen(); }      // karte-bedienung-1.0: einschalten geht im Planer nicht (Blatt ausgeblendet), ausschalten schon
+function windPlanerSperre() { const k = document.getElementById("btn-wind"); if (!k) return; if (windPlanerGesperrt()) k.setAttribute("aria-disabled", "true"); else k.removeAttribute("aria-disabled"); }
 function initWind() {
   const $ = (id) => document.getElementById(id);
-  $("btn-wind").addEventListener("click", () => { windAuf(!windOffen()); if (windOffen()) { ebenenZu(); panelZu(); } });
+  $("btn-wind").addEventListener("click", () => {
+    if (windPlanerGesperrt()) return;                                  // karte-bedienung-1.0: im Planer ist das Wind-Blatt ausgeblendet, ein Tipp darf nicht die Ebenen schliessen und ins Leere führen
+    windAuf(!windOffen()); if (windOffen()) { ebenenZu(); panelZu(); }
+    windPlanerSperre();
+  });
   $("wind-zu").addEventListener("click", () => windAuf(false));
   $("wind-mitte").addEventListener("click", (e) => {
     const b = e.target.closest("[data-mitte]"); if (!b) return;
@@ -4418,6 +4424,7 @@ function setPlanActive(on) {
   document.getElementById("btn-plan").setAttribute("aria-pressed", String(on));
   document.querySelector(".map-wrap").classList.toggle("planning", on);
   document.getElementById("view-karte").classList.toggle("planning", on);
+  windPlanerSperre();          // karte-bedienung-1.0: Wind-Kachel im Planer ausgegraut
   document.body.classList.toggle("plan-aktiv", !!on);          // V5.9.5: im Planer keine Leiste unten (Bottom Sheet)
   if (on && innerWidth <= 760) document.getElementById("panel").classList.add("closed");
   if (on) { window.RTUI.open(); planerSportSetzen(); } else window.RTUI.close();

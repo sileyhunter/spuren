@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.65 · 14.12.2026 · Karte: Bedienung der Blätter, kleine Darstellungsfehler im Planer (karte-bedienung-1.0)
+Silas am 13.12.2026 (Prüfauftrag «Karte, Routen und Jagd-Wind: Bedienung und Funktion», Befund in `claude/befund-karte-routen-13-12.md`). Gerechnet wird überall wie bisher; geändert ist nur die Bedienung und die Darstellung.
+- **Ebenen-Blatt:** «Weitere Ebenen» und «Quellen und Lizenzen» zeigen ein Pfeilzeichen (▸ zu, gedreht offen). Auf dem Handy sind alle Aufklapp-Zeilen Flex-Boxen, dabei verschwand das Dreieck und die Zeilen sahen wie Überschriften aus. «MTB-Routen» (Ausland) ohne doppelten Strich.
+- **Blätter:** Ebenen öffnen schliesst das Filter-/Gespeichert-Blatt und die Sportwahl (wie es Wind und Sport schon taten); vorher blieb das Filter-Blatt offen und verdeckte den Planen-Knopf.
+- **Wind im Planer:** das Wind-Blatt ist im Planer ausgeblendet (wind-unten-1.0); ein Tipp auf die Wind-Kachel schloss trotzdem die Ebenen und zeigte nichts. Jetzt ist die Kachel im Planer ausgegraut und tut nichts (keine Wetter-Anfrage); war Wind schon an, lässt es sich im Planer ausschalten.
+- **Planer:** die Zeitspanne unter «Bewegungszeit» bricht nur noch am Strich um (nicht mehr mitten in «4 min 18 sek»), «BEWEGUNGSZEIT» passt in die Kachel, in «Achtung: Gravel-Abschnitte» steht wieder ein Leerzeichen vor dem Punkt.
+- **Training → Route:** «Trainingsziel» steht über die ganze Breite (stand allein in halber Breite, der Text war abgeschnitten).
+- Neu: `tools/durchklick_karte_bedienung.py` (Chrome, Demo, iPhone-Format dunkel und hell, 58 Schritte), `tests/test_v99965.cjs`; geändert: `index.html`, `js/routen-ui.js`, `js/training-ui.js`, `css/v6.css`, `sw.js` (Cache-Name `notebook-v99965-karte-bedienung-2026-12-13`), `demo.html`, `CLAUDE.md`, `docs/anleitung/dateien.md`, `docs/anleitung/bedienung-design.md`, `docs/offen-nach-v55.md` (Punkte 356 und 357).
 ## V9.99.64 · 14.12.2026 · Abschlusstest, Wiederholung 1 (abschluss-1.0)
 Silas am 13./14.12.2026 (Chat 6, `claude/prompt-chat-6-abschlusstest-13-12.md`). Keine neue Funktion; Querprüfung des Stands V9.99.60 bis V9.99.62 mit Demo-Daten (V9.99.63 Plan-Tab kam beim Abschluss dazu und ist nur durch die automatischen Prüfungen abgedeckt), ein kleiner Fehler behoben, eine Prüflücke geschlossen.
 - **«Training planen» und die Blätter dahinter** (erster Schritt, «Vorlagen aus Enduco», Vorschau einer Vorlage, «Woche bearbeiten»): Titel und Zeile darunter stehen wie bei allen anderen Blättern mittig, 22 px / 650 (vorher links, 21 px / 700).
