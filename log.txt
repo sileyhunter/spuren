@@ -1,0 +1,25 @@
+Profil hochgeladen: HTTP 200, id=ja
+Strecke                         fastbike                          trekking                          gravel                            rennrad-asphalt (custom)          
+Zürich HB → Meilen              400 no track found at pass=0      400 no track found at pass=0      400 no track found at pass=0      400 no track found at pass=0      
+Zürich HB → Zürich Enge         400 no track found at pass=0      400 no track found at pass=0      400 no track found at pass=0      400 no track found at pass=0      
+Zürich Enge → Albis             200 8.8 km                        200 9.4 km                        200 10.0 km                       200 8.8 km                        
+Zürich Enge → Meilen            200 14.8 km                       200 15.3 km                       200 15.8 km                       200 14.8 km                       
+Zürich Oerlikon → Dübendorf     200 6.2 km                        200 6.8 km                        200 7.4 km                        200 6.2 km                        
+Thusis → Lenzerheide            200 17.9 km                       200 17.5 km                       200 19.6 km                       200 17.9 km                       
+Davos Platz → Klosters          200 13.2 km                       200 12.4 km                       200 13.0 km                       200 13.2 km                       
+Luzern → Kriens                 200 3.6 km                        200 4.1 km                        200 3.7 km                        200 3.6 km                        
+
+Mit den Parametern der Variante «Velofreundlich» (consider_traffic=0.5, prefer_cycleways=1, avoid_mainroads=1) und dem eigenen Profil:
+Zürich HB → Meilen              400 no track found at pass=0
+Zürich HB → Zürich Enge         400 no track found at pass=0
+Zürich Enge → Albis             200 9.3 km
+Zürich Enge → Meilen            200 14.9 km
+Zürich Oerlikon → Dübendorf     200 6.5 km
+Thusis → Lenzerheide            200 17.9 km
+Davos Platz → Klosters          200 13.6 km
+Luzern → Kriens                 200 3.7 km
+
+Zürich Enge → Meilen, je Variante 8× hintereinander (eigenes Profil):
+schnell 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later!
+velo    403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 403 Please, retry later! | 200 14.9 km | 200 14.9 km
+ruhig   200 15.1 km | 200 15.1 km | 200 15.1 km | 200 15.1 km | 200 15.1 km | 200 15.1 km | 200 15.1 km | 200 15.1 km
