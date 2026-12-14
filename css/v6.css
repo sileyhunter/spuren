@@ -3679,3 +3679,13 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
    und darunter bleiben bedienbar. In der Quellenliste (lange Adressen, mehrzeilig) gilt dasselbe. */
 a.ws-zit { padding: 6px 0; }
 .ws-ql a { padding: 5px 0; }
+/* ---------- V9.99.76 urlaub-sportblaetter-1.0 (Chat 2, Etappe C/E: «Urlaub planen» und «Indoor-Phase» wie enduco 9683 – Zeilen Start und Ende, Notiz bzw. Info als Karte; Listen Urlaube und Trainingslager mit der Pille «Hinzufügen»; Blätter je Sportart flach, ohne Etikett) ---------- */
+.pe-notizk { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 2px; margin: 6px 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); color: var(--fg); }
+.pe-notizk > svg { grid-row: 1; grid-column: 1; }
+.pe-nk-n { grid-row: 1; grid-column: 2; font-size: 16px; font-weight: 600; }
+.pe-notizk input { grid-column: 1 / -1; min-width: 0; width: 100%; margin: 0; padding: 4px 0 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 14px; }
+.pe-notizk input::placeholder { color: var(--muted); }
+.pe-notizk:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pe-kopf-liste { display: none; }                                                       /* wie enduco: auf den Blättern der Liste steht kein Etikett über dem Symbol */
+.pv-liste .pe-schalter-z label { background: transparent; border-radius: 12px; min-height: 60px; padding: 8px 6px; }
+.pe-kt { display: block; margin-bottom: 4px; color: var(--fg); font-size: 15px; font-weight: 700; }

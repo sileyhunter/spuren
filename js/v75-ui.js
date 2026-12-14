@@ -268,7 +268,7 @@
     return P.some((k) => ids.some((id) => k === id || k.startsWith(id + "-"))) ? '<span class="pe-geaendert zeile">Geändert</span>' : "";
   };
   const ring = (sport, v, gross) => `<span class="pe-ring${gross ? " gross" : ""}" style="--sp:var(--sp-${sport})" aria-hidden="true">${isNum(v) ? Math.round(v) : "–"}</span>`;
-  const kopf = (i) => FLOW.liste ? `<div class="pe-kopf"><span>Planeinstellungen</span></div>` : `<div class="pe-kopf"><span>Planeinstellungen</span><ol class="pe-punkte" aria-label="Schritt ${i + 1} von ${SEITEN.length}">${SEITEN.map((x, k) =>
+  const kopf = (i) => FLOW.liste ? `<div class="pe-kopf pe-kopf-liste"><span>Planeinstellungen</span></div>` : `<div class="pe-kopf"><span>Planeinstellungen</span><ol class="pe-punkte" aria-label="Schritt ${i + 1} von ${SEITEN.length}">${SEITEN.map((x, k) =>
     `<li class="${k === i ? "an" : k < i ? "fertig" : ""}"${k === i ? ' aria-current="step"' : ""}><span class="sr-only">${esc(TITEL[x])}</span></li>`).join("")}</ol></div>`;
   const meldungHTML = (t) => `<p class="pe-meldung" role="status" aria-live="polite"${t ? "" : " hidden"}>${esc(t || "")}</p>`;
   /** Öffnet die Planeinstellungen. opt.seite = Index oder Name («umfang»), opt.zurueck = was «‹» auf dem ersten Blatt tut (sonst schliessen). */
@@ -616,14 +616,14 @@
     } else if (s === "lauf" || s === "rad") {
       inhalt = `<div class="blatt-titel"><span class="pe-sp gross" style="--sp:var(--sp-${s})">${V6().sportIcon(s, 34)}</span><h2 id="v59-ov-h" tabindex="-1">${esc(TITEL[s])}</h2>
           <p class="sub">Was dein Plan ${esc(IM_SPORT[s])} berücksichtigt.</p></div>${meldungHTML(meldung)}
-        <ul class="v6-aktionen pe-liste">
+        <ul class="v6-aktionen pe-liste pv-liste">
           ${basisZeile(s, BA)}
           ${zeile(`data-pe="indoor" data-sport="${s}"`, ic("drinnen", 22), "Indoor-Phase", indoorSatz(E, s), "", markeFuer("pe-indoor-" + s))}</ul>`;
     } else if (s === "schwimm") {
       const S = E.schwimm, pool = S.pool || (window.SWUI && window.SWUI.becken ? window.SWUI.becken() : 25);
       inhalt = `<div class="blatt-titel"><span class="pe-sp gross" style="--sp:var(--sp-schwimm)">${V6().sportIcon("schwimm", 34)}</span><h2 id="v59-ov-h" tabindex="-1">Schwimmen</h2>
           <p class="sub">Was dein Plan im Schwimmen berücksichtigt.</p></div>${meldungHTML(meldung)}
-        <ul class="v6-aktionen pe-liste">
+        <ul class="v6-aktionen pe-liste pv-liste">
           ${basisZeile("schwimm", BA)}
           ${zeile(`data-pe="equipment"`, ic("geraet", 22), "Schwimm-Equipment", S.hilfsmittel.length ? S.hilfsmittel.map((k) => HM_NAME[k].replace(" (Kickboard)", "")).join(", ") : "keine Hilfsmittel")}
           ${zeile(`data-pe="pool"`, ic("becken", 22), "Standard-Bahnlänge", S.pool ? "für deine Schwimm-Einheiten; je Einheit änderbar" : "noch nicht festgelegt – bisher wie dein Gerät bzw. deine Enduco-Workouts", `${pool} m`)}
@@ -821,8 +821,8 @@
     const zeilen = L.map((l, k) => `<li><button type="button" data-lg="${k}"><span><b>${esc(tagLang(l.von))} bis ${esc(tagLang(l.bis))}</b><small>${l.umfang} % Umfang${l.bis < heute() ? " · vorbei" : ""}</small></span>${pfeil()}</button></li>`).join("");
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">Trainingslager</h2>
         <p class="sub">Zeiten mit mehr Training: Der Plan hebt den Umfang an, gibt allen Sportarten Zeit und plant danach eine Erholungswoche.</p></div>
+      <div class="rn-add"><button type="button" class="btn" data-lg-neu${L.length >= V75().LAGER.max ? " disabled" : ""}>Hinzufügen ${ic("plus", 18)}</button></div>
       <ul class="v6-aktionen pe-liste pe-text">${zeilen}</ul>
-      <div class="row"><button type="button" class="btn primary" data-lg-neu${L.length >= V75().LAGER.max ? " disabled" : ""}>+ Trainingslager hinzufügen</button></div>
       <p class="hint">${esc(V75().VERSIONS.lager)}: höchstens ${V75().LAGER.max} Lager, ohne Überschneidung.</p>${fuss("")}`);
     ov.querySelectorAll("[data-lg]").forEach((b) => (b.onclick = () => lagerDetail(i, +b.dataset.lg, liste, aussen)));
     ov.querySelector("[data-lg-neu]").onclick = () => lagerEdit(i, null, liste, aussen);
@@ -922,8 +922,8 @@
     const zeilen = L.map((u, k) => `<li><button type="button" data-ur="${k}"><span><b>${esc(tagLang(u.von))} bis ${esc(tagLang(u.bis))}</b><small>${u.notiz ? esc(u.notiz) : "ohne Notiz"}${u.bis < heute() ? " · vorbei" : ""}</small></span>${pfeil()}</button></li>`).join("");
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("sonne", 34)}<h2 id="v59-ov-h" tabindex="-1">Urlaub</h2>
         <p class="sub">Zeit ohne Training: An diesen Tagen setzt der Plan keine Einheit an. Davor und danach plant die Seite wie gewohnt.</p></div>
+      <div class="rn-add"><button type="button" class="btn" data-ur-neu${L.length >= V75().URLAUB.max ? " disabled" : ""}>Hinzufügen ${ic("plus", 18)}</button></div>
       <ul class="v6-aktionen pe-liste pe-text">${zeilen}</ul>
-      <div class="row"><button type="button" class="btn primary" data-ur-neu${L.length >= V75().URLAUB.max ? " disabled" : ""}>+ Urlaub hinzufügen</button></div>
       <p class="hint">${esc(V75().VERSIONS.urlaub)}: höchstens ${V75().URLAUB.max} Urlaube, ohne Überschneidung, jeder bis zu ${V75().URLAUB.max_tage} Tage. Nach drei oder mehr freien Tagen am Stück beginnt das Training locker (wiedereinstieg-1.1). Einen Tag, den du von Hand auf eine Trainingszeit stellst, behält diese Zeit.</p>${fuss("")}`);
     ov.querySelectorAll("[data-ur]").forEach((b) => (b.onclick = () => urlaubEdit(i, +b.dataset.ur, liste, aussen)));
     ov.querySelector("[data-ur-neu]").onclick = () => urlaubEdit(i, null, liste, aussen);
@@ -935,10 +935,13 @@
     const E = M.einstellungen(), alle = E.urlaub || [], p = k == null ? null : alle[k] || null, andere = alle.filter((x, n) => n !== k), W = V6();
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("sonne", 34)}<h2 id="v59-ov-h" tabindex="-1">Urlaub planen</h2>
         <p class="sub">Wähle Start und Ende. In dieser Zeit plant die Seite kein Training; danach geht es locker weiter.</p></div>
-      <div class="pe-daten"><label>von<input type="date" data-pev value="${esc(p ? p.von : heute())}"></label><label>bis<input type="date" data-peb value="${esc(p ? p.bis : "")}"></label></div>
-      <div class="pe-daten"><label>Notiz<input type="text" data-pen maxlength="${V75().URLAUB.notiz}" value="${esc(p && p.notiz ? p.notiz : "")}" placeholder="Füg eine Notiz hinzu, wenn du möchtest"></label></div>
-      <p class="ek-text" data-pe-wirkung></p>
-      <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn" data-pe-weg>Löschen</button>` : ""}${okKnopf()}`)}`);
+      <div class="pe-zeilen">
+        <label class="pe-zl">${ic("kalender", 20)}<span class="pe-zl-n">Start</span><span class="pe-zl-w" data-zl-w></span>${pfeil()}<input type="date" data-pev aria-label="Start" value="${esc(p ? p.von : heute())}"></label>
+        <label class="pe-zl">${ic("kalender", 20)}<span class="pe-zl-n">Ende</span><span class="pe-zl-w" data-zl-w></span>${pfeil()}<input type="date" data-peb aria-label="Ende" value="${esc(p ? p.bis : "")}"></label>
+      </div>
+      <label class="pe-notizk">${ic("notiz", 20)}<span class="pe-nk-n">Notiz</span><input type="text" data-pen aria-label="Notiz" maxlength="${V75().URLAUB.notiz}" value="${esc(p && p.notiz ? p.notiz : "")}" placeholder="Füg eine Notiz hinzu, wenn du möchtest"></label>
+      <div class="pe-karte"><p data-pe-wirkung></p></div>
+      <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn-weg" data-pe-weg aria-label="Urlaub löschen">${ic("loeschen", 22)}</button>` : ""}${okKnopf()}`)}`);
     const lesen = () => { const n = ov.querySelector("[data-pen]").value.trim(); return { von: ov.querySelector("[data-pev]").value, bis: ov.querySelector("[data-peb]").value, notiz: n || null }; };
     const pruefen = (U) => V75().pruefen({ id: "pe-urlaub", liste: andere.concat([U]) });
     const vorschau = () => {
@@ -950,7 +953,8 @@
       const n = Math.round((Date.parse(U.bis) - Date.parse(U.von)) / 864e5) + 1, a = W.isoWoche(U.von), b = W.isoWoche(U.bis);
       el.textContent = `${n} ${n === 1 ? "Tag" : "Tage"} ohne Training, ${a === b ? "KW " + a : "KW " + a + " bis KW " + b}.${n >= 3 ? " Danach beginnt das Training locker." : ""}`;
     };
-    ov.querySelectorAll("[data-pev],[data-peb]").forEach((x) => (x.onchange = vorschau)); ov.querySelector("[data-pen]").oninput = () => { const fz = ov.querySelector("[data-pef]"); if (fz) fz.hidden = true; }; vorschau();
+    const wertAnz = () => ov.querySelectorAll(".pe-zl").forEach((z) => { z.querySelector("[data-zl-w]").textContent = datumKurz(z.querySelector("input").value); });
+    ov.querySelectorAll("[data-pev],[data-peb]").forEach((x) => (x.onchange = () => { vorschau(); wertAnz(); })); ov.querySelector("[data-pen]").oninput = () => { const fz = ov.querySelector("[data-pef]"); if (fz) fz.hidden = true; }; vorschau(); wertAnz();
     ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zur));
     const weg = ov.querySelector("[data-pe-weg]");
     if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-urlaub", { liste: andere }, "Urlaub entfernt.", zur, true);
@@ -968,11 +972,16 @@
     const E = M.einstellungen(), p = E.indoor[sport], rad = sport === "rad";
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("drinnen", 34)}<h2 id="v59-ov-h" tabindex="-1">Indoor-Phase ${esc(SPORT_NAME[sport])}</h2>
         <p class="sub">Lege eine Zeit fest, in der ${rad ? "deine Rad-Einheiten auf der Rolle" : "deine Läufe auf dem Laufband"} geplant werden.</p></div>
-      <div class="pe-daten"><label>von<input type="date" data-pev value="${esc(p ? p.von : heute())}"></label><label>bis<input type="date" data-peb value="${esc(p ? p.bis : "")}"></label></div>
-      <p class="ek-text">${`In dieser Zeit stehen ${rad ? "Rad-Einheiten als «drinnen» (Rolle)" : "Läufe als «drinnen» (Laufband)"} in Mein Plan, im Kalender und beim Export, die Einheit zeigt «Indoor». `
-        + "Dauer und Inhalt bleiben; lange Einheiten bleiben lang. Eine einzelne Einheit stellst du auf ihrer Seite um (Outdoor bzw. Indoor) – diese Wahl bleibt, auch wenn du die Phase änderst."}</p>
+      <div class="pe-zeilen">
+        <label class="pe-zl">${ic("kalender", 20)}<span class="pe-zl-n">Start</span><span class="pe-zl-w" data-zl-w></span>${pfeil()}<input type="date" data-pev aria-label="Start" value="${esc(p ? p.von : heute())}"></label>
+        <label class="pe-zl">${ic("kalender", 20)}<span class="pe-zl-n">Ende</span><span class="pe-zl-w" data-zl-w></span>${pfeil()}<input type="date" data-peb aria-label="Ende" value="${esc(p ? p.bis : "")}"></label>
+      </div>
+      <div class="pe-karte"><b class="pe-kt">Über die Indoor-Phase</b><p>${`In dieser Zeit stehen ${rad ? "Rad-Einheiten als «drinnen» (Rolle)" : "Läufe als «drinnen» (Laufband)"} in Mein Plan, im Kalender und beim Export, die Einheit zeigt «Indoor». `
+        + "Dauer und Inhalt bleiben; lange Einheiten bleiben lang. Eine einzelne Einheit stellst du auf ihrer Seite um (Outdoor bzw. Indoor) – diese Wahl bleibt, auch wenn du die Phase änderst."}</p></div>
       <p class="hint">${esc(V75().VERSIONS.indoor)} (eigene Festlegung), höchstens ein Jahr. Einheiten aus der Enduco-Bibliothek bleiben wie dort.</p>
       <p class="warn-t" data-pef hidden></p>${fuss(`${p ? `<button type="button" class="btn" data-pe-weg>Keine Indoor-Phase</button>` : ""}${okKnopf()}`)}`);
+    const wertAnz = () => ov.querySelectorAll(".pe-zl").forEach((z) => { z.querySelector("[data-zl-w]").textContent = datumKurz(z.querySelector("input").value); });
+    ov.querySelectorAll("[data-pev],[data-peb]").forEach((x) => (x.onchange = wertAnz)); wertAnz();
     const weg = ov.querySelector("[data-pe-weg]");
     if (weg) weg.onclick = () => speichernUnd(ov, i, "pe-indoor-" + sport, { von: null, bis: null }, `Indoor-Phase ${SPORT_NAME[sport]} entfernt.`);
     ov.querySelector("[data-peok]").onclick = () => {

@@ -78,7 +78,7 @@ test("Oberfläche: Zeile «Urlaub» in den Planeinstellungen, Blatt «Urlaub pla
   assert.match(A, /data-pe="urlaub"`, ic\("sonne", 22\), "Urlaub", urlaubSatz\(E\)/);
   assert.match(A, /art === "urlaub" \? urlaubBlatt\(i\)/);
   assert.match(A, /M\.urlaub = function \(zurueck\)/);
-  for (const t of ["Urlaub planen", "+ Urlaub hinzufügen", "Füg eine Notiz hinzu, wenn du möchtest", 'speichernUnd(ov, i, "pe-urlaub"', "Urlaub entfernt."]) assert.ok(A.includes(t), t);
+  for (const t of ["Urlaub planen", "data-ur-neu", "Füg eine Notiz hinzu, wenn du möchtest", 'speichernUnd(ov, i, "pe-urlaub"', "Urlaub entfernt."]) assert.ok(A.includes(t), t);
   assert.match(B, /data-sp="urlaub"/); assert.match(B, /V75UI\.urlaub\(/);
   assert.match(C, /sonne: '<circle/); assert.match(D, /\.sp-k\.urlaub \{ background: var\(--pl-saeule\)/);
   assert.match(R("js/v64-ui.js"), /window\.V66\.mitUrlaub\(verfS, E75\.urlaub\)/);

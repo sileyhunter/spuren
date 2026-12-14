@@ -1,7 +1,7 @@
 """Durchklick-Test Urlaub (V9.99.21, urlaub-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_urlaub.py [Ordner für Bilder]
-Geprüft wird: Plan → Sonderphase → Urlaub: leere Liste, «+ Urlaub hinzufügen» mit Start, Ende und Notiz (Vorschau «N Tage ohne Training»), Speichern; die Liste zeigt den Urlaub mit Notiz;
+Geprüft wird: Plan → Sonderphase → Urlaub: leere Liste, Pille «Hinzufügen» (V9.99.76: Zeilen Start und Ende, Notiz als Karte) mit Start, Ende und Notiz (Vorschau «N Tage ohne Training»), Speichern; die Liste zeigt den Urlaub mit Notiz;
 die Tage im Urlaub haben in Mein Plan keine Einheit, die Tage davor schon; die Planeinstellungen nennen den Urlaub in der Zeile «Urlaub»; Ändern und Löschen; ungültige Eingabe
 (Ende vor Start) zeigt den Grund. Fehler: Exit-Code 1."""
 import importlib.util
@@ -78,9 +78,14 @@ def main():
         s.screenshot(path=str(BILDER / "sonderphase.png"))
         s.click('[data-sp="urlaub"]')
         s.wait_for_selector("[data-ur-neu]", timeout=8000)
-        pruefe("leere Liste, Knopf «+ Urlaub hinzufügen»", s.locator("[data-ur]").count() == 0 and "Urlaub hinzufügen" in s.locator("[data-ur-neu]").inner_text())
+        pruefe("leere Liste, Pille «Hinzufügen»", s.locator("[data-ur]").count() == 0 and "Hinzufügen" in s.locator("[data-ur-neu]").inner_text())
         s.click("[data-ur-neu]")
         s.wait_for_selector("[data-peok]", timeout=8000)
+        zl = s.locator(".pe-zl")
+        pruefe("Urlaub planen: zwei Zeilen Start und Ende", zl.count() == 2 and "Start" in zl.nth(0).inner_text() and "Ende" in zl.nth(1).inner_text(), zl.all_inner_texts().__str__())
+        pruefe("Urlaub planen: Ende zeigt «wählen», solange kein Datum gesetzt ist", "wählen" in zl.nth(1).inner_text(), zl.nth(1).inner_text())
+        pruefe("Urlaub planen: Notiz als Karte mit Platzhalter", s.locator(".pe-notizk").count() == 1 and "Füg eine Notiz hinzu" in (s.get_attribute("[data-pen]", "placeholder") or ""))
+        pruefe("Urlaub planen: roter Symbolknopf zum Löschen nur beim Ändern (neu: keiner)", s.locator("[data-pe-weg]").count() == 0)
         # ungültig: Ende vor Start
         s.fill("[data-pev]", bis)
         s.fill("[data-peb]", von)
@@ -96,6 +101,7 @@ def main():
         pruefe("Korrektur blendet den Fehler aus", not s.locator("[data-pef]").is_visible())
         s.fill("[data-pen]", "Ferien in den Bergen")
         s.wait_for_timeout(200)
+        pruefe("Urlaub planen: Zeilen zeigen die gewählten Tage statt «wählen»", "wählen" not in zl.nth(1).inner_text() and zl.nth(1).inner_text().strip() != zl.nth(0).inner_text().strip(), zl.all_inner_texts().__str__())
         w = s.locator("[data-pe-wirkung]").inner_text()
         pruefe("Vorschau: 3 Tage ohne Training", w.startswith("3 Tage ohne Training"), w)
         s.screenshot(path=str(BILDER / "urlaub-planen.png"))
@@ -112,6 +118,7 @@ def main():
         # ändern: Antippen, Ende um einen Tag verlängern
         s.click("[data-ur]")
         s.wait_for_selector("[data-peok]", timeout=8000)
+        pruefe("Ändern: roter Löschknopf mit Beschriftung vorhanden", s.locator("[data-pe-weg][aria-label=\"Urlaub löschen\"]").count() == 1)
         pruefe("Ändern: Felder gefüllt", s.input_value("[data-pev]") == von and s.input_value("[data-peb]") == bis and s.input_value("[data-pen]") == "Ferien in den Bergen")
         s.fill("[data-peb]", tag(6))
         s.dispatch_event("[data-peb]", "change")

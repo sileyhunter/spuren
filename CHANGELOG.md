@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.76 · 14.12.2026 · Plan: Urlaub und Indoor-Phase als Zeilen, Sportart-Blätter flach (urlaub-sportblaetter-1.0)
+Silas am 14.12.2026: «weiter» (Chat 2, Etappen C und E, Vergleich mit enduco 9682, 9683, 9707, 9712). Gerechnet wird nichts Neues; die Felder und ihre Attribute bleiben, geändert ist das Aussehen.
+- **Urlaub planen:** zwei Zeilen «Start» und «Ende» mit dem Datum rechts und ›, das echte Datumsfeld liegt unsichtbar über der Zeile (Ende zeigt «wählen», solange es leer ist); Notiz als Karte mit Platzhalter «Füg eine Notiz hinzu, wenn du möchtest»; Wirkung («N Tage ohne Training») als Karte; Löschen als roter Symbolknopf (nur beim Ändern).
+- **Indoor-Phase (Rad, Laufen):** gleiche Zeilen Start und Ende; der Erklärtext steht als Karte «Über die Indoor-Phase».
+- **Listen Urlaube und Trainingslager:** oben die Pille «Hinzufügen ⊕» (wie bei Wettkampfplan), nicht mehr der breite Knopf unten.
+- **Blätter Schwimmen, Rad, Laufen:** flache Zeilen ohne Kartenkästchen (wie enduco); im Gang durch die Planeinstellungen steht das Etikett «Planeinstellungen» nur noch im Schritt-für-Schritt-Gang. Der Schalter «Anfänger-Modus» ist ebenso flach.
+- **Bewusst anders / später (Vergleich Etappe E):** «Fitness Level» mit «Bearbeiten» (unser Blatt zeigt Ring und Regler gleich), Verlaufsliste «Manuelle Fitness-Anpassungen», «Hier wird’s gefährlich» (unser Plan wird live aus den Einstellungen gerechnet, nichts zum Abbrechen oder Neuberechnen), Indoor-Tage, minimale Indoor-Zeit und FTP-Anpassung (ändern die Planlogik; FTP wird nicht eingegeben).
+- Neu: `tests/test_plan_urlaub.cjs` (6); `tools/durchklick_urlaub.py` um Zeilen, Notizkarte und Löschknopf ergänzt (20 Schritte); `tests/test_v99921.cjs` angepasst.
+
 ## V9.99.75 · 14.12.2026 · Technik und Bedienbarkeit, Teil 2: Zoom, zwei Textfarben, ein Cache-Namen-Test (technik-zoom-1.0, technik-kontrast-1.0, cache-test-1.0)
 Mit dem Ja zu den Vorschlägen aus dem Befund (`claude/befund-technik-bedienbarkeit-13-12.md`, Vorschläge D, E, J).
 - **Zoom freigegeben (`index.html`):** `maximum-scale=1, user-scalable=no` aus dem Viewport entfernt, und die Sperre der Zwei-Finger-Geste (`gesturestart`/`gesturechange`) gilt nur noch auf der Karte (`#map`, `.maplibregl-map`), dort zoomt die Karte selbst. Ohne diese Sperre lässt sich kleine Schrift vergrössern (WCAG 1.4.4). Eingabefelder bleiben bei 16 px (kein Auto-Zoom beim Antippen).
