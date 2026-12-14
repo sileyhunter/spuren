@@ -4460,10 +4460,16 @@ function planLoad(id) {
   setPlanActive(true);
   window.RTUI.loadSaved(r);
 }
-function initPlanner() {
-  window.APP = { showTab, setPlanActive, tagBlatt: (ds) => TABS.kalender.blatt(ds),
+// karte-ohne-1.0 (Befund F10 des Abschlusstests): die Brücke zwischen den Ansichten (Tagesblatt, Kalenderwoche, Tabwechsel) hing am Start des Planers und damit an der Karte.
+// Ohne MapLibre oder ohne WebGL2 blieb window.APP leer: Tagesblatt und Wochenstreifen im Kalender öffneten sich nicht, ohne Fehlermeldung. Jetzt entsteht sie auch ohne Karte;
+// «Planer» führt dann auf die Karten-Ansicht mit der Meldung.
+function appBruecke() {
+  return { showTab, setPlanActive: (on) => (map ? setPlanActive(on) : showTab("karte")), tagBlatt: (ds) => TABS.kalender.blatt(ds),
     kalenderWoche: (mo) => { showTab("kalender"); TABS.kalender.zurWoche(mo); },
-    kalenderListe: (ds) => { showTab("kalender"); TABS.kalender.zurListe(ds); } };   // V7.9   // V6.6     // V5.7: Trainingskalender öffnet Karte und Planer; V6.6: Tagesblatt
+    kalenderListe: (ds) => { showTab("kalender"); TABS.kalender.zurListe(ds); } };
+}
+function initPlanner() {
+  window.APP = appBruecke();   // V7.9   // V6.6     // V5.7: Trainingskalender öffnet Karte und Planer; V6.6: Tagesblatt
   document.getElementById("btn-plan").addEventListener("click", () => setPlanActive(!plan.active));
   if (!window.RTUI || !window.RT) {
     document.getElementById("btn-plan").title = "Routenplaner konnte nicht geladen werden";
@@ -4616,6 +4622,7 @@ function initKarte() {
   buildFilterUI();
   document.getElementById("p-imp-cat").innerHTML = `<option value="auto">Nach Name erkennen</option>` + Object.entries(POINT_CATS).map(([k, c]) => `<option value="${k}"${k === "jagd" ? " selected" : ""}>${c.label}</option>`).join("");
   initMap();
+  if (!window.APP) window.APP = appBruecke();          // karte-ohne-1.0: auch ohne Karte (MapLibre fehlt, kein WebGL2)
   renderSummary(filtered()); renderPoints(); renderRoutes();
   document.getElementById("p-search").addEventListener("input", renderPoints);
   document.getElementById("p-add").addEventListener("click", () => setAddMode(!addMode));
