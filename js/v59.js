@@ -539,7 +539,8 @@
         <small>Mitglied seit ${esc(datumLang(MITGLIED_SEIT))}</small>
         <span class="pf-daten">${A0 ? `Trainingsdaten seit ${esc(A0.slice(0, 4))} · ${(C.D.activities || []).length} Aktivitäten` : "Noch keine Trainingsdaten"}</span>${(() => { const u = window.V75UI, j = u && u.statusJetzt ? u.statusJetzt() : { art: "aktiv" }; return u && u.status ? `<button type="button" class="pf-status${j.art === "aktiv" ? "" : " an"}" data-pf-status aria-label="Status ändern: ${esc(u.statusText(j.art))}">${u.statusSym(j.art, 16)}<span>${esc(u.statusText(j.art))}</span>${ico("weiter", 14)}</button>` : ""; })()}</div></div>
       <section class="es" id="pf-res"><h3>Ressourcen</h3><ul class="v6-aktionen">
-        ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}</ul></section>
+        ${zeile("wissen", "ablauf", "Wissen", "Alle Regeln und Modelle der Seite mit Quellen")}
+        ${zeile("hilfe", "info", "Hilfe", "Fragen stellen und Erklärungen suchen – zum Beispiel: Wie rechnest du die Trainingslast?")}</ul></section>
       <section class="es" id="pf-train"><h3>Training</h3><ul class="v6-aktionen">
         ${zeile("laktat#zc-card", "fokus", "Intensitätszonen", "Zonen je Sportart aus deinen Schwellen, Freigabe und Verlauf")}
         ${zeile("laktat", "ampel", "Trainingsmetriken", "Laktat-Stufentests, Einzelmessungen, LT1 und LT2")}</ul></section>
@@ -557,6 +558,7 @@
     el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");
       if (v === "einstellungen") { V.einstellungen(id || undefined); return; }
+      if (v === "hilfe" && window.HILFE) { window.HILFE.blatt(); return; }   // V9.99.85 hilfe-1.0: Suchfeld mit Erklärungen (js/hilfe.js)
       // V9.99.45 profil-blaetter-1.0: «Intensitätszonen» und «Trainingsmetriken» öffnen zuerst ein Blatt; die bisherige Seite bleibt hinter «Anpassen» bzw. «Alle Details ansehen»
       const L = window.LAUI;
       if (v === "laktat" && id === "zc-card" && L && L.profilZonen && L.profilZonen({ detail: () => gehe("laktat", "zc-card") })) return;
