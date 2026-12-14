@@ -274,6 +274,28 @@ def main():
             pruefe(tag + "Training → Route: Trainingsziel über die ganze Breite", br_ziel > 280 and (br_feld == 0 or abs(br_ziel - br_feld) < 6), f"Ziel {br_ziel}, Einheit {br_feld}")
             s.screenshot(path=str(BILDER / f"06-training-route-{farbe}.png"))
 
+            # 8. Skitour bei nicht erreichbarem Dienst: «nicht erreichbar» steht nur einmal (kein «(nicht erreichbar)»)
+            s.reload()
+            s.wait_for_timeout(1200)
+            s.click("#btn-plan")
+            s.wait_for_timeout(300)
+            if s.evaluate("window.RTUI.state().sport") != "skitour":
+                s.evaluate("window.RTUI.setSport('skitour')")
+                s.wait_for_timeout(300)
+            pruefe(tag + "Planer: Sportart Skitour gewählt", s.evaluate("window.RTUI.state().sport") == "skitour", str(s.evaluate("window.RTUI.state().sport")))
+            for i in (0, 1):
+                s.evaluate(f"window.RTUI.mapClick({{ lngLat: {{ lng: {PUNKTE[i][0]}, lat: {PUNKTE[i][1]} }}, point: {{ x: 0, y: 0 }} }})")
+                s.wait_for_timeout(300)
+            if s.evaluate("!!document.getElementById('rp-consent') && !document.getElementById('rp-consent').hidden"):
+                s.click("#rp-ok")
+                s.wait_for_timeout(800)
+            if s.evaluate("!!document.getElementById('rp-ski-ok')"):
+                s.click("#rp-ski-ok")
+                s.wait_for_timeout(1500)
+            s.wait_for_timeout(2500)
+            ski = s.evaluate("(() => { const b = document.getElementById('rp-ski'); return b ? b.innerText : ''; })()")
+            pruefe(tag + "Skitour-Meldung: nicht erreichbar, nur einmal", "Skitourenrouten nicht erreichbar – Linie von Hand." in ski and "(nicht erreichbar)" not in ski, ski[:160].replace("\n", " "))
+
             fremd = [k for k in konsole if "Failed to load resource" not in k and "net::ERR" not in k and "ERR_FAILED" not in k]
             pruefe(tag + "keine Konsolenfehler", not fremd, "; ".join(fremd[:3]))
             ctx.close()

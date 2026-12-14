@@ -1,5 +1,10 @@
 # Änderungen
 
+## V9.99.71 · 14.12.2026 · Karte: Skitouren-Meldung ohne doppelten Text (karte-skitour-text-1.0)
+Silas am 13.12.2026 (Prüfauftrag «Karte, Routen und Jagd-Wind», Befund in `claude/befund-karte-routen-13-12.md`, offener Punkt 5). Gerechnet wird nichts Neues.
+- **Planer, Skitour:** Ist der Skitouren-Dienst nicht erreichbar, stand «Skitourenrouten nicht erreichbar (nicht erreichbar) – Linie von Hand.» Jetzt steht «Skitourenrouten nicht erreichbar – Linie von Hand.»; ein Zusatz in Klammern erscheint nur, wenn er mehr sagt (z. B. ein Statuscode).
+- Neu: `tests/test_v99971.cjs`; geändert: `js/routen-ui.js` (`skiFehlerZusatz`), `sw.js` (Cache-Name `notebook-v99971-karte-skitour-text-2026-12-14`), `demo.html`, `docs/anleitung/dateien.md`, `docs/offen-nach-v55.md` (Punkt 363).
+
 ## V9.99.70 · 14.12.2026 · Analyse-Tab: Kopf und Kacheln wie enduco (analyse-kacheln-enduco-1.0)
 Silas am 13.12.2026: «du kannst beginnen» (Chat 1 «Analyse-Tab und seine Blätter wie enduco», Etappe E, Bild 084). Gerechnet wird nichts Neues; geändert sind Masse und Abstände. Inhalt und Fusszeilen der Kacheln bleiben, wie Silas sie am 12.12.2026 aus den Vorschlägen gewählt hat.
 - **Kopf:** Sport-Pille 32 statt 40 px hoch (Symbole 18 und 16 px), 32 px Luft zwischen Pille und erster Kachel (vorher 8), Titel und Pille auf einer Höhe.

@@ -25,6 +25,8 @@
   // V5.8: MTB-Abfahrten (mtb-abfahrt-1.0), Skitourenrouten (skiroute-1.0), Hangneigung (hangneigung-1.0)
   let MTB = { key: null, busy: false, list: null, chosen: null, fehler: null };
   let SKI = { status: "aus", key: null, netz: null, msg: "", n: 0 };
+  // karte-skitour-text-1.0: «nicht erreichbar (nicht erreichbar)» sagte es doppelt; der Zusatz in Klammern steht nur, wenn er mehr sagt (z. B. ein Statuscode)
+  function skiFehlerZusatz() { const m = String(SKI.msg || "").trim(); return m && !/^nicht erreichbar$/i.test(m) ? ` (${esc(m)})` : ""; }
   let HANG = { key: null, status: "aus", H: null };
   const SKINETZ = new Map();                                         // Netz je Suchrechteck (nur in diesem Tab, nicht gespeichert)
   const ALTPOS = new Map();                                          // Lage der Nummer je grauer Linie (Abweichung von der gewählten)
@@ -1691,7 +1693,7 @@
       return;
     }
     const inf = route && route.skiInfo ? route.skiInfo : [], n = ST.vias.length;
-    const st = SKI.status === "laedt" ? '<span class="spin" aria-hidden="true"></span> Skitourenrouten werden geladen …' : SKI.status === "fehler" ? `Skitourenrouten nicht erreichbar (${esc(SKI.msg)}) – Linie von Hand.` : SKI.status === "leer" ? "Im Ausschnitt gibt es keine Skitourenroute – Linie von Hand." : SKI.status === "ok" ? `${SKI.n} Skitourenroute${SKI.n === 1 ? "" : "n"} im Ausschnitt.` : "";
+    const st = SKI.status === "laedt" ? '<span class="spin" aria-hidden="true"></span> Skitourenrouten werden geladen …' : SKI.status === "fehler" ? `Skitourenrouten nicht erreichbar${skiFehlerZusatz()} – Linie von Hand.` : SKI.status === "leer" ? "Im Ausschnitt gibt es keine Skitourenroute – Linie von Hand." : SKI.status === "ok" ? `${SKI.n} Skitourenroute${SKI.n === 1 ? "" : "n"} im Ausschnitt.` : "";
     box.innerHTML = `<div class="rp-card"><b>Skitour: Linie aus Skitourenrouten, eigenen Spuren und von Hand</b>
       <p class="hint">${st}</p>
       ${inf.length ? `<ol class="rp-skil">${inf.map((x) => `<li><span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i, n)}</span>→<span class="rp-pin sm" aria-hidden="true">${viaLabel(x.i + 1, n)}</span> ${x.ski ? `<b>Skitourenroute</b> ${esc(x.namen.join(", ") || "")} <small>${km(x.len)} km</small>` : x.spur ? `<b>${esc(window.RSP.text(x.spur, true))}</b> <small>${km(x.len)} km, nicht geprüft</small>` : `<b>von Hand</b> <small>${esc(x.grund.replace(/: von Hand$/, ""))}</small>`}</li>`).join("")}</ol>` : ""}

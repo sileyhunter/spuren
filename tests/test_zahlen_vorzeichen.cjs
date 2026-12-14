@@ -71,7 +71,7 @@ test("Quelltext: kein Vorzeichen mehr aus dem ungerundeten Wert vor einer gerund
 });
 
 test("Version V9.99.67: Cache-Name, CHANGELOG, offene Punkte, Dateiliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v999(?:67-zahlen|68-monitoring|69-planer-reiter|70-analyse)-2026-12-14"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v999(?:67-zahlen|68-monitoring|69-planer-reiter|70-analyse|71-karte-skitour-text)-2026-12-14"/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.67 · 14\.12\.2026 · Zahlen-Audit/);
   assert.match(R("docs/offen-nach-v55.md"), /\n\d+\. \*\*V9\.99\.67 Zahlen-Audit/);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.67 \(Zahlen-Audit; zahlen-zeit-1\.0, zahlen-vorzeichen-1\.0, zahlen-audit-1\.0\)/);
