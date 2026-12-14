@@ -26,7 +26,7 @@ ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG
 CHART = "(function () { const tief = () => { const f = function () { return tief(); }; return new Proxy(f, { get(o, k) { if (typeof k === 'symbol' || k === 'then') return undefined; if (!(k in o)) o[k] = tief(); return o[k]; }, set(o, k, v) { o[k] = v; return true; }, apply() { return tief(); }, construct() { return tief(); } }); }; window.Chart = tief(); })();"
 
 SVG_ER = {"x0": 30, "x1": 300, "w": 340}      # Zeichenfläche des Graf-SVG im Blatt «Erholung» (js/erholung-ui.js)
-SVG_MO = {"x0": 6, "x1": 298, "w": 340}       # … im Blatt «Monitoring»
+SVG_MO = {"x0": 4, "x1": 326, "w": 357}       # … im Blatt «Monitoring»
 KEIN_MUELL = re.compile(r"NaN|undefined|Infinity|\[object")
 
 
@@ -213,7 +213,7 @@ def main():
         # Monitoring aus dem Erholungsblatt und zurück
         s.locator('#v59-ov [data-er="monitoring"]').click()
         s.wait_for_selector("#v59-ov .er-mon .er-svg", timeout=6000)
-        pruefe("Erholung → Monitoring öffnet das Monitoring-Blatt", s.locator("#v59-ov h2").inner_text().strip() == "Monitoring")
+        pruefe("Erholung → Monitoring öffnet das Monitoring-Blatt", s.locator("#v59-ov .blatt-titel h2").inner_text().strip() == "Monitoring")
         s.locator("#v59-ov .btn-zurueck").click()
         s.wait_for_selector("#v59-ov [data-er-zr]", timeout=6000)
         pruefe("Monitoring → zurück führt zu «Erholung»", s.locator("#v59-ov h2").inner_text().strip() == "Erholung" and s.locator("#v59-ov .er-svg").count() == 1)
@@ -235,13 +235,13 @@ def main():
         s.wait_for_timeout(300)
         s.screenshot(path=str(BILDER / "monitoring-3m.png"))
         ov = s.locator("#v59-ov")
-        pruefe("Monitoring: Titel", ov.locator("h2").inner_text().strip() == "Monitoring")
+        pruefe("Monitoring: Titel", ov.locator(".blatt-titel h2").inner_text().strip() == "Monitoring")
         pruefe("Monitoring: Zeiträume 1M, 3M, 6M, 1J", [ov.locator(f'[data-er-mz="{z}"]').count() for z in ("1M", "3M", "6M", "1J")] == [1] * 4)
         fit, erm, form = (zahl(ov.locator(f'[data-er-m="{k}"] .td-kw b').inner_text()) for k in ("fitness", "ermuedung", "form"))
         pruefe("Monitoring: Zahlen wie die Karte", [fit, erm, form] == m_zahlen, f"{[fit, erm, form]} / {m_zahlen}")
         pruefe("Monitoring: Form = Fitness minus Ermüdung", form == fit - erm, f"{form} {fit} {erm}")
-        pruefe("Monitoring: Änderung seit Beginn bei jeder Zeile", all(re.search(r"[+−]?\d+ seit", ov.locator(f'[data-er-m="{k}"]').inner_text()) for k in ("fitness", "ermuedung", "form")), ov.locator('[data-er-m="fitness"]').inner_text())
-        pruefe("Monitoring: Trainingslast des Tages als Zeile", "Trainingslast des Tages" in ov.inner_text() and "TL" in ov.inner_text())
+        pruefe("Monitoring: Änderung neben der Zahl, «seit …» im aria-label (V9.99.67)", all(re.fullmatch(r"[+−±]?\d+", ov.locator(f'[data-er-m="{k}"] .mo-d').inner_text().strip()) and re.search(r"[+−]?\d+ seit ", ov.locator(f'[data-er-m="{k}"]').get_attribute("aria-label") or "") for k in ("fitness", "ermuedung", "form")), ov.locator('[data-er-m="fitness"]').get_attribute("aria-label"))
+        pruefe("Monitoring: Trainingslast als Zeile mit Datum und TL", ov.locator(".mo-tl").count() == 1 and "trainingslast" in ov.locator(".mo-tl").inner_text().lower() and "TL" in ov.locator(".mo-tl").inner_text())
         pruefe("Monitoring: Fläche, Linien und Balken da", ov.locator(".er-fl").count() >= 1 and ov.locator(".er-s-fit").count() >= 1 and ov.locator(".er-s-erm").count() >= 1 and ov.locator(".er-s-form").count() >= 20)
         pruefe("Monitoring: ohne Auswahl kein Fadenkreuz", ov.locator(".er-mark").count() == 0)
         pruefe("Monitoring: Pfeil «später» gesperrt, «früher» frei", ov.locator('[data-er-nav="-1"]').is_disabled() and not ov.locator('[data-er-nav="1"]').is_disabled())
@@ -293,14 +293,10 @@ def main():
         s.wait_for_timeout(250)
         pruefe("Pfeil «später» führt zurück", s.locator("#v59-ov [data-er-zeit]").inner_text() == z3)
 
-        # Info und alte Seite
-        s.locator('#v59-ov [data-er="info"]').click()
-        s.wait_for_timeout(300)
-        t = s.locator("#v59-ov").inner_text()
-        pruefe("Info Monitoring: Fitness, Ermüdung, Form, Stand und Grenzen erklärt", all(w in t for w in ("Fitness", "Ermüdung", "Form", "Stand", "Grenzen")) and "keine Messung" in t, t[:200])
-        s.locator("#v59-ov .btn-zurueck").click()
-        s.wait_for_selector("#v59-ov .er-mon .er-svg", timeout=6000)
-        pruefe("Info: zurück zum Monitoring mit gleichem Zeitraum", s.locator("#v59-ov [data-er-zeit]").inner_text() == z3)
+        # Erklärung als Karte unter der Grafik (V9.99.67), kein eigenes Blatt mehr
+        pruefe("Erklärkarte Monitoring: Fitness, Ermüdung, Form, Stand und Grenzen erklärt, ohne Blatt dahinter", s.locator("#v59-ov .mo-erkl").count() == 1 and s.locator('#v59-ov [data-er="info"]').count() == 0)
+        t = s.locator("#v59-ov .mo-erkl").inner_text()
+        pruefe("Erklärkarte Monitoring: Inhalt", all(w in t for w in ("Fitness", "Ermüdung", "Form", "Stand", "Grenzen")) and "keine Messung" in t, t[:200])
         s.locator('#v59-ov [data-er="detail"]').click()
         s.wait_for_selector("#view-erholung:not([hidden])", timeout=8000)
         pruefe("Monitoring → Alle Details: alte Seite ist offen", s.locator("#pmc-card").count() == 1)

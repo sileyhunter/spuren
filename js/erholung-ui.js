@@ -214,25 +214,41 @@
   };
 
   /* ------------------------------------------------------------------ Monitoring */
-  const MV = { w: 340, h: 250, x0: 6, x1: 298, ta: 10, tb: 130, ba: 152, bb: 216 };
+  /* V9.99.68 monitoring-enduco-1.0: Zeichenfläche so breit wie das Blatt (enduco-Bild IMG_9765: Grafik fast bis an den Rand, Skala rechts, gestrichelter Rahmen); Zahlen in Pixeln des Telefons (393 Punkte) */
+  const MV = { w: 357, h: 245, x0: 4, x1: 326, ta: 6, tb: 133, ba: 152, bb: 212 };
   function monSVG(R, G, selI, markieren) {
     const n = G.n, px = (f) => MV.x0 + f * (MV.x1 - MV.x0), slot = (MV.x1 - MV.x0) / n;
     const pyo = (f) => MV.tb - f * (MV.tb - MV.ta), pyu = (f) => MV.bb - f * (MV.bb - MV.ba);
     const gOben = G.oben.schritte.map((v) => { const f = (v - G.oben.min) / (G.oben.max - G.oben.min); return `<line class="er-g" x1="${MV.x0}" x2="${MV.x1}" y1="${r1(pyo(f))}" y2="${r1(pyo(f))}"/><text class="er-yr" x="${MV.x1 + 6}" y="${r1(pyo(f) + 4)}">${esc(zahl(v, 0))}</text>`; }).join("");
     const gUnten = G.unten.schritte.map((v) => { const f = (v - G.unten.min) / (G.unten.max - G.unten.min); return `<line class="${v === 0 ? "er-null" : "er-g"}" x1="${MV.x0}" x2="${MV.x1}" y1="${r1(pyu(f))}" y2="${r1(pyu(f))}"/><text class="er-yr" x="${MV.x1 + 6}" y="${r1(pyu(f) + 4)}">${esc(zahl(v, 0))}</text>`; }).join("");
+    const gV = [MV.x0, ...G.achse.map((a) => px(a.fx)), MV.x1].filter((x, i, l) => l.indexOf(x) === i).map((x) => `<line class="er-g er-gv" x1="${r1(x)}" x2="${r1(x)}" y1="${MV.ta}" y2="${MV.bb}"/>`).join("");
     const vertikal = (arr) => ER().stuecke(arr.map((p) => (p ? p.v : null))).map((st) => st.map(({ i }) => ({ x: px(arr[i].fx), y: pyo(arr[i].f) })));
     const flaeche = vertikal(G.fit).map((pts) => `<path class="er-fl" d="${ER().pfad(pts, true)} L${r1(pts[pts.length - 1].x)},${MV.tb} L${r1(pts[0].x)},${MV.tb} Z"/>`).join("");
     const fitL = vertikal(G.fit).map((pts) => `<path class="er-m-fit er-s-fit" d="${ER().pfad(pts, true)}"/>`).join("");
     const ermL = vertikal(G.erm).map((pts) => `<path class="er-m-erm er-s-erm" d="${ER().pfad(pts, true)}"/>`).join("");
     const bw = Math.max(0.8, slot * 0.72);
     const bars = G.form.filter(Boolean).map((p) => { const y = pyu(p.f), y0 = pyu(p.f0); return `<rect class="er-m-form er-s-form${p.v < 0 ? " er-neg" : ""}" x="${r1(px(p.fx) - bw / 2)}" y="${r1(Math.min(y, y0))}" width="${r1(bw)}" height="${r1(Math.max(0.8, Math.abs(y0 - y)))}"/>`; }).join("");
-    const ax = G.achse.map((a, k) => `<text class="er-xl" x="${r1(px(a.fx))}" y="${MV.bb + 20}" text-anchor="${textAnker(k, G.achse.length)}">${esc(a.text)}</text>`).join("");
+    const ax = G.achse.map((a, k) => `<text class="er-xl" x="${r1(px(a.fx))}" y="${MV.bb + 17}" text-anchor="${textAnker(k, G.achse.length)}">${esc(a.text)}</text>`).join("");
     let mark = "";
     if (markieren && selI != null && G.fit[selI]) {
       const x = r1(px((selI + 0.5) / n)), pf = G.fit[selI], pe = G.erm[selI];
       mark = `<line class="er-mark" x1="${x}" x2="${x}" y1="${MV.ta - 4}" y2="${MV.bb}"/><circle class="er-mp er-m-fit-p" cx="${x}" cy="${r1(pyo(pf.f))}" r="4"/>${pe ? `<circle class="er-mp er-m-erm-p" cx="${x}" cy="${r1(pyo(pe.f))}" r="4"/>` : ""}`;
     }
-    return `<svg class="er-svg" viewBox="0 0 ${MV.w} ${MV.h}" role="img" aria-label="Fitness, Ermüdung und Form; ziehen oder Pfeiltasten wählt einen Tag">${gOben}${gUnten}${flaeche}${ermL}${fitL}${bars}${mark}${ax}</svg>`;
+    return `<svg class="er-svg" viewBox="0 0 ${MV.w} ${MV.h}" role="img" aria-label="Fitness, Ermüdung und Form; ziehen oder Pfeiltasten wählt einen Tag">${gV}${gOben}${gUnten}${flaeche}${ermL}${fitL}${bars}${mark}${ax}</svg>`;
+  }
+
+  /** V9.99.68 monitoring-enduco-1.0: die Erklärung steht wie bei enduco als Karte unter der Grafik (vorher ein eigenes Blatt hinter einer Zeile). */
+  function monErklaerung() {
+    const F = FK(), V = F.VERSIONS || {};
+    const abs = [
+      ["Fitness", "Deine Trainingslast, geglättet über 42 Tage: so viel Training hast du dir über Wochen aufgebaut. Sie steigt langsam und sinkt langsam."],
+      ["Ermüdung", "Dieselbe Trainingslast, geglättet über 7 Tage: wie stark die letzten harten Tage nachwirken. Sie reagiert schnell."],
+      ["Form", "Fitness minus Ermüdung (mit den gerundeten Werten gerechnet, damit es sichtbar aufgeht). Positiv heisst frisch, negativ heisst müde. Etwas Müdigkeit gehört zu einem Block dazu; ist sie lange gross, leidet die Leistung, ist sie nie da, wächst die Fitness kaum."],
+      ["Stand", "Die Werte gelten zu Tagesbeginn: die Einheiten von heute zählen ab morgen früh. Alle Sportarten gehen mit ihrer Trainingslast ein."],
+      ["Grenzen", "Ein Trendmodell nach Banister aus deiner eigenen Last, keine Messung und keine Trainingsvorgabe."],
+    ];
+    return `<section class="sv-erkl mo-erkl" aria-labelledby="mo-erkl-t"><h2 class="mo-erkl-t" id="mo-erkl-t">Über Fitness, Ermüdung und Form</h2>${abs.map(([t, p]) => `<h3>${esc(t)}</h3><p>${esc(p)}</p>`).join("")}
+      <p class="sv-fuss">Regel ${esc(V.pmc || "")} · Blatt ${esc(ER().VERSION)}.</p></section>`;
   }
 
   U.monitoring = function (o) {
@@ -250,7 +266,7 @@
         <button type="button" class="sv-pfeil sv-pfeil-vor" data-er-nav="-1" aria-label="Späterer Zeitraum"${SM.versatz > 0 ? "" : " disabled"}>${V6().icon("zurueck", 18)}</button></div>
       <div data-er-kz></div>
       ${G ? `<div class="er-plot er-mon" data-er-graf tabindex="0" data-fokus=""></div>` : `<p class="td-hinweis">In diesem Zeitraum gibt es noch keine Werte: Fitness und Ermüdung beginnen mit den ersten Einheiten.</p>`}
-      ${zeilen([{ titel: "Über Fitness, Ermüdung und Form", sub: "Was die drei Werte bedeuten", attr: 'data-er="info"' }])}
+      ${monErklaerung()}
       ${typeof SM.o.detail === "function" ? `<button type="button" class="btn td-detail" data-er="detail">Alle Details ansehen</button>` : ""}
       <p class="td-fuss">Stand zu Tagesbeginn: die Einheiten von heute zählen ab morgen früh. Trendmodell aus deiner Trainingslast, keine Messung.</p>`,
     typeof o.zurueck === "function" ? () => o.zurueck() : null, pille(""));
@@ -260,10 +276,15 @@
     function kzHTML() {
       const s = ER().monStand(R, SM.sel);
       if (!s) return `<p class="td-hinweis">Noch keine Werte.</p>`;
-      const sub = (d) => (d == null ? (SM.sel != null ? "Beginn des Zeitraums" : "Stand zu Tagesbeginn") : `${ER().deltaText(d)} seit ${ER().datumKurz(s.seit)}`);
+      const seit = (d) => (d == null ? (SM.sel != null ? "Beginn des Zeitraums" : "Stand zu Tagesbeginn") : `${ER().deltaText(d)} seit ${ER().datumKurz(s.seit)}`);
       const rows = [["fitness", "Fitness", "--mon-fit", s.fitness], ["ermuedung", "Ermüdung", "--mon-erm", s.ermuedung], ["form", "Form", "--mon-form", s.form]];
-      const liste = AB().kz(rows.map(([k, name, farbe, v]) => ({ name, sub: sub(s.d[k]), gross: v == null ? "–" : v < 0 ? `−${Math.abs(v)}` : String(v), einheit: "", aktiv: SM.fokus === k, farbe, attr: `data-er-m="${k}"` })));
-      const tl = `<ul class="td-kz-liste ab-kz-liste"><li><div class="td-kz ab-kz la-zk"><b class="td-kn">Trainingslast des Tages</b><small class="td-pw">${esc(ER().datumLang(s.date, false))}</small><span class="td-kw"><b>${s.last == null ? "–" : s.last}</b><i>TL</i></span></div></li></ul>`;
+      /* V9.99.68 monitoring-enduco-1.0: flache Zeilen wie enduco (Punkt, Name, Zahl, Veränderung in der Farbe der Reihe); «seit …» steht im aria-label und als Tooltip */
+      const liste = `<ul class="mo-liste">${rows.map(([k, name, farbe, v]) => {
+        const d = s.d[k], zahlText = v == null ? "–" : v < 0 ? `−${Math.abs(v)}` : String(v);
+        return `<li><button type="button" class="td-kz mo-z" data-er-m="${k}" aria-pressed="${SM.fokus === k}" style="--kzc:var(${farbe})" title="${esc(seit(d))}" aria-label="${esc(`${name} ${zahlText}, ${seit(d)}`)}">`
+          + `<i class="ab-punkt" aria-hidden="true"></i><b class="td-kn">${esc(name)}</b><span class="td-kw"><b>${esc(zahlText)}</b></span><span class="mo-d">${d == null ? "" : esc(ER().deltaText(d))}</span></button></li>`;
+      }).join("")}</ul>`;
+      const tl = `<div class="mo-tl"><span class="mo-tl-k">Trainingslast</span><small>${esc(ER().datumLang(s.date, false))}</small><span class="mo-tl-w"><b>${s.last == null ? "–" : s.last}</b><i>TL</i></span></div>`;
       if (zeit) zeit.textContent = SM.sel != null ? ER().datumLang(s.date) : bereich;
       return liste + tl;
     }
@@ -281,8 +302,15 @@
       slot.innerHTML = SM.sel != null ? resetPille() : "";
       const b = slot.querySelector("[data-er-reset]"); if (b) b.onclick = () => auswahl(null);
     }
-    function auswahl(i) { SM.sel = i; kz.innerHTML = kzHTML(); bindKz(); malen(); fussSetzen(); }
-    kz.innerHTML = kzHTML(); bindKz(); malen(); fussSetzen();
+    /** V9.99.68 monitoring-enduco-1.0: der dunkle Kopfstreifen reicht bis unter die Datumsleiste (Höhe am Blatt als --sv-kopfh, wie beim Training Status und den Trainingsdaten). */
+    function kopfStreifen() {
+      const box = ov.querySelector(".te-box"), nav = ov.querySelector(".sv-nav");
+      if (!box || !nav) return;
+      const bb = box.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (bb.height > 0) box.style.setProperty("--sv-kopfh", `${Math.round(n.bottom - bb.top + box.scrollTop + 10)}px`);
+    }
+    function auswahl(i) { SM.sel = i; kz.innerHTML = kzHTML(); bindKz(); malen(); fussSetzen(); kopfStreifen(); }
+    kz.innerHTML = kzHTML(); bindKz(); malen(); fussSetzen(); kopfStreifen();
     if (graf) zeiger(graf, MV, R.length, {
       pick: (i) => { if (isNum(R[i].fitness)) auswahl(i); },
       step: (d) => { let j = (SM.sel != null ? SM.sel : R.length - 1) + d; while (j >= 0 && j < R.length && !isNum(R[j].fitness)) j += d; if (j >= 0 && j < R.length) auswahl(j); },
@@ -291,21 +319,6 @@
     ov.querySelectorAll("[data-er-mz]").forEach((b) => (b.onclick = () => { SM.zr = b.dataset.erMz; SM.sel = null; SM.versatz = 0; haupt(); }));
     ov.querySelectorAll("[data-er-nav]").forEach((b) => (b.onclick = () => { if (b.disabled) return; SM.versatz = Math.max(0, SM.versatz + (+b.dataset.erNav)); SM.sel = null; haupt(); }));
     const a = (k, f) => { const e = ov.querySelector(`[data-er="${k}"]`); if (e) e.onclick = f; };
-    a("info", () => U.monInfo(haupt));
     a("detail", () => { V59().schliessen(); SM.o.detail(); });
-  };
-
-  U.monInfo = function (zurueck) {
-    if (!bereit()) return;
-    const F = FK(), V = F.VERSIONS || {};
-    const abs = [
-      ["Fitness", "Deine Trainingslast, geglättet über 42 Tage: so viel Training hast du dir über Wochen aufgebaut. Sie steigt langsam und sinkt langsam."],
-      ["Ermüdung", "Dieselbe Trainingslast, geglättet über 7 Tage: wie stark die letzten harten Tage nachwirken. Sie reagiert schnell."],
-      ["Form", "Fitness minus Ermüdung (mit den gerundeten Werten gerechnet, damit es sichtbar aufgeht). Positiv heisst frisch, negativ heisst müde. Etwas Müdigkeit gehört zu einem Block dazu; ist sie lange gross, leidet die Leistung, ist sie nie da, wächst die Fitness kaum."],
-      ["Stand", "Die Werte gelten zu Tagesbeginn: die Einheiten von heute zählen ab morgen früh. Alle Sportarten gehen mit ihrer Trainingslast ein."],
-      ["Grenzen", "Ein Trendmodell nach Banister aus deiner eigenen Last, keine Messung und keine Trainingsvorgabe."],
-    ];
-    unter("monitoring-info", "Über Fitness, Ermüdung und Form", `<div class="sv-erkl">${abs.map(([t, p]) => `<h3>${esc(t)}</h3><p>${esc(p)}</p>`).join("")}
-      <p class="sv-fuss">Regel ${esc(V.pmc || "")} · Blatt ${esc(ER().VERSION)}.</p></div>`, zurueck);
   };
 })();

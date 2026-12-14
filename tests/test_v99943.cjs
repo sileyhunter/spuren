@@ -161,7 +161,7 @@ test("Einbindung: Skript nach kurve.js, Service Worker, Hooks in Analyse, Laktat
   assert.ok(i("kurve") > 0 && i("analyse-grafik") > i("kurve"), "analyse-grafik.js nach kurve.js");
   assert.equal(zaehle(html, /<script src="js\/analyse-grafik\.js"><\/script>/g), 1);
   const sw = R("sw.js");
-  assert.match(sw, /const CACHE = "notebook-v99(?:943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten|959-planvergleich|960-einheit-planen|961-technik|962-trainingsdaten|963-plan|964-abschluss|965-karte-bedienung|966-checkin|967-zahlen)-2026-12-1[234]"/);
+  assert.match(sw, /const CACHE = "notebook-v99(?:943-analyse-grafik|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie|944-profil-liste|945-profil-blaetter|946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten|959-planvergleich|960-einheit-planen|961-technik|962-trainingsdaten|963-plan|964-abschluss|965-karte-bedienung|966-checkin|967-zahlen|968-monitoring)-2026-12-1[234]"/);
   assert.ok(sw.includes('"js/analyse-grafik.js"'));
   const v7 = R("js/v7-ui.js");
   for (const k of ["gr.umfang", "gr.ci", "gr.mon", "gr.er", "gr.la", "gr.pv", "leistungFuellen", "data-ag-leistung"]) assert.ok(v7.includes(k), k);
