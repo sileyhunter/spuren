@@ -3,7 +3,9 @@
    Regeln aus tests/sim/plan-regeln.cjs geprüft (Aufbau A, Verteilung V, Tests T, Taper Q, Ereignisse E, Stabilität S). Dazu vier gezielte Tests für die behobenen Fehler:
    koppel-vor-ausfahrt-1.0 (js/v66.js), krank-rueckkehr-2.0 (js/v64.js), taper-von-ist-1.0 (js/v75.js), erholung-kapazitaet-1.0 (js/v64-ui.js).
    V9.99.77 (zweite Runde): halbdistanz-lang-1.0 (js/v64.js: Langer Lauf bei Halbdistanz höchstens 120 min) und pause-rueckkehr-1.0 (js/v75.js, js/v75-ui.js, js/v64-ui.js:
-   Verletzung und Pause ab 7 Tagen mit sanftem Wiedereinstieg wie nach einer Krankheit). Alles erfunden. */
+   Verletzung und Pause ab 7 Tagen mit sanftem Wiedereinstieg wie nach einer Krankheit).
+   V9.99.86 (dritte Runde): halbdistanz-lang-1.1 (Renntempo-Ausfahrt der Halbdistanz höchstens 4 h) und erholung-test-1.0 (js/v64.js: in der Erholungswoche ersetzt der Stufentest die lange Einheit
+   seiner Sportart am Tag danach; nie zwei lange Einheiten an Land an einem Tag). Alles erfunden. */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -95,7 +97,7 @@ test("erholung-kapazitaet-1.0: bei knapper Wochenzeit bleibt die Erholungswoche 
   assert.match(R("js/v64-ui.js"), /erholung-kapazitaet-1\.0/, "Kennung im Code");
 });
 
-test("halbdistanz-lang-1.0: bei einer Halbdistanz bleibt der Lange Lauf in der wettkampfspezifischen Phase bei höchstens 120 min, bei der Langdistanz nicht (V64.LANG_KLASSE)", async () => {
+test("halbdistanz-lang-1.0 und 1.1: bei einer Halbdistanz bleibt der Lange Lauf in der wettkampfspezifischen Phase bei höchstens 120 min, die Renntempo-Ausfahrt bei höchstens 4 h, bei der Langdistanz nicht (V64.LANG_KLASSE, V64.LANG_RT_KLASSE)", async () => {
   // Klasse: eingetragene Klasse, sonst nur bei eindeutigem Namen – nie geraten
   assert.equal(V64.rennKlasse({ klasse: "halb", name: "X" }), "halb");
   assert.equal(V64.rennKlasse({ klasse: "lang", name: "Ironman 70.3" }), "lang", "die eingetragene Klasse gilt vor dem Namen");
@@ -105,6 +107,7 @@ test("halbdistanz-lang-1.0: bei einer Halbdistanz bleibt der Lange Lauf in der w
   assert.equal(V64.rennKlasse({ klasse: "eigen", name: "Mein Rennen" }), null);
   assert.equal(V64.rennKlasse(null), null);
   assert.deepEqual(V64.LANG_KLASSE, { halb: { Wettkampfspezifisch: { rad: 270, lauf: 120 } } });
+  assert.deepEqual(V64.LANG_RT_KLASSE, { halb: { Wettkampfspezifisch: 240 } });
   // Simulator: Rennen in 16 Wochen, A-Rennen; dieselben Wochen, nur die Klasse wechselt
   const lauf = async (klasse) => {
     const sim = P.neuePlanSim({ D: P.athletPQ({ start: S.START, rennen: [{ name: "Rennen (Sim)", short: "Rennen", date: S.sonntagNach(16), prio: "A", klasse }] }), start: S.START });
@@ -117,10 +120,19 @@ test("halbdistanz-lang-1.0: bei einer Halbdistanz bleibt der Lange Lauf in der w
   assert.ok(Math.max(...halb.lauf) <= 120, `Halbdistanz: Langer Lauf ${halb.lauf.join("/")} höchstens 120 min`);
   assert.ok(Math.max(...halb.rad) <= 270, `Halbdistanz: Lange Ausfahrt ${halb.rad.join("/")} höchstens 270 min`);
   assert.ok(Math.max(...lang.lauf) > 120, `Langdistanz bleibt unverändert (Langer Lauf ${lang.lauf.join("/")} über 120 min)`);
-  assert.deepEqual(halb.rad, lang.rad, "die Ausfahrt ist in diesem Plan bei beiden gleich (270 min)");
-  halb.h.forEach((x, i) => assert.ok(Math.abs(x - lang.h[i]) <= 0.51, `Wochenstunden bleiben gleich (${x.toFixed(1)} gegen ${lang.h[i].toFixed(1)} h)`));
-  assert.match(R("js/v64.js"), /halbdistanz-lang-1\.0/, "Kennung im Code");
-  assert.equal(V64.VERSIONS && V64.VERSIONS.halbdistanz, "halbdistanz-lang-1.0");
+  // 1.1: die Renntempo-Ausfahrt der Halbdistanz höchstens 4 h (240 min), bei der Langdistanz bleibt sie bis 270 min; die lockere Lange Ausfahrt der Halbdistanz bleibt bei 270 min
+  assert.ok(lang.rad.some((x) => x > 240), `Langdistanz: Ausfahrt über 240 min (${lang.rad.join("/")})`);
+  assert.ok(halb.rad.every((x, i) => x <= lang.rad[i]), "Halbdistanz nie länger als Langdistanz");
+  const rt = halb.W.flatMap((w) => P.einheiten(w).filter((e) => e.sport === "rad" && /Renntempo/.test(e.titel)).map((e) => e.dauer));
+  assert.ok(rt.length >= 3, `Wochen mit Renntempo-Ausfahrt (${rt.length})`);
+  assert.ok(Math.max(...rt) <= 240, `Halbdistanz: Renntempo-Ausfahrt ${rt.join("/")} höchstens 240 min`);
+  const rtL = lang.W.flatMap((w) => P.einheiten(w).filter((e) => e.sport === "rad" && /Renntempo/.test(e.titel)).map((e) => e.dauer));
+  assert.ok(Math.max(...rtL) > 240, `Langdistanz: Renntempo-Ausfahrt bleibt über 240 min (${rtL.join("/")})`);
+  // Stunden: höchstens die Zeit der gekürzten Ausfahrt weniger (die Seite meldet sie als «nicht verteilt»), nie mehr
+  halb.h.forEach((x, i) => assert.ok(x <= lang.h[i] + 0.51 && x >= lang.h[i] - 0.76, `Wochenstunden fast gleich (${x.toFixed(1)} gegen ${lang.h[i].toFixed(1)} h)`));
+  assert.ok(halb.W.some((w) => (w.hinweise || []).some((h) => /nicht verteilt \(längste Ausfahrt in dieser Phase höchstens 4 h, mit Renntempo\)/.test(h))), "der Rest wird gemeldet, nie still verteilt");
+  assert.match(R("js/v64.js"), /halbdistanz-lang-1\.1/, "Kennung im Code");
+  assert.equal(V64.VERSIONS && V64.VERSIONS.halbdistanz, "halbdistanz-lang-1.1");
 });
 
 test("pause-rueckkehr-1.0: Verletzung und Pause ab 7 Tagen wie eine Krankheit (7–13 Tage eine lockere Woche, ab 14 Tagen zwei, dann weniger Umfang); darunter nichts (V75.krankPlan)", () => {
@@ -163,6 +175,58 @@ test("pause-rueckkehr-1.0: Szenarien Verletzung 3 Wochen, Pause 10 Tage und 5 Ta
   for (const f of ["js/v75.js", "js/v75-ui.js", "js/v64.js", "js/v64-ui.js", "js/v6-plan.js", "tools/merge_daily.py"]) assert.match(R(f), /pause-rueckkehr-1\.0|verletzt/, `${f} kennt den Grund`);
   assert.match(R("js/v75.js"), /pause-rueckkehr-1\.0/, "Kennung im Code");
   assert.match(R("js/v64-ui.js"), /pause-rueckkehr-1\.0/, "Kennung im Code (Woche nach der Aufbauwoche)");
+});
+
+test("erholung-test-1.0: in der Erholungswoche ersetzt der Stufentest die lange Einheit seiner Sportart am Tag danach (V64.woche)", () => {
+  const MO = "2027-01-04", FR = "2027-01-08", SA = "2027-01-09", SO = "2027-01-10";
+  const woche = (erh, test) => V64.woche({ woche: MO, phase: "Wettkampfspezifisch", erholung: erh, stunden: 10, modell: "polarisiert", tests: [test] });
+  const am = (w, d) => w.tage.find((t) => t.date === d).einheiten;
+  const lang = (w, d, sp) => am(w, d).filter((e) => e.sport === sp && e.art === "lang");
+  // Lauf-Test am Samstag in der Erholungswoche: der Lange Lauf am Sonntag entfällt, die Lange Ausfahrt der anderen Sportart bleibt
+  const a = woche(true, { date: SA, kind: "stufentest", sport: "lauf" });
+  assert.equal(lang(a, SO, "lauf").length, 0, "kein Langer Lauf am Tag nach dem Lauf-Test");
+  assert.ok(am(a, SA).some((e) => e.art === "test" && e.sport === "lauf"), "der Lauf-Test steht am Samstag");
+  assert.ok(lang(a, SA, "rad").length === 1, "die Lange Ausfahrt (andere Sportart) bleibt im Vorschlag");
+  assert.ok(a.hinweise.some((h) => /Langer Lauf am So entfällt: Lauf-Stufentest am Sa ersetzt sie in der Erholungswoche/.test(h)), a.hinweise.join("|"));
+  assert.equal(am(a, SA).find((e) => e.art === "test").ersetztLang.dauer > 0, true, "der Test merkt sich, was er ersetzt");
+  // Rad-Test am Freitag: die Lange Ausfahrt am Samstag entfällt; der Lange Lauf am Sonntag bleibt
+  const b = woche(true, { date: FR, kind: "stufentest", sport: "rad" });
+  assert.equal(lang(b, SA, "rad").length, 0, "keine Lange Ausfahrt am Tag nach dem Rad-Test");
+  assert.equal(lang(b, SO, "lauf").length, 1, "der Lange Lauf der anderen Sportart bleibt");
+  // Rad-Test am Samstag: ersetzt wie bisher die Lange Ausfahrt am selben Tag, der Lange Lauf am Sonntag bleibt (andere Sportart)
+  const c = woche(true, { date: SA, kind: "stufentest", sport: "rad" });
+  assert.equal(lang(c, SA, "rad").length, 0); assert.equal(lang(c, SO, "lauf").length, 1);
+  assert.ok(!c.hinweise.some((h) => /entfällt: .*Stufentest/.test(h)), "nichts Zusätzliches ersetzt");
+  // Belastungswoche und andere Tests: unverändert
+  const d = woche(false, { date: SA, kind: "stufentest", sport: "lauf" });
+  assert.equal(lang(d, SO, "lauf").length, 1, "Belastungswoche: der Lange Lauf bleibt");
+  const e = woche(true, { date: SA, kind: "css", sport: "schwimm" });
+  assert.equal(lang(e, SO, "lauf").length, 1, "CSS-Test ersetzt keine Landeinheit");
+  assert.match(R("js/v64.js"), /erholung-test-1\.0/, "Kennung im Code");
+  assert.equal(V64.VERSIONS.erholungtest, "erholung-test-1.0");
+});
+
+test("erholung-test-1.0: im Plan (Rennen in 12 und 20 Wochen) nie zwei lange Einheiten an Land an einem Tag der Erholungswoche, nie lang nach dem Test derselben Sportart", async () => {
+  const lauf = async (n) => {
+    const sim = P.neuePlanSim({ D: P.athletPQ({ start: S.START, rennen: [{ name: "Rennen (Sim)", short: "Rennen", date: S.sonntagNach(n), prio: "A", klasse: "halb" }] }), start: S.START });
+    return P.wochenListe(sim, S.START, n + 1);
+  };
+  let mitTest = 0, ersetzt = 0;
+  for (const n of [12, 20]) {
+    const W = await lauf(n), m = P.pruefeVerteilung(W, {});
+    assert.equal(m.filter((x) => x.regel === "V10" || x.regel === "V11").length, 0, "V10/V11: " + m.filter((x) => x.regel === "V10" || x.regel === "V11").map((x) => x.text).join("; "));
+    for (const w of W.filter((x) => x.erh && !x.taper && !x.fehlt)) {
+      for (let i = 0; i < w.tage.length - 1; i++) {
+        const t = w.tage[i], nx = w.tage[i + 1], lang = (x, sp) => x.E.filter((e) => e.lang && (!sp || e.sport === sp));
+        assert.ok(t.E.filter((e) => e.lang).length <= 1, `${t.date}: höchstens eine lange Einheit`);
+        for (const x of t.E.filter((e) => e.test && (e.sport === "rad" || e.sport === "lauf"))) { mitTest++; assert.equal(lang(nx, x.sport).length, 0, `${nx.date}: nicht lang nach dem ${x.sport}-Test`); }
+      }
+      if ((w.hinweise || []).some((h) => /entfällt: .*ersetzt sie in der Erholungswoche/.test(h))) ersetzt++;
+    }
+  }
+  assert.ok(mitTest >= 3, `Erholungswochen mit Rad-/Lauf-Test im Plan (${mitTest})`);
+  assert.ok(ersetzt >= 1, `mindestens eine Woche, in der der Test die lange Einheit ersetzt (${ersetzt})`);
+  assert.match(R("tests/sim/plan-regeln.cjs"), /V10/, "Regel V10 in der Regelbibliothek");
 });
 
 test("Plan-Szenarien: Werkzeug und Regelbibliothek liegen im Repository, ohne echte Werte", () => {

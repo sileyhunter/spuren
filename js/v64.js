@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { halbdistanz: "halbdistanz-lang-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -669,6 +669,9 @@
    *  Rad 330 und Lauf 135 min in der wettkampfspezifischen Phase zu viel Umfang an Land, der dem Schwimmen und der Erholung fehlt; ein langer Lauf über 2 h bringt bei einem Halbmarathon-Teil keinen
    *  Nutzen mehr (eigene Festlegung nach gängiger Praxis für die Halbdistanz: längste Ausfahrt 4–4,5 h, längster Lauf 1,5–2 h). Gilt nur in dieser Phase und nur für ein A-Rennen der Klasse Halbdistanz. */
   V64.LANG_KLASSE = { halb: { Wettkampfspezifisch: { rad: 270, lauf: 120 } } };
+  /** V9.99.86 halbdistanz-lang-1.1: die Renntempo-Ausfahrt (3 × 30 min Renntempo, dazwischen und davor Z2) der Halbdistanz höchstens 4 h. Das Rennen dauert auf dem Rad etwa 2 h 30; die Blöcke bleiben
+   *  gleich (höchstens drei), darüber hinaus käme nur noch lockere Zeit dazu, die am Sonntag mit dem Langen Lauf im Renntempo zusammenfällt (eigene Festlegung). Die lockere Lange Ausfahrt bleibt bei 4 h 30. */
+  V64.LANG_RT_KLASSE = { halb: { Wettkampfspezifisch: 240 } };
   /** Distanzklasse eines Rennens: die eingetragene Klasse, sonst «halb» nur bei eindeutigem Namen (70.3, Halbdistanz); sonst null – nie geraten. */
   V64.rennKlasse = (r) => (r && r.klasse && r.klasse !== "eigen" ? r.klasse : r && /70\.3|halbdistanz|half(?![- ]?marathon)/i.test(String(r.name || r.short || "")) ? "halb" : null);
   const langFuer = (phase, erh, klasse) => {
@@ -782,7 +785,7 @@
       }
       const langId = M.renntempo && !erh ? SA + "_lang_rt" : SA + "_lang";
       const nL = Math.max(0, n - 2 - (zweiter ? 1 : 0)), lt = EZ.tage.filter((t) => !(t === "Do" && zweiter)).slice(0, nL);
-      const pool = total - K1.dauer - (zweiter ? zweiter.dauer : 0), roh = Math.min(LANG[SA], Math.max(EZ.lang_min, (pool * EZ.lang_f) / (nL + 1)));
+      const pool = total - K1.dauer - (zweiter ? zweiter.dauer : 0), roh = Math.min(LANG[SA], SA === "rad" && M.renntempo && !erh && !lagerW && klasseA && V64.LANG_RT_KLASSE[klasseA] && V64.LANG_RT_KLASSE[klasseA][phase] || Infinity, Math.max(EZ.lang_min, (pool * EZ.lang_f) / (nL + 1)));
       let langD = SA === "rad" ? r15(roh) : r5(roh);
       if (nL && pool - langD < nL * EZ.locker[0]) langD = Math.max(EZ.lang_min, (SA === "rad" ? r15 : r5)(pool - nL * EZ.locker[0]));   // wenig Zeit: die lockeren nicht unter ihr Minimum
       if (SA === "lauf") langD = laufMax(add(woche, 6), langId, langD);
@@ -806,12 +809,13 @@
     let radL = N.rad === 3 ? clamp(r5(0.25 * min.rad), 45, 90) : 0;
     let radLang = min.rad - radK.dauer - radL;
     if (radLang < 60) { radLang = Math.max(45, r5(min.rad - radK.dauer)); if (radL) wenig("Wenig Rad-Stunden: keine lockere Ausfahrt unter der Woche"); radL = 0; }
-    radLang = r15(Math.min(radLang, LANG.rad));
+    const rtDeckel = M.renntempo && !erh && !lagerW && klasseA && V64.LANG_RT_KLASSE[klasseA] ? V64.LANG_RT_KLASSE[klasseA][phase] || null : null;        // halbdistanz-lang-1.1: Renntempo-Ausfahrt der Klasse
+    radLang = r15(Math.min(radLang, LANG.rad, rtDeckel || Infinity));
     let rest = min.rad - radK.dauer - radL - radLang;
     if (rest >= 15 && radL) { const plus = Math.min(rest, (lagerW ? 150 : 120) - radL); radL = r5(radL + plus); rest -= plus; }
     let radMo = 0;
     if (lagerW && rest >= 45) { radMo = Math.min(90, r5(rest)); rest -= radMo; }
-    if (rest >= 15) { gemeldet += r5(rest); wenig(`Rad: ${ZEIT.min(r5(rest))} nicht verteilt (längste Ausfahrt in dieser Phase höchstens ${ZEIT.min(LANG.rad)})`); }
+    if (rest >= 15) { gemeldet += r5(rest); wenig(`Rad: ${ZEIT.min(r5(rest))} nicht verteilt (längste Ausfahrt in dieser Phase höchstens ${ZEIT.min(rtDeckel ? Math.min(LANG.rad, rtDeckel) : LANG.rad)}${rtDeckel && rtDeckel < LANG.rad ? ", mit Renntempo" : ""})`); }
     // Laufen: Schlüssel (Di; Erholungswoche: locker), lang (So), locker (Fr), Koppel (Sa, rennspezifisch, nicht in Erholungswochen)
     let laufK = erh ? V64.einheit("lauf_locker", o(Math.min(45, Math.max(30, r5(0.3 * min.lauf))))) : gewaehlt("lauf", M.schluessel.lauf, null);
     // V8.5 automatisch-1.0: eine harte Einheit an Land – der harte Lauf wird locker (gleiche Dauer), das Rad bleibt
@@ -972,6 +976,17 @@
         testPlus += neu.dauer - (i >= 0 ? tg.einheiten[i].dauer : 0);
         if (i >= 0) { neu.ersetzt = tg.einheiten[i].titel; if (tg.einheiten[i].schluessel) hinweise.push(`${neu.titel}: ersetzt die Schlüsseleinheit «${tg.einheiten[i].titel}»`); tg.einheiten[i] = neu; }
         else { tg.einheiten.push(neu); tg.ruhetag = false; }
+        // V9.99.86 erholung-test-1.0 (Plan-Qualität, Befund 13.12.2026, Punkt 3; Silas: «trainingstechnisch gebe ich mich in deine Hände»): ein Rad- oder Lauf-Stufentest geht bis zur Ausbelastung. In einer
+        // Erholungswoche ersetzt er darum auch die lange Einheit seiner Sportart am Tag danach (der Test ist der grosse Reiz dieser Sportart in der Woche); sonst stand am Tag nach dem Lauf-Test der Lange
+        // Lauf und – vom Testtag verdrängt – die Lange Ausfahrt am selben Sonntag (bis 4 h 10 an einem Tag in einer Erholungswoche). Die lange Einheit der anderen Sportart bleibt (eigene Festlegung).
+        if (erh && t.kind === "stufentest" && (sport === "rad" || sport === "lauf")) {
+          const nach = tage[tage.indexOf(tg) + 1], li = nach ? nach.einheiten.findIndex((e) => e.sport === sport && e.art === "lang") : -1;
+          if (li >= 0) {
+            const l = nach.einheiten[li]; nach.einheiten.splice(li, 1); if (!nach.einheiten.length) nach.ruhetag = true;
+            testPlus -= l.dauer; neu.ersetztLang = { titel: l.titel, dauer: l.dauer, tag: nach.wt };
+            hinweise.push(`${l.titel} am ${nach.wt} entfällt: ${neu.titel} am ${tg.wt} ersetzt sie in der Erholungswoche (am Tag nach einem Test bis zur Ausbelastung nicht noch lang ${sport === "lauf" ? "laufen" : "fahren"})`);
+          }
+        }
         if (t.kind === "stufentest") for (const x of tage) {                     // ausgeruht zum Stufentest: Schlüsseleinheit derselben Sportart in den 3 Tagen davor locker
           if (x.date >= t.date || x.date < add(t.date, -3)) continue;
           x.einheiten = x.einheiten.map((e) => { if (e.sport !== sport || !e.schluessel) return e;

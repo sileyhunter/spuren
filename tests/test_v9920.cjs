@@ -137,7 +137,8 @@ test("Kein Nachfüllen fehlender Minuten in der Renn- oder Taperwoche", () => {
 });
 
 test("Test macht die Woche länger: der Hinweis nennt den Test", () => {
-  const w = V64.woche({ woche: MO, phase: "Aufbau", erholung: true, stunden: 7, modell: "polarisiert", tests: [{ date: SA, kind: "stufentest", sport: "lauf" }] });
+  // V9.99.86 erholung-test-1.0: in der Erholungswoche ersetzt der Test die lange Einheit am Tag danach (dort kommt er nicht mehr «dazu»); die Belastungswoche behält sie
+  const w = V64.woche({ woche: MO, phase: "Aufbau", erholung: false, stunden: 7, modell: "polarisiert", tests: [{ date: SA, kind: "stufentest", sport: "lauf" }] });
   assert.ok(w.hinweise.some((h) => /der Test kommt dazu/.test(h)), w.hinweise.join("|"));
 });
 

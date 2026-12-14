@@ -8,6 +8,9 @@ Geprüft wird im Browser (derselbe Code wie auf dem iPhone, nicht der Simulator)
    an Land nichts Hartes (keine Schlüsseleinheit, keine lange Einheit über Rad 90 / Lauf 45 min), der Hinweis «nichts Hartes, nichts Langes» steht in der Woche, Toast nennt die lockere Woche.
 3. Pause-Rückkehr (pause-rueckkehr-1.0, V9.99.72): Status «Trainingspause» zehn Tage, dann «Aktiv»: Toast nennt die Pause, der Grund «pause» wird festgehalten, die Rückkehrwoche ist
    locker (Hinweis «Rückkehr nach Pause»); eine Pause unter 7 Tagen ändert den Plan nicht.
+4. Test in der Erholungswoche (erholung-test-1.0, V9.99.86) und Renntempo-Ausfahrt der Halbdistanz (halbdistanz-lang-1.1): im Browser mit demselben Code V64.woche – Lauf-Stufentest am
+   Samstag einer Erholungswoche: kein Langer Lauf am Sonntag, Hinweis «entfällt»; Belastungswoche unverändert; Halbdistanz Renntempo-Ausfahrt höchstens 240 min, Langdistanz darüber; in
+   den Demo-Wochen nie zwei lange Einheiten an Land an einem Tag der Erholungswoche.
 Fehler: Exit-Code 1 und Liste der Schritte."""
 import importlib.util
 import pathlib
@@ -32,6 +35,24 @@ WOCHEN_JS = """(n) => { const P = window.V64UI, V = window.V64, mo = V.montag(ne
   for (let i = 0; i < n; i++) { const m = V.addDays(mo, 7 * i), K = P.kontextFuer(m); if (!K) continue; const w = K.wPlan || K.w;
     out.push({ mo: m, phase: w.phase, erh: !!w.erholung, taper: !!w.taper, rennen: (w.tage || []).some((t) => t.rennen), std: w.stunden,
       min: (w.tage || []).reduce((s, t) => s + (t.einheiten || []).filter((e) => ['rad', 'lauf', 'schwimm'].includes(e.sport)).reduce((x, e) => x + (e.dauer || 0), 0), 0) }); }
+  return out; }"""
+
+TEST_JS = """() => { const V = window.V64, MO = '2027-01-04', SO = '2027-01-10', SA = '2027-01-09';
+  const w = (erh, sp) => V.woche({ woche: MO, phase: 'Wettkampfspezifisch', erholung: erh, stunden: 10, modell: 'polarisiert', tests: [{ date: SA, kind: 'stufentest', sport: sp }] });
+  const lang = (x, d, sp) => x.tage.find((t) => t.date === d).einheiten.filter((e) => e.sport === sp && e.art === 'lang').length;
+  const a = w(true, 'lauf'), b = w(false, 'lauf'), c = w(true, 'rad');
+  const rt = (klasse) => { const x = V.woche({ woche: '2027-03-15', phase: 'Wettkampfspezifisch', stunden: 16, modell: 'rennspezifisch', rennen: [{ date: '2027-05-02', prio: 'A', klasse, name: 'X' }] });
+    return Math.max(0, ...x.tage.flatMap((t) => t.einheiten).filter((e) => e.sport === 'rad' && /Renntempo/.test(e.titel)).map((e) => e.dauer)); };
+  return { erhLauf: lang(a, SO, 'lauf'), erhHinweis: a.hinweise.some((h) => /Langer Lauf am So entfällt/.test(h)), belastLauf: lang(b, SO, 'lauf'), erhRadTest: lang(c, SO, 'lauf'), halb: rt('halb'), lang: rt('lang'),
+    v: V.VERSIONS.halbdistanz + '|' + V.VERSIONS.erholungtest }; }"""
+
+STAPEL_JS = """(n) => { const P = window.V64UI, V = window.V64, mo = V.montag(new Date().toLocaleDateString('sv-SE')), out = { wochen: 0, erh: 0, test: 0, stapel: [], nachTest: [] };
+  for (let i = 0; i < n; i++) { const m = V.addDays(mo, 7 * i), K = P.kontextFuer(m); if (!K) continue; const w = K.wPlan || K.w; out.wochen++;
+    if (!w.erholung || w.taper) continue; out.erh++;
+    const T = w.tage || [], land = (e) => (e.sport === 'rad' || e.sport === 'lauf') && e.art === 'lang';
+    T.forEach((t, j) => { if ((t.einheiten || []).filter(land).length > 1) out.stapel.push(t.date);
+      for (const x of (t.einheiten || []).filter((e) => e.art === 'test' && (e.sport === 'rad' || e.sport === 'lauf'))) { out.test++;
+        const nx = T[j + 1]; if (nx && (nx.einheiten || []).some((e) => land(e) && e.sport === x.sport)) out.nachTest.push(nx.date); } }); }
   return out; }"""
 
 LAND_JS = """([mos, ab]) => { const P = window.V64UI, out = [];
@@ -111,6 +132,18 @@ def main():
             pruefe(f"{farbe}: Plan – Phasenblatt ohne NaN/undefined", not KEIN_MUELL.search(s.locator("#v59-ov").inner_text()))
             s.keyboard.press("Escape")
             s.wait_for_timeout(300)
+
+            # ---- 1b. Test in der Erholungswoche, Renntempo-Ausfahrt der Halbdistanz (V9.99.86)
+            T = s.evaluate(TEST_JS)
+            pruefe(f"{farbe}: Test – Erholungswoche, Lauf-Test am Samstag: kein Langer Lauf am Sonntag", T["erhLauf"] == 0, str(T))
+            pruefe(f"{farbe}: Test – Hinweis «Langer Lauf am So entfällt» steht in der Woche", T["erhHinweis"], str(T))
+            pruefe(f"{farbe}: Test – Belastungswoche behält den Langen Lauf", T["belastLauf"] == 1, str(T))
+            pruefe(f"{farbe}: Test – Rad-Test ersetzt keinen Langen Lauf", T["erhRadTest"] == 1, str(T))
+            pruefe(f"{farbe}: Halbdistanz – Renntempo-Ausfahrt höchstens 240 min, Langdistanz darüber", 0 < T["halb"] <= 240 < T["lang"], str(T))
+            pruefe(f"{farbe}: Kennungen halbdistanz-lang-1.1 und erholung-test-1.0 in der Seite", T["v"] == "halbdistanz-lang-1.1|erholung-test-1.0", str(T))
+            X = s.evaluate(STAPEL_JS, 60)
+            pruefe(f"{farbe}: Plan – {X['erh']} Erholungswochen der Demo, nie zwei lange Einheiten an Land an einem Tag", not X["stapel"], str(X))
+            pruefe(f"{farbe}: Plan – nie lange Einheit derselben Sportart direkt nach dem Test ({X['test']} Tests)", not X["nachTest"], str(X))
 
             # ---- 2. Krank-Rückkehr
             s.locator("#nav-profil").click()

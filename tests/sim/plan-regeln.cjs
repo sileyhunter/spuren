@@ -152,6 +152,9 @@ function pruefeVerteilung(W, opt) {
     if (opt.kraft && n && t.E.some((e) => e.sport === "kraft") && hartN) add("V5", "fehler", t.w, `harte Einheit am Tag nach dem Krafttraining (${n.date.slice(5)})`);
     const lang2 = t.E.filter(istLang);
     if (lang2.length > 1) add("V2", "hinweis", t.w, `zwei lange Einheiten an Land am selben Tag (${t.date.slice(5)}: ${lang2.map((e) => e.titel + " " + e.dauer + "'").join(" + ")})`);
+    // V10/V11 (V9.99.86, erholung-test-1.0): in einer Erholungswoche nie zwei lange Einheiten an Land an einem Tag, und am Tag nach einem Rad-/Lauf-Stufentest keine lange Einheit derselben Sportart
+    if (t.w.erh && !t.w.taper && lang2.length > 1) add("V10", "fehler", t.w, `Erholungswoche: zwei lange Einheiten an Land am selben Tag (${t.date.slice(5)}: ${lang2.map((e) => e.titel + " " + e.dauer + "'").join(" + ")})`);
+    if (t.w.erh && !t.w.taper && n && n.w === t.w) for (const x of t.E.filter((e) => e.test && (e.sport === "rad" || e.sport === "lauf"))) if (n.E.some((e) => istLang(e) && e.sport === x.sport)) add("V11", "fehler", t.w, `Erholungswoche: lange ${x.sport === "lauf" ? "Lauf" : "Rad"}-Einheit direkt nach dem Stufentest (${t.date.slice(5)} → ${n.date.slice(5)})`);
   }
   for (const w of W) {
     if (w.fehlt || istRennwoche(w)) continue;
