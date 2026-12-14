@@ -142,17 +142,17 @@ def main():
                and "woche" in ov.locator(".td-auswahl").inner_text().lower() and ov.locator('[data-td="reset"]').count() == 1 and ov.locator('[data-td="sport"]').count() == 0, ov.locator(".td-auswahl-box").inner_text())
         pruefe("Kennzahlen zeigen jetzt die Woche, der Ø des Zeitraums bleibt daneben stehen", ov.locator(".td-kz-liste").inner_text() != vor and "je Woche" in ov.locator(".td-kz-liste").inner_text())
         s.screenshot(path=str(BILDER / "blatt-auswahl.png"))
-        n_e = ov.locator(".td-e").count()
+        n_e = ov.locator(".td-a").count()
         if n_e == 0:
             for x in (0.8, 0.75, 0.7, 0.65, 0.6):
                 s.mouse.click(box["x"] + box["width"] * x, box["y"] + box["height"] * 0.5)
                 s.wait_for_timeout(150)
-                n_e = ov.locator(".td-e").count()
+                n_e = ov.locator(".td-a").count()
                 if n_e:
                     break
         pruefe("Die gewählte Woche zeigt Einheiten (Name, Zeit, TL)", n_e >= 1, str(n_e))
         if n_e:
-            ov.locator(".td-e").first.click()
+            ov.locator(".td-a").first.click()
             s.wait_for_selector("#ex:not([hidden])", timeout=8000)
             pruefe("Antippen einer Einheit öffnet ihre Analyse", s.locator("#ex").is_visible())
             s.locator("#ex-close").click()

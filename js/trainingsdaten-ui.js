@@ -21,9 +21,10 @@
     const f = Math.pow(10, n || 0), r = Math.round(Math.abs(x) * f) / f, [g, d] = String(r.toFixed(n || 0)).split(".");
     return `${x < 0 && r ? "−" : ""}${g.replace(/\B(?=(\d{3})+(?!\d))/g, "’")}${d && +d ? "," + d.replace(/0+$/, "") : ""}`;
   };
+  /** Stunden und Minuten als «1:40» (wie im Tagebuch und bei enduco «01:40 h»; V9.99.62 trainingsdaten-enduco-1.0). */
   /** Wert in der Anzeigeform der Kennzahl. */
   const fmt = (m, v) => (m === "s" ? window.ZEIT.hms(v) : m === "km" ? `${zahl(v, v >= 100 ? 0 : 1)} km` : m === "hm" ? `${zahl(v)} m` : `${zahl(v)} TL`);
-  /** Grosse Anzeige der Kennzahl: [Zahl, Einheit] (Zeit steht als «1 h 40 min» ganz in der Zahl). */
+  /** Grosse Anzeige der Kennzahl: [Zahl, Einheit] (Zeit als «1:40» mit der Einheit h). */
   const gross = (m, v) => (m === "s" ? [window.ZEIT.hms(v), ""] : m === "km" ? [zahl(v, v >= 100 ? 0 : 1), "km"] : m === "hm" ? [zahl(v), "m"] : [zahl(v), "TL"]);
   const achsFmt = (m, v) => (m === "s" ? `${zahl(v / 3600, 1)} h` : zahl(v));
   const dKurz = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -31,6 +32,8 @@
   const kurz = (iso) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}.`;
   const ZR = (k) => TD().ZEITRAEUME.find((z) => z[0] === k) || TD().ZEITRAEUME[1];
   const SPFARBE = { schwimm: "--sp-schwimm", rad: "--sp-rad", lauf: "--sp-lauf", andere: "--sp-andere" };
+
+  U.format = { fmt, gross, zahl };   // für den Test (Zahl- und Zeitformat der Kennzahlen)
 
   /** Blatt «Trainingsdaten». o = { sport, zrKey, metrik, versatz, zurueck, detail } – zurueck: Funktion für ‹; detail: Funktion für «Alle Wochen und Jahre» (sonst fehlt der Knopf). */
   U.blatt = function (o) {
@@ -51,6 +54,19 @@
       const j = (iso) => iso.slice(0, 4);
       return `${dKurz(F.von)}${j(F.von) !== j(bis) ? " " + j(F.von) : ""} – ${dKurz(bis)} ${j(bis)}`;
     };
+    /** Mittlere Zeile der Datumsleiste: der gewählte Tag beziehungsweise die gewählte Woche, sonst der Zeitraum (wie bei enduco «Do., 3 Dez. 2026»). */
+    const zeitText = () => {
+      if (S.sel == null || !B[S.sel]) return fensterText();
+      const b = B[S.sel];
+      return F.art === "tag" ? dLang(b.von) : `Woche ${dKurz(b.von)} – ${dKurz(b.bis)}`;
+    };
+    /** V9.99.62 trainingsdaten-enduco-1.0: der dunkle Kopfstreifen reicht bis unter die Datumsleiste (Höhe am Blatt als --sv-kopfh, wie beim Training Status). */
+    function kopfStreifen() {
+      const box = ov.querySelector(".te-box"), nav = ov.querySelector(".td-nav");
+      if (!box || !nav) return;
+      const b = box.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (b.height > 0) box.style.setProperty("--sv-kopfh", `${Math.round(n.bottom - b.top + box.scrollTop + 10)}px`);
+    }
     /** Unten rechts: «Auswahl zurücksetzen» solange etwas gewählt ist, sonst die Sportart (Auswahlblatt wie beim Training Status). */
     function fussSetzen() {
       const SU = window.SVUI;
@@ -66,9 +82,9 @@
       const titel = tag ? dLang(b.von) : `Woche ${dKurz(b.von)} – ${dKurz(b.bis)}`;
       const zeilen = E.map((a) => {
         const sp = SPFARBE[["schwimm", "rad", "lauf"].includes(a.sport) ? a.sport : "andere"], s = isNum(a.mv) ? a.mv : a.dur;
-        const teile = [tag ? "" : kurz(a.date), isNum(s) ? window.ZEIT.hms(s) : "", isNum(a.km) && a.km > 0 ? fmt("km", a.km) : "", isNum(a.hm) && a.hm >= 10 ? fmt("hm", a.hm) : ""].filter(Boolean);
-        return `<li><button type="button" class="td-e" data-ex="${esc(a.id)}" aria-label="${esc(a.name || SPW.andere)} analysieren"><span class="td-ei" style="--tdc:var(${sp})">${W.sportIcon(a.sport, 20)}</span>
-          <span class="td-et"><b>${esc(a.name || SPW[a.sport] || "Training")}</b><small>${esc(teile.join(" · "))}</small></span>${isNum(a.tss) && a.tss > 0 ? `<span class="td-el"><b>${Math.round(a.tss)}</b><small>TL</small></span>` : ""}</button></li>`;
+        const teile = [tag ? "" : kurz(a.date), a.start || "", isNum(s) ? window.ZEIT.hms(s) : "", isNum(a.km) && a.km > 0 ? fmt("km", a.km) : "", isNum(a.hm) && a.hm >= 10 ? fmt("hm", a.hm) : "", isNum(a.tss) && a.tss > 0 ? `${Math.round(a.tss)} TL` : ""].filter(Boolean);
+        return `<li><button type="button" class="td-a" data-ex="${esc(a.id)}" aria-label="${esc(a.name || SPW.andere)} analysieren"><span class="td-an"><span class="td-ai" style="color:var(${sp})">${W.sportIcon(a.sport, 16)}</span><b>${esc(a.name || SPW[a.sport] || "Training")}</b></span>
+          <span class="td-ad">${esc(teile.join(" · "))}</span></button></li>`;
       }).join("");
       return `<div class="td-auswahl"><h3 class="abschnitt">${esc(titel)}</h3>
         ${E.length ? `<ul class="td-liste">${zeilen}</ul>` : `<p class="td-leer-text">${S.sp ? `Keine Einheit in dieser Sportart ${tag ? "an diesem Tag" : "in dieser Woche"}.` : `Keine Einheit ${tag ? "an diesem Tag" : "in dieser Woche"}.`}</p>`}</div>`;
@@ -77,7 +93,7 @@
       const tage = TD().tage(F, heute(), TD().erstes(C.D.activities, S.sp));
       return TD().METRIKEN.map(([m, name]) => {
         const sel = S.sel != null, v = sel ? B[S.sel].summe[m] : T[m], pw = TD().proWoche(T[m], tage), g = gross(m, v);
-        return `<li><button type="button" class="td-kz" data-td-m="${m}" aria-pressed="${m === S.m}"><b class="td-kn">${esc(name)}</b>
+        return `<li><button type="button" class="td-kz${g[0].length > 10 ? " td-lang" : ""}" data-td-m="${m}" aria-pressed="${m === S.m}"><b class="td-kn">${esc(name)}</b>
           <small class="td-pw">${pw != null ? `Ø ${esc(fmt(m, pw))} je Woche` : ""}</small><span class="td-kw"><b>${esc(g[0])}</b>${g[1] ? `<i>${esc(g[1])}</i>` : ""}</span></button></li>`;
       }).join("");
     }
@@ -91,6 +107,7 @@
       S.sel = i;
       wrap.querySelector(".td-kz-liste").innerHTML = kennzahlenHTML();
       wrap.querySelector(".td-auswahl-box").innerHTML = auswahlHTML();
+      const zt = wrap.querySelector(".td-zt"); if (zt) zt.textContent = zeitText();
       bindKz(); fussSetzen(); markeSetzen();
     }
     function bindKz() {
@@ -110,7 +127,7 @@
       const kein = T.n === 0;
       wrap.innerHTML = `<div class="seg td-zr" role="group" aria-label="Zeitraum">${TD().ZEITRAEUME.map(([k]) => `<button type="button" data-td-zr="${k}" aria-pressed="${k === S.zr}">${k}</button>`).join("")}</div>
         <div class="td-nav"><button type="button" class="td-pfeil" data-td-nav="1" aria-label="Früherer Zeitraum"${TD().fruehere(F, erstes) ? "" : " disabled"}>${W.icon("zurueck", 18)}</button>
-          <span class="td-zeit" aria-live="polite">${esc(fensterText())}<small>${esc(z[2])}${F.art === "tag" ? " · je Tag" : " · je Woche"}${S.sp ? " · " + esc(FTXT[S.sp]) : ""}</small></span>
+          <span class="td-zeit" aria-live="polite"><span class="td-zt">${esc(zeitText())}</span><small>${esc(z[2])}${F.art === "tag" ? " · je Tag" : " · je Woche"}${S.sp ? " · " + esc(FTXT[S.sp]) : ""}</small></span>
           <button type="button" class="td-pfeil td-pfeil-vor" data-td-nav="-1" aria-label="Späterer Zeitraum"${S.versatz > 0 ? "" : " disabled"}>${W.icon("zurueck", 18)}</button></div>
         <ul class="td-kz-liste">${kennzahlenHTML()}</ul>
         <div class="td-plot${n > 31 ? " td-dicht" : ""}" tabindex="0" role="img" aria-label="${esc(TD().METRIKEN.find((x) => x[0] === S.m)[1])} der letzten ${esc(z[2])}${S.versatz ? " (früherer Zeitraum)" : ""}: ${esc(fmt(S.m, T[S.m]))}; ziehen oder Pfeiltasten wählt einen Punkt">
@@ -136,7 +153,7 @@
         const von = S.sel != null ? S.sel : e.key === "ArrowLeft" ? n : -1, j = Math.max(0, Math.min(n - 1, von + (e.key === "ArrowLeft" ? -1 : 1)));
         auswahl(j);
       });
-      bindKz(); fussSetzen(); markeSetzen();
+      bindKz(); fussSetzen(); markeSetzen(); kopfStreifen();
     }
     zeichnen();
   };

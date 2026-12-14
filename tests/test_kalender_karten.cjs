@@ -13,7 +13,7 @@ const block = css.slice(k);
 const js = R("js/v78-ui.js");
 
 test("sw.js: Cache-Name V9.99.58", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"|const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"|const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"|const CACHE = "notebook-v99962-trainingsdaten-2026-12-14"/);
 });
 
 test("css/v6.css: Abschnitt V9.99.58 nur mit Variablen (kein color-mix, kein inset, keine festen Farben)", () => {

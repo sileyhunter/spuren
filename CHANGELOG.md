@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.62 · 14.12.2026 · Blatt «Trainingsdaten» wie enduco (trainingsdaten-enduco-1.0)
+Silas am 13.12.2026: «du kannst beginnen» (Chat 1 «Analyse-Tab und seine Blätter wie enduco», Etappe B). Gerechnet wird wie bisher (`js/trainingsdaten.js` unverändert: Summen je Zeitraum, Durchschnitt je Woche, Tag und Woche wählen); geändert ist die Darstellung des Blatts.
+- **Kopf und Masse wie enduco:** derselbe dunkle Streifen hinter Titel, Umschalter und Datumszeile wie beim Training-Status-Blatt (`--sheet-kopf`, `--sv-kopfh`, jetzt auch von `js/trainingsdaten-ui.js` nach jedem Zeichnen gemessen); Titel 18 px, Umschalter 26 px, Pfeile 32 px, Kennzahlzeilen 40 px hoch (Teilung 42), Kennzahl 20 px, Kurve 205 px hoch mit 30 px Rand rechts für die Achsenzahlen.
+- **Datumszeile zeigt die Auswahl:** wählst du einen Tag, steht dort «Mi., 2. Dezember 2026», bei einer Woche «Woche 23. Nov. – 29. Nov.»; nach «Auswahl zurücksetzen» wieder der Zeitraum. Die kleine Zeile darunter («1 Monat · je Tag») bleibt.
+- **Einheiten flach wie bei enduco:** ohne Kartenfläche, mit Symbol und fettem Namen und einer grauen Zeile (Datum bei Wochen, Start, Zeit, Strecke, Höhenmeter, «N TL»); Antippen öffnet die Einheit wie bisher.
+- **Lange Zeiten:** die Zeit bleibt in der einen Schreibweise von `js/zeit.js` («131 h 28 min», Regel vom 6.12.2026; enduco zeigt hier «40:55 h»); sehr lange Werte (ab 11 Zeichen) sind 17 statt 20 px gross und brechen die Zeile nicht um, auch bei 360 px Breite.
+- **Bewusst anders:** Zeit statt Distanz vorgewählt (mehrere Sportarten); «je Woche» im Ø-Text; 1J statt 1Y; Datumsbereich statt «Letzte 30 Tage»; kein «via Strava».
+- Neu: `tests/test_trainingsdaten_enduco.cjs` (11), `tools/durchklick_trainingsdaten_enduco.py` (109 Schritte; rechnet Zeit, Distanz, Höhenmeter, Last und Ø je Woche für alle Sportarten und Zeiträume unabhängig nach, dazu Tag, Woche, Liste, Masse, Breiten 360/375/393, dunkel und hell); geändert: `js/trainingsdaten-ui.js`, `css/v6.css`, `sw.js`, `demo.html`, `tools/durchklick_trainingsdaten.py` (Klasse `td-a` statt `td-e`), `tools/durchklick_koerper.py` (die Prüfung «neuester Tag» hatte «11.–13. Dez.» fest im Text und schlug am 14.12. an; jetzt heute, gestern oder vorgestern); Cache-Namen in den älteren Tests nachgeführt.
+
 ## V9.99.61 · 14.12.2026 · Technik und Bedienbarkeit: Offline-Update sicher, zwei Wächter-Tests (offline-shell-1.0, css-variablen-1.0)
 Auftrag «Technik und Bedienbarkeit» (Chat 10: Messen und Melden; am Aussehen ändert nichts). Messungen, Kontrasttabelle und Befundliste stehen im Befund im Project (`claude/befund-technik-bedienbarkeit-13-12.md`).
 - **Update des Offline-Speichers alles oder nichts (`sw.js`):** Beim Installieren wurde jeder Ladefehler verschluckt (`c.add(u).catch(() => null)`): brach die Verbindung mitten im Update ab, wurde ein halber Speicher aktiv (neue `index.html`, fehlende Skripte, offline weisse Seite). Jetzt muss der Grundbestand vollständig sein, sonst schlägt die Installation fehl und die alte Fassung bleibt aktiv (der Browser versucht es beim nächsten Start noch einmal); nur `WAHLWEISE` (Demo, Demo-Manifest, BRouter-Profil, Daten) darf fehlen. Dazu lädt der Install mit `cache: "no-cache"` (vorher aus dem HTTP-Speicher, bei GitHub Pages bis 10 min alt).
@@ -10,6 +19,7 @@ Auftrag «Technik und Bedienbarkeit» (Chat 10: Messen und Melden; am Aussehen �
 - **Sieben tote Einzeiler entfernt** (nirgends im Code, in Tests oder Anleitungen verwendet, auch nicht über einen zusammengesetzten Namen): `FK.pace2kmh`, `PS.unterzeile`, `RSP.sportenFuer`, `RT.DEM_URL`, `V.onRefresh`, `M.markeText`, `V74.sportWort` samt der danach ungenutzten Tabelle `SPW` in `js/v74.js`.
 - Prüfung: alle `tests/test_*.cjs` und `tests/test_tools.py` grün; Roboter (alle Ansichten, iPhone dunkel/hell, Desktop) 294 Schritte, 0 Fehler; alle Durchklicks 0 Fehler.
 
+
 ## V9.99.60 · 13.12.2026 · Einheit, «Training planen» und «Workout bearbeiten» wie enduco (einheit-planen-1.0, einheit-texte-1.0)
 Silas am 13.12.2026 (Chat 4, `claude/prompt-chat-4-einheit-planen-13-12.md`). Gerechnet und gespeichert wird überall wie bisher; geändert sind Darstellung, die Blätter «Fokus» und «Schritt» und das Regler-Blatt.
 - **Schritt antippen (einheit-texte-1.0):** jeder Schritt im Trainingsablauf (auch im Blatt eines Blocks) ist antippbar und öffnet ein Blatt mit Titel, kurzer Erklärung und dem Schritt selbst (Einlaufen, Auslaufen, Erholung, Pause, Bahn, Test, Technik mit eigenem Text; Belastungsschritte mit dem Text der Zone). Info-Knöpfe in der Zeile (Zone, Übung) öffnen weiter ihr eigenes Blatt; das Lauf-ABC bleibt aufklappbar. Neu `js/einheit-texte.js` (eigene Worte, ohne DOM).
@@ -19,6 +29,7 @@ Silas am 13.12.2026 (Chat 4, `claude/prompt-chat-4-einheit-planen-13-12.md`). Ge
 - **Training planen:** Sportarten als flache Zeilen, Workouts ohne Kartenfläche; Dauer-Blatt mit Uhr vor der Dauer, Regler mit Farbverlauf, «Speichern» mit Haken. Metrik-Blatt als flache Zeilen mit Auswahlkreis, Indoor-Blatt mit freiem Symbol.
 - Bewusst nicht gebaut: «Cool-down synchronisieren» (Entscheid 10.12.), FTP-Eingaben, enduco-Texte und -Fotos.
 - Neu: `js/einheit-texte.js`, `tests/test_einheit_planen.cjs`, `tools/durchklick_einheit_planen.py`; geändert: `js/v73-ui.js`, `js/v66-ui.js`, `index.html`, `sw.js`, `css/v6.css` (Abschnitt «V9.99.55 einheit-planen-1.0», nur Variablen), `demo.html`, `tests/test_v94.cjs` («Workout bearbeiten»); Cache-Namen in den älteren Tests nachgeführt.
+
 
 ## V9.99.59 · 13.12.2026 · Planvergleich und Wissen wie enduco (planvergleich-blatt-1.0, wissen-blatt-1.0)
 Silas am 13.12.2026: «kannst du eieter machen?» (Etappe 14c, Entscheidungen 14 und 19 in `claude/entscheidungen-enduco-10-12-analyse.md`). Gerechnet wird überall wie bisher (`js/v7.js` unverändert); geändert ist nur die Darstellung.

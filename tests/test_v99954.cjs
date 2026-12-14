@@ -226,7 +226,7 @@ test("Einbindung: Skripte vor v53-extra, je einmal; Offline-Paket; Cache-Name; M
   }
   assert.ok(h.indexOf('src="js/filterwahl-ui.js"') < h.indexOf('src="js/v53-extra.js"'), "Pille steht vor Tagebuch");
   assert.ok(h.indexOf('src="js/filterwahl-ui.js"') < h.indexOf('src="js/v65-ui.js"'), "Pille steht vor Bibliothek");
-  assert.match(s, /const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"|const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"|const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"/);
+  assert.match(s, /const CACHE = "notebook-v99954-tagebuch-2026-12-13"|const CACHE = "notebook-v99955-karte-einfach-2026-12-13"|const CACHE = "notebook-v99956-plan-qualitaet-2026-12-13"|const CACHE = "notebook-v99957-status-blatt-2026-12-13"|const CACHE = "notebook-v99958-kalender-karten-2026-12-13"|const CACHE = "notebook-v99959-planvergleich-2026-12-13"|const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"|const CACHE = "notebook-v99962-trainingsdaten-2026-12-14"/);
   assert.match(h, /<div class="card w12" id="v56-plan-card">/);
   assert.match(h, /<div id="v56-plan"><\/div>/, "innere Kennung bleibt");
   assert.match(h, /window\.LABOR_DB = \{ ok: P \? !!P\.ok : null/);

@@ -6,6 +6,8 @@ Auswahl per Maus und Pfeiltasten, Esc); Energiebilanz (7 / 28 / 90 Tage, Reihe w
 Protein und Kohlenhydrate pro kg (Tage mit Urteil-Chips); «Alle Details ansehen» führt zur bisherigen Seite; Zahlenformat mit Komma und typografischem Minus; nichts läuft über den Rand;
 kein NaN; helle Ansicht. Fehler: Exit-Code 1."""
 import importlib.util
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import pathlib
 import re
 import socketserver
@@ -196,7 +198,10 @@ def main():
         pruefe("Pro kg: Tage als Zeilen (bis zu 42)", 10 <= n_tage <= 42, str(n_tage))
         pruefe("Pro kg: je Tag Chips mit Wort (im Bereich / darunter / darüber)", s.locator("#v59-ov .ko-tag .ab-chip").count() >= n_tage and re.search(r"im Bereich|darunter|darüber", text(s)) is not None)
         pruefe("Pro kg: Quellenhinweis", "Thomas" in text(s) and "Jäger" in text(s))
-        pruefe("Pro kg: neuester Tag zuerst (heute oder gestern)", re.search(r"13\. Dez\.|12\. Dez\.|11\. Dez\.", s.locator("#v59-ov .ko-tag").first.inner_text()) is not None, s.locator("#v59-ov .ko-tag").first.inner_text())
+        heute_ch = datetime.now(ZoneInfo("Europe/Zurich")).date()
+        monat_kurz = {1: "Jan.", 2: "Feb.", 3: "März", 4: "Apr.", 5: "Mai", 6: "Juni", 7: "Juli", 8: "Aug.", 9: "Sept.", 10: "Okt.", 11: "Nov.", 12: "Dez."}
+        neu_tage = "|".join(re.escape(f"{d.day}. {monat_kurz[d.month]}") for d in (heute_ch - timedelta(days=k) for k in range(3)))  # heute, gestern, vorgestern (vorher fest auf Dezember 2026)
+        pruefe("Pro kg: neuester Tag zuerst (heute, gestern oder vorgestern)", re.search(neu_tage, s.locator("#v59-ov .ko-tag").first.inner_text()) is not None, s.locator("#v59-ov .ko-tag").first.inner_text())
         sauber(s, "Pro kg")
         zurueck(s, "koerper-haupt")
 
