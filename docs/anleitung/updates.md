@@ -117,6 +117,7 @@
    `data.json` am Tag `pulsAlltag` (Minuten je 5-bpm-Stufe ab 70 bpm; nicht die Reihe) und meldet «PULS: …». Schlägt der Abruf fehl oder ist die Antwort leer, meldet es «übersprungen»:
    kein Abbruch, nichts schätzen. Das Nacht-Update um 22:56 holt den ganzen Tag, nichts rückwirkend.
 4. `SPUREN_PW=… node tools/crypt.mjs encrypt data.json data.enc.json`.
+   **Datenformat (V9.99.89, datenformat-2.0):** `encrypt` schreibt jetzt Format v2 (erst gzip, dann verschlüsselt; Meldung «Format v2», Datei rund ein Viertel so gross), prüft die neue Datei vor dem Schreiben (wieder öffnen, mit der Eingabe vergleichen) und ersetzt `data.enc.json` erst am Ende. `decrypt` und alle anderen Werkzeuge (`serien_crypt.mjs`, `archiv.mjs`) lesen v1 und v2; nichts am Ablauf ändert sich. Nur zum Zurückgehen: `encrypt data.json data.enc.json --v1`.
    **Sekundenreihen (V5.7.1, von Silas am 8.11.2026 freigegeben):** `SPUREN_PW=… node tools/serien_crypt.mjs --nacht` (nur neue oder
    tatsächlich geänderte Reihen aus `work/serien/`, atomar geschrieben, nichts gelöscht oder umbenannt), dann
    `SPUREN_PW=… node tools/serien_pruefen.mjs --nacht --git` (Konsistenz und Datenschutz, siehe «Sekundenreihen»).

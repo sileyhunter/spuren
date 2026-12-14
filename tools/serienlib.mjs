@@ -14,6 +14,7 @@
 import { createCipheriv, createDecipheriv, createHash, pbkdf2Sync, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { oeffnen as datenLesen } from "./datenformat.mjs";
 
 export const STUFE_MIN = 16384;
 export const NAME_RE = /^[0-9a-f]{24}\.bin$/;
@@ -24,14 +25,11 @@ export const serieName = (salz, key) => createHash("sha256").update(`${salz}:${k
 /** Dateigrösse nach dem Auffüllen: kleinste Zweierpotenz ≥ n, mindestens 16 KiB. */
 export function stufe(n) { let t = STUFE_MIN; while (t < n) t *= 2; return t; }
 
-/** data.enc.json öffnen → { key (Buffer, 32 Byte), D (Daten) }. Wirft bei falschem Passwort. */
+/** data.enc.json öffnen → { key (Buffer, 32 Byte), D (Daten) }. Wirft bei falschem Passwort. Liest Format v1 und v2 (datenformat-2.0). */
 export function datenOeffnen(encPath, pw) {
   const p = JSON.parse(readFileSync(encPath, "utf8"));
   const key = pbkdf2Sync(pw, Buffer.from(p.salt, "base64"), p.iter, 32, "sha256");
-  const iv = Buffer.from(p.iv, "base64"), ct = Buffer.from(p.ct, "base64");
-  const d = createDecipheriv("aes-256-gcm", key, iv);
-  d.setAuthTag(ct.subarray(ct.length - 16));
-  const D = JSON.parse(Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]).toString("utf8"));
+  const D = JSON.parse(datenLesen(p, key).toString("utf8"));
   return { key, D };
 }
 

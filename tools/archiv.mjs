@@ -19,6 +19,7 @@ import { createCipheriv, createDecipheriv, createHash, pbkdf2Sync, randomBytes }
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { oeffnen as datenLesen } from "./datenformat.mjs";
 
 export const V = "archiv-1.0";
 export const ARTEN = ["garmin-export", "fit", "garmin-workouts", "enduco", "laktat", "anderes"];
@@ -56,10 +57,8 @@ function indexSchreiben(archiv, key, I) { atomar(join(archiv, "index.bin"), zu(k
 /** Passwort gegen data.enc.json prüfen (sonst entstünde ein Archiv mit Tippfehler-Passwort), dann Archiv anlegen. */
 export function einrichten(archiv, pw, datenPfad) {
   const p = JSON.parse(readFileSync(datenPfad, "utf8"));
-  const k0 = pbkdf2Sync(pw, Buffer.from(p.salt, "base64"), p.iter, 32, "sha256"), ct = Buffer.from(p.ct, "base64");
-  const d = createDecipheriv("aes-256-gcm", k0, Buffer.from(p.iv, "base64"));
-  d.setAuthTag(ct.subarray(ct.length - 16));
-  d.update(ct.subarray(0, ct.length - 16)); d.final();                      // wirft bei falschem Passwort
+  const k0 = pbkdf2Sync(pw, Buffer.from(p.salt, "base64"), p.iter, 32, "sha256");
+  datenLesen(p, k0);                                                         // wirft bei falschem Passwort (Format v1 und v2)
   if (existsSync(join(archiv, "schluessel.json"))) throw new Error("Archiv ist schon eingerichtet");
   writeFileSync(join(archiv, "schluessel.json"), JSON.stringify({ v: V, salt: randomBytes(16).toString("base64"), iter: ITER }) + "\n");
   mkdirSync(join(archiv, "daten"), { recursive: true });

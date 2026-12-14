@@ -98,11 +98,14 @@ test("Belastung 0–21: Stufen und Skala (Darstellung, Rechnung bleibt)", () => 
 
 test("Hinweis «Neue Daten» (index.html): nur Kopfabruf, höchstens alle 3 Minuten, nie ein automatisches Neuladen, nicht in der Demo", () => {
   const h = R("index.html");
-  assert.match(h, /id="neu-daten"[^>]*hidden/); assert.match(h, /onclick="location\.reload\(\)"/);
+  assert.match(h, /id="neu-daten"[^>]*hidden/);
+  // V9.99.89 (start-speicher-1.0): der Knopf ruft SPUREN_NEULADEN() – erst beim Server nachfragen, dann neu laden (nur auf Antippen)
+  assert.match(h, /onclick="SPUREN_NEULADEN\(\)"/);
   assert.match(h, /method: "HEAD"/); assert.match(h, /Date\.now\(\) - letztePruefung > 180000/); assert.match(h, /window\.SPUREN_DEMO \|\| !geladeneMarke/);
   const stuecke = h.slice(h.indexOf("const neuePruefen"), h.indexOf("const derive = async"));
   // V9.90.1 tageswechsel-1.0: einzige Ausnahme – ein neuer Kalendertag lädt die Seite neu (nie wegen neuer Daten)
-  assert.doesNotMatch(stuecke.replace(/onclick="location\.reload\(\)"/g, "").replace(/const tagGewechselt = [^\n]*\n/, ""), /location\.reload/, "kein automatisches Neuladen");
+  assert.doesNotMatch(stuecke.replace(/window\.SPUREN_NEULADEN = async \(\) => \{[\s\S]*?\n  \};\n/, "").replace(/const tagGewechselt = [^\n]*\n/, ""), /location\.reload/, "kein automatisches Neuladen");
+  assert.match(stuecke, /window\.SPUREN_NEULADEN = async \(\) => \{[\s\S]*?location\.reload\(\);\n  \};/, "Neuladen nur im Knopf");
   assert.match(h, /visibilitychange/);
 });
 

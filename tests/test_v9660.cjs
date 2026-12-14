@@ -63,11 +63,15 @@ function sw(opts) {
     let antwort = null, warten = null;
     const e = { request: req, respondWith: (p) => { antwort = Promise.resolve(p); }, waitUntil: (p) => { warten = Promise.resolve(p); } };
     handler.fetch(e);
-    return { antwort, warten, gestartet: () => antwort !== null };
+    // V9.99.89: bei data.enc.json ruft der Service Worker waitUntil erst nach dem Blick in den Speicher auf; darum ein Zugriff statt eines Wertes
+    return { antwort, get warten() { return warten; }, gestartet: () => antwort !== null };
   };
   return { anfrage, speicher, puts, neu, handler, setze: (url, body, kopf) => speicher.set(sk(url), new Response(body, { headers: kopf || {} })) };
 }
 const U = "https://beispiel.test/app/data.enc.json";
+// V9.99.89 (start-speicher-1.0): Für data.enc.json gilt «Netz zuerst» nur noch, wenn die gespeicherte Kopie älter als 48 Stunden ist (sonst zuerst die Kopie, tests/test_start_speicher.cjs).
+// Die Prüfungen unten gelten für diesen Fall (und unverändert für alle anderen Dateien): die Kopie trägt ein altes Datum.
+const ALTDATUM = { date: "Mon, 01 Jan 2024 00:00:00 GMT" };
 
 test("Service Worker: ruft das Netz zuerst; unverändert (gleicher ETag) wird NICHT erneut in den Speicher geschrieben", async () => {
   const s = sw({ netz: async () => new Response("DATEN", { headers: { etag: '"a1"' } }) });
@@ -79,7 +83,7 @@ test("Service Worker: ruft das Netz zuerst; unverändert (gleicher ETag) wird NI
 });
 test("Service Worker: geänderter ETag oder neuer Eintrag wird geschrieben", async () => {
   const s = sw({ netz: async () => new Response("NEU", { headers: { etag: '"b2"' } }) });
-  s.setze(U, "ALT", { etag: '"a1"' });
+  s.setze(U, "ALT", { etag: '"a1"', ...ALTDATUM });
   const a = await s.anfrage(U); assert.equal(await (await a.antwort).text(), "NEU"); await a.warten;
   assert.equal(s.puts.length, 1);
   assert.equal(await s.speicher.get("https://beispiel.test/app/data.enc.json").text(), "NEU");
@@ -93,14 +97,14 @@ test("Service Worker: geänderter ETag oder neuer Eintrag wird geschrieben", asy
 });
 test("Service Worker: ohne ETag und ohne Last-Modified wird sicherheitshalber geschrieben", async () => {
   const s = sw({ netz: async () => new Response("Z") });
-  s.setze(U, "Z");
+  s.setze(U, "Z", ALTDATUM);
   const a = await s.anfrage(U); await a.antwort; await a.warten;
   assert.equal(s.puts.length, 1);
 });
 test("Service Worker: antwortet das Netz nicht innerhalb von NETZ_MS, kommt die gespeicherte Kopie; die Anfrage läuft weiter und füllt den Speicher", async () => {
   let freigeben;
   const s = sw({ netz: () => new Promise((ok) => { freigeben = () => ok(new Response("FRISCH", { headers: { etag: '"n"' } })); }) });
-  s.setze(U, "GESTERN", { etag: '"alt"' });
+  s.setze(U, "GESTERN", { etag: '"alt"', ...ALTDATUM });
   const a = await s.anfrage(U);
   const r = await a.antwort;
   assert.equal(await r.text(), "GESTERN", "Kopie nach dem Zeitlimit");

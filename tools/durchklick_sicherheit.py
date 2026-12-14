@@ -94,7 +94,7 @@ def teil1(arbeit, br):
     r = subprocess.run(["node", str(ROOT / "tools" / "crypt.mjs"), "encrypt", str(arbeit / "data.json"), str(site / "data.enc.json")], env={"SPUREN_PW": PW, "PATH": "/usr/local/bin:/usr/bin:/bin"}, capture_output=True, text=True)
     pruefe("Testdaten verschlüsselt (crypt.mjs)", r.returncode == 0, r.stderr[:100])
     kopf = json.loads((site / "data.enc.json").read_text())
-    pruefe("Format: v1, 250 000 Runden, Salz 16 Byte, IV 12 Byte", kopf["v"] == 1 and kopf["iter"] == 250000 and len(base64.b64decode(kopf["salt"])) == 16 and len(base64.b64decode(kopf["iv"])) == 12)
+    pruefe("Format: v2 (V9.99.89, erst komprimiert), 250 000 Runden, Salz 16 Byte, IV 12 Byte", kopf["v"] == 2 and kopf["iter"] == 250000 and len(base64.b64decode(kopf["salt"])) == 16 and len(base64.b64decode(kopf["iv"])) == 12)
     srvA, pA = serve(site)
     ctxA = br.new_context(accept_downloads=True, viewport={"width": 393, "height": 852})
     sA = ctxA.new_page()

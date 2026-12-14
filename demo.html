@@ -2238,6 +2238,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 
 <script src="js/kompat.js"></script>
 <script src="js/zeit.js"></script>
+<script src="js/datenformat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="js/formkurve.js"></script>
@@ -2379,7 +2380,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v93.js"></script>
 <script src="js/v92-ui.js"></script>
 <script src="js/v85-ui.js"></script>
-<div class="neu-daten" id="neu-daten" role="status" hidden><button type="button" onclick="location.reload()">Neue Daten vom Update – antippen zum Aktualisieren</button></div>
+<div class="neu-daten" id="neu-daten" role="status" hidden><button type="button" onclick="SPUREN_NEULADEN()">Neue Daten vom Update – antippen zum Aktualisieren</button></div>
 <script>window.SPUREN_DEMO = true;</script>
 <script>
 (() => {
@@ -2397,6 +2398,25 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       const m = r.ok ? r.headers.get("etag") || r.headers.get("last-modified") : null;
       if (m && m !== geladeneMarke) { const box = document.getElementById("neu-daten"); if (box) box.hidden = false; }
     } catch (e) {}
+  };
+  /* start-speicher-1.0 (V9.99.89): Der Service Worker liefert die Daten beim Start aus dem Speicher und prüft im Hintergrund beim Server (sw.js). Er meldet «daten-neu» (dann erscheint
+     «Neue Daten vom Update – antippen») oder «daten-gleich» (dann gilt der Stand als bestätigt, die Zeile «Daten: …» darf wieder «Update ausgefallen» sagen). Nie ein automatisches Neuladen. */
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (ev) => {
+    const d = ev && ev.data;
+    if (!d || window.SPUREN_DEMO) return;
+    if (d.typ === "daten-gleich") {
+      window.SPUREN_BESTAETIGT = true;          // kann vor dem Laden der Daten eintreffen (Skripte laden noch): dann setzt init das Kennzeichen gar nicht erst
+      window.SPUREN_AUS_SPEICHER = false;
+      try { if (window.V55 && window.V55.standAktualisieren) window.V55.standAktualisieren(); } catch (e) {}
+    } else if (d.typ === "daten-neu" && (!d.marke || d.marke !== geladeneMarke)) {
+      const box = document.getElementById("neu-daten"); if (box) box.hidden = false;
+    }
+  });
+  // Knopf «Neue Daten»: erst beim Server nachfragen (der Abruf mit Suchteil umgeht den Start aus dem Speicher und schreibt die neuen Daten in den Speicher), dann neu laden
+  window.SPUREN_NEULADEN = async () => {
+    const b = document.querySelector("#neu-daten button"); if (b) { b.disabled = true; b.textContent = "Lade neue Daten …"; }
+    try { const r = await fetch("data.enc.json?frisch=" + Date.now(), { cache: "no-cache" }); if (r.ok) await r.arrayBuffer(); } catch (e) {}
+    location.reload();
   };
   /* V9.90.1 tageswechsel-1.0: «heute» wird beim Laden festgelegt. Bleibt die App über Nacht im Hintergrund, stand am Morgen noch der Vortag (Heute, KW, Plan, «Heute senden»).
      Beim Zurückkehren (und alle 5 Minuten, solange sie offen ist) vergleichen wir mit dem Datum des Geräts; ist ein neuer Tag, lädt die Seite neu (merkt sich das Gerät das Passwort, bleibt sie entsperrt). */
@@ -2421,12 +2441,20 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   const open = async (raw) => {
     const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(payload.iv) }, key, b64d(payload.ct));
-    return JSON.parse(new TextDecoder().decode(pt));
+    return window.DATENFORMAT.lesen(payload, pt);       // datenformat-2.0: Format v1 (JSON) und v2 (gzip, dann verschlüsselt)
   };
   const start = async (data, raw) => {
     window.SPUREN_DATEN = data;
     try { if (window.V5UI && raw) { window.SPUREN_VAULT = await window.V5UI.makeVault(raw); window.SPUREN_VAULT.salt = payload.salt; window.SPUREN_VAULT.iter = payload.iter; } } catch (e) {}
     document.getElementById("lock").hidden = true; boot();
+  };
+  const formatMeldung = (e) => {      // datenformat-2.0: die Daten sind in Ordnung, nur diese Seite oder dieser Browser kann sie nicht lesen
+    const lock = document.getElementById("lock"), form = document.getElementById("lock-form");
+    for (const el of form.querySelectorAll("input, label, button")) el.hidden = true;
+    form.querySelector("p").textContent = e.message;
+    document.getElementById("lock-msg").textContent = "";
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn primary"; b.textContent = "Seite neu laden"; b.onclick = () => location.reload();
+    form.appendChild(b); lock.hidden = false;
   };
   async function init() {
     if (window.SPUREN_DEMO && window.V5UI) { try { window.SPUREN_VAULT = await window.V5UI.makeVault(new TextEncoder().encode("spuren-demo-nur-beispieldaten-32")); } catch (e) {} }
@@ -2440,7 +2468,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         if (r.status === 404) break;
         if (!r.ok) throw new Error("HTTP " + r.status);
         payload = await r.json();
-        try { geladeneMarke = r.headers.get("etag") || r.headers.get("last-modified") || null; } catch (e3) {}
+        try { geladeneMarke = r.headers.get("etag") || r.headers.get("last-modified") || null; window.SPUREN_AUS_SPEICHER = r.headers.get("x-spuren-speicher") === "1" && !window.SPUREN_BESTAETIGT; } catch (e3) {}
       } catch (e) { fehler = e; if (i < 2) await new Promise((ok) => setTimeout(ok, 1200 * (i + 1))); }
     }
     if (!payload) {
@@ -2456,7 +2484,10 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     let saved = null;
     try { saved = localStorage.getItem("sf.key"); } catch (e) {}
     if (saved) {
-      try { start(await open(b64d(saved)), b64d(saved)); return; } catch (e) { if (!dateiKaputt()) { try { localStorage.removeItem("sf.key"); } catch (e2) {} } }      // V9.99.78: bei offensichtlich beschädigter Datei bleibt der gemerkte Schlüssel
+      try { start(await open(b64d(saved)), b64d(saved)); return; } catch (e) {
+        if (e && e.formatFehler) { formatMeldung(e); return; }          // datenformat-2.0: nicht das Passwort, der gemerkte Schlüssel bleibt
+        if (!dateiKaputt()) { try { localStorage.removeItem("sf.key"); } catch (e2) {} }      // V9.99.78: bei offensichtlich beschädigter Datei bleibt der gemerkte Schlüssel
+      }
     }
     document.getElementById("lock").hidden = false;
     document.getElementById("lock-pw").focus();
@@ -2470,7 +2501,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         const data = await open(raw);
         if (document.getElementById("lock-keep").checked) { try { localStorage.setItem("sf.key", b64e(raw)); } catch (e2) {} }
         start(data, raw);
-      } catch (err) { msg.textContent = "Das Passwort stimmt nicht. Achte auf Gross- und Kleinschreibung."; }
+      } catch (err) { msg.textContent = err && err.formatFehler ? err.message : "Das Passwort stimmt nicht. Achte auf Gross- und Kleinschreibung."; }
     });
   }
   // V9.99.71 technik-zoom-1.0: Die Seite lässt sich mit zwei Fingern wieder vergrössern (WCAG 1.4.4, kleine Schrift); nur auf der Karte bleibt die Geste gesperrt, dort zoomt die Karte selbst

@@ -53,7 +53,10 @@ test("Seite: kein eval, document.write, postMessage, javascript:-Adresse oder sr
     const s = ohneKommentare(R(f));
     assert.ok(!/\beval\s*\(/.test(s), f + ": eval");
     assert.ok(!/document\.write(ln)?\s*\(/.test(s), f + ": document.write");
-    assert.ok(!/\bpostMessage\s*\(/.test(s) && !/addEventListener\(\s*["']message["']/.test(s), f + ": postMessage");
+    // Ausnahme (V9.99.89, start-speicher-1.0): Nachrichten des eigenen Service Workers (navigator.serviceWorker, nur derselbe Ursprung); window-Nachrichten bleiben verboten
+    // sw.js darf seinen eigenen Fenstern etwas melden (clients → postMessage); eine eingehende «message»-Behandlung bleibt auch dort verboten
+    const ohneSW = (f === "sw.js" ? s.replace(/\bc\.postMessage\(m\)/g, "") : s).replace(/navigator\.serviceWorker\.addEventListener\(\s*["']message["']/g, "");
+    assert.ok(!/\bpostMessage\s*\(/.test(ohneSW) && !/addEventListener\(\s*["']message["']/.test(ohneSW), f + ": postMessage");
     assert.ok(!/javascript:/i.test(s), f + ": javascript:");
     assert.ok(!/\bsrcdoc\b/.test(s), f + ": srcdoc");
     if (f !== "js/kompat.js") assert.ok(!/new\s+Function\s*\(/.test(s), f + ": new Function");
@@ -149,8 +152,10 @@ test("Verschlüsselung: crypt.mjs ↔ Browser-Ablauf (WebCrypto) kompatibel; IV 
   const daten = { activities: [{ id: "erfunden-1", name: "Testlauf" }], note: "TESTWERT-ERFUNDEN" };
   fs.writeFileSync(ein, JSON.stringify(daten));
   const env = Object.assign({}, process.env, { SPUREN_PW: "Erfundenes-Testpasswort-0815" });
-  const enc = () => { const r = cp.spawnSync("node", ["tools/crypt.mjs", "encrypt", ein, aus], { cwd: ROOT, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return JSON.parse(fs.readFileSync(aus, "utf8")); };
-  const a = enc(), b = enc();
+  // V9.99.89 (datenformat-2.0): Standard ist Format v2 (gzip, dann verschlüsselt); «--v1» schreibt das alte Format. Dieser Test prüft den alten Browser-Ablauf mit v1,
+  // das v2-Format prüfen tests/test_datenformat.cjs und der Block am Ende dieses Tests.
+  const enc = (...mehr) => { const r = cp.spawnSync("node", ["tools/crypt.mjs", "encrypt", ein, aus, ...mehr], { cwd: ROOT, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return JSON.parse(fs.readFileSync(aus, "utf8")); };
+  const a = enc("--v1"), b = enc("--v1");
   assert.equal(a.v, 1); assert.equal(a.iter, 250000);
   assert.equal(Buffer.from(a.salt, "base64").length, 16); assert.equal(Buffer.from(a.iv, "base64").length, 12);
   assert.equal(a.salt, b.salt, "Salz bleibt (gemerkte Schlüssel bleiben gültig)");
@@ -168,6 +173,13 @@ test("Verschlüsselung: crypt.mjs ↔ Browser-Ablauf (WebCrypto) kompatibel; IV 
   await assert.rejects(webcrypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(b.iv) }, await webcrypto.subtle.importKey("raw", falsch, "AES-GCM", false, ["decrypt"]), b64d(b.ct)));
   const ct = b64d(b.ct); ct[3] ^= 1;
   await assert.rejects(webcrypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(b.iv) }, key, ct));
+  // Format v2 (Standard): gleiches Salz, gleicher Schlüssel; Inhalt gleich, Klartext nicht in der Datei, Seite liest es mit js/datenformat.js
+  const c = enc();
+  assert.equal(c.v, 2); assert.equal(c.salt, b.salt, "Salz bleibt auch beim Wechsel auf v2"); assert.equal(c.iter, 250000);
+  assert.ok(!fs.readFileSync(aus, "utf8").includes("TESTWERT-ERFUNDEN"));
+  const pt2 = new Uint8Array(await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(c.iv) }, key, b64d(c.ct)));
+  const DF = require(path.join(ROOT, "js/datenformat.js"));
+  assert.deepEqual(JSON.parse(JSON.stringify(await DF.lesen(c, pt2))), daten);
 });
 
 test("Eingaben-Export: Hinweis auf Inhalt und Verschlüsselung steht in der Leiste; Format und Passwortbindung unverändert", () => {

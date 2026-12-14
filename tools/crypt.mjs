@@ -1,18 +1,20 @@
 // Ver- und Entschlüsseln der Trainingsdaten (AES-256-GCM, Schlüssel per PBKDF2-SHA256 aus dem Passwort).
 // Kompatibel mit der Entschlüsselung im Browser (WebCrypto).
-// Aufruf:  SPUREN_PW=... node tools/crypt.mjs encrypt data.json data.enc.json
+// Aufruf:  SPUREN_PW=... node tools/crypt.mjs encrypt data.json data.enc.json [--v1]
 //          SPUREN_PW=... node tools/crypt.mjs decrypt data.enc.json data.json
-import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+// V9.99.89 datenformat-2.0: encrypt schreibt Format v2 (erst gzip, dann verschlüsseln, Auffüllung auf 64 KiB; Einzelheiten in tools/datenformat.mjs),
+// `--v1` das alte Format. decrypt liest beide. Vor dem Schreiben wird die neue Datei wieder geöffnet und mit der Eingabe verglichen; geschrieben wird erst in eine
+// Zwischendatei und dann umbenannt, damit eine unterbrochene Ausführung nie eine halbe data.enc.json hinterlässt.
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { ITER, ableiten, oeffnen, schliessen } from "./datenformat.mjs";
 
-const [mode, inp, out] = process.argv.slice(2);
+const [mode, inp, out, ...opt] = process.argv.slice(2);
 const pw = process.env.SPUREN_PW;
 if (!pw || !mode || !inp || !out) {
-  console.error("Aufruf: SPUREN_PW=... node tools/crypt.mjs encrypt|decrypt <ein> <aus>");
+  console.error("Aufruf: SPUREN_PW=... node tools/crypt.mjs encrypt|decrypt <ein> <aus> [--v1]");
   process.exit(2);
 }
-const ITER = 250000;
-const b64 = (b) => Buffer.from(b).toString("base64");
 const ub64 = (s) => Buffer.from(s, "base64");
 
 if (mode === "encrypt") {
@@ -21,19 +23,19 @@ if (mode === "encrypt") {
   if (existsSync(out)) {
     try { const old = JSON.parse(readFileSync(out, "utf8")); salt = ub64(old.salt); iter = old.iter; } catch {}
   }
-  const key = pbkdf2Sync(pw, salt, iter, 32, "sha256");
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", key, iv);
-  const ct = Buffer.concat([c.update(readFileSync(inp)), c.final(), c.getAuthTag()]);
-  writeFileSync(out, JSON.stringify({ v: 1, salt: b64(salt), iter, iv: b64(iv), ct: b64(ct) }));
-  console.log(`verschlüsselt: ${out} (${(ct.length / 1e6).toFixed(2)} MB)`);
+  const klar = readFileSync(inp);
+  try { JSON.parse(klar.toString("utf8")); } catch { console.error("Eingabe ist kein gültiges JSON – nichts geschrieben."); process.exit(1); }
+  const format = opt.includes("--v1") ? 1 : 2;
+  const key = ableiten(pw, salt, iter);
+  const p = schliessen(key, salt, iter, klar, format);
+  if (!oeffnen(JSON.parse(JSON.stringify(p)), key).equals(klar)) { console.error("Prüfung nach dem Verschlüsseln fehlgeschlagen – nichts geschrieben."); process.exit(1); }
+  const text = JSON.stringify(p), tmp = out + ".neu";
+  writeFileSync(tmp, text);
+  renameSync(tmp, out);
+  console.log(`verschlüsselt: ${out} (Format v${format}, ${(text.length / 1e6).toFixed(2)} MB)`);
 } else if (mode === "decrypt") {
   const p = JSON.parse(readFileSync(inp, "utf8"));
-  const key = pbkdf2Sync(pw, ub64(p.salt), p.iter, 32, "sha256");
-  const raw = ub64(p.ct);
-  const d = createDecipheriv("aes-256-gcm", key, ub64(p.iv));
-  d.setAuthTag(raw.subarray(raw.length - 16));
-  const pt = Buffer.concat([d.update(raw.subarray(0, raw.length - 16)), d.final()]);
+  const pt = oeffnen(p, ableiten(pw, ub64(p.salt), p.iter));
   writeFileSync(out, pt, { mode: 0o600 });             // Klartext nur für den eigenen Benutzer lesbar (Audit V6.4 C, N4)
   console.log(`entschlüsselt: ${out}`);
 } else {

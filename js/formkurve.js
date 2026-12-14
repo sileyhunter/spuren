@@ -376,7 +376,8 @@
   /** stand-1.0 (Silas 5.12.2026: «zeigen, seit wann das letzte Mal aktualisiert wurde», «die Seite scheint nicht aktualisiert zu haben»): wann die Daten zuletzt eingespielt wurden
    *  (D.updated «05.12.2026 07:04» und D.updated_lauf «Morgen-Update» / «Tag-Update» / «Nacht-Update»), wie alt das ist und wann das nächste Update ansteht.
    *  Die Uhrzeiten der Updates stehen in FK.UPDATE_ZEITEN (Morgen 07:00 und 11:00, Tag-Update zu jeder vollen Stunde um :15 von 08:15 bis 22:15, seit 5.12.2026 auch 11:15, Nacht 22:56); Läufe können sich um Minuten verspäten, darum «ca.».
-   *  «alt»: tagsüber (8–22 Uhr) mehr als 2,5 Stunden – dann ist ein Lauf ausgefallen. Nachts ist das Alter normal. */
+   *  «alt»: tagsüber (8–22 Uhr) mehr als 2,5 Stunden – dann ist ein Lauf ausgefallen. Nachts ist das Alter normal.
+   *  start-speicher-1.0 (V9.99.76): solange die Daten aus dem Speicher stammen und der Server noch nicht bestätigt hat, dass es keine neueren gibt (window.SPUREN_AUS_SPEICHER), steht nie «ausgefallen». */
   FK.UPDATE_ZEITEN = Object.freeze(["07:00", "08:15", "09:15", "10:15", "11:00", "11:15", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
   FK.standAlter = function (D, jetzt) {
     const m = D && typeof D.updated === "string" ? /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/.exec(D.updated.trim()) : null;
@@ -384,7 +385,7 @@
     const t = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]), ok = jetzt instanceof Date && isFinite(jetzt);
     const min = ok ? Math.round((jetzt - t) / 60000) : null, stunde = ok ? jetzt.getHours() : null;
     return { art: typeof D.updated_lauf === "string" && D.updated_lauf ? D.updated_lauf : null, uhr: `${m[4]}:${m[5]}`, datum: `${m[1]}.${m[2]}.`, heute: ok && t.toDateString() === jetzt.toDateString(),
-      min: min != null && min >= 0 ? min : null, alt: min != null && min > 150 && stunde >= 8 && stunde < 22, naechstes: ok ? FK.naechstesUpdate(jetzt) : null };
+      min: min != null && min >= 0 ? min : null, alt: min != null && min > 150 && stunde >= 8 && stunde < 22 && !(typeof window !== "undefined" && window.SPUREN_AUS_SPEICHER), naechstes: ok ? FK.naechstesUpdate(jetzt) : null };
   };
   FK.naechstesUpdate = function (jetzt) {
     const hm = (d) => d.getHours() * 60 + d.getMinutes(), jetztMin = hm(jetzt);

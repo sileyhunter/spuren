@@ -349,7 +349,7 @@ import shutil  # noqa: E402
 _t8 = tempfile.mkdtemp()
 _PW8 = "nur-ein-test-passwort"                      # erfunden – nie das Seitenpasswort
 os.makedirs(os.path.join(_t8, "tools")); os.makedirs(os.path.join(_t8, "work", "serien"))
-for _f in ("serienlib.mjs", "serien_crypt.mjs", "serien_pruefen.mjs", "crypt.mjs"):
+for _f in ("serienlib.mjs", "serien_crypt.mjs", "serien_pruefen.mjs", "crypt.mjs", "datenformat.mjs"):
     shutil.copy(os.path.join(ROOT, "tools", _f), os.path.join(_t8, "tools", _f))
 
 
@@ -518,7 +518,7 @@ check("Nacht-Update: Ernährungsprotokoll übernommen und Einnahmen der neuen Ak
 # ---------- V5.9.3 Eingaben direkt gespeichert (eingang/): einlesen, zusammenführen, prüfen, aufräumen (erfundene Werte) ----------
 _t9 = tempfile.mkdtemp()
 os.makedirs(os.path.join(_t9, "tools")); os.makedirs(os.path.join(_t9, "js"))
-for _f in ("eingang.mjs", "eingaben_lib.mjs", "crypt.mjs"):
+for _f in ("eingang.mjs", "eingaben_lib.mjs", "crypt.mjs", "datenformat.mjs"):
     shutil.copy(os.path.join(ROOT, "tools", _f), os.path.join(_t9, "tools", _f))
 shutil.copy(os.path.join(ROOT, "js", "eingang.js"), os.path.join(_t9, "js", "eingang.js"))
 
