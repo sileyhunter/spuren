@@ -120,7 +120,7 @@
     const sond = [];
     for (const l of E.lager || []) sond.push(sonder("lager", l.von, l.bis, "Trainingslager", "zelt", true));
     for (const u of E.urlaub || []) sond.push(sonder("urlaub", u.von, u.bis, u.notiz ? `Urlaub · ${u.notiz}` : "Urlaub", "sonne", true));
-    if (E.krank && E.krank.von && E.krank.bis) sond.push(sonder("krank", E.krank.von, E.krank.bis, "Krank", "warm", false));
+    if (E.krank && E.krank.von && E.krank.bis) sond.push(sonder("krank", E.krank.von, E.krank.bis, E.krank.grund === "verletzt" ? "Verletzt" : E.krank.grund === "pause" ? "Trainingspause" : "Krank", "warm", false));
     if (E.status && E.status.art === "krank" && E.status.ab) sond.push(sonder("krank", E.status.ab, h > E.status.ab ? h : E.status.ab, "Krank", "warm", false));
     const items = [], ph = [], alle = [];
     const letztes = R.filter((r) => r.date < h && r.date < (seg[0] ? seg[0].von : h)).pop();

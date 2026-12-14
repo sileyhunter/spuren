@@ -801,6 +801,8 @@ def planeinstellung_pruefen(e):
                 return "Status: Krankheit von und bis als Datum"
             if bis < von or (bis - von).days > 120:
                 return "Status: Krankheit bis nicht vor von, höchstens 120 Tage"
+            if k.get("grund") is not None and k.get("grund") not in ("krank", "verletzt", "pause"):   # V9.99.77 pause-rueckkehr-1.0 (gleiche Regel wie js/v75.js)
+                return "Status: Grund Krank, Verletzt oder Pause"
         return None
     if i == "pe-verpflegung":                            # V8.1.1 verpflegung-1.0: Produkte unterwegs/davor/danach, Glukose + Fruktose, höchstens g/h
         return verpflegung.einstellung_pruefen(e)

@@ -110,7 +110,7 @@ test("Plan: Erholung und Aufbau in V64UI.kontextFuer, Hinweise und Test-Sperre i
   assert.match(w, /KR\.testSperreBis/);
   assert.match(w, /im Testkalender verschieben/);
   assert.match(w, /Du bist krank: Tests nicht eingeplant/);
-  assert.match(w, /Rückkehr nach Krankheit: lockere Woche/);
+  assert.match(w, /Rückkehr nach \$\{GW\}: lockere Woche/, "pause-rueckkehr-1.0: Krankheit, Verletzung oder Pause (GW)");
 });
 
 test("Testkalender: automatische Krank-Sperre zählt als Kollision, bleibt aber nicht als manuelle Abwesenheit gespeichert", () => {
@@ -128,7 +128,7 @@ test("Testkalender: automatische Krank-Sperre zählt als Kollision, bleibt aber 
 test("Status-Blatt: beim Wechsel Krank → Aktiv wird die Krankheit festgehalten und der Plan neu gerechnet; Toast nennt die Regel", () => {
   const u = R("js/v75-ui.js"), m = u.slice(u.indexOf("M.status = "));
   assert.match(m, /jetzt\.art === "krank"/);
-  assert.match(m, /krank: \{ von: jetzt\.ab, bis: V64\(\)\.addDays\(heute\(\), -1\) \}/);
+  assert.match(m, /krank: Object\.assign\(\{ von: jetzt\.ab, bis: V64\(\)\.addDays\(heute\(\), -1\) \}/);
   assert.match(m, /krankText\(V75\(\)\.krankPlan\(M\.einstellungen\(\), heute\(\)\)\)/);
   assert.ok(m.includes('ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute()'));
   const py = R("tools/merge_daily.py");

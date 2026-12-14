@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { halbdistanz: "halbdistanz-lang-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -665,8 +665,15 @@
   /* ---------------- Wochenvorschlag (wochenplan-1.2) ---------------- */
   /** Längste Einheit je Phase (Minuten). Erholungswoche: 70 %. Taper und Woche mit B-Rennen wie Taper. */
   V64.LANG = { Grundlage: { rad: 210, lauf: 90 }, Aufbau: { rad: 270, lauf: 110 }, Wettkampfspezifisch: { rad: 330, lauf: 135 }, Taper: { rad: 150, lauf: 70 } };
-  const langFuer = (phase, erh) => {
-    const L = V64.LANG[phase] || (String(phase).startsWith("B-Rennen") ? V64.LANG.Taper : V64.LANG.Grundlage);
+  /** V9.99.77 halbdistanz-lang-1.0 (Plan-Qualität, Befund 13.12.2026, Punkt 1): die Obergrenzen oben sind für die Langdistanz (180 km Rad, Marathon) gebaut. Für ein 70.3 (90 km Rad, Halbmarathon) sind
+   *  Rad 330 und Lauf 135 min in der wettkampfspezifischen Phase zu viel Umfang an Land, der dem Schwimmen und der Erholung fehlt; ein langer Lauf über 2 h bringt bei einem Halbmarathon-Teil keinen
+   *  Nutzen mehr (eigene Festlegung nach gängiger Praxis für die Halbdistanz: längste Ausfahrt 4–4,5 h, längster Lauf 1,5–2 h). Gilt nur in dieser Phase und nur für ein A-Rennen der Klasse Halbdistanz. */
+  V64.LANG_KLASSE = { halb: { Wettkampfspezifisch: { rad: 270, lauf: 120 } } };
+  /** Distanzklasse eines Rennens: die eingetragene Klasse, sonst «halb» nur bei eindeutigem Namen (70.3, Halbdistanz); sonst null – nie geraten. */
+  V64.rennKlasse = (r) => (r && r.klasse && r.klasse !== "eigen" ? r.klasse : r && /70\.3|halbdistanz|half(?![- ]?marathon)/i.test(String(r.name || r.short || "")) ? "halb" : null);
+  const langFuer = (phase, erh, klasse) => {
+    const L0 = V64.LANG[phase] || (String(phase).startsWith("B-Rennen") ? V64.LANG.Taper : V64.LANG.Grundlage), K = klasse && V64.LANG_KLASSE[klasse] && V64.LANG_KLASSE[klasse][phase];
+    const L = K ? { rad: Math.min(L0.rad, K.rad), lauf: Math.min(L0.lauf, K.lauf) } : L0;
     return erh ? { rad: r15(L.rad * 0.7), lauf: r5(L.lauf * 0.7) } : L;
   };
   /** Anzahl Einheiten je Sportart nach Wochenstunden. */
@@ -703,7 +710,8 @@
     // V9.90.0 trainingslager-1.0: in einer Lagerwoche (c.lager = Faktor > 1) längere lange Ausfahrt (+25 %) und längerer langer Lauf (+10 %, die Aufbau-Grenze bleibt), lockere Rad-Ausfahrt bis 2 h 30 min
     // und – bleibt Rad-Zeit übrig – eine lockere Rad-Einheit am Montag (Doppeltag statt freiem Tag)
     const lagerW = isNum(c.lager) && c.lager > 1 && !erh && !taper;
-    const LANG0 = langFuer(phase, erh), LANG = lagerW ? { rad: r15(LANG0.rad * 1.25), lauf: r5(LANG0.lauf * 1.1) } : LANG0;
+    const klasseA = V64.rennKlasse((c.rennen || []).filter((r) => r && r.prio === "A" && r.date >= woche).sort((x, y) => x.date.localeCompare(y.date))[0]);
+    const LANG0 = langFuer(phase, erh, klasseA), LANG = lagerW ? { rad: r15(LANG0.rad * 1.25), lauf: r5(LANG0.lauf * 1.1) } : LANG0;
     const A = c.aufteilung || V64.AUFTEILUNG, N = V64.anzahl(H), hinweise = [];
     const min = { schwimm: H * 60 * A.schwimm, rad: H * 60 * A.rad, lauf: H * 60 * A.lauf };
     const o = (d, extra) => Object.assign({ d, phase, css_s: c.css_s, kurz: taper || erh }, extra || {});
@@ -928,20 +936,20 @@
       });
     }
     // V9.99.25 krank-rueckkehr-1.0: Rückkehr nach Krankheit (c.krank = V75.krankWoche): lockere Woche, Aufbau, Test erst später
-    const KR = c.krank || null;
+    const KR = c.krank || null, GW = KR && KR.grund === "verletzt" ? "Verletzung" : KR && KR.grund === "pause" ? "Pause" : "Krankheit";   // pause-rueckkehr-1.0: dieselben Wochen nach einer Verletzung oder Pause
     if (KR && KR.aktuell) hinweise.push("Du bist krank: Tests nicht eingeplant, bis die Rückkehr klar ist – nach der Krankheit gilt eine lockere Rückkehr");
-    else if (KR && KR.erholung) hinweise.push(KR.art === "lang" ? "Rückkehr nach längerer Krankheit: lockere Woche, nichts Hartes, nichts Langes – der Test kommt in der zweiten leichten Woche"
-      : "Rückkehr nach Krankheit: lockere Woche, nichts Hartes, nichts Langes – Belastung erst danach wieder aufbauen");
-    else if (KR && KR.entfaellt && !c.erholung) hinweise.push(KR.aufbau ? "Nach der Krankheit: die ohnehin geplante Erholungswoche entfällt – du hattest schon zwei lockere Wochen. Etwas weniger Umfang, Belastung Schritt für Schritt wieder aufbauen; der Zyklus beginnt hier neu"
-      : "Nach der Krankheit: die ohnehin geplante Erholungswoche entfällt – du hattest schon lockere Wochen. Etwas weniger Umfang, dann wieder nach Plan");
-    else if (KR && KR.aufbau && !c.erholung) hinweise.push("Nach der Krankheit: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen");
+    else if (KR && KR.erholung) hinweise.push(KR.art === "lang" ? `Rückkehr nach längerer ${GW}: lockere Woche, nichts Hartes, nichts Langes – der Test kommt in der zweiten leichten Woche`
+      : `Rückkehr nach ${GW}: lockere Woche, nichts Hartes, nichts Langes – Belastung erst danach wieder aufbauen`);
+    else if (KR && KR.entfaellt && !c.erholung) hinweise.push(KR.aufbau ? `Nach der ${GW}: die ohnehin geplante Erholungswoche entfällt – du hattest schon zwei lockere Wochen. Etwas weniger Umfang, Belastung Schritt für Schritt wieder aufbauen; der Zyklus beginnt hier neu`
+      : `Nach der ${GW}: die ohnehin geplante Erholungswoche entfällt – du hattest schon lockere Wochen. Etwas weniger Umfang, dann wieder nach Plan`);
+    else if (KR && KR.aufbau && !c.erholung) hinweise.push(`Nach der ${GW}: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
     const tests = (c.tests || []).filter((t) => t && t.date >= woche && t.date <= add(woche, 6) && !t.done).sort((a, b) => a.date.localeCompare(b.date));
     let testPlus = 0;                                                          // V9.92.0: um so viele Minuten machen die Tests die Woche länger (für den Hinweis unten)
     for (const t of tests) {
       if (KR && KR.testSperreBis && t.date >= KR.testSperreVon && t.date <= KR.testSperreBis && !t.erledigt) {       // krank-rueckkehr-1.0: nach der Krankheit noch kein Test – nichts wird still verschoben, der Testkalender zeigt Widerspruch und Vorschlag
-        hinweise.push(`${t.kind === "css" ? "CSS-Test" : t.kind === "check" ? "Laktat-Kurzcheck" : "Stufentest"} am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (${KR.aktuell ? "du bist krank" : "Rückkehr nach Krankheit, Test frühestens ab " + (+KR.testAb.slice(8)) + "." + (+KR.testAb.slice(5, 7)) + "."}) – im Testkalender verschieben`);
+        hinweise.push(`${t.kind === "css" ? "CSS-Test" : t.kind === "check" ? "Laktat-Kurzcheck" : "Stufentest"} am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (${KR.aktuell ? "du bist krank" : "Rückkehr nach " + GW + ", Test frühestens ab " + (+KR.testAb.slice(8)) + "." + (+KR.testAb.slice(5, 7)) + "."}) – im Testkalender verschieben`);
         continue;
       }
       if (NR && NR.stufe === "frei" && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (Woche nach ${NR.name}) – im Testkalender verschieben`); continue; }

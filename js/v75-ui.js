@@ -192,7 +192,10 @@
       if (art === jetzt.art) { V59().schliessen(); return; }
       ov.querySelectorAll("button").forEach((x) => (x.disabled = true));
       // V9.99.25 krank-rueckkehr-1.0: von «Krank» zurück auf «Aktiv» hält die Seite die Krankheit fest (von = «Krank ab», bis = gestern); daraus folgen die lockere Rückkehrwoche und die Testsperre
-      const krankVon = art === "aktiv" && jetzt.art === "krank" && jetzt.ab && jetzt.ab < heute() ? { krank: { von: jetzt.ab, bis: V64().addDays(heute(), -1) } } : null;
+      // V9.99.77 pause-rueckkehr-1.0: ebenso von «Verletzt» oder «Trainingspause» nach mindestens 7 Tagen (mit dem Grund; kürzere Pausen ändern den Plan nicht)
+      const tageAb = jetzt.ab ? Math.round((Date.parse(heute() + "T12:00:00Z") - Date.parse(jetzt.ab + "T12:00:00Z")) / 864e5) : 0, K = V75().KRANK;
+      const krankVon = art === "aktiv" && jetzt.ab && jetzt.ab < heute() && (jetzt.art === "krank" || ((jetzt.art === "verletzt" || jetzt.art === "pause") && tageAb >= K.pause_mittel_ab))
+        ? { krank: Object.assign({ von: jetzt.ab, bis: V64().addDays(heute(), -1) }, jetzt.art === "krank" ? null : { grund: jetzt.art }) } : null;
       const felder = art === "aktiv" ? Object.assign({ art }, krankVon) : { art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() };
       let f = await sichern("pe-status", felder, true);
       if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();

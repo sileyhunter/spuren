@@ -6,6 +6,8 @@ Geprüft wird im Browser (derselbe Code wie auf dem iPhone, nicht der Simulator)
    höchsten Belastungswoche davor (taper-von-ist-1.0); Plan-Seite und Phasenblatt öffnen ohne Konsolenfehler.
 2. Krank-Rückkehr (krank-rueckkehr-2.0): Profil → Status «Krank» am Mittwoch, nach drei Tagen am Samstag wieder «Aktiv» (feste Uhr): die Rückkehrwoche und die Woche danach sind Erholung,
    an Land nichts Hartes (keine Schlüsseleinheit, keine lange Einheit über Rad 90 / Lauf 45 min), der Hinweis «nichts Hartes, nichts Langes» steht in der Woche, Toast nennt die lockere Woche.
+3. Pause-Rückkehr (pause-rueckkehr-1.0, V9.99.72): Status «Trainingspause» zehn Tage, dann «Aktiv»: Toast nennt die Pause, der Grund «pause» wird festgehalten, die Rückkehrwoche ist
+   locker (Hinweis «Rückkehr nach Pause»); eine Pause unter 7 Tagen ändert den Plan nicht.
 Fehler: Exit-Code 1 und Liste der Schritte."""
 import importlib.util
 import pathlib
@@ -142,6 +144,61 @@ def main():
                 land = [e for e in w["e"] if e["sport"] in ("rad", "lauf") and not e["test"]]
                 pruefe(f"{farbe}: Rückkehr – Woche {w['mo']} ohne Schlüsseleinheit an Land", not any(e["schluessel"] for e in land), str([e["titel"] for e in land if e["schluessel"]]))
                 pruefe(f"{farbe}: Rückkehr – Woche {w['mo']}: Rad höchstens 90, Lauf höchstens 45 min", all(e["dauer"] <= (90 if e["sport"] == "rad" else 45) for e in land), str([(e["titel"], e["dauer"]) for e in land if e["dauer"] > (90 if e["sport"] == "rad" else 45)]))
+
+            # ---- 3. Pause-Rückkehr (pause-rueckkehr-1.0): «Trainingspause» ab Samstag 19.12., nach zehn Tagen am Dienstag 29.12. wieder «Aktiv»: eine lockere Woche, Text nennt die Pause
+            s.locator("#nav-profil").click()
+            s.wait_for_selector("[data-pf-status]", timeout=8000)
+            s.locator("[data-pf-status]").click()
+            s.wait_for_selector("[data-pe-st]", timeout=8000)
+            s.locator('[data-pe-st="pause"]').click()
+            s.wait_for_function("window.V75UI.statusJetzt().art === 'pause'", timeout=15000)
+            ab = s.evaluate("window.V75UI.statusJetzt().ab")
+            pruefe(f"{farbe}: Pause – ab Samstag 19.12. gespeichert", ab == "2026-12-19", str(ab))
+            ctx.clock.set_fixed_time("2026-12-29T08:00:00+01:00")                      # Dienstag: zehn Tage Pause (19. bis 28.12.)
+            s.reload()
+            s.wait_for_selector("#map canvas", state="attached", timeout=15000)
+            s.wait_for_timeout(900)
+            s.locator("#nav-profil").click()
+            s.wait_for_selector("[data-pf-status]", timeout=8000)
+            s.locator("[data-pf-status]").click()
+            s.wait_for_selector("[data-pe-st]", timeout=8000)
+            s.locator('[data-pe-st="aktiv"]').click()
+            s.wait_for_function("window.V75UI.statusJetzt().art === 'aktiv'", timeout=15000)
+            s.wait_for_timeout(900)
+            toast = s.locator(".toast, #toast, [role=status]").all_inner_texts()
+            pruefe(f"{farbe}: Pause – Toast nennt Pause und lockere Rückkehrwoche", any("Pause" in t and "lockere Rückkehrwoche" in t and "Krankheit" not in t for t in toast), str(toast)[:240])
+            s.screenshot(path=str(BILDER / f"pause-rueckkehr{suffix}.png"))
+            E = s.evaluate("window.V75UI.einstellungen().krank")
+            pruefe(f"{farbe}: Pause – 19. bis 28.12. mit Grund «pause» festgehalten", E and E["von"] == "2026-12-19" and E["bis"] == "2026-12-28" and E.get("grund") == "pause", str(E))
+            Wp = s.evaluate(LAND_JS, [["2026-12-28"], "2026-12-29"])
+            for w in Wp:
+                pruefe(f"{farbe}: Pause – Woche {w['mo']} ist Erholung", w["erh"], str(w["erh"]))
+                pruefe(f"{farbe}: Pause – Woche {w['mo']} nennt «Rückkehr nach Pause» und «nichts Hartes, nichts Langes»", any("Rückkehr nach Pause" in h and "nichts Hartes, nichts Langes" in h for h in w["hinweise"]), str(w["hinweise"])[:240])
+                land = [e for e in w["e"] if e["sport"] in ("rad", "lauf") and not e["test"]]
+                pruefe(f"{farbe}: Pause – Woche {w['mo']} ohne Schlüsseleinheit an Land", not any(e["schluessel"] for e in land), str([e["titel"] for e in land if e["schluessel"]]))
+                pruefe(f"{farbe}: Pause – Woche {w['mo']}: Rad höchstens 90, Lauf höchstens 45 min", all(e["dauer"] <= (90 if e["sport"] == "rad" else 45) for e in land), str([(e["titel"], e["dauer"]) for e in land if e["dauer"] > (90 if e["sport"] == "rad" else 45)]))
+            # kurze Pause (unter 7 Tagen) ändert den Plan nicht: Status Pause am 29.12., Aktiv am 2.1. (4 Tage) – kein Datensatz, keine Rückkehrwoche
+            s.locator("#nav-profil").click()
+            s.wait_for_selector("[data-pf-status]", timeout=8000)
+            s.locator("[data-pf-status]").click()
+            s.wait_for_selector("[data-pe-st]", timeout=8000)
+            s.locator('[data-pe-st="pause"]').click()
+            s.wait_for_function("window.V75UI.statusJetzt().art === 'pause'", timeout=15000)
+            ctx.clock.set_fixed_time("2027-01-02T08:00:00+01:00")
+            s.reload()
+            s.wait_for_selector("#map canvas", state="attached", timeout=15000)
+            s.wait_for_timeout(900)
+            s.locator("#nav-profil").click()
+            s.wait_for_selector("[data-pf-status]", timeout=8000)
+            s.locator("[data-pf-status]").click()
+            s.wait_for_selector("[data-pe-st]", timeout=8000)
+            s.locator('[data-pe-st="aktiv"]').click()
+            s.wait_for_function("window.V75UI.statusJetzt().art === 'aktiv'", timeout=15000)
+            s.wait_for_timeout(900)
+            toast = s.locator(".toast, #toast, [role=status]").all_inner_texts()
+            pruefe(f"{farbe}: kurze Pause (4 Tage) – keine Rückkehrwoche im Toast", not any("lockere Rückkehrwoche" in t for t in toast), str(toast)[:200])
+            E = s.evaluate("window.V75UI.einstellungen().krank")
+            pruefe(f"{farbe}: kurze Pause (4 Tage) – nichts festgehalten", not E or E.get("grund") != "pause" or E.get("von") != "2026-12-29", str(E))
             ctx.close()
 
         lauf("dark", "")

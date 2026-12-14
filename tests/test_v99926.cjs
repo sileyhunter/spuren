@@ -22,7 +22,7 @@ test("Gespeicherte Woche: Hinweis «steht noch in deiner gespeicherten Woche» s
 });
 
 test("Aufbau-Hinweis nur, wenn die Woche nicht schon eine Erholungswoche ist", () => {
-  assert.match(R("js/v64.js"), /KR\.aufbau && !c\.erholung\) hinweise\.push\("Nach der Krankheit:/);
+  assert.match(R("js/v64.js"), /KR\.aufbau && !c\.erholung\) hinweise\.push\(`Nach der \$\{GW\}:/);
 });
 
 test("Doku und Service Worker", () => {

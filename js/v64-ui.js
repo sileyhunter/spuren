@@ -116,6 +116,9 @@
         erholung = false; stunden = halbK(roh * (krankW.aufbau ? P75.KRANK.aufbau_faktor : P75.KRANK.folge_faktor));
         krankW = Object.assign({}, krankW, { entfaellt: true });
       }
+      // V9.99.77 pause-rueckkehr-1.0: die Woche nach der Aufbauwoche (85 %) steigt nicht gleich wieder auf den vollen Wert der Rampe – sonst springt der Umfang nach einer langen Pause von 5,8 auf 8,3 h (+43 %,
+      // die Rampe der Seite erlaubt +10 % bzw. +0,5 h). Wie in der Zeile oben × 0,92, nur in dieser einen Woche nach langer Pause (ab 14 Tage, Erholung in dieser Woche, Rennen, Taper und Lager gehen vor).
+      else if (krankW.folge && krankP.aufbau && V.addDays(krankP.aufbau, 7) === mo && !erholung && !(nachR && !nachR.rennwoche)) stunden = halbK(stunden * P75.KRANK.folge_faktor);
     }
     const wahl = V.wahl(wahlEintrag(), S && S.haupt ? S.haupt.date : null, mo), basisModell = V.modellFuer(wahl, mo);
     // V8.5 automatisch-1.0 (js/v85.js, js/v85-ui.js): mit «Automatisch» je Woche Verteilung und Zahl harter Einheiten an Land aus Phase, Zeit, Verträglichkeit

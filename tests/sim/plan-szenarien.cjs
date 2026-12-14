@@ -92,60 +92,40 @@ function unterschied(Wa, Wb) {
   return { weg: [...a].filter((x) => !b.has(x)), neu: [...b].filter((x) => !a.has(x)) };
 }
 
-async function krank(tage, beginnWt, name, id) {
+async function krank(tage, beginnWt, name, id, grund) {
   // Beginn mitten in der Woche (Mittwoch 13.1.2027 = Woche 4); Spiel bis dahin, dann «Krank», dann die Tage ohne Aktivität, dann «Aktiv» (die Seite hält die Krankheit {von, bis} fest)
-  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]);
+  // grund (V9.99.77 pause-rueckkehr-1.0): «verletzt» oder «pause» statt «krank»; ab 7 Tagen hält die Seite auch dann {von, bis, grund} fest (unter 7 Tagen nichts)
+  const art = grund || "krank", sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]), wort = { krank: "Krankheit", verletzt: "Verletzung", pause: "Pause" }[art];
   const beginn = addDays("2027-01-11", beginnWt - 1);
   await spiele(sim, START, addDays(beginn, -1));
   sim.S.tag(beginn, "07:00");
   const vorher = P.wochenListe(sim, P.montag(beginn), 8);
-  await statusSetzen(sim, "krank", beginn);
+  await statusSetzen(sim, art, beginn);
   const waehrend = P.wochenListe(sim, P.montag(beginn), 1);
   const ende = addDays(beginn, tage - 1), rueck = addDays(ende, 1), m = [];
   // solange du krank bist: ab dem Krankheitstag keine Einheit an Land oder im Wasser
   for (const t of waehrend[0].tage) if (t.date >= beginn && t.E.some((e) => P.LAND(e) || e.sport === "schwimm")) m.push({ regel: "E3", schwere: "fehler", woche: P.montag(beginn), text: `${t.date.slice(5)}: Training an einem kranken Tag` });
   await spiele(sim, beginn, ende, { ausfuehren: () => [], ampel: () => "ignorieren" });
   sim.S.tag(rueck, "07:00");
-  await statusSetzen(sim, "aktiv", null, { von: beginn, bis: ende });
-  const W = P.wochenListe(sim, P.montag(rueck), 8), KP = sim.win.V75.krankPlan(sim.win.V75UI.einstellungen(), rueck);
+  await statusSetzen(sim, "aktiv", null, art === "krank" || tage >= sim.win.V75.KRANK.pause_mittel_ab ? Object.assign({ von: beginn, bis: ende }, art === "krank" ? null : { grund: art }) : null);
+  const W = P.wochenListe(sim, P.montag(rueck), 8), KP = sim.win.V75.krankPlan(sim.win.V75UI.einstellungen(), rueck) || { art: "keine", erholung: [], sperreBis: addDays(rueck, -1), testAb: rueck, aufbau: null };
+  if (art !== "krank" && tage < sim.win.V75.KRANK.pause_mittel_ab && KP.art !== "keine") m.push({ regel: "E1", schwere: "fehler", woche: P.montag(rueck), text: `kurze ${wort} (${tage} Tage) löst eine Rückkehrregel aus` });
   const moR = P.montag(rueck);
   m.push(...P.pruefeTests(W, { sperre: [beginn, KP.sperreBis] }), ...P.pruefeAufbau(W.slice(0, 5), {}), ...P.pruefeVerteilung(W, { koppel: false }), ...P.pruefeStabil(W));
   // Erwartung der Seite (V75.KRANK): kurz (1–2 Tage) = weiter nach Plan, 2 Tage kein Test; mittel (3–6) = Rückkehrwoche locker; lang (ab 7) = zwei lockere Wochen, Test in der zweiten, danach weniger Umfang
   const alle = W.flatMap((w) => w.tage), erholungsTage = alle.filter((t) => W.find((w) => w.mo === P.montag(t.date)) && KP.erholung.includes(P.montag(t.date)) && t.date >= rueck);
   for (const t of erholungsTage) for (const e of t.E) if (P.LAND(e) && !e.test && (e.stufe === "hart" || e.stufe === "mittel" || (e.lang && e.dauer > (e.sport === "rad" ? 95 : 50)))) m.push({ regel: "E1", schwere: "fehler", woche: P.montag(t.date), text: `${t.date.slice(5)}: ${e.titel} ${e.dauer}' in der lockeren Rückkehrwoche («nichts Hartes, nichts Langes»)` });
-  if (KP.art === "kurz") for (const t of alle.filter((x) => x.date >= rueck).slice(0, 2)) for (const e of t.E) if (P.LAND(e) && (e.stufe === "hart" || e.lang)) m.push({ regel: "E1", schwere: "hinweis", woche: moR, text: `${t.date.slice(5)}: ${e.titel} gleich am ersten oder zweiten Tag nach ${tage} Tagen Krankheit (die Seite plant dort bewusst weiter; der Coach fragt beim Check-in)` });
+  if (KP.art === "kurz") for (const t of alle.filter((x) => x.date >= rueck).slice(0, 2)) for (const e of t.E) if (P.LAND(e) && (e.stufe === "hart" || e.lang)) m.push({ regel: "E1", schwere: "hinweis", woche: moR, text: `${t.date.slice(5)}: ${e.titel} gleich am ersten oder zweiten Tag nach ${tage} Tagen ${wort} (die Seite plant dort bewusst weiter; der Coach fragt beim Check-in)` });
   const vorH = Math.max(...vorher.slice(0, 3).filter((w) => !w.erh && !w.fehlt).map((w) => P.stunden(w)), 0);
   const nachErh = W.filter((w) => !KP.erholung.includes(w.mo) && w.mo > (KP.erholung[KP.erholung.length - 1] || moR) && !w.fehlt);
   for (const mo of KP.erholung) { const w = W.find((x) => x.mo === mo); if (w && !w.erh) m.push({ regel: "E2", schwere: "fehler", woche: mo, text: `Rückkehrwoche ohne Erholung (${P.stunden(w).toFixed(1)} h)` }); if (w && P.stunden(w) > 0.75 * vorH && !(w.mo === P.montag(rueck) && P.tageAbstand(w.mo, rueck) > 0)) m.push({ regel: "E2", schwere: "fehler", woche: mo, text: `Rückkehrwoche ${P.stunden(w).toFixed(1)} h, erwartet höchstens 75 % von ${vorH.toFixed(1)} h` }); }
   if (KP.art === "lang" && nachErh[0] && P.stunden(nachErh[0]) > 0.9 * vorH) m.push({ regel: "E2", schwere: "fehler", woche: nachErh[0].mo, text: `Aufbauwoche ${P.stunden(nachErh[0]).toFixed(1)} h, erwartet höchstens 90 % von ${vorH.toFixed(1)} h` });
   if (KP.art === "lang" && nachErh[0] && P.stunden(nachErh[0]) < 0.5 * vorH) m.push({ regel: "E2", schwere: "hinweis", woche: nachErh[0].mo, text: `Aufbauwoche ${P.stunden(nachErh[0]).toFixed(1)} h = ${Math.round(100 * P.stunden(nachErh[0]) / vorH)} % von ${vorH.toFixed(1)} h (sehr zurückhaltend)` });
   const nT = einsatz(W.slice(0, 4), (e) => e.test).length;
-  const beleg = `Krank ab ${WT[wochentag(beginn)]} ${beginn.slice(5)} (${tage} Tage, «${KP.art}»), Rückkehr ${WT[wochentag(rueck)]} ${rueck.slice(5)} · ohne Krankheit ${liste(vorher.slice(0, 5))} → mit ${liste(W.slice(0, 6))}`;
-  return zeile(id, "E Ereignisse", name, "keine Einheit an kranken Tagen; Rückkehrwoche(n) locker (nichts Hartes, nichts Langes), Tests erst nach der Sperre; ab 7 Tagen zwei leichte Wochen, dann Aufbau mit weniger Umfang",
+  const beleg = `${{ krank: "Krank", verletzt: "Verletzt", pause: "Pause" }[art]} ab ${WT[wochentag(beginn)]} ${beginn.slice(5)} (${tage} Tage, «${KP.art}»), Rückkehr ${WT[wochentag(rueck)]} ${rueck.slice(5)} · ohne Krankheit ${liste(vorher.slice(0, 5))} → mit ${liste(W.slice(0, 6))}`;
+  return zeile(id, "E Ereignisse", name, art === "krank" ? "keine Einheit an kranken Tagen; Rückkehrwoche(n) locker (nichts Hartes, nichts Langes), Tests erst nach der Sperre; ab 7 Tagen zwei leichte Wochen, dann Aufbau mit weniger Umfang"
+      : "ab dem Tag der Pause keine Einheiten; ab 7 Tagen wie nach einer Krankheit: 7–13 Tage eine lockere Rückkehrwoche, ab 14 Tagen zwei lockere Wochen mit dem Test in der zweiten, dann weniger Umfang; unter 7 Tagen weiter nach Plan",
     `${W.slice(0, 5).map((w) => P.stunden(w).toFixed(1) + (w.erh ? "E" : "")).join(" / ")} h; ${nT} Tests in den ersten 4 Wochen`, beleg, m, { sim, W, vorher });
-}
-
-async function pauseVerletzung(art, tage, name, id) {
-  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]);
-  const beginn = "2027-01-13";
-  await spiele(sim, START, addDays(beginn, -1));
-  sim.S.tag(beginn, "07:00");
-  const vorher = P.wochenListe(sim, P.montag(beginn), 8);
-  await statusSetzen(sim, art, beginn);
-  const ende = addDays(beginn, tage - 1), rueck = addDays(ende, 1);
-  await spiele(sim, beginn, ende, { ausfuehren: () => [], ampel: () => "ignorieren" });
-  sim.S.tag(rueck, "07:00");
-  await statusSetzen(sim, "aktiv");
-  const W = P.wochenListe(sim, P.montag(rueck), 8), m = [];
-  const vorH = Math.max(...vorher.slice(0, 3).filter((w) => !w.erh).map((w) => P.stunden(w)), 0), moR = P.montag(rueck);
-  m.push(...P.pruefeAufbau(W.slice(0, 5), {}), ...P.pruefeVerteilung(W, { koppel: false }), ...P.pruefeStabil(W));
-  const erste = W[0].tage.filter((t) => t.date >= rueck).slice(0, 2);
-  for (const t of erste) for (const e of t.E) if (P.LAND(e) && (e.stufe === "hart" || e.lang)) m.push({ regel: "E1", schwere: "fehler", woche: moR, text: `${t.date.slice(5)}: ${e.titel} an einem der ersten zwei Tage nach der Pause` });
-  const erstW = W.find((w) => w.mo > rueck || w.mo === moR && rueck === moR);
-  if (tage >= 7 && erstW && P.stunden(erstW) > 0.85 * vorH) m.push({ regel: "E2", schwere: "hinweis", woche: erstW.mo, text: `erste volle Woche nach ${tage} Tagen Pause ${P.stunden(erstW).toFixed(1)} h, vorher ${vorH.toFixed(1)} h (erwartet deutlich weniger)` });
-  if (tage >= 14) for (const w of W.slice(0, 6)) for (const t of w.tage) for (const e of t.E) if (e.test && t.date < addDays(rueck, 14)) m.push({ regel: "T4", schwere: /stufentest/.test(e.test) ? "fehler" : "hinweis", woche: w.mo, text: `${e.titel} (${t.date.slice(5)}) innerhalb von 14 Tagen nach der Pause` });
-  return zeile(id, "E Ereignisse", name, "ab dem Tag der Pause keine Einheiten; nach der Rückkehr nichts Hartes oder Langes in den ersten 2 Tagen, weniger Umfang als davor, kein früher Test",
-    `${W.slice(0, 5).map((w) => P.stunden(w).toFixed(1)).join(" / ")} h`, `Status «${art}» ab ${beginn.slice(5)} (${tage} Tage) · vorher ${liste(vorher.slice(0, 3))} → nachher ${liste(W.slice(0, 6))}`, m, { sim, W, vorher });
 }
 
 async function urlaub(von, bis, name, id) {
@@ -380,8 +360,9 @@ const ALLE = [
   () => krank(3, 3, "Krank ab Mittwoch, 3 Tage (Rückkehr Samstag)", "E1"),
   () => krank(14, 3, "Krank ab Mittwoch, 2 Wochen (Rückkehr Mittwoch)", "E2"),
   () => krank(2, 3, "Krank ab Mittwoch, 2 Tage (kurz)", "E3"),
-  () => pauseVerletzung("verletzt", 21, "Verletzt ab Mittwoch, 3 Wochen", "E4"),
-  () => pauseVerletzung("pause", 10, "Trainingspause ab Mittwoch, 10 Tage", "E5"),
+  () => krank(21, 3, "Verletzt ab Mittwoch, 3 Wochen", "E4", "verletzt"),
+  () => krank(10, 3, "Trainingspause ab Mittwoch, 10 Tage", "E5", "pause"),
+  () => krank(5, 3, "Trainingspause ab Mittwoch, 5 Tage (kurz)", "E15", "pause"),
   () => urlaub("2027-03-08", "2027-03-14", "Urlaub 1 Woche (Mo–So)", "E6"),
   () => urlaub("2027-03-06", "2027-03-19", "Urlaub 2 Wochen (Sa–Fr)", "E7"),
   () => lager("2027-03-06", "2027-03-20", 130, "Trainingslager 2 Wochen (130 %, Sa–Sa)", "E8"),
