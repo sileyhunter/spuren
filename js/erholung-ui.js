@@ -281,7 +281,7 @@
       /* V9.99.68 monitoring-enduco-1.0: flache Zeilen wie enduco (Punkt, Name, Zahl, Veränderung in der Farbe der Reihe); «seit …» steht im aria-label und als Tooltip */
       const liste = `<ul class="mo-liste">${rows.map(([k, name, farbe, v]) => {
         const d = s.d[k], zahlText = v == null ? "–" : v < 0 ? `−${Math.abs(v)}` : String(v);
-        return `<li><button type="button" class="td-kz mo-z" data-er-m="${k}" aria-pressed="${SM.fokus === k}" style="--kzc:var(${farbe})" title="${esc(seit(d))}" aria-label="${esc(`${name} ${zahlText}, ${seit(d)}`)}">`
+        return `<li><button type="button" class="td-kz mo-z" data-er-m="${k}" aria-pressed="${SM.fokus === k}" style="--kzc:var(${farbe});--kzt:var(${farbe}-t)" title="${esc(seit(d))}" aria-label="${esc(`${name} ${zahlText}, ${seit(d)}`)}">`
           + `<i class="ab-punkt" aria-hidden="true"></i><b class="td-kn">${esc(name)}</b><span class="td-kw"><b>${esc(zahlText)}</b></span><span class="mo-d">${d == null ? "" : esc(ER().deltaText(d))}</span></button></li>`;
       }).join("")}</ul>`;
       const tl = `<div class="mo-tl"><span class="mo-tl-k">Trainingslast</span><small>${esc(ER().datumLang(s.date, false))}</small><span class="mo-tl-w"><b>${s.last == null ? "–" : s.last}</b><i>TL</i></span></div>`;

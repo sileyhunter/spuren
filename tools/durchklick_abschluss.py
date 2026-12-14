@@ -3,11 +3,14 @@
 Aufruf im Repository: python3 -I tools/durchklick_abschluss.py [Ordner für Bilder]
 Geprüft wird (dunkel und hell):
  A. Farbkontrast: kein sichtbarer Text einer Hauptansicht oder eines Blatts unter 3 : 1 gegen seinen Hintergrund (fängt falsch zugeordnete Farbvariablen,
-    zum Beispiel helle Werte im dunklen Block, die Kartentitel dunkel auf dunkel machten).
+    zum Beispiel helle Werte im dunklen Block, die Kartentitel dunkel auf dunkel machten). Texte auf Verläufen oder Bildern (Kopfstreifen der Blätter
+    Training Status, Trainingsdaten, Monitoring) werden an den echten Pixeln gemessen: Text unsichtbar schalten, Bild aufnehmen, Hintergrund unter dem
+    Text ablesen (V9.99.83, abschluss-2.0; vorher übersprungen, deshalb blieben die Veränderungswerte des Monitoring-Blatts hell auf Weiss unentdeckt).
  B. «Training planen»: Titel und Datum der ersten Schritte stehen mittig wie in allen anderen Blättern (22 px, Gewicht 650).
  C. Briefing einer gesperrten Einheit: die Chip-Reihe (Datum, Festlegen, Entsperren) bleibt mit Rand innerhalb von 393 pt.
 Fehler: Exit-Code 1."""
-import importlib.util, pathlib, socketserver, sys, threading
+import importlib.util, io, pathlib, socketserver, sys, threading
+from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -26,17 +29,56 @@ KONTRAST_JS = r"""(grenze) => {
      const c = parse(cs.backgroundColor); if (c && c.a > 0) { lage.push(c); if (c.a >= 0.98) break; } x = x.parentElement; }
    let b = lage.length && lage[lage.length - 1].a >= 0.98 ? lage.pop() : (parse(getComputedStyle(document.body).backgroundColor) || { r: 0, g: 0, b: 0, a: 1 });
    if (b.a < 1) b = { r: 0, g: 0, b: 0, a: 1 }; while (lage.length) b = mix(lage.pop(), b); return b; };
- const aus = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+ const aus = [], verlauf = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
  while (w.nextNode()) { const t = w.currentNode.textContent.trim(); if (!t) continue; const e = w.currentNode.parentElement;
    if (!e || ['SCRIPT', 'STYLE'].includes(e.tagName) || e.closest('[aria-hidden=true],.demo-banner,#banner')) continue;
    const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
    const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) continue;
    const mx = Math.min(Math.max(r.left + r.width / 2, 1), window.innerWidth - 2), my = Math.min(Math.max(r.top + r.height / 2, 1), window.innerHeight - 2);
    const top = document.elementFromPoint(mx, my); if (top && !e.contains(top) && !top.contains(e)) continue;
-   const f = parse(cs.color), g = grund(e); if (!f || !g) continue; const ff = f.a < 1 ? mix(f, g) : f;
+   const f = parse(cs.color), g = grund(e); if (!f) continue;
+   if (!g) { const rg = document.createRange(); rg.selectNodeContents(e); const q = rg.getBoundingClientRect(); if (q.width >= 2 && q.height >= 2) verlauf.push({ t: t.slice(0, 24), farbe: cs.color, x: q.left, y: q.top, b: q.width, h: q.height }); continue; }
+   const ff = f.a < 1 ? mix(f, g) : f;
    let a = lum(ff), b = lum(g); if (a < b) { const z = a; a = b; b = z; } const v = (a + 0.05) / (b + 0.05);
    if (v < grenze) aus.push(Math.round(v * 100) / 100 + ' «' + t.slice(0, 24) + '» ' + cs.color); }
- return aus.slice(0, 4); }"""
+ return { aus: aus.slice(0, 4), verlauf }; }"""
+
+
+def lum(c):
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+
+def farbe(text):
+    z = [float(x) for x in text[text.index("(") + 1:text.index(")")].replace("/", " ").replace(",", " ").split()]
+    return z[0], z[1], z[2], (z[3] if len(z) > 3 else 1.0)
+
+
+def messe(s, grenze):
+    """Gibt die Texte unter «grenze» zurück: einfarbige Gründe über die Farbwerte, Verläufe und Bilder über die echten Pixel."""
+    s.mouse.move(1, 1)                                   # kein hängender Hover-Zustand (Überlagerung hellt Zeitraum-Knöpfe auf)
+    r = s.evaluate(KONTRAST_JS, grenze)
+    schlecht = list(r["aus"])
+    if r["verlauf"]:
+        s.evaluate("() => { const e = document.createElement('style'); e.id = 'kontrast-unsichtbar'; e.textContent = '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg text{fill:transparent!important}'; document.head.appendChild(e); }")
+        png = s.screenshot()
+        s.evaluate("() => document.getElementById('kontrast-unsichtbar').remove()")
+        bild = Image.open(io.BytesIO(png)).convert("RGB")
+        m = bild.width / 393
+        for v in r["verlauf"]:
+            box = (max(0, int(v["x"] * m)), max(0, int(v["y"] * m)), min(bild.width, int((v["x"] + v["b"]) * m)), min(bild.height, int((v["y"] + v["h"]) * m)))
+            if box[2] - box[0] < 2 or box[3] - box[1] < 2:
+                continue
+            grund = ImageStat.Stat(bild.crop(box)).median[:3]
+            fr, fg, fb, fa = farbe(v["farbe"])
+            vorn = (fr * fa + grund[0] * (1 - fa), fg * fa + grund[1] * (1 - fa), fb * fa + grund[2] * (1 - fa))
+            a, b = lum(vorn), lum(grund)
+            k = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+            if k < grenze:
+                schlecht.append(f"{round(k, 2)} «{v['t']}» {v['farbe']} auf Verlauf/Bild")
+    return schlecht[:4]
 
 
 def lauf(pw, port, schema, fehler, schritte, konsole):
@@ -73,17 +115,17 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     # ---- A: Farbkontrast der Hauptansichten
     for ansicht in ("heute", "kalender", "plan", "analyse", "profil"):
         s.evaluate(f"location.hash = '#{ansicht}'"); s.wait_for_timeout(900)
-        schlecht = s.evaluate(KONTRAST_JS, 3.0)
+        schlecht = messe(s, 3.0)
         pruefe(f"Kontrast {ansicht}: kein Text unter 3 : 1", not schlecht, str(schlecht))
     # Blätter, deren Farben über eigene Variablen laufen (Kartentitel, Pille, Kopfstreifen)
-    for ansicht, text in (("analyse", "TRAINING STATUS"), ("analyse", "TRAININGSUMFANG"), ("analyse", "CHECK-IN")):
+    for ansicht, text in (("analyse", "TRAINING STATUS"), ("analyse", "TRAININGSUMFANG"), ("analyse", "CHECK-IN"), ("analyse", "MONITORING")):
         s.evaluate(f"location.hash = '#{ansicht}'"); s.wait_for_timeout(700)
         loc = s.get_by_text(text)
         for i in range(loc.count()):
             if loc.nth(i).is_visible():
                 loc.nth(i).click(); break
         s.wait_for_timeout(900)
-        schlecht = s.evaluate(KONTRAST_JS, 3.0)
+        schlecht = messe(s, 3.0)
         pruefe(f"Kontrast Blatt {text}: kein Text unter 3 : 1", not schlecht, str(schlecht))
         s.keyboard.press("Escape"); s.wait_for_timeout(300)
         if s.locator("#v59-ov [data-x]").count() and s.locator("#v59-ov:visible").count():

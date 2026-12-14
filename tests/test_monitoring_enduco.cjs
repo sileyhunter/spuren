@@ -34,7 +34,7 @@ test("Masse wie enduco: Titel 18, Zeitraum-Knöpfe 26 hoch, Zeilen 40 hoch mit N
   re(/\.mo-z \{[^}]*min-height: 40px/);
   re(/\.mo-z \.td-kn \{ font-size: 13\.5px; font-weight: 500; \}/);
   re(/\.mo-z \.td-kw b \{ font-size: 20px; \}/);
-  re(/\.mo-d \{[^}]*color: var\(--kzc, var\(--muted\)\)/);
+  re(/\.mo-d \{[^}]*color: var\(--kzt, var\(--kzc, var\(--muted\)\)\)/);   /* V9.99.83: Textfarbe der Reihe (hell dunkler), Rückfall auf die Reihenfarbe */
   re(/\.mo-tl-k \{[^}]*text-transform: uppercase/);
   re(/\.mo-tl-w b \{ font: 700 20px/);
   re(/\.er-plot \{ max-width: none;/);
