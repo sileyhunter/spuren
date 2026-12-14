@@ -124,7 +124,7 @@ test("Einbindung: Profil-Zeile «Hilfe», Klick öffnet das Blatt, Skript nach d
   assert.ok(/"js\/hilfe\.js"/.test(sw), "hilfe.js in der Offline-Hülle (sw.js)");
   const cache = (sw.match(/const CACHE = "([^"]+)"/) || [])[1];
   assert.ok(/^notebook-v999\d+-/.test(cache));
-  assert.ok(/hilfe-1\.0/.test(log.split("\n").slice(0, 8).join("\n")), "CHANGELOG nennt hilfe-1.0 oben");
+  assert.ok(/^## V9\.99\.\d+ .*hilfe-1\.0/m.test(log), "CHANGELOG hat den Eintrag hilfe-1.0 (nicht mehr «oben»: andere Chats pushen darüber)");
 });
 
 test("CSS: der Hilfe-Block nutzt nur Variablen (keine festen Farben, kein rgba/color-mix)", () => {

@@ -570,7 +570,7 @@
        dahinter unsere eigenen Einträge (Trainingsmodell, Wochenstunden, Aufbau-Check, Testkalender). Urlaube/Trainingslager/Sportarten öffnen ihr Blatt und kehren mit «‹» hierher zurück. */
     const E = U75 && U75.einstellungen ? U75.einstellungen() : null;
     const A = [["plan-umfang", "trend", "Steigerungsrate des Trainingsumfangs", U75 && U75.umfangText ? U75.umfangText() : "Wie schnell der Umfang wächst"],
-      ["plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang"],
+      ["plan-einstellungen", "regler", "Planeinstellungen", "Sportart, Verfügbarkeit, Tage für lange Einheiten, Leistungstests"],
       ["plan-urlaub", "sonne", "Urlaube", "Zeiten ohne Training – davor und danach plant die Seite wie gewohnt"],
       ["plan-lager", "zelt", "Trainingslager", "Zeiten mit mehr Umfang, danach eine Erholungswoche"],
       ["plan-rennen", "flagge", "Wettkampfplan", "Haupt- und Vorbereitungsrennen mit Strecken"],
@@ -579,13 +579,14 @@
       ["plan-aufbau", "lauf", "Aufbau-Check", "Laufumfang ohne Sprünge steigern"],
       ["plan-tests", "ampel", "Testkalender", "Stufentests, Laktat-Kurzchecks und CSS-Tests"]];
     const SPORT = [["schwimm", "Schwimmen"], ["rad", "Radfahren"], ["lauf", "Laufen"]].filter(([k]) => hatSeite(k));
-    const zeile = ([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}${z === "plan-einstellungen" && U75 && U75.entwurfMarke ? " " + U75.entwurfMarke() : ""}</b>${s2 ? `<small>${esc(s2)}</small>` : ""}</span>${pfeil()}</button></li>`;
-    const sportZeile = ([k, n]) => `<li><button type="button" data-ziel="plan-sport-${k}" class="pv-sport"><span class="pv-sp" style="--sp:var(--sp-${k})">${W.sportIcon(k, 22)}</span><span><b>${esc(n)}</b></span>${pfeil()}</button></li>`;
+    const zeile = ([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}${z === "plan-einstellungen" && U75 && U75.entwurfMarke ? " " + U75.entwurfMarke() : ""}${z === "plan-umfang" && U75 && U75.marke ? U75.marke("pe-start", "pe-steigerung") : ""}</b>${s2 ? `<small>${esc(s2)}</small>` : ""}</span>${pfeil()}</button></li>`;
+    const MARKEN = { schwimm: ["pe-schwimm", "pe-basis-schwimm"], rad: ["pe-basis-rad", "pe-indoor-rad"], lauf: ["pe-basis-lauf", "pe-indoor-lauf"], kraft: ["pe-kraft"] };
+    const sportZeile = ([k, n]) => `<li><button type="button" data-ziel="plan-sport-${k}" class="pv-sport"><span class="pv-sp" style="--sp:var(--sp-${k})">${W.sportIcon(k, 22)}</span><span><b>${esc(n)}${U75 && U75.marke ? U75.marke(...(MARKEN[k] || [])) : ""}</b></span>${pfeil()}</button></li>`;
     const ov = V59().blatt("planv", `<div class="blatt-titel">${W.icon("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Plan verwalten</h2></div>
       <ul class="v6-aktionen v7-liste pv-liste">${A.map(zeile).join("")}</ul>
       ${SPORT.length ? `<ul class="v6-aktionen v7-liste pv-liste pv-sport-liste" aria-label="Sportarten">${SPORT.map(sportZeile).join("")}</ul>` : ""}
       <h3 class="pv-weitere">Weitere Sportarten</h3>
-      <ul class="v6-aktionen v7-liste pv-liste"><li><button type="button" data-ziel="plan-sport-kraft">${W.icon("kraft", 22)}<span><b>Krafttraining</b><small>${esc(E && E.kraft && E.kraft.aktiv ? "eingeplant" : "kein Krafttraining eingeplant")}</small></span>${pfeil()}</button></li></ul>
+      <ul class="v6-aktionen v7-liste pv-liste"><li><button type="button" data-ziel="plan-sport-kraft">${W.icon("kraft", 22)}<span><b>Krafttraining${U75 && U75.marke ? U75.marke("pe-kraft") : ""}</b><small>${esc(E && E.kraft && E.kraft.aktiv ? "eingeplant" : "kein Krafttraining eingeplant")}</small></span>${pfeil()}</button></li></ul>
       ${blattFuss("schliessen", "Schliessen")}`);
     ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
     ov.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {

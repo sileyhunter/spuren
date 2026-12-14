@@ -170,7 +170,7 @@ def main():
         # ---- Planeinstellungen bleiben die Liste
         s.locator('[data-ziel="plan-einstellungen"]').click()
         s.wait_for_selector("[data-pe-assi]", timeout=6000)
-        pruefe("Planeinstellungen: Liste wie bisher", "Planeinstellungen" in s.locator("#v59-ov h2").inner_text() and s.locator(".pe-liste > li > button").count() >= 13)
+        pruefe("Planeinstellungen: Liste nur mit den allgemeinen Zeilen (sechs)", "Planeinstellungen" in s.locator("#v59-ov h2").inner_text() and s.locator(".pe-liste > li > button").count() == 6 and s.locator("[data-pe-seite]").count() == 0)
         zurueck_in_verwalten(s, "Planeinstellungen")
 
         # ---- Seiten: Wettkampfplan, Trainingsmodell, Wochenstunden, Aufbau-Check, Testkalender

@@ -98,7 +98,7 @@ def main():
         s.wait_for_timeout(500)
         s.locator("[data-planv]").click()
         s.wait_for_selector("[data-ziel=plan-einstellungen]", timeout=8000)
-        pruefe("nach dem Neuladen noch vorgemerkt, Plan verwalten zeigt «Geändert»", s.locator("#v59-ov .pe-geaendert").count() == 1)
+        pruefe("nach dem Neuladen noch vorgemerkt, Plan verwalten zeigt «Geändert» an Planeinstellungen und an Schwimmen", s.locator("#v59-ov [data-ziel=plan-einstellungen] .pe-geaendert").count() == 1 and s.locator("#v59-ov [data-ziel=plan-sport-schwimm] .pe-geaendert").count() == 1)
         s.screenshot(path=str(BILDER / "plan-verwalten-geaendert.png"))
         ctx.close()
         br.close()

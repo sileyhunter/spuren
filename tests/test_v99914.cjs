@@ -16,27 +16,31 @@ test("flow(): ohne Seite öffnet die flache Liste, mit Seite (Wochenstunden) ble
   assert.match(R("js/v56.js"), /V75UI\.flow\(\{ seite: "umfang" \}\)/);
 });
 
-test("Liste: acht allgemeine Zeilen und je eine Zeile für Laufen, Rad, Schwimmen, Krafttraining und Trainingsumfang, jede öffnet ihr Blatt", () => {
-  const S = R("js/v75-ui.js"), i = S.indexOf("const zeilenAllg = "), b = S.slice(i, S.indexOf("const letzte = i === SEITEN.length - 1;"));
+test("Liste (planliste-schlank-1.0): nur die allgemeinen Zeilen; Rennen, Trainingslager, Urlaub, Sportarten, Krafttraining und Trainingsumfang stehen nur unter «Plan verwalten»; die Folge zeigt weiter alle", () => {
+  const S = R("js/v75-ui.js"), i = S.indexOf("const Z = {"), b = S.slice(i, S.indexOf("const letzte = i === SEITEN.length - 1;"));
   assert.ok(i > 0);
-  const reihe = ["sportart", "verf", "verfwoche", "lang", "rennen", "lager", "tests", "garmin"].map((k) => b.indexOf(`data-pe="${k}"`));
-  assert.ok(reihe.every((x, k) => x > 0 && (k === 0 || x > reihe[k - 1])), "acht allgemeine Zeilen in dieser Reihenfolge: " + reihe);
-  assert.match(b, /zeilenSport = SEITEN\.filter\(\(x\) => x === "lauf" \|\| x === "rad"\)\.map\(sportZeile\)\.join\(""\)/);
-  for (const t of ['"Schwimmen"', '"Krafttraining"', '"Trainingsumfang"']) assert.ok(b.includes(t), t);
-  assert.match(b, /data-pe-seite="\$\{SEITEN\.indexOf\("umfang"\)\}"/);
+  const reihe = ["sportart", "verf", "verfwoche", "lang", "rennen", "lager", "urlaub", "tests", "garmin"].map((k) => b.indexOf(`data-pe="${k}"`));
+  assert.ok(reihe.every((x, k) => x > 0 && (k === 0 || x > reihe[k - 1])), "neun Zeilen in dieser Reihenfolge: " + reihe);
+  assert.match(b, /const zeilenAllg = \["sportart", "verf", "verfwoche", "lang", "rennen", "lager", "urlaub", "tests", "garmin"\]/);
+  assert.match(b, /const zeilenListe = \["sportart", "verf", "verfwoche", "lang", "tests", "garmin"\]\.map/);
+  assert.match(b, /<ul class="v6-aktionen pe-liste pv-liste">\$\{zeilenListe\}<\/ul>/);
+  assert.ok(!b.includes("zeilenSport") && !b.includes("data-pe-seite"), "keine Sportzeilen mehr in der Liste");
+  assert.ok(!S.includes('querySelectorAll("[data-pe-seite]")'));
   assert.match(b, /Tippe eine Zeile an\. Änderungen sammeln sich hier/);
   assert.match(b, /data-pe-assi>Schritt für Schritt durchgehen</);
-  assert.match(S, /ov\.querySelectorAll\("\[data-pe-seite\]"\)\.forEach\(\(b\) => \(b\.onclick = \(\) => seite\(\+b\.dataset\.peSeite\)\)\)/);
-  // ohne Liste bleibt «Allgemein» wie bisher (Folge)
-  assert.match(b, /<h2 id="v59-ov-h" tabindex="-1">Allgemein<\/h2>/);
+  // ohne Liste bleibt «Allgemein» wie bisher (Folge): alle neun Zeilen
+  assert.match(b, /<h2 id="v59-ov-h" tabindex="-1">Allgemein<\/h2>\s*<p class="sub">[^<]*<\/p><\/div>\$\{meldungHTML\(meldung\)\}\s*<ul class="v6-aktionen pe-liste">\s*\$\{zeilenAllg\}/);
 });
 
 test("«Geändert» an der Zeile: nur wo die Einstellung im Entwurf wartet; Rennen, Trainingslager, Wochen speichern weiter sofort (kein Schild)", () => {
   const S = R("js/v75-ui.js");
   assert.match(S, /const markeFuer = \(\.\.\.ids\) => \{[\s\S]*?k === id \|\| k\.startsWith\(id \+ "-"\)[\s\S]*?pe-geaendert zeile">Geändert<\/span>/);
-  for (const m of ['markeFuer("pe-sportart")', 'markeFuer("pe-lang")', 'markeFuer("pe-garmin")', 'markeFuer("pe-basis-" + sp, "pe-indoor-" + sp)', 'markeFuer("pe-schwimm", "pe-basis-schwimm")',
-    'markeFuer("pe-kraft")', 'markeFuer("pe-start", "pe-steigerung")', 'markeFuer("pe-indoor-" + s)', 'markeFuer("pe-basis-" + s)']) assert.ok(S.includes(m), m);
-  const i = S.indexOf("const zeilenAllg = "), b = S.slice(i, S.indexOf("if (FLOW.liste)"));
+  for (const m of ['markeFuer("pe-sportart")', 'markeFuer("pe-lang")', 'markeFuer("pe-garmin")', 'markeFuer("pe-indoor-" + s)', 'markeFuer("pe-basis-" + s)']) assert.ok(S.includes(m), m);
+  // die Sportarten, Krafttraining und Steigerungsrate tragen ihr Schild in «Plan verwalten» (js/v7-ui.js)
+  const V = R("js/v7-ui.js");
+  for (const m of ['U75.marke("pe-start", "pe-steigerung")', 'U75.marke("pe-kraft")', 'schwimm: ["pe-schwimm", "pe-basis-schwimm"]', 'rad: ["pe-basis-rad", "pe-indoor-rad"]', 'lauf: ["pe-basis-lauf", "pe-indoor-lauf"]']) assert.ok(V.includes(m), m);
+  assert.match(S, /M\.marke = \(\.\.\.ids\) => markeFuer\(\.\.\.ids\)/);
+  const i = S.indexOf("const Z = {"), b = S.slice(i, S.indexOf("if (FLOW.liste)"));
   for (const k of ["verf", "verfwoche", "rennen", "lager", "tests"]) assert.ok(!new RegExp(`data-pe="${k}"[^\\n]*markeFuer`).test(b), "kein Schild an " + k);
   // die Zeile trägt das Schild vor dem Wert
   assert.match(S, /<em>\$\{marke \|\| ""\}\$\{esc\(wert \|\| ""\)\}<\/em>/);
@@ -49,7 +53,7 @@ test("Fuss: «Du hast n Änderungen vorgenommen», «Änderungen rückgängig ma
   const S = R("js/v75-ui.js");
   assert.match(S, /const liste = FLOW\.liste, ueber = liste && i === 0;/);
   assert.match(S, /const entwurfHTML = bn && !liste \? `<div class="pe-entwurf" role="status">/);
-  assert.match(S, /Du hast \$\{bn === 1 \? "1 Änderung" : bn \+ " Änderungen"\} vorgenommen\. Du kannst weitere machen, bevor der Plan neu rechnet\./);
+  assert.match(S, /Du hast \$\{bn === 1 \? "1 Änderung" : bn \+ " Änderungen"\} vorgenommen\$\{wartetAusserhalb\(\)\.length \? ", davon unter «Plan verwalten»: " \+ wartetAusserhalb\(\)\.join\(", "\) : ""\}\. Du kannst weitere machen, bevor der Plan neu rechnet\./);
   assert.match(S, /<button type="button" class="pe-fuss-link" data-pe-rueck>Änderungen rückgängig machen<\/button>/);
   assert.match(S, /const hauptKnopf = ueber \? \(bn \? `<button type="button" class="btn primary gross" data-pe-akt>Plan aktualisieren \$\{ic\("haken", 18\)\}<\/button>` : ""\)/);
   assert.match(S, /liste && !letzte \? `<button type="button" class="btn primary gross" data-pe-liste>Fertig/);
@@ -63,9 +67,9 @@ test("Fuss: «Du hast n Änderungen vorgenommen», «Änderungen rückgängig ma
 test("Trainingsumfang in der Liste: «Fertig» merkt nur vor und geht zurück zur Liste; in der Folge bleibt «Fertig» = Plan aktualisieren", () => {
   const S = R("js/v75-ui.js"), i = S.indexOf("function umfangBinden"), b = S.slice(i, S.indexOf("/* ---------- Unterblätter"));
   assert.ok(i > 0);
-  assert.match(b, /if \(FLOW\.liste\) \{ FLOW\.entwurf = null; FLOW\.entwurfStart = null; seite\(0, L\.length \? "Trainingsumfang vorgemerkt/);
+  assert.match(b, /if \(FLOW\.liste\) \{ FLOW\.entwurf = null; FLOW\.entwurfStart = null; if \(FLOW\.direkt && FLOW\.zurueck\) \{ FLOW\.zurueck\(\); return; \} seite\(0, L\.length \? "Trainingsumfang vorgemerkt/);
   assert.ok(b.indexOf("if (FLOW.liste) { FLOW.entwurf = null") < b.indexOf("M.planAktualisieren()"), "in der Liste vor dem Neurechnen zurück");
-  assert.match(b, /if \(!L\.length && !M\.entwurfAnzahl\(\)\) \{ if \(FLOW\.liste\) seite\(0\); else V59\(\)\.schliessen\(\); return; \}/);
+  assert.match(b, /if \(!L\.length && !M\.entwurfAnzahl\(\)\) \{ if \(FLOW\.liste\) \{ if \(FLOW\.direkt && FLOW\.zurueck\) FLOW\.zurueck\(\); else seite\(0\); \} else V59\(\)\.schliessen\(\); return; \}/);
 });
 
 test("CSS V9.99.14: Schild, Fussleiste, Link – nur Variablen, keine festen Farben", () => {

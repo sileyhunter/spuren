@@ -3777,3 +3777,8 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 .hilfe-ziele { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 4px; }
 .hilfe-ziel { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 14px/1.3 var(--f-body); text-decoration: none; cursor: pointer; }
 .hilfe-ziel svg { flex: none; }
+/* ---------- V9.99.87 planliste-schlank-1.0 (Chat 2, Etappe B: Planeinstellungen als «Allgemeine Planeinstellungen» wie enduco 9673 – Marke «Geändert» an den Zeilen von Plan verwalten; Tage-Knöpfe wie enduco 9677) ---------- */
+.pv-liste b .pe-geaendert.zeile { margin: 0 0 0 8px; vertical-align: 1px; }
+.pe-tage { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pe-tage button { min-height: 50px; border: 0; border-radius: 14px; background: var(--surface-2); font-size: 16px; font-weight: 700; }
+.pe-tage button[aria-checked="true"], .pe-tage button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
