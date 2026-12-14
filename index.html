@@ -419,6 +419,9 @@ aside.panel.closed { display: none; }
 .kp-bmat { background-image: linear-gradient(135deg, #f1f1ea 0 40%, #e4ebd6 40% 62%, #fff 62%); }
 .kp-mapyo { background-image: linear-gradient(135deg, #e5efc9 0 38%, #f6efc6 38% 62%, #c8e0d0 62%); }
 .kp-mapyw { background-image: linear-gradient(135deg, #f6f8fb 0 38%, #dce6f2 38% 62%, #e9eef5 62%); }
+.kp-cyclosm { background-image: linear-gradient(135deg, #e9efd6 0 36%, #f7e9a8 36% 52%, #c9d9a6 52% 72%, #bcd7e8 72%); }
+.kp-usgs { background-image: linear-gradient(135deg, #efe6cf 0 40%, #dfe8c8 40% 64%, #c8dcea 64%); }
+.kp-gsijp { background-image: linear-gradient(135deg, #f4efe0 0 38%, #dfe9cd 38% 62%, #cfe3f1 62%); }
 .kp-tfo { background-image: linear-gradient(135deg, #dfe9cf 0 38%, #efe3c2 38% 62%, #cfe0d6 62%); }
 .kp-keine { background-image: repeating-linear-gradient(45deg, #2a3036 0 6px, #343b42 6px 12px); }
 .kp-skitour { background-image: linear-gradient(135deg, transparent 44%, #8a3fb5 44% 54%, transparent 54%), linear-gradient(135deg, #f4f7fa, #dbe7f2); }
@@ -1398,12 +1401,15 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button class="ebk" type="button" data-base="winter" data-region="ch" aria-pressed="false"><span class="kp kp-winter" data-land="CH" aria-hidden="true"></span><span class="kn">Winter&shy;karte</span></button>
             <button class="ebk" type="button" data-base="luft" data-region="ch" aria-pressed="false"><span class="kp kp-luft" data-land="CH" aria-hidden="true"></span><span class="kn">Luftbild</span></button>
             <details class="ebk-ausland" id="lay-ausland">
-              <summary class="lay-h2" data-region="ausland">Ausland <span aria-hidden="true">· 7 Karten</span></summary>
+              <summary class="lay-h2" data-region="ausland">Ausland <span aria-hidden="true">· 10 Karten</span></summary>
               <div class="ebk-reihe ebk-gitter ebk-innen">
               <button class="ebk" type="button" data-base="ot" data-region="ausland" aria-pressed="false"><span class="kp kp-ot" data-land="EU" aria-hidden="true"></span><span class="kn">OpenTopo&shy;Map</span></button>
               <button class="ebk" type="button" data-base="ignplan" data-region="ausland" aria-pressed="false"><span class="kp kp-ign" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Plan</span></button>
               <button class="ebk" type="button" data-base="igntopo" data-region="ausland" aria-pressed="false"><span class="kp kp-igntopo" data-land="FR" aria-hidden="true"></span><span class="kn">IGN Topo</span></button>
               <button class="ebk" type="button" data-base="bmat" data-region="ausland" aria-pressed="false"><span class="kp kp-bmat" data-land="AT" aria-hidden="true"></span><span class="kn">basemap.at</span></button>
+              <button class="ebk" type="button" data-base="cyclosm" data-region="ausland" aria-pressed="false"><span class="kp kp-cyclosm" data-land="WELT" aria-hidden="true"></span><span class="kn">CyclOSM</span></button>
+              <button class="ebk" type="button" data-base="usgs" data-region="ausland" aria-pressed="false"><span class="kp kp-usgs" data-land="US" aria-hidden="true"></span><span class="kn">USGS Topo</span></button>
+              <button class="ebk" type="button" data-base="gsijp" data-region="ausland" aria-pressed="false"><span class="kp kp-gsijp" data-land="JP" aria-hidden="true"></span><span class="kn">GSI Japan</span></button>
               <button class="ebk" type="button" data-base="mapy_out" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyo" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Outdoor</span></button>
               <button class="ebk" type="button" data-base="mapy_win" data-region="ausland" aria-pressed="false"><span class="kp kp-mapyw" data-land="EU" aria-hidden="true"></span><span class="kn">Mapy Winter</span></button>
               <button class="ebk" type="button" data-base="tf_out" data-region="ausland" aria-pressed="false"><span class="kp kp-tfo" data-land="EU" aria-hidden="true"></span><span class="kn">Thunderforest Outdoors</span></button>
@@ -3380,6 +3386,7 @@ function initMap() {
         velo: ras(WMTS("ch.astra.veloland", "png")),
         mtb: ras(WMTS("ch.astra.mountainbikeland", "png")),
         ...KE.rasterQuellen(),      // V9.13.0 karte-einfach-1.0: OpenTopoMap, IGN, basemap.at, Waymarked Trails
+        ...KE.weltQuellen(),          // V9.99.91 topo-welt-1.0
         ...KE.mapyQuellen(MAPY_KEY),  // V9.20.0 mapy-1.0: nur mit Schlüssel aus der verschlüsselten Konfiguration
         ...KE.tfQuellen(TF_KEY),      // V9.46.0 thunderforest-1.0: ebenso
         dem: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 14, encoding: "terrarium", attribution: "Höhenmodell: Mapzen/AWS Terrain Tiles" },
@@ -3399,6 +3406,7 @@ function initMap() {
         { id: "farbe", type: "raster", source: "farbe", layout: { visibility: "none" } },
         { id: "luft", type: "raster", source: "luft", layout: { visibility: "none" } },
         ...KE.grundLayer(),
+        ...KE.weltLayer(),            // V9.99.91 topo-welt-1.0: CyclOSM, USGS Topo, GSI Japan (ohne Schlüssel)
         ...KE.mapyLayer(MAPY_KEY),
         ...KE.tfLayer(TF_KEY),
         { id: "wander", type: "raster", source: "wander", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },

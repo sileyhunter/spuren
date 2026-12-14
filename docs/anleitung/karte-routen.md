@@ -205,3 +205,9 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - Die Ortssuche (Karte, Planer-Reiter «Punkte», Training → Route → Ort wählen) sucht wie bisher bei swisstopo, nur in der Schweiz. Darunter steht der Knopf «Weltweit suchen: «Text»» (`js/welt-suche.js`, `WSUCHE.zeile`).
 - Erst nach einmaliger Zustimmung (`sf.weltsuche` = `{ja, am}` auf dem Gerät, unter den Treffern zurücknehmbar) und nur auf Tippen geht der Suchtext an Nominatim (nominatim.openstreetmap.org). Regeln des Dienstes, die das Modul einhält: höchstens eine Anfrage pro Sekunde für die ganze Seite, keine Suche beim Tippen, Treffer zwischenspeichern (30), Quelle nennen. Wer hier etwas ändert, liest zuerst https://operations.osmfoundation.org/policies/nominatim/.
 - Treffer heissen «Name (Ort, Land)». Die Karte fliegt hin, der Planer setzt einen Punkt, «Ort wählen» speichert den Ort. Die Karte der Auslandsgebiete wechselt wie bisher nach Kartenmitte (Region), nicht nach der Suche.
+
+## Topo-Karten ausserhalb Europas (V9.99.91, topo-welt-1.0)
+- Drei Grundkarten ohne Schlüssel unter «Ausland» (`KE.WELT` in `js/karte-ebenen.js`): CyclOSM (weltweit), USGS Topo (USA), GSI Japan (Japan). Aufbau wie OpenTopoMap: eine Rasterquelle je Karte, eine anfangs unsichtbare Schicht, `setBase` schaltet um.
+- Länderkarten haben `bbox` und `land`; `KE.abdeckung` meldet «deckt nur … ab», wenn die Kartenmitte ausserhalb liegt (Rechtecke, an Grenzen nur ungefähr).
+- Kein Vorladen (Offline) für diese Karten: Die Dienste sind frei, aber ohne Zusage für Vorladen im Voraus. Offline gibt es nur für swisstopo-Gebiete (siehe Abschnitt «Offline-Gebiet», falls vorhanden).
+- Neue Dienste in «Quellen und Lizenzen» und in der Tabelle der Fremddienste (`datensicherung.md`); `tests/test_sicherheit.cjs` verlangt beides.

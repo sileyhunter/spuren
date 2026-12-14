@@ -66,8 +66,8 @@ test("Seite: Schlüssel nur aus D.config, Quellen und Schichten nur mit Schlüss
   assert.match(HTML, /const TF_KEY = KE\.tfSchluessel\(D\.config\);/);
   assert.match(HTML, /\.\.\.KE\.tfQuellen\(TF_KEY\),/); assert.match(HTML, /\.\.\.KE\.tfLayer\(TF_KEY\),/);
   const innen = HTML.slice(HTML.indexOf('id="lay-ausland"'), HTML.indexOf('<div class="lay-h">Sport-Karten</div>'));
-  assert.deepEqual([...innen.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]), ["ot", "ignplan", "igntopo", "bmat", "mapy_out", "mapy_win", "tf_out"]);
-  assert.match(HTML, /<span aria-hidden="true">· 7 Karten<\/span>/);
+  assert.deepEqual([...innen.matchAll(/data-base="([a-z_]+)"/g)].map((m) => m[1]), ["ot", "ignplan", "igntopo", "bmat", "cyclosm", "usgs", "gsijp", "mapy_out", "mapy_win", "tf_out"]);
+  assert.match(HTML, /<span aria-hidden="true">· 10 Karten<\/span>/);
   assert.match(HTML, /\.kp-tfo \{ background-image: linear-gradient/, "Vorschau aus CSS, keine Bilder von Dritten");
   assert.match(HTML, /region: regionJetzt\(\), mapy: !!MAPY_KEY, tf: !!TF_KEY \}/);
 });

@@ -28,7 +28,7 @@ test("Ebenen-Blatt: Reiterleiste Karte · Spuren · Ebenen, drei Bereiche in die
 test("Ebenen-Blatt: jede Kachel liegt im richtigen Reiter, nichts ging verloren", () => {
   const b = blatt();
   const karte = pane(b, "lp-karte"), spuren = pane(b, "lp-spuren"), ebenen = pane(b, "lp-ebenen");
-  assert.equal([...karte.matchAll(/data-base="/g)].length, 12, "zwölf Kartentypen im Reiter Karte");
+  assert.equal([...karte.matchAll(/data-base="/g)].length, 15, "fünfzehn Kartentypen im Reiter Karte (V9.99.91: mit CyclOSM, USGS Topo, GSI Japan)");
   assert.match(karte, /id="lay-ausland"/);
   assert.deepEqual([...spuren.matchAll(/data-heat="([a-z0-9]+)"/g)].map((m) => m[1]), ["alle", "jahr", "4w", "sport"]);
   assert.deepEqual([...spuren.matchAll(/data-look="([a-z]+)"/g)].map((m) => m[1]), ["klar", "feuer"]);

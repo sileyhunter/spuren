@@ -106,10 +106,35 @@
   };
   KE.tfLayer = (key) => (key ? KE.TF.map((m) => ({ id: m.id, type: "raster", source: m.id, layout: { visibility: "none" } })) : []);
 
+  /* V9.99.91 topo-welt-1.0: drei weitere Auslandskarten ohne Schlüssel und ohne Konto (Silas 14.12.2026: «Karten ausserhalb von Europa, wenn möglich Topo»).
+   * CyclOSM: weltweit, Radkarte aus OpenStreetMap mit Höhenlinien und Radrouten. USGS Topo: USA (amtliche Karte des U.S. Geological Survey).
+   * GSI Japan: Japan (Standardkarte der Geospatial Information Authority). Kachel-Adressen aus den Beschreibungen der Dienste; von hier nicht live geprüft.
+   * Wie bei OpenTopoMap: Koordinaten gehen nur als Kachelnummern an den Dienst. Vorladen (Offline) gibt es für diese Karten nicht. */
+  KE.WELT_VERSION = "topo-welt-1.0";
+  KE.WELT = [
+    { id: "cyclosm", label: "CyclOSM", region: "ausland", quelle: "cyclosm", max: 20,
+      tiles: ["https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", "https://b.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", "https://c.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png"],
+      attr: `<a href="https://www.cyclosm.org" target="_blank" rel="noopener">CyclOSM</a> | Kartendaten: ${OSM}` },
+    { id: "usgs", label: "USGS Topo", region: "ausland", quelle: "usgs", max: 16, land: "die USA", bbox: [[-125, 24, -66.5, 49.5], [-180, 54.5, -141, 71.5], [-141, 54.5, -129.5, 60.4], [172, 51, 180, 53], [-161, 18.5, -154, 22.5]],
+      tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"],
+      attr: 'Tiles courtesy of the <a href="https://www.usgs.gov" target="_blank" rel="noopener">U.S. Geological Survey</a>' },
+    { id: "gsijp", label: "GSI Japan", region: "ausland", quelle: "gsi", max: 18, land: "Japan", bbox: [[128.5, 30, 142.3, 41.6], [139.3, 41.3, 145.9, 45.6], [122.9, 24, 131.4, 28.6], [139.5, 24, 142.5, 28]],
+      tiles: ["https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png"],
+      attr: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a> (国土地理院)' },
+  ];
+  KE.weltIds = () => KE.WELT.map((m) => m.id);
+  KE.istWelt = (id) => KE.WELT.some((m) => m.id === id);
+  KE.weltQuellen = function () {
+    const q = {};
+    for (const m of KE.WELT) q[m.id] = { type: "raster", tiles: m.tiles.slice(), tileSize: 256, maxzoom: m.max, attribution: m.attr };
+    return q;
+  };
+  KE.weltLayer = () => KE.WELT.map((m) => ({ id: m.id, type: "raster", source: m.id, layout: { visibility: "none" } }));
+
   KE.grundIds = () => KE.GRUND.map((g) => g.id);
-  KE.grund = (id) => KE.GRUND.find((g) => g.id === id) || KE.MAPY.find((g) => g.id === id) || KE.TF.find((g) => g.id === id) || null;
+  KE.grund = (id) => KE.GRUND.find((g) => g.id === id) || KE.WELT.find((g) => g.id === id) || KE.MAPY.find((g) => g.id === id) || KE.TF.find((g) => g.id === id) || null;
   /** Alle Grundkarten-Kennungen inklusive Mapy und Thunderforest (die Schichten gibt es nur mit Schlüssel; `getLayer` prüft das). */
-  KE.grundIdsAlle = () => KE.grundIds().concat(KE.mapyIds(), KE.tfIds());
+  KE.grundIdsAlle = () => KE.grundIds().concat(KE.weltIds(), KE.mapyIds(), KE.tfIds());
   KE.regionVon = (id) => { const g = KE.grund(id); return g ? g.region : "ch"; };
   KE.grundNeu = () => KE.GRUND.filter((g) => g.tiles);
 
@@ -283,6 +308,9 @@
     { id: "mapy", name: "Mapy.com (Seznam.cz)", wofuer: "Grundkarte Ausland: Mapy Outdoor und Mapy Winter (nur mit eigenem Schlüssel)", lizenz: "© Seznam.cz a.s. a další; Logo und Quellenhinweis stehen in der Karte (Bedingung von Mapy); eigener Schlüssel, Basic-Tarif", url: "https://developer.mapy.com", hinweis: "Adressen aus der Mapy-Dokumentation, am iPhone nicht geprüft; Schlüssel nur verschlüsselt gespeichert" },
     { id: "thunderforest", name: "Thunderforest (Gravitystorm Ltd)", wofuer: "Grundkarte Ausland: Thunderforest Outdoors (nur mit eigenem Schlüssel)", lizenz: "Maps © Thunderforest, Data © OpenStreetMap contributors (ODbL); Quellenangabe steht in der Karte; eigener Schlüssel, kostenloser Plan «Hobby Project» (nicht kommerziell, Thunderforest kann den Plan ändern)", url: "https://www.thunderforest.com", hinweis: "Adresse aus der Thunderforest-Dokumentation, am iPhone nicht geprüft; Schlüssel nur verschlüsselt in der Konfiguration" },
     { id: "nominatim", name: "Nominatim (OpenStreetMap Foundation)", wofuer: "Weltweite Ortssuche, nur nach deiner Zustimmung und nur auf Tippen auf «Weltweit suchen» (Suchtext und Geräteadresse gehen an den Dienst)", lizenz: "Orte © OpenStreetMap-Mitwirkende (ODbL); höchstens eine Anfrage pro Sekunde, Treffer werden zwischengespeichert", url: "https://operations.osmfoundation.org/policies/nominatim/", hinweis: "Zustimmung lässt sich unter den Treffern zurücknehmen; am iPhone nicht geprüft" },
+    { id: "cyclosm", name: "CyclOSM (OpenStreetMap Frankreich)", wofuer: "Grundkarte Ausland weltweit: Radkarte mit Höhenlinien, Wegen und Radrouten", lizenz: "Quellenangabe in der Karte; Kartendaten © OpenStreetMap-Mitwirkende (ODbL)", url: "https://www.cyclosm.org", hinweis: "Freier Dienst der OSM-Gemeinschaft, nur mässige Nutzung, kein Vorladen; am iPhone nicht geprüft" },
+    { id: "usgs", name: "U.S. Geological Survey (The National Map)", wofuer: "Grundkarte USA: USGS Topo (nur USA, ausserhalb leer)", lizenz: "Quellenangabe «Tiles courtesy of the U.S. Geological Survey» in der Karte", url: "https://www.usgs.gov", hinweis: "Am iPhone nicht geprüft" },
+    { id: "gsi", name: "GSI Japan (国土地理院)", wofuer: "Grundkarte Japan: Standardkarte (nur Japan, ausserhalb leer)", lizenz: "Quelle «地理院タイル» in der Karte; Nutzungsbedingungen der GSI", url: "https://maps.gsi.go.jp/development/ichiran.html", hinweis: "Am iPhone nicht geprüft" },
     { id: "terrain", name: "Mapzen / AWS Terrain Tiles", wofuer: "3D-Gelände", lizenz: "Quellenangabe in der Karte", url: "https://registry.opendata.aws/terrain-tiles/", hinweis: "" },
   ];
   KE.quellenHtml = (esc) => { const e = esc || ((x) => String(x)); return KE.QUELLEN.map((q) => `<li><b>${e(q.name)}</b>: ${e(q.wofuer)}.<br><small>${e(q.lizenz)}${q.hinweis ? " · " + e(q.hinweis) : ""} · <a href="${e(q.url)}" target="_blank" rel="noopener">${e(q.url.replace(/^https?:\/\//, ""))}</a></small></li>`).join(""); };

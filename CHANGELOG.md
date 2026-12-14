@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.91 · 14.12.2026 · Karte: Topo-Karten ausserhalb Europas (topo-welt-1.0)
+Silas am 14.12.2026: «vielleicht fügst du gleich auch Karten ausserhalb von Europa hinzu, wenn möglich Topo-Karten». Drei neue Grundkarten unter «Ausland» (jetzt zehn), ohne Schlüssel und ohne Konto.
+- **CyclOSM** (weltweit): Radkarte aus OpenStreetMap mit Höhenlinien, Wegen und Radrouten. **USGS Topo** (USA inkl. Alaska und Hawaii): amtliche Topokarte des U.S. Geological Survey. **GSI Japan** (Japan): Standardkarte der Geospatial Information Authority. OpenTopoMap deckt die Welt schon ab und bleibt.
+- Karten eines einzelnen Landes sagen wie die übrigen, wenn die Kartenmitte ausserhalb liegt («deckt nur die USA ab» bzw. «nur Japan»); die Gebiete sind Rechtecke, an Landesgrenzen also nur ungefähr.
+- Wie bei OpenTopoMap gehen nur Kachelnummern an den Dienst, kein Standort und keine Kennung. Vorladen (Offline) gibt es für diese Karten nicht (freie Dienste, ohne Zusage für Vorladen). «Quellen und Lizenzen» nennt alle drei; die Tabelle der Fremddienste (`docs/anleitung/datensicherung.md`) und `tests/test_sicherheit.cjs` kennen die neuen Hosts.
+- Die Kachel-Adressen stammen aus den Beschreibungen der Dienste; von hier aus nicht live geprüft (Netz gesperrt). Prüfung am iPhone: offen Nr. 381.
+- Prüfung: neu `tests/test_v99991.cjs` (7 Tests: Liste, Zuordnung, Stil, Abdeckung mit Alaska, Hawaii, Osaka, Korea, Taiwan, Quellen, Seite, Regeln); `tests/test_v9440.cjs`, `tests/test_v9460.cjs`, `tests/test_sicherheit.cjs` auf zehn Auslandskarten angepasst; Durchklick Karte 598 Schritte (jede Karte umschalten, Quelle, Quellenangabe, Hinweis nur ausserhalb des Landes).
 ## V9.99.90 · 14.12.2026 · Werkzeug: Durchklicks prüfen, dass ein Blatt wirklich offen ist (durchklick-sichtbar-1.0)
 Silas am 14.12.2026: «ja du kannst weitermachen». Nacharbeit zu Etappe 14 (Befund F11 des Abschlusstests, `claude/stand-abschlusstest-14-12.md`). Nur Prüfwerkzeuge; die Seite (`index.html`, `js/`, `css/`) ist unverändert.
 - **Schwäche:** Die Hülle `#v59-ov` steht immer im Dokument (`hidden`). Eine Prüfung «Blatt offen», die nur ihr Dasein feststellt, ist immer wahr und bestünde auch bei einem Tagesblatt, das gar nicht öffnet. Betroffen: `tools/durchklick_heute_enduco.py` (Tag in der Wochenleiste antippen), `tools/durchklick_plan_verwalten.py` (Zeile im Wettkampfplan öffnet das Rennen), `tools/durchklick_ablauf.py` (Knopf öffnet ein Blatt mit Titel).

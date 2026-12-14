@@ -106,7 +106,8 @@ test("Fremddienste: nur bekannte Hosts im Code; ein neuer Host muss in docs/anle
   const bekannt = new Set(["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com", "brouter.de", "api3.geo.admin.ch", "wmts.geo.admin.ch", "map.geo.admin.ch", "www.swisstopo.admin.ch", "api.open-meteo.com",
     "intervals.icu", "api.github.com", "opentopomap.org", "a.tile.opentopomap.org", "b.tile.opentopomap.org", "c.tile.opentopomap.org", "waymarkedtrails.org", "tile.waymarkedtrails.org", "geoservices.ign.fr", "data.geopf.fr",
     "basemap.at", "mapsneu.wien.gv.at", "api.mapy.com", "mapy.com", "developer.mapy.com", "api.mapy.cz", "api.thunderforest.com", "www.thunderforest.com", "s3.amazonaws.com", "registry.opendata.aws",
-    "wms.geo.gr.ch", "wfs.geo.gr.ch", "map.geo.gr.ch", "www.openstreetmap.org", "www.slf.ch", "www.tcs.ch", "www.mobilesport.ch", "doi.org", "www.garmin.com", "www8.garmin.com", "www.topografix.com", "nominatim.openstreetmap.org", "operations.osmfoundation.org"]);
+    "wms.geo.gr.ch", "wfs.geo.gr.ch", "map.geo.gr.ch", "www.openstreetmap.org", "www.slf.ch", "www.tcs.ch", "www.mobilesport.ch", "doi.org", "www.garmin.com", "www8.garmin.com", "www.topografix.com", "nominatim.openstreetmap.org", "operations.osmfoundation.org",
+    "a.tile-cyclosm.openstreetmap.fr", "b.tile-cyclosm.openstreetmap.fr", "c.tile-cyclosm.openstreetmap.fr", "www.cyclosm.org", "basemap.nationalmap.gov", "www.usgs.gov", "cyberjapandata.gsi.go.jp", "maps.gsi.go.jp"]);
   const fund = new Set();
   for (const f of QUELLEN) for (const m of R(f).matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) if (!bekannt.has(m[1].toLowerCase())) fund.add(f + " → " + m[1]);
   assert.deepEqual([...fund], [], "neuer Host im Code");
