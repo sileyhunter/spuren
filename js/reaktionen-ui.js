@@ -119,7 +119,7 @@
     const ov = unter("ra-verteilung", "Verteilung und Entwicklung", `<p class="td-hinweis">Locker, mittel und hart je Block (vier Wochen) gegen die Effizienz im Block danach – ein Zusammenhang, keine Ursache.</p>
       <ul class="ra-zus">${zus.map((z) => `<li><b>${esc(z.titel)}</b><span class="ra-zc">${z.chip}</span><small>${esc(z.sub)}</small></li>`).join("")}</ul>
       <h3 class="ra-h">Letzte Blöcke</h3>${bl.length ? statisch(bl) : `<p class="td-hinweis">Noch keine Blöcke.</p>`}
-      <p class="td-hinweis">Effizienz: 100 % = dein Median (Rad: Leistung je Pulsschlag in gleichmässigen Fahrten, Laufen: Meter je Pulsschlag).</p>
+      <p class="td-hinweis">Effizienz: 100 % = dein Median (Rad: Leistung je Pulsschlag in gleichmässigen 10-min-Blöcken bei 200 W, Laufen: Meter je Pulsschlag in Blöcken bei 5:30/km; wo davon zu wenige vorliegen, aus gleichmässigen ganzen Einheiten).</p>
       ${rechnungZeile('data-ra="rechnung"')}${detailKnopf("v82-verteilung-card")}`, haupt);
     ov.querySelector('[data-ra="rechnung"]').onclick = () => unter("ra-verteilung-rechnung", "So wurde gerechnet",
       `<div class="sv-erkl"><h3>In Worten</h3>${Vv.zusammenhang.map((z) => `<p>${esc(z.text || z.name)}</p>`).join("")}<h3>Regeln</h3><p>${esc(T.hinweisVerteilung(Vv))}</p></div>`, () => U.verteilung());

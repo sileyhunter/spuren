@@ -360,9 +360,41 @@
   }
 
   /* ---------------- Effizienz und Blöcke ---------------- */
-  /** Rad-Effizienz: normierte Leistung je Pulsschlag (W/bpm) aus gleichmässigen Fahrten (ab 40 min, VI ≤ 1,10, unter 5 % der Zeit hart), je System
-   *  (drinnen, draussen) auf den eigenen Median bezogen – zwei Leistungsmesser lassen sich so nicht vermischen. → [{date, y (relativ, 1 = Median)}] */
-  V82.radEffizienz = function (acts, zonen, stichtag) {
+  /* effizienz-bloecke-1.0 (Zahlen-Audit V9.99.67, Vorgabe Silas: Puls und Leistung nur in Abschnitten mit konstanter Leistung vergleichen, nicht als Durchschnitt der ganzen Einheit):
+   * Die Effizienz einer Einheit kommt aus den gleichmässigen 10-min-Blöcken (eb-1.0: Rad bei 200 W ± 10 W, Laufen bei 5:30/km ± 10 s auf der Strasse) – Leistung bzw. Tempo je
+   * Pulsschlag im Block. Ein Durchschnitt über die ganze Einheit hängt vom Aufbau ab (gleiche Fitness: 45 min 130 W + 45 min 190 W ergibt rund 5 % mehr «Leistung je Schlag» als
+   * 90 min gleichmässig 160 W). Je System (Rad drinnen, Rad draussen, Laufen) nur, wenn die Blöcke den Verlauf tragen: mindestens EFF.minPunkte Einheiten und mindestens
+   * EFF.anteil der Einheiten, die die bisherige Rechnung über die ganze Einheit liefern würde; sonst bleibt für dieses System die bisherige Rechnung (nie gemischt in einer Reihe). */
+  V82.EFF = { v: "effizienz-bloecke-1.0", minPunkte: 10, anteil: 0.6 };
+  /** Effizienz einer Einheit aus ihrem Block (eb) → { ef, sys } oder null. Rad: W je Schlag; Laufen: m je Schlag. */
+  V82.effBlock = function (a) {
+    const e = a && a.eb;
+    if (!e || !isNum(e.hr)) return null;
+    if (a.sport === "rad" && e.art === "rad200" && isNum(e.w) && e.w > 0 && e.hr >= 80) return { ef: e.w / e.hr, sys: a.indoor ? "drinnen" : "draussen" };
+    if (a.sport === "lauf" && e.art === "lauf330" && isNum(e.pace) && e.pace > 0 && e.hr >= 90 && e.hr <= 195 && !a.indoor && !/trail/i.test(a.typ || ""))
+      return { ef: (1000 / e.pace) * 60 / e.hr, sys: "strasse" };
+    return null;
+  };
+  function effBloeckePunkte(acts, sport) {
+    const B = [];
+    for (const a of acts || []) {
+      if (!a || a.sport !== sport || !a.date) continue;
+      const q = V82.effBlock(a); if (!q) continue;
+      if (FK && FK.nichtRepraesentativGrund && FK.nichtRepraesentativGrund(a)) continue;   // krank, kurz danach oder Ruhepuls erhöht
+      B.push({ date: a.date, sys: q.sys, ef: q.ef });
+    }
+    return B;
+  }
+  /** Je System: Blöcke oder ganze Einheit? → { sys: { quelle: "bloecke"|"einheit", nBloecke, nEinheit } } */
+  function effWahl(alt, blk) {
+    const W = {};
+    for (const sys of new Set(alt.map((p) => p.sys).concat(blk.map((p) => p.sys)))) {
+      const nA = alt.filter((p) => p.sys === sys).length, nB = blk.filter((p) => p.sys === sys).length;
+      W[sys] = { quelle: nB >= V82.EFF.minPunkte && nB >= V82.EFF.anteil * nA ? "bloecke" : "einheit", nBloecke: nB, nEinheit: nA };
+    }
+    return W;
+  }
+  function radPunkteEinheit(acts, zonen, stichtag) {
     const P = [];
     for (const a of acts || []) {
       if (!a || a.sport !== "rad" || !isNum(a.np) || !isNum(a.hr) || a.hr < 80 || !isNum(a.watt) || a.watt <= 0 || sekVon(a) < 2400) continue;
@@ -372,20 +404,36 @@
       if (q) { const s = q.z[0] + q.z[1] + q.z[2]; if (s > 0 && q.z[2] / s >= 0.05) continue; }
       P.push({ date: a.date, sys: a.indoor ? "drinnen" : "draussen", ef: a.np / a.hr });
     }
+    return P;
+  }
+  /** Rad-Effizienz: Leistung je Pulsschlag in gleichmässigen Blöcken bei 200 W (effizienz-bloecke-1.0), sonst – wo zu wenige Blöcke vorliegen – normierte Leistung je Pulsschlag aus gleichmässigen
+   *  Fahrten (ab 40 min, VI ≤ 1,10, unter 5 % der Zeit hart); je System (drinnen, draussen) auf den eigenen Median bezogen – zwei Leistungsmesser lassen sich so nicht vermischen.
+   *  → [{date, y (relativ, 1 = Median), sys, quelle}] */
+  V82.radEffizienz = function (acts, zonen, stichtag) {
+    const alt = radPunkteEinheit(acts, zonen, stichtag), blk = effBloeckePunkte(acts, "rad"), W = effWahl(alt, blk);
     const out = [];
     for (const sys of ["drinnen", "draussen"]) {
-      const L = P.filter((p) => p.sys === sys); if (L.length < 10) continue;
+      const quelle = W[sys] ? W[sys].quelle : "einheit";
+      const L = (quelle === "bloecke" ? blk : alt).filter((p) => p.sys === sys); if (L.length < 10) continue;
       const m = median(L.map((p) => p.ef));
-      for (const p of L) out.push({ date: p.date, y: p.ef / m, sys });
+      for (const p of L) out.push({ date: p.date, y: p.ef / m, sys, quelle });
     }
     return out.sort((x, y) => x.date.localeCompare(y.date));
   };
-  /** Lauf-Effizienz: Meter je Pulsschlag aus vergleichbaren Läufen (laufeffizienz-1.2, laufvergleich-1.1: ohne kranke Tage, erhöhten Ruhepuls, ungewöhnlichen Puls). */
+  /** Lauf-Effizienz: Meter je Pulsschlag in gleichmässigen Blöcken bei 5:30/km (effizienz-bloecke-1.0), sonst aus vergleichbaren Läufen (laufeffizienz-1.2, laufvergleich-1.1: ohne kranke Tage, erhöhten
+   *  Ruhepuls, ungewöhnlichen Puls). → [{date, y (relativ, 1 = Median), quelle}] */
   V82.laufEffizienz = function (acts) {
     if (!FK || !FK.laufEffizienz) return [];
     const r = FK.laufEffizienz(acts, { n: 100000 });
-    const m = median(r.punkte.map((p) => p.y));
-    return m ? r.punkte.map((p) => ({ date: p.date, y: p.y / m })) : [];
+    const alt = r.punkte.map((p) => ({ date: p.date, sys: "strasse", ef: p.y })), blk = effBloeckePunkte(acts, "lauf"), W = effWahl(alt, blk);
+    const quelle = W.strasse ? W.strasse.quelle : "einheit", L = quelle === "bloecke" ? blk : alt;
+    const m = median(L.map((p) => p.ef));
+    return m ? L.map((p) => ({ date: p.date, y: p.ef / m, quelle })) : [];
+  };
+  /** Woher die Effizienz kommt (für die Anzeige), aus den beiden Reihen von radEffizienz und laufEffizienz: { rad: {drinnen, draussen}, lauf } je "bloecke" | "einheit" | null (zu wenig Einheiten). */
+  V82.effQuelle = function (rad, lauf) {
+    const q = (L, f) => { const x = (L || []).find(f); return x ? x.quelle : null; };
+    return { rad: { drinnen: q(rad, (p) => p.sys === "drinnen"), draussen: q(rad, (p) => p.sys === "draussen") }, lauf: q(lauf, () => true) };
   };
   /** 4-Wochen-Blöcke bis zur letzten abgeschlossenen Woche; opt.anker = Montag einer Erholungswoche (saison-1.2): die Blöcke enden mit solchen Wochen. */
   function bloeckeRoh(ende, n, anker) {
@@ -443,7 +491,8 @@
       const erste = acts.reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
       for (const p of FK.pmc(byDay, erste, ende)) pmc.set(p.date, p);
     }
-    return { H, R, pmc, stichtag: ende, effRad: V82.radEffizienz(acts, zonen, ende), effLauf: V82.laufEffizienz(acts) };
+    const effRad = V82.radEffizienz(acts, zonen, ende), effLauf = V82.laufEffizienz(acts);
+    return { H, R, pmc, stichtag: ende, effRad, effLauf, effQuelle: V82.effQuelle(effRad, effLauf) };
   }
   V82.kontext = kontext;
   /**

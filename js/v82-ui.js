@@ -86,8 +86,8 @@
   /* ---------------- Verteilung und Entwicklung ---------------- */
   /** Erklärtext unter «Verteilung und Entwicklung» (reiner Text). */
   function hinweisVerteilung(V) {
-    return `Je 4-Wochen-Block die Verteilung nach Puls (L/M/H = locker, mittel, hart in %; Rad und Laufen) und die Effizienz: Rad = normierte Leistung je Pulsschlag in gleichmässigen Fahrten
-        (ab 40 min, kaum hart, je System drinnen und draussen), Laufen = Meter je Pulsschlag in vergleichbaren Läufen; 100 % = dein Median, ab ${V82().MIN.block} Messungen je Block.
+    return `Je 4-Wochen-Block die Verteilung nach Puls (L/M/H = locker, mittel, hart in %; Rad und Laufen) und die Effizienz: Rad = Leistung je Pulsschlag in gleichmässigen 10-min-Blöcken bei 200 W
+        (wo davon zu wenige vorliegen: normierte Leistung in gleichmässigen Fahrten, ab 40 min, kaum hart; je System drinnen und draussen), Laufen = Meter je Pulsschlag in gleichmässigen Blöcken bei 5:30/km (sonst in vergleichbaren Läufen); 100 % = dein Median, ab ${V82().MIN.block} Messungen je Block.
         Verglichen wird die Verteilung eines Blocks mit der Veränderung der Effizienz zum nächsten (Rangkorrelation, 90-%-Intervall, ab ${V82().MIN.paare} Block-Paaren);
         klar erst, wenn mindestens ${V82().EINTEILUNGEN.klar} der ${V82().EINTEILUNGEN.von} Einteilungen der Blöcke (Beginn um je eine Woche verschoben) dasselbe zeigen.
         Ein Zusammenhang ist keine Ursache: Hitze, Leistungsmesser, Rennen oder Krankheit können beides beeinflussen (${V.v}).`;
