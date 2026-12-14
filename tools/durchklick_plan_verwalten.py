@@ -131,7 +131,7 @@ def main():
         s.screenshot(path=str(BILDER / "wettkampfplan.png"))
         s.locator("#v59-ov .rn-zeile").first.click()
         s.wait_for_timeout(500)
-        pruefe("Wettkampfplan: Zeile öffnet das Rennen (Einzelblatt oder Schritte)", s.locator("#v59-ov").count() == 1 and s.locator("#v59-ov [data-rn-neu]").count() == 0)
+        pruefe("Wettkampfplan: Zeile öffnet das Rennen (Einzelblatt oder Schritte)", s.locator("#v59-ov:visible").count() == 1 and s.locator("#v59-ov [data-rn-neu]").count() == 0)
         s.locator("#v59-ov .btn-zurueck").first.click()
         try:
             s.wait_for_selector("#v59-ov [data-rn-neu]", timeout=4000); ok = True

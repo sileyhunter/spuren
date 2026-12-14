@@ -112,7 +112,7 @@ def main():
                     ziel.click()
                     s.wait_for_timeout(350)
                     titel = s.locator("#v59-ov-h").first.inner_text().strip() if s.locator("#v59-ov-h").count() else ""
-                    pruefe(t2 + "öffnet ein Blatt mit Titel", s.locator("#v59-ov").count() >= 1 and bool(titel), titel)
+                    pruefe(t2 + "öffnet ein Blatt mit Titel", s.locator("#v59-ov:visible").count() >= 1 and bool(titel), titel)
                     if s.locator("#v59-ov").count():
                         inhalt = s.locator("#v59-ov").first.inner_text()
                         pruefe(t2 + "Blatt ohne NaN/undefined, mit Text", "NaN" not in inhalt and "undefined" not in inhalt and len(inhalt.strip()) > len(titel) + 10, inhalt[:160])

@@ -124,10 +124,12 @@ def main():
             # 3. Antippen
             s.locator("#wochen-leiste .wl-tag.heute").click()
             s.wait_for_timeout(500)
-            offen = s.evaluate("() => !!document.querySelector('#v59-ov, .v59-ov, .sheet, [role=\"dialog\"]')")
-            pruefe(f"{tag}: Tag antippen öffnet das Tagesblatt", offen, "")
+            # das Element #v59-ov steht immer im Dokument (hidden): geprüft wird, dass es sichtbar ist und Inhalt hat (Befund F11 des Abschlusstests)
+            offen = s.evaluate("() => { const o = document.getElementById('v59-ov'); if (!o || o.hidden) return false; const r = o.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (o.innerText || '').trim().length > 20; }")
+            pruefe(f"{tag}: Tag antippen öffnet das Tagesblatt (sichtbar, mit Inhalt)", offen, "")
             s.evaluate("() => { const c = document.querySelector('[data-v59-close], .v59-zu, #v59-ov .zu'); if (c) c.click(); else if (window.V59 && window.V59.schliessen) window.V59.schliessen(); }")
             s.wait_for_timeout(300)
+            pruefe(f"{tag}: das Tagesblatt schliesst wieder", s.evaluate("() => { const o = document.getElementById('v59-ov'); return !o || o.hidden || o.getBoundingClientRect().height === 0; }"), "")
             if schema == "dunkel" and gemacht:
                 s.evaluate(SPUR, [False])
                 s.wait_for_timeout(200)
