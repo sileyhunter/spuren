@@ -16,7 +16,7 @@
   /* ---------------- Fortschritt ---------------- */
   V.training = function (C) {
     if (!$("v53-goals")) return;
-    goals(C); streak(C); diary(C); bests(C); zonesMonth(C);
+    goals(C); diary(C); bests(C); zonesMonth(C);
   };
   function actsOf(C, sport) { return C.D.activities.filter((a) => !sport || a.sport === sport); }
   /* Jahresziele kompakt + kumulierter Jahresvergleich im gleichen Kalenderzeitraum. Ein Zeitbegriff für alles: C.hrsOf
@@ -94,17 +94,6 @@
   const TB = { sport: store.get("sf.tb.sport", ""), wochen: 8 };
   const effS = (C, a) => (C.effS ? C.effS(a) : a.mv || a.dur || 0);
   const tbActs = (C) => C.D.activities.filter((a) => a && a.date && (!TB.sport || a.sport === TB.sport));
-  function streak(C) {
-    const weeks = new Set(tbActs(C).map((a) => weekKey(C.pd(a.date))));
-    let cur = new Date(C.today), n = 0;
-    if (!weeks.has(weekKey(cur))) cur = tagePlus(cur, -7);       // laufende Woche noch ohne Training: zählt nicht gegen die Serie
-    while (weeks.has(weekKey(cur))) { n++; cur = tagePlus(cur, -7); }
-    const sorted = [...weeks].sort();
-    let best = 0, run = 0, prev = null;
-    for (const w of sorted) { run = prev && Math.round((new Date(w + "T12:00:00Z") - new Date(prev + "T12:00:00Z")) / DAY) <= 7 ? run + 1 : 1; best = Math.max(best, run); prev = w; }
-    const was = TB.sport ? (C.SPORTS[TB.sport] || {}).label : "";
-    $("v53-streak").innerHTML = `<div class="v53-big"><b>${n}</b><span>Wochen in Folge mit ${was ? esc(was) + "-" : ""}Training</span></div><div class="v53-big muted"><b>${best}</b><span>längste Serie</span></div>`;
-  }
   const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
   /** V9.99.54 (tagebuch-3.0): Wochenstunden als «9:06» (eine Zeile, nie umgebrochen); im Beschrieb bleibt «9 h 6 min». */
@@ -143,7 +132,7 @@
       <div class="row tb-mehr"><button type="button" class="btn" id="tb-mehr">8 Wochen mehr</button>${TB.wochen > 8 ? `<button type="button" class="btn" id="tb-weniger">Nur 8 Wochen</button>` : ""}</div>
       <h3 class="mini-h">Aktivitäten ${TB.wochen > 8 ? `der letzten ${TB.wochen} Wochen` : "der letzten 8 Wochen"} (${liste.length})</h3>
       ${liste.length ? `<ul class="td-liste tb-liste">${liste.map(zeile).join("")}</ul>` : `<p class="hint">Keine Aktivitäten${TB.sport ? " dieser Sportart" : ""} in diesem Zeitraum.</p>`}`;
-    const setze = (k) => { if (k === TB.sport) return; TB.sport = k; store.set("sf.tb.sport", TB.sport); streak(C); diary(C); };
+    const setze = (k) => { if (k === TB.sport) return; TB.sport = k; store.set("sf.tb.sport", TB.sport); diary(C); };
     if (pille) FWUI.pille("view-tagebuch", { text: FWUI.wort(SPOPT, TB.sport) || "Alle Sportarten", sport: TB.sport, icon: "analyse", label: `Sportart wählen: ${FWUI.wort(SPOPT, TB.sport) || "Alle Sportarten"}`,
       klick: () => FWUI.blatt({ titel: "Sportart", optionen: SPOPT, aktuell: TB.sport, zurueck: setze }) });
     else { const sel = $("tb-sport"); if (sel) sel.onchange = (e) => setze(e.target.value); }

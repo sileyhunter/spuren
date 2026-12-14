@@ -26,7 +26,7 @@ for (let t = Date.UTC(2026, 9, 12); t <= Date.UTC(2027, 3, 12); t += 864e5) {   
     if (ist !== soll) aus.push(y + "-" + (m + 1) + "-" + d + " " + h + ":" + mi + " → " + ist + " statt " + soll);
   }
 }
-// Rückwärts in Wochenschritten (wie streak()): jeder Schritt = genau 7 Kalendertage, auch über die Umstellungen
+// Rückwärts in Wochenschritten (wie früher die Serie): jeder Schritt = genau 7 Kalendertage, auch über die Umstellungen
 for (const start of [[2026, 11, 13], [2027, 3, 11], [2027, 2, 29], [2026, 9, 28]]) {
   let cur = new Date(start[0], start[1], start[2]);
   let prev = weekKey(cur);
@@ -49,12 +49,10 @@ for (const tz of ["Europe/Zurich", "UTC", "America/Los_Angeles", "Asia/Tokyo", "
   });
 }
 
-test("Tagebuch und Serie: kein UTC-Umweg und kein «+ n · 24 h» mehr bei Wochen", () => {
+test("Tagebuch: kein UTC-Umweg und kein «+ n · 24 h» mehr bei Wochen", () => {
   const z = SRC.split("\n");
   const wk = z.find((l) => l.trim().startsWith("const weekKey ="));
   assert.ok(!/toISOString|getTime|DAY/.test(wk), "weekKey darf nicht über UTC oder Millisekunden rechnen");
-  const streak = SRC.slice(SRC.indexOf("function streak(C)"), SRC.indexOf("const esc ="));
-  assert.ok(!/getTime\(\)\s*-\s*7/.test(streak), "streak(): Wochenschritt nicht als 7 · 24 h");
   const diary = SRC.slice(SRC.indexOf("function diary(C)"), SRC.indexOf("const legende"));
   assert.ok(!/\*\s*DAY|\+\s*\d+\s*\*\s*864e5/.test(diary), "diary(): Wochen und Tage über Kalendertage, nicht über Millisekunden");
   assert.match(diary, /wk0 = C\.pd\(weekKey\(C\.today\)\)/);

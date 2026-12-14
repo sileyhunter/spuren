@@ -1092,9 +1092,6 @@ table.t.tr-vt { table-layout: auto; } table.t.tr-vt th, table.t.tr-vt td { paddi
 .v53-ring small { color: var(--muted); font-size: 11.5px; } .v53-ring small.good-t { color: var(--good); } .v53-ring small.warn-t { color: #8a5a12; }
 .v53-gform { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .v53-gform label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
-.v53-streak { display: flex; gap: 24px; }
-.v53-big { display: flex; flex-direction: column; } .v53-big b { font: 700 40px/1 var(--f-body); color: var(--accent); } .v53-big.muted b { color: var(--muted); font-size: 28px; }
-.v53-big span { font-size: 12px; color: var(--muted); }
 .v53-diary { display: flex; flex-direction: column; gap: 4px; }
 .v53-wk { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)) 48px; align-items: center; gap: 4px; min-height: 34px; }
 .v53-wk span { font: 11px var(--f-mono); color: var(--muted); } .v53-wk b { font: 600 12px var(--f-body); text-align: right; font-variant-numeric: tabular-nums; }
@@ -1194,7 +1191,7 @@ body.ex-offen { overflow: hidden; }
 .v53-drill h3 { margin: 0; font: 600 15px var(--f-body); }
 .v53-drill ol { margin: 0; padding-left: 18px; font-size: 13px; } .v53-err { margin: 0; font-size: 12.5px; color: #7c2537; }
 .item .wxcopy { color: var(--accent); }
-@media (max-width: 560px) { .v53-wk { grid-template-columns: 38px repeat(7, minmax(0, 1fr)) 40px; } .v53-big b { font-size: 32px; } }
+@media (max-width: 560px) { .v53-wk { grid-template-columns: 38px repeat(7, minmax(0, 1fr)) 40px; } }
 /* V5.9.3 Morgen-Check-in (seit V6.3 befinden-2.0), Einstellungen «Direkt speichern», Laktat bestätigen */
 .ci-card { padding-block: 12px; } .ci-card.ci-fertig { padding-block: 10px; }
 .ci-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px; } .ci-head h2 { margin: 0; }
@@ -1894,8 +1891,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   <section class="view" id="view-tagebuch" role="region" aria-label="Aktivitäten" hidden>
     <div class="dash">
         <div class="card w12">
-        <h2>Serie und Trainingstagebuch</h2><div class="sub">Wochen in Folge mit mindestens einem Training · Tage antippen · Filter nach Sportart</div>
-        <div class="v53-streak" id="v53-streak"></div>
+        <h2>Trainingstagebuch</h2><div class="sub">Tage antippen · Filter nach Sportart</div>
         <div class="v53-diary" id="v53-diary"></div>
       </div>
     </div>

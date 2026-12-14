@@ -1,7 +1,7 @@
 """Durchklick-Test «Tagebuch, Bibliothek und Labor» (V9.99.54, filterwahl-1.0, tagebuch-3.0, labor-blatt-1.0): Chrome headless gegen demo.html (iPhone-Format, erfundene Demo-Daten).
 
 Aufruf im Repository: python3 -I tools/durchklick_labor_tagebuch.py [Ordner für Bilder]
-Geprüft wird: Tagebuch (Wochenstunden als h:mm in einer Zeile, Pille unten rechts «Alle Sportarten», Blatt mit allen sieben Möglichkeiten, Wahl filtert Serie und Liste und bleibt gemerkt,
+Geprüft wird: Tagebuch (Wochenstunden als h:mm in einer Zeile, Pille unten rechts «Alle Sportarten», Blatt mit allen sieben Möglichkeiten, Wahl filtert die Liste und bleibt gemerkt,
 Liste im Stil der Trainingsdaten, Zeile öffnet den Explorer); Bibliothek (Pille «Alle Stufen», Blatt mit fünf Möglichkeiten, Wahl filtert die Liste); Labor (nur das Menü, Karten ausgeblendet;
 Datenbasis als Blatt mit Ergebnis und acht Kennzahlen (V9.99.97: plus «Überlappende Einheiten» und «Last nach Puls»), Einzelprüfungen und Regeln und Versionen als Listen und Zurück; Modellversionen mit Export-Knopf; die drei Enduco-Karten als Blatt und
 nach dem Schliessen wieder an ihrem Platz); nichts läuft über den Rand; kein NaN; helle Ansicht. Fehler: Exit-Code 1."""
@@ -105,7 +105,7 @@ def main():
         erste = liste.first.inner_text()
         pruefe("Tagebuch: Zeile mit Datum, Zeit, Dauer und TL", re.search(r"(Mo|Di|Mi|Do|Fr|Sa|So) \d+\.\d+\.", erste) and re.search(r"\d+ min|\d+ h", erste), erste)
         n_alle = liste.count()
-        serie_alle = s.locator("#v53-streak").inner_text()
+        pruefe("Tagebuch: keine Serie («Wochen in Folge», «längste Serie») mehr", s.locator("#v53-streak").count() == 0 and "in Folge" not in s.locator("#view-tagebuch").inner_text() and "längste Serie" not in s.locator("#view-tagebuch").inner_text())
         pille(s, "tagebuch").click()
         warte_art(s, "filter-wahl")
         s.screenshot(path=str(BILDER / "tagebuch-sportwahl.png"))
@@ -119,7 +119,6 @@ def main():
         s.wait_for_timeout(500)
         pruefe("Sportwahl: Blatt schliesst nach der Wahl", s.evaluate("() => document.getElementById('v59-ov').hidden"))
         pruefe("Tagebuch: Pille zeigt «Lauf»", "Lauf" in pille(s, "tagebuch").inner_text())
-        pruefe("Tagebuch: Serie nennt die Sportart", "Lauf-Training" in s.locator("#v53-streak").inner_text(), s.locator("#v53-streak").inner_text())
         pruefe("Tagebuch: Liste gefiltert", 0 < s.locator("#view-tagebuch .td-liste .td-e").count() < n_alle, f"{s.locator('#view-tagebuch .td-liste .td-e').count()} von {n_alle}")
         pruefe("Tagebuch: Legende nur noch mit der gewählten Sportart", s.locator("#view-tagebuch .tb-legende span").count() == 1)
         s.screenshot(path=str(BILDER / "tagebuch-lauf.png"))
@@ -129,7 +128,7 @@ def main():
         pille(s, "tagebuch").click(); warte_art(s, "filter-wahl")
         s.locator("#v59-ov .fw-sw").first.click()
         s.wait_for_timeout(400)
-        pruefe("Tagebuch: «Alle Sportarten» stellt die Serie wieder her", s.locator("#v53-streak").inner_text() == serie_alle and s.locator("#view-tagebuch .td-liste .td-e").count() == n_alle)
+        pruefe("Tagebuch: «Alle Sportarten» stellt die Liste wieder her", s.locator("#view-tagebuch .td-liste .td-e").count() == n_alle)
         # Zurück-Knopf ändert nichts
         pille(s, "tagebuch").click(); warte_art(s, "filter-wahl")
         s.locator("#v59-ov .btn-zurueck").click(); s.wait_for_timeout(400)

@@ -272,7 +272,7 @@
     ].join("");
     const weitere = [["reaktionen", "status", "Deine Reaktionen", "Erholung nach harten Einheiten, was du bisher verträgst, Blockbilanz"],
       ["ausdauer", "energie", "Ausdauer und Verpflegung", "Ermüdungsresistenz, lange Ausfahrt, Koppelläufe, Train your Gut"],
-      ["tagebuch", "ablauf", "Aktivitäten", "Serie und Trainingstagebuch – jede Einheit im Explorer"],
+      ["tagebuch", "ablauf", "Aktivitäten", "Trainingstagebuch – jede Einheit im Explorer"],
       ["rennen", "flagge", "Rennen", "Vergangene Wettkämpfe, Serien im Vergleich, Einordnung gegen deine Zonen"],
       ["leistung#bests-card", "flagge", "Bestleistungen", "Bestzeiten Laufen, Leistungskurve Rad"],
       ["umfang#year-card", "kalender", "Jahresstatistik", "Jahre im Vergleich"],
