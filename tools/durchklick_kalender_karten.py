@@ -107,6 +107,18 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     s.click('[data-kalans="liste"]'); s.wait_for_timeout(600)
 
     # ---- C: Tagesblatt
+    def schliessen():
+        s.keyboard.press("Escape"); s.wait_for_timeout(300)
+        if s.locator("#v59-ov:visible").count():
+            s.click("#v59-ov [data-x]"); s.wait_for_timeout(300)
+
+    def prog(d):
+        s.evaluate(f'window.APP.tagBlatt("{d}")'); s.wait_for_selector("#v59-ov [data-tbvfmin]", timeout=6000); s.wait_for_timeout(500)
+        t = " ".join(s.locator("#v59-ov").inner_text().split())[:230]
+        schliessen()
+        return t
+
+    p0 = prog("2026-12-19")
     s.evaluate('window.APP.tagBlatt("2026-12-18")'); s.wait_for_selector("#v59-ov [data-tbvfmin]", timeout=6000); s.wait_for_timeout(500)
     t = s.locator("#v59-ov").inner_text()
     pruefe("Tagesblatt: Prognose (Fitness, Ermüdung, Status)", all(x in t for x in ("FITNESS", "ERMÜDUNG", "STATUS")), t[:100])
@@ -133,6 +145,14 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     s.keyboard.press("Escape"); s.wait_for_timeout(300)
     if s.locator("#v59-ov:visible").count():
         s.click("#v59-ov [data-x]"); s.wait_for_timeout(400)
+    # Prognose geht live mit: eigene Aktivität verändert den Samstag; weniger Zeit am Donnerstag rechnet die bearbeitete Woche neu
+    p1 = prog("2026-12-19")
+    pruefe("Prognose (Sa) ändert sich nach der eigenen Aktivität", p1 != p0, f"{p0} // {p1}")
+    s.evaluate('window.APP.tagBlatt("2026-12-17")'); s.wait_for_selector("#v59-ov [data-tbvfmin]", timeout=6000)
+    s.evaluate("()=>{const r=document.querySelector('#v59-ov [data-tbvfmin]'); r.value=1; r.dispatchEvent(new Event('input',{bubbles:true})); r.dispatchEvent(new Event('change',{bubbles:true}))}")
+    s.wait_for_timeout(2500); schliessen(); s.wait_for_timeout(800)
+    p2 = prog("2026-12-19")
+    pruefe("Prognose (Sa) rechnet nach geänderter Verfügbarkeit (Do 15 min) neu", p2 != p1, f"{p1} // {p2}")
 
     # ---- D: «Anpassen oder neu?» mittig
     s.click("#kal-bearb"); s.wait_for_selector("[data-k4anp]", timeout=8000)
