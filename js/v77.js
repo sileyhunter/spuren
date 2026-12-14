@@ -6,7 +6,7 @@
      oder Z2 (Standard Z2), Pulszonen vom Laufen (wie beim Wandern in V6.SKALA). Eintrag «ak-JJJJ-MM-TT» (einer je Tag), über «Direkt speichern».
    - Der Tag gehört der Aktivität: andere Einheiten des Vorschlags ziehen auf andere Tage (V66.verteilen). Ab 2 h am Vortag und am Tag danach keine
      harte Rad- oder Laufeinheit (wie nach dem Krafttraining; passt sie nirgends, wird sie an ihrem Tag locker – gemeldet).
-   - Ersatz: Skitour, Langlauf und Wandern ersetzen Rad-Stunden, Traillauf Lauf-Stunden. Laufen bleibt sonst unberührt: es ist für Hamburg am
+   - Ersatz: Skitour, Langlauf und Wandern ersetzen Rad-Stunden, Traillauf Lauf-Stunden. Laufen bleibt sonst unberührt: es ist für das Hauptrennen am
      spezifischsten und sein Aufbau am heikelsten (Aufbau-Check); Skitour ersetzt wie die Rolle Ausdauer an Land ohne Schläge. Z2-Stunden zählen
      ganz, Z1-Stunden halb. Ab 2 h zuerst die lange Einheit der Sportart, dann lockere Einheiten (die nächste zuerst); unter 2 h umgekehrt.
      Schlüsseleinheiten, Tests, eigene und gesperrte Einheiten nie. Was übrig bleibt, kommt dazu (gemeldet) – Skitouren sind auch Freude, kein Abzug.

@@ -48,6 +48,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     konsole = []
     mass393 = {}
+    kal = {}       # V9.99.101: (Farbe, Breite) → (Versatz des Wochenkopfs durch den Faktor geteilt, Messung)
     with sync_playwright() as pw:
         br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"], headless=True)
 
@@ -109,8 +110,8 @@ def main():
                         k = s.evaluate("""() => { const kopf = document.querySelector('#view-kalender .k4-kopf'); if (!kopf) return null; const kb = kopf.getBoundingClientRect().bottom;
                           const wk = [...document.querySelectorAll('#view-kalender .k4-wk')].filter((e) => e.getBoundingClientRect().bottom > kopf.getBoundingClientRect().top + 1);
                           const w = wk[0] ? wk[0].getBoundingClientRect() : null; return { kopfBottom: kb, wkTop: w && w.top, wkBottom: w && w.bottom }; }""")
-                        versatz = (k["wkTop"] - k["kopfBottom"]) / soll if k and k["wkTop"] is not None else None   # bei Faktor 1 liegt der Wochenkopf rund 43 px über dem unteren Rand des festen Streifens (verdeckt)
-                        pruefe(f"{tag}: Kalender: Wochenkopf der Liste liegt wie bei Faktor 1 unter dem festen Streifen (Versatz {versatz and round(versatz, 1)} statt rund -43, nicht darunter hervor)", versatz is not None and -47 <= versatz <= -39, str(k))
+                        versatz = (k["wkTop"] - k["kopfBottom"]) / soll if k and k["wkTop"] is not None else None   # V9.99.101: wie weit der Wochenkopf unter dem festen Streifen liegt, hängt vom Wochentag ab (der Kalender rollt zum heutigen Tag); darum wird gegen Faktor 1 (375 px) verglichen, nicht gegen eine feste Zahl
+                        kal[(farbe, breite)] = (versatz, k)
 
                 # ---------- 4. Karte ----------
                 gruppe(s, "karte")
@@ -198,6 +199,11 @@ def main():
                         ok = False
                 pruefe(f"{breite} px: «{g}» Höhen sichtbar {soll}-mal so gross wie bei 393 px, berechnete Schrift unverändert", ok and len(info) > 0, f"{info} / {mess[393][g]} / {mess[breite][g]}")
 
+    ref = kal.get(("dark", 375), (None, None))[0]
+    pruefe("Kalender: Bezug bei 375 px (Faktor 1) gemessen", ref is not None, str(kal.get(("dark", 375))))
+    for (farbe, breite), (versatz, k) in sorted(kal.items()):
+        pruefe(f"{breite} px {farbe}: Kalender: Wochenkopf der Liste liegt wie bei Faktor 1 unter dem festen Streifen (Versatz {versatz and round(versatz, 1)} gegen {ref and round(ref, 1)} bei 375 px, nicht darunter hervor)",
+               versatz is not None and ref is not None and versatz <= 2 and abs(versatz - ref) <= 4, str(k))
     pruefe("keine Konsolenfehler", not konsole, "; ".join(konsole[:3]))
     srv.shutdown()
     print(f"{len(schritte)} Schritte, {len(fehler)} Fehler")

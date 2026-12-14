@@ -16,7 +16,7 @@ const acts = [
 ];
 
 test("Kennung: Umlaute, Sonderzeichen, Länge; bei Gleichheit wird durchgezählt", () => {
-  assert.equal(RN.slug("Zürich Marathon 2026!"), "zuerich-marathon-2026");
+  assert.equal(RN.slug("Müllheim Marathon 2026!"), "muellheim-marathon-2026");
   assert.equal(RN.slug("  --Bike/Marathon--  "), "bike-marathon");
   assert.equal(RN.slug("x".repeat(100), 40).length, 40);
   assert.equal(RN.neueId("Halbmarathon", "2026-10-11", []), "halbmarathon-20261011");

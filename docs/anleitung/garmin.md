@@ -19,6 +19,7 @@
   ablegen /home/claude/spuren-archiv <datei> --art <art> [--name …] [--notiz …]`, dann `pruefen` («PRÜFUNG ARCHIV: bestanden»), Commit «Archiv: …»,
   pushen (grosse Dateien Teil für Teil). Abgelegt werden: jedes hochgeladene Garmin-ZIP (Monatsexport und Datenexport, Art `garmin-export`),
   Laktat-Tabellen (`laktat`), gelegentlich die Workout-Liste (`garmin-workouts`). Nacht- und Morgen-Update fassen das Archiv nicht an.
+  Monatliche Sicherung des Repository-Stands (V9.99.101): `tools/sicherung.mjs`, Art `anderes`, Ablauf in `datensicherung.md` (Abschnitt «Monatliche Sicherung»).
 - Nie Klartext ablegen; die Rohdateien bleiben ausserhalb beider Repositories in eigenen Ordnern und werden danach gelöscht.
 
 ## Garmin-Datenexport (Verlauf, V6.2.3, garmin-export-1.0)

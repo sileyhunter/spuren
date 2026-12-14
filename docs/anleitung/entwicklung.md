@@ -27,7 +27,7 @@
 - Geplant vs. Ist `plan-1.0`: nur das Workout, das auf der Uhr lief (FIT `workout`/`workout_step`, Runden mit `wkt_step_index`) und der
   Garmin-Kalender. **Keine direkte Enduco-Schnittstelle behaupten**; Enduco-Workouts nie ändern. Leistungsziele ≤ 1000 je Workout als
   Watt oder % FTP nach der gefahrenen Leistung gelesen und offen ausgewiesen. Plandauer nur, wenn jeder Schritt eine Zeit hat (sonst «offen»).
-- Saison `saison-1.2` (Phasen wie 1.0, Rhythmus seit 1.2 fest): Phasen rückwärts ab Hamburg (A), Jesolo als B-Rennen; Stunden nur als Vorschlag aus den eigenen Wochen, nie als
+- Saison `saison-1.2` (Phasen wie 1.0, Rhythmus seit 1.2 fest): Phasen rückwärts ab dem Hauptrennen (A), das Vorbereitungsrennen als B-Rennen; Stunden nur als Vorschlag aus den eigenen Wochen, nie als
   Vorgabe und nie nach Garmin/Enduco geschrieben.
 - Ermüdung `ermuedung-1.0`: Puls früh gegen spät bei gleicher Leistung bzw. Pace in derselben Einheit; beste 20 min ab Stunde 2–5.
   «Meine Entwicklung» urteilt darüber nur mit `entwicklung-1.0` (mind. 3 je Zeitraum, Intervall).

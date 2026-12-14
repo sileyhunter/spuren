@@ -91,14 +91,14 @@ test("Energie: Rad aus Leistung mit Wirkungsgrad-Band; ohne Leistung Garmin; son
   assert.deepEqual(AN.energie({ sport: "lauf" }, 900).kcal, [900, 900]); assert.equal(AN.energie({ sport: "lauf" }).kcal, null);
 });
 
-test("Saison: Taper 2 Wochen vor Hamburg, B-Rennen mit Mini-Taper und Erholung, 3:1-Rhythmus", () => {
-  const S = AN.saison("2026-11-09", [{ name: "70.3 Jesolo", short: "Jesolo", date: "2027-04-24", prio: "B" }, { name: "Ironman Hamburg", short: "Hamburg", date: "2027-06-06", prio: "A" }]);
+test("Saison: Taper 2 Wochen vor dem Hauptrennen, B-Rennen mit Mini-Taper und Erholung, 3:1-Rhythmus", () => {
+  const S = AN.saison("2026-11-09", [{ name: "70.3 Vorbereitung", short: "Vorbereitung", date: "2027-04-24", prio: "B" }, { name: "Ironman Hauptrennen", short: "Hauptrennen", date: "2027-06-06", prio: "A" }]);
   const W = S.wochen;
   assert.equal(W[W.length - 1].phase, "Taper"); assert.equal(W[W.length - 2].phase, "Taper"); assert.equal(W[W.length - 3].phase, "Wettkampfspezifisch");
-  const j = W.findIndex((w) => w.rennen.includes("Jesolo"));
+  const j = W.findIndex((w) => w.rennen.includes("Vorbereitung"));
   assert.equal(W[j].phase, "B-Rennen (Mini-Taper)"); assert.equal(W[j + 1].erholung, true);
   assert.ok(W.filter((w) => w.erholung).length >= 5, "regelmässige Erholungswochen");
-  assert.equal(S.haupt.short, "Hamburg");
+  assert.equal(S.haupt.short, "Hauptrennen");
 });
 
 test("Saison saison-1.2 (Audit V6.4 B1): Erholungswochen fest am Hauptrennen, unabhängig vom Rechentag", () => {

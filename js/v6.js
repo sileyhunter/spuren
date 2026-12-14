@@ -272,10 +272,10 @@
     const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
     return 1 + Math.round(((t - j) / 86400000 - 3 + ((j.getUTCDay() + 6) % 7)) / 7);
   };
-  /** Rennen mit Priorität: ausdrücklich gesetzt, sonst Hamburg = A (seit saison-1.1), sonst das letzte Rennen = A, die übrigen B. */
+  /** Rennen mit Priorität: ausdrücklich gesetzt (prio), sonst das letzte Rennen = A (nie ein C-Rennen), die übrigen B. Seit V9.99.101 gibt es keine Regel nach dem Namen mehr:
+   *  das Hauptrennen trägt seine Priorität in config.races der Daten. */
   V6.rennenPrio = function (races) {
     const R = (races || []).filter((r) => r && r.date).map((r) => Object.assign({}, r)).sort((a, b) => a.date.localeCompare(b.date));
-    for (const r of R) if (!r.prio && /hamburg/i.test(r.name || "")) r.prio = "A";
     // V9.91.1: ein ausdrücklich als C eingetragenes Rennen wird nie zum A-Rennen (sonst zwei Wochen Taper für ein C-Rennen)
     if (R.length && !R.some((r) => r.prio === "A")) { const l = R.slice().reverse().find((r) => r.prio !== "C"); if (l) l.prio = "A"; }
     for (const r of R) if (!r.prio) r.prio = "B";

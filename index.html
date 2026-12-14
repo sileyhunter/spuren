@@ -2607,10 +2607,7 @@ const IS_DEMO = !!window.SPUREN_DEMO || !window.SPUREN_DATEN;
 const RACES = IS_DEMO ? [
   { name: "Halbdistanz (Beispiel)", short: "Halbdistanz", date: iso(addDays(today, 176)) },
   { name: "Langdistanz (Beispiel)", short: "Langdistanz", date: iso(addDays(today, 218)) },
-] : [
-  { name: "Ironman 70.3 Jesolo", short: "Jesolo", date: "2027-04-24" },
-  { name: "Ironman Hamburg", short: "Hamburg", date: "2027-06-06" },
-];
+] : [];   // V9.99.101: keine festen Rennen im öffentlichen Code; die echten stehen in config.races der verschlüsselten Daten
 /* V9.90.2 rennen-1.0: die Rennliste gilt überall gleich – Rennen aus den Daten (config.races; ohne sie die Beispiele) plus die der Seite (Planeinstellungen → Rennen). Vorher zählten Kopfzeile, Zonen-Urteil und
    Heute-Karte die fest eingebauten Beispiele, der Plan aber config.races. */
 const alleRennen = () => { const b = (D.config && D.config.races) || RACES; try { return window.V75UI && window.V75UI.rennenAlle ? window.V75UI.rennenAlle(b) : b; } catch (e) { return b; } };

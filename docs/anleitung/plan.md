@@ -186,7 +186,7 @@
   Zyklus, Bearbeiten, Tagesblatt wie enduco) erst nach Silas' Okay.
 - Wirkung (eigene Festlegungen, Wissen Kapitel «draussen»): der Tag gehört der Aktivität (`V66.verteilen` `aktTag`: keine andere Einheit des Vorschlags), ab 2 h am Vortag
   und am Tag danach keine harte Rad- oder Laufeinheit (wie nach dem Krafttraining, sonst locker, gemeldet). Ersatz: Skitour, Langlauf, Wandern ersetzen Rad-Stunden, Traillauf
-  Lauf-Stunden (Laufen sonst unberührt – für Hamburg am spezifischsten, Aufbau am heikelsten); Z2 ganz, Z1 halb; ab 2 h zuerst die lange Einheit, dann lockere (die nächste
+  Lauf-Stunden (Laufen sonst unberührt – für das Hauptrennen am spezifischsten, Aufbau am heikelsten); Z2 ganz, Z1 halb; ab 2 h zuerst die lange Einheit, dann lockere (die nächste
   zuerst), unter 2 h umgekehrt; Schlüssel, Tests, eigene und gesperrte Einheiten nie; Rest kommt dazu (gemeldet). Tests am selben Tag oder am Tag danach nur gemeldet, nie
   verschoben. Krafttraining nicht am Tag der Aktivität (`V76.einplanen`), Nachholen der Ampel nicht dort und (Rad, Laufen) nicht daneben (`V74.woche`).
 - Ungespeicherte Wochen rechnen die Aktivität von selbst ein (`V64UI` kontext `mitAkt`, vor dem Krafttraining und dem Verteilen; vergangene Wochen nicht). Gespeicherte Wochen

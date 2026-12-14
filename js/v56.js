@@ -117,7 +117,7 @@
   V.saison = function (C) {
     const el = $("v56-saison"); if (!el) return;
     const F = window.FK, heute = C.iso(C.today);
-    const races = window.V6 && C.races ? window.V6.rennenPrio(C.races()) : ((C.D.config || {}).races || []).map((r) => ({ ...r, prio: /hamburg/i.test(r.name) ? "A" : "B" }));
+    const races = window.V6 && C.races ? window.V6.rennenPrio(C.races()) : ((C.D.config || {}).races || []).map((r) => ({ ...r, prio: r.prio || "B" }));
     const S = AN.saison(heute, races); if (!S) { el.innerHTML = `<p class="hint">Kein Hauptwettkampf in den Daten.</p>`; return; }
     const dunkel = document.documentElement.dataset.theme !== "light";
     PH_COL = Object.fromEntries(Object.entries(PH_VAR).map(([k, v]) => [k, C.css(v) || PH_COL_HELL[k]]));   // V6.4.4 (Audit D18): auch hell die Phasenfarben des Plans

@@ -431,8 +431,8 @@
         <select data-rn-prio hidden aria-hidden="true">${["A", "B", "C"].map((p) => `<option value="${p}"${(R0.prio || "B") === p ? " selected" : ""}>${p} – ${esc(RN_PRIO[p])}</option>`).join("")}</select>
         <p class="hint">Datum und Priorität steuern den Plan: Aufbau, Taper und Erholung richten sich danach.</p></section>
       <section class="rn-s" data-rn-s="3" hidden><p class="rn-frage">Wie heisst das Rennen?</p>
-        <label>Name<input type="text" data-rn-name maxlength="60" value="${esc(R0.name || "")}" placeholder="z. B. Ironman 70.3 Kraichgau"></label>
-        <label>Kurzname<input type="text" data-rn-short maxlength="20" value="${esc(R0.short || "")}" placeholder="z. B. Kraichgau"></label></section>
+        <label>Name<input type="text" data-rn-name maxlength="60" value="${esc(R0.name || "")}" placeholder="z. B. Ironman 70.3 Musterstadt"></label>
+        <label>Kurzname<input type="text" data-rn-short maxlength="20" value="${esc(R0.short || "")}" placeholder="z. B. Musterstadt"></label></section>
       <section class="rn-s" data-rn-s="4" hidden><p class="rn-frage">Wann findet es statt?</p>
         <label>Datum<input type="date" data-rn-date value="${esc(R0.date || "")}"></label>
         <p class="hint">Je früher du das Rennen einträgst, desto mehr Zeit hat der Plan für Aufbau und Taper.</p></section>

@@ -187,6 +187,8 @@ def main():
         for v in range(1, 8):
             if v > 1:
                 s.keyboard.press("ArrowRight")
+            # V9.99.101: warten, bis der Griff angekommen ist (--p läuft kurz nach; eine feste Wartezeit von 60 ms fing ihn mal mitten in der Bewegung)
+            s.wait_for_function("(t) => { const r = document.querySelector('#v59-ov .ci-reg'); return !!r && Math.abs(parseFloat(r.style.getPropertyValue('--p')) - t) < 0.001; }", arg=(v - 1) / 6, timeout=3000)
             s.wait_for_timeout(60)
             wt = ov.locator(".ci-r-frage").first.locator(".ci-wert").inner_text()
             p = s.evaluate("() => { const r = document.querySelector('#v59-ov .ci-reg'), d = r.querySelector('.ci-dau').getBoundingClientRect(), b = r.getBoundingClientRect(); return [(d.left + d.width / 2 - b.left - 15) / (b.width - 30), parseFloat(r.style.getPropertyValue('--p'))]; }")

@@ -33,11 +33,11 @@ V5.6 ergänzt je Aktivität nur die neuen Felder `ser`, `wk`, `fr` und die Liste
 | Lokal getestet | `test_tools.py`: Gesamtdauer mit Wiederholungen, Plandauer «offen» bei Distanzschritten, Watt-Lesart, Anteil im Ziel, Rohwerte der Garmin-Verbindung, Rundenende bei falschem Zeitstempel, Lauf mit Tempoziel. Echte Daten: alle Einheiten mit Workout auf der Uhr abgeglichen (Rad, Lauf, Schwimmen); zwei Einheiten von Hand auf Plausibilität geprüft |
 | Einschränkungen | Zwift-Dateien ohne Workout-Schritte → kein Plan; nicht ausgeführte Workouts nur, wenn sie im Garmin-Kalender stehen (dort spärlich); Leistungsziele ≤ 1000 sind nach FIT-Norm % FTP, Enduco schreibt Watt – je Workout nach der gefahrenen Leistung entschieden und angezeigt |
 
-## 3 · Saisonplanung Ironman Hamburg 2027
+## 3 · Saisonplanung für das Hauptrennen 2027
 | | |
 |---|---|
-| Gab es schon | Rennen in den Daten (Hamburg, Jesolo), Jahresziele, Testkalender |
-| Neu | Phasen rückwärts ab Hamburg (Grundlage, Aufbau, wettkampfspezifisch, Taper), Jesolo als B-Rennen mit Mini-Taper und Erholungswoche, Erholung jede 4. Woche; Vorschlag der Wochenstunden aus den eigenen Wochen (änderbar, nur auf dem Gerät); Ist je Woche, Enduco-Stunden aus dem Garmin-Kalender, lange Einheiten und Koppel je Woche, Aufteilung nach dem eigenen Verhältnis |
+| Gab es schon | Rennen in den Daten (Hauptrennen, Vorbereitungsrennen), Jahresziele, Testkalender |
+| Neu | Phasen rückwärts ab dem Hauptrennen (Grundlage, Aufbau, wettkampfspezifisch, Taper), das Vorbereitungsrennen als B-Rennen mit Mini-Taper und Erholungswoche, Erholung jede 4. Woche; Vorschlag der Wochenstunden aus den eigenen Wochen (änderbar, nur auf dem Gerät); Ist je Woche, Enduco-Stunden aus dem Garmin-Kalender, lange Einheiten und Koppel je Woche, Aufteilung nach dem eigenen Verhältnis |
 | Lokal getestet | `test_analyse.cjs`: Phasen, Taper, B-Rennen, Erholungsrhythmus; Browser: Grafik und Tabelle bei 375–430 px |
 | Einschränkungen | Entscheidungshilfe, keine Vorgabe; überschreibt Enduco nie; Vorschlag ist eine einfache Regel (linearer Anstieg), keine Belastungssteuerung |
 
