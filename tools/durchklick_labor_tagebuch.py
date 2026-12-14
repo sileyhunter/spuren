@@ -3,7 +3,7 @@
 Aufruf im Repository: python3 -I tools/durchklick_labor_tagebuch.py [Ordner für Bilder]
 Geprüft wird: Tagebuch (Wochenstunden als h:mm in einer Zeile, Pille unten rechts «Alle Sportarten», Blatt mit allen sieben Möglichkeiten, Wahl filtert Serie und Liste und bleibt gemerkt,
 Liste im Stil der Trainingsdaten, Zeile öffnet den Explorer); Bibliothek (Pille «Alle Stufen», Blatt mit fünf Möglichkeiten, Wahl filtert die Liste); Labor (nur das Menü, Karten ausgeblendet;
-Datenbasis als Blatt mit Ergebnis und sechs Kennzahlen, Einzelprüfungen und Regeln und Versionen als Listen und Zurück; Modellversionen mit Export-Knopf; die drei Enduco-Karten als Blatt und
+Datenbasis als Blatt mit Ergebnis und acht Kennzahlen (V9.99.97: plus «Überlappende Einheiten» und «Last nach Puls»), Einzelprüfungen und Regeln und Versionen als Listen und Zurück; Modellversionen mit Export-Knopf; die drei Enduco-Karten als Blatt und
 nach dem Schliessen wieder an ihrem Platz); nichts läuft über den Rand; kein NaN; helle Ansicht. Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
@@ -185,7 +185,7 @@ def main():
         pruefe("Datenbasis: eigenes Blatt", art(s) == "labor-db")
         t = blatt_text(s)
         pruefe("Datenbasis: Ergebnis als Chip", re.search(r"Bestanden|Nicht bestanden", t) is not None, t[:120])
-        pruefe("Datenbasis: sechs Kennzahlen", s.locator("#v59-ov .la-z").count() == 6, str(s.locator("#v59-ov .la-z").count()))
+        pruefe("Datenbasis: acht Kennzahlen (inkl. Überlappende Einheiten, Last nach Puls)", s.locator("#v59-ov .la-z").count() == 8, str(s.locator("#v59-ov .la-z").count()))
         pruefe("Datenbasis: zwei Zeilen mit ›", s.locator("#v59-ov [data-la]").count() == 2)
         sauber(s, "Datenbasis")
         s.screenshot(path=str(BILDER / "labor-datenbasis.png"))
@@ -194,7 +194,7 @@ def main():
         sauber(s, "Einzelprüfungen")
         s.screenshot(path=str(BILDER / "labor-einzel.png"))
         s.locator("#v59-ov .btn-zurueck").click(); warte_art(s, "labor-db")
-        pruefe("Einzelprüfungen: Zurück führt zur Datenbasis", s.locator("#v59-ov .la-z").count() == 6)
+        pruefe("Einzelprüfungen: Zurück führt zur Datenbasis", s.locator("#v59-ov .la-z").count() == 8)
         s.locator('#v59-ov [data-la="ver"]').click(); warte_art(s, "labor-liste")
         pruefe("Regeln und Versionen: Liste mit Versionen", s.locator("#v59-ov .la-e").count() >= 1 and re.search(r"\d\.\d", blatt_text(s)) is not None)
         sauber(s, "Regeln und Versionen")

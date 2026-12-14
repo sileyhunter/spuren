@@ -101,11 +101,16 @@
     }
     const chip = D.ok == null ? "" : B ? B.chip(D.ok ? "Bestanden" : "Nicht bestanden", D.ok ? "good" : "bad") : "";
     const rows = (D.rows || []).map(([k, v]) => `<li class="la-z"><span class="la-n">${esc(k)}</span><b class="la-w">${esc(v)}</b></li>`).join("");
+    // ueberlappung-1.0 (H4a): Paare gleicher Sportart mit überlappender Zeit und mehr als 3 min Startversatz – möglicherweise zweimal aufgezeichnet (Uhr und Zwift); nur ein Hinweis, nichts wird gelöscht oder umgerechnet
+    const ueb = D.ueberlappungN > 0 ? `<div class="la-ueb"><p class="td-hinweis"><b>Zählen diese Einheiten doppelt?</b> Gleiche Sportart, am selben Tag, die Zeit überlappt, der Start liegt mehr als 3 Minuten auseinander. Prüfe in Garmin Connect, ob es zwei Aufzeichnungen derselben Einheit sind. Die Seite löscht und rechnet nichts um.</p>
+      <ul class="la-liste la-einzel">${(D.ueberlappung || []).map((u) => `<li class="la-e"><b>${esc(u.datum)} · ${esc(u.sport)}</b><small>${esc(u.a)} und ${esc(u.b)}: Start ${esc(u.versatz)} min auseinander, ${esc(u.ueber)} min gleichzeitig</small></li>`).join("")}</ul>
+      ${D.ueberlappungN > (D.ueberlappung || []).length ? `<p class="td-hinweis">… und ${esc(D.ueberlappungN - D.ueberlappung.length)} weitere.</p>` : ""}</div>` : "";
     const zeilen = B ? B.zeilen([{ titel: "Einzelprüfungen", sub: "Referenz-Einheiten mit Handwert", attr: 'data-la="ref"' }, { titel: "Regeln und Versionen", sub: "Welche Regel welche Zahl erzeugt", attr: 'data-la="ver"' }], W.icon("zurueck", 16)) : "";
     const ov = V59().blatt("labor-db", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(LA.TITEL["db-card"])}</h2></div>
       <div class="td-wrap ab-wrap la-wrap">
         <div class="la-kopf">${chip}${D.datum ? `<span class="td-hinweis">Letzte Prüfung ${esc(dch(D.datum))}${D.einheiten != null ? ` · ${esc(D.einheiten)} Referenz-Einheiten mit von Hand geprüften Werten` : ""}</span>` : ""}</div>
         <ul class="la-liste">${rows}</ul>
+        ${ueb}
         ${zeilen}
         <p class="td-hinweis la-note">${esc(D.note || "")}</p>
       </div>

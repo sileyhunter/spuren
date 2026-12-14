@@ -60,6 +60,9 @@ out.kraft = S.kraft.map((c) => FK.kraftLast({ dur: c.dur }, c.rpe));
   out.ringe = T.map((x) => ({ date: x.date, tss: x.tss, ctl: x.ctl, belastung: x.belastung, strain: x.strain }));
 }
 
+/* ---- Erholung der Nacht (z-Score aus HRV und Ruhepuls gegen die 60 Tage davor) ---- */
+out.erholung = S.erholung.map((c) => { const by = new Map(c.days.map((d) => [d.date, d])); const e = FK.erholungNacht(by, c.date); return { date: c.date, erholung: e.erholung, zH: e.zH, zR: e.zR, n_ref: e.n_ref, quelle: e.quelle }; });
+
 /* ---- Zeit- und Pace-Formate ---- */
 out.zeit = S.zeit.map((s) => ZEIT.hms(s));
 out.pace = S.pace.map((s) => FK.pace(s));

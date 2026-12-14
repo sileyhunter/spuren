@@ -39,6 +39,7 @@
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
+  const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V78 = { VERSIONS: { kalender: "kalender-4.3", status: "trainingsstatus-1.0", zyklus: "zyklus-1.0", prognose: "fitness-prognose-1.0", bearbeiten: "bearbeiten-1.1", tagesblatt: "tagesblatt-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const pd = (s) => new Date(s + "T12:00:00Z");
@@ -225,7 +226,7 @@
   V78.prognose = function (f0, von, bis, lastAm) {
     if (!isNum(f0) || !von || !bis || bis < von) return [];
     const out = [{ date: von, f: f0 }]; let x = f0;
-    for (let d = von; d < bis; d = add(d, 1)) { const L = lastAm(d); x += ((isNum(L) ? L : 0) - x) / 42; out.push({ date: add(d, 1), f: x }); }
+    for (let d = von; d < bis; d = add(d, 1)) { const L = lastAm(d); x = FKK().pmcSchritt(x, isNum(L) ? L : 0, FKK().PMC.tau_fitness); out.push({ date: add(d, 1), f: x }); }
     return out;
   };
   return V78;

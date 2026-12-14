@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -566,7 +566,12 @@
     const krankNah = (L.befinden || []).some((b) => b && Array.isArray(b.krank) && b.krank.length && b.date >= add(h, -3) && b.date <= h)
       || ((L.ampelHeute && L.ampelHeute.status === "krank") || [-1, 0].some((i) => { const x = T[idx.get(add(h, i))]; return !!x && !!x.ampel && x.ampel.status === "krank"; }));
     // 2b) Ausgefallen (tagescoach-1.1): Schlüsseleinheit von gestern ohne Aktivität derselben Sportart → nachholen (auch in der nächsten Woche)
-    const g = krankNah ? null : T[idx.get(add(h, -1))];
+    // 2a) rueckkehr-coach-1.0: dasselbe in der Rückkehrwoche nach Krankheit, Verletzung oder Pause (auch wenn kein Check-in «krank» mehr steht): was dort ausfiel, bleibt weg, die Woche bleibt locker.
+    //     Der Coach sagt es nur als Hinweis und schlägt weder ein Nachholen noch mehr Umfang vor.
+    const rueck = krankNah ? null : [-1, 0].map((i) => T[idx.get(add(h, i))]).find((x) => !!x && !!x.rueckkehr) || null;
+    const g0 = T[idx.get(add(h, -1))];
+    if (rueck && g0 && !g0.rennen) for (const { U } of V83.ausgefallen(g0)) out.hinweise.push(`Gestern ausgefallen: «${U.titel}» – nach ${{ krank: "der Krankheit", verletzt: "der Verletzung", pause: "der Pause" }[rueck.rueckkehr] || "der Pause"} holt der Coach nichts nach, die Rückkehrwoche bleibt locker.`);
+    const g = krankNah || rueck ? null : g0;
     let aus = 0;
     const nachgeholt = {};                                                    // Minuten, die als Schlüsseleinheit nachgeholt werden (zählen nicht nochmals ins Umfang-Defizit)
     if (g && !g.rennen) {
@@ -587,7 +592,7 @@
       text: `Leichter als geplant: «${x.U.titel}» mit Last ${x.tss} statt rund ${x.tl}. Wenn das Absicht war, ist nichts zu tun – am Plan ändert sich nichts.` })) : [];
 
     // 2c) Umfang (tagescoach-1.1): fehlen in der laufenden Woche bisher Minuten gegenüber Mein Plan → eine kommende lockere oder lange Einheit verlängern
-    const WB = !krankNah && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
+    const WB = !krankNah && !rueck && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
     if (WB) for (const sp of ["rad", "lauf", "schwimm"]) {
       const def = Math.round((WB.plan[sp] || 0) - (WB.ist[sp] || 0) - (nachgeholt[sp] || 0));
       if (def < V83.UMFANG.min_defizit) continue;

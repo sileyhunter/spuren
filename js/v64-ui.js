@@ -238,6 +238,7 @@
     const wH = krankFest(lagerHinweis && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: [lagerHinweis].concat(wa.hinweise) }) : wa);
     return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
       vorher, vorherDatum,
+      rueckkehr: krankW ? { grund: krankW.grund || "krank", erholung: !!krankW.erholung, aufbau: !!krankW.aufbau, folge: !!krankW.folge, aktuell: !!krankW.aktuell } : null,   // rueckkehr-coach-1.0: Woche nach Krankheit, Verletzung oder Pause
       sportart: SA, aufteilung75: AUF, auto, autoIn, modell };
   }
   /** aufbau-1.2 (V7.6.2): geplante Läufe ab heute aus den Wochen vor der Woche «offset» (was dort gilt: Mein Plan mit Verteilung und Ampel), Distanz

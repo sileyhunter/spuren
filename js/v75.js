@@ -27,6 +27,7 @@
   const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0", krankzyklus: "krank-zyklus-1.0", pause: "pause-rueckkehr-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
+  const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
   const istDatum = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(T(s)) && new Date(T(s)).toISOString().slice(0, 10) === s;
@@ -422,7 +423,7 @@
     const out = { schwimm: null, rad: null, lauf: null, bis: heute ? add(heute, -1) : null };
     if (!erste) return out;
     const tage = Math.round((T(heute) - T(erste)) / 864e5), x = { schwimm: 0, rad: 0, lauf: 0 };
-    for (let i = 0, d = erste; i < tage; i++, d = add(d, 1)) for (const s of SPORT) x[s] += ((L[s].get(d) || 0) - x[s]) / 42;
+    for (let i = 0, d = erste; i < tage; i++, d = add(d, 1)) for (const s of SPORT) x[s] = FKK().pmcSchritt(x[s], L[s].get(d) || 0, FKK().PMC.tau_fitness);         // fitness-kern-1.0
     for (const s of SPORT) if (L[s].size) out[s] = Math.round(x[s] * 10) / 10;
     return out;
   };

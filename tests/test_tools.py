@@ -2673,5 +2673,23 @@ check("Rennen (pe-rennen): gültig sind Liste, Lauf, Trail, Rad, MTB, Skitour, S
       [x is None for x in _rn_py] == [True, True, True, True, True, True, False, True, False, True, False, False, False, False, False, False, False, False, False, False, False, False, False,
                                       False, False, True, False, False, False, False, True], str(_rn_py))
 
+# ---------- last-2.2 (V9.99.97): Last nach Puls ab Ruhepuls – Python (tools/last.py) und Seite (V66.pulsAnteil) rechnen gleich ----------
+_cfgR = {"lthr": {"default": 170, "lauf": 170}, "last_puls": {"modus": "reserve", "ruhe": 50}}
+_cfgO = {"lthr": {"default": 170, "lauf": 170}}
+_gitter = [(hr, lt, ru) for hr in (41, 53, 77, 97, 123, 147, 167, 183, 197, 219) for lt in (150, 170, 185) for ru in (None, 38, 50, 60)]
+_pyw = [LAST.puls_anteil(hr, lt, {"lthr": {"default": lt}, **({"last_puls": {"modus": "reserve", "ruhe": ru}} if ru is not None else {})}) for hr, lt, ru in _gitter]
+_jsr = subprocess.run(["node", "-e", "const V66 = require('./js/v66.js'); const G = JSON.parse(process.argv[1]); console.log(JSON.stringify(G.map(([hr, lt, ru]) => V66.pulsAnteil(hr, lt, ru))))", json.dumps(_gitter)], cwd=ROOT, capture_output=True, text=True)
+_jsw = json.loads(_jsr.stdout or "[]")
+check("Last nach Puls (last-2.2): Python (tools/last.py) und Seite (V66.pulsAnteil) geben auf 120 Punkten dieselben Pulsanteile",
+      len(_jsw) == len(_pyw) and all(abs(x - y) < 1e-12 for x, y in zip(_pyw, _jsw)), _jsr.stderr + str(list(zip(_gitter, _pyw, _jsw))[:3]))
+_a22 = {"id": "l1", "sport": "lauf", "date": "2026-11-05", "dur": 3600, "hr": 128, "tss": 57}
+_a23 = {"id": "g1", "sport": "lauf", "date": "2026-11-05", "dur": 3600, "hr": 128, "tss": 80}      # von Garmin geliefert (nicht nach der Pulsformel)
+_a24 = {"id": "k1", "sport": "kraft", "date": "2026-11-05", "dur": 3600, "hr": 100, "tss": 40}
+_D22 = {"activities": [dict(_a22), dict(_a23), dict(_a24)], "config": dict(_cfgR, last_ref={"rad": [{"ab": "2026-01-01", "lt2_w": 250}]})}
+LAST.alle(_D22)
+check("Last nach Puls (last-2.2): mit Schalter 57 → 42, geliefertes tss und Kraft bleiben, tss wird nie überschrieben; ohne Schalter 57 bleibt 57",
+      [a["tl2"] for a in _D22["activities"]] == [42, 80, 40] and [a["tss"] for a in _D22["activities"]] == [57, 80, 40]
+      and LAST.tl2_und_art(_a22, _cfgO)[0] == 57 and LAST.puls_ruhe({"last_puls": {"modus": "reserve", "ruhe": 10}}) is None and LAST.puls_ruhe({"last_puls": {"modus": "aus", "ruhe": 50}}) is None, str(_D22["activities"]))
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

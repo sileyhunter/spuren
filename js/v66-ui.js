@@ -43,7 +43,7 @@
   if (window.V66 && !window.V66.lastBezug) window.V66.lastBezug = () => {
     const c = UI() && UI().C, k = c && c.D && c.D.config; if (!k) return null;
     let bd = null; try { bd = window.V75UI && window.V75UI.basisDaten ? window.V75UI.basisDaten(V64().montag(c.iso(c.today))) : null; } catch (e) { bd = null; }
-    return { ref: k.last_ref || null, lthr: k.lthr || null, tlh: { schwimm: bd && bd.schwimm && isNum(bd.schwimm.tl_h) ? bd.schwimm.tl_h : null } };
+    return { ref: k.last_ref || null, lthr: k.lthr || null, ruhe: k.last_puls && k.last_puls.modus === "reserve" && isNum(k.last_puls.ruhe) && k.last_puls.ruhe >= 30 && k.last_puls.ruhe <= 80 ? k.last_puls.ruhe : null, tlh: { schwimm: bd && bd.schwimm && isNum(bd.schwimm.tl_h) ? bd.schwimm.tl_h : null } };
   };
   const istAenderbar = (ds, t) => ds >= heute() && !(t && t.gesperrt);
   const neuZeichnen = () => { try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); } };
@@ -759,7 +759,7 @@
       let l = 0;
       if (ist.length) l = ist.reduce((s2, a) => s2 + (isNum(a.tss) ? a.tss : 0), 0);
       else { const k = K(d), t = k && k.w.tage.find((x) => x.date === d); if (t && !t.rennen) for (const e of t.einheiten) { const x = lastGeplant(e, bezug(k)); if (isNum(x.tl)) l += x.tl; } }
-      ctl += (l - ctl) / 42; atl += (l - atl) / 7;
+      ctl = FK.pmcSchritt(ctl, l, FK.PMC.tau_fitness); atl = FK.pmcSchritt(atl, l, FK.PMC.tau_ermuedung);      // fitness-kern-1.0
       const n = add(d, 1); if (n >= von) out.set(n, { fitness: Math.round(ctl), ermuedung: Math.round(atl), form: Math.round(ctl) - Math.round(atl), prognose: true });
     }
     return out;

@@ -296,13 +296,19 @@
      pmc-1.0 zeigte als «Form» den Vortageswert (Fitness_{d−1} − Ermüdung_{d−1}, Konvention TrainingPeaks), neben Fitness
      und Ermüdung von heute: daher 91 / 89 / −10. pmc-2.0: Form_d = Fitness_d − Ermüdung_d aus genau den angezeigten Werten;
      der Vortageswert bleibt als «Form zu Tagesbeginn» (vor den Einheiten des Tages) erhalten und ist so beschriftet. */
+  /* fitness-kern-1.0 (Restaufgaben 14.12.2026, H5): ein Rechenkern für die Fitness-Rekursion. Vorher gab es sechs getrennte Fassungen derselben Zeile
+     (FK.pmc, V66.formPrognose, die Plan-Prognose in v66-ui.js, V75.fitness, V78.prognose, V81.projektion); jede Änderung der Konvention (pmc-2.0:
+     x += (Last − x) / τ, τ = 42 Tage Fitness, 7 Tage Ermüdung) hätte an sechs Stellen erfolgen müssen. Jetzt rufen alle FK.pmcSchritt und FK.PMC auf.
+     Dieselbe Rechnung wie vorher, auf das letzte Bit (x + (Last − x) / τ). */
+  FK.PMC = { tau_fitness: 42, tau_ermuedung: 7, version: "fitness-kern-1.0" };
+  FK.pmcSchritt = (x, last, tau) => x + (last - x) / tau;
   FK.pmc = function (loads, vonISO, bisISO) {
     const get = loads instanceof Map ? (d) => loads.get(d) : (d) => (loads || {})[d];
     const out = []; let ctl = 0, atl = 0;
     if (!vonISO || !bisISO) return out;
     for (let n = dayNum(vonISO), e = dayNum(bisISO); n <= e; n++) {
       const date = isoOf(n), last = +get(date) || 0, start = ctl - atl;
-      ctl += (last - ctl) / 42; atl += (last - atl) / 7;
+      ctl = FK.pmcSchritt(ctl, last, FK.PMC.tau_fitness); atl = FK.pmcSchritt(atl, last, FK.PMC.tau_ermuedung);
       out.push({ date, last, ctl, atl, tsb: ctl - atl, tsbStart: start });
     }
     return out;
@@ -950,6 +956,25 @@
     if (!a.date || !a.start) return null;
     const t0 = FK.zurichToUnix(a.date, a.start);
     return { t0, t1: t0 + el, genau: false };
+  };
+  /** ueberlappung-1.0 (Restaufgaben 14.12.2026, H4a): Einheiten derselben Sportart am selben Tag, deren Zeit sich zu mindestens der Hälfte der kürzeren überlappt und deren
+   *  Start mehr als 3 min auseinanderliegt – so zeichnen etwa Garmin-Uhr und Zwift dieselbe Fahrt auf, und beim Einspielen gilt sie nur bei höchstens 3 min Versatz als schon vorhanden.
+   *  Nur ein Hinweis: nichts wird gelöscht, zusammengeführt oder umgerechnet. → [{ date, sport, a: {id, name, start}, b: {…}, versatz_min, ueberlappung_min }] nach Datum. */
+  FK.ueberlappungen = function (acts, opt) {
+    const o = Object.assign({ versatz_s: 180, anteil: 0.5 }, opt || {}), je = new Map(), out = [];
+    for (const a of acts || []) {
+      if (!a || !a.date || !a.sport || !FK.zaehlt(a)) continue;
+      const t = FK.timesOf(a); if (!t || !isNum(t.t0) || !isNum(t.t1) || !(t.t1 > t.t0)) continue;
+      const k = a.date + "|" + a.sport; if (!je.has(k)) je.set(k, []); je.get(k).push({ a, t });
+    }
+    for (const L of je.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const x = L[i], y = L[j], versatz = Math.abs(x.t.t0 - y.t.t0), ueber = Math.min(x.t.t1, y.t.t1) - Math.max(x.t.t0, y.t.t0);
+      if (versatz <= o.versatz_s || ueber <= 0) continue;
+      if (ueber < o.anteil * Math.min(x.t.t1 - x.t.t0, y.t.t1 - y.t.t0)) continue;
+      const kurz = (e) => ({ id: e.id != null ? e.id : null, name: e.name || "", start: e.start || "" });
+      out.push({ date: x.a.date, sport: x.a.sport, a: kurz(x.a), b: kurz(y.a), versatz_min: Math.round(versatz / 60), ueberlappung_min: Math.round(ueber / 60) });
+    }
+    return out.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : 0));
   };
   const baseId = (id) => String(id).replace(/-\d+$/, "");
   /**

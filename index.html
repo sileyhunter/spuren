@@ -5227,6 +5227,7 @@ const TABS = {
       if (!P && !Object.keys(V).length) { card.hidden = true; return; }
       card.hidden = false;
       const fl = D.fit_log || [], full = fl.filter((n) => !(n.fehlt || []).length).length;
+      let UEB = []; try { UEB = FK.ueberlappungen ? FK.ueberlappungen(D.activities) : []; } catch (e) { console.error(e); }      // ueberlappung-1.0 (H4a): nur ein Hinweis
       document.getElementById("db-sub").textContent = P
         ? `Letzte Prüfung ${dateCH(P.datum)}: ${P.ok ? "bestanden" : "nicht bestanden"}. ${P.einheiten} Referenz-Einheiten mit von Hand geprüften Werten; jede Kennzahl trägt die Version ihrer Regel.`
         : "Noch keine Prüfung des Referenzsatzes.";
@@ -5237,7 +5238,9 @@ const TABS = {
         ["Stufentests vollständig erkannt", P ? `${P.a5.filter((x) => x.ok).length} von ${P.a5.length}` : "–"],
         ["Aktivitäten unverändert", P && P.alle ? `${fmt(P.alle.gleich)} von ${fmt(P.alle.n)}` : "–"],
         ["Laktatwerte ohne Quelle", P ? fmt(P.laktat_ohne_quelle) : "–"],
-        ["Nächte mit allen FIT-Dateien", fl.length ? `${full} von ${fl.length}` : "ab heute Nacht"]]
+        ["Nächte mit allen FIT-Dateien", fl.length ? `${full} von ${fl.length}` : "ab heute Nacht"],
+        ["Überlappende Einheiten", UEB.length ? `${UEB.length} ${UEB.length === 1 ? "Paar" : "Paare"}` : "keine"],
+        ["Last nach Puls", (() => { const lp = (D.config || {}).last_puls; return lp && lp.modus === "reserve" && Number.isFinite(lp.ruhe) ? `ab Ruhepuls ${Math.round(lp.ruhe)}` : "Puls ÷ Schwelle"; })()]]
         .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
       const st = (id) => (P ? P.a5.find((x) => x.id === id) : null);
       document.getElementById("t-ref").innerHTML = `<tr><th>Referenz-Einheit und Handprüfung</th><th>Bewegungszeit</th><th>Handwert</th><th>Abweichung</th><th>Stufen erkannt</th></tr>` +
@@ -5254,6 +5257,7 @@ const TABS = {
         + (fl.length && fl.at(-1).fehlt && fl.at(-1).fehlt.length ? ` Letzte Nacht ohne FIT: ${fl.at(-1).fehlt.map((x) => dateCH(x.date)).join(", ")}.` : "");
       window.LABOR_DB = { ok: P ? !!P.ok : null, datum: P ? P.datum : null, einheiten: P ? P.einheiten : null,   // V9.99.54 (labor-blatt-1.0): Quelle für das Blatt «Datenbasis und Prüfung» (Zahlen wie in den Tabellen darunter)
         rows: [...document.getElementById("db-kv").children].map((d) => [d.querySelector("span").textContent, d.querySelector("b").textContent]), note: document.getElementById("db-note").textContent,
+        ueberlappung: UEB.slice(0, 12).map((u) => ({ datum: dateCH(u.date), sport: (SPORTS[u.sport] || {}).label || u.sport, a: `${u.a.name || "Einheit"}${u.a.start ? " (" + u.a.start + ")" : ""}`, b: `${u.b.name || "Einheit"}${u.b.start ? " (" + u.b.start + ")" : ""}`, versatz: u.versatz_min, ueber: u.ueberlappung_min })), ueberlappungN: UEB.length,
         einzel: R ? R.einheiten.map((u) => { const a = P && P.a3.find((x) => x.id === u.id), s5 = st(u.id);
           return { name: u.name, warum: u.warum || "", wie: (u.hand || {}).wie || "", mv: a ? ZEIT.hms(a.mv) : null, hand: a ? ZEIT.hms(a.hand) : null, abw: a ? (a.abw_pct >= 0 ? "+" : "") + fmt(a.abw_pct, 2) + " %" : null, abwOk: a ? !!a.ok : null,
             stufen: s5 ? `${s5.n} von ${s5.soll_n}` : null, stufenOk: s5 ? !!s5.ok : null, grenze: s5 ? `±${fmt(s5.toleranz, s5.toleranz < 1 ? 1 : 0)} ${s5.toleranz < 1 ? "km/h" : "W"}` : null }; }) : [],

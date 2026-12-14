@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -768,6 +768,8 @@
 
     // sportart-1.0 (V8.4.1): nur Rad oder nur Laufen – eigene Wochenvorlage; sonst Triathlon (wochenplan-1.2)
     const SA = c.sportart === "rad" || c.sportart === "lauf" ? c.sportart : null, SPs = SA ? [SA] : ["schwimm", "rad", "lauf"];
+    // aktivierung-sportart-1.0: die kurze Aktivierung am Vortag eines Rennens ist im reinen Lauf-Plan ein kurzer Lauf (der Baustein steht als Rad-Einheit), sonst bleibt es das Rad
+    const aktivierung = () => { const e = V64.einheit("aktivierung", o(null)); if (e && SA === "lauf") e.sport = "lauf"; return e; };
     let gemeldet = 0;
     if (SA) {
       const EZ = V64.EINZEL[SA], total = H * 60, lockerId = SA + "_locker", n = EZ.n(H);
@@ -888,7 +890,7 @@
             t.ruhetag = !t.einheiten.length;
             t.notiz = t.einheiten.length ? "nach dem Rennen: nur locker, weglassen ist in Ordnung" : "nach dem Rennen: frei oder ganz locker nach Gefühl";
           }
-          else if (wichtig.some((x) => x.date === add(t.date, 1))) { t.einheiten = [V64.einheit("aktivierung", o(null))]; t.ruhetag = false; }
+          else if (wichtig.some((x) => x.date === add(t.date, 1))) { t.einheiten = [aktivierung()]; t.ruhetag = false; }
           else if (t.date === add(erst, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; }
           else if (t.date > erst) t.einheiten = t.einheiten.map(leicht);
           else t.einheiten = R.some((x) => x.date === add(t.date, 1)) ? t.einheiten.map(leicht) : t.einheiten.map((e) => (e.art === "lang" ? leicht(e) : e));
@@ -910,7 +912,7 @@
     for (const r of (c.rennen || []).filter((x) => x && x.prio !== "C" && x.date > add(woche, 6) && x.date <= add(woche, 8))) {
       for (const t of tage) {
         if (t.rennen) continue;
-        if (t.date === add(r.date, -1)) { t.einheiten = [V64.einheit("aktivierung", o(null))]; t.ruhetag = false; t.vorRennen = true; }
+        if (t.date === add(r.date, -1)) { t.einheiten = [aktivierung()]; t.ruhetag = false; t.vorRennen = true; }
         else if (t.date === add(r.date, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; t.vorRennen = true; }
       }
       hinweise.push(`${r.short || r.name} gleich nach dieser Woche: zwei Tage vorher frei bzw. nur kurze Aktivierung`);

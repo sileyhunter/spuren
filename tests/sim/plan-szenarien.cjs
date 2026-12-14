@@ -268,6 +268,51 @@ async function zweiSportarten() {
     `${sw.length} Schwimmeinheiten; Spitze ${Math.max(...sumH).toFixed(1)} h (Dreikampf: ${Math.max(...ref).toFixed(1)} h)`, liste(W), m, { sim, W });
 }
 
+async function nurEineSportart(art, id) {
+  // Planeinstellung «Sportart» (sportart-1.0, V75.SPORTARTEN): die Seite plant nur Rad oder nur Laufen. Die Einstellung gilt ab der Woche nach dem Speichern (V75 startBis), darum zählen die Wochen ab
+  // der übernächsten (Index 2); davor steht noch der Dreikampf-Plan. Erwartung: keine Einheit der anderen Sportarten (auch kein CSS-Test), die Stunden bleiben bei der einen Sportart, die Regeln gelten weiter.
+  const sim = simMit([rennen(22, "A", "halb", art === "rad" ? "Radrennen" : "Laufrennen")]);
+  const m = [], wort = art === "rad" ? "Rad" : "Laufen", fremd = (e) => e.sport !== art && e.sport !== "kraft" && !e.kurs;
+  await peSetzen(sim, "pe-sportart", { art });
+  const W = P.wochenListe(sim, START, 23), Wn = W.slice(2);
+  m.push(...P.pruefeAufbau(Wn, { spitzeH: SPITZE_H, rennen: [] }), ...P.pruefeVerteilung(Wn, { koppel: false }), ...P.pruefeStabil(W));
+  const fr = einsatz(Wn, (e) => fremd(e) && !(e.sport === "andere"));
+  if (fr.length) m.push({ regel: "E16", schwere: "fehler", woche: START, text: `${fr.length} Einheiten anderer Sportarten trotz «nur ${wort}» (${[...new Set(fr.map((e) => e.sport))].join(", ")})` });
+  const sumH = Wn.map((w) => P.stunden(w)), leer = Wn.filter((w, i) => !(P.stunden(w) > 0) && !w.rennen).length;
+  if (leer) m.push({ regel: "E16", schwere: "fehler", woche: START, text: `${leer} Wochen ohne Einheiten` });
+  const mehr = Math.max(...sumH);
+  if (mehr > SPITZE_H) m.push({ regel: "E16", schwere: "fehler", woche: START, text: `Spitze ${mehr.toFixed(1)} h über der Obergrenze ${SPITZE_H} h` });
+  const eine = einsatz(Wn, (e) => e.sport === art).length;
+  if (!(eine > 0)) m.push({ regel: "E16", schwere: "fehler", woche: START, text: `keine ${wort}-Einheit im Plan` });
+  return zeile(id, "E Ereignisse", `Plan nur für eine Sportart (${wort}; Planeinstellung «Sportart»)`, `ab der Woche nach dem Speichern nur ${wort} im Plan (kein Schwimmen, kein CSS-Test); Aufbau, Taper und Verteilung gelten weiter`,
+    `${eine} ${wort}-Einheiten in ${Wn.length} Wochen; Spitze ${mehr.toFixed(1)} h; ${fr.length} fremde Einheiten`, liste(W), m, { sim, W });
+}
+
+async function rueckkehrCoach(tage, beginnWt, grund, id, wortTitel) {
+  // rueckkehr-coach-1.0: Nach Krankheit, Verletzung oder Pause (Status wieder «Aktiv») prüft der Tagescoach an den ersten Tagen der Rückkehrwoche. Er holt nichts nach und verlängert nichts (kein «ausgefallen», «nachholen»
+  // oder «umfang»); der Plan bleibt dabei unverändert (der Coach ändert nie still).
+  const art = grund || "krank", sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]);
+  const beginn = addDays("2027-01-11", beginnWt - 1), ende = addDays(beginn, tage - 1), rueck = addDays(ende, 1), m = [];
+  await spiele(sim, START, addDays(beginn, -1));
+  sim.S.tag(beginn, "07:00");
+  await statusSetzen(sim, art, beginn);
+  await spiele(sim, beginn, ende, { ausfuehren: () => [], ampel: () => "ignorieren" });
+  sim.S.tag(rueck, "07:00");
+  await statusSetzen(sim, "aktiv", null, art === "krank" || tage >= sim.win.V75.KRANK.pause_mittel_ab ? Object.assign({ von: beginn, bis: ende }, art === "krank" ? null : { grund: art }) : null);
+  const anlaesse = [];
+  for (let i = 0; i < 3; i++) {
+    const tag = addDays(rueck, i);
+    const info = await sim.tag(tag, { ausfuehren: () => [], ampel: () => null });
+    const vor = P.wochenListe(sim, P.montag(tag), 2), still = await sim.win.V83UI.autoAnnehmen(); sim.S.neu();       // was die Seite nach dem Öffnen von selbst annimmt (wie bei «Verpasste Schlüsseleinheit»)
+    const nach = P.wochenListe(sim, P.montag(tag), 2), u = unterschied(vor, nach);
+    if (still && still.length) m.push({ regel: "E10", schwere: "fehler", woche: P.montag(tag), text: `${tag.slice(5)}: der Coach hat still angenommen: ${still.length}` });
+    for (const p of info.coach || []) { anlaesse.push(`${tag.slice(5)} ${p.anlass}`); if (["ausgefallen", "nachholen", "umfang"].includes(p.anlass)) m.push({ regel: "E18", schwere: "fehler", woche: P.montag(tag), text: `${tag.slice(5)}: Coach schlägt «${p.anlass}» in der Rückkehrwoche vor (${p.titel})` }); }
+    if (u.weg.length || u.neu.length) m.push({ regel: "E10", schwere: "fehler", woche: P.montag(tag), text: `${tag.slice(5)}: der Coach hat still geändert (${u.weg.length} weg, ${u.neu.length} neu)` });
+  }
+  return zeile(id, "E Ereignisse", `Coach nach ${wortTitel}: nichts nachholen in der Rückkehrwoche`, "in den ersten 3 Tagen nach der Rückkehr kein Coach-Vorschlag «ausgefallen», «nachholen» oder «umfang»; nichts wird still geändert",
+    anlaesse.length ? `Vorschläge: ${anlaesse.join(", ")}` : "keine Vorschläge", `Rückkehr ${rueck.slice(5)} (${tage} Tage ${art})`, m, { sim });
+}
+
 /* ================================================================ F  Stabilität und Grenzfälle */
 async function neuBerechnenZweimal() {
   const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]);
@@ -367,7 +412,8 @@ const ALLE = [
   () => urlaub("2027-03-06", "2027-03-19", "Urlaub 2 Wochen (Sa–Fr)", "E7"),
   () => lager("2027-03-06", "2027-03-20", 130, "Trainingslager 2 Wochen (130 %, Sa–Sa)", "E8"),
   () => lager("2027-03-10", "2027-03-14", 130, "Trainingslager 5 Tage (Mi–So)", "E9"),
-  () => verpasst("2027-01-12", "E10", "Di"), () => verpasst("2027-01-14", "E14", "Do"), () => wenigerZeit(), () => checkinHoch(), () => zweiSportarten(),
+  () => verpasst("2027-01-12", "E10", "Di"), () => verpasst("2027-01-14", "E14", "Do"), () => wenigerZeit(), () => checkinHoch(), () => zweiSportarten(), () => nurEineSportart("rad", "E16"), () => nurEineSportart("lauf", "E17"),
+  () => rueckkehrCoach(3, 3, null, "E18", "Krankheit (3 Tage)"), () => rueckkehrCoach(14, 3, null, "E19", "Krankheit (2 Wochen)"), () => rueckkehrCoach(10, 3, "pause", "E20", "Pause (10 Tage)"), () => rueckkehrCoach(21, 3, "verletzt", "E21", "Verletzung (3 Wochen)"),
   () => neuBerechnenZweimal(), () => kleineAenderung(),
   () => grenzfall("Rennen in dieser Woche (A am Sonntag)", "F4", [rennen(0, "A", "halb", "Halbdistanz")], 3, { koppel: false }),
   () => grenzfall("Rennen in 2 Wochen (A)", "F5", [rennen(2, "A", "halb", "Halbdistanz")], 5, { koppel: false }),

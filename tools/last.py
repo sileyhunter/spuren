@@ -25,7 +25,7 @@ import datetime as dt
 import json
 import sys
 
-VERSION = "last-2.1"
+VERSION = "last-2.1"   # last-2.2 (V9.99.97): wahlweise Last nach Puls ab Ruhepuls (config.last_puls); die Fassung der Daten bleibt «last-2.1», solange der Schalter fehlt
 TEXT = ("Trainingslast: Rad mit Leistung NP gegen die LT2 aus einem Rad-Stufentest auf demselben System (Rolle bzw. draussen; je Datum der letzte "
         "Test davor, vorher der erste, gekennzeichnet; nie FTP, keine Umrechnung zwischen Leistungsmessern); Rad draussen ohne eigene LT2 nach Puls "
         "wie Einheiten ohne Leistung (Schwellenpuls Rad); alle anderen Sportarten wie bisher; tss bleibt unverändert")
@@ -58,11 +58,48 @@ def schwellenpuls(cfg):
     return v if isinstance(v, (int, float)) and v > 0 else None
 
 
+def puls_ruhe(cfg):
+    """last-2.2 (Last nach Puls ab Ruhepuls, V9.99.97): der Ruhepuls aus `config.last_puls = {modus: "reserve", ruhe: bpm}`; sonst None (= Puls ÷ Schwellenpuls wie bisher)."""
+    p = (cfg or {}).get("last_puls") or {}
+    r = p.get("ruhe")
+    return r if p.get("modus") == "reserve" and isinstance(r, (int, float)) and not isinstance(r, bool) and 30 <= r <= 80 else None
+
+
+def puls_anteil(hr, lthr, cfg):
+    """Pulsanteil für die Last: (Puls − Ruhepuls) ÷ (Schwellenpuls − Ruhepuls) im Modus «reserve», sonst Puls ÷ Schwellenpuls; höchstens 1,15, nie unter 0."""
+    r = puls_ruhe(cfg)
+    x = (hr - r) / (lthr - r) if r is not None and lthr > r + 20 else hr / lthr
+    return min(1.15, max(0.0, x))
+
+
+def puls_last(dur, hr, lthr, cfg):
+    """Last einer Einheit nach Puls (ganze Zahl wie tss): Dauer (h) × Pulsanteil² × 100."""
+    return int(round(dur / 3600.0 * puls_anteil(hr, lthr, cfg) ** 2 * 100))
+
+
+def puls_schwelle(a, cfg):
+    """Schwellenpuls, mit dem tss einer Einheit nach Puls gerechnet wurde (wie tools/merge_daily.tss_for): je Sportart, sonst default."""
+    lt = (cfg or {}).get("lthr") or {}
+    v = lt.get(a.get("sport")) or lt.get("default")
+    return v if isinstance(v, (int, float)) and v > 0 else None
+
+
+def war_puls_last(a, cfg):
+    """True, wenn tss dieser Einheit nach der alten Pulsformel (Puls ÷ Schwellenpuls)² entstand (±1): nur diese Einheiten stellt «reserve» um; Werte, die von Garmin oder aus Leistung kommen, bleiben wie geliefert."""
+    hr, dur, tss, l = a.get("hr"), a.get("dur"), a.get("tss"), puls_schwelle(a, cfg)
+    if not (hr and dur and l) or not isinstance(tss, (int, float)) or a.get("sport") in ("kraft",) or (a.get("sport") == "rad" and a.get("np")):
+        return False
+    return abs(tss - round(dur / 3600.0 * min(1.15, hr / l) ** 2 * 100)) <= 1
+
+
 def tl2_und_art(a, cfg):
     """(tl2, Art) einer Aktivität; tl2 None, wenn auch tss fehlt. Art nur für Rad, sonst None."""
     tss = a.get("tss")
     wie = tss if isinstance(tss, (int, float)) else None
+    reserve = puls_ruhe(cfg) is not None
     if a.get("sport") != "rad":
+        if reserve and war_puls_last(a, cfg):            # last-2.2: dieselbe Einheit nach Puls ab Ruhepuls
+            return puls_last(a["dur"], a["hr"], puls_schwelle(a, cfg), cfg), None
         return wie, None
     sysm = system_von(a)
     if a.get("np") and a.get("dur"):
@@ -72,7 +109,9 @@ def tl2_und_art(a, cfg):
     if sysm == "draussen" and a.get("np"):
         hr, lthr = a.get("hr"), schwellenpuls(cfg)
         if hr and lthr and a.get("dur"):
-            return int(round(a["dur"] / 3600.0 * min(1.15, hr / lthr) ** 2 * 100)), "puls"
+            return puls_last(a["dur"], hr, lthr, cfg), "puls"
+    if reserve and war_puls_last(a, cfg):                # last-2.2: Rad ohne Leistung nach Puls ab Ruhepuls
+        return puls_last(a["dur"], a["hr"], puls_schwelle(a, cfg), cfg), "puls"
     return wie, ("wie geliefert" if wie is not None else None)
 
 

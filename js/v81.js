@@ -15,6 +15,7 @@
   "use strict";
   const V81 = { VERSIONS: { nachher: "nachher-1.1", hf_leistung: "hf-leistung-1.0", abweichung: "last-abweichung-1.0", anstieg: "anstieg-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
+  const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof self !== "undefined" ? self : globalThis).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const tagNr = (iso) => Math.round(Date.parse(String(iso).slice(0, 10) + "T12:00:00Z") / 864e5);
   const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const mittel = (L) => L.reduce((s, x) => s + x, 0) / L.length;
@@ -151,7 +152,7 @@
   /** Fitness und Ermüdung vom letzten Stand (pm = { fitness, ermuedung }) mit den Lasten der nächsten Tage fortgeschrieben (42/7 Tage, wie FK.pmc). */
   V81.projektion = function (pm, lasten) {
     let f = pm && isNum(pm.fitness) ? pm.fitness : 0, e = pm && isNum(pm.ermuedung) ? pm.ermuedung : 0;
-    return (lasten || []).map((L) => { const x = isNum(L) ? L : 0; f += (x - f) / 42; e += (x - e) / 7; return { fitness: f, ermuedung: e, status: f >= 1 ? e / f : null }; });
+    return (lasten || []).map((L) => { const x = isNum(L) ? L : 0; f = FKK().pmcSchritt(f, x, FKK().PMC.tau_fitness); e = FKK().pmcSchritt(e, x, FKK().PMC.tau_ermuedung); return { fitness: f, ermuedung: e, status: f >= 1 ? e / f : null }; });
   };
   /** Anstieg der Belastung. heute = FK.pmcMorgen(heute), vor28 = FK.pmcMorgen(heute − 28), plan = Lasten der nächsten 21 Tage (optional).
    *  → { lang: { proz, status }, kurz: { wert, stufe }, geplant: { proz, max, status } | null, urteil, text } */

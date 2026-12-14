@@ -39,6 +39,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
+  const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0" } };
@@ -1728,7 +1729,7 @@
     for (let d = vonISO; d < bisISO; d = add(d, 1)) {
       const x = lastAm ? lastAm(d) : 0; if (!isNum(x)) offen++;
       const l = isNum(x) ? x : 0;
-      ctl += (l - ctl) / 42; atl += (l - atl) / 7;
+      ctl = FKK().pmcSchritt(ctl, l, FKK().PMC.tau_fitness); atl = FKK().pmcSchritt(atl, l, FKK().PMC.tau_ermuedung);      // fitness-kern-1.0 (FK.pmcSchritt)
     }
     return { ctl, atl, form: Math.round(ctl) - Math.round(atl), offen };
   };
@@ -1780,7 +1781,7 @@
         const z2 = zone(L, 2), z3 = zone(L, 3), z4 = zone(L, 4), z5 = zone(L, 5);
         if (!isNum(schwelle) || !z2 || !isNum(z2.von) || !isNum(z2.bis)) return null;
         const locker = 0.95 * z2.von;
-        return { lthr: schwelle, wert: { z1: locker, pause: locker, z2: mitte(z2), fatmax: z2 && isNum(z2.von) && isNum(z2.bis) ? z2.von + 0.75 * (z2.bis - z2.von) : null, renntempo: z2.von + (2 / 3) * (z2.bis - z2.von), z3: mitte(z3),
+        return { lthr: schwelle, ruhe: isNum(last.ruhe) ? last.ruhe : null, wert: { z1: locker, pause: locker, z2: mitte(z2), fatmax: z2 && isNum(z2.von) && isNum(z2.bis) ? z2.von + 0.75 * (z2.bis - z2.von) : null, renntempo: z2.von + (2 / 3) * (z2.bis - z2.von), z3: mitte(z3),
           z3o: z4 && isNum(z4.von) ? 0.98 * z4.von : null, vo2: z5 && isNum(z5.von) ? z5.von : null } };
       };
       const refs = (((last.ref || {}).rad) || []).filter((x) => x && isNum(x.lt2_w)).sort((a, b) => String(a.ab || "").localeCompare(String(b.ab || "")));
@@ -1793,6 +1794,8 @@
     }
     return R;
   };
+  /** last-2.2 (V9.99.97): Pulsanteil der Planlast wie tools/last.py puls_anteil – mit Ruhepuls (config.last_puls) (Puls − Ruhe) ÷ (Schwelle − Ruhe), sonst Puls ÷ Schwelle; höchstens 1,15, nie unter 0. */
+  V66.pulsAnteil = (wert, lthr, ruhe) => Math.min(1.15, Math.max(0, isNum(ruhe) && lthr > ruhe + 20 ? (wert - ruhe) / (lthr - ruhe) : wert / lthr));
   /** TL ≈ und Distanz ≈ einer Einheit (Ergebnis von V66.einheit oder V64.einheit). → { tl, km, vollstaendig, grund } */
   V66.schaetzung = function (e, bezug) {
     const out = { tl: null, km: null, vollstaendig: false, grund: null, v: V66.VERSIONS.tl };
@@ -1812,14 +1815,14 @@
         const R = B.rad, P = R ? R.wert[k] : null;
         if (!isNum(P)) { offen += m; continue; }
         // tl-plan-1.1: drinnen mit der LT2 der Rolle, draussen mit der LT2 für draussen, sonst nach Puls – wie last-2.1; ohne Angaben wie 1.0
-        const hf = R.puls && isNum(R.puls.wert[k]) ? Math.min(1.15, R.puls.wert[k] / R.puls.lthr) : null;
+        const hf = R.puls && isNum(R.puls.wert[k]) ? V66.pulsAnteil(R.puls.wert[k], R.puls.lthr, R.puls.ruhe) : null;
         const f = e.drinnen === true ? (isNum(R.lt2Rolle) ? P / R.lt2Rolle : P / R.lt2)
           : isNum(R.lt2Draussen) ? P / R.lt2Draussen : hf != null ? hf : P / R.lt2;
         tl += h * f * f * 100;
       } else if (e.sport === "lauf") {
         const kk = k === "abc" ? "z1" : k, R = B.lauf, pace = R ? R.pace[kk] : null;    // lauf-abc-1.0: Last wie Z1, kaum Strecke
         if (!isNum(pace)) { offen += m; continue; }
-        const hf = R.puls && isNum(R.puls.wert[kk]) ? Math.min(1.15, R.puls.wert[kk] / R.puls.lthr) : null;   // tl-plan-1.1: nach Puls wie die absolvierte Last
+        const hf = R.puls && isNum(R.puls.wert[kk]) ? V66.pulsAnteil(R.puls.wert[kk], R.puls.lthr, R.puls.ruhe) : null;   // tl-plan-1.1: nach Puls wie die absolvierte Last
         tl += h * (hf != null ? hf * hf : Math.pow(R.lt2 / pace, 2)) * 100; if (k !== "abc") km += (m * 60) / pace;
       } else if (e.sport === "schwimm") {
         const R = B.schwimm, q = isNum(B.schwimmStunde) ? B.schwimmStunde : null;

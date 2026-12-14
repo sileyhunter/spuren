@@ -69,7 +69,7 @@
       const td = tagDaten(ist, i === -1 ? t.einheiten : [], k);                // nur für gestern: geplante Last der Einheiten (ausgefallen oder abgebrochen)
       tage.push({ date: d, mo, einheiten: t.einheiten || [], plan: (tp && tp.einheiten) || [], gesperrt: !!t.gesperrt, rennen: !!t.rennen, vorbei: d < h,
         verf: typeof k.verf === "function" ? k.verf(d) : null, ampel: t.ampel || null, ctx: k.ctxE || {}, erledigt: ist.map((a) => a.sport), erledigtDetail: td.erledigtDetail, tl: td.tl,
-        phase: k.w.phase || null, erholung: !!k.w.erholung, schonung: !!(k.w.erholung || k.w.taper || (k.w.tage || []).some((x) => x.rennen)), taper: !!(k.w.taper || (k.w.tage || []).some((x) => x.rennen)), laufGrenze: lg });
+        phase: k.w.phase || null, rueckkehr: k.rueckkehr && (k.rueckkehr.erholung || k.rueckkehr.aktuell) ? k.rueckkehr.grund : null, erholung: !!k.w.erholung, schonung: !!(k.w.erholung || k.w.taper || (k.w.tage || []).some((x) => x.rennen)), taper: !!(k.w.taper || (k.w.tage || []).some((x) => x.rennen)), laufGrenze: lg });
       if (i <= 0) for (const a of ist) {
         const hart = V82() && V82().art && Array.isArray(a.hh) ? (() => { try { return V82().art(a, C.D.zonen, h) === "hart"; } catch (e) { return null; } })() : null;
         akt.push({ id: a.id, date: a.date, sport: a.sport, tss: a.tss, dur_s: isNum(a.mv) ? a.mv : a.dur, hart, plan: geplantVon(a, k, t) });
