@@ -1,5 +1,16 @@
 # Änderungen
 
+## V9.99.70 · 14.12.2026 · Analyse-Tab: Kopf und Kacheln wie enduco (analyse-kacheln-enduco-1.0)
+Silas am 13.12.2026: «du kannst beginnen» (Chat 1 «Analyse-Tab und seine Blätter wie enduco», Etappe E, Bild 084). Gerechnet wird nichts Neues; geändert sind Masse und Abstände. Inhalt und Fusszeilen der Kacheln bleiben, wie Silas sie am 12.12.2026 aus den Vorschlägen gewählt hat.
+- **Kopf:** Sport-Pille 32 statt 40 px hoch (Symbole 18 und 16 px), 32 px Luft zwischen Pille und erster Kachel (vorher 8), Titel und Pille auf einer Höhe.
+- **Kacheln:** Rand 13/16/12 statt 16 px, Abstand der Zeilen 6 statt 9 px, Abstand zwischen den Kacheln 17 statt 12 px, Pfeil im Kartenkopf 14 px, Unterzeile und Fusszeile mit engerer Zeilenhöhe. Titel, Unterzeile, Zahlen und Beschriftung der ersten Kachel liegen nun innerhalb von 3 px wie bei enduco.
+- **Paar «Training Status» und «Check-in»:** 135 statt 177 px hoch (enduco 126), gleiche Höhe, Mini-Kurve 20 px, Zahl 20 px.
+- **Kurven:** Trainingsumfang 86 statt 92 px, Monitoring 88 statt 96 px.
+- **Bleibt anders (Fusszeilen und Mini-Kurve bleiben):** Trainingsumfang 227 px (enduco 218), Monitoring 229 px (enduco 211), Paar 135 px (enduco 126); Kachel heisst «Trainingsumfang» mit Dauer, Distanz und Höhenmetern (enduco «Trainingsdaten» mit Distanz, Dauer und Training Load).
+- Neu: `tests/test_analyse_kacheln_enduco.cjs` (4 Tests), `tools/durchklick_analyse_kacheln.py` (43 Schritte: Dauer, Distanz, Höhenmeter und Fitness, Ermüdung, Form der Kacheln für alle Sportarten und je Sportart unabhängig nachgerechnet; Masse gegen enduco ±3 px; vier Kacheln öffnen ihr Blatt; Sportwahl; hell; 360 px).
+
+++ b/docs/anleitung/bedienung-design.md
+
 ## V9.99.69 · 14.12.2026 · Planer aufgeräumt: «Mehr» in vier Reitern (planer-reiter-1.0)
 Silas am 14.12.2026 auf die Rückfrage nach der Karten-Aufräumung (V9.99.55): «Ja, Planer als Nächstes». Gleiche Idee wie bei den Ebenen: weniger auf einmal, alles bleibt erreichbar. Gerechnet wird wie bisher (`js/route.js` unverändert); alle Kennungen bleiben.
 - **«Mehr» in vier Reitern:** «Route» (Kennzahlen, Routenvarianten, andere Routen, bei Skitour der Hinweis mit den Kartenschaltern), «Tempo» (Stopps, Intensität mit Bewegungszeit, Ankunft und Ø Tempo, Ankunft an den Wegpunkten), «Punkte» (Ortssuche, Start, Ziel und Zwischenziele), «Optionen» («So wird geroutet», Wetter, Dienste, Eigene Spuren, Herkunft). Vorher standen bei einer Rennrad-Route 30 Bedienelemente auf rund 2500 Pixel Länge untereinander; jetzt steht immer nur ein Reiter (6, 9, 12 bzw. 3 Bedienelemente; die 12 sind Suche, Auswahl, «i» und je Wegpunkt eine Zeile mit drei Knöpfen).

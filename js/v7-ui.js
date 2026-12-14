@@ -214,7 +214,7 @@
       const wl = UM.wochenlast(D.activities, t, 12, FS);
       if (!(wl.summe > 0)) return "";
       const k = AGm.kurve([{ werte: wl.wochen.map((w) => Math.round(w.summe)), farbe: FS ? spVar(FS) : "--sp-lauf", flaeche: true, punkte: true }],
-        { h: 92, min: 0, aria: `Training Load je Woche, letzte ${wl.wochen.length} Wochen${FS ? ", " + FILTER_TXT[FS] : ""}`, achse: AGm.monatsAchse(wl.wochen.map((w) => w.von)) });
+        { h: 86, min: 0, aria: `Training Load je Woche, letzte ${wl.wochen.length} Wochen${FS ? ", " + FILTER_TXT[FS] : ""}`, achse: AGm.monatsAchse(wl.wochen.map((w) => w.von)) });
       return k ? `${k}<span class="v7-k-fuss">Training Load je Woche · ${Math.round(wl.wochen[wl.wochen.length - 1].summe)} TL diese Woche</span>` : "";
     });
     gr.ci = sicher(() => {
@@ -227,7 +227,7 @@
       const T = ER.monReihe(FK(), C.pmc(), t, 84, 0), R = [];   // je Woche ein Wert (der jüngste Tag zählt, dann alle 7 Tage zurück): ruhige Kurve, die Tageswerte stehen im Blatt
       for (let i = T.length - 1; i >= 0; i -= 7) R.unshift(T[i]);
       return AGm.kurve([{ werte: R.map((r) => r.fitness), farbe: "--mon-fit", flaeche: true }, { werte: R.map((r) => r.ermuedung), farbe: "--mon-erm" }],
-        { h: 96, aria: "Fitness und Ermüdung der letzten 12 Wochen, ein Wert je Woche", achse: AGm.monatsAchse(R.map((r) => r.date)) });
+        { h: 88, aria: "Fitness und Ermüdung der letzten 12 Wochen, ein Wert je Woche", achse: AGm.monatsAchse(R.map((r) => r.date)) });
     });
     gr.er = sicher(() => {
       if (!window.ER || !eh) return "";
