@@ -553,7 +553,7 @@
     const stB = el.querySelector("[data-pf-status]"); if (stB) stB.onclick = () => window.V75UI.status(() => V.profilSeite());      // V9.99.1 status-1.0
     const gehe = (v, id) => {
       if (window.APP && window.APP.showTab) window.APP.showTab(v); else location.hash = "#" + v;
-      if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
+      if (id) setTimeout(() => { const t = $(id); if (t) t.scrollIntoView(weich({ block: "start" })); }, 160);
     };
     el.querySelectorAll("[data-esz]").forEach((b) => (b.onclick = () => {
       const [v, id] = b.dataset.esz.split("#");

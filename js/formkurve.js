@@ -384,8 +384,11 @@
     if (!m) return null;
     const t = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]), ok = jetzt instanceof Date && isFinite(jetzt);
     const min = ok ? Math.round((jetzt - t) / 60000) : null, stunde = ok ? jetzt.getHours() : null;
+    /* offline-hinweis-1.0 (Restaufgaben 14.12.2026): ohne Netz kann die Seite nicht wissen, ob ein Update ausgefallen ist; dann steht «(offline)» statt der Ausfallmeldung. */
+    const veraltet = min != null && min > 150 && stunde >= 8 && stunde < 22 && !(typeof window !== "undefined" && window.SPUREN_AUS_SPEICHER);
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     return { art: typeof D.updated_lauf === "string" && D.updated_lauf ? D.updated_lauf : null, uhr: `${m[4]}:${m[5]}`, datum: `${m[1]}.${m[2]}.`, heute: ok && t.toDateString() === jetzt.toDateString(),
-      min: min != null && min >= 0 ? min : null, alt: min != null && min > 150 && stunde >= 8 && stunde < 22 && !(typeof window !== "undefined" && window.SPUREN_AUS_SPEICHER), naechstes: ok ? FK.naechstesUpdate(jetzt) : null };
+      min: min != null && min >= 0 ? min : null, alt: veraltet && !offline, offline: veraltet && offline, naechstes: ok ? FK.naechstesUpdate(jetzt) : null };
   };
   FK.naechstesUpdate = function (jetzt) {
     const hm = (d) => d.getHours() * 60 + d.getMinutes(), jetztMin = hm(jetzt);
@@ -396,7 +399,7 @@
   FK.standText = function (s, mitNaechstem) {
     if (!s) return "";
     const wann = s.heute ? s.uhr : `${s.datum} ${s.uhr}`;
-    return `Daten: ${s.art || "Update"} ${wann}${s.min != null ? " · " + FK.alterText(s.min) : ""}${s.alt ? " – ein Update ist ausgefallen" : ""}${mitNaechstem && s.naechstes ? " · nächstes ca. " + s.naechstes : ""}`;
+    return `Daten: ${s.art || "Update"} ${wann}${s.min != null ? " · " + FK.alterText(s.min) : ""}${s.alt ? " – ein Update ist ausgefallen" : s.offline ? " (offline)" : ""}${mitNaechstem && s.naechstes ? " · nächstes ca. " + s.naechstes : ""}`;
   };
   /** alltag-puls-1.0 (V9.59.0, Silas 5.12.2026: «immer der Puls von Cirqa, fortlaufend aktualisiert; kommt eine Einheit, überschreibt sie den Zeitabschnitt»; «Belastung ist immer noch 0.0»):
    *  Der Puls des Bands ausserhalb der Einheiten zählt zur Belastung des Tages. Das Tag-Update speichert je Tag die Minuten je 5-bpm-Stufe ab 70 bpm (pulsAlltag.h, 19 Stufen,

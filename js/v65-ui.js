@@ -146,6 +146,6 @@ ${pille ? "" : `<label class="sr-only" for="bib-stufe">Stufe</label><select id="
       ${Se.length ? `<details class="bib-se"><summary>Serien und Bereiche (${Se.length})</summary>${tab(Se)}</details>` : ""}
       <p class="hint">${esc(V65().VERSIONS.uebungen)}: aus den Texten der Schritte in ${mit} von ${n} Schwimm-Workouts (Name wie in Enduco; als «Serie» zählt, was nach Bereich oder Tempo klingt).
         Meter mit Wiederholungen; Antippen sucht die Workouts mit dieser Übung. Erklärt werden die Übungen hier nicht.</p>`;
-    box.querySelectorAll("[data-bue]").forEach((b) => (b.onclick = () => { F.suche = b.dataset.bue; F.sport = "schwimm"; ZEIGEN = 30; M.zeichnen(); const c = $("bib-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+    box.querySelectorAll("[data-bue]").forEach((b) => (b.onclick = () => { F.suche = b.dataset.bue; F.sport = "schwimm"; ZEIGEN = 30; M.zeichnen(); const c = $("bib-card"); if (c) c.scrollIntoView(weich({ block: "start" })); }));
   }
 })();

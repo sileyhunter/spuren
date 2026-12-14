@@ -35,6 +35,22 @@ test("«ausgefallen»: nur tagsüber (8–22 Uhr) und nach mehr als 2,5 Stunden;
   assert.equal(FK.standAlter(D0, um(7, 30, 6)).alt, false, "vor 8 Uhr");
 });
 
+test("offline-hinweis-1.0: ohne Netz steht «(offline)» statt «ein Update ist ausgefallen»; mit Netz wie bisher", () => {
+  const alt = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    Object.defineProperty(globalThis, "navigator", { value: { onLine: false }, configurable: true, writable: true });
+    const s = FK.standAlter(D0, um(13, 0));
+    assert.equal(s.alt, false, "offline: keine Ausfallmeldung"); assert.equal(s.offline, true);
+    assert.match(FK.standText(s, false), /^Daten: Morgen-Update 07:04 · vor 5 h 56 min \(offline\)$/);
+    assert.doesNotMatch(FK.standText(s, true), /ausgefallen/);
+    const frisch = FK.standAlter(D0, um(7, 58));
+    assert.equal(frisch.offline, false, "offline, aber frisch: nichts zu melden"); assert.equal(FK.standText(frisch, false), "Daten: Morgen-Update 07:04 · vor 54 min");
+    Object.defineProperty(globalThis, "navigator", { value: { onLine: true }, configurable: true, writable: true });
+    const on = FK.standAlter(D0, um(13, 0));
+    assert.equal(on.alt, true); assert.equal(on.offline, false); assert.match(FK.standText(on, false), /ein Update ist ausgefallen/);
+  } finally { if (alt) Object.defineProperty(globalThis, "navigator", alt); else delete globalThis.navigator; }
+});
+
 test("Nächstes Update: die Zeiten der geplanten Läufe, nach 22:56 wieder der Morgen", () => {
   assert.deepEqual([...FK.UPDATE_ZEITEN], ["07:00", "08:15", "09:15", "10:15", "11:00", "11:15", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15", "19:15", "20:15", "21:15", "22:15", "22:56"]);
   assert.equal(FK.naechstesUpdate(um(7, 58)), "08:15"); assert.equal(FK.naechstesUpdate(um(9, 15)), "10:15"); assert.equal(FK.naechstesUpdate(um(10, 30)), "11:00"); assert.equal(FK.naechstesUpdate(um(11, 5)), "11:15"); assert.equal(FK.naechstesUpdate(um(11, 20)), "12:15"); assert.equal(FK.naechstesUpdate(um(22, 30)), "22:56");

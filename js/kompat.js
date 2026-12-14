@@ -214,6 +214,12 @@
     if (K.zuAlt) zeigen();
   }
 
+  /* weich-1.0 (Restaufgaben 14.12.2026): sanftes Scrollen, das die iOS-Einstellung «Bewegung reduzieren» beachtet.
+     Aufruf: el.scrollIntoView(weich({ block: "start" })), sec.scrollTo(weich({ top: 0 })); mit reduzierter Bewegung springt die Seite ohne Animation. */
+  K.reduziert = function () { try { return !!(G.matchMedia && G.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } };
+  K.weich = function (opt) { var o = opt || {}; o.behavior = K.reduziert() ? "auto" : "smooth"; return o; };
+  G.weich = K.weich;
+
   G.KOMPAT = K;
   if (typeof module !== "undefined" && module.exports) module.exports = K;
 })(typeof window !== "undefined" ? window : globalThis);

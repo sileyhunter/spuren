@@ -12,14 +12,22 @@ test("Sportleiste: Skitour · Wandern · Laufen ▾ (Laufen, Trail) · Rad ▾ (
   assert.equal(PS.gruppeVon("gravel").id, "rad"); assert.equal(PS.gruppeVon("trail").id, "laufen"); assert.equal(PS.gruppeVon("unbekannt"), null);
   assert.equal(PS.alleSportarten().length, 7);
 });
-test("zuletzt benutzte Sportart: beim ersten Mal Skitour, der alte Schlüssel zählt nicht, Unbekanntes fällt auf Skitour", () => {
-  assert.equal(PS.startSport(null), "skitour");
-  assert.equal(PS.startSport(undefined), "skitour");
+test("zuletzt benutzte Sportart: beim ersten Mal Plan von heute, sonst Rennrad (start-sport-1.0), der alte Schlüssel zählt nicht", () => {
+  assert.equal(PS.startSport(null), "rennrad");
+  assert.equal(PS.startSport(undefined), "rennrad");
   assert.equal(PS.startSport("gravel"), "gravel");
-  assert.equal(PS.startSport("segeln"), "skitour");
+  assert.equal(PS.startSport("segeln"), "rennrad");
+  assert.equal(PS.startSport(null, undefined, "laufen"), "laufen", "erster Start: Sportart des Plans von heute");
+  assert.equal(PS.startSport("gravel", undefined, "laufen"), "gravel", "die gemerkte Sportart geht vor");
+  assert.equal(PS.startSport(null, ["skitour", "wandern"], "laufen"), "skitour", "nur Sportarten, die die Seite kennt");
+  const plan = [{ date: "2026-12-09", sport: "schwimm" }, { date: "2026-12-09", sport: "lauf" }, { date: "2026-12-10", sport: "rad" }];
+  assert.equal(PS.planSport(plan, "2026-12-09"), "laufen", "Schwimmen braucht keine Strecke, der Lauf zählt");
+  assert.equal(PS.planSport(plan, "2026-12-10"), "rennrad");
+  assert.equal(PS.planSport(plan, "2026-12-11"), null); assert.equal(PS.planSport([{ date: "2026-12-09", sport: "kraft" }], "2026-12-09"), null); assert.equal(PS.planSport(null, "2026-12-09"), null);
+  assert.equal(PS.planSport([{ date: "2026-12-09", sport: "ski" }], "2026-12-09"), "skitour");
   assert.equal(PS.startSport("mtb", ["skitour", "wandern"]), "skitour", "nur Sportarten, die die Seite kennt");
   const ui = R("js/routen-ui.js");
-  assert.match(ui, /PS\.startSport\(S\.get\("sport2", null\)/, "gelesen wird sport2");
+  assert.match(ui, /PS\.startSport\(S\.get\("sport2", null\), Object\.keys\(RT\.SPORTS\), PS\.planSport\(/, "gelesen wird sport2, Plan von heute als Vorgabe");
   assert.doesNotMatch(ui, /S\.get\("sport"/, "der alte Schlüssel «sport» wird nicht mehr gelesen");
   assert.doesNotMatch(ui, /S\.set\("sport"/, "…und nicht mehr geschrieben");
 });

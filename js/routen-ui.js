@@ -278,8 +278,8 @@
     skeleton();
     erklaerungen($("planner"));
     new MutationObserver((rec) => { if (!rec.every((r) => r.target.closest && r.target.closest("#rp-svg"))) erklaerungen($("planner")); }).observe($("planner"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });   // planer-text-diaet-1.0
-    // planer-schlank-1.0: zuletzt benutzte Sportart (Schlüssel sport2; der alte «sport» zählt nicht mehr), beim ersten Mal Skitour
-    ST.sport = PS.startSport(S.get("sport2", null), Object.keys(RT.SPORTS));
+    // planer-schlank-1.0: zuletzt benutzte Sportart (Schlüssel sport2; der alte «sport» zählt nicht mehr); start-sport-1.0: beim ersten Mal die Sportart des Plans von heute, sonst Rennrad
+    ST.sport = PS.startSport(S.get("sport2", null), Object.keys(RT.SPORTS), PS.planSport(C.D && C.D.planned, C.iso(C.today)));
     if (!RT.SPORTS[ST.sport]) ST.sport = "skitour";
     ST.manual = PS.istNurHand(consent());                  // Magnet: je Sitzung an; bleibend aus nur nach «Nur von Hand»
     ST.opts = S.get("opts", {});

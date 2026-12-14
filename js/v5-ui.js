@@ -714,7 +714,7 @@
         <button class="btn" data-a="arch" data-id="${esc(r.id)}">${arch.has(r.id) ? "Zurückholen" : "Archivieren"}</button></td></tr>`).join("") || `<tr><td colspan="9">Keine Tests mit diesen Filtern.</td></tr>`);
     $("t-lib").querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", async () => {
       const id = b.dataset.id, r = rows.find((x) => x.id === id);
-      if (b.dataset.a === "show") { LZ.sport = r.sport; if (r.art === "Stufentest") { LZ.shown = Array.from(new Set((LZ.shown || []).concat(id))); LZ.sel = { k: "stufe", t: id, nr: 1 }; } else LZ.sel = { k: "einzel", id }; V.laktat(); $("lz-main").scrollIntoView({ behavior: "smooth" }); }
+      if (b.dataset.a === "show") { LZ.sport = r.sport; if (r.art === "Stufentest") { LZ.shown = Array.from(new Set((LZ.shown || []).concat(id))); LZ.sel = { k: "stufe", t: id, nr: 1 }; } else LZ.sel = { k: "einzel", id }; V.laktat(); $("lz-main").scrollIntoView(weich()); }
       if (b.dataset.a === "dup") V.testEntry.open(null, { vorlageVon: id, sport: r.sport, protokoll: r.prot });
       if (b.dataset.a === "open") V.testEntry.open(id);
       if (b.dataset.a === "conf") {          // V5.9.3 (3c): ganzer Test auf einmal, Abweichungen sichtbar (js/v59.js)

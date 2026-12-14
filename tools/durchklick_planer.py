@@ -166,11 +166,13 @@ def main():
             seite.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
             K = lambda js: seite.evaluate(js)
 
-            def laden(loeschen=False):
+            def laden(loeschen=False, skitour=True):
                 seite.goto(f"http://127.0.0.1:{port}/demo.html")
                 seite.wait_for_selector("#map canvas", state="attached", timeout=15000)
                 if loeschen:
                     seite.evaluate("localStorage.clear()")
+                    if skitour:      # start-sport-1.0 (V9.99.95): ohne gemerkte Sportart gilt der Plan von heute; die folgenden Abschnitte laufen mit Skitour wie bisher
+                        seite.evaluate("localStorage.setItem('demo.sf.rt.sport2', JSON.stringify('skitour'))")
                     seite.reload()
                     seite.wait_for_selector("#map canvas", state="attached", timeout=15000)
                 seite.wait_for_timeout(400)
@@ -185,8 +187,8 @@ def main():
                 seite.wait_for_function("window.RTUI.route() || window.RTUI.state().error", timeout=ms)
                 seite.wait_for_timeout(300)
 
-            laden(True)
-            # alter Schlüssel zählt nicht mehr; erstes Mal Skitour
+            laden(True, skitour=False)
+            # alter Schlüssel zählt nicht mehr; erstes Mal Plan von heute oder Rennrad (start-sport-1.0)
             K("localStorage.setItem('demo.sf.rt.sport', JSON.stringify('rennrad'))")
             seite.reload(); seite.wait_for_selector("#map canvas", state="attached", timeout=15000); seite.wait_for_timeout(400)
             seite.evaluate("""() => { const b = document.querySelector('button[data-gruppe="karte"]'); if (b) b.click(); }""")
@@ -195,7 +197,9 @@ def main():
             seite.wait_for_timeout(400)
             pruefe(f"{name}: Planer offen", K("window.RTUI.active()") is True)
             pruefe(f"{name}: alle Kennungen genau einmal", all(K(f"document.querySelectorAll('#{i}').length") == 1 for i in IDS), str([i for i in IDS if K(f"document.querySelectorAll('#{i}').length") != 1]))
-            pruefe(f"{name}: erstes Mal Skitour (alter Schlüssel «sport» zählt nicht)", K("window.RTUI.state().sport") == "skitour")
+            # start-sport-1.0 (V9.99.95): erstes Mal die Sportart des Plans von heute (die Demo plant Rad oder Laufen, sonst Rennrad), nicht mehr Skitour; der alte Schlüssel «sport» zählt nicht
+            pruefe(f"{name}: erstes Mal Plan von heute oder Rennrad, nicht Skitour (alter Schlüssel «sport» zählt nicht)", K("window.RTUI.state().sport") in ("rennrad", "laufen"), str(K("window.RTUI.state().sport")))
+            seite.click("#rp-sport2 [data-g=skitour]"); seite.wait_for_timeout(300)     # der Rest des Durchklicks läuft mit Skitour
             pruefe(f"{name}: Sportleiste hat vier Knöpfe", K("[...document.querySelectorAll('#rp-sport2 [data-g]')].map(b => b.textContent.trim()).join('|')") == "Skitour|Wandern|Laufen ▾|Rad ▾")
             pruefe(f"{name}: Skitour leuchtet, Unterleiste zu", K("document.querySelector('#rp-sport2 [data-g=skitour]').getAttribute('aria-pressed')") == "true" and K("document.getElementById('rp-sports').hidden") is True)
             pruefe(f"{name}: Details zu", K("document.getElementById('rp-details').hidden") is True and K("document.getElementById('rp-det-btn').getAttribute('aria-expanded')") == "false")

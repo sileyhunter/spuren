@@ -231,6 +231,7 @@ def main():
             seite.goto(f"http://127.0.0.1:{port}/demo.html")
             seite.wait_for_selector("#map canvas", state="attached", timeout=15000)
             seite.evaluate("localStorage.clear()")
+            seite.evaluate("localStorage.setItem('demo.sf.rt.sport2', JSON.stringify('skitour'))")     # start-sport-1.0 (V9.99.95): ohne gemerkte Sportart gilt der Plan von heute; dieser Durchklick läuft mit Skitour
             seite.reload()
             seite.wait_for_selector("#map canvas", state="attached", timeout=15000)
             seite.wait_for_timeout(400)

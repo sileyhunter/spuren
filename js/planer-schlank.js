@@ -24,10 +24,17 @@
   PS.gruppeVon = (sport) => PS.GRUPPEN.find((g) => g.sportarten.includes(sport)) || null;
   PS.klappt = (g) => !!g && g.sportarten.length > 1;
   PS.alleSportarten = () => PS.GRUPPEN.reduce((a, g) => a.concat(g.sportarten), []);
-  /** Zuletzt benutzte Sportart; beim ersten Mal Skitour (nicht mehr Rennrad). `gueltig` = Liste der Sportarten, die RT.SPORTS kennt. */
-  PS.startSport = function (gemerkt, gueltig) {
+  /** Zuletzt benutzte Sportart; beim ersten Mal (Restaufgaben 14.12.2026, start-sport-1.0) die Sportart des Plans von heute, sonst Rennrad (vorher Skitour).
+   *  `gueltig` = Liste der Sportarten, die RT.SPORTS kennt; `planSport` = Ergebnis von PS.planSport. */
+  PS.startSport = function (gemerkt, gueltig, planSport) {
     const ok = (s) => typeof s === "string" && PS.alleSportarten().includes(s) && (!gueltig || gueltig.includes(s));
-    return ok(gemerkt) ? gemerkt : "skitour";
+    return ok(gemerkt) ? gemerkt : ok(planSport) ? planSport : ok("rennrad") ? "rennrad" : "skitour";
+  };
+  /** Sportart des ersten Plan-Eintrags von heute, der eine Strecke braucht: rad → rennrad, lauf → laufen, wandern → wandern, ski → skitour; Schwimmen, Kraft und Sonstiges haben keine Strecke (null). */
+  PS.PLAN_ZU_PLANER = { rad: "rennrad", lauf: "laufen", wandern: "wandern", ski: "skitour" };
+  PS.planSport = function (planned, heuteISO) {
+    const e = (Array.isArray(planned) ? planned : []).find((p) => p && p.date === heuteISO && PS.PLAN_ZU_PLANER[p.sport]);
+    return e ? PS.PLAN_ZU_PLANER[e.sport] : null;
   };
   /** Welche Sportart gilt nach einem Tipp auf den Gruppenknopf `gid`? Ist die aktuelle schon in der Gruppe, bleibt sie; sonst die gemerkte der Gruppe, sonst der Standard. */
   PS.nachGruppenTipp = function (gid, aktuell, gemerktJeGruppe) {

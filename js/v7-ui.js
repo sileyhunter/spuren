@@ -28,7 +28,7 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privat */ } };
   function geh(view, id) {
     if (window.APP && window.APP.showTab) window.APP.showTab(view); else location.hash = "#" + view;
-    if (id) setTimeout(() => { const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 160);
+    if (id) setTimeout(() => { const el = $(id); if (el) el.scrollIntoView(weich({ block: "start" })); }, 160);
   }
   const pfeil = () => V6().icon("weiter", 18);
 
@@ -645,7 +645,7 @@
       ["labor", "method-card", "fokus", "Modellversionen und Rechennachweis", "Trainingslast-Methoden und Versionen"]];
     box.innerHTML = `<div class="card v7-labor-intro"><p>Hier liegt alles, was du nicht täglich brauchst: Rechennachweise, Modellversionen, Methoden und die Enduco-Daten im Einzelnen. Die normale Bedienung kommt ohne diesen Bereich aus.</p></div>
       <ul class="v6-aktionen v7-liste">${L.map(([v, id, ic, t2, s2]) => `<li><button type="button" data-ziel="${v}${id ? "#" + id : ""}">${W.icon(ic, 22)}<span><b>${esc(t2)}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>`;
-    box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => { const [v, id] = b.dataset.ziel.split("#"); if (v === "labor") { if (window.LAUI && LAUI.bereit()) LAUI.karte(id); else { const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } } else geh(v, id); }));
+    box.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => { const [v, id] = b.dataset.ziel.split("#"); if (v === "labor") { if (window.LAUI && LAUI.bereit()) LAUI.karte(id); else { const el = $(id); if (el) el.scrollIntoView(weich({ block: "start" })); } } else geh(v, id); }));
   }
 
   /* ---------------- Seitenleiste ab 1024 px: Abstand oben ---------------- */

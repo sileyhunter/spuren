@@ -244,7 +244,7 @@
   function gehe(view, id) {
     V59().schliessen();
     if (window.APP && window.APP.showTab) window.APP.showTab(view); else location.hash = "#" + view;
-    if (id) setTimeout(() => { const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 120);
+    if (id) setTimeout(() => { const el = $(id); if (el) el.scrollIntoView(weich({ block: "start" })); }, 120);
   }
   H.optionen = function () {
     C = UI() && UI().C; if (!C) return;

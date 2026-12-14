@@ -456,7 +456,7 @@
       <ul class="vg-liste">${rows.join("")}</ul>
       <div class="row mo-knoepfe"><button type="button" class="btn" data-wissen="vergleich">Vergleich erklärt</button></div>
       <p class="hint">${esc(V.VERSIONS.vergleich)}: Enduco = Garmin-Kalender (Export meist am Vortag), dazu Workouts, die auf der Uhr liefen; Zwift-Einheiten ohne Uhr-Workout und ausgelassene Einheiten fehlen. «näher an» = kleinere Abweichung der Stunden je Sportart, nur bei Wochen, in denen mindestens 60 % der absolvierten Einheiten einen Enduco-Eintrag haben. Welcher Plan besser ist, zeigt erst die Entwicklung – und nur, wenn du einem Plan auch folgst.</p>`;
-    box.querySelectorAll("[data-vgw]").forEach((b) => (b.onclick = () => { WOCHE = +b.dataset.vgw; wocheZeichnen(); if (window.LAUI && LAUI.bereit() && $("view-labor") && $("view-labor").classList.contains("la-menue")) { LAUI.karte("mo-woche-card"); return; } const c = $("mo-woche-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+    box.querySelectorAll("[data-vgw]").forEach((b) => (b.onclick = () => { WOCHE = +b.dataset.vgw; wocheZeichnen(); if (window.LAUI && LAUI.bereit() && $("view-labor") && $("view-labor").classList.contains("la-menue")) { LAUI.karte("mo-woche-card"); return; } const c = $("mo-woche-card"); if (c) c.scrollIntoView(weich({ block: "start" })); }));
   }
 
   /* ---------- Plan: Zeichnen ---------- */
@@ -751,7 +751,7 @@
     setTimeout(() => {
       M.wissenZeichnen();
       const d = id ? document.getElementById("ws-" + id) : null;
-      if (d) { d.hidden = false; d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); const s = d.querySelector("summary"); if (s) s.focus({ preventScroll: true }); }
+      if (d) { d.hidden = false; d.open = true; d.scrollIntoView(weich({ block: "start" })); const s = d.querySelector("summary"); if (s) s.focus({ preventScroll: true }); }
     }, 60);
   };
   document.addEventListener("click", (ev) => {

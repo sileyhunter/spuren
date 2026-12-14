@@ -350,7 +350,7 @@ button.wl-tag:focus-visible { outline: 2px solid var(--accent-text); outline-off
 :root[data-theme="light"] .wl-sp i.ist { color: #0b0b0c; }
 
 /* ---------- V6.0.2 Leiste oben scrollbar (Analyse mit sechs Unterbereichen), Plan ---------- */
-nav.unter { display: flex; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px; scroll-behavior: smooth; }
+nav.unter { display: flex; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px; }
 nav.unter::-webkit-scrollbar { display: none; }
 nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-rennen { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
@@ -3848,3 +3848,31 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 #v59-ov[data-art="datei-import"] .ai-hinweis { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 #v59-ov[data-art="datei-import"] .ai-fehler { color: var(--bad-text); }
 #v59-ov[data-art="datei-import"] .btn[disabled] { opacity: .45; cursor: default; }
+
+/* ===== V9.99.95 grosse-schrift-1.0 (Restaufgaben 14.12.2026, Befund Chat 10): «Heute» bei Anzeigezoom ab ca. 130 % (Breite 300 px und weniger: 150 % = 262 px, 200 % = 196 px) =====
+   Vorher: Titel zu breit (Seite 314 statt 262 px), Kachel-Titel («AMPEL», «STATUS», «CHECK-IN») abgeschnitten, «Heute nicht»/«Check-in» ragte aus der Karte, Wochentage 23 px breit.
+   Nur auf schmalen Breiten; am normalen iPhone (393 px und mehr) ändert sich nichts. */
+@media (max-width: 300px) {
+  header.top h1.brand { white-space: normal; min-width: 0; line-height: 1.1; }
+  .v6-kacheln { grid-template-columns: minmax(0, 1fr); }
+  .gr-knoepfe { flex-direction: column; }
+  #wochen-leiste.wl-e .wl { grid-template-columns: repeat(7, minmax(24px, 1fr)); gap: 2px; overflow-x: auto; }
+  .wl-fort b small { white-space: normal; }
+}
+/* Anzeigezoom 200 % und mehr (Breite 240 px und weniger): kleinerer Titel, Knöpfe und Zeilen umbrechen, Leiste unten nur mit Zeichen (Beschriftung bleibt für Sprachausgabe) */
+@media (max-width: 240px) {
+  header.top h1.brand { font-size: 14px; gap: 6px; }
+  header.top h1.brand .mark-img { height: 24px; }
+  .rg-fuss, .ek-kopfzeile { flex-wrap: wrap; }
+  .wl-fort { grid-template-columns: minmax(0, 1fr); }
+  #wochen-leiste .wl-fort > div { flex-wrap: wrap; }
+  nav.leiste button { position: relative; }
+  nav.leiste button span:not(.nav-kreis) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* weich-1.0: sanftes Scrollen der Reiter nur, wenn «Bewegung reduzieren» aus ist */
+@media (prefers-reduced-motion: no-preference) { nav.tabs, nav.unter { scroll-behavior: smooth; } }
+
+/* planen-knopf-1.0 (Restaufgaben 14.12.2026, Befund Chat 10): Knopf «Planen» auf der Karte, dunkles Design: weisse 10-px-Schrift auf dem blauen Grund hatte 3,28 : 1 (Ziel 4,5 : 1);
+   jetzt Hintergrundfarbe als Schrift (dunkel auf Blau). Helles Design und gedrückter Zustand bleiben. */
+:root:not([data-theme="light"]) .rund.haupt, :root:not([data-theme="light"]) .rund.haupt:hover { color: var(--bg); }

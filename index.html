@@ -591,7 +591,6 @@ details.layer > .dash { margin-top: 12px; }
 }
 .tabbar { display: flex; flex: 1; min-width: 0; align-self: stretch; } .tabbar nav.tabs { flex: 1 1 auto; }
 @media (max-width: 760px) { .tabbar { flex: 1 1 100%; margin-left: -4px; } }
-nav.tabs { scroll-behavior: smooth; }
 nav.tabs.more-r { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); }
 nav.tabs.more-l { -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
 nav.tabs.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
@@ -2436,6 +2435,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   const ladeTag = tagStr();
   const tagGewechselt = () => { try { if (tagStr() !== ladeTag && !window.SPUREN_KEIN_TAGWECHSEL) { location.reload(); return true; } } catch (e) {} return false; };
   setInterval(() => { if (document.visibilityState === "visible") tagGewechselt(); }, 300000);
+  /* offline-hinweis-1.0: Netz weg oder wieder da: die Datenzeile neu rechnen («(offline)» statt «Update ausgefallen») */
+  ["online", "offline"].forEach((ev) => window.addEventListener(ev, () => { try { if (window.V55 && window.V55.standAktualisieren) window.V55.standAktualisieren(); } catch (e) {} }));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (tagGewechselt()) return;
@@ -3020,7 +3021,7 @@ function showTab(name) {
 }
 document.querySelectorAll("#leiste [data-gruppe]").forEach((b) => b.addEventListener("click", () => {
   const g = b.dataset.gruppe, akt = location.hash.slice(1), wurzel = GRUPPEN[g][0];
-  if (akt === wurzel) { const sec = document.getElementById("view-" + wurzel); if (sec) sec.scrollTo({ top: 0, behavior: "smooth" }); return; }   // nochmals tippen = nach oben
+  if (akt === wurzel) { const sec = document.getElementById("view-" + wurzel); if (sec) sec.scrollTo(weich({ top: 0 })); return; }   // nochmals tippen = nach oben
   showTab(wurzel);                                                                                                                        // V7: immer die erste Ebene des Bereichs
 }));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));

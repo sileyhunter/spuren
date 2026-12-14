@@ -158,11 +158,11 @@
     const kopf = host.querySelector("[data-nt-auf]"), form = host.querySelector("[data-nt-form]");
     const auf = (ja) => {
       form.hidden = !ja; kopf.setAttribute("aria-expanded", String(ja));
-      if (ja) { try { form.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { /* ältere Browser */ } }
+      if (ja) { try { form.scrollIntoView(weich({ block: "nearest" })); } catch (e) { /* ältere Browser */ } }
     };
     kopf.onclick = () => auf(form.hidden);
     host.querySelector("[data-nt-zu]").onclick = () => { N.karte(host, a, false); };
-    binden(host, k, () => { N.karte(host, a, false); heuteNeu(); try { host.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { /* ältere Browser */ } });
+    binden(host, k, () => { N.karte(host, a, false); heuteNeu(); try { host.scrollIntoView(weich({ block: "nearest" })); } catch (e) { /* ältere Browser */ } });
     if (offen) auf(true);
   };
 

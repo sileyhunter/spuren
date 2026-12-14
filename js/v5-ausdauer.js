@@ -215,7 +215,7 @@
     vorschauen(alle);
     const vh = $("fu-verdeckt"); if (vh) vh.innerHTML = verdeckt.length ? `<p class="hint">${verdeckt.length} Eintrag/Einträge aus Garmin ausgeblendet: Für dieselbe Einheit gibt es deinen eigenen Eintrag (nichts überschrieben).</p>` : "";
     $("t-fu").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { FU.sel = b.dataset.v; V.fueling(); }));
-    $("t-fu").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => { FU.cur = JSON.parse(JSON.stringify(logs.find((x) => x.id === b.dataset.e))); delete FU.cur._lokal; editor(); $("fu-edit").scrollIntoView({ behavior: "smooth" }); }));
+    $("t-fu").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => { FU.cur = JSON.parse(JSON.stringify(logs.find((x) => x.id === b.dataset.e))); delete FU.cur._lokal; editor(); $("fu-edit").scrollIntoView(weich()); }));
     // Train your Gut: KH/h und Beschwerden je Einheit
     const sp = $("fu-sport"); if (!sp.dataset.init) { sp.dataset.init = 1; sp.onchange = () => { FU.sport = sp.value; V.fueling(); }; }
     const chron = logs.filter((e) => !FU.sport || e.sport === FU.sport).slice().reverse();
@@ -228,7 +228,7 @@
       $("fu-empty").innerHTML = `<p><b>Noch keine protokollierten KH-Einnahmen${FU.sport ? ` (${FU.sport === "rad" ? "Rad" : "Lauf"})` : ""}.</b> ${chron.length ? `${chron.length} Einheit${chron.length > 1 ? "en" : ""} «nicht protokolliert» – zählt nie als 0 g. ` : ""}Darum hier keine Grafik.</p>
         <div class="row"><button class="btn primary" type="button" id="fu-add">Eintrag hinzufügen</button><button class="btn" type="button" id="fu-imp">Import prüfen</button></div>
         <div id="fu-imp-out" class="hint" hidden></div>`;
-      $("fu-add").onclick = () => { FU.cur = null; editor(); $("fu-edit").scrollIntoView({ behavior: "smooth", block: "start" }); };
+      $("fu-add").onclick = () => { FU.cur = null; editor(); $("fu-edit").scrollIntoView(weich({ block: "start" })); };
       $("fu-imp").onclick = () => { const o = $("fu-imp-out"); o.hidden = !o.hidden; o.innerHTML = importStatus(); };
     }
     if (proto.length) C().chart("c-fu-gut", { type: "bar", data: { labels: chron.map((e) => C().dLabel(e.date)), datasets: [
@@ -330,7 +330,7 @@
     box.querySelectorAll("[data-pv]").forEach((b) => (b.onclick = () => {
       const p = offen.find((x) => x.id === b.dataset.pv), a = A.get(p.activity_id);
       FU.cur = window.V61.fuelingAusVorschau(p, a ? a.id : p.activity_id);
-      editor(); $("fu-edit").scrollIntoView({ behavior: "smooth", block: "start" });
+      editor(); $("fu-edit").scrollIntoView(weich({ block: "start" }));
     }));
   }
   function ausNotizHinweis(e) {
