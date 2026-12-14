@@ -3673,3 +3673,9 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 #view-analyse .v7-kartenpaar .v7-band { margin: 4px 0 2px; }
 #view-analyse .v7-kartenpaar .sv-mini { height: 20px; margin-top: 2px; }
 #view-analyse .v7-kartenpaar .v7-k-gross { font-size: 20px; line-height: 1.1; }
+
+/* ---------- V9.99.73 wissen-links-1.0 – Studienlinks im Wissen mit Tippfläche von mindestens 24 px (Befund F14 des Abschlusstests: «Seiler 2010» war 17 px hoch).
+   Der Link bleibt ein gewöhnlicher Inline-Link (Zeilenhöhe und Umbruch ändern sich nicht); das senkrechte Polster vergrössert nur die Trefferfläche, die Zeilen darüber
+   und darunter bleiben bedienbar. In der Quellenliste (lange Adressen, mehrzeilig) gilt dasselbe. */
+a.ws-zit { padding: 6px 0; }
+.ws-ql a { padding: 5px 0; }

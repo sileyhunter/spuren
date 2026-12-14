@@ -148,7 +148,7 @@ test("Einbindung: Skript in index.html vor v7-ui.js, in sw.js, Cache-Name V9.99.
   assert.ok(i > 0 && j > i);
   const sw = R("sw.js");
   assert.match(sw, /"js\/planvergleich-ui\.js"/);
-  assert.match(sw, /const CACHE = "notebook-v999(?:59-planvergleich|60-einheit-planen|61-technik|62-trainingsdaten|63-plan|64-abschluss|65-karte-bedienung|66-checkin|67-zahlen|68-monitoring|69-planer-reiter|70-analyse|71-karte-skitour-text|72-effizienz)-2026-12-1[34]"/);
+  assert.match(sw, /const CACHE = "notebook-v999(?:59-planvergleich|60-einheit-planen|61-technik|62-trainingsdaten|63-plan|64-abschluss|65-karte-bedienung|66-checkin|67-zahlen|68-monitoring|69-planer-reiter|70-analyse|71-karte-skitour-text|72-effizienz|73-wissen-links)-2026-12-1[34]"/);
 });
 
 test("CSS: nur Variablen, keine Farbwerte; Kennzahlzeile als zwei Zeilen", () => {
