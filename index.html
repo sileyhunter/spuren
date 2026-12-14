@@ -1277,6 +1277,24 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     <p class="hint" id="lock-msg" role="status"></p>
   </form>
 </div>
+<script>/* start-frueh-1.0 (Restaufgaben 14.12.2026, Punkt 7): Das Passwortfeld erscheint, sobald dieser Teil der Seite da ist – nicht erst, wenn alle gut 100 Skripte geladen und ausgeführt sind
+   (frischer Start ohne gemerkten Schlüssel: Passwortfeld nach etwa 1 s statt nach 5,9 s, 4G und 4× gedrosselte CPU). Das Skript entschlüsselt nichts; es zeigt nur das Feld und fängt ein zu frühes
+   «Öffnen» ab («Die Seite lädt noch …»). Sobald init (unten) den echten Eingabe-Handler angehängt hat, setzt es window.SPUREN_LOCK_BEREIT und schickt ein wartendes «Öffnen» ab.
+   Nicht gezeigt wird das Feld mit gemerktem Schlüssel (dann entsperrt init selbst), in der Demo und bei vorgegebenen Daten (SPUREN_DATEN). */
+(function () {
+  try {
+    if (window.SPUREN_DEMO || window.SPUREN_DATEN || /demo\.html/.test(location.pathname) || localStorage.getItem("sf.key")) return;
+    var lock = document.getElementById("lock"), form = document.getElementById("lock-form"); if (!lock || !form) return;
+    lock.hidden = false; window.SPUREN_LOCK_FRUEH = true;
+    form.addEventListener("submit", function (e) {
+      if (window.SPUREN_LOCK_BEREIT) return;
+      e.preventDefault(); window.SPUREN_PW_WARTET = true;
+      var m = document.getElementById("lock-msg"); if (m) m.textContent = "Die Seite lädt noch – einen Moment …";
+    });
+    var pw = document.getElementById("lock-pw"); if (pw && pw.focus) pw.focus();
+  } catch (e) {}
+})();
+</script>
 <header class="top">
   <h1 class="brand"><img class="mark-img" src="logo-kopf.jpg" alt="" width="104" height="38" decoding="async">Ironman Notebook</h1>
   <div class="countdowns" id="countdowns"></div>
@@ -2471,7 +2489,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
   };
   async function init() {
     if (window.SPUREN_DEMO && window.V5UI) { try { window.SPUREN_VAULT = await window.V5UI.makeVault(new TextEncoder().encode("spuren-demo-nur-beispieldaten-32")); } catch (e) {} }
-    if (window.SPUREN_DATEN || window.SPUREN_DEMO) { boot(); return; }
+    if (window.SPUREN_DATEN || window.SPUREN_DEMO) { document.getElementById("lock").hidden = true; boot(); return; }
     // V5.7.1: Beispieldaten nur, wenn es noch keine Daten gibt (404). Ist die Verbindung weg oder gestört, zweimal neu versuchen,
     // dann eine Meldung mit «Erneut versuchen» – nie still erfundene Zahlen anstelle der echten zeigen.
     let r = null, fehler = null;
@@ -2485,7 +2503,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       } catch (e) { fehler = e; if (i < 2) await new Promise((ok) => setTimeout(ok, 1200 * (i + 1))); }
     }
     if (!payload) {
-      if (r && r.status === 404) { boot(); return; }
+      if (r && r.status === 404) { document.getElementById("lock").hidden = true; boot(); return; }      // start-frueh-1.0: das frühe Passwortfeld wieder weg (keine Daten, Beispieldaten)
       const lock = document.getElementById("lock"), form = document.getElementById("lock-form");
       for (const el of form.querySelectorAll("input, label, button")) el.hidden = true;
       form.querySelector("p").textContent = "Deine Daten konnten gerade nicht geladen werden (keine oder schwache Verbindung?). Es werden keine Beispieldaten angezeigt.";
@@ -2516,6 +2534,9 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
         start(data, raw);
       } catch (err) { msg.textContent = err && err.formatFehler ? err.message : "Das Passwort stimmt nicht. Achte auf Gross- und Kleinschreibung."; }
     });
+    // start-frueh-1.0: der echte Handler hängt; ein «Öffnen», das früher kam (frühes Passwortfeld oben), läuft jetzt mit dem eingetippten Passwort
+    window.SPUREN_LOCK_BEREIT = true;
+    if (window.SPUREN_PW_WARTET) { window.SPUREN_PW_WARTET = false; const f = document.getElementById("lock-form"); try { f.requestSubmit(); } catch (e3) { f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); } }
   }
   // V9.99.71 technik-zoom-1.0: Die Seite lässt sich mit zwei Fingern wieder vergrössern (WCAG 1.4.4, kleine Schrift); nur auf der Karte bleibt die Geste gesperrt, dort zoomt die Karte selbst
   ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => { const z = e.target; if (z && z.closest && z.closest("#map, .maplibregl-map")) e.preventDefault(); }, { passive: false }));

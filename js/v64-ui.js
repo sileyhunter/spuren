@@ -181,7 +181,7 @@
     const AK = !vorbei && window.V77 ? window.V77.liste(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
     const mitAkt = (w) => (AK && AK.size ? window.V77.einplanen(w, AK, { ctxE }) : w);
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
-    const laeufe = V.laeufe(C.D.activities).concat(offset > 0 ? geplanteLaeufe(offset) : []);
+    const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
     const X0 = mitKraft(mitAkt(V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, abwechslung: true, sportart: SA, harte, autoGrund }))), w0 = X0.roh;
     // V7.2 verfuegbarkeit-1.0 / eigenplan-1.1: ab der laufenden Woche nach deiner Verfügbarkeit verteilt (ganze Woche, unabhängig vom heutigen Tag).
@@ -243,9 +243,9 @@
   /** aufbau-1.2 (V7.6.2): geplante Läufe ab heute aus den Wochen vor der Woche «offset» (was dort gilt: Mein Plan mit Verteilung und Ampel), Distanz
    *  aus dem Zonenprofil wie der Vorschlag (V64.kmSchaetzung). Nur die Wochen, die ins 30-Tage-Fenster reichen; jede Woche einmal je Durchgang
    *  (zwischengespeichert: neu bei «meinplan», neuen Daten, neuem Tag, spätestens nach 3 s). */
-  let PROJ = null;
-  document.addEventListener("meinplan", () => { PROJ = null; });
-  M.projLeeren = () => { PROJ = null; };                                     // V9.2.1: nach einer gespeicherten Woche, bevor die Folgewoche rechnet
+  let PROJ = null, LAUFE = null;
+  document.addEventListener("meinplan", () => { PROJ = null; LAUFE = null; });
+  M.projLeeren = () => { PROJ = null; LAUFE = null; };                                     // V9.2.1: nach einer gespeicherten Woche, bevor die Folgewoche rechnet
   /** V9.2.1 umplanen-1.1 (Folgewoche): Einheiten am letzten Tag der Woche vor «offset» (was dort gilt: Mein Plan mit Verteilung und Ampel) – für den
    *  Montag der Woche «offset». Zwischengespeichert wie geplanteLaeufe (je Durchgang einmal je Woche, neu bei «meinplan»). */
   function vortag(offset) {
@@ -263,10 +263,18 @@
     P.vortag.set(offset, L);
     return L;
   }
+  /** rechenzeit-1.0 (Restaufgaben 14.12.2026): die absolvierten Läufe (V64.laeufe) einmal je Durchgang statt bei jeder der gut 60 Wochen-Rechnungen in der Plan-Ansicht
+   *  (Filter, Umformen und Sortieren aller Aktivitäten); gleiche Regel wie PROJ: neu bei anderen Daten, anderer Zahl Aktivitäten, «meinplan», spätestens nach 3 s.
+   *  Die Läufe werden nur gelesen (V64.laufGrenze, V66.aufbauHinweis); weitergegeben wird eine Kopie der Liste. */
+  function laeufeAbsolviert() {
+    const A = C.D.activities, n = A ? A.length : -1, jetzt = Date.now();
+    if (!LAUFE || LAUFE.A !== A || LAUFE.n !== n || jetzt - LAUFE.zeit > 3000) LAUFE = { A, n, zeit: jetzt, L: V64().laeufe(A) };
+    return LAUFE.L.slice();
+  }
   function geplanteLaeufe(offset) {
     const V = V64(), h = heuteISO(), jetzt = Date.now();
     if (!PROJ || PROJ.D !== C.D || PROJ.h !== h || jetzt - PROJ.zeit > 3000) PROJ = { D: C.D, h, zeit: jetzt, wochen: new Map() };
-    const P = PROJ, gelaufen = new Set(V.laeufe(C.D.activities).filter((r) => r.date === h).map((r) => r.date)), out = [];
+    const P = PROJ, gelaufen = new Set(laeufeAbsolviert().filter((r) => r.date === h).map((r) => r.date)), out = [];
     for (let k = Math.max(0, offset - 5); k < offset; k++) {
       if (!P.wochen.has(k)) {
         P.wochen.set(k, []);                                                  // gegen Wiederholung, falls die Woche sich selbst bräuchte

@@ -304,11 +304,17 @@
     return { jetzt, spitze, h8, h52, top4, ist8 };
   };
   /** Ist-Stunden je Woche und Sportart (Bewegungszeit) aus den Aktivitäten. */
+  const _mo = new Map();   // rechenzeit-1.0: Montag der Woche zu einem Datum (reine Funktion, viele Einheiten am gleichen Tag)
+  const montagVon = (datum) => {
+    let mo = _mo.get(datum);
+    if (mo === undefined) { mo = FK.addDays(datum, -((new Date(datum + "T12:00:00Z").getUTCDay() + 6) % 7)); if (_mo.size > 20000) _mo.clear(); _mo.set(datum, mo); }
+    return mo;
+  };
   AN.wochenIst = function (acts, von, bis) {
     const m = new Map();
     for (const a of acts || []) {
       if (a.date < von || a.date > bis) continue;
-      const d = new Date(a.date + "T12:00:00Z"), mo = FK.addDays(a.date, -((d.getUTCDay() + 6) % 7));
+      const mo = montagVon(a.date);
       const r = m.get(mo) || { rad: 0, lauf: 0, schwimm: 0, andere: 0, tss: 0, lang: 0, koppel: 0 };
       const h = (a.mv || a.dur || 0) / 3600, k = ["rad", "lauf", "schwimm"].includes(a.sport) ? a.sport : "andere";
       r[k] += h; r.tss += a.tss || 0;

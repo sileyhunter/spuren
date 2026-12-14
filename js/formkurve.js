@@ -25,8 +25,21 @@
   FK.util = { mean, sd, quant, median, isNum };
 
   /* ---------------- Zeit: Europe/Zurich, Sommerzeit ---------------- */
-  const dayNum = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number); return Date.UTC(y, m - 1, d) / DAY; };
-  const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
+  /* rechenzeit-1.0 (Restaufgaben 14.12.2026): dayNum und isoOf sind reine Funktionen und werden zehntausendfach aufgerufen (Plan, Analyse, Kalender); ein Speicher je Wert spart das Zerlegen
+     und das Date-Objekt. Gleiche Ergebnisse wie vorher; Fehler (ungültiges Datum) werden nicht gespeichert. Der Speicher wird bei 20 000 Einträgen geleert. */
+  const _dn = new Map(), _io = new Map();
+  const dayNum = (iso) => {
+    const k = typeof iso === "string" ? iso : null, c = k !== null ? _dn.get(k) : undefined; if (c !== undefined) return c;
+    const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number), v = Date.UTC(y, m - 1, d) / DAY;
+    if (k !== null) { if (_dn.size > 20000) _dn.clear(); _dn.set(k, v); }
+    return v;
+  };
+  const isoOf = (n) => {
+    const k = typeof n === "number" && isFinite(n) ? n : null, c = k !== null ? _io.get(k) : undefined; if (c !== undefined) return c;
+    const v = new Date(n * DAY).toISOString().slice(0, 10);
+    if (k !== null) { if (_io.size > 20000) _io.clear(); _io.set(k, v); }
+    return v;
+  };
   FK.dayNum = dayNum; FK.isoOf = isoOf;
   FK.addDays = (iso, n) => isoOf(dayNum(iso) + n);
   let _fmt = null;

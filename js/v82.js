@@ -23,10 +23,27 @@
   V82.EINTEILUNGEN = { von: 4, klar: 3 };                   // verteilung-1.1: so viele der 4 Einteilungen der Blöcke müssen denselben klaren Zusammenhang zeigen
 
   const isNum = (x) => typeof x === "number" && isFinite(x);
-  const tagNr = (iso) => Math.floor(Date.parse(String(iso).slice(0, 10) + "T12:00:00Z") / 864e5);
-  const isoVon = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+  /* rechenzeit-1.0 (Restaufgaben 14.12.2026): reine Funktionen mit Speicher (gleiche Ergebnisse, weniger Date-Objekte); Fehler werden nicht gespeichert, Speicher bei 20 000 Einträgen geleert */
+  const _tn = new Map(), _iv = new Map(), _mt = new Map();
+  const tagNr = (iso) => {
+    const k = typeof iso === "string" ? iso : null, c = k !== null ? _tn.get(k) : undefined; if (c !== undefined) return c;
+    const v = Math.floor(Date.parse(String(iso).slice(0, 10) + "T12:00:00Z") / 864e5);
+    if (k !== null) { if (_tn.size > 20000) _tn.clear(); _tn.set(k, v); }
+    return v;
+  };
+  const isoVon = (n) => {
+    const k = typeof n === "number" && isFinite(n) ? n : null, c = k !== null ? _iv.get(k) : undefined; if (c !== undefined) return c;
+    const v = new Date(n * 864e5).toISOString().slice(0, 10);
+    if (k !== null) { if (_iv.size > 20000) _iv.clear(); _iv.set(k, v); }
+    return v;
+  };
   const addDays = (iso, n) => isoVon(tagNr(iso) + n);
-  const montag = (iso) => addDays(iso, -((new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const montag = (iso) => {
+    const k = typeof iso === "string" ? iso : null, c = k !== null ? _mt.get(k) : undefined; if (c !== undefined) return c;
+    const v = addDays(iso, -((new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7));
+    if (k !== null) { if (_mt.size > 20000) _mt.clear(); _mt.set(k, v); }
+    return v;
+  };
   const mittel = (L) => (L.length ? L.reduce((s, x) => s + x, 0) / L.length : null);
   const sd = (L) => { if (L.length < 2) return null; const m = mittel(L); return Math.sqrt(L.reduce((s, x) => s + (x - m) ** 2, 0) / (L.length - 1)); };
   const quant = (L, p) => { const v = L.filter(isNum).sort((x, y) => x - y); if (!v.length) return null; const k = (v.length - 1) * p, i = Math.floor(k), j = Math.min(i + 1, v.length - 1); return v[i] + (v[j] - v[i]) * (k - i); };
@@ -456,8 +473,17 @@
     const pear = (a, b) => { const ma = mittel(a), mb = mittel(b); let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < a.length; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; } return saa && sbb ? sab / Math.sqrt(saa * sbb) : null; };
     const rho = (x, y) => pear(rank(x), rank(y));
     const r0 = rho(X, Y); if (r0 == null) return null;
+    /* rechenzeit-1.0 (Restaufgaben 14.12.2026): die Ränge einer Ziehung mit Zurücklegen ergeben sich aus der Zählung je Wertegruppe, ohne jedes Mal zu sortieren.
+       Gleiche Zahlen wie vorher, auf das letzte Bit: Rang einer Gruppe = Anzahl kleinerer Werte der Ziehung + (Anzahl gleicher + 1) / 2 (das ist (i + j) / 2 + 1 der Sortierung);
+       die Ziehungen (Reihenfolge und Zufallszahlen) und die Rechnung in pear() bleiben unverändert. */
+    const gruppen = (L) => { const n = L.length, idx = new Array(n); for (let i = 0; i < n; i++) idx[i] = i; idx.sort((p, q) => L[p] - L[q]); const gid = new Array(n); let id = -1; for (let k = 0; k < n; k++) { if (k === 0 || L[idx[k]] !== L[idx[k - 1]]) id++; gid[idx[k]] = id; } return { gid, m: id + 1 }; };
+    const GX = gruppen(X), GY = gruppen(Y), n = X.length, cx = new Array(GX.m), cy = new Array(GY.m), J = new Array(n);
+    const rangZiehung = (G, c) => { c.fill(0); for (let i = 0; i < n; i++) c[G.gid[J[i]]]++; let acc = 0; for (let q = 0; q < G.m; q++) { const k = c[q]; c[q] = acc + (k + 1) / 2; acc += k; } const r = new Array(n); for (let i = 0; i < n; i++) r[i] = c[G.gid[J[i]]]; return r; };
     const g = rng(seed || V82.SEED), B = [];
-    for (let b = 0; b < 1000; b++) { const xs = [], ys = []; for (let i = 0; i < X.length; i++) { const j = Math.floor(g() * X.length); xs.push(X[j]); ys.push(Y[j]); } const r = rho(xs, ys); if (r != null) B.push(r); }
+    for (let b = 0; b < 1000; b++) {
+      for (let i = 0; i < n; i++) J[i] = Math.floor(g() * n);
+      const r = pear(rangZiehung(GX, cx), rangZiehung(GY, cy)); if (r != null) B.push(r);
+    }
     return { rho: r0, ki: B.length >= 100 ? [quant(B, 0.05), quant(B, 0.95)] : null };
   }
   V82._intern.spearman = spearman;
