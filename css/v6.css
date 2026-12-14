@@ -18,7 +18,7 @@
   --st-ueberl-hoch: #e8503a; --st-ueberl: #fdc22b; --st-prod: #6ce0a4; --st-erh: #7ab4fa; --st-erho: #6a59ea; --st-verlust: #f9a71a;
   --race: #f5520c; --c7-1: #27d7ce; --c7-2: #5fd6a0; --c7-3: #9bd36f; --c7-4: #d8c94f; --c7-5: #f2a23a; --c7-6: #ef6f4a; --c7-7: #e93b63; --ci1: #2bd6cc; --ci2: #7bd18a; --ci3: #d6c35f; --ci4: #f4922c; --ci5: #e8405f;
   --r-card: 18px;
-  --pl-gruen: #8ce292; --pl-rennen: #eb5829; --pl-lager: #6ce58a; --pl-lager-fg: #0b3d1a; --pl-saeule: #6a63e6; --pl-weiss: #ffffff; --pl-schwarz: #000000; --pl-held-a: #3b3b42; --pl-held-b: #141417; --pl-held-licht: #5b5b66; --r-sheet: 26px;
+  --pl-gold: #d6b25e; --sa-unten: env(safe-area-inset-bottom, 0px); --pl-gruen: #8ce292; --pl-rennen: #eb5829; --pl-lager: #6ce58a; --pl-lager-fg: #0b3d1a; --pl-saeule: #6a63e6; --pl-weiss: #ffffff; --pl-schwarz: #000000; --pl-held-a: #3b3b42; --pl-held-b: #141417; --pl-held-licht: #5b5b66; --r-sheet: 26px;
   /* design-1.1 (Teil 0b, 13.11.2026): Planer und Trainingsrouten – Farben nur über Variablen, auch in SVG und auf der Karte.
      Hier stehen die Farben, die in beiden Designs gleich sind: Daten (Belag, Wegart, Zugang, Steigung, Hangneigung, Wetter,
      Tempo) und Marker. Die Karte hat eigene Grundkarten (hell, dunkel, Luftbild) – darum hängen diese nicht vom Design ab.
@@ -3455,4 +3455,114 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .td-ai { display: inline-flex; flex: none; }
 .td-ai svg { width: 16px; height: 16px; }
 .td-ad { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* ---------- V9.99.63 plan-uebersicht-1.0 (Chat 2, Plan wie enduco): Plan-Kopf (goldener Rand der Kapsel, Titel kleiner, Fortschrittslinie grün), niedrigere Kacheln, Blatt «Wöchentliche Übersicht»,
+   «Phasen-Ziele» im Phasenblatt. Nur Variablen (Tests prüfen das). */
+.ph-kapsel { border-color: var(--pl-gold); }
+.ph-kapsel b { color: var(--pl-gold); }
+.ph-name { font: 700 17px/1.25 var(--f-body); }
+.card.pk { gap: 3px; padding: 14px 14px 12px; min-height: 148px; }   /* feste Mindesthöhe wie enduco (149 pt): die Kachel springt nicht, wenn der Wert in zwei Zeilen umbricht */
+.pk-saeulen { height: 36px; }
+.pk-wert { margin-top: 4px; font-size: 18px; }
+.pl-ph-t b { font-size: 14px; }
+.pu-plot { height: auto; margin: 6px 0 0; cursor: crosshair; }
+.pu-fsvg { display: block; width: 100%; height: auto; overflow: visible; }
+.pu-l { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pu-fit { stroke: var(--mon-fit); } .pu-erm { stroke: var(--mon-erm); } .pu-form { stroke: var(--mon-form); }
+.pu-pt { stroke: var(--surface); stroke-width: 1.5; } .pu-pt.pu-fit { fill: var(--mon-fit); } .pu-pt.pu-erm { fill: var(--mon-erm); } .pu-pt.pu-form { fill: var(--mon-form); }
+.pu-jetzt { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 4; }
+.pu-null { stroke: var(--line-2); stroke-width: 1; }
+.pu-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 10px 0 2px; font-size: 12px; color: var(--muted); }
+.pu-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.pu-leg i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.pu-leg i.pu-fit { background: var(--mon-fit); } .pu-leg i.pu-erm { background: var(--mon-erm); } .pu-leg i.pu-form { background: var(--mon-form); }
+.pu-streifen { position: relative; margin: 8px 36px 6px 2px; }
+.pu-flaggen { position: relative; height: 14px; }
+.pu-fl { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--pl-rennen); }
+.pu-pillen { display: flex; gap: 2px; }
+.pu-ph { min-width: 0; display: flex; align-items: center; justify-content: center; height: 24px; padding: 0 4px; border-radius: 8px; background: var(--surface-2); color: var(--fg); overflow: hidden; }
+.pu-ph b { font: 600 11px/1 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pu-ph-leer { background: transparent; }
+.pu-gw-k { margin-top: 20px; }
+.pu-gw { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pu-gw li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 2px; font-size: 14px; }
+.pu-gw li span { color: var(--fg); } .pu-gw li b { font-weight: 500; color: var(--muted); text-align: right; }
+.pu-ziele { margin: 18px 0 8px; padding: 16px 14px; border-radius: var(--r-card); background: var(--surface-2); }
+.pu-ziele-k { margin: 0 0 10px; font: 700 11px/1.2 var(--f-body); letter-spacing: .04em; text-transform: uppercase; color: var(--tx-titel); }
+.pu-skala { display: flex; justify-content: space-between; margin: 4px 0 12px; font-size: 11px; color: var(--muted); }
+.pu-gr { padding-top: 10px; }
+.pu-gr-k { display: flex; justify-content: space-between; margin: 0 0 6px; padding-top: 8px; font: 600 11px/1.2 var(--f-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pu-gr-k b { font-weight: 600; }
+.pu-z { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
+.pu-z-n { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pu-z-n i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.pu-z b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.pu-z-b { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+.pu-z-b i { display: block; height: 100%; border-radius: 4px; }
+.pu-ziele-fuss { margin: 6px 4px 0; font-size: 12px; color: var(--muted); }
+/* ---------- V9.99.63 plan-verwalten-2.0: Blatt «Plan verwalten» mit flachen Zeilen wie bei enduco (kein Kartenhintergrund), Sportarten und «Weitere Sportarten» darunter. */
+.pv-liste { gap: 0; }
+.pv-liste button { background: transparent; border-radius: 12px; min-height: 60px; padding: 8px 6px; }
+.pv-liste > li > button > svg:first-child { color: var(--muted); }
+.pv-liste small { margin-top: 1px; }
+.pv-sport-liste { margin-top: 6px; }
+.pv-sp { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.pv-weitere { margin: 14px 6px 2px; font: 600 11px/1.2 var(--f-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- V9.99.63 lager-zeilen-1.0 (Trainingslager wie enduco: Zeilen mit Wert und ›, Auswahl über das unsichtbare Feld) ---------- */
+.pe-zeilen { display: flex; flex-direction: column; margin: 6px 0 10px; }
+.pe-zl { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 18px; align-items: center; gap: 12px; min-height: 56px; padding: 6px 2px; color: var(--fg); }
+.pe-zl > svg:first-child { color: var(--fg); }
+.pe-zl-n { font-size: 16px; font-weight: 600; }
+.pe-zl-w { font-size: 16px; color: var(--fg); font-variant-numeric: tabular-nums; text-align: right; }
+.pe-zl > svg:last-of-type { color: var(--muted); }
+.pe-zl input, .pe-zl select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.pe-zl:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 12px; }
+.pe-karte { margin: 6px 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.pe-karte p { margin: 0; }
+.btn-weg { width: 56px; height: 56px; flex: none; border: 0; border-radius: 16px; background: var(--bad-text); color: var(--bg); display: grid; place-items: center; cursor: pointer; }
+.btn-weg svg { width: 22px; height: 22px; }
+.btn-weg:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.blatt-fuss .btn-weg { margin-left: auto; }
+.blatt-fuss .btn-weg + .btn.primary { margin-left: 0; }
+
+/* ---------- V9.99.63 lager-detail-1.0 (Trainingslager mit Mini-Kalender und Hauptphase) ---------- */
+.pe-zl.st { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.lg-kal { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 12px; padding: 12px 10px; border-radius: 16px; background: var(--surface-2); }
+.lg-w { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
+.lg-t { justify-self: center; display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 13px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--fg); }
+.lg-t.heute { background: var(--pl-rennen); color: var(--pl-weiss); font-weight: 700; }
+.lg-bar { grid-row: 2; display: flex; align-items: center; gap: 4px; min-width: 0; height: 26px; padding: 0 8px; border-radius: 13px; background: var(--pl-lager); color: var(--pl-lager-fg); font-size: 12px; font-weight: 600; }
+.lg-bar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-bar svg { flex: none; }
+.lg-bar.nach { background: transparent; color: var(--muted); font-weight: 500; }
+.lg-phase { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.lg-phase small { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
+.lg-phase b { font-size: 16px; }
+.lg-phase span { font-size: 13px; color: var(--muted); }
+.lg-phase p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+
+/* ---------- V9.99.63 wettkampf-liste-1.0 (Wettkampfplan als Blatt wie enduco: Pille «Hinzufügen», Zeilen mit Datum, Name, Priorität und Kategorie) ---------- */
+.rn-add { display: flex; justify-content: center; margin: 4px 0 14px; }
+.rn-add .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: transparent; color: var(--fg); border: 1.5px solid var(--line-2); font-weight: 600; }
+.rn-liste button.rn-zeile { grid-template-columns: minmax(0, 1fr) 18px; padding: 12px 14px; }
+.rn-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rn-dat { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.rn-t > b { font-size: 16px; }
+.rn-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.rn-pills i { font-style: normal; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--surface-2); color: var(--fg); }
+.rn-pills i.rn-pA { background: var(--pl-rennen); color: var(--pl-weiss); }
+.rn-pills i.rn-kat { font-weight: 600; color: var(--muted); }
+.rn-liste .rn-pills { flex-direction: row; align-items: center; }
+.rn-liste .rn-pills i { flex: 0 0 auto; display: inline-block; width: auto; }
+
+/* ---------- V9.99.63 loeschen-dialog-1.0 (Rückfrage als niedriges Blatt mit zwei Pillen, wie enduco «… löschen?») ---------- */
+.dlg-wrap { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.dlg-hinten { flex: 1; background: var(--pl-schwarz); opacity: .45; }
+.dlg { padding: 22px 20px calc(20px + var(--sa-unten)); border-radius: 26px 26px 0 0; background: var(--sheet); text-align: center; }
+.dlg h3 { margin: 6px 0 8px; font-size: 20px; }
+.dlg p { margin: 0 0 20px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.dlg-knoepfe { display: flex; justify-content: space-between; gap: 12px; }
+.dlg-knoepfe .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 22px; border-radius: 28px; font-weight: 600; }
+.dlg-nein { background: var(--btn-back); color: var(--fg); border: 0; }
+.dlg-ja { background: var(--bad-text); color: var(--bg); border: 0; }
 

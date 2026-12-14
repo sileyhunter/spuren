@@ -556,6 +556,9 @@ def sz_antippen(s):
                     continue
                 getippt += 1
                 s.p.wait_for_timeout(320)
+                if s.p.locator('[role="alertdialog"]').count():      # V9.99.63 loeschen-dialog-1.0: Rückfrage «… löschen?» abbrechen wie ein Mensch (Escape), nie bestätigen
+                    s.p.keyboard.press("Escape")
+                    s.p.wait_for_timeout(250)
                 s.frame(f"{label or key}")
                 nachher = s.zustand()
                 s.pruefen_layout()

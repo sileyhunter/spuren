@@ -9,7 +9,7 @@ const path = require("node:path");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
 test("sw.js: Cache-Name V9.99.46 oder neuer", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten|959-planvergleich|960-einheit-planen|961-technik|962-trainingsdaten)-2026-12-1[234]"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99(?:946-rennen-schritte|947-optionen-heute|948-historie|949-rennen-schwimmen|950-laktat-karte|951-bestleistungen|952-schrift-enduco|953-koerper|954-tagebuch|955-karte-einfach|956-plan-qualitaet|957-status-blatt|958-kalender-karten|959-planvergleich|960-einheit-planen|961-technik|962-trainingsdaten|963-plan)-2026-12-1[234]"/);
 });
 
 test("Rennen eintragen: fünf Schritte mit Fortschritt, Prioritäts-Zeilen und Zielzeit-Kacheln", () => {
@@ -20,14 +20,14 @@ test("Rennen eintragen: fünf Schritte mit Fortschritt, Prioritäts-Zeilen und Z
   assert.ok(z.includes("rennenPruefen") && z.includes("zielLesen"));
   // das Hauptrennen (A) lässt sich nicht löschen oder ausblenden
   assert.ok(/alt && R0\.prio !== "A"/.test(z));
-  // Löschen und Ausblenden verlangen ein zweites Antippen
-  assert.ok(z.includes("Wirklich löschen?") && z.includes("Wirklich ausblenden?"));
+  // Löschen und Ausblenden fragen nach (seit V9.99.61 als Blatt «… löschen?» statt zweitem Antippen)
+  assert.ok(z.includes("bestaetigen(ov,") && z.includes('ausDaten ? "ausblenden" : "löschen"'));
 });
 
 test("Rennen-Blatt: Kacheln, Strecken, «Rennen ändern», Löschen mit Bestätigung, Hauptrennen ohne Löschen", () => {
   const v = R("js/v75-ui.js"), a = v.indexOf("function rennenDetail("), b = v.indexOf("function rennenEdit("), z = v.slice(a, b);
   assert.ok(a > 0 && b > a);
-  for (const t of ["rn-kachel", "rn-etappen", "data-rn-aendern", "data-rn-loeschen", "Rennen ändern", "Wirklich", "Das Hauptrennen kannst du ändern, aber nicht löschen", 'ic("flagge", 56)']) assert.ok(z.includes(t), t);
+  for (const t of ["rn-kachel", "rn-etappen", "data-rn-aendern", "data-rn-loeschen", "Rennen ändern", "bestaetigen(ov,", "Das Hauptrennen kannst du ändern, aber nicht löschen", 'ic("flagge", 56)']) assert.ok(z.includes(t), t);
   for (const t of ["Sportart", "Distanz", "Zielzeit", "Priorität"]) assert.ok(z.includes(`kachel("${t}"`), t);
   // Einstiege: die Liste und der Plan öffnen zuerst das Blatt
   assert.ok(/data-rn="\$\{esc\(r\.rid\)\}"/.test(v) && /rennenDetail\(/.test(v));

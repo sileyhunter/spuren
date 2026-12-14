@@ -224,8 +224,13 @@ def main():
         s.wait_for_selector("[data-rn-loeschen]", timeout=8000)
         pruefe("Zurück im ersten Schritt führt zum Rennen-Blatt", "Testtrail Engadin" in s.inner_text("#v59-ov h2"))
         s.locator("[data-rn-loeschen]").click()
-        pruefe("Löschen verlangt ein zweites Antippen", "Wirklich" in s.locator("[data-rn-loeschen]").inner_text() and s.locator("[data-rn-loeschen]").count() == 1)
+        s.wait_for_selector("[data-dlg-ja]", timeout=4000)
+        pruefe("Löschen fragt mit einem Blatt «… löschen?» nach", "löschen?" in s.locator(".dlg h3").inner_text() and "Abbrechen" in s.locator(".dlg-nein").inner_text() and s.locator("[data-rn-loeschen]").count() == 1)
+        s.locator(".dlg-nein").click()
+        pruefe("Abbrechen schliesst die Rückfrage, das Rennen bleibt", s.locator(".dlg").count() == 0 and s.locator("[data-rn-loeschen]").count() == 1)
         s.locator("[data-rn-loeschen]").click()
+        s.wait_for_selector("[data-dlg-ja]", timeout=4000)
+        s.locator("[data-dlg-ja]").click()
         s.wait_for_selector("[data-rn-loeschen]", state="detached", timeout=8000)
         s.wait_for_timeout(800)
         pruefe("gelöscht: Rennen und Zähler weg", s.locator("#pl-rennen .pl-rk").count() == n - 1 and "Testtrail" not in s.locator("#countdowns").inner_text(), s.locator("#countdowns").inner_text())
@@ -237,13 +242,14 @@ def main():
             s.wait_for_selector("[data-rn-weg], [data-rn-loeschen], [data-rn-aendern], [data-rn-weiter]", timeout=8000)
             if s.locator("[data-rn-weg]").count() == 1 and s.locator("[data-rn-weg]").inner_text().strip() == "Ausblenden":
                 s.locator("[data-rn-weg]").click()
-                pruefe("Rennen aus den Daten: «Ausblenden» verlangt ein zweites Antippen", "Wirklich" in s.locator("[data-rn-weg]").inner_text())
-                s.locator("[data-rn-weg]").click()
+                s.wait_for_selector("[data-dlg-ja]", timeout=4000)
+                pruefe("Rennen aus den Daten: «Ausblenden» fragt mit einem Blatt nach", "ausblenden?" in s.locator(".dlg h3").inner_text())
+                s.locator("[data-dlg-ja]").click()
                 s.wait_for_selector("[data-rn-weg]", state="detached", timeout=8000)
                 ausgeblendet = True
                 break
             if s.locator("[data-rn-loeschen]").count() == 1 and s.locator("[data-rn-loeschen]").inner_text().strip() == "Ausblenden":
-                s.locator("[data-rn-loeschen]").click(); s.locator("[data-rn-loeschen]").click()
+                s.locator("[data-rn-loeschen]").click(); s.wait_for_selector("[data-dlg-ja]", timeout=4000); s.locator("[data-dlg-ja]").click()
                 s.wait_for_selector("[data-rn-loeschen]", state="detached", timeout=8000)
                 ausgeblendet = True
                 break

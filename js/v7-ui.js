@@ -544,7 +544,7 @@
       <div class="pk-paar">
         <button type="button" class="card pk" data-fort><span class="pk-t">${W.icon("trend", 16)}<b>Fortschritt</b>${W.icon("weiter", 18)}</span>
           <span class="pk-wert">${F && F.pct != null ? `${F.pct} <small>%</small>` : "–"}</span>
-          <span class="pk-sub">${F && F.pct != null ? "Ist vs. Plan" : "noch keine Woche mit Plan"}</span>${linien(F && F.alle, 160, 52)}</button>
+          <span class="pk-sub">${F && F.pct != null ? "Ist vs. Plan" : "noch keine Woche mit Plan"}</span>${linien(F && F.alle, 160, 40)}</button>
         <button type="button" class="card pk" data-train><span class="pk-t">${W.icon("status", 16)}<b>Training</b>${W.icon("weiter", 18)}</span>
           <span class="pk-wert">${std(istSum)} <small>/ ${std(planS)}</small></span>
           <span class="pk-sub">Diese Woche</span>${saeulen(t)}</button></div>`;
@@ -553,7 +553,7 @@
     box.querySelector("[data-sonder]").onclick = () => M.sonderphase();
     const stC = box.querySelector("[data-pstatus]"); if (stC) stC.onclick = () => window.V75UI.status(() => M.neu());
     box.querySelector("[data-fort]").onclick = () => fortschrittBlatt();
-    box.querySelector("[data-train]").onclick = () => geh("plan-saison");
+    box.querySelector("[data-train]").onclick = () => (window.PUUI && window.PUUI.blatt ? window.PUUI.blatt({ detail: () => geh("plan-saison") }) : geh("plan-saison"));   // V9.99.63 plan-uebersicht-1.0: «Wöchentliche Übersicht» als Blatt, die Saisonübersicht dahinter
     // eigenes Foto (verschlüsselt in bilder/, Schlüssel «plan»); ohne Foto bleibt der dunkle Verlauf. Nie in der Demo.
     if (!window.SPUREN_DEMO && window.V73UI && window.V73UI.bildLaden) window.V73UI.bildLaden("plan").then((o) => {
       const h = o && box.querySelector(".v7-plan-held"); if (!h) return;
@@ -564,20 +564,40 @@
   /** Blatt «Plan verwalten»: alles, was früher unten auf der Plan-Seite stand. */
   M.planVerwalten = function () {
     if (!bereit() || !V59()) return;
-    const W = V6(), L = [["plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang"],
-      ["plan-rennen", "flagge", "Rennen", "Haupt- und Vorbereitungsrennen mit Strecken"],
+    const W = V6(), U75 = window.V75UI, hatSeite = (k) => !U75 || !U75.hatSeite || U75.hatSeite(k);
+    const zurueck = () => { M.neu(); M.planVerwalten(); };
+    /* V9.99.63 plan-verwalten-2.0 (Auftrag Chat 2, enduco 065): flache Zeilen; Steigerungsrate, Urlaube, Trainingslager, Wettkampfplan und die Sportarten stehen wie bei enduco direkt im Blatt,
+       dahinter unsere eigenen Einträge (Trainingsmodell, Wochenstunden, Aufbau-Check, Testkalender). Urlaube/Trainingslager/Sportarten öffnen ihr Blatt und kehren mit «‹» hierher zurück. */
+    const E = U75 && U75.einstellungen ? U75.einstellungen() : null;
+    const A = [["plan-umfang", "trend", "Steigerungsrate des Trainingsumfangs", U75 && U75.umfangText ? U75.umfangText() : "Wie schnell der Umfang wächst"],
+      ["plan-einstellungen", "regler", "Planeinstellungen", "Verfügbarkeit, lange Einheiten, Basis-Fitness, Schwimmen, Krafttraining, Trainingsumfang"],
+      ["plan-urlaub", "sonne", "Urlaube", "Zeiten ohne Training – davor und danach plant die Seite wie gewohnt"],
+      ["plan-lager", "zelt", "Trainingslager", "Zeiten mit mehr Umfang, danach eine Erholungswoche"],
+      ["plan-rennen", "flagge", "Wettkampfplan", "Haupt- und Vorbereitungsrennen mit Strecken"],
       ["plan-modell", "intervall", "Trainingsmodell", "Polarisiert, pyramidal, rennspezifisch – Intensität je Sportart"],
       ["plan-stunden", "status", "Wochenstunden", "Vorschlag je Woche aus deinen Wochen, Erholung und Taper"],
       ["plan-aufbau", "lauf", "Aufbau-Check", "Laufumfang ohne Sprünge steigern"],
       ["plan-tests", "ampel", "Testkalender", "Stufentests, Laktat-Kurzchecks und CSS-Tests"]];
+    const SPORT = [["schwimm", "Schwimmen"], ["rad", "Radfahren"], ["lauf", "Laufen"]].filter(([k]) => hatSeite(k));
+    const zeile = ([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}${z === "plan-einstellungen" && U75 && U75.entwurfMarke ? " " + U75.entwurfMarke() : ""}</b>${s2 ? `<small>${esc(s2)}</small>` : ""}</span>${pfeil()}</button></li>`;
+    const sportZeile = ([k, n]) => `<li><button type="button" data-ziel="plan-sport-${k}" class="pv-sport"><span class="pv-sp" style="--sp:var(--sp-${k})">${W.sportIcon(k, 22)}</span><span><b>${esc(n)}</b></span>${pfeil()}</button></li>`;
     const ov = V59().blatt("planv", `<div class="blatt-titel">${W.icon("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Plan verwalten</h2></div>
-      <ul class="v6-aktionen v7-liste">${L.map(([z, ic, t2, s2]) => `<li><button type="button" data-ziel="${z}">${W.icon(ic, 22)}<span><b>${esc(t2)}${z === "plan-einstellungen" && window.V75UI && window.V75UI.entwurfMarke ? " " + window.V75UI.entwurfMarke() : ""}</b><small>${esc(s2)}</small></span>${pfeil()}</button></li>`).join("")}</ul>
+      <ul class="v6-aktionen v7-liste pv-liste">${A.map(zeile).join("")}</ul>
+      ${SPORT.length ? `<ul class="v6-aktionen v7-liste pv-liste pv-sport-liste" aria-label="Sportarten">${SPORT.map(sportZeile).join("")}</ul>` : ""}
+      <h3 class="pv-weitere">Weitere Sportarten</h3>
+      <ul class="v6-aktionen v7-liste pv-liste"><li><button type="button" data-ziel="plan-sport-kraft">${W.icon("kraft", 22)}<span><b>Krafttraining</b><small>${esc(E && E.kraft && E.kraft.aktiv ? "eingeplant" : "kein Krafttraining eingeplant")}</small></span>${pfeil()}</button></li></ul>
       ${blattFuss("schliessen", "Schliessen")}`);
     ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
     ov.querySelectorAll("[data-ziel]").forEach((b) => (b.onclick = () => {
+      const z = b.dataset.ziel;
       // V7.5.1: die Planeinstellungen sind ein Blatt (Folge Laufen → Rad → Schwimmen → Trainingsumfang), keine eigene Ansicht
-      if (b.dataset.ziel === "plan-einstellungen") { if (window.V75UI) window.V75UI.flow({ zurueck: () => M.planVerwalten() }); return; }
-      V59().schliessen(); geh(b.dataset.ziel);
+      if (z === "plan-einstellungen") { if (window.V75UI) window.V75UI.flow({ zurueck: () => M.planVerwalten() }); return; }
+      if (z === "plan-umfang") { if (U75) U75.flow({ seite: "umfang", direkt: true, zurueck: () => M.planVerwalten() }); return; }
+      if (z.startsWith("plan-sport-")) { if (U75) U75.flow({ seite: z.slice(11), direkt: true, zurueck: () => M.planVerwalten() }); return; }
+      if (z === "plan-urlaub") { if (U75) U75.urlaub(zurueck); return; }
+      if (z === "plan-lager") { if (U75) U75.lager(zurueck); return; }
+      if (z === "plan-rennen" && U75 && U75.rennenListe) { U75.rennenListe(zurueck); return; }        // V9.99.63: wie enduco «Wettkampf Plan» als Blatt
+      V59().schliessen(); geh(z);
     }));
   };
   /** Blatt «Sonderphase»: Zeiten und Rennen, auf die sich der Plan einstellen soll, und (V9.99.13) «Krank». */

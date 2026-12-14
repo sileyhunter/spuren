@@ -85,6 +85,7 @@
     const pf = (d, ic, txt) => `<button type="button" class="pb-pf" data-pb="${d}" aria-label="${txt}"${ST.ph[i + d] ? "" : " disabled"}>${W.icon(ic, 20)}</button>`;
     const ov = V59.blatt("phase", `<div class="pb-kopf">${pf(-1, "zurueck", "Vorherige Phase")}<div class="pb-t"><h2 id="v59-ov-h" tabindex="-1">${esc(e.name)}</h2><p class="sub">${esc(dlang(e.von))} – ${esc(dlang(e.bis))}</p></div>${pf(1, "weiter", "Nächste Phase")}</div>
       <ol class="pb-wochen">${e.wochen.map(woche).join("")}</ol>
+      ${window.PUUI && window.PUUI.zieleHTML ? window.PUUI.zieleHTML(e.wochen.map((w) => w.woche)) : ""}
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Schliessen">${W.icon("zurueck", 22)}</button></div>`);
     ov.querySelectorAll("[data-pb]").forEach((b) => (b.onclick = () => P.phasenBlatt(i + Number(b.dataset.pb))));
     ov.querySelectorAll("[data-kwblatt]").forEach((b) => (b.onclick = () => window.V66UI && window.V66UI.wochenblatt(b.dataset.kwblatt)));
