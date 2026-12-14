@@ -181,7 +181,7 @@ def main():
             pruefe(f"{farbe}: Aufbau – Schwimmen zeigt eine andere Kurve in Metern", k1 != k2 and " m" in s.locator("#ab-inhalt .pu-unter").inner_text(), s.locator("#ab-inhalt .pu-unter").inner_text())
             s.locator("#ab-inhalt [data-abs]").nth(2).click()
             s.wait_for_timeout(300)
-            pruefe(f"{farbe}: Aufbau – Rad zeigt die Zeit mit «h»", re.search(r"\d h|\d min", s.locator("#ab-inhalt .pu-unter").inner_text()) is not None and "h h" not in s.locator("#ab-inhalt .pu-unter").inner_text(), s.locator("#ab-inhalt .pu-unter").inner_text())
+            pruefe(f"{farbe}: Aufbau – Rad zeigt die Zeit kurz («5h 8m»)", re.search(r"\dh\b|\dm\b", s.locator("#ab-inhalt .pu-unter").inner_text()) is not None and "h h" not in s.locator("#ab-inhalt .pu-unter").inner_text(), s.locator("#ab-inhalt .pu-unter").inner_text())
             ab = s.locator("#view-plan-aufbau").inner_text()
             pruefe(f"{farbe}: Aufbau – kein NaN/undefined", not KEIN_MUELL.search(ab), ab[:200])
             ok, info = rand_ok(s, "#view-plan-aufbau")

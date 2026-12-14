@@ -103,7 +103,7 @@ def main():
         liste = s.locator("#view-tagebuch .td-liste .td-e")
         pruefe("Tagebuch: Aktivitätenliste im Stil der Trainingsdaten", liste.count() >= 5)
         erste = liste.first.inner_text()
-        pruefe("Tagebuch: Zeile mit Datum, Zeit, Dauer und TL", re.search(r"(Mo|Di|Mi|Do|Fr|Sa|So) \d+\.\d+\.", erste) and re.search(r"\d+ min|\d+ h", erste), erste)
+        pruefe("Tagebuch: Zeile mit Datum, Zeit, Dauer und TL", re.search(r"(Mo|Di|Mi|Do|Fr|Sa|So) \d+\.\d+\.", erste) and re.search(r"\d+m\b|\d+h\b", erste), erste)
         n_alle = liste.count()
         pruefe("Tagebuch: keine Serie («Wochen in Folge», «längste Serie») mehr", s.locator("#v53-streak").count() == 0 and "in Folge" not in s.locator("#view-tagebuch").inner_text() and "längste Serie" not in s.locator("#view-tagebuch").inner_text())
         pille(s, "tagebuch").click()

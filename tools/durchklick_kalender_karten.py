@@ -82,7 +82,7 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     mins = []
     for i in range(chips.count()):
         t = chips.nth(i).inner_text()
-        h = re.search(r"(\d+) h", t); m = re.search(r"(\d+) min", t)
+        h = re.search(r"(\d+)h", t); m = re.search(r"(\d+)m\b", t)
         mins.append((int(h.group(1)) * 60 if h else 0) + (int(m.group(1)) if m else 0))
     breiten = s.evaluate("()=>[...document.querySelectorAll('.k4-z4 .k4-stapel i')].map(e=>+e.style.flexGrow||+e.style.flex.split(' ')[0])")
     ok_verh = len(breiten) >= len(mins) and all(abs(breiten[i] - mins[i]) < 0.51 for i in range(len(mins)))
@@ -96,7 +96,7 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
         pruefe(f"ⓘ {titel}: Zurück schliesst", s.locator("#v59-ov:visible").count() == 0)
     chips.first.click(); s.wait_for_selector('#v59-ov[data-art="k4-zfokus"]', timeout=4000)
     t = s.locator("#v59-ov").inner_text()
-    pruefe("Fokus-Blatt: Zeit der Zone = Chip, Erklärung, Wissen-Knopf", f"{mins[0] // 60} h" in t or f"{mins[0]} min" in t, t[:120])
+    pruefe("Fokus-Blatt: Zeit der Zone = Chip, Erklärung, Wissen-Knopf", (f"{mins[0] // 60}h {mins[0] % 60}m" if mins[0] // 60 and mins[0] % 60 else f"{mins[0] // 60}h" if mins[0] // 60 else f"{mins[0]}m") in t, t[:120])
     pruefe("Fokus-Blatt: «Im Wissen nachlesen»", s.locator('#v59-ov [data-wissen="zonen"]').count() == 1)
     s.screenshot(path=str(BILDER / f"zyklus-fokus-{schema}.png"))
     s.click("#v59-ov [data-x]"); s.wait_for_timeout(300)
@@ -136,7 +136,7 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     pruefe("Tagesblatt: Profil der Einheit sichtbar (mindestens 60 px breit, 10 px hoch)", m["prof"] >= 60 and m["profh"] >= 10, str(m))
     s.evaluate("()=>{const r=document.querySelector('#v59-ov [data-tbvfmin]'); r.value=6; r.dispatchEvent(new Event('input',{bubbles:true})); r.dispatchEvent(new Event('change',{bubbles:true}))}")
     s.wait_for_timeout(1800)
-    pruefe("Verfügbarkeit: Wert 1 h 30 min angezeigt", "1 h 30" in s.locator("#v59-ov [data-tbvfout]").inner_text(), s.locator("#v59-ov [data-tbvfout]").inner_text())
+    pruefe("Verfügbarkeit: Wert 1h 30m angezeigt", "1h 30m" in s.locator("#v59-ov [data-tbvfout]").inner_text(), s.locator("#v59-ov [data-tbvfout]").inner_text())
     s.keyboard.press("Escape"); s.wait_for_timeout(400)
     if s.locator("#v59-ov:visible").count():
         s.click("#v59-ov [data-x]"); s.wait_for_timeout(400)

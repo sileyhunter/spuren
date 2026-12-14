@@ -38,7 +38,7 @@ def rund(x):
 
 
 def minuten(t):
-    m = re.fullmatch(r"(?:(\d+) h)? ?(?:(\d+) min)?", t.strip())
+    m = re.fullmatch(r"(?:(\d+)h)? ?(?:(\d+)m)?", t.strip())
     return int(m.group(1) or 0) * 60 + int(m.group(2) or 0) if m and t.strip() else None
 
 

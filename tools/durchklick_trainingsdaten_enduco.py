@@ -4,7 +4,7 @@ Chrome headless gegen demo.html (iPhone-Format 393, erfundene Demo-Daten, dunkel
 Aufruf im Repository: python3 -I tools/durchklick_trainingsdaten_enduco.py [Ordner für Bilder]
 Geprüft wird:
  1. Nachrechnung ohne die Seitenlogik: aus den Einheiten der Demo (Datum, Sportart, Zeit, Strecke, Höhenmeter, TL) rechnet das Skript für 1M/3M/6M/1J × Alle/Rad/Laufen/Schwimmen
-    (und einen früheren Zeitraum) Zeit, Distanz, Höhenmeter und Last des Fensters sowie den Durchschnitt je Woche selbst, formatiert sie wie die Anzeige («1 h 40 min», «37,5 km», «4’686 m»)
+    (und einen früheren Zeitraum) Zeit, Distanz, Höhenmeter und Last des Fensters sowie den Durchschnitt je Woche selbst, formatiert sie wie die Anzeige («01:40 h», «37,5 km», «4’686 m»)
     und vergleicht mit der Seite; dazu ein gewählter Tag und eine gewählte Woche (Datumsleiste, Kennzahlen, Einheitenliste mit Start, Zeit, Strecke, TL).
  2. Aufbau wie enduco: Kopfstreifen (--sv-kopfh gleich der gemessenen Höhe), Titel 18, Umschalter, Pfeile 32, Kennzahlzeile 40 hoch mit 42 Teilung, Kennzahl 20, Kurve 205 hoch mit
     30 Rand rechts, Einheiten ohne Karte und mit Tippfläche ab 44, nichts läuft über den Rand.
@@ -49,15 +49,10 @@ def zahl(x, n=0):
     return ("−" if x < 0 and r else "") + g + ("," + d.rstrip("0") if d and int(d) else "")
 
 
-def hms(sek):
-    """Zeitdauer wie js/zeit.js (zeitformat-2.0): «1 h 40 min», ab 10 min ganze Minuten, darunter mit Sekunden."""
-    r = js_runden(abs(sek or 0))
-    if r < 600:
-        m, x = divmod(r, 60)
-        return f"{m} min {x} sek" if m and x else f"{m} min" if m else f"{x} sek" if x else "0 min"
-    mm = js_runden(r / 60)
-    h, mi = divmod(mm, 60)
-    return f"{h} h {mi} min" if h and mi else f"{h} h" if h else f"{mi} min"
+def hhmm(sek):
+    """Zeit der Kennzahlen wie ZEIT.hhmm (zeitformat-3.0, enduco «04:29 h»): auf ganze Minuten, Stunden mindestens zweistellig."""
+    mm = js_runden(abs(sek or 0) / 60)
+    return ("−" if sek and sek < 0 and mm else "") + f"{mm // 60:02d}:{mm % 60:02d}"
 
 
 def sp_key(s):
@@ -92,7 +87,7 @@ def summen(einh, von, bis, sport):
 def anzeige(m, v):
     """(Zahl, Einheit) wie die grosse Kennzahl."""
     if m == "s":
-        return hms(v), ""
+        return hhmm(v), "h"
     if m == "km":
         return zahl(v, 0 if v >= 100 else 1), "km"
     if m == "hm":
@@ -317,7 +312,7 @@ def main():
             pruefe(f"Kennzahl {m} gewählt: gewählt markiert, Achse {'mit' if achse_h else 'ohne'} «h»", ov.locator(f'[data-td-m="{m}"]').get_attribute("aria-pressed") == "true" and ((" h" in ax) == achse_h), ax)
         s.screenshot(path=str(BILDER / "blatt-3m-last.png"))
 
-        # schmale Telefone: lange Zeiten («131 h 28 min») brechen die Zeile nicht und kürzen den Ø-Text nicht
+        # schmale Telefone: lange Zeiten («131:28 h») brechen die Zeile nicht und kürzen den Ø-Text nicht
         for breite in (360, 375):
             s.set_viewport_size({"width": breite, "height": 780})
             s.wait_for_timeout(250)

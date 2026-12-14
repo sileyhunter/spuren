@@ -10,11 +10,11 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const KF = require("../js/karte-filter.js");
 
 test("Kennzeile: ohne vierte Angabe wie bisher, mit «mit Spur» nur wenn weniger Spuren als Aktivitäten", () => {
-  assert.equal(KF.kennzeile(128, 4520.4, 756900), "128 Aktivitäten · 4’520 km · 210 h 15 min");
-  assert.equal(KF.kennzeile(128, 4520.4, 756900, 128), "128 Aktivitäten · 4’520 km · 210 h 15 min", "alle mit Spur: nichts anhängen");
-  assert.equal(KF.kennzeile(128, 4520.4, 756900, 90), "128 Aktivitäten (90 mit Spur) · 4’520 km · 210 h 15 min");
+  assert.equal(KF.kennzeile(128, 4520.4, 756900), "128 Aktivitäten · 4’520 km · 210h 15m");
+  assert.equal(KF.kennzeile(128, 4520.4, 756900, 128), "128 Aktivitäten · 4’520 km · 210h 15m", "alle mit Spur: nichts anhängen");
+  assert.equal(KF.kennzeile(128, 4520.4, 756900, 90), "128 Aktivitäten (90 mit Spur) · 4’520 km · 210h 15m");
   assert.equal(KF.kennzeile(1, 5, 3600, 0), "1 Aktivität (0 mit Spur) · 5 km · 1 h 0 min".replace("1 h 0 min", KF.kennzeile(1, 5, 3600).split(" · ")[2]));
-  assert.equal(KF.kennzeile(0, null, null, 0), "0 Aktivitäten · 0 km · 0 min", "keine Aktivität: kein «(0 mit Spur)»");
+  assert.equal(KF.kennzeile(0, null, null, 0), "0 Aktivitäten · 0 km · 0m", "keine Aktivität: kein «(0 mit Spur)»");
   assert.equal(KF.kennzeile(10, 1, 60, undefined), KF.kennzeile(10, 1, 60), "ungültige Angabe wird ignoriert");
   assert.equal(KF.kennzeile(10, 1, 60, NaN), KF.kennzeile(10, 1, 60));
 });

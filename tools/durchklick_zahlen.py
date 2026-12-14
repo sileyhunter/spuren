@@ -93,7 +93,7 @@ def main():
         ctx = br.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme="dark", timezone_id="Europe/Zurich", locale="de-CH", service_workers="block")
         s = seite_oeffnen(ctx, "heute", UHREN[0][0])
         t = s.evaluate("() => document.querySelector('#view-heute').innerText")
-        m = re.search(r"DAUER\s*\n\s*(\d+) h(?: (\d+) min)?|DAUER\s*\n\s*(\d+) min", t)       # Kachel «Diese Woche»: TRAININGS 8/13, DAUER 8 h 25 min / Ziel
+        m = re.search(r"DAUER\s*\n\s*(\d+)h(?: (\d+)m)?|DAUER\s*\n\s*(\d+)m", t)       # Kachel «Diese Woche»: TRAININGS 8/13, DAUER 8 h 25 min / Ziel
         std = None
         if m:
             std = (int(m.group(1)) * 60 + int(m.group(2) or 0)) if m.group(1) else int(m.group(3))

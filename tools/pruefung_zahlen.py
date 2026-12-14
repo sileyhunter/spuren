@@ -133,10 +133,10 @@ def zeit_ref(s):
     vz = "−" if s < 0 and r else ""
     if r < 600:
         m, x = divmod(r, 60)
-        return vz + (f"{m} min {x} sek" if m and x else f"{m} min" if m else f"{x} sek" if x else "0 min")
+        return vz + (f"{m}m {x}s" if m and x else f"{m}m" if m else f"{x}s" if x else "0m")
     mm = rnd_js(r / 60)
     h, mi = divmod(mm, 60)
-    return vz + (f"{h} h {mi} min" if h and mi else f"{h} h" if h else f"{mi} min")
+    return vz + (f"{h}h {mi}m" if h and mi else f"{h}h" if h else f"{mi}m")
 
 
 def pace_ref(s):
@@ -376,7 +376,7 @@ def main():
     ok_h = all(all(abs(a - b) < 1e-9 for a, b in zip(O["histsplit"][i], hist_ref(c["hh"], c["lt1"], c["lt2"]))) for i, c in enumerate(S["hist"]))
     melde("Pulsverteilung: Histogramm (5-bpm-Klassen) an LT1/LT2 geteilt = Intervallüberlappung", ok_h, str(O["histsplit"][0]))
     melde("Krafttraining: Last = Dauer (h) × 10 × RPE (gerundet)", all(O["kraft"][i] == rnd_js(c["dur"] / 3600 * 10 * c["rpe"]) for i, c in enumerate(S["kraft"])), str(O["kraft"]))
-    melde("Dauer-Format «1 h 18 min» (Rundung, Übertrag 59,5 min → 1 h, 599,5 s → 10 min, negativ)", all(O["zeit"][i] == zeit_ref(s) for i, s in enumerate(S["zeit"])),
+    melde("Dauer-Format «1h 18m» (Rundung, Übertrag 59,5 min → 1 h, 599,5 s → 10 min, negativ)", all(O["zeit"][i] == zeit_ref(s) for i, s in enumerate(S["zeit"])),
           "; ".join(f"{s}→{o}" for s, o in zip(S["zeit"], O["zeit"]) if o != zeit_ref(s)))
     melde("Pace-Format m:ss (59,5 s → Übertrag)", all(O["pace"][i] == pace_ref(s) for i, s in enumerate(S["pace"])), str(list(zip(S["pace"], O["pace"]))))
     melde("Bestleistungen: Zeit h:mm:ss / m:ss und Eingabe h:mm:ss", all(O["bl_zeit"][i] == bl_zeit_ref(s) for i, s in enumerate(S["bl_zeit"])) and all(O["bl_parse"][i] == bl_parse_ref(t) for i, t in enumerate(S["bl_parse"])),

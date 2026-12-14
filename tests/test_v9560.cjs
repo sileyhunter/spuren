@@ -55,9 +55,9 @@ test("Fenster: nur die letzten 7 Tage zählen für die Morgen; die Woche davor n
 
 test("Vorschlag: konkret mit Minuten, nur aus der Bewegungszeit der 7 Tage; Plan bleibt Sache von Silas", () => {
   const h = U("iiiiiiiimmmiii", LAST(500, 500, 4, 660)); assert.equal(h.vorschlag.art, "weniger"); assert.equal(h.vorschlag.prozent, 15);
-  assert.match(h.vorschlag.text, /etwa 15 % weniger Umfang \(≈ 9:20 h statt 11:00 h der letzten 7 Tage\) und eine harte Einheit weniger/); assert.match(h.vorschlag.text, /Die Intervalle bleiben im Plan/);
+  assert.match(h.vorschlag.text, /etwa 15 % weniger Umfang \(≈ 9h 20m statt 11h der letzten 7 Tage\) und eine harte Einheit weniger/); assert.match(h.vorschlag.text, /Die Intervalle bleiben im Plan/);
   assert.equal(h.vorschlag.min, 99);
-  const l = U("iiiiiiifffffff", LAST(450, 500, 4, 600)); assert.equal(l.vorschlag.art, "mehr"); assert.match(l.vorschlag.text, /etwa 10 % mehr Umfang \(≈ \+1:00 h\), vorzugsweise locker/);
+  const l = U("iiiiiiifffffff", LAST(450, 500, 4, 600)); assert.equal(l.vorschlag.art, "mehr"); assert.match(l.vorschlag.text, /etwa 10 % mehr Umfang \(≈ \+1h\), vorzugsweise locker/);
   const p = U("iiiiiiiiiiimii"); assert.equal(p.vorschlag.art, "gleich"); assert.match(p.vorschlag.text, /^Weiter wie geplant\. An müden Morgen schlägt der Coach/);
   assert.match(h.hinweis, /Einschätzung nach Trainingspraxis/); assert.match(h.hinweis, /Der Plan ändert sich nur, wenn du etwas übernimmst/);
   assert.equal(U("iiiiiiiimmmiii", { akut: 500, chronisch: 500, wochen: 4 }).vorschlag.min, null, "ohne Bewegungszeit keine Minuten");
@@ -103,7 +103,7 @@ test("WU.baue: 14 Tage Tagesform, Last der 7 Tage gegen den Schnitt der 4 Wochen
   const mitten = WU.baue(FK, TF, DD, AC, [], DD[85].date);
   assert.equal(mitten.urteil, "zu_hart"); assert.equal(mitten.tage.bekannt, 7); assert.ok(mitten.tage.muede >= 3);
   assert.equal(mitten.last.akut, 280); assert.equal(mitten.last.chronisch, 280); assert.equal(mitten.last.verhaeltnis, 1); assert.equal(mitten.last.min7, 420);
-  assert.match(mitten.vorschlag.text, /\(≈ 5:55 h statt 7:00 h der letzten 7 Tage\)/);
+  assert.match(mitten.vorschlag.text, /\(≈ 5h 55m statt 7h der letzten 7 Tage\)/);
   const vorher = WU.baue(FK, TF, DD, AC, [], DD[65].date); assert.notEqual(vorher.urteil, "zu_hart");
   assert.equal(WU.baue(FK, TF, [], [], [], "2026-11-14").urteil, "unklar", "ohne Daten: unklar");
 });

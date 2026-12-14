@@ -128,11 +128,11 @@ test("müde: der Coach schlägt die Grundlage heute im oberen Z1 vor, 20 min lä
   assert.match(p.titel, /Heute: «Grundlage \(FatMax\)» lieber ruhig im oberen Z1\?/);
   assert.match(p.grund[0], /Tagesform heute müde \(Erholung der Nacht 28 % \(tief\)/); assert.match(p.grund[0], /120–150 W/); assert.match(p.grund[0], /15 min länger/); assert.match(p.grund[0], /morgen steht «.*» an/);
   assert.ok(p.grund.some((g) => /harten Einheiten bleiben im Plan/.test(g)));
-  assert.equal(o.art, "z1"); assert.match(o.titel, /«Grundlage \(Z1\)» 1 h 30 min statt «Grundlage \(FatMax\)» 1 h 15 min/);
+  assert.equal(o.art, "z1"); assert.match(o.titel, /«Grundlage \(Z1\)» 1h 30m statt «Grundlage \(FatMax\)» 1h 15m/);
   assert.equal(o.aktionen[0].art, "ersetzen"); assert.equal(o.aktionen[0].einheit.vorlage, "rad_locker"); assert.equal(o.aktionen[0].einheit.dauer, 90); assert.equal(o.aktionen[0].einheit.z1, true);
   assert.equal(o.rueck[0].einheit.fatmax, true, "Zurückholen bringt die FatMax-Fassung wieder");
   assert.equal(V66.einheitPruefen(o.aktionen[0].einheit), null);
-  assert.match(o.markiert[0].vorher, /statt «Grundlage \(FatMax\)» 1 h 15 min \(Tagesform müde\)/);
+  assert.match(o.markiert[0].vorher, /statt «Grundlage \(FatMax\)» 1h 15m \(Tagesform müde\)/);
   // die harte Einheit morgen bleibt: der Vorschlag fasst nur die Grundlage an
   assert.ok(p.optionen.length === 1 && o.aktionen.length === 1);
 });

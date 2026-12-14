@@ -73,8 +73,9 @@
     return out;
   };
 
-  /** Stunden als «11 h 4 min» (wie ZEIT.hms) – hier ohne Abhängigkeit, damit die Tests ohne Browser laufen. */
-  PU.hm = (h) => { const m = Math.round(h * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`; };
+  const ZE = () => (node ? require("./zeit.js") : window.ZEIT);
+  /** Stunden als «11h 4m» (V9.99.99 zeitformat-3.0: ZEIT.hms auf ganze Minuten, wie enduco «Wöchentliche Übersicht»). */
+  PU.hm = (h) => ZE().hms(Math.round(h * 60) * 60);
 
   /* ------------------------------------------------------------------ Fitness, Ermüdung, Form */
   /** Wochenwerte (Stand am Sonntagabend) aus der Tagesrechnung FK.pmc. acts, geplant: Map Datum → TL (nur Tage ab heute), FK = Formkurven-Modul.

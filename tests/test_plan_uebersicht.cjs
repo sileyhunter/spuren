@@ -84,9 +84,9 @@ test("Gesamtwerte und Phasenblöcke: Start, Ende (Sonntag), Wochenzahl; gleiche 
 });
 
 test("Stundenanzeige ohne Abhängigkeit", () => {
-  assert.equal(PU.hm(9.1666667), "9 h 10 min");
-  assert.equal(PU.hm(0.5), "30 min");
-  assert.equal(PU.hm(2), "2 h 00 min");
+  assert.equal(PU.hm(9.1666667), "9h 10m");
+  assert.equal(PU.hm(0.5), "30m");
+  assert.equal(PU.hm(2), "2h");
 });
 
 test("Fitness-Reihe: Wochenwert am Sonntag, geplante Last nur an Tagen ab heute ohne Aktivität; ohne Daten null", () => {

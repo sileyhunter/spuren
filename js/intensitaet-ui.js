@@ -53,7 +53,7 @@
     /** Zeilen locker / mittel / hart: Anteil gross, Pulszeit klein. */
     function kennzahlen() {
       const w = S.sel != null ? E.abschnitte[S.sel] : E, p = S.sel != null ? IN().prozent(w.z) : E.pct;
-      return AB().kz(NAMEN.map((name, j) => ({ name, sub: p ? std(w.z[j]) : "", gross: p ? String(p[j]) : "–", einheit: p ? "%" : "", aktiv: S.zone === j, farbe: FARBEN[j], attr: `data-in-z="${j}"` })));
+      return AB().kz(NAMEN.map((name, j) => ({ name, sub: p ? window.ZEIT.hmm(w.z[j]) : "", gross: p ? String(p[j]) : "–", einheit: p ? "%" : "", aktiv: S.zone === j, farbe: FARBEN[j], attr: `data-in-z="${j}"` })));
     }
     function auswahl(i) {
       S.sel = i;

@@ -21,11 +21,10 @@
     const f = Math.pow(10, n || 0), r = Math.round(Math.abs(x) * f) / f, [g, d] = String(r.toFixed(n || 0)).split(".");
     return `${x < 0 && r ? "−" : ""}${g.replace(/\B(?=(\d{3})+(?!\d))/g, "’")}${d && +d ? "," + d.replace(/0+$/, "") : ""}`;
   };
-  /** Stunden und Minuten als «1:40» (wie im Tagebuch und bei enduco «01:40 h»; V9.99.62 trainingsdaten-enduco-1.0). */
-  /** Wert in der Anzeigeform der Kennzahl. */
-  const fmt = (m, v) => (m === "s" ? window.ZEIT.hms(v) : m === "km" ? `${zahl(v, v >= 100 ? 0 : 1)} km` : m === "hm" ? `${zahl(v)} m` : `${zahl(v)} TL`);
-  /** Grosse Anzeige der Kennzahl: [Zahl, Einheit] (Zeit als «1:40» mit der Einheit h). */
-  const gross = (m, v) => (m === "s" ? [window.ZEIT.hms(v), ""] : m === "km" ? [zahl(v, v >= 100 ? 0 : 1), "km"] : m === "hm" ? [zahl(v), "m"] : [zahl(v), "TL"]);
+  /** Wert in der Anzeigeform der Kennzahl. Zeit wie bei enduco «01:40 h» (V9.99.99 zeitformat-3.0: ZEIT.hhmm; die Einheitenliste darunter bleibt in der Standard-Schreibweise «1h 40m»). */
+  const fmt = (m, v) => (m === "s" ? window.ZEIT.hhmm(v) : m === "km" ? `${zahl(v, v >= 100 ? 0 : 1)} km` : m === "hm" ? `${zahl(v)} m` : `${zahl(v)} TL`);
+  /** Grosse Anzeige der Kennzahl: [Zahl, Einheit] (Zeit als «01:40» mit der Einheit h, wie bei enduco). */
+  const gross = (m, v) => (m === "s" ? (isNum(v) ? [window.ZEIT.hhmm(v).replace(/ h$/, ""), "h"] : ["–", ""]) : m === "km" ? [zahl(v, v >= 100 ? 0 : 1), "km"] : m === "hm" ? [zahl(v), "m"] : [zahl(v), "TL"]);
   const achsFmt = (m, v) => (m === "s" ? `${zahl(v / 3600, 1)} h` : zahl(v));
   const dKurz = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { day: "numeric", month: "short", timeZone: "UTC" });
   const dLang = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

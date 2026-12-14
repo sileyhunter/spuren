@@ -12,49 +12,63 @@ const Z = require("../js/zeit.js");
 const ROOT = path.join(__dirname, "..");
 const lies = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
-test("Kennung und Grundform: «1 h 18 min», «7 min 30 sek», «45 sek»", () => {
-  assert.equal(Z.VERSION, "zeitformat-2.0");
-  assert.equal(Z.hms(5520), "1 h 32 min");
-  assert.equal(Z.hms(4680), "1 h 18 min");
-  assert.equal(Z.hms(3390), "57 min", "56:30 min: ab 10 min auf ganze Minuten");
-  assert.equal(Z.hms(7200), "2 h", "volle Stunden ohne «0 min»");
-  assert.equal(Z.hms(450), "7 min 30 sek", "unter 10 min mit Sekunden");
-  assert.equal(Z.hms(300), "5 min");
-  assert.equal(Z.hms(30), "30 sek");
-  assert.equal(Z.hms(0), "0 min");
-  assert.equal(Z.hms(600), "10 min");
-  assert.equal(Z.hms(36000 + 61), "10 h 1 min", "zweistellige Stunden bleiben zweistellig");
-  assert.equal(Z.hms(59.6), "1 min", "auf ganze Sekunden gerundet, kein «60 sek»");
-  assert.equal(Z.hms(599.6), "10 min", "an der Grenze kein «9 min 60 sek»");
-  assert.equal(Z.hms(47160), "13 h 6 min");
+test("Kennung und Grundform: «1h 18m», «7m 30s», «45s» (enduco-Schreibweise, zeitformat-3.0)", () => {
+  assert.equal(Z.VERSION, "zeitformat-3.0");
+  assert.equal(Z.hms(5520), "1h 32m");
+  assert.equal(Z.hms(4680), "1h 18m");
+  assert.equal(Z.hms(3390), "57m", "56:30 min: ab 10 min auf ganze Minuten");
+  assert.equal(Z.hms(7200), "2h", "volle Stunden ohne «0m»");
+  assert.equal(Z.hms(450), "7m 30s", "unter 10 min mit Sekunden");
+  assert.equal(Z.hms(300), "5m");
+  assert.equal(Z.hms(30), "30s");
+  assert.equal(Z.hms(0), "0m");
+  assert.equal(Z.hms(600), "10m");
+  assert.equal(Z.hms(36000 + 61), "10h 1m", "zweistellige Stunden bleiben zweistellig");
+  assert.equal(Z.hms(59.6), "1m", "auf ganze Sekunden gerundet, kein «60s»");
+  assert.equal(Z.hms(599.6), "10m", "an der Grenze kein «9m 60s»");
+  assert.equal(Z.hms(47160), "13h 6m");
 });
 
 test("Blöcke in der Einheit: genau, nie gerundet (ZEIT.block)", () => {
-  assert.equal(Z.block(330), "5 min 30 sek");
-  assert.equal(Z.block(45), "45 sek");
-  assert.equal(Z.block(750), "12 min 30 sek", "ein Block von 12:30 bleibt 12 min 30 sek (Gesamtdauer würde runden)");
-  assert.equal(Z.block(3900), "1 h 5 min");
-  assert.equal(Z.block(3600), "1 h");
-  assert.equal(Z.block(0), "0 min");
+  assert.equal(Z.block(330), "5m 30s");
+  assert.equal(Z.block(45), "45s");
+  assert.equal(Z.block(750), "12m 30s", "ein Block von 12:30 bleibt 12m 30s (Gesamtdauer würde runden)");
+  assert.equal(Z.block(3900), "1h 5m");
+  assert.equal(Z.block(3600), "1h");
+  assert.equal(Z.block(0), "0s", "wie enduco bei leerer Zone: «0s»");
   assert.equal(Z.block(null), "–");
 });
 
+test("zwei Sonderformen wie bei enduco: «01:40 h» (Trainingsdaten, hhmm) und «1:08 h» (Zeit in Zonen, hmm)", () => {
+  assert.equal(Z.hhmm(6000), "01:40 h");
+  assert.equal(Z.hhmm(1360200), "377:50 h", "Stunden dreistellig, auf die Minute gerundet");
+  assert.equal(Z.hhmm(16140), "04:29 h");
+  assert.equal(Z.hhmm(0), "00:00 h");
+  assert.equal(Z.hhmm(-3660), "−01:01 h");
+  assert.equal(Z.hhmm(59), "00:01 h", "59 s runden auf eine Minute");
+  assert.equal(Z.hmm(4080), "1:08 h");
+  assert.equal(Z.hmm(3120), "0:52 h");
+  assert.equal(Z.hmm(31860), "8:51 h");
+  assert.equal(Z.hmm(49500), "13:45 h");
+  for (const f of [Z.hhmm, Z.hmm]) for (const x of [null, undefined, NaN, Infinity, "abc"]) assert.equal(f(x), "–");
+});
+
 test("Minuten, Stunden und Unterschiede rechnen auf dieselbe Sekunde um", () => {
-  assert.equal(Z.min(92), "1 h 32 min");
-  assert.equal(Z.min(7.5), "7 min 30 sek");
-  assert.equal(Z.std(1.5), "1 h 30 min");
-  assert.equal(Z.std(13.1), "13 h 6 min");
-  assert.equal(Z.diff(300), "+5 min");
-  assert.equal(Z.diff(-300), "−5 min");
-  assert.equal(Z.diff(0), "±0 min");
+  assert.equal(Z.min(92), "1h 32m");
+  assert.equal(Z.min(7.5), "7m 30s");
+  assert.equal(Z.std(1.5), "1h 30m");
+  assert.equal(Z.std(13.1), "13h 6m");
+  assert.equal(Z.diff(300), "+5m");
+  assert.equal(Z.diff(-300), "−5m");
+  assert.equal(Z.diff(0), "±0m");
 });
 
 test("fehlende oder ungültige Werte: «–», nie NaN oder undefined", () => {
-  for (const f of [Z.hms, Z.min, Z.std, Z.diff, Z.block]) for (const x of [null, undefined, NaN, Infinity, "abc"]) assert.equal(f(x), "–");
+  for (const f of [Z.hms, Z.min, Z.std, Z.diff, Z.block, Z.hhmm, Z.hmm]) for (const x of [null, undefined, NaN, Infinity, "abc"]) assert.equal(f(x), "–");
 });
 
 test("nur die Schreibweise ändert sich: unter 10 min gleiche Sekunden, darüber höchstens 30 s Rundung; Stunden und Minuten stimmen", () => {
-  const zurueck = (t) => { let s = 0, m; if ((m = /(\d+) h/.exec(t))) s += +m[1] * 3600; if ((m = /(\d+) min/.exec(t))) s += +m[1] * 60; if ((m = /(\d+) sek/.exec(t))) s += +m[1]; return s; };
+  const zurueck = (t) => { let s = 0, m; if ((m = /(\d+)h/.exec(t))) s += +m[1] * 3600; if ((m = /(\d+)m/.exec(t))) s += +m[1] * 60; if ((m = /(\d+)s/.exec(t))) s += +m[1]; return s; };
   for (const s of [0, 1, 30, 59, 60, 61, 119, 330, 450, 599, 600, 629, 631, 2700, 3390, 3600, 3629, 5520, 7380, 27000, 47160, 756900]) {
     const r = zurueck(Z.hms(s));
     if (s < 600) assert.equal(r, s, `${s} s → ${Z.hms(s)}`);
@@ -66,21 +80,21 @@ test("nur die Schreibweise ändert sich: unter 10 min gleiche Sekunden, darüber
 test("die bisherigen Formatierer liefern die neue Schreibweise (V6, V76, V77, V91, V92, Formkurve, Planer-Leiste)", () => {
   const V6 = require("../js/v6.js"), V76 = require("../js/v76.js"), V77 = require("../js/v77.js"), V91 = require("../js/v91.js"), V92 = require("../js/v92.js");
   const FK = require("../js/formkurve.js"), PS = require("../js/planer-schlank.js");
-  assert.equal(V6.dauerText(5520), "1 h 32 min");
-  assert.equal(V6.dauerText(2156), "36 min", "Rundung wie bisher: ab 10 min auf ganze Minuten");
-  assert.equal(V6.dauerText(150), "2 min 30 sek", "unter 10 min auf die Sekunde");
+  assert.equal(V6.dauerText(5520), "1h 32m");
+  assert.equal(V6.dauerText(2156), "36m", "Rundung wie bisher: ab 10m auf ganze Minuten");
+  assert.equal(V6.dauerText(150), "2m 30s", "unter 10m auf die Sekunde");
   assert.equal(V6.dauerText(null), "–");
-  assert.equal(V6.blockText(750), "12 min 30 sek", "Block: genau");
+  assert.equal(V6.blockText(750), "12m 30s", "Block: genau");
   assert.equal(V6.blockText(null), "–");
-  assert.equal(V76.dauerText(90), "1 h 30 min");
-  assert.equal(V76.dauerText(45), "45 min");
-  assert.equal(V77.dauerText(90), "1 h 30 min");
-  assert.equal(V91.dauerText(50), "50 min");
+  assert.equal(V76.dauerText(90), "1h 30m");
+  assert.equal(V76.dauerText(45), "45m");
+  assert.equal(V77.dauerText(90), "1h 30m");
+  assert.equal(V91.dauerText(50), "50m");
   assert.equal(V91.dauerText(0), "", "keine Dauer: leer wie bisher");
-  assert.equal(V92.dauer(80), "1 h 20 min");
-  assert.equal(V92.dauer(40), "40 min");
-  assert.equal(FK.fmtH(46800), "13 h");
-  assert.equal(PS.zeit(7380), "2 h 3 min");
+  assert.equal(V92.dauer(80), "1h 20m");
+  assert.equal(V92.dauer(40), "40m");
+  assert.equal(FK.fmtH(46800), "13h");
+  assert.equal(PS.zeit(7380), "2h 3m");
 });
 
 test("Verdrahtung: zeit.js lädt gleich nach kompat.js, vor allen anderen Skripten; offline im Service Worker; Demo gleich", () => {

@@ -22,7 +22,7 @@
   const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, a.length - 1)); };
   WU.GRENZE = { tageMin: 4, muedeHart: 3, lastHoch: 1.3, lastSehrHoch: 1.5, frischAnteil: 0.6, lastNormal: 1.1, weniger: 0.15, mehr: 0.1, chronWochen: 4, chronMin: 3, belegMin: 5, belegBpm: 2 };
   WU.WORT = { zu_hart: "zu hart", passt: "passt", luft: "Luft nach oben", unklar: "noch unklar", krank: "krank" };
-  const hm = (min) => { const m = Math.max(0, Math.round(min / 5) * 5); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`; };
+  const hm = (min) => { const Z = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT; return Z.hms(Math.max(0, Math.round(min / 5) * 5) * 60); };   // V9.99.99 zeitformat-3.0: «5h 40m», auf 5 min gerundet
   const zahl = (x, n) => (Math.round(x * 10 ** (n || 0)) / 10 ** (n || 0)).toLocaleString("de-CH").replace(/\./g, ",").replace(/^-/, "−");   // V9.99.50 zahlenformat-1.0
 
   /** c = { heute, tage: [{ date, stufe }] (älteste zuerst, bis 14 Tage bis heute), last: { akut, chronisch, wochen (davon mit Last), min7 } }. → Urteil (siehe Kopf). */

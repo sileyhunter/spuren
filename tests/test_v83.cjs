@@ -116,7 +116,7 @@ test("tagescoach-1.1 umfang: fehlende Minuten der Woche → kommende lockere ode
   assert.equal(p.optionen[0].aktionen[0].art, "dauer");
   assert.ok(neu > 135 && neu <= 135 + 60 && neu <= 210, String(neu));
   assert.deepEqual(p.optionen[0].rueck, [{ art: "dauer", date: SA, uid: `v-${SA}-0`, dauer: 135 }]);
-  assert.ok(p.grund.some((g) => /es fehlen ≈ 1 h/.test(g)) && p.grund.some((g) => /die Woche bleibt bei Mein Plan/.test(g)), p.grund.join(" | "));
+  assert.ok(p.grund.some((g) => /es fehlen ≈ 1h/.test(g)) && p.grund.some((g) => /die Woche bleibt bei Mein Plan/.test(g)), p.grund.join(" | "));
   // zu wenig Zeit am Samstag → kein Vorschlag dort
   const T2 = eigeneWoche(MO, plan, { [SA]: { min: 140, sport: null }, [MI]: { min: 70, sport: null } });
   assert.ok(!V83.pruefen(lage11(MI, T2, { woche: { mo: MO, plan: { rad: 70 }, ist: { rad: 10 } } })).vorschlaege.some((x) => x.anlass === "umfang" && x.date === SA));
@@ -149,8 +149,8 @@ test("tagescoach-1.2 ueberschuss: Woche bisher deutlich über Mein Plan (auch fr
   assert.equal(p.optionen[0].art, "kuerzen");
   assert.deepEqual(p.optionen[0].aktionen, [{ art: "dauer", date: SA, uid: `v-${SA}-0`, dauer: 95 }]);
   assert.deepEqual(p.optionen[0].rueck, [{ art: "dauer", date: SA, uid: `v-${SA}-0`, dauer: 135 }]);
-  assert.match(p.titel, /^Sa: «.+» auf 1 h 35 min kürzen\?$/);
-  assert.ok(p.grund.some((g) => /≈ 2 h 10 min mehr/.test(g)) && p.grund.some((g) => /harten Einheiten bleiben/.test(g)), p.grund.join(" | "));
+  assert.match(p.titel, /^Sa: «.+» auf 1h 35m kürzen\?$/);
+  assert.ok(p.grund.some((g) => /≈ 2h 10m mehr/.test(g)) && p.grund.some((g) => /harten Einheiten bleiben/.test(g)), p.grund.join(" | "));
   assert.equal(V83.pruefen(L).vorschlaege.filter((x) => x.anlass === "ueberschuss").length, 1, "eine Frage je Sportart");
   // Training an einem freien Tag (nichts geplant): ab 45 min zählt es
   const frei = V83.pruefen(lage11(MI, eigeneWoche(MO, plan), { woche: { mo: MO, plan: {}, ist: { rad: 150 } } })).vorschlaege.find((x) => x.anlass === "ueberschuss");
@@ -300,7 +300,7 @@ test("Tauschen: harte Einheit mit der lockeren derselben Sportart an einem spät
   const p = r.vorschlaege.find((x) => x.date === DI);
   assert.ok(p, JSON.stringify(r.vorschlaege));
   assert.deepEqual(p.optionen.map((o) => o.art), ["tauschen", "locker"]);
-  assert.match(p.optionen[0].titel, /auf Fr – dafür «Lauf locker» \(40 min\) heute/);
+  assert.match(p.optionen[0].titel, /auf Fr – dafür «Lauf locker» \(40m\) heute/);
   const x = anwenden(R, p.optionen[0].aktionen, DI, E0);
   assert.deepEqual(ids(x.w, DI).sort(), ["lauf_locker", "schwimm_kurs"]); assert.deepEqual(ids(x.w, FR), ["lauf_vo2"]);
   assert.deepEqual(p.optionen[0].markiert.map((m) => m.date).sort(), [DI, FR].sort());
@@ -334,7 +334,7 @@ test("zeit: Tag mit zu wenig Zeit → Kurzfassung derselben Sportart; kurz genug
   const p = V83.pruefen(L).vorschlaege.find((x) => x.anlass === "zeit");
   assert.ok(p && p.date === SA, JSON.stringify(V83.pruefen(L)));
   assert.deepEqual(p.optionen[0].aktionen.map((a) => a.art), ["ersetzen"]);
-  assert.match(p.optionen[0].titel, /«Grundlage» 45 min statt «Lange Ausfahrt» 2 h 15 min/);
+  assert.match(p.optionen[0].titel, /«Grundlage» 45m statt «Lange Ausfahrt» 2h 15m/);
   const x = anwenden(R, p.optionen[0].aktionen, FR);
   assert.deepEqual(tag(x.w, SA).einheiten.map((e) => [e.id, e.dauer]), [["rad_locker", 45]]);
   assert.equal(kern(anwenden(R, p.optionen[0].rueck, FR, x.eintrag).w), kern(w));

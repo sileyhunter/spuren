@@ -15,7 +15,7 @@
   const FTXT = { "": "Alle Sportarten", rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" };
   const spVar = (s) => (["schwimm", "rad", "lauf", "wandern", "ski"].includes(s) ? s : "andere");
   const kurz = (iso) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}.`;
-  const dauer = (h) => { if (!(h > 0)) return "–"; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`; };
+  const dauer = (h) => (h > 0 ? window.ZEIT.hms(Math.round(h * 60) * 60) : "–");      // V9.99.99 zeitformat-3.0: kompakt wie enduco («3h 3m», Workout-Verlauf)
   const punkte = (L) => (L && L.length ? `<span class="hi-pk" aria-hidden="true">${L.map((k) => `<u style="--c:var(${KLASSE_VAR[k]})"></u>`).join("")}</span>` : "");
   const symbole = (L, w) => (L && L.length ? `<span class="hi-sp" aria-hidden="true">${L.map((s) => `<i style="--sp:var(--sp-${spVar(s)})">${V6().sportIcon(s, w)}</i>`).join("")}</span>` : "");
   const tagText = (d) => {

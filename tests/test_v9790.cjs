@@ -10,29 +10,29 @@ const path = require("node:path");
 const Z = require("../js/zeit.js");
 const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
-test("Gesamtdauer wie enduco: «1 h 18 min», «2 h», «55 min»; unter 10 min mit Sekunden; nie «0:…»", () => {
-  assert.equal(Z.VERSION, "zeitformat-2.0");
-  assert.deepEqual([4680, 7200, 3300, 450, 45, 600, 0].map(Z.hms), ["1 h 18 min", "2 h", "55 min", "7 min 30 sek", "45 sek", "10 min", "0 min"]);
-  assert.equal(Z.hms(4699), "1 h 18 min", "ab 10 min auf ganze Minuten (hier abgerundet)");
-  assert.equal(Z.hms(4711), "1 h 19 min", "… und aufgerundet");
-  assert.equal(Z.hms(3599.6), "1 h", "kein «59 min 60 sek» und kein «60 min»");
-  assert.equal(Z.hms(599.6), "10 min", "kein «9 min 60 sek»");
-  assert.equal(Z.min(92), "1 h 32 min"); assert.equal(Z.std(13.1), "13 h 6 min"); assert.equal(Z.diff(-300), "−5 min"); assert.equal(Z.diff(0), "±0 min");
+test("Gesamtdauer wie enduco: «1h 18m», «2h», «55m»; unter 10m mit Sekunden; nie «0:…»", () => {
+  assert.equal(Z.VERSION, "zeitformat-3.0");
+  assert.deepEqual([4680, 7200, 3300, 450, 45, 600, 0].map(Z.hms), ["1h 18m", "2h", "55m", "7m 30s", "45s", "10m", "0m"]);
+  assert.equal(Z.hms(4699), "1h 18m", "ab 10m auf ganze Minuten (hier abgerundet)");
+  assert.equal(Z.hms(4711), "1h 19m", "… und aufgerundet");
+  assert.equal(Z.hms(3599.6), "1h", "kein «59m 60s» und kein «60m»");
+  assert.equal(Z.hms(599.6), "10m", "kein «9m 60s»");
+  assert.equal(Z.min(92), "1h 32m"); assert.equal(Z.std(13.1), "13h 6m"); assert.equal(Z.diff(-300), "−5m"); assert.equal(Z.diff(0), "±0m");
   for (const s of [0, 5, 59, 60, 61, 599, 600, 3599, 3600, 5999, 36000, 756900]) assert.ok(!/\d:\d\d/.test(Z.hms(s)), `${s}: ${Z.hms(s)}`);
 });
 
 test("Blöcke und Schritte einer Einheit: genau, nie gerundet («xx min xx sek»)", () => {
-  assert.deepEqual([330, 45, 750, 3900, 3600, 120, 0].map(Z.block), ["5 min 30 sek", "45 sek", "12 min 30 sek", "1 h 5 min", "1 h", "2 min", "0 min"]);
+  assert.deepEqual([330, 45, 750, 3900, 3600, 120, 0].map(Z.block), ["5m 30s", "45s", "12m 30s", "1h 5m", "1h", "2m", "0s"]);
   const V6 = require("../js/v6.js"), V65 = require("../js/v65.js"), V73 = require("../js/v73.js");
-  assert.equal(V6.blockText(750), "12 min 30 sek"); assert.equal(V6.dauerText(750), "13 min", "dieselbe Zeit als Gesamtdauer: ganze Minuten");
-  assert.equal(V73.dauerKurz(750), "12 min 30 sek"); assert.equal(V73.dauerKurz(30), "30 sek"); assert.equal(V73.dauerKurz(null), "");
-  assert.equal(V65.dauerKurz(437), "7 min 17 sek"); assert.equal(V65.dauerKurz(-1), "");
+  assert.equal(V6.blockText(750), "12m 30s"); assert.equal(V6.dauerText(750), "13m", "dieselbe Zeit als Gesamtdauer: ganze Minuten");
+  assert.equal(V73.dauerKurz(750), "12m 30s"); assert.equal(V73.dauerKurz(30), "30s"); assert.equal(V73.dauerKurz(null), "");
+  assert.equal(V65.dauerKurz(437), "7m 17s"); assert.equal(V65.dauerKurz(-1), "");
 });
 
 test("Die Zeile eines Workouts nennt Blöcke so, wie enduco sie schreibt (Einfahren, Intervalle, Pause, Wenden)", () => {
   const V65 = require("../js/v65.js");
   const A = V65.aufbau({ sport: "schwimm", steps: [{ type: "rest", end_condition: "fixed.rest", end_condition_value: 5 }, { type: "rest", end_condition: "fixed.rest", end_condition_value: 90 }] });
-  assert.deepEqual(A.zeilen.map((z) => z.text), ["Pause 5 sek", "Pause 1 min 30 sek"]);
+  assert.deepEqual(A.zeilen.map((z) => z.text), ["Pause 5s", "Pause 1m 30s"]);
   assert.match(R("js/v64.js"), /nach \$\{ZEIT\.block\(st\.min \* 30\)\} wenden/);
   assert.match(R("js/training-route.js"), /ZEIT\.block\(s\.dauer_s\)/);
   assert.match(R("js/v6-heute.js"), /W\.blockText\(s\.dauer_s\)/);
@@ -61,7 +61,7 @@ test("Keine zweite, eigene Zeitschreibweise mehr für Dauern: die lokalen Helfer
   assert.match(R("js/v6.js"), /V6\.dauerText = function \(s\) \{ return isNum\(s\) \? ZEIT\.hms\(s\) : "–"; \};/);
 });
 
-test("Darstellung: lange Zeiten brechen nicht mitten in «7 h 57 min» um (Planvergleich, Plan-Kachel, Legende)", () => {
+test("Darstellung: lange Zeiten brechen nicht mitten in «7h 57m» um (Planvergleich, Plan-Kachel, Legende)", () => {
   const css = R("css/v6.css");
   assert.match(css, /\.v7-k-zahlen b \{[^}]*white-space: nowrap/);
   assert.match(css, /\.v7-paar b \{[^}]*white-space: nowrap/);

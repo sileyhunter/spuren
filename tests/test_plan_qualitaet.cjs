@@ -130,7 +130,7 @@ test("halbdistanz-lang-1.0 und 1.1: bei einer Halbdistanz bleibt der Lange Lauf 
   assert.ok(Math.max(...rtL) > 240, `Langdistanz: Renntempo-Ausfahrt bleibt über 240 min (${rtL.join("/")})`);
   // Stunden: höchstens die Zeit der gekürzten Ausfahrt weniger (die Seite meldet sie als «nicht verteilt»), nie mehr
   halb.h.forEach((x, i) => assert.ok(x <= lang.h[i] + 0.51 && x >= lang.h[i] - 0.76, `Wochenstunden fast gleich (${x.toFixed(1)} gegen ${lang.h[i].toFixed(1)} h)`));
-  assert.ok(halb.W.some((w) => (w.hinweise || []).some((h) => /nicht verteilt \(längste Ausfahrt in dieser Phase höchstens 4 h, mit Renntempo\)/.test(h))), "der Rest wird gemeldet, nie still verteilt");
+  assert.ok(halb.W.some((w) => (w.hinweise || []).some((h) => /nicht verteilt \(längste Ausfahrt in dieser Phase höchstens 4h, mit Renntempo\)/.test(h))), "der Rest wird gemeldet, nie still verteilt");
   assert.match(R("js/v64.js"), /halbdistanz-lang-1\.1/, "Kennung im Code");
   assert.equal(V64.VERSIONS && V64.VERSIONS.halbdistanz, "halbdistanz-lang-1.1");
 });

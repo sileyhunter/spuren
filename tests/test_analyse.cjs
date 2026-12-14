@@ -141,7 +141,7 @@ test("Saison-Stunden (V6.4 aus js/v56.js ausgelagert): linear bis zur Spitze, Er
   const v = AN.saisonVorgaben(acts, "2026-11-09");
   assert.equal(v.jetzt, 9); assert.equal(v.top4, (12 + 10 + 9 + 7) / 4); assert.equal(v.spitze, 12);   // max(1.35 × 9 = 12.15 → 12, 9.5)
   assert.deepEqual(AN.saisonVorgaben(acts, "2026-11-09", { jetzt: 7, spitze: 11 }).spitze, 11, "Werte von der Seite gehen vor");
-  assert.equal(AN.saisonVorgaben([], "2026-11-09").jetzt, 8, "ohne Daten 8 h");
+  assert.equal(AN.saisonVorgaben([], "2026-11-09").jetzt, 8, "ohne Daten 8h");
   // saison-1.1: die laufende Woche zählt nicht (Sonntag 8.11. gehört zur Woche ab 2.11.): Median aus 6, 7, 9, 10 = 8
   assert.equal(AN.saisonVorgaben(acts, "2026-11-08").jetzt, 8);
   const mehr = acts.concat([{ date: "2026-11-10", sport: "rad", mv: 20 * 3600 }]);
@@ -171,7 +171,7 @@ test("laktat-hf-1.0: Fenster 10/15/20 min vor der Messung, Pulsanstieg wie beim 
   for (const m of [10, 15, 20]) {
     const F = AN.laktatFenster(S, ende, m);
     assert.equal(F.fenster_s, m * 60); near(S.t[F.i1] - S.t[F.i0], m * 60, 2, `${m} min`);
-    assert.match(F.grund, new RegExp(`${m} min vor der Messung`));
+    assert.match(F.grund, new RegExp(`${m}m vor der Messung`));
   }
   assert.equal(AN.laktatFenster(S, ende, 7).fenster_s, 600, "nur 10, 15 oder 20 min; sonst 10");
   const F = AN.laktatFenster(S, ende, 20), st = AN.stats(S, F.i0, F.i1);

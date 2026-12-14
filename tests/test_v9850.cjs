@@ -18,7 +18,7 @@ test("einheit-doppelt-1.0: die Zeit aus PS.leiste hat Einheit, so wie die Leiste
   const PS = sandbox.PS || (sandbox.window && sandbox.window.PS);
   if (!PS || !PS.leiste) return;                                       // Modul braucht Browser: dann prüft der Roboter es
   const l = PS.leiste({ laenge_m: 10200, auf_m: 215, ab_m: 52, zeit_s: 2460 });
-  assert.match(l.zeit, /min/);
+  assert.match(l.zeit, /^\d+m$/);
   assert.doesNotMatch(l.zeit, /\bh$/);
 });
 

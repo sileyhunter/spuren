@@ -45,15 +45,15 @@ test("Lauf müde: oberes Z1 – Neu mit Pace und Puls, Vorher mit Z2-Pace und Pu
   const p = gang(lage(FR, MUEDE))[0], d = p.optionen[0].detail;
   assert.ok(Array.isArray(d) && d.length === 2, JSON.stringify(d));
   const kern = (x) => ({ was: x.was, date: x.date, titel: x.titel, ziele: x.ziele });   // ab V9.99.30 tragen die Einträge zusätzlich Felder für die Grafik (siehe test_v99930)
-  assert.deepEqual(kern(d[0]), { was: "Neu", date: FR, titel: "«Lauf locker (Z1)» 45 min", ziele: ["oberes Z1: 6:25–6:55/km · Puls bis 127"] });
-  assert.equal(d[1].was, "Vorher"); assert.equal(d[1].titel, "«Lauf locker» 45 min");
+  assert.deepEqual(kern(d[0]), { was: "Neu", date: FR, titel: "«Lauf locker (Z1)» 45m", ziele: ["oberes Z1: 6:25–6:55/km · Puls bis 127"] });
+  assert.equal(d[1].was, "Vorher"); assert.equal(d[1].titel, "«Lauf locker» 45m");
   assert.deepEqual(d[1].ziele, ["Z2: 6:25–5:20/km · Puls 127–146"], "Vorher: das Z2 der Einheit, wie es die Einheit-Seite zeigt");
 });
 
 test("Rad müde: oberes Z1 in Watt, länger – Neu und Vorher mit Watt und Puls", () => {
   const p = gang(lage(MI, MUEDE))[0], d = p.optionen[0].detail;
-  assert.equal(d[0].was, "Neu"); assert.match(d[0].titel, /^«Grundlage \(Z1\)» 1 h 30 min$/); assert.deepEqual(d[0].ziele, ["oberes Z1: 120–150 W · Puls bis 120"]);
-  assert.equal(d[1].was, "Vorher"); assert.match(d[1].titel, /^«Grundlage \(FatMax\)» 1 h 15 min$/); assert.deepEqual(d[1].ziele, ["Z2: 150–190 W · Puls 120–135", "FatMax: 170–190 W · Puls 128–135"]);
+  assert.equal(d[0].was, "Neu"); assert.match(d[0].titel, /^«Grundlage \(Z1\)» 1h 30m$/); assert.deepEqual(d[0].ziele, ["oberes Z1: 120–150 W · Puls bis 120"]);
+  assert.equal(d[1].was, "Vorher"); assert.match(d[1].titel, /^«Grundlage \(FatMax\)» 1h 15m$/); assert.deepEqual(d[1].ziele, ["Z2: 150–190 W · Puls 120–135", "FatMax: 170–190 W · Puls 128–135"]);
 });
 
 test("ohne Zonenprofil keine Zahlen (nie geraten), die Titel bleiben", () => {
@@ -69,7 +69,7 @@ test("Dauer, Entfernen, Verschieben: Beschreibung je Aktion; die Ziele bleiben b
   const T = [{ date: SA, einheiten: [Object.assign({}, U, { uid: "u1", vorlage: "rad_lang", quelle: "vorschlag" })], plan: [], phase: "Grundlage" }];
   const dauer = V83.beschreibe({ aktionen: [{ art: "dauer", date: SA, uid: "u1", dauer: 150 }] }, T, SK);
   assert.deepEqual(dauer.map((x) => x.was), ["Neu", "Vorher"]);
-  assert.match(dauer[0].titel, /«[^»]+» 2 h 30 min$/); assert.match(dauer[1].titel, /«[^»]+» 3 h 30 min$/);
+  assert.match(dauer[0].titel, /«[^»]+» 2h 30m$/); assert.match(dauer[1].titel, /«[^»]+» 3h 30m$/);
   assert.ok(dauer[0].ziele.length >= 1 && dauer[0].ziele.every((z) => /W/.test(z)), JSON.stringify(dauer[0]));
   const weg = V83.beschreibe({ aktionen: [{ art: "entfernen", date: SA, uid: "u1" }] }, T, SK); assert.equal(weg[0].was, "Entfällt");
   const vs = V83.beschreibe({ aktionen: [{ art: "verschieben", date: SA, uid: "u1", nach: "2026-11-22" }] }, T, SK);

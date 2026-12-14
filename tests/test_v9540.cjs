@@ -79,10 +79,10 @@ test("müde, Freitag «Lauf locker»: Vorschlag im oberen Z1, gleich lang, mit Z
   assert.match(p.grund[0], /Tagesform heute müde/); assert.match(p.grund[0], /der Lauf im oberen Z1 \(6:25–6:55\/km\)/); assert.ok(!/länger/.test(p.grund[0]), "kein Zuschlag beim Laufen");
   assert.ok(p.grund.some((g) => /Puls mehr als die Pace/.test(g) && /kein Zuschlag/.test(g)));
   assert.ok(p.grund.some((g) => /harten Einheiten bleiben im Plan/.test(g)));
-  assert.equal(o.art, "z1"); assert.match(o.titel, /«Lauf locker \(Z1\)» 45 min statt «Lauf locker» 45 min/);
+  assert.equal(o.art, "z1"); assert.match(o.titel, /«Lauf locker \(Z1\)» 45m statt «Lauf locker» 45m/);
   const a = o.aktionen[0]; assert.equal(a.art, "ersetzen"); assert.equal(a.einheit.vorlage, "lauf_locker"); assert.equal(a.einheit.dauer, 45); assert.equal(a.einheit.z1, true);
   assert.ok(!o.rueck[0].einheit.z1); assert.equal(V66.einheitPruefen(a.einheit), null);
-  assert.match(o.markiert[0].vorher, /statt «Lauf locker» 45 min \(Tagesform müde\)/);
+  assert.match(o.markiert[0].vorher, /statt «Lauf locker» 45m \(Tagesform müde\)/);
 });
 
 test("Sonntag: der lange Lauf – nur müde; mittel genügt nicht; frisch nie", () => {

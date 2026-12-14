@@ -63,13 +63,17 @@ function lade() {
   return win.TDUI.format;
 }
 
-test("Zeit bleibt in der einen Schreibweise von js/zeit.js («1 h 40 min», Regel vom 6.12.2026), nicht «01:40 h»", () => {
+test("Zeit der Kennzahlen wie bei enduco «01:40 h» (ZEIT.hhmm, zeitformat-3.0, Regel vom 14.12.2026 «je Bildschirm wie enduco»), die Einheitenliste bleibt kompakt", () => {
   const F = lade();
-  assert.deepEqual(Array.from(F.gross("s", 6000)), ["1 h 40 min", ""]);
-  assert.deepEqual(Array.from(F.gross("s", 7200)), ["2 h", ""]);
-  assert.equal(F.fmt("s", 35220), "9 h 47 min");
-  assert.equal(F.fmt("s", 2760), "46 min");
-  assert.ok(!/hm: /.test(ui) && !/const hm = /.test(ui), "kein eigener h:mm-Formatierer");
+  assert.deepEqual(Array.from(F.gross("s", 6000)), ["01:40", "h"]);
+  assert.deepEqual(Array.from(F.gross("s", 7200)), ["02:00", "h"]);
+  assert.deepEqual(Array.from(F.gross("s", 1360260)), ["377:51", "h"], "dreistellige Stunden bleiben dreistellig");
+  assert.deepEqual(Array.from(F.gross("s", null)), ["–", ""]);
+  assert.equal(F.fmt("s", 35220), "09:47 h");
+  assert.equal(F.fmt("s", 2760), "00:46 h");
+  assert.ok(!/hm: /.test(ui) && !/const hm = /.test(ui), "kein eigener h:mm-Formatierer: die Schreibweise kommt aus ZEIT.hhmm");
+  assert.match(ui, /window\.ZEIT\.hhmm\(/);
+  assert.match(ui, /window\.ZEIT\.hms\(s\)/, "Einheitenliste: kompakt «1h 29m»");
 });
 
 test("Übrige Kennzahlen unverändert: Distanz mit Komma, Höhenmeter mit ’, Last ganzzahlig", () => {
