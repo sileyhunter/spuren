@@ -23,7 +23,7 @@ test("Training planen: jeder Schritt setzt den Titel in die Blatt-Titel-Hülle (
 test("Blatt-Titel: 22 px, Gewicht 650, mittig (die Grösse, gegen die der Durchklick prüft)", () => {
   const css = R("css/v6.css");
   assert.match(css, /\.blatt-titel \{[^}]*align-items: center[^}]*text-align: center/);
-  assert.match(css, /\.blatt-titel h2 \{ margin: 0; font: 650 22px\//);
+  assert.match(css, /\.blatt-titel h2 \{ margin: 0; font: 650 1.375rem\//);
 });
 
 test("Körper-Durchklick: Datum nicht fest eingetragen, sondern aus der Uhr gerechnet", () => {

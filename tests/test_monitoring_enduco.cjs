@@ -29,16 +29,16 @@ test("Alle Regeln gelten nur im Blatt «monitoring» (die td-Klassen teilen sich
 
 test("Masse wie enduco: Titel 18, Zeitraum-Knöpfe 26 hoch, Zeilen 40 hoch mit Name 13,5 und Zahl 20, Veränderung in der Reihenfarbe, Trainingslast mit grossgeschriebener Beschriftung", () => {
   const re = (s) => assert.match(regeln, s);
-  re(/\.blatt-titel h2 \{ font-size: 18px; line-height: 1\.3; \}/);
-  re(/\.td-zr button \{ min-height: 26px; border-radius: 8px; font: 600 11\.5px/);
+  re(/\.blatt-titel h2 \{ font-size: 1.125rem; line-height: 1\.3; \}/);
+  re(/\.td-zr button \{ min-height: 26px; border-radius: 8px; font: 600 0\.71875rem/);
   re(/\.mo-z \{[^}]*min-height: 40px/);
-  re(/\.mo-z \.td-kn \{ font-size: 13\.5px; font-weight: 500; \}/);
-  re(/\.mo-z \.td-kw b \{ font-size: 20px; \}/);
+  re(/\.mo-z \.td-kn \{ font-size: 0\.84375rem; font-weight: 500; \}/);
+  re(/\.mo-z \.td-kw b \{ font-size: 1.25rem; \}/);
   re(/\.mo-d \{[^}]*color: var\(--kzt, var\(--kzc, var\(--muted\)\)\)/);   /* V9.99.83: Textfarbe der Reihe (hell dunkler), Rückfall auf die Reihenfarbe */
   re(/\.mo-tl-k \{[^}]*text-transform: uppercase/);
-  re(/\.mo-tl-w b \{ font: 700 20px/);
+  re(/\.mo-tl-w b \{ font: 700 1.25rem/);
   re(/\.er-plot \{ max-width: none;/);
-  re(/\.er-yr, #v59-ov\[data-art="monitoring"\] \.er-xl \{ font: 400 10px var\(--f-body\); fill: var\(--muted\); \}/);
+  re(/\.er-yr, #v59-ov\[data-art="monitoring"\] \.er-xl \{ font: 400 0.625rem var\(--f-body\); fill: var\(--muted\); \}/);
 });
 
 test("Kopfstreifen wie bei Training Status und Trainingsdaten: --sheet-kopf bis --sv-kopfh, im Blatt gemessen", () => {

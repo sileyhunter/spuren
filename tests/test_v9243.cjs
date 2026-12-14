@@ -29,5 +29,5 @@ test("zwift-export-2.1: Zwift-Teil ohne Einrichtung zeigt nur das Einrichten (ke
 
 test("zwift-export-2.1: Stil für die Wahl und die Felder steht in css/v6.css", () => {
   const css = R("css/v6.css");
-  for (const m of [".v73-ziel {", '.v73-ziel button[aria-pressed="true"]', ".mp-zwf input {", "font-size: 16px"]) assert.ok(css.includes(m), m);
+  for (const m of [".v73-ziel {", '.v73-ziel button[aria-pressed="true"]', ".mp-zwf input {", "font-size: 1rem"]) assert.ok(css.includes(m), m);
 });

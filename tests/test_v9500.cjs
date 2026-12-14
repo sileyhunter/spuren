@@ -121,7 +121,7 @@ test("Seite: Start-Chip und Wetterzeile im Fuss, Mehr-Taste, Profil in Gruppen, 
   assert.match(ui, /GRUPPEN/); assert.match(ui, /RS\.isoDatum\(ST\.startUnix\)/, "Name und Dateiname vom Startdatum");
   assert.ok(html.indexOf("stufen-1.0") > 0);
   assert.doesNotMatch(html, /\binset\s*:/, "kein CSS «inset» (Safari vor 14.1)");
-  assert.match(html, /\.rp-startchip input\s*\{[^}]*font-size:\s*16px/, "16 px: Safari zoomt sonst beim Antippen");
+  assert.match(html, /\.rp-startchip input\s*\{[^}]*font-size:\s*1rem/, "16 px: Safari zoomt sonst beim Antippen");
   assert.match(html, /\.rp-startchip input\s*\{[^}]*opacity:\s*0/, "das echte Feld liegt unsichtbar über dem Chip");
 });
 

@@ -34,7 +34,7 @@ test("einstellungen-thema-1.0: Dunkel und Hell als 36-Pixel-Zeilen", () => {
 });
 
 test("schrift-10-1.0: «bpm» im Verlauf und «heute» in der Kalender-Grafik nicht unter 10 px", () => {
-  assert.match(R("css/v6.css"), /\.ex-lab small \{ font-size: 10px; \}/);
+  assert.match(R("css/v6.css"), /\.ex-lab small \{ font-size: 0.625rem; \}/);
   assert.match(R("js/v78-ui.js"), /font-size:10px">heute<\/text><\/svg>/);
   assert.doesNotMatch(R("js/v78-ui.js"), /font-size:9px">heute<\/text>/);
 });

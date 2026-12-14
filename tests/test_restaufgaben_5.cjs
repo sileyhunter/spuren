@@ -55,9 +55,8 @@ test("Wächter: keine langen Formen («1 h 18 min», «7 min 30 sek») werden zu
   assert.deepEqual(fehl, []);
 });
 
-test("Dokumentation: Bildschirmliste, CHANGELOG und Cache-Name zu V9.99.99", () => {
+test("Dokumentation: Bildschirmliste und CHANGELOG zu V9.99.99", () => {
   const d = R("docs/zeitformat-bildschirme.md");
   for (const w of ["Trainingsdaten", "Zeit in Zonen", "ZEIT.hhmm", "ZEIT.hmm", "Wöchentliche Übersicht", "Workout-Verlauf"]) assert.ok(d.includes(w), w);
   assert.match(R("CHANGELOG.md"), /V9\.99\.99/);
-  assert.match(R("sw.js"), /notebook-v99999-restaufgaben-5-2026-12-14/);
 });

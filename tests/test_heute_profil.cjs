@@ -119,7 +119,7 @@ test("CSS: Block optionen-heute-3.0 nur Variablen; Check-in: Wert und Frage leis
   const b = css.slice(css.lastIndexOf("/* ----------", i));
   assert.doesNotMatch(b, /color-mix|inset|#[0-9a-fA-F]{3,6}\b|rgba?\(/);
   for (const k of [".oh-schnell", ".oh-schnell .mp-dauer output", '#v59-ov[data-art="checkin"] .ci-r-frage .ci-wert']) assert.ok(b.includes(k), k);
-  assert.match(b, /\.ci-wert \{ font-size: 17px; font-weight: 600; \}/);
+  assert.match(b, /\.ci-wert \{ font-size: 1.0625rem; font-weight: 600; \}/);
 });
 
 test("Theme: --tx-titel, --pille, --pille-fg und --nav-aus stehen je einmal im hellen und im dunklen Block (nicht beide im dunklen)", () => {

@@ -41,6 +41,7 @@ ATTRAPPE, Still, PNG = _dk.ATTRAPPE, _dk.Still, _dk.PNG       # Karten-Attrappe 
 GERAETE = {
     "iphone-dunkel": dict(w=390, h=844, farbe="dark", touch=True, dpr=2, hell=False, scroll=3),
     "iphone-hell": dict(w=390, h=844, farbe="light", touch=True, dpr=2, hell=True, scroll=1),
+    "iphone-max-dunkel": dict(w=430, h=932, farbe="dark", touch=True, dpr=2, hell=False, scroll=1),   # V9.99.100 massstab-430-2.0: iPhone Plus/Max, dort gilt der Massstab ×1,094 (390 px: Faktor 1)
     "desktop": dict(w=1280, h=800, farbe="dark", touch=False, dpr=1, hell=False, scroll=1),
 }
 RAUSCH = ("Failed to load resource", "ERR_FAILED", "Service Worker", "net::ERR_", "favicon")     # abgefangene Fremddienste, kein Fehler der Seite
@@ -1154,7 +1155,7 @@ def selbsttest(rb):
 def main():
     ap = argparse.ArgumentParser(description="Test-Roboter für die Demo (siehe Kopf der Datei)")
     ap.add_argument("--ordner", help="Zielordner (Standard: work/roboter/<Zeitstempel>)")
-    ap.add_argument("--geraete", default=",".join(GERAETE), help="iphone-dunkel,iphone-hell,desktop")
+    ap.add_argument("--geraete", default=",".join(GERAETE), help="iphone-dunkel,iphone-hell,iphone-max-dunkel,desktop")
     ap.add_argument("--nur", default="rundgang,antippen,kalender,plan,laktat,training,strecken,bestehende")
     ap.add_argument("--antippen-geraete", default="iphone-dunkel", help="Auf welchen Geräten «antippen» läuft (dauert am längsten)")
     ap.add_argument("--zeit", type=int, default=900, help="Zeitgrenze in Sekunden für «antippen» je Gerät")

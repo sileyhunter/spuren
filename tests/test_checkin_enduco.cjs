@@ -28,15 +28,15 @@ test("Alle Regeln gelten nur in den drei Check-in-Blättern (checkin-ueb, checki
 
 test("Masse wie enduco 006/007: Titel 18, Symbol 32 ohne Kreis, Einleitung in Titelfarbe, Zahlen 20, Beschriftungen 11 fett, Chips 11, Regler: Wert 17, Frage 12", () => {
   const re = (s) => assert.match(regeln, s);
-  re(/\[data-art="checkin-ueb"\] \.blatt-titel h2, #v59-ov\[data-art="checkin-wert"\] \.blatt-titel h2, #v59-ov\[data-art="checkin"\] \.blatt-titel h2 \{ font-size: 18px/);
+  re(/\[data-art="checkin-ueb"\] \.blatt-titel h2, #v59-ov\[data-art="checkin-wert"\] \.blatt-titel h2, #v59-ov\[data-art="checkin"\] \.blatt-titel h2 \{ font-size: 1.125rem/);
   re(/\.blatt-titel > svg, #v59-ov\[data-art="checkin-wert"\] \.blatt-titel > svg \{ width: 32px; height: 32px; padding: 0; background: none/);
   re(/\.cu-intro \{[^}]*color: var\(--tx-titel\)/);
-  re(/\.cu-gross, #v59-ov\[data-art="checkin-wert"\] \.cu-gross \{ font-size: 20px/);
-  re(/\.cu-wk-n \{ font-size: 20px/);
-  re(/\.cu-ueb \{[^}]*font: 700 11px[^}]*color: var\(--tx-titel\)/);
-  re(/\.cu-chip, #v59-ov\[data-art="checkin-wert"\] \.cu-chip \{ font-size: 11px/);
-  re(/\[data-art="checkin"\] \.ci-r-frage \.ci-text \{ font-size: 12px/);
-  re(/\[data-art="checkin"\] \.ci-r-frage \.ci-wert \{ font-size: 17px/);
+  re(/\.cu-gross, #v59-ov\[data-art="checkin-wert"\] \.cu-gross \{ font-size: 1.25rem/);
+  re(/\.cu-wk-n \{ font-size: 1.25rem/);
+  re(/\.cu-ueb \{[^}]*font: 700 0.6875rem[^}]*color: var\(--tx-titel\)/);
+  re(/\.cu-chip, #v59-ov\[data-art="checkin-wert"\] \.cu-chip \{ font-size: 0.6875rem/);
+  re(/\[data-art="checkin"\] \.ci-r-frage \.ci-text \{ font-size: 0.75rem/);
+  re(/\[data-art="checkin"\] \.ci-r-frage \.ci-wert \{ font-size: 1.0625rem/);
   re(/\.cu-liste \{ gap: 17px/);
 });
 

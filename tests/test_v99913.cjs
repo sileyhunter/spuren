@@ -89,7 +89,7 @@ test("CSS V9.99.13: Kartenpaar, Sportart-Knopf, Chip-Symbol, Profil-Kopf, Home-K
   assert.ok(!/color-mix/.test(t), "kein color-mix");
   assert.match(c, /\.ph-chip \.pe-st-sym, \.pf-status \.pe-st-sym \{ width: 24px; height: 24px; \}/);
   assert.match(c, /\.sp-k\.krank \{ background: var\(--warn\); color: var\(--bg\); \}/);
-  assert.match(c, /\.es-profil \.pf-titel b \{ font: 700 24px\/1\.2 var\(--f-body\); \}/);
+  assert.match(c, /\.es-profil \.pf-titel b \{ font: 700 1.5rem\/1\.2 var\(--f-body\); \}/);
   assert.match(c, /\.pf-status\.an \{ border-color: var\(--warn\); \}/);
   assert.match(c, /\.v7-paar \{ display: flex; flex-direction: column; gap: 6px; \}/, "alte Klasse .v7-paar (Planvergleich) unverändert");
   assert.ok(!/\.v7-paar \{[^}]*grid-column: 1 \/ -1/.test(c), "kein Zusammenstoss mit .v7-paar");

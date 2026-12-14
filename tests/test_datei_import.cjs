@@ -165,6 +165,6 @@ test("CSS: nur Variablen im neuen Abschnitt (keine Hex-Farben, kein rgba/color-m
   assert.ok(i > 0 && ab.includes("datei-import-1.0"));
   const nur = ab.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(nur, /#[0-9a-fA-F]{3,8}\b(?![-\w])(?=[;\s,)])|rgba?\(|color-mix|inset|\.sub\b/);
-  assert.match(nur, /\.v6-aktionen b \{ font-size: 14px; font-weight: 600; \}/);
-  assert.match(nur, /\.v6-aktionen\.v73-zeilen button\.v73-zeile em \{ font-size: 14px; font-weight: 600; \}/);
+  assert.match(nur, /\.v6-aktionen b \{ font-size: 0.875rem; font-weight: 600; \}/);
+  assert.match(nur, /\.v6-aktionen\.v73-zeilen button\.v73-zeile em \{ font-size: 0.875rem; font-weight: 600; \}/);
 });

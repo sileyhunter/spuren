@@ -47,7 +47,7 @@ test("Kreis: Foto, sonst Initiale, sonst Symbol; das Foto-Entfernen und -Wählen
   assert.equal((S.match(/kreis\.innerHTML = kreisHTML\(34\)/g) || []).length, 2);
   assert.match(S, /id="es-av">\$\{kreisHTML\(34\)\}/);
   assert.match(R("css/v6.css"), /\.es-profil \.es-ini \{/);
-  assert.match(R("css/v6.css"), /\.es-profil \.pf-name-form input \{[^}]*font: 500 16px/);
+  assert.match(R("css/v6.css"), /\.es-profil \.pf-name-form input \{[^}]*font: 500 1rem/);
 });
 
 test("Dokumentation und Cache führen V9.99.23", () => {

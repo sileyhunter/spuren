@@ -20,10 +20,10 @@ test("css/v6.css: Abschnitt V9.99.81 enthält nur Variablen (keine festen Farben
 });
 
 test("Tagesblatt: Titel 18 px, Zahlen 22 px mit der Änderung in der Zeile, Beschriftung 10 px, Kachel enger", () => {
-  assert.match(block, /\[data-art="tag"\] #v59-ov-h \{[^}]*font-size: 18px/);
-  assert.match(block, /\.mp-form4 > div b \{[^}]*font-size: 22px/);
+  assert.match(block, /\[data-art="tag"\] #v59-ov-h \{[^}]*font-size: 1.125rem/);
+  assert.match(block, /\.mp-form4 > div b \{[^}]*font-size: 1.375rem/);
   assert.match(block, /\.mp-form4 > div b \.mp-dl \{[^}]*display: inline/);
-  assert.match(block, /\.mp-form4 > div span \{[^}]*font-size: 10px/);
+  assert.match(block, /\.mp-form4 > div span \{[^}]*font-size: 0.625rem/);
   assert.match(block, /\.mp-form4 \{[^}]*padding: 12px 10px/);
 });
 

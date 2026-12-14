@@ -43,7 +43,7 @@ test("Alle Blatt-Arten der Liste gibt es wirklich (V59().blatt(\"<art>\") in js/
 });
 
 test("Zahlen der Karten: Schrift durch den Faktor geteilt, damit 4,6 vw unter zoom nicht ein zweites Mal wächst", () => {
-  assert.match(regeln, /#view-analyse \.v7-k-zahlen b \{ font-size: clamp\(16px, calc\(4\.6vw \/ var\(--massstab\)\), 21px\); \}/);
+  assert.match(regeln, /#view-analyse \.v7-k-zahlen b \{ font-size: clamp\(1rem, calc\(4\.6vw \/ var\(--massstab\)\), 1.3125rem\); \}/);
 });
 
 test("Feinabgleich Check-in-Übersicht ab 428 px steht hinter der Hauptregel für den Blatt-Rahmen (sonst gewinnt die Hauptregel bei gleicher Spezifität)", () => {

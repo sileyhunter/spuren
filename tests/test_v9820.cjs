@@ -11,9 +11,9 @@ test("quellen-ids-1.0: Quellenliste in «Wissen» vergibt keine mehrfachen IDs m
 });
 
 test("schrift-10-1.0: die drei Beschriftungen knapp unter 10 px sind jetzt 10 px", () => {
-  assert.match(R("index.html"), /font: 600 10px\/1\.05 var\(--f-body, inherit\); text-align: center; \}/);   // Beschriftung der runden Kartenknöpfe («Ebenen»)
-  assert.match(R("css/v6.css"), /\.pl-chart \.pl-ax \{ font: 500 10px var\(--f-body\); fill: var\(--faint\); \}/);   // Achsen im Plan-Diagramm («0 h»)
-  assert.match(R("css/v6.css"), /\.klein10 \{ font-size: 10px; \}/);
+  assert.match(R("index.html"), /font: 600 0.625rem\/1\.05 var\(--f-body, inherit\); text-align: center; \}/);   // Beschriftung der runden Kartenknöpfe («Ebenen»)
+  assert.match(R("css/v6.css"), /\.pl-chart \.pl-ax \{ font: 500 0.625rem var\(--f-body\); fill: var\(--faint\); \}/);   // Achsen im Plan-Diagramm («0 h»)
+  assert.match(R("css/v6.css"), /\.klein10 \{ font-size: 0.625rem; \}/);
   assert.match(R("js/explorer.js"), /<small class=\\"klein10\\">\(von–bis\)<\/small>/);
 });
 

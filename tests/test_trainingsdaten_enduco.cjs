@@ -38,14 +38,14 @@ test("Kopfstreifen: Verlauf aus --sheet-kopf bis --sv-kopfh; Höhe wird nach jed
 
 test("Masse wie enduco: Titel 18, Umschalter 26, Pfeile 32, Zeile 40 (+2 Abstand = 42), Kennzahl 20, Kurve 205 mit 30 Rand rechts", () => {
   const re = (s) => assert.match(regeln, s);
-  re(/\.blatt-titel h2 \{ font-size: 18px/);
+  re(/\.blatt-titel h2 \{ font-size: 1.125rem/);
   re(/\.td-zr button \{ min-height: 26px/);
   re(/\.td-nav \{ grid-template-columns: 32px minmax\(0, 1fr\) 32px/);
   re(/\.td-pfeil \{ min-height: 32px/);
   re(/\.td-kz \{ min-height: 40px; padding: 4px 14px/);
-  re(/\.td-kw b \{ font-size: 20px/);
+  re(/\.td-kw b \{ font-size: 1.25rem/);
   re(/\.td-pw \{ white-space: nowrap/);
-  re(/\.td-lang \.td-kw b \{ font-size: 17px/);
+  re(/\.td-lang \.td-kw b \{ font-size: 1.0625rem/);
   re(/\.td-lang \{ grid-template-columns: auto minmax\(0, 1fr\) auto/);
   re(/\.td-plot \{ height: 205px; margin-right: 30px/);
   re(/\.td-ax \{ margin-right: 30px/);

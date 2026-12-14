@@ -37,14 +37,14 @@ test("Kopfstreifen: Verlauf am Blatt aus --sheet-kopf bis --sv-kopfh, Höhe wird
 });
 
 test("Masse wie enduco: Titel 18, Umschalter 26 + Rand, Pfeile 32, Kennzahl 20, Plot 210, Zeilen mit 7 + 7 Abstand", () => {
-  assert.match(block, /\.blatt-titel h2 \{ font-size: 18px/);
+  assert.match(block, /\.blatt-titel h2 \{ font-size: 1.125rem/);
   assert.match(block, /\.sv-zr button \{ min-height: 26px/);
   assert.match(block, /\.sv-nav \{ grid-template-columns: 32px minmax\(0, 1fr\) 32px/);
   assert.match(block, /\.sv-pfeil \{ min-height: 32px/);
-  assert.match(block, /\.sv-wert \{ font-size: 20px/);
+  assert.match(block, /\.sv-wert \{ font-size: 1.25rem/);
   assert.match(block, /\.sv-plot \{ height: 210px/);
   assert.match(block, /\.sv-zeile \{[^}]*padding: 7px 4px/);
-  assert.match(block, /\.sv-tage \{ font: 650 13\.5px/);
+  assert.match(block, /\.sv-tage \{ font: 650 0\.84375rem/);
 });
 
 test("Tippziele bleiben mindestens 24 Pixel hoch (Umschalter 26 + Rand, Pfeile 32, Pille 50, Sportzeile 58)", () => {
@@ -102,7 +102,7 @@ test("Blatt-Gerüst und die bisherigen Zusagen bleiben (Titel, Tage je Zustand, 
 test("Auswahlblatt Sportart: Zeilen ohne Abstand, mittelfeste Schrift", () => {
   assert.match(block, /\.sv-sw-liste \{ margin-top: 8px; gap: 0; \}/);
   assert.match(block, /\.sv-sw b \{ font-weight: 500; \}/);
-  assert.match(block, /\.sv-sw \{[^}]*font: 500 14px/);
+  assert.match(block, /\.sv-sw \{[^}]*font: 500 0.875rem/);
 });
 
 test("Einbindung: Skripte in sw.js (SHELL), index.html und demo.html", () => {

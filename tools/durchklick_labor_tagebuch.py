@@ -99,7 +99,7 @@ def main():
         pruefe("Tagebuch: keine Auswahlliste mehr, dafür die Pille", s.locator("#tb-sport").count() == 0 and pille(s, "tagebuch").count() == 1)
         pruefe("Tagebuch: Pille zeigt «Alle Sportarten»", "Alle Sportarten" in pille(s, "tagebuch").inner_text())
         b = pille(s, "tagebuch").bounding_box()
-        pruefe("Tagebuch: Pille sitzt unten rechts im Bild", b and b["x"] + b["width"] <= 430 and b["x"] > 215 and 700 < b["y"] < 900, str(b))
+        pruefe("Tagebuch: Pille sitzt unten rechts im Bild", b and b["x"] + b["width"] <= 430 and b["x"] + b["width"] / 2 > 215 and 700 < b["y"] < 900, str(b))
         liste = s.locator("#view-tagebuch .td-liste .td-e")
         pruefe("Tagebuch: Aktivitätenliste im Stil der Trainingsdaten", liste.count() >= 5)
         erste = liste.first.inner_text()

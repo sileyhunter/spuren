@@ -27,18 +27,18 @@ test("css/v6.css: neue Variablen in dunkel und hell, Nebentext dunkler, Karte du
 });
 
 test("Analyse: Seitentitel grau, helle Sport-Pille, Kartentitel ohne Symbol, Kennzahlen halbfett", () => {
-  assert.match(block, /#view-analyse \.v7-kopf \.v7-h1\.gross \{[^}]*600 22px[^}]*color: var\(--muted\)/);
+  assert.match(block, /#view-analyse \.v7-kopf \.v7-h1\.gross \{[^}]*600 1.375rem[^}]*color: var\(--muted\)/);
   assert.match(block, /\.v7-an-sport \{[^}]*background: var\(--pille\)[^}]*color: var\(--pille-fg\)/);
   assert.match(block, /\.v7-k-kopf > svg:first-child:not\(:last-child\) \{ display: none; \}/);
-  assert.match(block, /\.v7-k-kopf \{[^}]*700 11px[^}]*var\(--tx-titel\)/);
+  assert.match(block, /\.v7-k-kopf \{[^}]*700 0.6875rem[^}]*var\(--tx-titel\)/);
   assert.match(block, /\.v7-k-zahlen b \{ font-weight: 600; \}/);
 });
 
 test("Heute und Plan: leisere Titel, kleinere Zeilen; untere Leiste dezent", () => {
-  assert.match(block, /\.ek-kopfzeile h2 \{[^}]*500 15px[^}]*color: var\(--muted\)/);
-  assert.match(block, /\.gruss h2 \{ font-size: 20px; \}/);
-  assert.match(block, /\.pk-wert \{[^}]*600 19px/);
-  assert.match(block, /\.pl-ph-t b \{ font-size: 15px; font-weight: 600; \}/);
+  assert.match(block, /\.ek-kopfzeile h2 \{[^}]*500 0.9375rem[^}]*color: var\(--muted\)/);
+  assert.match(block, /\.gruss h2 \{ font-size: 1.25rem; \}/);
+  assert.match(block, /\.pk-wert \{[^}]*600 1.1875rem/);
+  assert.match(block, /\.pl-ph-t b \{ font-size: 0.9375rem; font-weight: 600; \}/);
   assert.match(block, /nav\.leiste button \{ color: var\(--nav-aus\)/);
   assert.match(block, /nav\.leiste button\[aria-current="page"\] \{ color: var\(--fg\)/);
 });
@@ -46,10 +46,10 @@ test("Heute und Plan: leisere Titel, kleinere Zeilen; untere Leiste dezent", () 
 test("Kalender: heutiger gewählter Tag weisser Kreis, flache Phasenleiste, kleinere Titel; Profil ohne Trennlinien", () => {
   assert.match(block, /#view-kalender \.k4-r-t\.heute\.sel \.k4-r-d, #view-kalender \.k4-r-t\.sel \.k4-r-d \{ background: var\(--fg\); color: var\(--bg\)/);
   assert.match(block, /#view-kalender \.k4-r-t\.heute \.k4-r-d \{ background: none; color: var\(--race\)/);
-  assert.match(block, /#view-kalender \.k4-wbar b \{ font-size: 14\.5px; \}/);
-  assert.match(block, /#view-kalender \.card-head h2 \{ font: 600 18px/);
+  assert.match(block, /#view-kalender \.k4-wbar b \{ font-size: 0\.90625rem; \}/);
+  assert.match(block, /#view-kalender \.card-head h2 \{ font: 600 1.125rem/);
   assert.match(block, /#view-profil \.es \{ border-top: 0; \}/);
-  assert.match(block, /#view-profil \.pf-name-b b \{ font-size: 22px; \}/);
+  assert.match(block, /#view-profil \.pf-name-b b \{ font-size: 1.375rem; \}/);
 });
 
 test("Doku: CHANGELOG, offene Punkte, Dateiliste", () => {

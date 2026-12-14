@@ -199,7 +199,7 @@ test("CSS: neuer Block nur mit Variablen, Gold als Variable, Titel 17 px", () =>
   assert.doesNotMatch(block, /rgba?\(|color-mix|inset\s*:/, "kein rgba, color-mix, inset");
   assert.match(css, /:root[^}]*--pl-gold: #[0-9a-fA-F]{6}/);
   assert.match(block, /\.ph-kapsel \{ border-color: var\(--pl-gold\)/);
-  assert.match(block, /\.ph-name \{ font: 700 17px/);
+  assert.match(block, /\.ph-name \{ font: 700 1.0625rem/);
   assert.match(block, /\.card\.pk \{[^}]*min-height: 148px/, "Kacheln: feste Mindesthöhe wie enduco, unabhängig vom Wert");
   for (const k of [".pu-ziele", ".pu-streifen", ".pu-pillen", ".pu-gw", ".pu-leg", ".pu-fsvg", ".pu-z-b"]) assert.ok(block.includes(k), k);
 });

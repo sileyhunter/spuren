@@ -75,7 +75,7 @@ test("Planer: Zeitspanne bricht nur am Strich um, Kachelbeschriftung passt, Leer
   const ui = R("js/routen-ui.js"), css = R("css/v6.css");
   assert.match(ui, /<small><span class="nw">\$\{dur\(band\[0\]\)\}<\/span>–<span class="nw">\$\{dur\(band\[1\]\)\}<\/span><\/small>/);
   assert.match(css, /\.rp-res \.nw \{ white-space: nowrap; \}/);
-  assert.match(css, /\.rp-res > div > span:first-child \{ font-size: clamp\(9px, 2\.6vw, 11px\); letter-spacing: 0; \}/);
+  assert.match(css, /\.rp-res > div > span:first-child \{ font-size: clamp\(0.5625rem, 2\.6vw, 0.6875rem\); letter-spacing: 0; \}/);
   assert.match(css, /\.rp-grvbox > summary > b \{ margin-right: \.35em; \}/);
 });
 

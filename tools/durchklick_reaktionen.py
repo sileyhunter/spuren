@@ -154,7 +154,7 @@ def main():
         q = s.locator('#v59-ov [data-ra="eff-quelle"]')
         pruefe("Verteilung: Satz «Quelle der Effizienz» (Rad draussen, Rad drinnen, Laufen)", q.count() == 1 and re.match(r"Quelle der Effizienz – Rad draussen: .+ · Rad drinnen: .+ · Laufen: .+\.$", q.inner_text().strip()) is not None)
         q.scroll_into_view_if_needed()
-        pruefe("Verteilung: Quellen-Satz im sichtbaren Bereich und höchstens drei Zeilen", q.evaluate("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.height <= 3.2 * parseFloat(getComputedStyle(e).lineHeight); }"))
+        pruefe("Verteilung: Quellen-Satz im sichtbaren Bereich und höchstens drei Zeilen", q.evaluate("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.height <= 3.2 * parseFloat(getComputedStyle(e).lineHeight) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--massstab')) || 1); }"))
         s.screenshot(path=str(BILDER / "verteilung-quelle.png"))
         s.locator('#v59-ov [data-ra="rechnung"]').click()
         warte_art(s, "ra-verteilung-rechnung")

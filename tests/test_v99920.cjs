@@ -18,8 +18,8 @@ test("Kopfleiste: ausserhalb von Home nur der Abstand zur Statusleiste; Home zei
 
 test("Titel klein: Seitentitel und Kalendermonat 20 px, nur Variablen", () => {
   const B = BLOCK();
-  assert.match(B, /\.v7-h1\.gross \{ font: 650 20px\/1\.2 var\(--f-body\);/);
-  assert.match(B, /\.kal-v7 #cal-title \{ font: 650 20px\/1\.2 var\(--f-body\);/);
+  assert.match(B, /\.v7-h1\.gross \{ font: 650 1.25rem\/1\.2 var\(--f-body\);/);
+  assert.match(B, /\.kal-v7 #cal-title \{ font: 650 1.25rem\/1\.2 var\(--f-body\);/);
   assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(B), "keine festen Farben im neuen Block");
 });
 
