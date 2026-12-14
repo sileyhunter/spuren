@@ -2311,9 +2311,9 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .cu-chip i { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 800; color: var(--bg); }
 .cu-chip.normal { color: var(--good); } .cu-chip.normal i { background: var(--good); }
 .cu-chip.erhoeht { color: var(--warn); } .cu-chip.erhoeht i { background: var(--warn); }
-.cu-plot { position: relative; height: 104px; }
+.cu-plot { position: relative; height: 90px; }
 .cu-band { position: absolute; left: 0; right: 0; border-radius: 6px; background: var(--surface-2); }
-.cu-lin { position: absolute; left: 0; top: 0; width: 100%; height: 104px; overflow: visible; pointer-events: none; }
+.cu-lin { position: absolute; left: 0; top: 0; width: 100%; height: 90px; overflow: visible; pointer-events: none; }
 .cu-lin polyline { fill: none; stroke: var(--faint); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .cu-d { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--good); background: var(--surface); }
 .cu-d.erhoeht { border-color: var(--warn); }
@@ -3577,3 +3577,29 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .rp-res > div > span:first-child { font-size: clamp(9px, 2.6vw, 11px); letter-spacing: 0; }      /* «BEWEGUNGSZEIT» stiess in der schmalen Kachel an den Rand */
 .rp-grvbox > summary > b { margin-right: .35em; }      /* im Handy-Format sind alle Aufklapp-Zeilen Flex-Boxen: das Leerzeichen nach «Achtung: Gravel-Abschnitte» ging verloren */
 .tr-voll { grid-column: 1 / -1; }      /* «Trainingsziel» in «Training → Route» über die ganze Breite (stand allein in halber Breite, Text abgeschnitten) */
+
+
+/* ---------- V9.99.66 checkin-enduco-1.0: Blätter «Check-in» (Übersicht, Wert, Regler) im Massstab der enduco-Bilder 006–009 (Kopf, Schriftgrössen, Kartenabstände).
+   Gelten nur für diese drei Blätter (data-art checkin-ueb, checkin-wert, checkin); die Klassen cu-… und ci-… gibt es nirgends sonst. Nur Variablen, keine festen Farben. */
+#v59-ov[data-art="checkin-ueb"] .blatt-titel, #v59-ov[data-art="checkin-wert"] .blatt-titel { gap: 12px; margin: 19px 0 0; }
+#v59-ov[data-art="checkin-ueb"] .blatt-titel > svg, #v59-ov[data-art="checkin-wert"] .blatt-titel > svg { width: 32px; height: 32px; padding: 0; background: none; }
+#v59-ov[data-art="checkin-ueb"] .blatt-titel h2, #v59-ov[data-art="checkin-wert"] .blatt-titel h2, #v59-ov[data-art="checkin"] .blatt-titel h2 { font-size: 18px; line-height: 1.2; }
+#v59-ov[data-art="checkin-ueb"] .cu-intro { margin: 12px 2px 19px; line-height: 1.33; color: var(--tx-titel); }
+#v59-ov[data-art="checkin-ueb"] .cu-karte, #v59-ov[data-art="checkin-wert"] .cu-karte { padding: 14px 14px 6px; margin-bottom: 0; }
+#v59-ov[data-art="checkin-ueb"] .cu-gross, #v59-ov[data-art="checkin-wert"] .cu-gross { font-size: 20px; line-height: 1.2; }
+#v59-ov[data-art="checkin-ueb"] .cu-zeile, #v59-ov[data-art="checkin-wert"] .cu-zeile { margin: 2px 0 10px; }
+#v59-ov[data-art="checkin-ueb"] .cu-chip, #v59-ov[data-art="checkin-wert"] .cu-chip { font-size: 11px; }
+#v59-ov[data-art="checkin-ueb"] .cu-chip i, #v59-ov[data-art="checkin-wert"] .cu-chip i { width: 14px; height: 14px; font-size: 9px; }
+#v59-ov[data-art="checkin-ueb"] .cu-wann, #v59-ov[data-art="checkin-wert"] .cu-wann { font-size: 11.5px; }
+#v59-ov[data-art="checkin-ueb"] .cu-ueb { margin: 2px 2px 4px; font: 700 11px/1.2 var(--f-body); letter-spacing: .08em; color: var(--tx-titel); }
+#v59-ov[data-art="checkin-ueb"] .cu-liste { gap: 17px; margin-bottom: 0; }
+#v59-ov[data-art="checkin-ueb"] .cu-wk { padding: 14px; }
+#v59-ov[data-art="checkin-ueb"] .cu-wk-kopf { font: 700 11px/1.2 var(--f-body); letter-spacing: .08em; color: var(--tx-titel); }
+#v59-ov[data-art="checkin-ueb"] .cu-wk-n { font-size: 20px; line-height: 1.2; }
+#v59-ov[data-art="checkin-ueb"] .cu-wk > .cu-wann { font: 600 11px/14px var(--f-body); letter-spacing: .08em; text-transform: uppercase; }
+#v59-ov[data-art="checkin-wert"] .cu-ueber .abschnitt { font: 700 11px/1.2 var(--f-body); letter-spacing: .08em; color: var(--tx-titel); }
+/* Regler: Wert 17 px (enduco 16–17), Frage 12 px, Beschriftung 11 px fett in Titelfarbe; die Abstände zwischen den Reglern bleiben */
+#v59-ov[data-art="checkin"] .ci-r-frage .abschnitt { font: 700 11px/1.2 var(--f-body); letter-spacing: .08em; color: var(--tx-titel); }
+#v59-ov[data-art="checkin"] .ci-r-frage .ci-text { font-size: 12px; }
+#v59-ov[data-art="checkin"] .ci-r-frage .ci-wert { font-size: 17px; min-height: 22px; line-height: 1.25; margin-top: 9px; }
+#v59-ov[data-art="checkin"] .blatt-titel > p { font-size: 13px; }

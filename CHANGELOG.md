@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.66 · 14.12.2026 · Check-in-Blätter wie enduco (checkin-enduco-1.0)
+Silas am 13.12.2026: «du kannst beginnen» (Chat 1 «Analyse-Tab und seine Blätter wie enduco», Etappe C). Gerechnet und gespeichert wird wie bisher (`js/v59-logik.js` unverändert: Skala 1–7, «erhöht» ab 5, Summe «erhöht» ab Mittel 4,5, 14 Tage); geändert sind Masse, Abstände und Verlaufshöhe der Blätter «Check-in» (Übersicht), «Schlaf/Energie/Beine/Kopf/Motivation» (Wert-Blatt) und der Regler, gemessen an den enduco-Bildern 006 bis 009.
+- **Übersicht (Bild 006/009):** Titel 18 px mit Symbol 32 px ohne Kreis, Einleitung 14 px in Titelfarbe (`--tx-titel`) mit mehr Luft darunter, Karte 199 px hoch (Verlauf 90 statt 104 px: `PLOT_H`/`PLOT_ZEILEN` in `js/v59.js`, Bänder 0–9, 13–43, 47–77, 81–90), grosse Zahl 20 px, Chips 11 px; «Individuelle Werte» 11 px fett in Titelfarbe; fünf Wertkarten je 86 px hoch im Abstand 103 px, Zahl «n/7» 20 px.
+- **Regler (Bild 007/008):** Beschriftung 11 px fett, Frage 12 px, Wort (z. B. «durchschnittlich») 17 px, Wort-Zeile mit fester Höhe, damit die fünf Regler im Abstand von enduco stehen; Griff, Farbverlauf und Tastaturbedienung unverändert.
+- **Wert-Blatt:** gleiche Masse wie die Übersicht; «Über <Wert>» 11 px fett.
+- **Leerzustand:** ohne Check-ins steht in Karte und Werten «Keine Daten» (ohne Punkte, ohne Chip), die Karten behalten ihre Höhe; kein NaN/undefined (jetzt mit Durchklick abgesichert).
+- **Bewusst anders:** fünf Fragen statt vier (Motivation dazu), unsere Wörter und Farben der Skala, Knopf «Check-in»/«Bearbeiten» wie bisher.
+- Neu: `tests/test_checkin_enduco.cjs` (6), `tools/durchklick_checkin_enduco.py` (47 Schritte; rechnet Summe, Klasse, Punkte, Achse und n/7 aus den Check-ins der Demo nach, prüft Lagen und Schriftgrössen gegen enduco, setzt die Regler mit Tasten, speichert, bearbeitet erneut, Leerzustand auch beim Training-Status-Blatt, hell, 360 px).
 ## V9.99.65 · 14.12.2026 · Karte: Bedienung der Blätter, kleine Darstellungsfehler im Planer (karte-bedienung-1.0)
 Silas am 13.12.2026 (Prüfauftrag «Karte, Routen und Jagd-Wind: Bedienung und Funktion», Befund in `claude/befund-karte-routen-13-12.md`). Gerechnet wird überall wie bisher; geändert ist nur die Bedienung und die Darstellung.
 - **Ebenen-Blatt:** «Weitere Ebenen» und «Quellen und Lizenzen» zeigen ein Pfeilzeichen (▸ zu, gedreht offen). Auf dem Handy sind alle Aufklapp-Zeilen Flex-Boxen, dabei verschwand das Dreieck und die Zeilen sahen wie Überschriften aus. «MTB-Routen» (Ausland) ohne doppelten Strich.

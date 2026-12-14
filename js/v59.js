@@ -217,7 +217,8 @@
     stress: "Wie ruhig oder gestresst dein Kopf ist – Arbeit, Alltag, Anspannung. Ein hoher Wert heisst: gestresst.",
     motivation: "Wie viel Lust du aufs Training hast. Ein hoher Wert heisst: wenig Lust. Tiefe Motivation allein ist ein schwaches Zeichen; zusammen mit anderen erhöhten Werten ist sie ein Grund, vorsichtiger zu planen.",
   };
-  const PLOT_ZEILEN = [[0, 10], [14, 50], [54, 90], [94, 104]];     // vier Bänder von oben nach unten: stark erhöht (dünn), erhöht, normal, sehr gut (dünn); Höhe 104 px
+  const PLOT_H = 90;                                                  // V9.99.66 checkin-enduco-1.0: 90 statt 104 px (enduco-Bild 006: Karte 199 px hoch)
+  const PLOT_ZEILEN = [[0, 9], [13, 43], [47, 77], [81, PLOT_H]];     // vier Bänder von oben nach unten: stark erhöht (dünn), erhöht, normal, sehr gut (dünn)
   /** Höhe eines Punktes im grossen Verlauf: dünne Bänder mittig, die beiden breiten stufenlos (5 px Rand). */
   function plotY(m) {
     const bd = L().checkinBand(m), [a, z] = PLOT_ZEILEN[bd];
@@ -238,7 +239,7 @@
     const aria = `${titel}, letzte ${n} Tage: ${mit.length} Tage mit Eintrag${letzt ? ", zuletzt " + letzt.text : ""}`;
     const ax = tage.map((t, i) => `<span>${+t.date.slice(8)}${i === 0 || t.date.slice(8) === "01" ? `<small>${MONAT[+t.date.slice(5, 7) - 1]}</small>` : ""}</span>`).join("");
     return `<div class="cu-plot" role="img" aria-label="${esc(aria)}">${PLOT_ZEILEN.map(([a, z]) => `<i class="cu-band" style="top:${a}px;height:${z - a}px"></i>`).join("")}
-      <svg class="cu-lin" viewBox="0 0 ${n} 104" preserveAspectRatio="none" aria-hidden="true">${lin.map((l) => `<polyline points="${l.join(" ")}"/>`).join("")}</svg>
+      <svg class="cu-lin" viewBox="0 0 ${n} ${PLOT_H}" preserveAspectRatio="none" aria-hidden="true">${lin.map((l) => `<polyline points="${l.join(" ")}"/>`).join("")}</svg>
       ${P.map((p, i) => (p ? `<i class="cu-d ${p.kl}" style="left:${(((i + 0.5) / n) * 100).toFixed(2)}%;top:${plotY(p.m).toFixed(1)}px"></i>` : "")).join("")}</div>
       <div class="cu-ax" style="--n:${n}" aria-hidden="true">${ax}</div>`;
   }
