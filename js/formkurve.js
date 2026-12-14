@@ -909,7 +909,7 @@
     const drift = dr.length ? median(dr.map((a) => a.dr.h2 - a.dr.h1)) : null, dec = dr.length ? median(dr.filter((a) => isNum(a.dr.dec)).map((a) => a.dr.dec)) : null;
     const hfMax = isNum(opt.lt1_hf) && isNum(drift) ? Math.round(opt.lt1_hf - Math.max(0, drift)) : null;
     if (hfMax != null) bed.push(drift > 0 ? `Puls zu Beginn höchstens ${hfMax} bpm: LT1-Puls ${Math.round(opt.lt1_hf)} bpm minus deine typische Drift +${fmt1(drift)} bpm (Median aus ${dr.length} Fahrten)`
-      : `Puls höchstens ${hfMax} bpm (LT1-Puls); deine typische Drift ist nicht positiv (Median ${drift < 0 ? "−" : ""}${fmt1(Math.abs(drift))} bpm aus ${dr.length} Fahrten, oft wegen Abfahrten oder Pausen), daher keine Reserve abgezogen`);
+      : `Puls höchstens ${hfMax} bpm (LT1-Puls); deine typische Drift ist nicht positiv (Median ${drift < 0 && Math.round(Math.abs(drift) * 10) ? "−" : ""}${fmt1(Math.abs(drift))} bpm aus ${dr.length} Fahrten, oft wegen Abfahrten oder Pausen), daher keine Reserve abgezogen`);
     const fehlend = [`nur ${L.filter((a) => a.dr && isNum(a.dr.dec) && a.dr.dec <= 5).length} der ${L.length} Fahrten mit Entkopplung ≤ 5 % (für ein validiertes Band mindestens 3 vergleichbare)`,
       "Hitze, Höhe, Gelände und Verpflegung der Vergleichsfahrten nicht kontrolliert", opt.system !== "indoor" ? "LT1-Watt aus dem Test gilt nicht für den Leistungsmesser draussen (keine Umrechnung)" : null].filter(Boolean);
     return Object.assign(res, { status: "orientierung", watt: { lo: Math.round(lo), hi: Math.round(hi), quelle: "lange Fahrten, nicht validiert" }, puls_start_max: hfMax,

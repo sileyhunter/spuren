@@ -115,8 +115,8 @@
     base.ruhig = { plus, mass, gleich, ruhiger };
     if (gleich && base.gleich) base.text = "Alle drei Routen führen hier über dieselben Wege.";
     if (gleich || !ruhiger || (q.gravel_m || 0) > (s.gravel_m || 0) + 50 || plus > tol) return base;
-    const diff = mass === "t" ? `${q.t >= s.t ? "+" : "−"}${ZEIT.hms(Math.abs(q.t - s.t))}` : `${q.L >= s.L ? "+" : "−"}${(Math.abs(q.L - s.L) / 1000).toFixed(1)} km`;
-    return { k: "ruhig", plus, mass, ruhig: base.ruhig, text: `Am ruhigsten gewählt: ${diff} (${plus >= 0 ? "+" : "−"}${Math.abs(plus).toFixed(0)} %${mass === "L" ? ", ohne Zeitprognose auf die Distanz" : ""}), Verkehrsstrassen ${Math.round(vk(q))} % statt ${Math.round(vk(s))} % bei der direktesten.` };
+    const diff = mass === "t" ? ZEIT.diff(q.t - s.t) : `${ZEIT.vz((q.L - s.L) / 1000, 1)}${(Math.abs(q.L - s.L) / 1000).toFixed(1)} km`;   // V9.99.56 zahlen-vorzeichen-1.0: Vorzeichen nach dem Runden
+    return { k: "ruhig", plus, mass, ruhig: base.ruhig, text: `Am ruhigsten gewählt: ${diff} (${ZEIT.vz(plus)}${Math.abs(plus).toFixed(0)} %${mass === "L" ? ", ohne Zeitprognose auf die Distanz" : ""}), Verkehrsstrassen ${Math.round(vk(q))} % statt ${Math.round(vk(s))} % bei der direktesten.` };
   };
   function waehle2(rows, tol) {
     const ok = (rows || []).filter((r) => r && !r.fehler && isNum(r.L) && r.k !== "ruhig");
@@ -126,7 +126,7 @@
     const mass = isNum(s.t) && isNum(v.t) ? "t" : "L", a = s[mass], b = v[mass];
     const plus = a > 0 ? (100 * (b - a)) / a : 0;
     const gleich = Math.abs(v.L - s.L) < Math.max(30, s.L * 0.005) && Math.abs((v.haupt_pct || 0) - (s.haupt_pct || 0)) < 1;
-    const diff = mass === "t" ? `${b >= a ? "+" : "−"}${ZEIT.hms(Math.abs(b - a))}` : `${b >= a ? "+" : "−"}${(Math.abs(b - a) / 1000).toFixed(1)} km`;
+    const diff = mass === "t" ? ZEIT.diff(b - a) : `${ZEIT.vz((b - a) / 1000, 1)}${(Math.abs(b - a) / 1000).toFixed(1)} km`;
     if (gleich) return { k: "velo", gleich: true, plus: 0, text: "Beide Varianten führen über dieselben Wege." };
     const ohneZeit = mass === "L" ? " (ohne Zeitprognose: Toleranz ersatzweise auf die Distanz angewendet)" : "";
     if ((v.gravel_m || 0) > (s.gravel_m || 0) + 50) return { k: "schnell", plus, mass, text: `Die velofreundliche Variante hätte mehr Gravel (${((v.gravel_m || 0) / 1000).toFixed(1)} km) – darum die direkteste.` };
@@ -134,7 +134,7 @@
     const hv = v.haupt_pct || 0, hs = s.haupt_pct || 0, rv = v.radweg_pct || 0, rs = s.radweg_pct || 0, kv = vk(v), ks = vk(s);
     const ruhiger = (kv <= ks - 1 || rv >= rs + 1) && kv < ks + 1;
     if (!ruhiger) return { k: "schnell", plus, mass, nicht_ruhiger: true, text: `Die velofreundliche Variante ist hier nicht ruhiger (Verkehrsstrassen ${Math.round(kv)} % statt ${Math.round(ks)} %, Radweg ${Math.round(rv)} % statt ${Math.round(rs)} %) – darum die direkteste.` };
-    if (plus <= tol) return { k: "velo", plus, mass, text: `Velofreundlich gewählt: ${diff} (${plus >= 0 ? "+" : "−"}${Math.abs(plus).toFixed(0)} %${ohneZeit}), Hauptstrasse ${Math.round(hv)} % statt ${Math.round(hs)} %, Radweg ${Math.round(rv)} %.` };
+    if (plus <= tol) return { k: "velo", plus, mass, text: `Velofreundlich gewählt: ${diff} (${ZEIT.vz(plus)}${Math.abs(plus).toFixed(0)} %${ohneZeit}), Hauptstrasse ${Math.round(hv)} % statt ${Math.round(hs)} %, Radweg ${Math.round(rv)} %.` };
     return { k: "schnell", plus, mass, text: `Velofreundlich wäre ${diff} (+${plus.toFixed(0)} %) – mehr als deine Toleranz von ${tol} %${ohneZeit}, darum die direkteste.` };
   }
 

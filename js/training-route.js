@@ -21,7 +21,7 @@
   const RAD = Math.PI / 180, R_E = 6371008.8;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
-  const pct = (g) => `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1)} %`;
+  const pct = (g) => `${ZEIT.vz(g * 100, 1)}${Math.abs(g * 100).toFixed(1)} %`;   // V9.99.56 zahlen-vorzeichen-1.0: Vorzeichen nach dem Runden, nie «−0,0»
   const mmss = (s) => { if (!isNum(s)) return "–"; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
   TR.mmss = mmss;
 
@@ -611,7 +611,7 @@
   /** Begründung in einem Satz, aus denselben Kennzahlen wie die Punkte. */
   TR.begruendung = function (key, c, ctx) {
     const K = c.K, wo = ctx.wo, teile = [];
-    const dTxt = `Dauer ${K.abw >= 0 ? "+" : "−"}${f0(Math.abs(K.abw * 100))} % (Ziel ±${f0(wo.tol * 100)} %)`;
+    const dTxt = `Dauer ${ZEIT.vz(K.abw * 100)}${f0(Math.abs(K.abw * 100))} % (Ziel ±${f0(wo.tol * 100)} %)`;
     if (key === "A") {
       teile.push(dTxt);
       if (K.intervalle.length) { const g = K.intervalle.filter((x) => x.note === "gut").length; teile.push(`${g} von ${K.intervalle.length} Intervallen auf geeigneten Abschnitten`); }

@@ -41,13 +41,13 @@
     const tgt = { km: mine.km || 0, h: mine.h || 0, hm: mine.hm || 0 };
     const own = { km: !!mine.km, h: !!mine.h, hm: !!mine.hm };
     const doy = Math.round((C.today - new Date(Y, 0, 1)) / DAY) + 1, ndays = Math.round((new Date(Y + 1, 0, 1) - new Date(Y, 0, 1)) / DAY), frac = doy / ndays;
-    const vorTxt = (k, unit, dec) => { const a = last[k], b = ytd[k]; return a > 0 ? `Vorjahr bis heute ${C.fmt(a, dec)} ${unit} (${b >= a ? "+" : "−"}${C.fmt(Math.abs((b / a - 1) * 100))} %)` : "Vorjahr bis heute: keine Einheiten"; };
+    const vorTxt = (k, unit, dec) => { const a = last[k], b = ytd[k], pr = (b / a - 1) * 100; return a > 0 ? `Vorjahr bis heute ${C.fmt(a, dec)} ${unit} (${window.ZEIT.vz(pr)}${C.fmt(Math.abs(pr))} %)` : "Vorjahr bis heute: keine Einheiten"; };
     const row = (k, label, unit, dec) => {
       const v = ytd[k];
       if (!own[k]) return `<div class="goal"><span class="gl">${label}</span><b>${C.fmt(v, dec)} ${unit}</b><small>${vorTxt(k, unit, dec)}</small></div>`;
       const t = tgt[k], soll = t * frac, diff = v - soll, pct = Math.round((100 * v) / t);
       return `<div class="goal"><span class="gl">${label}</span><span class="gbar" role="img" aria-label="${label}: ${C.fmt(v, dec)} von ${C.fmt(t)} ${unit}, Soll bis heute ${C.fmt(soll, dec)}"><i style="width:${Math.min(100, (100 * v) / t).toFixed(1)}%"></i><em style="left:${(100 * frac).toFixed(1)}%"></em></span>
-        <b>${C.fmt(v, dec)} ${unit}</b><small>${pct} % von ${C.fmt(t)} ${unit}</small><small>${vorTxt(k, unit, dec)}</small><small class="${diff >= 0 ? "good-t" : "warn-t"}">Soll heute ${C.fmt(soll, dec)} ${unit}: ${diff >= 0 ? "+" : "−"}${C.fmt(Math.abs(diff), dec)} ${unit}</small></div>`;
+        <b>${C.fmt(v, dec)} ${unit}</b><small>${pct} % von ${C.fmt(t)} ${unit}</small><small>${vorTxt(k, unit, dec)}</small><small class="${diff >= 0 ? "good-t" : "warn-t"}">Soll heute ${C.fmt(soll, dec)} ${unit}: ${window.ZEIT.vz(diff, dec)}${C.fmt(Math.abs(diff), dec)} ${unit}</small></div>`;
     };
     const ohne = ytd.ohneMv + last.ohneMv;
     box.innerHTML = `<div class="goal-rows">${row("h", "Zeit", "h", 0)}${row("km", "Distanz", "km", 0)}${row("hm", "Höhenmeter", "m", 0)}</div>
@@ -81,10 +81,14 @@
         y: { beginAtZero: true, ticks: { maxTicksLimit: 5 }, title: { display: true, text: { h: bew ? "Stunden (Bewegung)" : "Stunden (Timer)", km: "Kilometer", hm: "Höhenmeter" }[metric] } } },
         plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { title: (it) => it[0].label, label: (c) => `${c.dataset.label}: ${C.fmt(c.raw)} ${unit}` } } } } });
     const now = series[2][todayDoy] || 0, prev = series[1][todayDoy] || 0, d = now - prev;
-    $("v53-cum-note").textContent = `Bis ${C.today.getDate()}.${C.today.getMonth() + 1}.: ${Y} ${C.fmt(now)} ${unit}, ${Y - 1} im gleichen Zeitraum ${C.fmt(prev)} ${unit} (${d >= 0 ? "+" : "−"}${C.fmt(Math.abs(d))} ${unit}). ` +
+    $("v53-cum-note").textContent = `Bis ${C.today.getDate()}.${C.today.getMonth() + 1}.: ${Y} ${C.fmt(now)} ${unit}, ${Y - 1} im gleichen Zeitraum ${C.fmt(prev)} ${unit} (${window.ZEIT.vz(d)}${C.fmt(Math.abs(d))} ${unit}). ` +
       `Gleicher Kalendertag, gleiche Zeitdefinition für alle Jahre${metric === "h" ? ` (${bew ? "Bewegungszeit" : "Timer-Zeit"})` : ""}.`;
   }
-  const weekKey = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x.toISOString().slice(0, 10); };
+  /** V9.99.56 zahlen-zeit-1.0 (Zahlen-Audit): Montag der Woche als Ortsdatum JJJJ-MM-TT. Vorher toISOString() auf lokaler Mitternacht: in Zürich (UTC+1/+2) ergab das den Sonntag davor,
+   *  das Tagebuch zählte darum Sonntag bis Samstag. Jetzt nur Ortszeit-Teile, ohne UTC-Umweg. */
+  const ortsIso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const tagePlus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);        // Ortszeit, sommerzeitfest (kein «+ n · 24 h»)
+  const weekKey = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay() + 6) % 7; return ortsIso(tagePlus(x, -wd)); };
   /* V7.1 tagebuch-2.0 (Wunsch 16.11.2026): Sportfilter (Auswahl je Gerät), Farblegende, jeder Tag antippbar (Tagesblatt mit den Aktivitäten,
      dort «Analysieren»), mehr Wochen und darunter die Liste der Aktivitäten (antippen öffnet den Explorer). Dauer = Bewegungszeit (C.effS). */
   const TB = { sport: store.get("sf.tb.sport", ""), wochen: 8 };
@@ -93,11 +97,11 @@
   function streak(C) {
     const weeks = new Set(tbActs(C).map((a) => weekKey(C.pd(a.date))));
     let cur = new Date(C.today), n = 0;
-    if (!weeks.has(weekKey(cur))) cur = new Date(cur.getTime() - 7 * DAY);       // laufende Woche noch ohne Training: zählt nicht gegen die Serie
-    while (weeks.has(weekKey(cur))) { n++; cur = new Date(cur.getTime() - 7 * DAY); }
+    if (!weeks.has(weekKey(cur))) cur = tagePlus(cur, -7);       // laufende Woche noch ohne Training: zählt nicht gegen die Serie
+    while (weeks.has(weekKey(cur))) { n++; cur = tagePlus(cur, -7); }
     const sorted = [...weeks].sort();
     let best = 0, run = 0, prev = null;
-    for (const w of sorted) { run = prev && (new Date(w) - new Date(prev)) / DAY <= 7.5 ? run + 1 : 1; best = Math.max(best, run); prev = w; }
+    for (const w of sorted) { run = prev && Math.round((new Date(w + "T12:00:00Z") - new Date(prev + "T12:00:00Z")) / DAY) <= 7 ? run + 1 : 1; best = Math.max(best, run); prev = w; }
     const was = TB.sport ? (C.SPORTS[TB.sport] || {}).label : "";
     $("v53-streak").innerHTML = `<div class="v53-big"><b>${n}</b><span>Wochen in Folge mit ${was ? esc(was) + "-" : ""}Training</span></div><div class="v53-big muted"><b>${best}</b><span>längste Serie</span></div>`;
   }
@@ -107,14 +111,14 @@
   const hm = (sec) => { const m = Math.round((sec || 0) / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
   function diary(C) {
     const box = $("v53-diary"); if (!box) return;
-    const wk0 = new Date(weekKey(C.today)), SP = ["schwimm", "rad", "lauf", "ski", "wandern", "andere"].filter((k) => C.SPORTS[k]);
+    const wk0 = C.pd(weekKey(C.today)), SP = ["schwimm", "rad", "lauf", "ski", "wandern", "andere"].filter((k) => C.SPORTS[k]);
     const byDay = new Map(), A = tbActs(C);
     for (const a of A) { const k = a.date, o = byDay.get(k) || { s: 0, sp: {}, n: 0 }; const d = effS(C, a); o.s += d; o.n++; o.sp[a.sport] = (o.sp[a.sport] || 0) + d; byDay.set(k, o); }
-    const rows = [], von = C.iso(new Date(wk0.getTime() - (TB.wochen - 1) * 7 * DAY));
+    const rows = [], von = C.iso(tagePlus(wk0, -(TB.wochen - 1) * 7));
     for (let w = 0; w < TB.wochen; w++) {
-      const start = new Date(wk0.getTime() - w * 7 * DAY); let tot = 0; const cells = [];
+      const start = tagePlus(wk0, -w * 7); let tot = 0; const cells = [];
       for (let d = 0; d < 7; d++) {
-        const day = new Date(start.getTime() + d * DAY), k = C.iso(day), o = byDay.get(k);
+        const day = tagePlus(start, d), k = C.iso(day), o = byDay.get(k);
         if (day > C.today) { cells.push(`<i class="fut" aria-hidden="true"></i>`); continue; }
         if (!o) { cells.push(`<button type="button" class="tb-tag frei" data-tbtag="${k}" aria-label="${C.dateCH(k)}: frei – Tag öffnen"><i></i></button>`); continue; }
         tot += o.s;
@@ -217,8 +221,8 @@
     const now = share(win(28, 0)), prev = share(win(56, 28));
     if (!now.s) { $("v53-zones").innerHTML = `<p class="hint">Keine Garmin-Pulszonen (${name}) in den letzten 4 Wochen.</p>`; return; }
     const top = now.p.indexOf(Math.max(...now.p));
-    $("v53-zones").innerHTML = `<p class="v53-lead"><b>${C.fmt(now.p[top])} %</b> der Zeit in Zone ${top + 1} (letzte 4 Wochen, ${C.hmm(now.s)})${prev.s ? `, ${now.p[top] - prev.p[top] >= 0 ? "+" : "−"}${C.fmt(Math.abs(now.p[top] - prev.p[top]))} Prozentpunkte gegenüber den 4 Wochen davor` : ""}.</p>
-      <div class="v53-zbars">${now.p.map((p, i) => `<div><span>Z${i + 1}</span><span class="trk"><i style="width:${p.toFixed(1)}%;background:var(--z${i + 1})"></i>${prev.s ? `<em style="left:${prev.p[i].toFixed(1)}%" title="4 Wochen davor: ${C.fmt(prev.p[i])} %"></em>` : ""}</span><b>${C.fmt(p)} %</b><small>${prev.s ? (p - prev.p[i] >= 0 ? "+" : "−") + C.fmt(Math.abs(p - prev.p[i])) : ""}</small></div>`).join("")}</div>
+    $("v53-zones").innerHTML = `<p class="v53-lead"><b>${C.fmt(now.p[top])} %</b> der Zeit in Zone ${top + 1} (letzte 4 Wochen, ${C.hmm(now.s)})${prev.s ? `, ${window.ZEIT.vz(now.p[top] - prev.p[top])}${C.fmt(Math.abs(now.p[top] - prev.p[top]))} Prozentpunkte gegenüber den 4 Wochen davor` : ""}.</p>
+      <div class="v53-zbars">${now.p.map((p, i) => `<div><span>Z${i + 1}</span><span class="trk"><i style="width:${p.toFixed(1)}%;background:var(--z${i + 1})"></i>${prev.s ? `<em style="left:${prev.p[i].toFixed(1)}%" title="4 Wochen davor: ${C.fmt(prev.p[i])} %"></em>` : ""}</span><b>${C.fmt(p)} %</b><small>${prev.s ? window.ZEIT.vz(p - prev.p[i]) + C.fmt(Math.abs(p - prev.p[i])) : ""}</small></div>`).join("")}</div>
       <p class="hint">Zeit je Garmin-Pulszone, wie die Zonen damals auf der Uhr eingestellt waren (nur ${name}). Strich = Anteil in den 4 Wochen davor. Anteile gerundet.</p>`;
   }
   V.zonesMonth = zonesMonth;

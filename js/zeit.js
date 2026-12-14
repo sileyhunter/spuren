@@ -43,5 +43,12 @@
     const r = Math.round(Math.abs(s));
     return (r === 0 ? "±" : s < 0 ? "−" : "+") + Z.hms(r);
   };
+  /** V9.99.56 zahlen-vorzeichen-1.0 (Zahlen-Audit): Vorzeichen eines Unterschieds, nach dem Runden auf `dez` Stellen gewählt – «+», «−» oder «±» bei 0, nie «−0».
+   *  Vorher stand das Vorzeichen vom ungerundeten Wert und die Zahl gerundet: «Vorjahr bis heute 532 h (−0 %)». Zahl dazu: Math.abs(x) in derselben Stellenzahl. */
+  Z.vz = function (x, dez) {
+    if (!isNum(x)) return "";
+    const f = Math.pow(10, dez || 0);
+    return Math.round(Math.abs(x) * f) === 0 ? "±" : x < 0 ? "−" : "+";
+  };
   return Z;
 });

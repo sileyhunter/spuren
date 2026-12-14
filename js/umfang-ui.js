@@ -29,8 +29,7 @@
   const dTag = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { day: "numeric", month: "short", timeZone: "UTC" });
   const dLang = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const std = (h) => window.ZEIT.std(h);
-  const vz = (d) => (d >= 0 ? "+" : "−");
-  const pctText = (p) => (isNum(p) ? `${vz(p)}${zahl(Math.abs(p))} %` : "");
+  const pctText = (p) => (isNum(p) ? `${window.ZEIT.vz(p, 0)}${zahl(Math.abs(p))} %` : "");   // V9.99.56 zahlen-vorzeichen-1.0: Vorzeichen nach dem Runden, nie «−0»
   const mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   /** Wert einer Kennzahl in Anzeigeform. */
   const fmt = (k, v) => (!isNum(v) ? "–" : k === "h" ? std(v) : k === "km" ? `${zahl(v, v >= 100 ? 0 : 1)} km` : k === "hm" ? `${zahl(v)} m` : `${zahl(v)} TL`);

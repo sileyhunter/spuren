@@ -5277,7 +5277,7 @@ const TABS = {
       const pS = FK.pmcMorgen(pmc(), iso(today)) || {};     // V9.99.40 umfang-blatt-1.0: Stand zu Tagesbeginn aus der Standardreihe wie auf «Heute» und «Monitoring» (vorher drei verschiedene Werte aus tss0 und tssL; tssL entstand vor der Kraft-Last)
       const vF = (k) => (pS[k] == null ? "–" : k === "form" ? (pS[k] > 0 ? "+" + pS[k] : pS[k] < 0 ? "−" + Math.abs(pS[k]) : "0") : String(pS[k]));
       const rad0 = Z(0, "rad"), rad1 = Z(1, "rad"), all0 = R.reduce((s, r) => s + T(r, 0), 0), all1 = R.reduce((s, r) => s + T(r, 1), 0);
-      const pct = (a, b) => (a ? `${b >= a ? "+" : "−"}${fmt(Math.abs((b / a - 1) * 100))} %` : "–");
+      const pct = (a, b) => { if (!a) return "–"; const pr = (b / a - 1) * 100; return `${window.ZEIT.vz(pr)}${fmt(Math.abs(pr))} %`; };
       const ref = V59L.lastRef(D.config, iso(today)).r, first = LAST_REF[0];
       let t = `<tr><th>Woche ab</th><th>Rad</th><th>Total</th>${sp.filter((k) => k !== "rad").map((k) => `<th>${SPORTS[k].label}</th>`).join("")}</tr>`;   // Rad und Total zuerst (ohne Wischen sichtbar)
       const zeile = (r, w, cls, txt) => `<tr${cls ? ` class="${cls}"` : ""}><td>${txt || dateCH(iso(w)).slice(0, -4)}</td><td>${pfeil(c(r, "rad", 0), c(r, "rad", 1))}</td><td>${pfeil(T(r, 0), T(r, 1))}</td>`
@@ -5343,7 +5343,7 @@ const TABS = {
         const km = sum(l, "km"), kmp = sum(lp, "km"), h = l.reduce((x, a) => x + hrsOf(a), 0) * 3600, hp = lp.reduce((x, a) => x + hrsOf(a), 0) * 3600, ht = sum(l, "dur");
         // Vergleich nach km, wenn beide Jahre genug Distanz haben (beim Total nach Stunden), sonst nach Stunden
         const useKm = cls !== "total" && km >= 20 && kmp >= 20, d = useKm ? (km / kmp - 1) * 100 : hp >= 3 * 3600 ? (h / hp - 1) * 100 : null;
-        const cmp = d != null ? `<td class="${d >= 0 ? "up" : "down"}" title="Vergleich nach ${useKm ? "Kilometern" : "Stunden (" + (ZEITBASIS === "bewegung" ? "Bewegung" : "Timer") + ")"}">${(d >= 0 ? "+" : "−") + fmt(Math.abs(d))} %</td>` : `<td>${h >= 3 * 3600 ? "neu" : "–"}</td>`;
+        const cmp = d != null ? `<td class="${d >= 0 ? "up" : "down"}" title="Vergleich nach ${useKm ? "Kilometern" : "Stunden (" + (ZEITBASIS === "bewegung" ? "Bewegung" : "Timer") + ")"}">${window.ZEIT.vz(d) + fmt(Math.abs(d))} %</td>` : `<td>${h >= 3 * 3600 ? "neu" : "–"}</td>`;
         const hr = wavg(l, "hr"), ex = extra(k, l), unter = [hr ? `Ø ${fmt(hr)} bpm` : "", ex !== "–" ? ex : ""].filter(Boolean).join(" · ");
         const timer = Math.abs(ht / 3600 - movH(l)) >= 0.05 ? `<small>Timer ${fmt(ht / 3600)}</small>` : "";
         return `<tr class="${cls || ""}"><td><span class="tk-sp">${label}</span>${unter ? `<small>${unter}</small>` : ""}</td><td>${fmt(l.length)}</td>`
