@@ -2,6 +2,7 @@
 // Alle Zonen und Werte sind erfunden (keine persönlichen Werte im öffentlichen Repository). Aufruf: node --test tests/test_v9610.cjs
 "use strict";
 const test = require("node:test");
+const LW = require("./leck_woerter.cjs");      // persönliche Wörter nur aus der Sitzung (V9.99.78), nie im Code
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -203,5 +204,5 @@ test("Stil: neue CSS ohne feste Farben, hell und dunkel über Variablen; Version
 });
 
 test("Keine echten Werte in den neuen Teilen (Testdaten erfunden)", () => {
-  for (const f of ["js/v94.js", "js/v66-ui.js", "css/v6.css"]) assert.ok(!/Deplazes|Chur\b|giacometti/i.test(R(f)), f);
+  for (const f of ["js/v94.js", "js/v66-ui.js", "css/v6.css"]) assert.ok(!/Chur\b/i.test(R(f)) && !LW.muster().test(R(f)), f);
 });

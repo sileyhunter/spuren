@@ -93,10 +93,10 @@ test("Karte: vier Ringe, vier Beschriftungen, Fahne nur mit gültiger Stunde, Fa
 });
 
 test("Anfrage: nur Open-Meteo, auf zwei Dezimalstellen gerundet, Wind in m/s, kein Schlüssel, nichts Genaueres", () => {
-  const u = JW.url(9.53217, 46.84673);
+  const u = JW.url(8.54321, 47.37654);   // leck-ok: erfundene Koordinaten
   assert.ok(u.startsWith("https://api.open-meteo.com/v1/forecast?"));
-  assert.ok(u.includes("latitude=46.85&longitude=9.53"));
-  assert.ok(!u.includes("9.53217") && !u.includes("46.84673") && !/\d\.\d{3,}/.test(u.split("?")[1].split("&hourly")[0]));
+  assert.ok(u.includes("latitude=47.38&longitude=8.54"));
+  assert.ok(!u.includes("8.54321") && !u.includes("47.37654") && !/\d\.\d{3,}/.test(u.split("?")[1].split("&hourly")[0]));
   for (const f of ["wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "temperature_2m", "precipitation_probability"]) assert.ok(u.includes(f), f);
   assert.ok(u.includes("wind_speed_unit=ms") && u.includes("timeformat=unixtime"));
   assert.ok(!/key|token|user|name/i.test(u.replace("temperature_2m", "").replace("precipitation_probability", "")));

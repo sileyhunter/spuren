@@ -3,6 +3,7 @@
 // Alle Werte sind erfunden. Aufruf: node --test tests/test_v9690.cjs
 "use strict";
 const test = require("node:test");
+const LW = require("./leck_woerter.cjs");      // persönliche Wörter nur aus der Sitzung (V9.99.78), nie im Code
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -69,5 +70,5 @@ test("Prüfung vor dem Hochladen (tools/garmin_senden.py) nimmt den Lauf-Test mi
 test("Doku und Datenschutz: Version in CHANGELOG, keine Termine oder Namen in Code und Tests", () => {
   assert.match(R("CHANGELOG.md"), /## V9\.69\.0 · 06\.12\.2026 · Lauf-Stufentest/);
   assert.match(R("CHANGELOG.md"), /lauftest-wende-1\.0/);
-  for (const f of ["js/v64.js", "js/v66.js", "tools/workouts.py"]) assert.ok(!/Giacomettistrasse|Natascha|2026-12-09|2026-12-17/.test(R(f)), f);
+  for (const f of ["js/v64.js", "js/v66.js", "tools/workouts.py"]) assert.ok(!/2026-12-09|2026-12-17/.test(R(f)) && !LW.muster().test(R(f)), f);
 });

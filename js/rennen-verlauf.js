@@ -120,7 +120,7 @@
       const lbl = v.tmax >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.round((t % 3600) / 60)).padStart(2, "0")}` : `${Math.round(t / 60)} min`;
       g += `<line class="rn-vl-gitter v" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T}" y2="${H - Bm}"/><text class="rn-vl-ax" x="${X(t).toFixed(1)}" y="${H - 4}" text-anchor="${t === 0 ? "start" : "middle"}">${lbl}</text>`;
     }
-    for (const r of ref || []) if (isNum(r.wert) && r.wert >= A.min && r.wert <= A.max) g += `<line class="rn-vl-ref" x1="${L}" x2="${Wd - R}" y1="${Y(r.wert).toFixed(1)}" y2="${Y(r.wert).toFixed(1)}"/><text class="rn-vl-reft" x="${Wd - R - 2}" y="${(Y(r.wert) - 3).toFixed(1)}" text-anchor="end">${r.name}</text>`;
+    for (const r of ref || []) if (isNum(r.wert) && r.wert >= A.min && r.wert <= A.max) g += `<line class="rn-vl-ref" x1="${L}" x2="${Wd - R}" y1="${Y(r.wert).toFixed(1)}" y2="${Y(r.wert).toFixed(1)}"/><text class="rn-vl-reft" x="${Wd - R - 2}" y="${(Y(r.wert) - 3).toFixed(1)}" text-anchor="end">${esc(r.name)}</text>`;
     let d = "", offen = false, last = -9;
     for (const p of v.punkte) {
       if (!isNum(p[was])) { offen = false; continue; }

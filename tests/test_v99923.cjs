@@ -2,6 +2,7 @@
    Name nur auf dem Gerät, nie im Code. Quelltext-Prüfung und Rechenprobe der Namensregeln; den Durchklick macht tools/durchklick_profil.py. */
 "use strict";
 const test = require("node:test");
+const LW = require("./leck_woerter.cjs");      // persönliche Wörter nur aus der Sitzung (V9.99.78), nie im Code
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
@@ -15,7 +16,7 @@ test("Kopf: Name (Rückfall «Dein Profil»), «Mitglied seit» mit fest eingetr
   assert.match(kopf, /<span class="pf-daten">\$\{A0 \? `Trainingsdaten seit/);
   assert.match(S, /MITGLIED_SEIT = "2026-10-30"/);
   assert.equal((kopf.slice(kopf.indexOf('class="pf-titel"')).match(/<small>/g) || []).length, 1, "genau eine Kapitälchen-Zeile");
-  assert.ok(!/Silas|Deplazes/.test(S.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1")), "kein Name im Code (Kommentare ausgenommen)");
+  assert.ok(!LW.muster(["Silas"], "").test(S.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1")), "kein Name im Code (Kommentare ausgenommen)");
   // V9.99.44: Foto- und Namenknöpfe stehen im Blatt «Profil»
   const blatt = S.slice(S.indexOf("V.profilBlatt = function"), S.indexOf("V.profilSeite = function"));
   assert.match(blatt, /data-pn="aendern">\$\{profilname\(\) \? "Name ändern" : "Name festlegen"\}/);

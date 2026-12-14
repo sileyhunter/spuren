@@ -60,9 +60,9 @@ test("Antwort lesen: Tage mit Note, fehlende Werte bleiben unbekannt; unlesbar g
 });
 
 test("Anfrage: nur ein auf 1 km gerundeter Punkt, Tageswerte, 10 Tage; neu laden nach drei Stunden, anderem Ort, nicht nach einem Fehler", () => {
-  const u = WP.url(46.85123, 9.53219);
-  assert.match(u, /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=46\.85&longitude=9\.53&daily=/);
-  assert.match(u, /forecast_days=10/); assert.doesNotMatch(u, /46\.851|9\.532/);
+  const u = WP.url(47.37654, 8.54321);   // leck-ok: erfundene Koordinaten
+  assert.match(u, /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=47\.38&longitude=8\.54&daily=/);
+  assert.match(u, /forecast_days=10/); assert.doesNotMatch(u, /47\.376|8\.543/);
   const c = { t: 1000000, lat: 46.85, lon: 9.53, tage: { "2027-06-07": { n: 80 } } }, ort = { lat: 46.851, lon: 9.532 };
   assert.equal(WP.neuLaden(c, 1000000 + 60000, ort, 0), false);
   assert.equal(WP.neuLaden(c, 1000000 + 4 * 3600 * 1000, ort, 0), true);

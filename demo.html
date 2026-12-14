@@ -2406,6 +2406,10 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     try { if (window.V55 && window.V55.standAktualisieren) window.V55.standAktualisieren(); } catch (e) {}
     if (Date.now() - letztePruefung > 180000) { letztePruefung = Date.now(); neuePruefen(); }
   });
+  /* V9.99.78 datei-pruefen-1.0: offensichtlich beschädigte oder unsinnige data.enc.json erkennen (Form, nicht der Inhalt): dann keine Passwort-Meldung und keine
+     Ableitung mit unsinniger Rundenzahl (eine riesige Zahl würde die Seite lange blockieren). Ein einzelnes verändertes Zeichen bleibt von einem falschen Passwort nicht unterscheidbar. */
+  const dateiKaputt = () => !payload || typeof payload.ct !== "string" || payload.ct.length < 40 || typeof payload.salt !== "string" || payload.salt.length < 8
+    || typeof payload.iv !== "string" || payload.iv.length < 8 || !Number.isInteger(payload.iter) || payload.iter < 1000 || payload.iter > 5000000;
   const derive = async (pw) => {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64d(payload.salt), iterations: payload.iter, hash: "SHA-256" }, base, 256));
@@ -2448,7 +2452,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
     let saved = null;
     try { saved = localStorage.getItem("sf.key"); } catch (e) {}
     if (saved) {
-      try { start(await open(b64d(saved)), b64d(saved)); return; } catch (e) { try { localStorage.removeItem("sf.key"); } catch (e2) {} }
+      try { start(await open(b64d(saved)), b64d(saved)); return; } catch (e) { if (!dateiKaputt()) { try { localStorage.removeItem("sf.key"); } catch (e2) {} } }      // V9.99.78: bei offensichtlich beschädigter Datei bleibt der gemerkte Schlüssel
     }
     document.getElementById("lock").hidden = false;
     document.getElementById("lock-pw").focus();
@@ -2457,6 +2461,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
       const msg = document.getElementById("lock-msg");
       msg.textContent = "Entschlüssle …";
       try {
+        if (dateiKaputt()) { msg.textContent = "Die Datendatei (data.enc.json) ist beschädigt oder unvollständig. Das liegt nicht am Passwort. Sicherung zurückholen: Anleitung «Datensicherung»."; return; }
         const raw = await derive(document.getElementById("lock-pw").value.trim());
         const data = await open(raw);
         if (document.getElementById("lock-keep").checked) { try { localStorage.setItem("sf.key", b64e(raw)); } catch (e2) {} }

@@ -9,8 +9,18 @@ Aufruf (Passwort nur aus dem Auftrag, nie ausgeben):
 Geprüft (getrackte und neue, nicht ignorierte Dateien): Aktivitäts- und Workout-IDs, Zonentexte und Zonengrenzen (mehrere einer Skala in einer Zeile), Schwellen (LT1/LT2, FTP, LTHR)
 neben ihrem Stichwort, Distanzen mit Datum, Testtermine und Abwesenheiten mit Datum, E-Mail-Adressen. Ausgenommen: verschlüsselte
 Dateien (data.enc.json, serien/, eingang/), Bilder und die BRouter-Testdaten (tests/fixtures/, OSM-Testgebiet).
+
+V9.99.78 leck-pruefer-2.0 – zusätzlich ein Teil OHNE Passwort und OHNE echte Daten (läuft in jeder Sitzung):
+  python3 -I tools/leck_pruefen.py --ohne-daten      Muster: Zugangsschlüssel (GitHub, Cloud, JWT, private Schlüssel), Telefonnummern,
+                                                     AHV-Nummern, IBAN, hausgenaue Koordinaten, E-Mail-Adressen; dazu Wörter aus
+                                                     SPUREN_LECK_WOERTER (kommagetrennt, nur im Arbeitsspeicher; z. B. Namen, Strasse) und Teile von SPUREN_PW,
+                                                     falls gesetzt (Teile ab 4 Zeichen; nie ausgegeben).
+  python3 -I tools/leck_pruefen.py --selbsttest      prüft die Muster an erfundenen Beispielen
+  Mit echten Daten (work/data.json) läuft dieser Teil zusätzlich, und `config.leck_woerter` (Liste, nur verschlüsselt in den Daten) wird wie
+  SPUREN_LECK_WOERTER behandelt. Ausgabe immer nur Datei:Zeile und Art, nie der Wert.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -144,10 +154,121 @@ def pruefen(datei, text, M):
     return funde
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# V9.99.78 leck-pruefer-2.0: Muster ohne Daten und ohne Passwort
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+MUSTER = [
+    ("GitHub-Zugangsschlüssel", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}")),
+    ("Zugangsschlüssel (API/Cloud/Chat)", re.compile(r"\bsk-[A-Za-z0-9_-]{24,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("JWT/Bearer-Token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}")),
+    ("privater Schlüssel", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY")),
+    ("Telefonnummer", re.compile(r"(?<![\w.])(?:\+41|0041)[ ]?\(?0?\)?[ ]?\d{2}[ ]?\d{3}[ ]?\d{2}[ ]?\d{2}(?!\d)|(?<![\w.,:/-])0[1-9]\d[ ]\d{3}[ ]\d{2}[ ]\d{2}(?!\d)")),
+    ("AHV-Nummer", re.compile(r"\b756\.\d{4}\.\d{4}\.\d{2}\b")),
+    ("IBAN", re.compile(r"\b[A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){3,6}(?: ?[0-9A-Z]{1,4})?\b(?<=\d)")),
+    # hausgenau = mindestens 5 Dezimalstellen, nicht nur Nullen nach der zweiten (runde Testwerte wie 47.010000 sind harmlos)
+    ("hausgenaue Koordinaten", re.compile(r"(?<![\w.])4[5-8]\.\d{2}(?!0+(?!\d))\d{3,}\s*[,;/ ]\s*-?[5-9]\.\d{2}(?!0+(?!\d))\d{3,}|(?<![\w.])[5-9]\.\d{2}(?!0+(?!\d))\d{3,}\s*[,;/ ]\s*4[5-8]\.\d{2}(?!0+(?!\d))\d{3,}")),
+]
+IBAN_FORM = re.compile(r"\b(?:CH|DE|AT|FR|IT|LI)\d{2}(?: ?\d{4}){3,5}(?: ?\d{1,4})?\b")   # nur gängige Länder, verhindert Zufallstreffer in Hex- und Base64-Text
+
+
+def _woerter_aus_umgebung(D=None):
+    ws = [w.strip() for w in (os.environ.get("SPUREN_LECK_WOERTER") or "").split(",")]
+    cfg = ((D or {}).get("config") or {}).get("leck_woerter")
+    if isinstance(cfg, list):
+        ws += [str(w).strip() for w in cfg]
+    return sorted({w for w in ws if len(w) >= 3}, key=str.lower)
+
+
+def _pw_teile():
+    pw = os.environ.get("SPUREN_PW") or ""
+    return [t for t in re.split(r"[\s\-_.,;:/]+", pw) if len(t) >= 4] + ([pw] if len(pw) >= 8 else [])
+
+
+def muster_pruefen(datei, text, woerter=(), pw_teile=()):
+    """Teil ohne Daten: Muster, Wörter aus der Umgebung, Teile des Seitenpassworts. Gibt (Datei, Zeile, Art) zurück, nie den Wert."""
+    funde = []
+    wr = re.compile("|".join(re.escape(w) for w in woerter), re.I) if woerter else None
+    for i, z in enumerate(text.splitlines(), 1):
+        for art, m in MUSTER:
+            if art == "hausgenaue Koordinaten" and "leck-ok: erfundene Koordinaten" in z:      # Test mit erfundenen Werten (nicht Chur)
+                continue
+            if art == "IBAN":
+                if IBAN_FORM.search(z):
+                    funde.append((datei, i, art))
+            elif m.search(z):
+                funde.append((datei, i, art))
+        if wr and wr.search(z):
+            funde.append((datei, i, "Wort aus der Liste verbotener Wörter (SPUREN_LECK_WOERTER / config.leck_woerter)"))
+        if pw_teile and any(t in z for t in pw_teile):
+            funde.append((datei, i, "Teil des Seitenpassworts"))
+        if "@" in z:
+            for e in EMAIL.findall(z):
+                if e.lower() not in EMAIL_OK and not e.lower().endswith(EMAIL_DOMAIN_OK):
+                    funde.append((datei, i, "E-Mail-Adresse"))
+    return funde
+
+
+SELBST = {"tools/leck_pruefen.py"}      # enthält die erfundenen Beispiele des Selbsttests (sonst Fund bei sich selbst)
+
+
+def getrackte_dateien():
+    return [f for f in subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], capture_output=True, text=True, check=True).stdout.splitlines() if not AUSNAHMEN.search(f) and f not in SELBST]
+
+
+def ohne_daten(D=None):
+    woerter, teile, funde = _woerter_aus_umgebung(D), _pw_teile(), []
+    dateien = getrackte_dateien()
+    for f in dateien:
+        try:
+            text = open(f, encoding="utf-8").read()
+        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+            continue
+        funde += muster_pruefen(f, text, woerter, teile)
+    for f, i, art in funde:
+        print(f"{f}:{i}: {art}")
+    print(f"LECK-PRÜFUNG OHNE DATEN: {'bestanden' if not funde else f'{len(funde)} Fund(e)'} ({len(dateien)} Dateien; {len(woerter)} Wörter, {len(teile)} Passwortteile geprüft; Werte nie ausgegeben)")
+    return funde
+
+
+def selbsttest():
+    """Erfundene Beispiele: die Muster müssen treffen, und harmloser Text darf nicht treffen. Die Beispiele werden erst hier zusammengesetzt (kein Fund im Code)."""
+    pos = {
+        "GitHub-Zugangsschlüssel": ["token = " + "gh" + "p_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8", "github" + "_pat_" + "11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz"],
+        "Zugangsschlüssel (API/Cloud/Chat)": ["key: " + "sk" + "-" + "abcdefghijklmnopqrstuvwxyz0123", "AK" + "IA" + "ABCDEFGHIJKLMNOP"],
+        "JWT/Bearer-Token": ["Bearer " + "ey" + "JhbGciOiJIUzI1NiJ9" + "." + "ey" + "JzdWIiOiIxMjM0NTY3ODkwIn0" + "." + "abcdef12345"],
+        "privater Schlüssel": ["-----" + "BEGIN OPENSSH PRIV" + "ATE KEY-----"],
+        "Telefonnummer": ["Tel. +41 79 123 45 67", "Tel 081 123 45 67", "00" + "41 79 123 45 67"],
+        "AHV-Nummer": ["AHV 756." + "1234.5678.97"],
+        "IBAN": ["IBAN CH93 " + "0076 2011 6238 5295 7"],
+        "hausgenaue Koordinaten": ["46.84930, 9.53130", "9.531301 46.849302"],
+    }
+    neg = ["Chur, Rennrad 46.85, 9.53 (gerundet)", "Zonen 240 W, 4:30/km, 148 bpm", "Telefon: 1 2 3", "Version 9.99.55 vom 2026-12-13", "tests/fixtures/brouter.json",
+           "ct: " + "A" * 60, "0 12 345 67 89 Bytes", "https://example.org/a?b=1&c=2", "sha256 " + "0123456789abcdef" * 4]
+    fehler = []
+    for art, beispiele in pos.items():
+        for b in beispiele:
+            if art not in {a for _, _, a in muster_pruefen("x", b)}:
+                fehler.append(f"nicht erkannt: {art}")
+    for b in neg:
+        g = muster_pruefen("x", b)
+        if g:
+            fehler.append(f"falscher Alarm: {g[0][2]}")
+    if "Wort" not in " ".join(a for _, _, a in muster_pruefen("x", "Der Hundeführer Mustermann wohnt hier", ["mustermann"])):
+        fehler.append("Wortliste wirkt nicht")
+    if "Teil des Seitenpassworts" not in {a for _, _, a in muster_pruefen("x", "abc Zq9x-Test abc", [], ["Zq9x"])}:
+        fehler.append("Passwortteil wird nicht erkannt")
+    if "E-Mail-Adresse" not in {a for _, _, a in muster_pruefen("x", "mail: erfunden.person@beispiel-mail.ch")}:
+        fehler.append("E-Mail wird nicht erkannt")
+    for f in fehler:
+        print("SELBSTTEST:", f)
+    print(f"LECK-PRÜFER SELBSTTEST: {'bestanden' if not fehler else str(len(fehler)) + ' Fehler'}")
+    return 1 if fehler else 0
+
+
 def main(pfad):
     D = json.load(open(pfad, encoding="utf-8"))
     M = merkmale(D)
-    dateien = [f for f in subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], capture_output=True, text=True, check=True).stdout.splitlines() if not AUSNAHMEN.search(f)]
+    dateien = getrackte_dateien()
     funde = []
     for f in dateien:
         try:
@@ -158,8 +279,16 @@ def main(pfad):
     for f, i, art in funde:
         print(f"{f}:{i}: {art}")
     print(f"LECK-PRÜFUNG: {'bestanden' if not funde else f'{len(funde)} Fund(e)'} ({len(dateien)} Dateien, Werte nie ausgegeben)")
-    return 1 if funde else 0
+    mus = ohne_daten(D)                                                      # V9.99.78: Muster, Wörter und Passwortteile laufen immer mit
+    return 1 if (funde or mus) else 0
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--selbsttest":
+        sys.exit(selbsttest())
+    if len(sys.argv) > 1 and sys.argv[1] == "--ohne-daten":
+        sys.exit(1 if ohne_daten() else 0)
+    if len(sys.argv) < 2:
+        print("Aufruf: python3 -I tools/leck_pruefen.py work/data.json | --ohne-daten | --selbsttest")
+        sys.exit(2)
     sys.exit(main(sys.argv[1]))

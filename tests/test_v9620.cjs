@@ -2,6 +2,7 @@
 // Alle Zonen und Werte der Prüfungen sind erfunden (keine persönlichen Werte im öffentlichen Repository). Aufruf: node --test tests/test_v9620.cjs
 "use strict";
 const test = require("node:test");
+const LW = require("./leck_woerter.cjs");      // persönliche Wörter nur aus der Sitzung (V9.99.78), nie im Code
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -147,7 +148,7 @@ test("Version und Abnahme nachgeführt: Cache, CHANGELOG, offen Nr. 262, Anleitu
 });
 
 test("Keine echten Werte in den neuen Teilen (Testdaten erfunden, kein Name, kein Ort)", () => {
-  for (const f of ["js/v64.js", "js/v73.js", "js/v64-ui.js", "tools/schwellen.py", "tools/workouts.py"]) assert.ok(!/Deplazes|Chur\b|giacometti/i.test(R(f)), f);
+  for (const f of ["js/v64.js", "js/v73.js", "js/v64-ui.js", "tools/schwellen.py", "tools/workouts.py"]) assert.ok(!/Chur\b/i.test(R(f)) && !LW.muster().test(R(f)), f);
   const neu = R("css/v6.css").split("V9.62.0 stufentest-vorlage-1.0")[1];
   assert.ok(neu && !/#[0-9a-fA-F]{3,8}\b/.test(neu) && !/rgba?\(/.test(neu), "CSS nur mit Variablen");
 });
