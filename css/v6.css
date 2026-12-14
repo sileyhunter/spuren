@@ -5,6 +5,7 @@
    ====================================================================================================================== */
 :root {
   --wl-heute: #c9430a; --wl-heute-fg: #fff;   /* V9.99.41 heute-enduco-1.0: der orange Kreis um den heutigen Wochentag (wie bisher #c9430a, vorher fest in .wl-tag.heute .wl-d) */
+  --massstab: 1;   /* V9.99.73 massstab-430-1.0: Faktor für den Analyse-Tab und die Blätter Training Status, Trainingsdaten, Check-in und Monitoring; 1,094 ab 428 px Breite (iPhone Plus und Max), 1,05 ab 414 px, sonst 1 */
   --tb-grau: #6c6c6c; --tb-blau: #54a9fe; --tb-gruen: #60d275; --tb-orange: #fd9d39; --tb-rot: #e02c2c;   /* trainingseffekt-1.1: Skala von Garmin Connect, im Bildschirmfoto vom 5.12.2026 gemessen; in dunkel und hell gleich */
   /* Intensität (eigene Töne, ähnlich der Vorlage; Z2 nahe #4E66FF, abgestimmt auf das Blau der Seite) */
   /* V9.3 woche-look-1.0: Werte aus dem Screenshot der Vorlage gemessen (Auftrag «Woche wie Enduco», W2) – Z1 #5445da, Z2 #5365f6 (hell #82aff6),
@@ -3782,3 +3783,22 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 .pe-tage { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .pe-tage button { min-height: 50px; border: 0; border-radius: 14px; background: var(--surface-2); font-size: 16px; font-weight: 700; }
 .pe-tage button[aria-checked="true"], .pe-tage button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+
+/* ---------- V9.99.73 massstab-430-1.0: Analyse-Tab und die Blätter Training Status, Sportwahl, Trainingsdaten, Check-in und Monitoring im Massstab ×1,094.
+   Die enduco-Bilder stammen von einem iPhone mit 430 pt Breite (1290 Pixel), die Masse waren bisher mit 393 pt gerechnet (444/393 Bildpunkte je Punkt statt 444/430): alles war 9 % zu klein.
+   Statt jede Zahl umzurechnen, wird der Inhalt mit zoom skaliert (Schrift, Abstände, Symbole, Diagramme, Tippflächen zusammen; die Breite bleibt die des Telefons).
+   Der Faktor wächst mit der Breite, damit die Inhaltsbreite nie unter 393 px fällt (auf 430 px: 1,094 → 393 px; auf 414 px: 1,05; schmaler: 1, wie bisher getestet). Das Blatt selbst (Rahmen, Griff, Ziehen,
+   Höhe) bleibt unskaliert, nur sein Innenabstand wird mitgerechnet. Nur auf dem Telefon (bis 700 px), nur Variablen. ---------- */
+@media (min-width: 414px) and (max-width: 700px) { :root { --massstab: 1.05; } }
+@media (min-width: 428px) and (max-width: 700px) { :root { --massstab: 1.094; } }
+@media (max-width: 700px) {
+  #view-analyse { zoom: var(--massstab); }
+  #v59-ov:is([data-art="status-verlauf"], [data-art="sport-wahl"], [data-art="trainingsdaten"], [data-art="checkin-ueb"], [data-art="checkin-wert"], [data-art="checkin"], [data-art="monitoring"]) > .te-box > *, #v59-ov:is([data-art="status-verlauf"], [data-art="sport-wahl"], [data-art="trainingsdaten"], [data-art="checkin-ueb"], [data-art="checkin-wert"], [data-art="checkin"], [data-art="monitoring"]) > .te-box::before { zoom: var(--massstab); }
+  #v59-ov:is([data-art="status-verlauf"], [data-art="sport-wahl"], [data-art="trainingsdaten"], [data-art="checkin-ueb"], [data-art="checkin-wert"], [data-art="checkin"], [data-art="monitoring"]) > .te-box { padding: calc(12px * var(--massstab)) calc(18px * var(--massstab)) calc(16px * var(--massstab) + var(--sa-unten)); }
+  #view-analyse .v7-k-zahlen b { font-size: clamp(16px, calc(4.6vw / var(--massstab)), 21px); }   /* vw wächst unter zoom ein zweites Mal mit: durch den Faktor teilen, sichtbar bleibt 4,6 vw */
+}
+@media (min-width: 428px) and (max-width: 700px) {   /* Feinabgleich Check-in-Übersicht auf 430 pt: Abstand oben +1, Einleitung → Karte +2, Beschriftung → Wertkarten +1 (Summe der Rundungen, enduco 006) */
+  #v59-ov[data-art="checkin-ueb"] > .te-box { padding-top: calc(13px * var(--massstab)); }
+  #v59-ov[data-art="checkin-ueb"] .cu-intro { margin-bottom: 21px; }
+  #v59-ov[data-art="checkin-ueb"] .cu-ueb { margin-bottom: 5px; }
+}

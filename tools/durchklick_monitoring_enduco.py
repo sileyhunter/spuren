@@ -1,5 +1,5 @@
 """Durchklick-Test Blatt «Monitoring» im Massstab von enduco (V9.99.68, monitoring-enduco-1.0, Etappe D «Analyse-Blätter wie enduco»):
-Chrome headless gegen demo.html (iPhone-Format 393 × 852, erfundene Demo-Daten, dunkel und hell).
+Chrome headless gegen demo.html (iPhone-Format 430 × 932, erfundene Demo-Daten, dunkel und hell).
 
 Aufruf im Repository: python3 -I tools/durchklick_monitoring_enduco.py [Ordner für Bilder]
 Geprüft wird:
@@ -22,6 +22,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import sync_playwright
 
+Z = 1.094   # V9.99.88 massstab-430-1.0: auf 430 Punkte Breite sind Analyse und Blätter mit zoom um 1,094 skaliert; Rechtecke (getBoundingClientRect) sind sichtbare Punkte, berechnete Schriftgrössen bleiben unskaliert
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BILDER = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("/tmp/durchklick_monitoring_enduco")
 BILDER.mkdir(parents=True, exist_ok=True)
@@ -121,7 +122,7 @@ def main():
             else:
                 route.abort()
 
-        def neue_seite(farbe="dark", breite=393, hoehe=852, leer=False):
+        def neue_seite(farbe="dark", breite=430, hoehe=932, leer=False):
             ctx = br.new_context(viewport={"width": breite, "height": hoehe}, color_scheme=farbe, service_workers="block", timezone_id="Europe/Zurich", locale="de-CH", device_scale_factor=1)
             s = ctx.new_page()
             s.on("console", lambda m: konsole.append(m.text) if m.type == "error" and "ERR_FAILED" not in m.text and "Failed to load resource" not in m.text else None)
@@ -253,23 +254,23 @@ def main():
             gv: ov.querySelectorAll('.er-gv').length, ax: ov.querySelectorAll('.er-xl').length, h3: ov.querySelectorAll('.mo-erkl h3').length,
             kartenfarbe: getComputedStyle(q('.mo-erkl')).backgroundColor, blattfarbe: getComputedStyle(box).backgroundColor };
         }""")
-        # Sollwerte aus den enduco-Bildern 9765/9767 (1290 × 2796, Faktor 0,3047 auf 393 Punkte): Titel → Knöpfe 24,4; Knöpfe → Pfeile 40,4; Pfeile → Mitte erste Zeile 65,2; Zeilenabstand 40,4;
+        # Sollwerte aus den enduco-Bildern 9765/9767 (1290 × 2796 = 430 × 932 Punkte, Faktor 1/3; die Zahlen unten sind die alten Werte auf 393 Punkte, der Test rechnet sie mit Z = 1,094 auf 430 um): Titel → Knöpfe 24,4; Knöpfe → Pfeile 40,4; Pfeile → Mitte erste Zeile 65,2; Zeilenabstand 40,4;
         # Mitte dritte Zeile → Mitte «Trainingslast» 41,4; Mitte «Trainingslast» → Rahmenoberkante 33,8; Rahmen 206,9 hoch; Rahmenunterkante → Karte 73,4
         pruefe("Titel 18, Knöpfe 11,5 und 26 hoch (Rahmen 30), Name 13,5, Zahl 20, Veränderung 11,5, Beschriftung 11, Trainingslast-Zahl 20, Achsen 10",
-               L["schrift"]["titel"] == "18px" and L["schrift"]["knopf"] == "11.5px" and nah(L["schrift"]["knopfH"], 26, 1) and L["schrift"]["name"] == "13.5px" and L["schrift"]["zahl"] == "20px"
+               L["schrift"]["titel"] == "18px" and L["schrift"]["knopf"] == "11.5px" and nah(L["schrift"]["knopfH"], 26 * Z, 1) and L["schrift"]["name"] == "13.5px" and L["schrift"]["zahl"] == "20px"
                and L["schrift"]["delta"] == "11.5px" and L["schrift"]["tlk"] == "11px" and L["schrift"]["tlzahl"] == "20px" and L["schrift"]["yr"] == "10px" and L["schrift"]["xl"] == "10px", str(L["schrift"]))
         pruefe("Achsenbeschriftung nicht fett und grau (wie enduco)", L["schrift"]["yrW"] == "400" and L["schrift"]["yrFill"] != "rgb(252, 252, 252)", f"{L['schrift']['yrW']} {L['schrift']['yrFill']}")
-        pruefe("Titel → Knöpfe 24 (±3)", nah(L["seg"]["top"] - L["titel"]["mitte"], 24.4), f"{L['seg']['top'] - L['titel']['mitte']:.1f}")
-        pruefe("Knöpfe → Pfeile 40 (±3)", nah(L["nav"]["top"] - L["seg"]["top"], 40.4), f"{L['nav']['top'] - L['seg']['top']:.1f}")
-        pruefe("Pfeile → Mitte der ersten Zeile 65 (±3)", nah(L["zeilen"][0]["mitte"] - L["nav"]["top"], 65.2), f"{L['zeilen'][0]['mitte'] - L['nav']['top']:.1f}")
-        pruefe("drei Zeilen, je 40 hoch, im Abstand 40 (±1)", len(L["zeilen"]) == 3 and all(nah(z["h"], 40, 1) for z in L["zeilen"]) and nah(L["zeilen"][1]["top"] - L["zeilen"][0]["top"], 40.4, 1) and nah(L["zeilen"][2]["top"] - L["zeilen"][1]["top"], 40.4, 1),
+        pruefe("Titel → Knöpfe 24 (±3)", nah(L["seg"]["top"] - L["titel"]["mitte"], 24.4 * Z), f"{L['seg']['top'] - L['titel']['mitte']:.1f}")
+        pruefe("Knöpfe → Pfeile 40 (±3)", nah(L["nav"]["top"] - L["seg"]["top"], 40.4 * Z), f"{L['nav']['top'] - L['seg']['top']:.1f}")
+        pruefe("Pfeile → Mitte der ersten Zeile 65 (±3)", nah(L["zeilen"][0]["mitte"] - L["nav"]["top"], 65.2 * Z), f"{L['zeilen'][0]['mitte'] - L['nav']['top']:.1f}")
+        pruefe("drei Zeilen, je 40 hoch, im Abstand 40 (±1)", len(L["zeilen"]) == 3 and all(nah(z["h"], 40 * Z, 1) for z in L["zeilen"]) and nah(L["zeilen"][1]["top"] - L["zeilen"][0]["top"], 40.4 * Z, 1) and nah(L["zeilen"][2]["top"] - L["zeilen"][1]["top"], 40.4 * Z, 1),
                str([(round(z["top"]), round(z["h"])) for z in L["zeilen"]]))
-        pruefe("Mitte dritte Zeile → «Trainingslast» 41 (±3)", nah(L["tlk"]["mitte"] - L["zeilen"][2]["mitte"], 41.4), f"{L['tlk']['mitte'] - L['zeilen'][2]['mitte']:.1f}")
-        rahmen_oben, rahmen_unten = L["svg"]["top"] + MV["ta"], L["svg"]["top"] + MV["bb"]
-        pruefe("«Trainingslast» → Rahmenoberkante der Grafik 34 (±3)", nah(rahmen_oben - L["tlk"]["mitte"], 33.8), f"{rahmen_oben - L['tlk']['mitte']:.1f}")
-        pruefe("Rahmen der Grafik 206 hoch (±3)", nah(rahmen_unten - rahmen_oben, 206.9), f"{rahmen_unten - rahmen_oben:.1f}")
-        pruefe("Rahmenunterkante → Erklärkarte 73 (±3)", nah(L["karte"]["top"] - rahmen_unten, 73.4), f"{L['karte']['top'] - rahmen_unten:.1f}")
-        pruefe("Grafik so breit wie das Blatt (abzüglich Rand)", L["plot"]["w"] >= L["boxW"] - 40 and L["svg"]["w"] >= 340, f"{L['plot']['w']} {L['boxW']}")
+        pruefe("Mitte dritte Zeile → «Trainingslast» 41 (±3)", nah(L["tlk"]["mitte"] - L["zeilen"][2]["mitte"], 41.4 * Z), f"{L['tlk']['mitte'] - L['zeilen'][2]['mitte']:.1f}")
+        rahmen_oben, rahmen_unten = L["svg"]["top"] + MV["ta"] * Z, L["svg"]["top"] + MV["bb"] * Z
+        pruefe("«Trainingslast» → Rahmenoberkante der Grafik 34 (±3)", nah(rahmen_oben - L["tlk"]["mitte"], 33.8 * Z), f"{rahmen_oben - L['tlk']['mitte']:.1f}")
+        pruefe("Rahmen der Grafik 206 hoch (±3)", nah(rahmen_unten - rahmen_oben, 206.9 * Z), f"{rahmen_unten - rahmen_oben:.1f}")
+        pruefe("Rahmenunterkante → Erklärkarte 73 (±3)", nah(L["karte"]["top"] - rahmen_unten, 73.4 * Z), f"{L['karte']['top'] - rahmen_unten:.1f}")
+        pruefe("Grafik so breit wie das Blatt (abzüglich Rand)", L["plot"]["w"] >= L["boxW"] - 48 and L["svg"]["w"] >= 340, f"{L['plot']['w']} {L['boxW']}")
         pruefe("Reihenfolge in der Zeile: Punkt, Name, Zahl, Veränderung; Veränderung rechts nicht am Rand abgeschnitten",
                all(x["p"] < x["n"] < x["w"] < x["d"] < x["r"] for x in L["x"]), str(L["x"]))
         pruefe("Veränderung in der Farbe der Reihe (wie der Punkt)", all(f["punkt"] == f["delta"] for f in L["farben"]), str(L["farben"]))

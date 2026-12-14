@@ -24,6 +24,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import sync_playwright
 
+Z = 1.094   # V9.99.88 massstab-430-1.0: Analyse und Blätter sind mit zoom um 1,094 skaliert; Rechtecke (getBoundingClientRect) sind sichtbare Punkte, berechnete Schriftgrössen bleiben unskaliert
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BILDER = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("/tmp/durchklick_status_blatt")
 BILDER.mkdir(parents=True, exist_ok=True)
@@ -139,7 +140,7 @@ def main():
             s.wait_for_selector("#v59-ov .sv-plot", timeout=5000)
             s.wait_for_timeout(150)
 
-        ctx = br.new_context(viewport={"width": 393, "height": 852}, color_scheme="dark", service_workers="block", timezone_id="Europe/Zurich", locale="de-CH", device_scale_factor=2, has_touch=True)
+        ctx = br.new_context(viewport={"width": 430, "height": 932}, color_scheme="dark", service_workers="block", timezone_id="Europe/Zurich", locale="de-CH", device_scale_factor=2, has_touch=True)
         s = neue_seite(ctx)
         daten = s.evaluate("() => { const C = V5UI.C; return { heute: C.iso(C.today), einheiten: C.D.activities.filter((a) => a.date).map((a) => ({ date: a.date, tss: a.tss || 0, sport: a.sport })) }; }")
         heute, einheiten = daten["heute"], daten["einheiten"]
@@ -158,9 +159,9 @@ def main():
             hg: getComputedStyle(box).backgroundImage, ueber: box.scrollWidth - box.clientWidth, zeile: q('#v59-ov .sv-zeile').getBoundingClientRect().height };
         }""")
         pruefe("Titel 18 px", mass["titel"] == 18, str(mass["titel"]))
-        pruefe("Umschalter 1M/3M/6M/1J: Knopf 26 px (im Rahmen 30)", 26 <= mass["zrH"] <= 27, str(mass["zrH"]))
-        pruefe("Pfeile ‹ › 32 × 32 px", abs(mass["pfeilH"] - 32) < 1 and abs(mass["pfeilB"] - 32) < 1, f"{mass['pfeilB']}×{mass['pfeilH']}")
-        pruefe("Kennzahl 20 px, Diagramm 210 px hoch, Pille 50 px", mass["wert"] == 20 and abs(mass["plot"] - 210) < 1 and abs(mass["pille"] - 50) < 1, str(mass))
+        pruefe("Umschalter 1M/3M/6M/1J: Knopf 26 px (im Rahmen 30), Massstab ×1,094", abs(mass["zrH"] - 26 * Z) < 1, str(mass["zrH"]))
+        pruefe("Pfeile ‹ › 32 × 32 px (Massstab ×1,094)", abs(mass["pfeilH"] - 32 * Z) < 1 and abs(mass["pfeilB"] - 32 * Z) < 1, f"{mass['pfeilB']}×{mass['pfeilH']}")
+        pruefe("Kennzahl 20 px, Diagramm 210 px hoch, Pille 50 px (Massstab ×1,094)", mass["wert"] == 20 and abs(mass["plot"] - 210 * Z) < 1 and abs(mass["pille"] - 50 * Z) < 1, str(mass))
         pruefe("Kopfstreifen: --sv-kopfh gesetzt und gleich der gemessenen Höhe (±1 px), Verlauf am Blatt", mass["kopfh"].endswith("px") and abs(int(mass["kopfh"][:-2]) - mass["erwartet"]) <= 1 and "linear-gradient" in mass["hg"], f"{mass['kopfh']} / {mass['erwartet']}")
         pruefe("Streifenhöhe plausibel (Titel, Umschalter, Pfeile, Datum: 100 bis 220 px)", 100 <= mass["erwartet"] <= 220, str(mass["erwartet"]))
         pruefe("Liste: Zeile höchstens 40 px hoch (enduco-Dichte)", mass["zeile"] <= 40, str(mass["zeile"]))

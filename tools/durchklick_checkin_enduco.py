@@ -21,6 +21,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import sync_playwright
 
+Z = 1.094   # V9.99.88 massstab-430-1.0: auf 430 Punkte Breite sind Analyse und Blätter mit zoom um 1,094 skaliert; Rechtecke (getBoundingClientRect) sind sichtbare Punkte, berechnete Schriftgrössen bleiben unskaliert
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BILDER = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("/tmp/durchklick_checkin_enduco")
 BILDER.mkdir(parents=True, exist_ok=True)
@@ -81,7 +82,7 @@ def main():
             else:
                 route.abort()
 
-        def neue_seite(farbe="dark", breite=393, hoehe=852):
+        def neue_seite(farbe="dark", breite=430, hoehe=932):
             ctx = br.new_context(viewport={"width": breite, "height": hoehe}, color_scheme=farbe, service_workers="block", timezone_id="Europe/Zurich", locale="de-CH", device_scale_factor=1)
             s = ctx.new_page()
             s.on("console", lambda m: konsole.append(m.text) if m.type == "error" and "ERR_FAILED" not in m.text and "Failed to load resource" not in m.text else None)
@@ -146,17 +147,17 @@ def main():
           return { titel: px(cs('.blatt-titel h2').fontSize), svgW: q('.blatt-titel > svg').getBoundingClientRect().width, svgBg: cs('.blatt-titel > svg').backgroundColor, intro: px(cs('.cu-intro').fontSize), introFarbe: cs('.cu-intro').color,
             titelFarbe: getComputedStyle(document.documentElement).getPropertyValue('--tx-titel').trim(), gross: px(cs('.cu-gross').fontSize), plot: q('.cu-plot').getBoundingClientRect().height, kopf: px(cs('.cu-ueb').fontSize), kopfW: cs('.cu-ueb').fontWeight,
             wk: [...document.querySelectorAll('#v59-ov .cu-wk')].map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.height]), wkn: px(cs('.cu-wk-n').fontSize), chip: px(cs('.cu-chip').fontSize), ueber: document.querySelector('#v59-ov .te-box').scrollWidth - document.querySelector('#v59-ov .te-box').clientWidth }; }""")
-        pruefe("Titel 18 px, Symbol 32 px ohne Kreis (Hintergrund durchsichtig)", m["titel"] == 18 and abs(m["svgW"] - 32) < 1 and m["svgBg"] in ("rgba(0, 0, 0, 0)", "transparent"), str(m["svgW"]) + m["svgBg"])
-        pruefe("Einleitung 14 px; Summe und Werte 20 px; Beschriftung 11 px fett; Chip 11 px; Verlauf 90 px hoch", m["intro"] == 14 and m["gross"] == 20 and m["wkn"] == 20 and m["kopf"] == 11 and m["kopfW"] == "700" and m["chip"] == 11 and abs(m["plot"] - 90) < 1, str(m))
+        pruefe("Titel 18 px, Symbol 32 px ohne Kreis (Hintergrund durchsichtig)", m["titel"] == 18 and abs(m["svgW"] - 32 * Z) < 1 and m["svgBg"] in ("rgba(0, 0, 0, 0)", "transparent"), str(m["svgW"]) + m["svgBg"])
+        pruefe("Einleitung 14 px; Summe und Werte 20 px; Beschriftung 11 px fett; Chip 11 px; Verlauf 90 px hoch", m["intro"] == 14 and m["gross"] == 20 and m["wkn"] == 20 and m["kopf"] == 11 and m["kopfW"] == "700" and m["chip"] == 11 and abs(m["plot"] - 90 * Z) < 1, str(m))
         pruefe("Einleitung in Titelfarbe (--tx-titel)", "".join(c for c in m["introFarbe"] if c.isdigit() or c == ",").split(",")[:3] == [str(int(m["titelFarbe"][i:i + 2], 16)) for i in (1, 3, 5)], f"{m['introFarbe']} / {m['titelFarbe']}")
-        pruefe("fünf Wertkarten je 86 px hoch, Teilung 103", len(m["wk"]) == 5 and all(abs(h - 86) < 1.5 for _, h in m["wk"]) and all(abs((m["wk"][i + 1][0] - m["wk"][i][0]) - 103) < 1.5 for i in range(4)), str(m["wk"]))
+        pruefe("fünf Wertkarten je 86 px hoch, Teilung 103", len(m["wk"]) == 5 and all(abs(h - 86 * Z) < 1.5 for _, h in m["wk"]) and all(abs((m["wk"][i + 1][0] - m["wk"][i][0]) - 103 * Z) < 1.5 for i in range(4)), str(m["wk"]))
         pruefe("kein Überlauf nach rechts", m["ueber"] <= 1, str(m["ueber"]))
         L = {n: lage(s, sel) for n, sel in (("icon", ".blatt-titel > svg"), ("titel", ".blatt-titel h2"), ("intro", ".cu-intro"), ("karte", ".cu-karte"), ("kopf", ".cu-ueb"), ("wk1", ".cu-wk"))}
-        soll = {"icon": 68, "titel": 107, "karte": 247, "kopf": 466, "wk1": 489}
+        soll = {k: v * Z for k, v in {"icon": 68, "titel": 107, "karte": 247, "kopf": 466, "wk1": 489}.items()}
         pruefe("Lagen (±3 px) wie enduco 006: Symbol-Mitte 68, Titel-Mitte 107, Karte oben 247 (199 hoch), Beschriftung-Mitte 466, erste Wertkarte oben 489",
-               abs(L["icon"]["mitte"] - soll["icon"]) <= 3 and abs(L["titel"]["mitte"] - soll["titel"]) <= 3 and abs(L["karte"]["top"] - soll["karte"]) <= 3 and abs(L["karte"]["h"] - 199) <= 3
+               abs(L["icon"]["mitte"] - soll["icon"]) <= 3 and abs(L["titel"]["mitte"] - soll["titel"]) <= 3 and abs(L["karte"]["top"] - soll["karte"]) <= 3 and abs(L["karte"]["h"] - 199 * Z) <= 3
                and abs(L["kopf"]["mitte"] - soll["kopf"]) <= 3 and abs(L["wk1"]["top"] - soll["wk1"]) <= 3, str({k: (round(v["top"]), round(v["h"])) for k, v in L.items()}))
-        pruefe("Einleitung: erste Zeile in Höhe von enduco (Mitte 151 ±3)", abs(L["intro"]["top"] + 9.3 - 151.5) <= 3, str(round(L["intro"]["top"])))
+        pruefe("Einleitung: erste Zeile in Höhe von enduco (Mitte 151 ±3)", abs(L["intro"]["top"] + 9.3 * Z - 151.5 * Z) <= 3, str(round(L["intro"]["top"])))
 
         # Wert-Blatt «Schlaf»
         ov.locator('[data-ciw="schlaf"]').click()
@@ -240,7 +241,7 @@ def main():
         pruefe("leer: fünf Wertkarten mit «Keine Daten», ohne Chip und ohne Punkte", karten.count() == 5 and all(karten.nth(i).locator(".cu-wk-n").inner_text() == "Keine Daten" and karten.nth(i).locator(".cu-chip").count() == 0 and karten.nth(i).locator(".cu-mini .cu-d").count() == 0 for i in range(5)))
         pruefe("leer: Knopf «Check-in» (nicht «Bearbeiten»), kein NaN/undefined", "Check-in" in ov.locator('[data-ci="blatt"]').inner_text() and "Bearbeiten" not in ov.locator('[data-ci="blatt"]').inner_text() and not KEIN_MUELL.search(t0 + ov.inner_text()))
         ml = s.evaluate("() => { const b = document.querySelector('#v59-ov .te-box'); const k = document.querySelector('#v59-ov .cu-wk').getBoundingClientRect(); return [b.scrollWidth - b.clientWidth, k.height]; }")
-        pruefe("leer: Karten behalten die Höhe 86, kein Überlauf", ml[0] <= 1 and abs(ml[1] - 86) < 1.5, str(ml))
+        pruefe("leer: Karten behalten die Höhe 86, kein Überlauf", ml[0] <= 1 and abs(ml[1] - 86 * Z) < 1.5, str(ml))
         s.screenshot(path=str(BILDER / "leer-dunkel.png"))
         ov.locator('[data-ciw="schlaf"]').click()
         s.wait_for_selector("#v59-ov .cu-ueber", timeout=5000)

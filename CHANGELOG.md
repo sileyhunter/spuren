@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.99.88 · 14.12.2026 · Analyse-Tab und Blätter im Massstab von deinem Telefon (massstab-430-1.0)
+Silas am 14.12.2026 («Ja, überall ×1,094»): Die enduco-Bilder sind 1290 Pixel breit, also von einem iPhone mit 430 pt (dein Telefon). Die Seite rechnete bisher mit 393 pt, darum war alles im Analyse-Tab und in den Blättern Training Status, Sportwahl, Trainingsdaten, Check-in und Monitoring um 9 % zu klein gegenüber enduco. Gerechnet wird nichts Neues; die Darstellung wird skaliert.
+- **Wie:** CSS `zoom: var(--massstab)` auf `#view-analyse` und auf den Inhalt der sieben Blätter (der Blatt-Rahmen mit Höhe, Griff und Ziehen bleibt unskaliert, nur sein Innenabstand wird mitgerechnet). Schrift, Abstände, Symbole, Diagramme und Tippflächen wachsen zusammen.
+- **Faktor nach Breite:** 1,094 ab 428 px (dein Telefon: Inhaltsbreite 393 px), 1,05 ab 414 px, darunter 1 wie bisher (so wird der Inhalt auf kleineren Telefonen nie schmaler als zuvor geprüft). Nur auf dem Telefon (bis 700 px).
+- **Zahlen der Kacheln:** `4,6 vw` wuchs unter zoom ein zweites Mal mit (21,6 statt 19,8 px); jetzt durch den Faktor geteilt, sichtbar bleibt 4,6 vw.
+- **Feinabgleich Check-in-Übersicht (ab 428 px):** Abstand oben +1, Einleitung → Karte +2, Beschriftung → Wertkarten +1 px, damit die Lagen auf 430 pt innerhalb von 3 px zu enduco passen.
+- **Nicht skaliert:** alle anderen Ansichten (Heute, Plan, Kalender, Karte, Profil) und die Blätter anderer Etappen (Reaktionen, Ausdauer, Rennen, Schwimmen, Bestleistungen, Laktat, Intensität, Erholung, Entwicklung); sie behalten ihre Masse.
+- Neu: `tests/test_massstab_430.cjs` (7 Tests: nur Variablen, Faktor-Stufen, zoom nur auf dem Telefon und nicht auf dem Blatt-Rahmen, alle sieben Blatt-Arten gibt es, vw-Korrektur, Reihenfolge des Feinabgleichs, Klammern), `tools/durchklick_massstab.py` (86 Schritte: Faktor bei 430, 428, 414, 393, 375, 360 px, Inhaltsbreite, sichtbare Höhen, Rahmen unskaliert, Innenabstand, Kopfstreifen, Ø-Text, Klick in die Monitoring-Grafik wählt den richtigen Tag, Regler per Klick, Griff schliesst das Blatt, hell).
+- Geändert: die fünf Durchklicks der Etappen A–E laufen jetzt auf 430 × 932 und rechnen ihre Sollwerte mit ×1,094 (schmale Breiten 360 und 375 mit Faktor 1); `css/v6.css`, `sw.js` (`notebook-v99973-massstab-2026-12-14`), `demo.html`, Cache-Namen in den älteren Tests.
+
 ## V9.99.87 · 14.12.2026 · Plan: Planeinstellungen als kurze Liste wie enduco (planliste-schlank-1.0)
 Silas am 14.12.2026: «wenn du keine fragen hast kannst du weiter machen» (Chat 2, Etappe B, Vergleich mit enduco 9672–9679). Entschieden: Rennen, Trainingslager, Urlaub und die Sportarten stehen nur noch an einem Ort, unter «Plan verwalten» (Regel «jedes nur an einem Ort», V9.99.24); gerechnet wird nichts Neues.
 - **Planeinstellungen (Liste):** nur noch die sechs allgemeinen Zeilen Sportart, Standardwoche, Einzelne Woche («Eine Woche von Hand ändern»), Tage für lange Einheiten, Leistungstests und Garmin senden; die Zeilen Rennen, Trainingslager, Urlaub, Laufen, Rad, Schwimmen, Krafttraining und Trainingsumfang sind aus der Liste weg. Der Gang «Schritt für Schritt durchgehen» zeigt weiter alle.

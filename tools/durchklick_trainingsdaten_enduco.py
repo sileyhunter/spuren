@@ -21,6 +21,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import sync_playwright
 
+Z = 1.094   # V9.99.88 massstab-430-1.0: Blätter sind mit zoom um 1,094 skaliert; Rechtecke (getBoundingClientRect) sind sichtbare Punkte, berechnete Schriftgrössen bleiben unskaliert
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BILDER = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("/tmp/durchklick_trainingsdaten_enduco")
 BILDER.mkdir(parents=True, exist_ok=True)
@@ -163,7 +164,7 @@ def main():
             s.wait_for_selector("#v59-ov .td-plot", timeout=5000)
             s.wait_for_timeout(150)
 
-        ctx = br.new_context(viewport={"width": 393, "height": 852}, color_scheme="dark", service_workers="block", timezone_id="Europe/Zurich", locale="de-CH", device_scale_factor=2)
+        ctx = br.new_context(viewport={"width": 430, "height": 932}, color_scheme="dark", service_workers="block", timezone_id="Europe/Zurich", locale="de-CH", device_scale_factor=2)
         s = neue_seite(ctx)
         daten = s.evaluate("""() => { const C = V5UI.C; return { heute: C.iso(C.today), einheiten: C.D.activities.filter((a) => a.date).map((a) => ({ id: a.id, date: a.date, sport: a.sport, mv: typeof a.mv === 'number' ? a.mv : null,
           dur: typeof a.dur === 'number' ? a.dur : null, km: typeof a.km === 'number' ? a.km : null, hm: typeof a.hm === 'number' ? a.hm : null, tss: typeof a.tss === 'number' ? a.tss : null, start: a.start || '', name: a.name || '' })) }; }""")
@@ -181,10 +182,10 @@ def main():
             kopfh: box.style.getPropertyValue('--sv-kopfh'), erwartet: Math.round(nav.bottom - b.top + box.scrollTop + 10), hg: getComputedStyle(box).backgroundImage, ueber: box.scrollWidth - box.clientWidth };
         }""")
         pruefe("Titel 18 px", mass["titel"] == 18, str(mass["titel"]))
-        pruefe("Umschalter: Knopf 26 px hoch", 26 <= mass["zrH"] <= 27, str(mass["zrH"]))
-        pruefe("Pfeile ‹ › 32 × 32", abs(mass["pfeil"][0] - 32) < 1 and abs(mass["pfeil"][1] - 32) < 1, str(mass["pfeil"]))
-        pruefe("vier Kennzahlzeilen, je 40 px hoch, Teilung 42", len(mass["kzH"]) == 4 and all(abs(h - 40) < 1 for h in mass["kzH"]) and all(abs(t - 42) < 1 for t in mass["kzTeil"]), f"{mass['kzH']} {mass['kzTeil']}")
-        pruefe("Kennzahl 20 px, Kurve 205 px hoch, Rand rechts für die Zahlen 30 px (Kurve und Achse)", mass["wert"] == 20 and abs(mass["plot"] - 205) < 1 and abs(mass["rand"] - 30) < 2 and abs(mass["achsRand"] - 30) < 2, str(mass))
+        pruefe("Umschalter: Knopf 26 px hoch (Massstab ×1,094)", abs(mass["zrH"] - 26 * Z) < 1, str(mass["zrH"]))
+        pruefe("Pfeile ‹ › 32 × 32 (Massstab ×1,094)", abs(mass["pfeil"][0] - 32 * Z) < 1 and abs(mass["pfeil"][1] - 32 * Z) < 1, str(mass["pfeil"]))
+        pruefe("vier Kennzahlzeilen, je 40 px hoch, Teilung 42 (Massstab ×1,094)", len(mass["kzH"]) == 4 and all(abs(h - 40 * Z) < 1 for h in mass["kzH"]) and all(abs(t - 42 * Z) < 1 for t in mass["kzTeil"]), f"{mass['kzH']} {mass['kzTeil']}")
+        pruefe("Kennzahl 20 px, Kurve 205 px hoch, Rand rechts für die Zahlen 30 px (Kurve und Achse), Massstab ×1,094", mass["wert"] == 20 and abs(mass["plot"] - 205 * Z) < 1 and abs(mass["rand"] - 30 * Z) < 2 and abs(mass["achsRand"] - 30 * Z) < 2, str(mass))
         pruefe("Kopfstreifen: --sv-kopfh gleich der gemessenen Höhe (±1), Verlauf am Blatt", mass["kopfh"].endswith("px") and abs(int(mass["kopfh"][:-2]) - mass["erwartet"]) <= 1 and "linear-gradient" in mass["hg"], f"{mass['kopfh']} / {mass['erwartet']}")
         pruefe("Blatt läuft nicht über den Rand", mass["ueber"] <= 1, str(mass["ueber"]))
         s.screenshot(path=str(BILDER / "blatt-3m-dunkel.png"))
@@ -324,8 +325,8 @@ def main():
                 ov.locator(f'[data-td-zr="{z}"]').click()
                 s.wait_for_timeout(150)
                 r = s.evaluate("""() => [...document.querySelectorAll('#v59-ov .td-kz')].map((e) => { const p = e.querySelector('.td-pw'); return [e.getBoundingClientRect().height, p.scrollWidth > p.clientWidth + 1]; })""")
-                pruefe(f"Breite {breite}, {z}: vier Zeilen je 40 px, kein gekürzter Ø-Text", len(r) == 4 and all(abs(h - 40) < 1 and not k for h, k in r), str(r))
-        s.set_viewport_size({"width": 393, "height": 852})
+                pruefe(f"Breite {breite}, {z}: vier Zeilen je 40 px (auf schmalen Telefonen ohne Skalierung), kein gekürzter Ø-Text", len(r) == 4 and all(abs(h - 40) < 1 and not k for h, k in r), str(r))
+        s.set_viewport_size({"width": 430, "height": 932})
         s.wait_for_timeout(200)
 
         # Sportwahl und Zurück
