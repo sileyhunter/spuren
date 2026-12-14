@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.99.81 · 14.12.2026 · Kalender: Tagesblatt kompakter wie enduco (kalender-tagesblatt-1.0)
+Silas am 14.12.2026: «wenn keine fragen weiter» (Chat 3, Etappe C, Vergleich mit enduco 028 und 029). Gerechnet wird nichts Neues; geändert ist nur die Darstellung des Tagesblatts hinter dem Tag im Kalender.
+- **Kopf:** Titel 18 px (vorher 20), Zeile «KW · Phase · Belastung» klein und gedämpft; die Kennzahl-Kachel ist enger (Zahlen 22 px statt 26, Beschriftung 10 px) und die Änderung «(+1)», «(+8)», «(+0,08)» steht in der Zeile der Zahl, nicht mehr darunter. Die Kachel ist rund ein Drittel niedriger, «Mein Plan» und «Training planen» rücken nach oben.
+- **Zeile in «Mein Plan»:** das Profil der Einheit (Breite = Dauer, Höhe und Farbe = Zone) hat feste Breite 108 px und Höhe 19 px wie in der Wochenliste; vorher schrumpfte es auf einen dünnen Strich.
+- **Bleibt bewusst anders als enduco:** Zeile «Form», die Verfügbarkeits-Karte mit Regler und «Woche einstellen», «Eigene Aktivität planen». «Anpassen oder neu?» bleibt ein Blatt.
+- Neu: `tests/test_kalender_tagesblatt.cjs` (5); `tools/durchklick_kalender_karten.py` um vier Layout-Prüfungen für das Tagesblatt ergänzt (68 Prüfungen, dunkel und hell). Cache-Name `notebook-v99981-kalender-tagesblatt-2026-12-14`.
 ## V9.99.80 · 14.12.2026 · Heute, Profil und untere Leiste wie enduco (heute-woche-1.0, optionen-heute-3.0, lauf-abc-1.1, leiste-profil-1.0)
 Silas am 13.12.2026: «du kannst beginnen», am 14.12.2026: «weiter» (Auftrag Chat 5 «Heute (Home), Profil und untere Leiste wie enduco», `claude/prompt-chat-5-heute-profil-13-12.md`). Gerechnet wird überall wie bisher; geändert ist Darstellung und Bedienung. Bewusst anders bleiben: Karte-Tab, Whoop-Ringe und Ampel, Laktat-Zonen, kein Streak, keine FTP-Eingabe, keine Hilfe-Zeile, keine Fotos oder Texte von enduco.
 - **Heute (heute-woche-1.0):** neue Zeile «Du bist in Woche 7 von 39.» mit Punktelinie über der Wochenkarte (`js/heute-woche.js`: `HW.planWoche`, `HW.text`, `HW.punkte`); Anfang = Montag der Woche, in der die Seite eröffnet wurde (wie «Mitglied seit»), Ende = Woche des Hauptrennens; ohne Hauptrennen oder nach dem Rennen keine Zeile. Karte «Heute» ruhiger (`ek-ruhig`, `ek-ik`); im Wochenstreifen offene Zeichen für geplante, noch nicht gemachte Tage.

@@ -122,6 +122,18 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     s.evaluate('window.APP.tagBlatt("2026-12-18")'); s.wait_for_selector("#v59-ov [data-tbvfmin]", timeout=6000); s.wait_for_timeout(500)
     t = s.locator("#v59-ov").inner_text()
     pruefe("Tagesblatt: Prognose (Fitness, Ermüdung, Status)", all(x in t for x in ("FITNESS", "ERMÜDUNG", "STATUS")), t[:100])
+    # V9.99.81 (kalender-tagesblatt-1.0): kompakter Kopf wie enduco 028 – Titel, Zahlen mit der Änderung gleich daneben, Profil sichtbar
+    m = s.evaluate("""() => {
+      const o = document.querySelector('#v59-ov'), h = o.querySelector('#v59-ov-h'), f = o.querySelector('.mp-form4');
+      const b = f.querySelector('div > b'), dl = b.querySelector('.mp-dl'), pr = o.querySelector('.tb-e .k4-prof svg');
+      const rb = b.getBoundingClientRect(), rd = dl.getBoundingClientRect(), rf = f.getBoundingClientRect(), rp = pr.getBoundingClientRect();
+      return { titel: parseFloat(getComputedStyle(h).fontSize), zahl: parseFloat(getComputedStyle(b).fontSize), mitte: (rd.top + rd.bottom) / 2 - rb.top,
+               bh: rb.height, kachel: rf.height, prof: rp.width, profh: rp.height };
+    }""")
+    pruefe("Tagesblatt: Titel höchstens 18 px, Kennzahlen 22 px", m["titel"] <= 18.01 and abs(m["zahl"] - 22) < 0.5, str(m))
+    pruefe("Tagesblatt: Änderung «(+1)» steht in der Zeile der Zahl (nicht darunter)", 0 < m["mitte"] < m["bh"], str(m))
+    pruefe("Tagesblatt: Kennzahl-Kachel höchstens 135 px hoch", m["kachel"] <= 135, str(m))
+    pruefe("Tagesblatt: Profil der Einheit sichtbar (mindestens 60 px breit, 10 px hoch)", m["prof"] >= 60 and m["profh"] >= 10, str(m))
     s.evaluate("()=>{const r=document.querySelector('#v59-ov [data-tbvfmin]'); r.value=6; r.dispatchEvent(new Event('input',{bubbles:true})); r.dispatchEvent(new Event('change',{bubbles:true}))}")
     s.wait_for_timeout(1800)
     pruefe("Verfügbarkeit: Wert 1 h 30 min angezeigt", "1 h 30" in s.locator("#v59-ov [data-tbvfout]").inner_text(), s.locator("#v59-ov [data-tbvfout]").inner_text())

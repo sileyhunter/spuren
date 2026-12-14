@@ -3735,3 +3735,14 @@ nav.leiste button .nav-ini { font: 600 13px/1 var(--f-body); letter-spacing: 0; 
 nav.leiste button .nav-punkt { position: absolute; right: -4px; bottom: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--nav); }
 nav.leiste button .nav-punkt[data-status="krank"], nav.leiste button .nav-punkt[data-status="verletzt"] { background: var(--warn); }
 nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
+/* ---------- V9.99.81 kalender-tagesblatt-1.0 (Chat 3, Etappe C, enduco 028): Tagesblatt kompakter – Titel 18 px, Zahlen 22 px mit der Änderung gleich daneben, Beschriftung klein; nur Variablen */
+#v59-ov[data-art="tag"] #v59-ov-h { font-size: 18px; font-weight: 600; }
+#v59-ov[data-art="tag"] .mp-wo { font-size: 12.5px; color: var(--muted); }
+#v59-ov[data-art="tag"] .mp-form4 { padding: 12px 10px; gap: 6px 6px; border-radius: 16px; }
+#v59-ov[data-art="tag"] .mp-form4 > div b { font-size: 22px; line-height: 1.15; white-space: nowrap; }
+#v59-ov[data-art="tag"] .mp-form4 > div b .mp-dl { display: inline; margin-left: 3px; font-size: 11px; font-weight: 700; vertical-align: baseline; }
+#v59-ov[data-art="tag"] .mp-form4 > div span { font-size: 10px; }
+#v59-ov[data-art="tag"] .mp-form4 > div:nth-child(4) { padding-top: 6px; }
+#v59-ov[data-art="tag"] .mp-form4 > div:nth-child(4) b { font-size: 14px; }
+#v59-ov[data-art="tag"] .tb-e .k4-prof { width: 108px; flex: none; }
+#v59-ov[data-art="tag"] .tb-e .k4-prof svg { display: block; width: 100%; height: 19px; }
