@@ -123,7 +123,7 @@ test("CSS: neuer Abschnitt einheit-planen-1.0 am Dateiende nur mit Variablen (ke
 });
 
 test("Version und Doku: Cache-Name, CHANGELOG, offene Punkte, Anleitung, Prüfliste; keine echten Werte", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"|const CACHE = "notebook-v99962-trainingsdaten-2026-12-14"|const CACHE = "notebook-v999(?:63-plan|64-abschluss|65-karte-bedienung|66-checkin|67-zahlen|68-monitoring|69-planer-reiter|70-analyse|71-karte-skitour-text|72-effizienz|73-wissen-links)-2026-12-14"/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99960-einheit-planen-2026-12-13"|const CACHE = "notebook-v99961-technik-2026-12-14"|const CACHE = "notebook-v99962-trainingsdaten-2026-12-14"|const CACHE = "notebook-v999(?:63-plan|64-abschluss|65-karte-bedienung|66-checkin|67-zahlen|68-monitoring|69-planer-reiter|70-analyse|71-karte-skitour-text|72-effizienz|73-wissen-links|74-karte-zaehlung)-2026-12-14"/);
   assert.match(R("CHANGELOG.md"), /## V9\.99\.60 · 13\.12\.2026 · Einheit, «Training planen» und «Workout bearbeiten» wie enduco \(einheit-planen-1\.0, einheit-texte-1\.0\)/);
   assert.match(R("docs/offen-nach-v55.md"), /\n351\. \*\*V9\.99\.60 Einheit, «Training planen» und «Workout bearbeiten» wie enduco/);
   assert.match(R("docs/anleitung/dateien.md"), /\*\*V9\.99\.60 \(Einheit, Training planen und Workout bearbeiten wie enduco; einheit-planen-1\.0, einheit-texte-1\.0\)/);

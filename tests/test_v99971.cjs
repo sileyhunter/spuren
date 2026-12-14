@@ -39,7 +39,7 @@ test("Der Planer baut die Meldung mit der Hilfsfunktion, nicht mehr mit der rohe
 });
 
 test("Version V9.99.71: Cache-Name, CHANGELOG, offener Punkt, Dateiliste", () => {
-  assert.match(R("sw.js"), /const CACHE = "notebook-v99971-karte-skitour-text-2026-12-14";|const CACHE = "notebook-v99972-effizienz-2026-12-14"|const CACHE = "notebook-v99973-wissen-links-2026-12-14";/);
+  assert.match(R("sw.js"), /const CACHE = "notebook-v99971-karte-skitour-text-2026-12-14";|const CACHE = "notebook-v99972-effizienz-2026-12-14"|const CACHE = "notebook-v99973-wissen-links-2026-12-14";|const CACHE = "notebook-v99974-karte-zaehlung-2026-12-14";/);
   assert.match(R("CHANGELOG.md"), /\n## V9\.99\.71 · 14\.12\.2026 · Karte: Skitouren-Meldung ohne doppelten Text/);
   assert.match(R("docs/offen-nach-v55.md"), /363\. \*\*V9\.99\.71 /);
   assert.ok(R("docs/anleitung/dateien.md").includes("V9.99.71"));

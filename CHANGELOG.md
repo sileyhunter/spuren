@@ -1,5 +1,11 @@
 # Änderungen
 
+## V9.99.74 · 14.12.2026 · Karte: Zählung «mit Spur» (karte-zaehlung-1.0)
+Aus dem Befund zu Karte, Routen und Jagd-Wind (`claude/befund-karte-routen-13-12.md`, offener Punkt 3) und Silas' «weiter» am 14.12.2026. Gerechnet wird wie bisher.
+- **Kennzahlzeile:** unten stand «1466 Aktivitäten · …», im Sport-Blatt «Alle Sportarten 862» (nur Aktivitäten mit GPS-Spur). Jetzt «1466 Aktivitäten (862 mit Spur) · 33’029 km · …»; der Zusatz steht nur, wenn nicht alle eine Spur haben. Die Zahl kommt aus derselben Regel wie das Sport-Blatt (`KF.hatGps`).
+- Geprüft und bewusst nicht geändert: Filter-, Gespeichert- und Wind-Blatt (schon schlank); weltweite Ortssuche und Offline-Gebiet warten auf Silas' Entscheid (Fragen 1 und 2 im Befund).
+- Prüfung: `tools/durchklick_karte.py` (526 Schritte, 0 Fehler); neu `tests/test_v99974.cjs`.
+
 ## V9.99.73 · 14.12.2026 · Wissen: Studienlinks tippbar (wissen-links-1.0)
 Silas am 14.12.2026: «weiter». Nacharbeit zu Etappe 14 (Befund F14 des Abschlusstests, `claude/stand-abschlusstest-14-12.md`): der Link «Seiler 2010» im Blatt «Über dieses Wissen» war nur 17 px hoch und damit auf dem iPhone schwer zu treffen. Gerechnet und gebaut wird sonst nichts; kein neues Modul.
 - **Kurzzitate** (`a.ws-zit`, im Blatt «Über dieses Wissen» und in allen Kapiteln): senkrechtes Polster 6 px. Der Link bleibt ein gewöhnlicher Inline-Link, darum ändern sich Zeilenhöhe und Umbruch nicht; gemessen ist die wirkliche Tippfläche (von oben nach unten abgetastet) mindestens 24 px, auch wenn die nächste Zeile ein paar Pixel davon überdeckt.

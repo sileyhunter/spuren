@@ -2999,7 +2999,7 @@ function renderSummary(list) {
   const nw = list.filter((a) => a.watt).length;
   document.getElementById("sum").innerHTML = `<div><b>${fmt(list.length)}</b><span>Aktivitäten</span></div><div><b>${fmt(km)}</b><span>km</span></div><div><b>${fmt(hm)}</b><span>Höhenmeter</span></div><div><b>${fmt(h)}</b><span>Stunden</span></div>` +
     `<div><b>${fmt(wavg(list, "hr"))}</b><span>Ø Puls</span></div><div title="${nw} Einheiten mit Leistungsmesser"><b>${fmt(wavg(list, "watt"))}</b><span>Ø Watt${nw && nw < list.length ? ` · ${fmt(nw)} mit Messer` : ""}</span></div>`;
-  const kenn = document.getElementById("kenn"); if (kenn) kenn.textContent = KF.kennzeile(list.length, km, h * 3600);      // karte-blatt-1.0: eine Zeile unter den Chips (h:mm:ss)
+  const kenn = document.getElementById("kenn"); if (kenn) kenn.textContent = KF.kennzeile(list.length, km, h * 3600, list.filter(KF.hatGps).length);      // karte-blatt-1.0: eine Zeile unter den Chips (h:mm:ss)
   const live = document.getElementById("f-live"); if (live) live.textContent = KF.zaehlText(list.length);
 }
 const scheduleRebuild = debounce(() => rebuildTracks(false), 220);

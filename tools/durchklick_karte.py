@@ -7,6 +7,7 @@ Vorlagen, Deckkraft, Reiter, Ortssuche), nicht die echte Karte: die bleibt am iP
 Fehler: Exit-Code 1 und eine Liste der fehlgeschlagenen Schritte; keine Konsolenfehler erlaubt (ausser fehlenden Fremddiensten). """
 import http.server
 import json
+import re
 import pathlib
 import socketserver
 import sys
@@ -411,6 +412,10 @@ def main():
             pruefe(f"{name}: Darstellung (Heatmap, Nach Sport, 3D) liegt im Ebenen-Blatt", K("['mode-heat', 'mode-sport', 'btn-3d'].every((i) => document.getElementById('layers').contains(document.getElementById(i)))"))
             seite.click("#unten-griff"); seite.wait_for_timeout(300)
             pruefe(f"{name}: Griff zeigt die Chips Gespeichert, Zeitraum, Länge, Höhe und die Kennzahlzeile", K("!document.getElementById('unten-chips').hidden && ['chip-gesp', 'chip-zeit', 'chip-laenge', 'chip-hoehe'].every((i) => document.getElementById(i).getBoundingClientRect().width > 0)") and "Aktivitäten" in K("document.getElementById('kenn').textContent"), K("document.getElementById('kenn').textContent"))
+            kz = K("document.getElementById('kenn').textContent")
+            mz = re.match(r"^([\d’']+) Aktivitäten(?: \(([\d’']+) mit Spur\))? · ", kz)
+            zahl = lambda t: int(re.sub(r"[^\d]", "", t))
+            pruefe(f"{name}: karte-zaehlung-1.0: Kennzahlzeile «n Aktivitäten (m mit Spur)», m kleiner als n und nur genannt, wenn nicht alle eine Spur haben", bool(mz) and (mz.group(2) is None or zahl(mz.group(2)) < zahl(mz.group(1))), kz)
             seite.screenshot(path=str(BILDER / f"{name}-4a-chips.png"))
             n_alle = K("document.getElementById('f-live').textContent")
             seite.click("#chip-laenge"); seite.wait_for_timeout(300)
