@@ -1416,6 +1416,10 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
               </div>
             </details>
           </div>
+          <details class="lay-deck lay-offline" id="lay-offline">
+            <summary class="lay-h">Offline-Karte</summary>
+            <div class="off-body" id="off-body"></div>
+          </details>
           </div>
           <div class="lay-pane" id="lp-spuren" role="tabpanel" aria-labelledby="lt-spuren" hidden>
           <div class="lay-h">Meine Spuren</div>
@@ -2254,6 +2258,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/v59-logik.js"></script>
 <script src="js/route.js"></script>
 <script src="js/karte-ebenen.js"></script>
+<script src="js/karte-offline.js"></script>
+<script src="js/karte-offline-ui.js"></script>
 <script src="js/karte-cache.js"></script>
 <script src="js/welt-suche.js"></script>
 <script src="js/karte-filter.js"></script>
@@ -3815,6 +3821,7 @@ function ebenenReiter(t) {
 window.ebenenReiter = ebenenReiter;      // für die Durchklick-Skripte
 function initLayerPanel() {
   const panel = document.getElementById("layers"), btn = document.getElementById("btn-layers");
+  if (window.KOFFUI) KOFFUI.init({ map: () => map, base: () => base, esc });      // V9.99.93 karte-offline-1.0: «Gebiet laden» (Reiter «Karte»)
   document.querySelectorAll("#lay-tabs [data-lt]").forEach((b) => b.addEventListener("click", () => ebenenReiter(b.dataset.lt)));
   btn.addEventListener("click", () => {
     const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-pressed", String(open)); btn.setAttribute("aria-expanded", String(open));

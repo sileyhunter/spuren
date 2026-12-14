@@ -1,10 +1,21 @@
 /* Ironman Notebook – Offline-Speicher (V5.3, Dateiliste V5.7, V8.1: js/v81.js, js/v81-ui.js, V8.1.1: js/verpflegung.js, js/verpflegung-ui.js, V8.2: js/v82.js, js/v82-ui.js, V8.3: js/v83.js, js/v83-ui.js, V8.5: js/v85.js, js/v85-ui.js, V9.1: js/v91.js, V9.2: js/v92.js, js/v92-ui.js, V7.0: js/v7.js, js/v7-ui.js; V7.3: js/v73.js, js/v73-ui.js, logo-einheit.jpg; V7.4: js/v74.js, js/v74-ui.js; V7.5: js/v75.js, js/v75-ui.js; V7.6: js/v76.js). Netz zuerst, bei fehlendem Netz die zuletzt geladene Fassung.
    Gespeichert werden nur die Seite, die Skripte, die verschlüsselte data.enc.json und (V5.6) bereits geöffnete, ebenfalls
-   verschlüsselte Sekundenreihen aus serien/ und (V7.6.2) die verschlüsselten Fotos aus bilder/; Kartenkacheln und Fremddienste nie. */
-const CACHE = "notebook-v99992-effizienz-quelle-2026-12-14";
-const SHELL = ["./", "index.html", "demo.html", "js/kompat.js", "js/zeit.js", "js/datenformat.js", "js/formkurve.js", "js/v5-ui.js", "js/v5-ausdauer.js", "js/v5-extra.js", "js/route.js", "js/karte-ebenen.js", "js/karte-cache.js", "js/welt-suche.js", "js/karte-filter.js", "js/karte-heat.js", "js/jagd-wind.js", "js/strecke-garmin.js", "js/planer-schlank.js", "js/route-speichern.js", "js/route-wetter.js", "js/paesse.js", "js/route-spuren.js", "js/routen-ui.js", "js/training-route.js", "js/training-ui.js", "js/v53-extra.js", "js/v55.js", "js/v55-schwimmen.js", "js/analyse.js", "js/explorer.js", "js/v56.js", "js/eingang.js", "js/v59-logik.js", "js/v59.js", "js/v6.js", "js/zonen-ansicht.js", "js/heute-woche.js", "js/v6-heute.js", "js/v6-plan.js", "js/v61.js", "js/v62.js", "js/v64.js", "js/wissen.js", "js/hilfe.js", "js/schwimmen.js", "js/schwimmen-ui.js", "js/lauf-uebungen.js", "js/lauf-uebungen-ui.js", "js/v64-ui.js", "js/v65.js", "js/v65-ui.js", "js/v66.js", "js/v66-ui.js", "js/v7.js", "js/v7-ui.js", "js/rennen.js", "js/rennen-verlauf.js", "js/rennen-ui.js", "js/status-verlauf.js", "js/status-verlauf-ui.js", "js/trainingsdaten.js", "js/trainingsdaten-ui.js", "js/analyse-bausteine.js", "js/intensitaet.js", "js/intensitaet-ui.js", "js/laktat.js", "js/laktat-ui.js", "js/erholung.js", "js/erholung-ui.js", "js/kurve.js", "js/plan-uebersicht.js", "js/plan-uebersicht-ui.js", "js/analyse-grafik.js", "js/historie.js", "js/historie-ui.js", "js/entwicklung.js", "js/entwicklung-ui.js", "js/umfang.js", "js/umfang-ui.js", "js/reaktionen.js", "js/reaktionen-ui.js", "js/ausdauer.js", "js/ausdauer-ui.js", "js/rennen-blatt.js", "js/rennen-blatt-ui.js", "js/schwimmen-blatt.js", "js/schwimmen-blatt-ui.js", "js/koerper.js", "js/koerper-ui.js", "js/filterwahl-ui.js", "js/labor-ui.js", "js/planvergleich-ui.js", "js/bestleistungen.js", "js/bestleistungen-ui.js", "js/plan-unter.js", "js/v73.js", "js/einheit-texte.js", "js/v73-ui.js", "js/v74.js", "js/v74-ui.js", "js/wetter-plan.js", "js/v75.js", "js/v75-ui.js", "js/v76.js", "js/v77.js", "js/v77-ui.js", "js/v78.js", "js/v78-ui.js", "js/trainingseffekt.js", "js/tagesform.js", "js/wochenurteil.js", "js/v81.js", "js/v81-ui.js", "js/verpflegung.js", "js/verpflegung-ui.js", "js/v82.js", "js/v82-ui.js", "js/v83.js", "js/v83-ui.js", "js/v85.js", "js/v85-ui.js", "js/v91.js", "js/v94.js", "js/v92.js", "js/v93.js", "js/v92-ui.js", "css/v6.css", "brouter/rennrad-asphalt.brf",
+   verschlüsselte Sekundenreihen aus serien/ und (V7.6.2) die verschlüsselten Fotos aus bilder/; Kartenkacheln und Fremddienste nie – ausser den Offline-Gebieten (karte-offline-1.0, V9.99.93): die lädt die Seite auf Wunsch
+   selbst in den eigenen Speicher «notebook-kacheln» (nur swisstopo, siehe js/karte-offline.js); der Worker liefert daraus aus und lässt sonst das Netz arbeiten. */
+const CACHE = "notebook-v99993-karte-offline-2026-12-14";
+const SHELL = ["./", "index.html", "demo.html", "js/kompat.js", "js/zeit.js", "js/datenformat.js", "js/formkurve.js", "js/v5-ui.js", "js/v5-ausdauer.js", "js/v5-extra.js", "js/route.js", "js/karte-ebenen.js", "js/karte-offline.js", "js/karte-offline-ui.js", "js/karte-cache.js", "js/welt-suche.js", "js/karte-filter.js", "js/karte-heat.js", "js/jagd-wind.js", "js/strecke-garmin.js", "js/planer-schlank.js", "js/route-speichern.js", "js/route-wetter.js", "js/paesse.js", "js/route-spuren.js", "js/routen-ui.js", "js/training-route.js", "js/training-ui.js", "js/v53-extra.js", "js/v55.js", "js/v55-schwimmen.js", "js/analyse.js", "js/explorer.js", "js/v56.js", "js/eingang.js", "js/v59-logik.js", "js/v59.js", "js/v6.js", "js/zonen-ansicht.js", "js/heute-woche.js", "js/v6-heute.js", "js/v6-plan.js", "js/v61.js", "js/v62.js", "js/v64.js", "js/wissen.js", "js/hilfe.js", "js/schwimmen.js", "js/schwimmen-ui.js", "js/lauf-uebungen.js", "js/lauf-uebungen-ui.js", "js/v64-ui.js", "js/v65.js", "js/v65-ui.js", "js/v66.js", "js/v66-ui.js", "js/v7.js", "js/v7-ui.js", "js/rennen.js", "js/rennen-verlauf.js", "js/rennen-ui.js", "js/status-verlauf.js", "js/status-verlauf-ui.js", "js/trainingsdaten.js", "js/trainingsdaten-ui.js", "js/analyse-bausteine.js", "js/intensitaet.js", "js/intensitaet-ui.js", "js/laktat.js", "js/laktat-ui.js", "js/erholung.js", "js/erholung-ui.js", "js/kurve.js", "js/plan-uebersicht.js", "js/plan-uebersicht-ui.js", "js/analyse-grafik.js", "js/historie.js", "js/historie-ui.js", "js/entwicklung.js", "js/entwicklung-ui.js", "js/umfang.js", "js/umfang-ui.js", "js/reaktionen.js", "js/reaktionen-ui.js", "js/ausdauer.js", "js/ausdauer-ui.js", "js/rennen-blatt.js", "js/rennen-blatt-ui.js", "js/schwimmen-blatt.js", "js/schwimmen-blatt-ui.js", "js/koerper.js", "js/koerper-ui.js", "js/filterwahl-ui.js", "js/labor-ui.js", "js/planvergleich-ui.js", "js/bestleistungen.js", "js/bestleistungen-ui.js", "js/plan-unter.js", "js/v73.js", "js/einheit-texte.js", "js/v73-ui.js", "js/v74.js", "js/v74-ui.js", "js/wetter-plan.js", "js/v75.js", "js/v75-ui.js", "js/v76.js", "js/v77.js", "js/v77-ui.js", "js/v78.js", "js/v78-ui.js", "js/trainingseffekt.js", "js/tagesform.js", "js/wochenurteil.js", "js/v81.js", "js/v81-ui.js", "js/verpflegung.js", "js/verpflegung-ui.js", "js/v82.js", "js/v82-ui.js", "js/v83.js", "js/v83-ui.js", "js/v85.js", "js/v85-ui.js", "js/v91.js", "js/v94.js", "js/v92.js", "js/v93.js", "js/v92-ui.js", "css/v6.css", "brouter/rennrad-asphalt.brf",
   "manifest.webmanifest", "manifest-demo.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "logo.jpg", "logo-kopf.jpg", "logo-einheit.jpg"];
 const CDN = ["https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/", "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/"];
+// karte-offline-1.0 (V9.99.93): Offline-Gebiete. Der Speicher hat einen festen Namen (kein Teil von CACHE), damit ein Update der Seite ihn nicht löscht;
+// geschrieben und geleert wird er nur von der Seite («Gebiet laden», «Löschen»). Der Worker liest nur: Treffer → gespeicherte Kachel, sonst Netz wie bisher.
+const KACHELN = "notebook-kacheln";
+const KACHEL_HOST = "wmts.geo.admin.ch";
+const kachelAntwort = async (req) => {
+  try {
+    if (await caches.has(KACHELN)) { const c = await caches.open(KACHELN); const t = await c.match(req.url, { ignoreVary: true }); if (t) return t; }
+  } catch (err) { /* Speicher nicht lesbar: Netz */ }
+  return fetch(req);
+};
 // V5.7.1: data.enc.json gehört zum Grundbestand, und beim Wechsel auf eine neue Fassung werden die bereits gespeicherten Daten und
 // Sekundenreihen (beide verschlüsselt) übernommen – sonst stünde die Seite direkt nach einem Update ohne Netz ohne Daten da.
 // technik-1.0 (V9.99.56): Grundbestand alles oder nichts. Vorher wurde jeder Fehler beim Laden verschluckt: brach die Verbindung mitten im Update ab,
@@ -26,7 +37,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const neu = await caches.open(CACHE);
     for (const k of await caches.keys()) {
-      if (k === CACHE) continue;
+      if (k === CACHE || k === KACHELN) continue;
       try {
         const alt = await caches.open(k);
         for (const req of await alt.keys()) {
@@ -114,6 +125,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
+  if (u.host === KACHEL_HOST) { e.respondWith(kachelAntwort(req)); return; }
   const same = u.origin === self.location.origin;
   const cdn = CDN.some((p) => req.url.startsWith(p)) || u.host === "fonts.googleapis.com" || u.host === "fonts.gstatic.com";
   if (!same && !cdn) return;

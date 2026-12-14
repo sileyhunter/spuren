@@ -211,3 +211,10 @@ als Rückfall. Regeln und Ablauf: `garmin.md`, Abschnitt «Strecken an Garmin Co
 - Länderkarten haben `bbox` und `land`; `KE.abdeckung` meldet «deckt nur … ab», wenn die Kartenmitte ausserhalb liegt (Rechtecke, an Grenzen nur ungefähr).
 - Kein Vorladen (Offline) für diese Karten: Die Dienste sind frei, aber ohne Zusage für Vorladen im Voraus. Offline gibt es nur für swisstopo-Gebiete (siehe Abschnitt «Offline-Gebiet», falls vorhanden).
 - Neue Dienste in «Quellen und Lizenzen» und in der Tabelle der Fremddienste (`datensicherung.md`); `tests/test_sicherheit.cjs` verlangt beides.
+
+## Offline-Karte (V9.99.93, karte-offline-1.0)
+- `js/karte-offline.js` (rein, `window.KOFF`) rechnet Kachelnummern, Stufen (Übersicht/Normal/Fein), Grenzen (8’000 Kacheln, 250 MB, 12 Gebiete) und die Liste der Gebiete (`localStorage` «sf.offline.gebiete», bewusst ohne Demo-Vorsatz, weil auch der Kachelspeicher je Gerät nur einmal existiert). `js/karte-offline-ui.js` (`window.KOFFUI`) ist die Zeile «Offline-Karte» im Reiter «Karte» des Ebenen-Blatts. Geladen wird im Seitenkontext (sechs Anfragen gleichzeitig, `cache.put` in `notebook-kacheln`); der Service Worker liest nur (`kachelAntwort` in `sw.js`), und der Speicher gehört nicht zu `CACHE`, damit ein Update ihn nicht löscht.
+- **Nur Schweizer Karten (swisstopo):** `KOFF.erlaubt(baseId)`. Auslandskarten sind nicht vorladbar (tile.openstreetmap.org verbietet es ausdrücklich, für die übrigen Dienste liegt keine Freigabe vor); neue Kartenquellen werden erst vorladbar, wenn ihre Nutzungsbedingungen es erlauben und der Eintrag in `KE.QUELLEN` das sagt.
+- Namen: `KO`/`KOUI` gehören dem Blatt «Körper und Energie»; die Offline-Karte heisst `KOFF`/`KOFFUI`.
+- Prüfen: `node --test tests/test_v99993.cjs`, `python3 -I tools/durchklick_karte_offline.py` (inkl. echtem Service Worker ohne Netz).
+
