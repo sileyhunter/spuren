@@ -252,6 +252,8 @@ def main():
             pruefe(tag + "Rennrad-Route berechnet", bool(s.evaluate("!!window.RTUI.route()")))
             s.click("#rp-det-btn")
             s.wait_for_timeout(400)
+            s.click("#rpdt-tempo")      # planer-reiter-1.0: Zeitspanne und Kacheln stehen im Reiter «Tempo»
+            s.wait_for_timeout(300)
             r = s.evaluate(ROUTE_JS)
             pruefe(tag + "Zeitspanne: Zahlen mit Einheit brechen nicht mitten durch", r["nw"] == 2 and r["nwEinzeilig"], str(r))
             pruefe(tag + "Kachelbeschriftungen passen in die Kacheln", r["kacheln"] == 3 and r["beschriftung"], str(r))

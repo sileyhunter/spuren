@@ -3630,3 +3630,26 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 #v59-ov[data-art="monitoring"] .mo-erkl-t { margin: 0 0 6px; font: 650 14.5px/1.3 var(--f-body); }
 #v59-ov[data-art="monitoring"] .mo-erkl h3 { margin: 12px 0 2px; font-size: 12.5px; }
 #v59-ov[data-art="monitoring"] .mo-erkl p { margin: 0; font-size: 12px; line-height: 1.5; }
+
+
+/* ---------- V9.99.69 planer-reiter-1.0: «Mehr» im Planer in vier Reiter gegliedert (Route, Tempo, Punkte, Optionen); es steht immer nur einer, alle Funktionen bleiben erreichbar.
+   Gleiche Reiterleiste wie im Ebenen-Blatt; Einklappzeilen mit Pfeil; Ortssuche bricht um statt «automatis…» abzuschneiden. Nur Variablen, keine festen Farben. ---------- */
+.rpd-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-2); position: sticky; top: 0; z-index: 3; }
+.rpd-tabs button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.rpd-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.rpd-pane { display: flex; flex-direction: column; gap: 12px; }
+.rpd-pane[hidden] { display: none; }
+.rpd-pane > * { flex-shrink: 0; }
+.rpd-pane .rp-search .row { flex-wrap: wrap; }
+.rpd-pane .rp-search input { flex: 1 1 120px; padding-left: 14px; padding-right: 8px; }
+.rpd-pane .rp-search select { flex: 1 1 156px; max-width: none; }
+.rp-grp > summary, .rp-src > summary { display: flex; align-items: center; gap: 6px; list-style: none; }
+.rp-grp > summary::-webkit-details-marker, .rp-src > summary::-webkit-details-marker { display: none; }
+.rp-grp > summary::before, .rp-src > summary::before { content: "▸"; font-size: 12px; transition: transform .15s; }
+.rp-grp[open] > summary::before, .rp-src[open] > summary::before { transform: rotate(90deg); }
+.rp-src > summary { min-height: 44px; }
+#view-karte .gpx-mehr > summary { list-style: none; }
+#view-karte .gpx-mehr > summary::-webkit-details-marker { display: none; }
+#view-karte .gpx-mehr > summary::before { content: "▸"; font-size: 12px; margin-right: 6px; transition: transform .15s; }
+#view-karte .gpx-mehr[open] > summary::before { transform: rotate(90deg); }
+#view-karte .rp-val input { padding: 2px; border: 0; border-radius: 0; background: transparent; }      /* die runden Felder der Karte machten das Leistungsfeld zu eng («200» abgeschnitten) */

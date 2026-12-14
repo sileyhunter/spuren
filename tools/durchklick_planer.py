@@ -117,6 +117,14 @@ def main():
             if farbe == "light":
                 ctx.add_init_script("document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-theme', 'light'));")
             seite = ctx.new_page()
+            # planer-reiter-1.0: «Mehr» hat vier Reiter; vor jedem Klick auf ein Element in «Mehr» den passenden Reiter wählen (wie ein Mensch es täte)
+            _klick = seite.click
+            def klick_mit_reiter(sel, *a, **k):
+                if isinstance(sel, str):
+                    seite.evaluate("""(sel) => { try { const e = document.querySelector(sel); const t = e && window.RTUI && window.RTUI.detailTabVon && window.RTUI.detailTabVon(e);
+                        const d = document.getElementById('rp-details'); if (t && d && !d.hidden && document.getElementById('rpd-' + t).hidden) window.RTUI.detailTab(t); } catch (e) { /* kein gültiger Selektor */ } }""", sel)
+                return _klick(sel, *a, **k)
+            seite.click = klick_mit_reiter
             gesendet = []
             seite.on("console", lambda m, n=name: konsole.append(f"[{n}] {m.text}") if m.type == "error" else None)
             seite.on("pageerror", lambda e, n=name: konsole.append(f"[{n}] Seitenfehler: {e}"))
@@ -186,6 +194,9 @@ def main():
             pruefe(f"{name}: Skitour leuchtet, Unterleiste zu", K("document.querySelector('#rp-sport2 [data-g=skitour]').getAttribute('aria-pressed')") == "true" and K("document.getElementById('rp-sports').hidden") is True)
             pruefe(f"{name}: Details zu", K("document.getElementById('rp-details').hidden") is True and K("document.getElementById('rp-det-btn').getAttribute('aria-expanded')") == "false")
             pruefe(f"{name}: Menü zu", K("document.getElementById('rp-menu').hidden") is True)
+            seite.click("#rp-det-btn"); seite.wait_for_timeout(300)       # planer-reiter-1.0: ohne Route öffnet «Punkte» (Suche und Start/Ziel), «Route» trägt den Hinweis «Noch keine Route»
+            pruefe(f"{name}: planer-reiter-1.0: ohne Route öffnet «Mehr» im Reiter «Punkte», der Hinweis «Noch keine Route» steht bereit", K("document.querySelector('#rpd-tabs [aria-selected=true]').dataset.dt") == "punkte" and K("document.getElementById('rpd-leer').hidden") is False and K("document.getElementById('rp-q').checkVisibility()") is True)
+            seite.click("#rp-det-btn"); seite.wait_for_timeout(300)
             pruefe(f"{name}: Magnet an", K("document.getElementById('rp-magnet').getAttribute('aria-pressed')") == "true")
             pruefe(f"{name}: Leiste am unteren Rand sichtbar", K("(() => { const r = document.getElementById('rp-bar').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.height > 50; })()"))
             pruefe(f"{name}: Fertig und Details sichtbar und gross genug", K("(() => { const f = document.getElementById('pl-fertig').getBoundingClientRect(), d = document.getElementById('rp-det-btn').getBoundingClientRect(); return f.height >= 40 && d.height >= 40 && f.right <= innerWidth && f.width > 60; })()"))
@@ -363,19 +374,36 @@ def main():
             pruefe(f"{name}: Details enthält Wegpunkte, Suche, Dienste, Wetter, Herkunft", K("['rp-vias','rp-search','rp-dienste','rp-wx','rp-srcbox','rp-opts'].every(i => document.getElementById('rp-details').contains(document.getElementById(i))) && !document.getElementById('rp-details').contains(document.getElementById('pl-name')) && document.getElementById('rp-speichern').contains(document.getElementById('pl-name'))"))   # V9.48.0: Name steht im Blatt «Route speichern"
             pruefe(f"{name}: Wegpunkte aufgelistet", K("document.querySelectorAll('#rp-vias li').length") == 2)
             pruefe(f"{name}: drei Dienste einzeln schaltbar", K("document.querySelectorAll('#rp-dienste [data-dienst]').length") == 3)
+            # V9.99.68 planer-reiter-1.0: «Mehr» in vier Reiter gegliedert, es steht immer nur einer
+            pruefe(f"{name}: planer-reiter-1.0: vier Reiter in fester Reihenfolge", K("[...document.querySelectorAll('#rpd-tabs [data-dt]')].map(b => b.textContent.trim()).join('|')") == "Route|Tempo|Punkte|Optionen")
+            pruefe(f"{name}: planer-reiter-1.0: mit Route öffnet «Route», nur ein Blatt sichtbar", K("(() => { const ok = [...document.querySelectorAll('#rpd-tabs [data-dt]')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.dt); const sichtbar = [...document.querySelectorAll('#rp-details .rpd-pane')].filter(p => !p.hidden).map(p => p.id); return ok.join() === 'route' && sichtbar.join() === 'rpd-route'; })()"))
+            ZUORD = {"route": ["rp-ski", "rp-kpis", "rp-var", "rp-mtb", "rp-alt", "rp-ideen", "rp-winter"], "tempo": ["rp-when", "rp-int", "rp-grp-arr"], "punkte": ["rp-search", "rp-vias"], "optionen": ["rp-opts", "rp-grp-set", "rp-srcbox"]}
+            pruefe(f"{name}: planer-reiter-1.0: jede Kennung von «Mehr» liegt im vorgesehenen Reiter", all(K(f"document.getElementById('{i}').closest('.rpd-pane').id") == "rpd-" + t for t, ids in ZUORD.items() for i in ids))
+            for t in ZUORD:
+                seite.click(f"#rpdt-{t}"); seite.wait_for_timeout(250)
+                z = K("""(() => { const p = document.querySelector('#rp-details .rpd-pane:not([hidden])'); const n = [...p.querySelectorAll('button, input, select, summary')].filter(e => e.checkVisibility() && !e.closest('#rp-vias')).length + p.querySelectorAll('#rp-vias > li').length;
+                    const t = [...document.querySelectorAll('#rpd-tabs button')]; const sc = document.getElementById('rp-scroll');
+                    return { id: p.id, n, selected: t.filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.dt).join(), hoch: t.every(b => b.getBoundingClientRect().height >= 43.5), rand: t.every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5; }), quer: sc.scrollWidth <= sc.clientWidth + 1 }; })()""")
+                pruefe(f"{name}: planer-reiter-1.0: Reiter «{t}»: ein Blatt, höchstens 10 Bedienelemente, Reiterknöpfe 44 px und im Bild, kein Querscrollen", z["id"] == "rpd-" + t and z["selected"] == t and z["n"] <= 10 and z["hoch"] and z["rand"] and z["quer"], str(z))
+            seite.click("#rpdt-route"); seite.focus("#rpdt-route"); seite.keyboard.press("ArrowRight"); seite.wait_for_timeout(200)
+            pruefe(f"{name}: planer-reiter-1.0: Pfeil rechts wählt den nächsten Reiter", K("document.querySelector('#rpd-tabs [aria-selected=true]').dataset.dt") == "tempo")
+            seite.click("#rpdt-punkte"); seite.click("#rp-det-btn"); seite.wait_for_timeout(250); seite.click("#rp-det-btn"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: planer-reiter-1.0: der gewählte Reiter bleibt beim Zu- und Aufklappen", K("document.querySelector('#rpd-tabs [aria-selected=true]').dataset.dt") == "punkte")
+            seite.click("#rpdt-route"); seite.wait_for_timeout(200)
             if handy:
                 pruefe(f"{name}: planer-blatt-2.0: «Mehr» zieht das Blatt ganz auf", K("document.getElementById('planner').dataset.sheet") == "full", K("document.getElementById('planner').dataset.sheet"))
             if K("window.RTUI.route()"):
                 pruefe(f"{name}: Profil gezeichnet", K("document.getElementById('rp-svg').children.length") > 0)
             seite.screenshot(path=str(BILDER / f"{name}-5-details.png"))
             # V9.63.0 Text-Diät: Erklärungen hinter «i», Einstellungen in einer zugeklappten Gruppe
+            K("window.RTUI.detailTab('optionen')"); seite.wait_for_timeout(200)       # planer-reiter-1.0: Gruppe und «i» dieser Prüfungen stehen im Reiter «Optionen»
             if K("window.RTUI.route()"):
                 pruefe(f"{name}: V9.63.0 Text-Diät: Gruppe «Wetter, Dienste, Eigene Spuren» ist zu, Kopfzeile mindestens 44 px", K("(() => { const g = document.getElementById('rp-grp-set'); const r = g.firstElementChild.getBoundingClientRect(); return !g.hidden && !g.open && r.height >= 43.5 && !document.getElementById('rp-dienste').checkVisibility(); })()"), K("(() => { const g = document.getElementById('rp-grp-set'); return JSON.stringify({hidden: g.hidden, open: g.open, summe: g.firstElementChild.getBoundingClientRect().height, dienste: document.getElementById('rp-dienste').getBoundingClientRect().height}); })()"))
                 pruefe(f"{name}: V9.63.0 Text-Diät: kein Erklärabsatz liegt offen im Blatt (alle hinter einem «i»)", K("(() => { const p = [...document.querySelectorAll('#planner p.hint.erkl')]; return p.length > 0 && p.every((x) => x.closest('details.rp-i') && !x.closest('details.rp-i').open); })()"), K("document.querySelectorAll('#planner p.hint.erkl').length"))
                 pruefe(f"{name}: V9.63.0 Text-Diät: «i» hat eine Tippfläche von mindestens 44 × 44 px", K("(() => { const s = document.querySelector('#planner details.rp-i > summary'); if (!s) return false; s.scrollIntoView({block: 'center'}); const r = s.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; })()"))
-                K("(() => { const d = document.querySelector('#rp-details details.rp-i'); if (d) { d.scrollIntoView({block: 'center'}); d.querySelector('summary').click(); } })()")
+                K("(() => { const d = document.querySelector('#rp-details .rpd-pane:not([hidden]) details.rp-i'); if (d) { d.scrollIntoView({block: 'center'}); d.querySelector('summary').click(); } })()")
                 seite.wait_for_timeout(200)
-                pruefe(f"{name}: V9.63.0 Text-Diät: «i» antippen zeigt den Text, nochmals antippen schliesst ihn", K("(() => { const d = document.querySelector('#rp-details details.rp-i[open]'); if (!d) return false; const sichtbar = d.querySelector('p.hint').checkVisibility() && d.querySelector('p.hint').getBoundingClientRect().height > 0; d.querySelector('summary').click(); return sichtbar && !d.open; })()"))
+                pruefe(f"{name}: V9.63.0 Text-Diät: «i» antippen zeigt den Text, nochmals antippen schliesst ihn", K("(() => { const d = document.querySelector('#rp-details .rpd-pane:not([hidden]) details.rp-i[open]'); if (!d) return false; const sichtbar = d.querySelector('p.hint').checkVisibility() && d.querySelector('p.hint').getBoundingClientRect().height > 0; d.querySelector('summary').click(); return sichtbar && !d.open; })()"))
             K("document.getElementById('rp-grp-set').open = true")
             seite.wait_for_timeout(200)
             pruefe(f"{name}: V9.63.0 Text-Diät: Gruppe aufgeklappt zeigt Wetter, Dienste, Eigene Spuren", K("['rp-dienste', 'rp-spuren'].every((i) => document.getElementById(i).checkVisibility() && document.getElementById(i).getBoundingClientRect().height > 0)"))

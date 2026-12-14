@@ -153,7 +153,28 @@
           <div class="rp-legend" id="rp-legend"></div>
         </div>
         <div class="rp-details" id="rp-details" hidden>
-          <div class="rp-opts" id="rp-opts"></div>
+          <div class="rpd-tabs" id="rpd-tabs" role="tablist" aria-label="Mehr zur Route">
+            <button type="button" role="tab" id="rpdt-route" data-dt="route" aria-selected="true" aria-controls="rpd-route">Route</button>
+            <button type="button" role="tab" id="rpdt-tempo" data-dt="tempo" aria-selected="false" aria-controls="rpd-tempo" tabindex="-1">Tempo</button>
+            <button type="button" role="tab" id="rpdt-punkte" data-dt="punkte" aria-selected="false" aria-controls="rpd-punkte" tabindex="-1">Punkte</button>
+            <button type="button" role="tab" id="rpdt-optionen" data-dt="optionen" aria-selected="false" aria-controls="rpd-optionen" tabindex="-1">Optionen</button>
+          </div>
+          <div class="rpd-pane" id="rpd-route" role="tabpanel" aria-labelledby="rpdt-route">
+            <p class="hint" id="rpd-leer" hidden>Noch keine Route. Start und Ziel in die Karte tippen oder unter «Punkte» einen Ort suchen.</p>
+            <div class="rp-ski" id="rp-ski" hidden></div>
+            <div class="rp-kpis" id="rp-kpis"></div>
+            <div class="rp-var" id="rp-var" hidden></div>
+            <div class="rp-mtb" id="rp-mtb" hidden></div>
+            <div class="rp-alt" id="rp-alt" hidden></div>
+            <div class="rp-ideen" id="rp-ideen" hidden></div>
+            <div class="rp-winter" id="rp-winter" hidden></div>
+          </div>
+          <div class="rpd-pane" id="rpd-tempo" role="tabpanel" aria-labelledby="rpdt-tempo" hidden>
+            <div class="row rp-when" id="rp-when" hidden></div>
+            <div class="rp-int" id="rp-int" hidden></div>
+            <details class="rp-grp" id="rp-grp-arr" hidden><summary>Ankunft an den Wegpunkten</summary><div class="rp-arr" id="rp-arr"></div></details>
+          </div>
+          <div class="rpd-pane" id="rpd-punkte" role="tabpanel" aria-labelledby="rpdt-punkte" hidden>
           <div class="rp-search" id="rp-search">
             <div class="row"><input type="search" id="rp-q" placeholder="Ort suchen" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search">
               <select id="rp-qrole" aria-label="Nächster Punkt aus Karte oder Suche wird"><option value="auto">automatisch</option><option value="start">als Start</option><option value="ziel">als Ziel</option><option value="via">als Zwischenziel</option></select></div>
@@ -161,22 +182,16 @@
             <p class="hint erkl rp-qhint">Suche über swisstopo (api3.geo.admin.ch); gesendet wird nur der eingegebene Text.</p>
           </div>
           <ol class="rp-vias" id="rp-vias" aria-label="Wegpunkte"></ol>
-          <div class="rp-ski" id="rp-ski" hidden></div>
-          <div class="rp-kpis" id="rp-kpis"></div>
-          <div class="row rp-when" id="rp-when" hidden></div>
-          <div class="rp-var" id="rp-var" hidden></div>
-          <div class="rp-mtb" id="rp-mtb" hidden></div>
-          <div class="rp-alt" id="rp-alt" hidden></div>
-          <div class="rp-ideen" id="rp-ideen" hidden></div>
-          <div class="rp-winter" id="rp-winter" hidden></div>
-          <div class="rp-int" id="rp-int" hidden></div>
-          <details class="rp-grp" id="rp-grp-arr" hidden><summary>Ankunft an den Wegpunkten</summary><div class="rp-arr" id="rp-arr"></div></details>
-          <details class="rp-grp" id="rp-grp-set"><summary>Wetter, Dienste, Eigene Spuren</summary>
-            <div class="rp-wx" id="rp-wx"></div>
-            <div class="rp-dienste" id="rp-dienste"></div>
-            <div class="rp-spuren" id="rp-spuren"></div>
-          </details>
-          <details class="rp-src" id="rp-srcbox"><summary>Herkunft, Methode, Annahmen</summary><div id="rp-src"></div></details>
+          </div>
+          <div class="rpd-pane" id="rpd-optionen" role="tabpanel" aria-labelledby="rpdt-optionen" hidden>
+            <div class="rp-opts" id="rp-opts"></div>
+            <details class="rp-grp" id="rp-grp-set"><summary>Wetter, Dienste, Eigene Spuren</summary>
+              <div class="rp-wx" id="rp-wx"></div>
+              <div class="rp-dienste" id="rp-dienste"></div>
+              <div class="rp-spuren" id="rp-spuren"></div>
+            </details>
+            <details class="rp-src" id="rp-srcbox"><summary>Herkunft, Methode, Annahmen</summary><div id="rp-src"></div></details>
+          </div>
         </div>
         <div class="sr-only" id="rp-live" aria-live="polite"></div>
       </div>
@@ -1455,6 +1470,7 @@
   function renderKpis() {
     const box = $("rp-kpis");
     renderMini(); renderWxz();
+    const leer = $("rpd-leer"); if (leer) leer.hidden = !!route;
     if (!route) { box.innerHTML = ""; return; }
     const P = route.profile, ok = sim && !sim.unzureichend;
     const pz = pauseShare();
@@ -2456,6 +2472,12 @@
       startSetzen(e.target.value);
     };
     $("rp-det-btn").onclick = () => detailsUmschalten();
+    $("rpd-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-dt]"); if (b) detailTab(b.dataset.dt); });
+    $("rpd-tabs").addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const i = DT.indexOf(detAkt), n = DT[(i + (e.key === "ArrowRight" ? 1 : DT.length - 1)) % DT.length];
+      detailTab(n); const b = $("rpdt-" + n); if (b) b.focus(); e.preventDefault();
+    });
     $("rp-more").onclick = (e) => { e.stopPropagation(); menuUmschalten(); };
     $("rp-menu").addEventListener("click", (e) => { if (e.target.closest("#rp-del") && $("rp-del").classList.contains("armed")) return; setTimeout(menuZu, 0); });   // V9.44.4: der erste Tipp auf «Gespeicherte Route löschen» lässt das Menü offen (Rückfrage)
     $("rp-menu").addEventListener("keydown", (e) => { if (e.key === "Escape") { menuZu(); $("rp-more").focus(); } });
@@ -2638,11 +2660,28 @@
   /** Mehr ▾ (stufen-1.0, früher «Details»): alles Bisherige ausser dem Profil (Einstellungen, Wegpunkte, Profil, Wetter …); zu Beginn zu.
    *  planer-blatt-2.0 (Silas 8.12.2026): am Handy zieht «Mehr» das Blatt ganz auf; beim Zuklappen kommt die Höhe davor zurück (mindestens halb). */
   let vorMehr = null;
+  /** planer-reiter-1.0 (Silas 14.12.2026: «zu unübersichtlich»): «Mehr» in vier Reiter gegliedert, es steht immer nur einer. Alle Kennungen und Rechnungen
+   *  bleiben, nur die Aufstellung ändert sich. Route = Kennzahlen und Varianten, Tempo = Start, Intensität, Ankunft, Punkte = Suche und Wegpunkte,
+   *  Optionen = So wird geroutet, Wetter und Dienste, Herkunft. Der gewählte Reiter bleibt beim Zu- und Aufklappen; ohne Route öffnet «Punkte». */
+  const DT = ["route", "tempo", "punkte", "optionen"];
+  let detTab = null, detAkt = "route";                      // detTab: vom Menschen gewählt (bleibt); detAkt: gerade offen (auch bei selbstgewählter Vorgabe)
+  function detailTab(t, vorgabe) {
+    if (!DT.includes(t)) t = "route";
+    detAkt = t; if (!vorgabe) detTab = t;
+    DT.forEach((k) => {
+      const b = $("rpdt-" + k), p = $("rpd-" + k); if (!b || !p) return;
+      b.setAttribute("aria-selected", String(k === t)); b.tabIndex = k === t ? 0 : -1; p.hidden = k !== t;
+    });
+    const sc = $("rp-scroll"), d = $("rp-details");
+    if (sc && d && !d.hidden) { const ab = d.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4; if (ab < 0) sc.scrollTop += ab; }   // neuer Reiter beginnt oben
+  }
+  /** Reiter, in dem ein Element von «Mehr» steht (für Tests und Sprünge aus anderen Teilen); null, wenn es nicht in einem Reiter liegt. */
+  function detailTabVon(el) { const p = el && el.closest ? el.closest(".rpd-pane") : null; return p ? p.id.replace("rpd-", "") : null; }
   function detailsUmschalten(an) {
     const d = $("rp-details"), b = $("rp-det-btn"); if (!d || !b) return;
     an = an === undefined ? d.hidden : !!an;
     d.hidden = !an; b.setAttribute("aria-expanded", String(an)); b.textContent = an ? "Mehr ▴" : "Mehr ▾"; b.classList.toggle("on", an);
-    if (an) menuZu();
+    if (an) { detailTab(detTab || (route ? "route" : "punkte"), true); menuZu(); }
     const zurueck = !an && innerWidth <= 760 && ST.sheet === "full" ? vorMehr : null;
     if (an) vorMehr = null;                                                // war das Blatt schon ganz offen, bleibt es beim Zuklappen ganz offen
     if (an && innerWidth <= 760 && ST.sheet !== "full") { vorMehr = ST.sheet === "min" ? "half" : ST.sheet; setSheet("full"); }
@@ -2805,7 +2844,7 @@
   function primeLegs(ep, eng, vias, legs, opt) {
     legs.forEach((leg, i) => { const key = [ep, eng.engine, JSON.stringify(eng.params), vias[i].join(","), vias[i + 1].join(","), (opt && opt.alt) || 0, (opt && opt.nogos) || ""].join("|"); CACHE.set(key, Promise.resolve(leg)); });
   }
-  window.RTUI = { init, open, close, active, mapClick, loadSaved, planRoute, routeGeloescht, state: () => ST, route: () => route, sim: () => sim, climbs: () => climbs, pieces: () => pieces, farbe,
+  window.RTUI = { init, open, close, active, mapClick, detailTab, detailTabVon, loadSaved, planRoute, routeGeloescht, state: () => ST, route: () => route, sim: () => sim, climbs: () => climbs, pieces: () => pieces, farbe,
     setCursor: (d) => setCursor(d, "api"), selectCat, selectClimb, setSheet, setSport, map: () => map,
     loadTraining, primeLegs, inputFor, bfetch: () => BF, endpoint: () => S.get("endpoint", RT.ENDPOINT), profilId: (sport, neu) => profilId(sport, S.get("endpoint", RT.ENDPOINT), neu),
     profilFehler: () => PROF.fehler || null, consent, setConsent: (o) => S.set("consent", Object.assign(consent(), o)), fitCoords, redraw: () => { drawChart(); renderInfo(); }, recompute: () => effortChanged(), store: S };
