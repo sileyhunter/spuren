@@ -148,7 +148,7 @@ test("Einbindung: Skript in index.html vor v7-ui.js, in sw.js, Cache-Name V9.99.
   assert.ok(i > 0 && j > i);
   const sw = R("sw.js");
   assert.match(sw, /"js\/planvergleich-ui\.js"/);
-  assert.match(sw, /const CACHE = "notebook-v99959-planvergleich-2026-12-13"/);
+  assert.match(sw, /const CACHE = "notebook-v999(?:59-planvergleich|60-einheit-planen)-2026-12-13"/);
 });
 
 test("CSS: nur Variablen, keine Farbwerte; Kennzahlzeile als zwei Zeilen", () => {

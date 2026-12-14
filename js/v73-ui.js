@@ -20,7 +20,8 @@
   const komma = (x) => String(x).replace(".", ",");
   const mmss = (s) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
   const ic = (k, w) => V6().icon(k, w);
-  let C = null, SEITE = null, Z = null, X = null, BL = [], MELD = null;
+  const ETX = () => window.ETX;
+  let C = null, SEITE = null, Z = null, X = null, BL = [], SB = [], MELD = null;
   const heute = () => C.iso(C.today);
   const reduziert = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   const SPORT_WORT = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen", wandern: "Wandern", ski: "Ski", kraft: "Kraft", mobility: "Mobility", andere: "Training" };
@@ -228,7 +229,7 @@
     try { X = modell(); } catch (err) { console.error(err); X = null; }
     const sc = SEITE.querySelector(".v73-scroll"), oben = sc.scrollTop;
     if (!X) { sc.innerHTML = `<div class="v73-inhalt"><p class="ek-ohne">Diese Einheit gibt es nicht mehr (verschoben oder entfernt).</p></div>`; SEITE.querySelector(".v73-haupt").innerHTML = ""; return; }
-    BL = [];
+    BL = []; SB = [];
     const offen = new Set([...sc.querySelectorAll("details[data-v73ab]")].filter((d) => !d.open).map((d) => d.dataset.v73ab));
     const abcOffen = !!sc.querySelector("details[data-v73abc][open]");
     let aa = ""; try { aa = X.art === "plan" && window.V74UI ? window.V74UI.einheitBanner(X.ds, X.e, X.t) : ""; } catch (err) { console.error(err); }   // V7.4 ampel-plan-1.0
@@ -262,16 +263,16 @@
         <h1 id="v73-titel" tabindex="-1">${esc(X.titel)}</h1><p class="v73-unter">${esc(unter)}</p></div></div>`;
   }
   function chips() {
-    if (X.art !== "plan") return Z.opt && Z.opt.datumText ? `<div class="v73-chips"><span class="v73-chip still">${ic("kalender", 16)}${esc(Z.opt.datumText)}</span></div>`
-      : X.ds ? `<div class="v73-chips"><span class="v73-chip still">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</span></div>` : "";
+    if (X.art !== "plan") return Z.opt && Z.opt.datumText ? `<div class="v73-chips"><span class="v73-chip datum still">${ic("kalender", 16)}${esc(Z.opt.datumText)}</span></div>`
+      : X.ds ? `<div class="v73-chips"><span class="v73-chip datum still">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</span></div>` : "";
     const e = X.e, gesperrt = !!e.gesperrt;
     return `<div class="v73-chips" role="group" aria-label="Datum, Uhrzeit und Sperre">
-      <button type="button" class="v73-chip" data-v73="datum" aria-label="Datum: ${esc(tagText(X.ds))} – verschieben">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</button>
+      <button type="button" class="v73-chip datum" data-v73="datum" aria-label="Datum: ${esc(tagText(X.ds))} – verschieben">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</button>
       <button type="button" class="v73-chip${e.uhrzeit ? " an" : ""}" data-v73="zeit" aria-label="${e.uhrzeit ? "Uhrzeit " + esc(e.uhrzeit) + " – ändern" : "Uhrzeit festlegen"}">${ic("uhr", 16)}${e.uhrzeit ? esc(e.uhrzeit) : "Festlegen"}</button>
       <button type="button" class="v73-chip${gesperrt ? " an" : ""}" data-v73="sperren" aria-pressed="${gesperrt}">${ic(gesperrt ? "schloss" : "offen", 16)}${gesperrt ? "Entsperren" : "Sperren"}</button></div>`;
   }
   function kachel(k, icon, wert, name, still) {
-    return `<button type="button" class="v73-kachel${still ? " still" : ""}" data-v73="${k}"${still ? ` aria-disabled="true"` : ""}><span class="v73-k-ic">${ic(icon, 22)}</span><b>${esc(wert)}</b><small>${esc(name)}</small></button>`;
+    return `<button type="button" class="v73-kachel${still ? " still" : ""}" data-v73="${k}"${still ? ` aria-disabled="true"` : ""} aria-label="${esc(wert)} – ${esc(name)}"><span class="v73-k-ic">${ic(icon, 22)}</span><b>${esc(wert)}</b><small>${esc(name)}</small></button>`;
   }
   function kacheln() {
     const L = [];
@@ -316,14 +317,17 @@
     const W = V6(), F = V73().fokus(X.baum).map((f) => ({ key: v6Key({ key: X.art === "plan" && !X.wo ? f.key : null, zone: X.art === "plan" && !X.wo ? null : f.key }), anteil: f.anteil }));
     if (!X.baum.length) return "";
     const an = new Set(F.map((f) => (f.key === "z5" ? "vo2" : f.key)));
-    const n = W.SKALA_REIHE.length, i4 = W.SKALA_REIHE.indexOf("z4");
-    return `<section class="v73-ab"><h2 class="abschnitt">${ic("fokus", 15)}Fokus Intensitäten</h2>
+    // einheit-kopf-1.0: Karte; Breiten der Zonen wie bei enduco ungleich (Z1 breit, Z2 bis Z5 schmaler), Schwelle am Ende von Z4
+    const G = SKALA_GEWICHT, summe = W.SKALA_REIHE.reduce((s, k) => s + (G[k] || 0.05), 0), bisSchwelle = W.SKALA_REIHE.slice(0, W.SKALA_REIHE.indexOf("z4") + 1).reduce((s, k) => s + (G[k] || 0.05), 0);
+    return `<section class="v73-ab v73-karte"><h2 class="abschnitt">${ic("fokus", 15)}Fokus Intensitäten</h2>
       <div class="zskala v73-zskala" role="img" aria-label="Zonenskala, hervorgehoben: ${esc(F.map((f) => W.ZONEN[f.key].name).join(", ") || "keine")}">
-        ${W.SKALA_REIHE.map((k) => `<span class="${an.has(k) ? "an" : ""}" style="--zc:${farbe(k)}"></span>`).join("")}</div>
-      <div class="v73-skala-enden" aria-hidden="true"><span>Ruhe</span><span style="left:${((i4 + 0.5) / n * 100).toFixed(1)}%">Schwelle</span><span>max</span></div>
-      <div class="v73-fokus">${F.map((f) => `<button type="button" class="v73-fchip" data-v73z="${esc(f.key)}" style="--zc:${farbe(f.key)}"><i></i>${esc(W.ZONEN[f.key].name)}<small>${Math.round(f.anteil * 100)} %</small>${ic("info", 15)}</button>`).join("")
+        ${W.SKALA_REIHE.map((k) => `<span class="${an.has(k) ? "an" : ""}" style="--zc:${farbe(k)};flex:${G[k] || 0.05} 1 0"></span>`).join("")}</div>
+      <div class="v73-skala-enden" aria-hidden="true"><span>Ruhe</span><span class="schwelle" style="left:${(bisSchwelle / summe * 100).toFixed(1)}%">Schwelle</span><span>max</span></div>
+      <div class="v73-fokus">${F.map((f) => `<button type="button" class="v73-fchip" data-v73z="${esc(f.key)}" style="--zc:${farbe(f.key)};background:${W.rgba(farbe(f.key), 0.18)}"><span class="zchip">${esc(W.ZONEN[f.key].name)}</span><small>${Math.round(f.anteil * 100)} %</small>${ic("info", 15)}</button>`).join("")
         || `<span class="hint">Locker ohne Hauptbereich.</span>`}</div></section>`;
   }
+  /** Breite je Zone in der Skala «Fokus Intensitäten» (Anteile; Z1 breit, wie bei enduco). */
+  const SKALA_GEWICHT = { z1: 0.33, z2: 0.15, fatmax: 0.05, z3: 0.07, sweet: 0.05, z4: 0.13, vo2: 0.09, anaerob: 0.05, neuro: 0.04, sprint: 0.04 };
   function equipment() {
     if (X.sport !== "schwimm" || !SW()) return "";
     const n = X.S ? X.S.hilfsmittel : V73().hilfsmittel(X.baum), f = X.S ? X.S.frei : [];
@@ -359,7 +363,7 @@
     if (!X.baum.length) return "";
     const W = V6(), { p, zeit } = profil(), total = p.breite_s || 0;
     const ax = zeit ? V73().achse(total).map((a) => `<span style="left:${(a.s / total * 100).toFixed(2)}%">${esc(a.text)}</span>`).join("") : "";
-    return `<section class="v73-ab"><h2 class="abschnitt">${ic("ablauf", 15)}Trainingsablauf</h2>
+    return `<section class="v73-ab v73-karte"><h2 class="abschnitt">${ic("ablauf", 15)}Trainingsablauf</h2>
       ${W.profilSVG(p, { gross: true, h: 120, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Intensität" })}
       ${ax ? `<div class="v73-achse" aria-hidden="true">${ax}</div>` : `<p class="hint">Breite nach Strecke (Dauer offen).</p>`}</section>`;
   }
@@ -386,7 +390,8 @@
   }
   /** «langsam und sauber, RPE 2–3/10» → { rpe: "RPE 2–3", wort: "langsam und sauber" } */
   function rpeTeilen(t) { const m = /^(.*?)[,\s]*RPE\s*([\d–-]+)(?:\/10)?\s*$/.exec(String(t || "")); return m ? { rpe: `RPE ${m[2]}`, wort: m[1].trim() } : { rpe: t, wort: "" }; }
-  function schrittHTML(s) {
+  /** still = ohne Antippen (der Schritt im Erklär-Blatt selbst). Sonst liegt ein unsichtbarer Knopf über der Zeile (einheit-schritt-1.0): öffnet das Blatt «Schritt erklärt». */
+  function schrittHTML(s, still) {
     const D = V73(), k = v6Key(s), f = farbe(k), sw = X.sport === "schwimm";
     if (s.art === "abc") {                                               // lauf-abc-1.0 / lauf-uebungen-1.0: aufklappbarer Abschnitt, je Übung Dosierung und Info-Knopf (wie die Technikübungen beim Schwimmen)
       const LUx = window.LU, anz = (s.uebungen || []).length;
@@ -412,7 +417,8 @@
     const text = s.art === "bahn" ? "Bahn locker beenden" : s.text;
     const mehr = [wort, s.stil, ...(s.hilfsmittel || []).map((h) => (SW() && SW().HILFSMITTEL[h]) || h), ...(s.frei || []).map((h) => `${(SW() && SW().HILFSMITTEL[h]) || h} (freiwillig)`)].filter(Boolean);
     const ueb = s.uebung || (sw && s.text && SW() && s.art === "technik" ? (SW().finde(s.text) || {}).id : null);
-    return `<li class="v73-s" style="--zc:${f}"><span class="v73-s-ic${s.art === "belastung" || s.art === "technik" ? " farbig" : ""}" title="${esc(ART_WORT[s.art] || "")}">${ic(icon, 20)}</span>
+    const tipp = still || !ETX() ? "" : `<button type="button" class="v73-s-tipp" data-v73s="${SB.push(s) - 1}" aria-label="Schritt erklären: ${esc(text || ART_WORT[s.art] || "Schritt")}"></button>`;
+    return `<li class="v73-s${tipp ? " tippbar" : ""}" style="--zc:${f}">${tipp}<span class="v73-s-ic farbig" title="${esc(ART_WORT[s.art] || "")}">${ic(icon, 20)}</span>
       <div class="v73-s-m"><div class="v73-s-z">${zeile.join("")}</div>${text ? `<span class="v73-s-t">${esc(text)}</span>` : ""}${unter.length ? `<small>${esc(unter.join(" · "))}</small>` : ""}${mehr.length ? `<small>${esc(mehr.join(" · "))}</small>` : ""}</div>
       <span class="v73-s-r">${s.art === "bahn" || s.art === "pause" ? "" : chip(s)}${ueb && SW() && SW().uebung(ueb) ? `<button type="button" class="v73-i" data-v73u="${esc(ueb)}" aria-label="Übung erklären: ${esc(SW().uebung(ueb).name)}">${ic("info", 16)}</button>` : ""}</span></li>`;
   }
@@ -465,7 +471,7 @@
       return `<li class="v73-zr" style="--zc:${f}"><span class="v73-zr-k"><b>Zone ${nr}</b>${b ? `<small>${esc(b)}</small>` : ""}</span>
         <span class="v73-zr-t">${s ? esc(V6().dauerText(s)) : "–"}<small>${Math.round(a * 100)} %</small></span><i class="v73-zr-bar"><b style="width:${(a * 100).toFixed(1)}%"></b></i></li>`;
     };
-    return `<section class="v73-ab"><h2 class="abschnitt">${ic("status", 15)}Intensitätszonen<button type="button" class="v73-i klein" data-v73="verteilung" aria-label="Intensitätsverteilung erklärt">${ic("info", 16)}</button></h2>
+    return `<section class="v73-ab v73-karte"><h2 class="abschnitt">${ic("status", 15)}Intensitätszonen<button type="button" class="v73-i klein" data-v73="verteilung" aria-label="Intensitätsverteilung erklärt">${ic("info", 16)}</button></h2>
       <ol class="v73-zonen">${[1, 2, 3, 4, 5].map(zeile).join("")}</ol>${Zz.ohne ? `<p class="hint">Ohne Zone: ${esc(V6().dauerText(Zz.ohne))} (Test oder ohne Ziel).</p>` : ""}</section>`;
   }
   function extra() { return Z.art === "workout" && Z.opt && Z.opt.extra ? `<section class="v73-ab v73-extra">${Z.opt.extra}</section>` : ""; }
@@ -583,6 +589,7 @@
     const sc = SEITE.querySelector(".v73-scroll");
     SEITE.querySelectorAll("[data-v73]").forEach((b) => (b.onclick = () => aktion(b.dataset.v73)));
     sc.querySelectorAll("[data-v73b]").forEach((b) => (b.onclick = () => blockBlatt(BL[+b.dataset.v73b])));
+    sc.querySelectorAll("[data-v73s]").forEach((b) => (b.onclick = () => schrittBlatt(SB[+b.dataset.v73s])));
     sc.querySelectorAll("[data-v73z]").forEach((b) => (b.onclick = () => zoneBlatt(b.dataset.v73z)));
     sc.querySelectorAll("[data-v73u]").forEach((b) => (b.onclick = () => SWUI() && SWUI().uebungBlatt(b.dataset.v73u, () => V59().schliessen())));
     sc.querySelectorAll("[data-v73lu]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (window.LUUI) window.LUUI.uebungBlatt(b.dataset.v73lu, () => V59().schliessen()); }));
@@ -707,17 +714,17 @@
   const einfahrenMin = () => { if (isNum(X.e.ein_min)) return X.e.ein_min; let m = 0; for (const [k, v] of X.e.teile || []) { if (["z3", "z3o", "vo2", "css", "renntempo"].includes(k)) break; m += v; } return Math.round(m); };
   function optionenBlatt() {
     const e = X.e, B = e.quelle === "bibliothek" ? null : V66().bereich(e.vorlage || e.id), iv = hatIntervalle();
-    const zeile = (k, titel, wert, satz, an) => `<li><button type="button" class="v6-zeile v73-zeile" data-v73o="${k}"${an ? "" : " disabled"}><span><b>${esc(titel)}</b><small>${esc(satz)}</small></span><em>${esc(wert)}</em>${ic("weiter", 18)}</button></li>`;
+    const zeile = (k, icon, titel, wert, satz, an) => `<li><button type="button" class="v6-zeile v73-zeile" data-v73o="${k}"${an ? "" : " disabled"}>${ic(icon, 20)}<span><b>${esc(titel)}</b><small>${esc(satz)}</small></span><em>${esc(wert)}</em>${ic("weiter", 18)}</button></li>`;
     const dauerSatz = B && !B.fest ? `${V6().dauerText(B.min * 60)} bis ${V6().dauerText(B.max * 60)}` : e.quelle === "bibliothek" ? "wie im Enduco-Workout" : "feste Dauer";
-    // V9.4 planen-fluss-1.0: «Training bearbeiten» wie Enduco, mit «Zu Indoor/Draussen ändern» (Rad und Laufen, einheit-felder-1.1)
+    // V9.4 planen-fluss-1.0: «Workout bearbeiten» wie Enduco, mit «Zu Indoor/Draussen ändern» (Rad und Laufen, einheit-felder-1.1); einheit-bearbeiten-1.0: Zeilen mit Symbol, Wert und ›
     const io = (X.sport === "rad" || X.sport === "lauf") && e.quelle !== "bibliothek" && e.art !== "test";
-    const ov = blatt("v73-optionen", `<div class="blatt-titel">${ic("regler", 34)}<h2 id="v59-ov-h" tabindex="-1">Training bearbeiten</h2><p class="sub">${esc(X.titel)} · ${esc(tagText(X.ds))}</p></div>
+    const ov = blatt("v73-optionen", `<div class="blatt-titel v73-ob-kopf"><h2 id="v59-ov-h" tabindex="-1">Workout bearbeiten</h2><p class="v73-sub">Passe ${esc(X.titel)} (${esc(tagText(X.ds))}) ganz nach deinen Wünschen an.</p></div>
       <ul class="v6-aktionen v73-zeilen">
-        ${io ? `<li><button type="button" class="v6-zeile v73-zeile" data-v73o="indoor"><span><b>${e.drinnen ? "Zu Draussen ändern" : "Zu Indoor ändern"}</b><small>${e.drinnen ? (X.sport === "rad" ? "auf der Strasse statt auf der Rolle" : "draussen statt auf dem Laufband") : X.sport === "rad" ? "auf der Rolle statt auf der Strasse" : "auf dem Laufband statt draussen"}</small></span>${ic("weiter", 18)}</button></li>` : ""}
-        ${zeile("dauer", "Trainingsdauer", V6().dauerText(e.dauer * 60), dauerSatz, !!(B && !B.fest))}
-        ${zeile("ein", "Warm-up-Dauer", window.ZEIT.min(einfahrenMin()), iv ? "Locker bis zum ersten Intervall (5–40 min)" : "nur bei Einheiten mit Intervallen", iv)}
-        ${zeile("pausen", "Intervall-Intensität", `${isNum(e.pausen) ? e.pausen : 50} %`, iv ? "steuert die Pausenlänge zwischen den Intervallen" : "nur bei Einheiten mit Intervallen", iv)}
-        <li><button type="button" class="v6-zeile v73-zeile v73-loeschen" data-v73o="weg"><span><b>Löschen</b><small>Einheit aus Mein Plan entfernen</small></span>${ic("loeschen", 18)}</button></li></ul>
+        ${io ? `<li><button type="button" class="v6-zeile v73-zeile" data-v73o="indoor">${ic(e.drinnen ? "draussen" : "drinnen", 20)}<span><b>${e.drinnen ? "Zu Draussen ändern" : "Zu Indoor ändern"}</b><small>${e.drinnen ? (X.sport === "rad" ? "auf der Strasse statt auf der Rolle" : "draussen statt auf dem Laufband") : X.sport === "rad" ? "auf der Rolle statt auf der Strasse" : "auf dem Laufband statt draussen"}</small></span>${ic("weiter", 18)}</button></li>` : ""}
+        ${zeile("dauer", "uhr", "Trainingsdauer", V6().dauerText(e.dauer * 60), dauerSatz, !!(B && !B.fest))}
+        ${zeile("ein", "warm", "Warm-up-Dauer", window.ZEIT.min(einfahrenMin()), iv ? "Locker bis zum ersten Intervall (5–40 min)" : "nur bei Einheiten mit Intervallen", iv)}
+        ${zeile("pausen", "intervall", "Intervall-Intensität", `${isNum(e.pausen) ? e.pausen : 50} %`, iv ? "steuert die Pausenlänge zwischen den Intervallen" : "nur bei Einheiten mit Intervallen", iv)}
+        <li><button type="button" class="v6-zeile v73-zeile v73-loeschen" data-v73o="weg">${ic("loeschen", 20)}<span><b>Löschen</b><small>Einheit aus Mein Plan entfernen</small></span></button></li></ul>
       <p class="warn-t" data-v73f hidden></p>${fuss()}`);
     ov.querySelectorAll("[data-v73o]").forEach((b) => (b.onclick = () => {
       const k = b.dataset.v73o;
@@ -730,20 +737,25 @@
       reglerBlatt(k);
     }));
   }
-  /** Regler-Blatt für Dauer, Warm-up oder Intervall-Intensität, mit Vorschau (Dauer, TL ≈, Distanz ≈, Pausen). */
+  /** einheit-bearbeiten-1.0: Regler-Blatt für Dauer, Warm-up oder Intervall-Intensität wie enduco – Kacheln Training Load und Distanz, grosses Profil mit Minutenachse, Zeit mit Uhr, Regler;
+   *  alles bewegt sich beim Ziehen sofort (Profil, TL ≈, Distanz ≈, Pausen). «Speichern» wird weiss, sobald der Regler bewegt wurde. */
   function reglerBlatt(k) {
-    const e = X.e, B = V66().bereich(e.vorlage || e.id);
-    const R = k === "dauer" ? { min: B.min, max: B.max, step: 5, wert: e.dauer, titel: "Trainingsdauer", fmt: (v) => V6().dauerText(v * 60) }
-      : k === "ein" ? { min: 5, max: 40, step: 5, wert: einfahrenMin(), titel: "Warm-up-Dauer", fmt: (v) => window.ZEIT.min(v) }
-        : { min: 0, max: 100, step: 10, wert: isNum(e.pausen) ? e.pausen : 50, titel: "Intervall-Intensität", fmt: (v) => `${v} %` };
+    const e = X.e, B = V66().bereich(e.vorlage || e.id), W = V6();
+    const R = k === "dauer" ? { min: B.min, max: B.max, step: 5, wert: e.dauer, titel: "Trainingsdauer", icon: "uhr", satz: "Passe die Dauer deines Workouts ganz nach deinen Wünschen an.", fmt: (v) => W.dauerText(v * 60) }
+      : k === "ein" ? { min: 5, max: 40, step: 5, wert: einfahrenMin(), titel: "Warm-up bearbeiten", icon: "warm", satz: "Passe die Dauer der Aufwärmphase an – praktisch, wenn du Zeit brauchst, um zum Ort deines Trainings zu gelangen.", fmt: (v) => window.ZEIT.min(v) }
+        : { min: 0, max: 100, step: 10, wert: isNum(e.pausen) ? e.pausen : 50, titel: "Intervallintensität bearbeiten", icon: "intervall", satz: "Hier kannst du die Pausenlänge zwischen den Intervallen anpassen: je länger die Pause, desto frischer startest du in die nächste Wiederholung.", fmt: (v) => `${v} %` };
     R.wert = Math.max(R.min, Math.min(R.max, Math.round(R.wert / R.step) * R.step));
     const erkl = k === "pausen" ? "50 % = Pausen wie in der Vorlage. Höher = kürzere Pausen (bis halb so lang), tiefer = längere Pausen (bis 1,5-mal so lang). Die Intervalle selbst bleiben gleich (eigene Festlegung, einheit-anpassen-1.0)."
       : k === "ein" ? "Die Zeit vor dem ersten Intervall: zuerst locker (Z1), der Rest in der Grundlage (Z2). Die Gesamtdauer ändert sich mit." : "Schlüsseleinheiten werden mit lockerer Grundlage verlängert; unter der vollen Fassung gilt die kurze.";
-    const ov = blatt("v73-regler", `<h2 id="v59-ov-h" tabindex="-1">${esc(R.titel)}</h2><p class="sub">${esc(X.titel)}</p>
-      <label class="mp-dauer v73-regler"><span>${esc(R.titel)}</span><input type="range" min="${R.min}" max="${R.max}" step="${R.step}" value="${R.wert}" data-v73r aria-label="${esc(R.titel)}"><output data-v73ro>${esc(R.fmt(R.wert))}</output></label>
+    const ov = blatt("v73-regler", `<div class="blatt-titel v73-rb-kopf">${ic(R.icon, 34)}<h2 id="v59-ov-h" tabindex="-1">${esc(R.titel)}</h2><p class="v73-sub">${esc(R.satz)}</p></div>
+      <div class="mp-kacheln"><div><span>Training Load</span><b data-v73rk="tl">–</b></div><div><span>Distanz</span><b data-v73rk="km">–</b></div></div>
+      <div class="mp-prof gross" data-v73rp></div><div class="mp-achse" data-v73ra aria-hidden="true"></div>
+      <p class="mp-gross v73-rb-zeit">${ic("uhr", 22)}<span data-v73ro>${esc(R.fmt(R.wert))}</span></p>
+      <label class="mp-dauer mp-regler v73-regler"><input type="range" min="${R.min}" max="${R.max}" step="${R.step}" value="${R.wert}" data-v73r aria-label="${esc(R.titel)}"></label>
       <p class="mp-schaetz" data-v73rv></p><p class="hint">${esc(erkl)}</p><p class="warn-t" data-v73f hidden></p>
-      ${fuss(`<button type="button" class="btn primary gross" data-v73ok>Übernehmen</button>`)}`);
-    const sl = ov.querySelector("[data-v73r]"), out = ov.querySelector("[data-v73ro]"), vor = ov.querySelector("[data-v73rv]");
+      ${fuss(`<button type="button" class="btn gross" data-v73ok>Speichern ${ic("haken", 18)}</button>`)}`);
+    const sl = ov.querySelector("[data-v73r]"), out = ov.querySelector("[data-v73ro]"), vor = ov.querySelector("[data-v73rv]"), ok = ov.querySelector("[data-v73ok]");
+    const kz = (n) => ov.querySelector(`[data-v73rk="${n}"]`);
     const probe = (v) => {
       const s = { uid: "x", vorlage: e.vorlage || e.id, dauer: k === "dauer" ? v : e.dauer, quelle: "eigen", drinnen: e.drinnen, ein_min: k === "ein" ? v : e.ein_min, pausen: k === "pausen" ? (v === 50 ? null : v) : e.pausen };
       return V66().einheit(s, X.K.ctxE);
@@ -752,15 +764,21 @@
       const v = +sl.value; out.textContent = R.fmt(v);
       const n = probe(v); if (!n) { vor.textContent = ""; return; }
       const S = V66().schaetzung(n, V66().bezug(X.sk, X.css));
+      kz("tl").textContent = isNum(S.tl) ? `${S.vollstaendig ? "" : "mind. "}${S.tl}` : "–";
+      kz("km").textContent = isNum(S.km) && S.km > 0 ? `${komma(S.km)} km` : "–";
+      const prof = n.teile && n.teile.length && n.teile[0][0] !== "ohne" && P() && P().profil ? W.profilSVG(P().profil(n, skalen()), { gross: true, h: 90 }) : "";
+      ov.querySelector("[data-v73rp]").innerHTML = prof;
+      const V94 = window.V94; ov.querySelector("[data-v73ra]").innerHTML = V94 && V94.achse ? V94.achse(n.dauer).map((t) => `<span style="left:${t.pct}%">${t.min}</span>`).join("") : "";
       const p = (n.teile || []).filter(([kk], i, T) => (kk === "pause" || kk === "z1") && i > 0 && i < T.length - 1 && T.slice(0, i).some(([q]) => ["z3", "z3o", "vo2", "css", "renntempo"].includes(q)) && T.slice(i + 1).some(([q]) => ["z3", "z3o", "vo2", "css", "renntempo"].includes(q)));
-      vor.textContent = [`Dauer ${V6().dauerText(n.dauer * 60)}`, isNum(S.tl) ? `TL ≈ ${S.vollstaendig ? "" : "mind. "}${S.tl}` : "", isNum(S.km) && S.km > 0 ? `≈ ${komma(S.km)} km` : "",
-        k === "pausen" && p.length ? `Pause ${V73().dauerKurz(Math.round(p[0][1] * 60))}` : ""].filter(Boolean).join(" · ");
+      vor.textContent = [k === "dauer" ? "" : `Dauer ${W.dauerText(n.dauer * 60)}`, k === "pausen" && p.length ? `Pause ${V73().dauerKurz(Math.round(p[0][1] * 60))}` : ""].filter(Boolean).join(" · ");
     };
-    sl.oninput = zeig; zeig();
-    ov.querySelector("[data-v73ok]").onclick = async () => {
+    let bewegt = false;
+    sl.oninput = () => { bewegt = true; ok.classList.add("primary"); zeig(); }; zeig();
+    ok.onclick = async () => {
+      if (!bewegt) { const z = ov.querySelector("[data-x]"); if (z) z.click(); return; }   // nichts verändert: Blatt schliessen, nichts speichern (kein Runden des Warm-ups)
       const v = +sl.value;
       const a = k === "dauer" ? { art: "dauer", dauer: v } : { art: "einheit", felder: k === "ein" ? { ein_min: v } : { pausen: v === 50 ? null : v } };
-      const f = await speichern(a, `${R.titel}: ${R.fmt(v)}.`); if (f) fehlerIn(ov, f);
+      const f = await speichern(a, `${R.titel.replace(/ bearbeiten$/, "")}: ${R.fmt(v)}.`); if (f) fehlerIn(ov, f);
     };
   }
 
@@ -777,15 +795,44 @@
       <p class="ek-text">${esc(satz)}</p>${b.ohneLetzte ? `<p class="hint">Nach der letzten Wiederholung folgt keine Erholung.</p>` : ""}
       <h3 class="abschnitt">Schritte des Blocks</h3><ol class="v73-schritte">${b.schritte.map((k) => knotenHTML(k, 1)).join("")}</ol>${fuss()}`);
     ov.querySelectorAll("[data-v73b]").forEach((x) => (x.onclick = () => blockBlatt(BL[+x.dataset.v73b])));
+    ov.querySelectorAll("[data-v73s]").forEach((x) => (x.onclick = () => schrittBlatt(SB[+x.dataset.v73s], () => blockBlatt(b))));
     ov.querySelectorAll("[data-v73u]").forEach((x) => (x.onclick = () => SWUI() && SWUI().uebungBlatt(x.dataset.v73u, () => blockBlatt(b))));
   }
+  /** einheit-schritt-1.0: Schritt antippen → Blatt mit dem Namen des Schritts, einer Erklärung (Einlaufen, Auslaufen, Erholung oder die Zone) und der Zeile selbst; Zurück zum Block bzw. zur Seite. */
+  function schrittBlatt(s, zurueck) {
+    if (!s || !ETX()) return;
+    const k = v6Key(s), titel = s.art === "bahn" ? "Bahn locker beenden" : s.text || ART_WORT[s.art] || (V6().ZONEN[k] || {}).name || "Schritt";
+    const text = ETX().schrittText(s, X.sport, ZONE_INFO[k === "z5" ? "vo2" : k] || "");
+    const ov = blatt("v73-schritt", `<h2 id="v59-ov-h" tabindex="-1" class="v73-sb-h">${esc(titel)}</h2>
+      ${text ? `<p class="ek-text v73-sb-text">${esc(text)}</p>` : ""}
+      <ol class="v73-schritte v73-sb-liste">${schrittHTML(s, true)}</ol>${fuss()}`);
+    if (zurueck) ov.querySelectorAll("[data-x]").forEach((b) => (b.onclick = zurueck));
+    ov.querySelectorAll("[data-v73u]").forEach((x) => (x.onclick = () => SWUI() && SWUI().uebungBlatt(x.dataset.v73u, () => schrittBlatt(s, zurueck))));
+  }
+  /** einheit-fokus-1.0: Blatt «Fokus Intensität» wie enduco – Name, Umschalter der Metrik und Sportart, Bereich mit Skala, «Über …» und «Erwartete Anpassungen» (eigene Texte, js/einheit-texte.js). */
   function zoneBlatt(k) {
-    const W = V6(), z = W.ZONEN[k] || W.ZONEN.offen, nr = Math.min(5, Math.max(1, Math.floor(z.stufe || 1)));
-    const met = X.art === "plan" && !X.wo ? X.metrik : X.sport === "rad" ? "leistung" : "pace";
-    const b = V73().zonenBereich(nr, X.sport, X.sk, X.css, met, mmss);
-    blatt("v73-zone", `<div class="blatt-titel"><span class="v73-zpunkt" style="--zc:${z.farbe}"></span><h2 id="v59-ov-h" tabindex="-1">${esc(z.kurz ? z.kurz + " · " : "")}${esc(z.name)}</h2>${b ? `<p class="sub">Zone ${nr}: ${esc(b)}</p>` : ""}</div>
-      <p class="ek-text">${esc(ZONE_INFO[k] || ZONE_INFO.offen)}</p><p class="hint">Grenzen aus deinem aktiven Zonenprofil (Laktat-Stufentest; Schwimmen aus dem CSS-Test).</p>
+    const W = V6(), E = ETX(), z = W.ZONEN[k] || W.ZONEN.offen, nr = Math.min(5, Math.max(1, Math.floor(z.stufe || 1)));
+    const zk = k === "z5" ? "vo2" : k, L = V73().METRIKEN[X.sport] || ["rpe"];
+    let met = X.art === "plan" && !X.wo ? X.metrik : X.sport === "rad" ? "leistung" : "pace";
+    if (!L.includes(met)) met = L[0];
+    const PK = { fatmax: "fatmax", sweet: "z3o" };
+    const bereich = (m) => (PK[zk] && X.sport !== "schwimm" ? V73().ziel(PK[zk], X.sport, X.sk, X.css, m) : null) || V73().zonenBereich(nr, X.sport, X.sk, X.css, m, mmss) || "";
+    const G = SKALA_GEWICHT, ueber = E ? E.ueber(zk) : [], anp = E ? E.anpassungen(zk) : [];
+    const bisSchwelle = W.SKALA_REIHE.slice(0, W.SKALA_REIHE.indexOf("z4") + 1).reduce((s, q) => s + (G[q] || 0.05), 0), summe = W.SKALA_REIHE.reduce((s, q) => s + (G[q] || 0.05), 0);
+    const ov = blatt("v73-zone", `<div class="blatt-titel v73-fi-kopf"><h2 id="v59-ov-h" tabindex="-1">${esc(z.name)}</h2><p class="v73-sub">Fokus Intensität${z.kurz ? " · " + esc(z.kurz) : ""}</p></div>
+      <div class="v73-fi-leiste"><div class="v73-fi-seg" role="group" aria-label="Anzeige">${L.map((m) => `<button type="button" data-v73fm="${m}" aria-pressed="${m === met}" aria-label="${esc(V73().METRIK_NAME[m])}">${ic(metIcon(m), 18)}</button>`).join("")}</div>
+        <span class="v73-fi-sport">${W.sportIcon(X.sport, 16)}${esc(SPORT_WORT[X.sport] || "")}</span></div>
+      <div class="v73-fi-zeile"><b>${esc(z.name)}</b><span data-v73fb>${esc(bereich(met) || "–")}</span></div>
+      <div class="zskala v73-zskala v73-fi-skala" role="img" aria-label="Lage von ${esc(z.name)} in der Zonenskala">${W.SKALA_REIHE.map((q) => `<span class="${q === zk ? "an" : ""}" style="--zc:${farbe(q)};flex:${G[q] || 0.05} 1 0"></span>`).join("")}</div>
+      <div class="v73-skala-enden" aria-hidden="true"><span>Ruhe</span><span class="schwelle" style="left:${(bisSchwelle / summe * 100).toFixed(1)}%">Schwelle</span><span>max</span></div>
+      ${ueber.length ? `<section class="v73-karte v73-fi-karte"><h3>Über ${esc(z.name)}</h3>${ueber.map((t) => `<p>${esc(t)}</p>`).join("")}</section>` : `<p class="ek-text">${esc(ZONE_INFO[zk] || ZONE_INFO.offen)}</p>`}
+      ${anp.length ? `<section class="v73-karte v73-fi-karte"><h3>Erwartete Anpassungen</h3><ul class="v73-anp">${anp.map((a) => `<li><span>${esc(a.text)}</span><i role="img" aria-label="${a.n} von 4">${E.punkte(a.n)}</i></li>`).join("")}</ul><small>${esc(E.ANP_HINWEIS)}</small></section>` : ""}
+      <p class="hint">Grenzen aus deinem aktiven Zonenprofil (Laktat-Stufentest; Schwimmen aus dem CSS-Test).</p>
       ${fuss(`<button type="button" class="btn primary gross" data-wissen="zonen">Im Wissen nachlesen</button>`)}`);
+    ov.querySelectorAll("[data-v73fm]").forEach((b) => (b.onclick = () => {
+      ov.querySelectorAll("[data-v73fm]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      const t = ov.querySelector("[data-v73fb]"); if (t) t.textContent = bereich(b.dataset.v73fm) || "–";
+    }));
   }
   function verteilungBlatt() {
     blatt("v73-verteilung", `<div class="blatt-titel">${ic("status", 34)}<h2 id="v59-ov-h" tabindex="-1">Intensitätsverteilung</h2></div>

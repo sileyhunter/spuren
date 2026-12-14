@@ -1435,11 +1435,11 @@
       <div class="mp-kacheln"><div><span>Training Load</span><b data-mpk="tl"></b></div><div><span>Distanz</span><b data-mpk="km"></b></div></div>
       <p class="warn-t" data-mpaufbau hidden></p>
       <div class="mp-prof gross" data-mpprof></div><div class="mp-achse" data-mpachse aria-hidden="true"></div>
-      <p class="mp-gross" data-mpk="dauer"></p>
-      ${B.fest ? `<p class="hint">Feste Dauer.</p>` : `<label class="mp-dauer mp-regler"><input type="range" min="${B.min}" max="${B.max}" step="5" value="${B.std}" data-mpdauer aria-label="Dauer in Minuten"></label>`}
+      <p class="mp-gross mp-gross-uhr">${W.icon("uhr", 22)}<span data-mpk="dauer"></span></p>
+      ${B.fest ? `<p class="hint">Feste Dauer.</p>` : `<label class="mp-dauer mp-regler v73-regler"><input type="range" min="${B.min}" max="${B.max}" step="5" value="${B.std}" data-mpdauer aria-label="Dauer in Minuten"></label>`}
       <details class="mp-mehr"><summary>Ablauf</summary><ul class="mo-ablauf" data-mpablauf></ul><p class="hint">TL und Distanz sind Schätzungen aus deinem Zonenprofil (${esc(V66().VERSIONS.tl)}), keine Messung.</p></details>
       <p class="warn-t" data-mpfehler hidden></p>
-      ${fuss("data-mpz", `<button type="button" class="btn gross${B.fest ? " primary" : ""}" data-mpok>Speichern ${W.icon("check", 18)}</button>`)}`;
+      ${fuss("data-mpz", `<button type="button" class="btn gross${B.fest ? " primary" : ""}" data-mpok>Speichern ${W.icon("haken", 18)}</button>`)}`;
     const ov = V59().blatt("mp-neu", html);
     const sl = ov.querySelector("[data-mpdauer]"), k = (n) => ov.querySelector(`[data-mpk="${n}"]`);
     const zeig = () => {

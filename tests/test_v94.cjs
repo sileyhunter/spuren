@@ -45,7 +45,7 @@ test("Verdrahtung: Blätter, Namen, Bearbeiten-Modus, Dateilisten", () => {
   assert.match(ui, /Training planen<\/h2>/); assert.match(ui, /function stufenBlatt\(/); assert.match(ui, /Intensität wählen/);
   assert.match(ui, /data-mpachse/); assert.match(ui, /ok\.classList\.add\("primary"\)/, "Speichern wird weiss, sobald der Regler bewegt wurde");
   assert.doesNotMatch(ui + lies("js/v6-heute.js"), /Training hinzufügen<\/span>|Training hinzufügen<\/button>/);
-  assert.match(e, /Training bearbeiten<\/h2>/); assert.match(e, /Zu Indoor ändern/); assert.match(e, /if \(k === "indoor"\) return indoorBlatt\(\)/);
+  assert.match(e, /Workout bearbeiten<\/h2>/);   /* V9.99.60 einheit-planen-1.0: heisst wie bei enduco «Workout bearbeiten» (vorher «Training bearbeiten») */ assert.match(e, /Zu Indoor ändern/); assert.match(e, /if \(k === "indoor"\) return indoorBlatt\(\)/);
   assert.match(e, /if \(Z\.bearbeiten\)/); assert.match(k, /auf\(ds, uid, true\)/);
   assert.match(h, /<script src="js\/v94\.js"><\/script>/); assert.match(sw, /"js\/v94\.js"/);
 });
