@@ -1,7 +1,14 @@
-# Roboter mit Internet (netz-lauf-1.0): derselbe Test-Roboter wie lokal (tools/roboter.py), aber auf einem GitHub-Rechner MIT Internet.
+# Roboter mit Internet (netz-lauf-1.3): derselbe Test-Roboter wie lokal (tools/roboter.py), aber auf einem GitHub-Rechner MIT Internet.
 # Er läuft nur gegen demo.html (erfundene Daten). Es gibt KEIN Passwort und kein Secret in diesem Ablauf; die echten, verschlüsselten Daten werden nie angefasst.
 # Starten: (a) GitHub → Actions → «Roboter mit Internet» → Run workflow, oder (b) einen Commit auf den Zweig «roboter-lauf» schieben.
 # Ergebnis: Zweig «roboter-bericht» (Bericht, Bilder der Fehler, Kontaktbögen, Strecken-Bilder; wird bei jedem Lauf ersetzt) und das ZIP als Artefakt (14 Tage).
+#
+# Abgesichert (V9.99.101, Restaufgaben Etappe 7):
+#  - Alle Aktionen sind auf feste Commit-Nummern (40 Zeichen) gelegt, die Version steht als Kommentar dahinter. Ein verschobenes Versions-Etikett kann so keinen fremden Code einschleusen.
+#    Aktualisieren: Nummer des neuen Etiketts holen (git ls-remote https://github.com/<aktion> refs/tags/<etikett>), Nummer und Kommentar ersetzen, tests/test_roboter_workflow.cjs laufen lassen.
+#  - Der Ablauf hat von Haus aus gar keine Rechte («permissions: {}»). Der Job «roboter» (führt Code aus dem Repository und Pakete aus dem Netz aus) darf nur lesen;
+#    das Schreibrecht hat allein der Job «bericht», und der holt nur das fertige Ergebnis ab: kein Checkout, kein Code aus dem Repository, kein Paket.
+#  - Das Zugriffs-Token wird nicht in .git gespeichert (persist-credentials: false); Eingaben und Commit-Nachricht gehen nur über env, nie in die Befehlszeile; der Ablaufname wird geprüft.
 name: Roboter mit Internet (Demo)
 
 on:
@@ -14,8 +21,7 @@ on:
   push:
     branches: [roboter-lauf]
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: roboter
@@ -25,14 +31,18 @@ jobs:
   roboter:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - name: Pakete
         run: |
-          pip install playwright pillow
+          pip install --no-cache-dir playwright==1.63.0 pillow==13.0.0.post1 greenlet==3.5.6 pyee==13.0.1
           python3 -m playwright install ffmpeg
       - name: Roboter (nur Demo, mit Internet)
         id: lauf
@@ -45,37 +55,37 @@ jobs:
           # Push auf roboter-lauf: steht «roboter-nur: strecken,plan» in der Commit-Nachricht, laufen nur diese Abläufe (schneller)
           [ -z "$NUR" ] && NUR=$(printf '%s' "$NACHRICHT" | grep -o 'roboter-nur: [a-z,]*' | head -1 | cut -d' ' -f2)
           ABLAEUFE="${NUR:-rundgang,antippen,kalender,plan,laktat,training,strecken,optionen}"
+          case "$ABLAEUFE" in *[!a-z,]*) echo "Ungültige Abläufe (nur a-z und Komma erlaubt)."; exit 2;; esac
           set -o pipefail
           if [ "$ABLAEUFE" = "probe" ]; then python3 -I tools/brouter_probe.py 2>&1 | tee work/log.txt; exit "${PIPESTATUS[0]}"; fi
           python3 -I tools/roboter.py --netz --nur "$ABLAEUFE" --antippen-geraete iphone-dunkel,iphone-hell,desktop --zeit 1200 --ordner work/roboter/netz 2>&1 | tee work/log.txt
-      - name: Bericht ablegen (Zweig roboter-bericht)
+      - name: Bericht einsammeln
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           out=work/roboter/netz
-          mkdir -p /tmp/bericht
-          cp "$out"/bericht.md "$out"/bericht.json "$out"/PROMPT.md /tmp/bericht/ 2>/dev/null || true
-          cp "$out"/kontaktbogen-*.jpg /tmp/bericht/ 2>/dev/null || true
-          cp work/log.txt /tmp/bericht/ 2>/dev/null || true
-          [ -d "$out/fehler" ] && cp -r "$out/fehler" /tmp/bericht/ || true
+          mkdir -p work/bericht
+          cp "$out"/bericht.md "$out"/bericht.json "$out"/PROMPT.md work/bericht/ 2>/dev/null || true
+          cp "$out"/kontaktbogen-*.jpg work/bericht/ 2>/dev/null || true
+          cp work/log.txt work/bericht/ 2>/dev/null || true
+          [ -d "$out/fehler" ] && cp -r "$out/fehler" work/bericht/ || true
           for d in "$out"/galerie/*/strecken; do
             [ -d "$d" ] || continue
             g=$(basename "$(dirname "$d")")
-            mkdir -p "/tmp/bericht/galerie/$g"
-            cp -r "$d" "/tmp/bericht/galerie/$g/"
+            mkdir -p "work/bericht/galerie/$g"
+            cp -r "$d" "work/bericht/galerie/$g/"
           done
-          echo "Lauf $GITHUB_RUN_ID, Stand $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +%Y-%m-%dT%H:%MZ)" > /tmp/bericht/LAUFINFO.txt
-          cd /tmp/bericht
-          git init -q -b roboter-bericht
-          git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Roboter-Bericht (Demo, mit Internet), Lauf $GITHUB_RUN_ID"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" roboter-bericht
+          echo "Lauf $GITHUB_RUN_ID, Stand $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +%Y-%m-%dT%H:%MZ)" > work/bericht/LAUFINFO.txt
+      - name: Bericht als Artefakt (für den Job «bericht»)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: roboter-bericht
+          path: work/bericht
+          retention-days: 1
+          if-no-files-found: error
       - name: ZIP als Artefakt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: roboter-netz
           path: work/roboter/netz.zip
@@ -86,3 +96,28 @@ jobs:
         run: |
           echo "Der Roboter hat Fehler gefunden: Bericht im Zweig roboter-bericht."
           exit 1
+
+  bericht:
+    # Einziger Job mit Schreibrecht: legt das fertige Ergebnis auf den Zweig roboter-bericht. Läuft auch, wenn der Roboter rot war.
+    needs: roboter
+    if: ${{ always() && needs.roboter.result != 'skipped' && needs.roboter.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: roboter-bericht
+          path: bericht
+      - name: Bericht ablegen (Zweig roboter-bericht)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd bericht
+          git init -q -b roboter-bericht
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Roboter-Bericht (Demo, mit Internet), Lauf $GITHUB_RUN_ID"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" roboter-bericht
