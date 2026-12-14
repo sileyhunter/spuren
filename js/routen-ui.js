@@ -2039,6 +2039,14 @@
   }
   /* ---------- Ortssuche (ortssuche-1.0, swisstopo): nur der eingegebene Text wird gesendet ---------- */
   let qTimer = null, qJob = 0;
+  /** Treffer der Suche (Schweiz oder weltweit) als Punkt setzen und die Karte hinführen. */
+  function wahlOrt(o) {
+    $("rp-qres").hidden = true; $("rp-q").value = "";
+    addPoint([o.lon, o.lat], o.label.replace(/\s*\(.*?\)\s*$/, "").slice(0, 40), takeRole());
+    if (map) map.easeTo({ center: [o.lon, o.lat], zoom: Math.max(map.getZoom(), 11), duration: reduce() ? 0 : 500 });
+  }
+  /** welt-suche-1.0: unter den Schweizer Treffern «Weltweit suchen» (erst nach Zustimmung, nur auf Tippen, Nominatim/OpenStreetMap). */
+  const weltZeile = (list, text) => window.WSUCHE.zeile(list, text, { esc, store: C.store, knopf: "rp-qhit", onWahl: wahlOrt });
   function sucheOrt(text) {
     const list = $("rp-qres");
     clearTimeout(qTimer);
@@ -2048,16 +2056,12 @@
       list.hidden = false; list.innerHTML = `<li class="hint"><span class="spin" aria-hidden="true"></span> Suche …</li>`;
       let res = [];
       try { const r = await fetch(RT.sucheUrl(text, S.get("suche", RT.SUCHE))); if (!r.ok) throw new Error("HTTP " + r.status); res = RT.sucheErgebnisse(await r.json()); }
-      catch (e) { if (my === qJob) list.innerHTML = `<li class="hint">Suche nicht erreichbar (${esc(String(e.message || e))}). Punkt in der Karte antippen.</li>`; return; }
+      catch (e) { if (my === qJob) { list.innerHTML = `<li class="hint">Suche nicht erreichbar (${esc(String(e.message || e))}). Punkt in der Karte antippen.</li>`; weltZeile(list, text); } return; }
       if (my !== qJob) return;
       list.innerHTML = res.length ? res.map((o, i) => `<li role="option"><button class="rp-qhit" data-q="${i}">${esc(o.label)}<small>${esc(o.origin === "gg25" ? "Gemeinde" : o.origin === "gazetteer" ? "Ort/Name" : o.origin === "zipcode" ? "PLZ" : o.origin === "address" ? "Adresse" : o.origin)}</small></button></li>`).join("")
         : `<li class="hint">Nichts gefunden (nur Orte in der Schweiz). Punkt in der Karte antippen.</li>`;
-      list.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
-        const o = res[+b.dataset.q];
-        list.hidden = true; $("rp-q").value = "";
-        addPoint([o.lon, o.lat], o.label.replace(/\s*\(.*?\)\s*$/, "").slice(0, 40), takeRole());
-        if (map) map.easeTo({ center: [o.lon, o.lat], zoom: Math.max(map.getZoom(), 11), duration: reduce() ? 0 : 500 });
-      }));
+      list.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => wahlOrt(res[+b.dataset.q])));
+      weltZeile(list, text);
     }, 350);
   }
   /** Winter und Skitouren: Gelände, Lawinen, Wildruhezonen, Regeln – Navigation garantiert keine Sicherheit. */
@@ -2416,7 +2420,7 @@
     $("rp-add").onclick = () => setAddMode(!ST.addMode);
     $("rp-tr").onclick = () => { if (window.TRUI) window.TRUI.show({}); };
     $("rp-q").addEventListener("input", (e) => sucheOrt(e.target.value));
-    $("rp-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = $("rp-qres").querySelector("[data-q]"); if (b) b.click(); } if (e.key === "Escape") { $("rp-qres").hidden = true; } });
+    $("rp-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = $("rp-qres").querySelector("[data-q]") || $("rp-qres").querySelector("[data-welt]"); if (b) b.click(); } if (e.key === "Escape") { $("rp-qres").hidden = true; } });
     $("rp-rev").onclick = () => {
       if (ST.vias.length < 2) return;
       ST.routeDirection = ST.routeDirection === "hin" ? "rueck" : "hin";
@@ -2849,5 +2853,5 @@
   window.RTUI = { init, open, close, active, mapClick, detailTab, detailTabVon, loadSaved, planRoute, routeGeloescht, state: () => ST, route: () => route, sim: () => sim, climbs: () => climbs, pieces: () => pieces, farbe,
     setCursor: (d) => setCursor(d, "api"), selectCat, selectClimb, setSheet, setSport, map: () => map,
     loadTraining, primeLegs, inputFor, bfetch: () => BF, endpoint: () => S.get("endpoint", RT.ENDPOINT), profilId: (sport, neu) => profilId(sport, S.get("endpoint", RT.ENDPOINT), neu),
-    profilFehler: () => PROF.fehler || null, consent, setConsent: (o) => S.set("consent", Object.assign(consent(), o)), fitCoords, redraw: () => { drawChart(); renderInfo(); }, recompute: () => effortChanged(), store: S };
+    profilFehler: () => PROF.fehler || null, consent, setConsent: (o) => S.set("consent", Object.assign(consent(), o)), fitCoords, redraw: () => { drawChart(); renderInfo(); }, recompute: () => effortChanged(), store: S, get roh() { return C ? C.store : null; } };
 })();

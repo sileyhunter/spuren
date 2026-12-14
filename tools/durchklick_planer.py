@@ -126,6 +126,7 @@ def main():
                 return _klick(sel, *a, **k)
             seite.click = klick_mit_reiter
             gesendet = []
+            nom_req = []
             seite.on("console", lambda m, n=name: konsole.append(f"[{n}] {m.text}") if m.type == "error" else None)
             seite.on("pageerror", lambda e, n=name: konsole.append(f"[{n}] Seitenfehler: {e}"))
 
@@ -152,6 +153,11 @@ def main():
                         route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=wetter_antwort(u))
                     else:
                         route.abort()
+                elif "nominatim.openstreetmap.org" in u:
+                    nom_req.append(u)
+                    body = [{"lat": "13.75", "lon": "100.5", "name": "Beispielstadt", "display_name": "Beispielstadt, Bezirk Nord, Musterland", "type": "city",
+                             "address": {"city": "Beispielstadt", "country": "Musterland"}}]
+                    route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(body))
                 elif "SearchServer" in u:
                     route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body='{"results":[]}')
                 else:
@@ -629,6 +635,29 @@ def main():
             pruefe(f"{name}: keine Fensterfehler beim Wechsel von Skitour auf Wandern und zurück", K("window.__fehler.length") == 0, str(K("window.__fehler")))
             pruefe(f"{name}: kein waagrechtes Scrollen mit dem neuen Schalter", K("(() => { const s = document.getElementById('rp-scroll'); return s.scrollWidth <= s.clientWidth + 1; })()"))
             seite.screenshot(path=str(BILDER / f"{name}-11-eigene-spur-wandern.png"))
+
+            # welt-suche-1.0 im Planer (Reiter «Punkte»), frische Seite, damit die Punkte der anderen Prüfungen nicht stören
+            laden(True)
+            seite.click("#btn-plan"); seite.wait_for_timeout(400)
+            seite.click("#rp-det-btn"); seite.wait_for_timeout(300)
+            v0 = K("window.RTUI.state().vias.length")
+            seite.fill("#rp-q", "Beispielstadt")
+            seite.wait_for_selector("#rp-qres [data-welt]", timeout=4000)
+            pruefe(f"{name}: welt-suche-1.0: Planer: unter «Nichts gefunden» steht «Weltweit suchen», 44 px hoch, noch keine Anfrage an Nominatim", K("document.querySelector('#rp-qres [data-welt]').getBoundingClientRect().height >= 43.5") and len(nom_req) == 0)
+            seite.click("#rp-qres [data-welt]")
+            seite.wait_for_selector("#rp-qres [data-welt-ja]", timeout=2000)
+            seite.click("#rp-qres [data-welt-ja]")
+            seite.wait_for_selector("#rp-qres [data-w]", timeout=6000)
+            pruefe(f"{name}: welt-suche-1.0: Planer: nach der Zustimmung genau eine Anfrage, Treffer «Beispielstadt (Musterland)», Quelle steht dabei", len(nom_req) == 1 and K("document.querySelector('#rp-qres [data-w]').textContent === 'Beispielstadt (Musterland)' && document.querySelector('#rp-qres .welt-quelle').textContent.includes('OpenStreetMap')"))
+            seite.screenshot(path=str(BILDER / f"{name}-12-welt-planer.png"))
+            seite.click("#rp-qres [data-w]"); seite.wait_for_timeout(300)
+            pruefe(f"{name}: welt-suche-1.0: Planer: der Treffer wird als Punkt «Beispielstadt» gesetzt, Liste zu, Feld leer", K("window.RTUI.state().vias.length") == v0 + 1 and K("(window.RTUI.state().names || []).includes('Beispielstadt')") and K("document.getElementById('rp-qres').hidden") is True and K("document.getElementById('rp-q').value") == "")
+            seite.fill("#rp-q", "Beispielstadt Zwei"); seite.wait_for_selector("#rp-qres [data-welt]", timeout=4000)
+            seite.press("#rp-q", "Enter")
+            seite.wait_for_selector("#rp-qres [data-w]", timeout=6000)
+            pruefe(f"{name}: welt-suche-1.0: Planer: Enter ohne Schweizer Treffer sucht weltweit (mit Zustimmung), beim Tippen allein ging nichts hinaus", len(nom_req) == 2 and "q=Beispielstadt%20Zwei" in nom_req[-1])
+            pruefe(f"{name}: welt-suche-1.0: Planer: kein waagrechtes Scrollen mit der Weltsuche", K("(() => { const s = document.getElementById('rp-scroll'); return s.scrollWidth <= s.clientWidth + 1; })()"))
+            K("(() => { for (const k of Object.keys(localStorage)) if (k.endsWith('sf.weltsuche')) localStorage.removeItem(k); })()")
             ctx.close()
         br.close()
     srv.shutdown()

@@ -182,6 +182,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     konsole = []
     wind_req = []
+    nom_req = []
 
     def wetter_antwort():
         """Erfundene Open-Meteo-Antwort: Stunde Nr. 2 ist die laufende; Wind aus WNW 2.0 m/s, dann Flaute, Windstille, fehlender Wert."""
@@ -215,6 +216,11 @@ def main():
                 elif "api.open-meteo.com" in u:
                     wind_req.append(u)
                     route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(wetter_antwort()))
+                elif "nominatim.openstreetmap.org" in u:
+                    nom_req.append(u)
+                    body = [{"lat": "13.75", "lon": "100.5", "name": "Beispielstadt", "display_name": "Beispielstadt, Bezirk Nord, Musterland", "type": "city",
+                             "address": {"city": "Beispielstadt", "country": "Musterland"}}]
+                    route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(body))
                 elif "SearchServer" in u:
                     body = {"results": [{"attrs": {"label": "<b>Beispielort</b> (BE)", "origin": "gg25", "lon": 7.44, "lat": 46.95, "detail": "x"}}]}
                     route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(body))
@@ -518,6 +524,45 @@ def main():
             seite.click("#karte-suche-liste [data-weg]"); seite.wait_for_timeout(200)
             seite.fill("#karte-suche", ""); seite.wait_for_timeout(200)
             pruefe(f"{name}: Zuletzt gesucht: «Löschen» leert den Verlauf (nur auf dem Gerät)", K("document.getElementById('karte-suche-liste').hidden") and K("JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('sf.suchVerlauf'))) || '[]').length") == 0)
+
+            # welt-suche-1.0: «Weltweit suchen» unter den Schweizer Treffern (Zustimmung, nur auf Tippen, eine Anfrage je Tippen, Quelle, Zurücknehmen)
+            K("(() => { for (const k of Object.keys(localStorage)) if (k.endsWith('sf.weltsuche')) localStorage.removeItem(k); })()")
+            n0 = len(nom_req)
+            seite.fill("#karte-suche", "Beispielstadt")
+            seite.wait_for_selector("#karte-suche-liste [data-q]", timeout=4000)
+            seite.wait_for_selector("#karte-suche-liste [data-welt]", timeout=2000)
+            pruefe(f"{name}: welt-suche-1.0: unter den Treffern steht «Weltweit suchen: «Beispielstadt»», beim Tippen ging keine Anfrage an Nominatim", K("document.querySelector('#karte-suche-liste [data-welt]').textContent.includes('Beispielstadt')") and len(nom_req) == n0)
+            pruefe(f"{name}: welt-suche-1.0: Tippfläche des Knopfs mindestens 44 px", K("document.querySelector('#karte-suche-liste [data-welt]').getBoundingClientRect().height >= 43.5"))
+            seite.click("#karte-suche-liste [data-welt]")
+            seite.wait_for_selector("#karte-suche-liste [data-welt-ja]", timeout=2000)
+            pruefe(f"{name}: welt-suche-1.0: erst die Frage (Zustimmen / Nein), noch keine Anfrage; Text nennt Nominatim und die Nutzungsregeln", K("document.querySelector('#karte-suche-liste .welt-box').textContent.includes('Nominatim') && !!document.querySelector('#karte-suche-liste .welt-box a[href*=\"osmfoundation\"]')") and len(nom_req) == n0)
+            seite.screenshot(path=str(BILDER / f"{name}-6c-welt-frage.png"))
+            seite.click("#karte-suche-liste [data-welt-nein]")
+            pruefe(f"{name}: welt-suche-1.0: «Nein» bringt den Knopf zurück, nichts gespeichert, keine Anfrage", K("!!document.querySelector('#karte-suche-liste [data-welt]') && !Object.keys(localStorage).some((k) => k.endsWith('sf.weltsuche'))") and len(nom_req) == n0)
+            seite.click("#karte-suche-liste [data-welt]")
+            seite.click("#karte-suche-liste [data-welt-ja]")
+            seite.wait_for_selector("#karte-suche-liste [data-w]", timeout=6000)
+            pruefe(f"{name}: welt-suche-1.0: nach «Zustimmen und suchen» genau eine Anfrage mit dem Suchtext, Treffer «Beispielstadt (Musterland)»", len(nom_req) == n0 + 1 and "q=Beispielstadt" in nom_req[-1] and K("document.querySelector('#karte-suche-liste [data-w]').textContent === 'Beispielstadt (Musterland)'"))
+            pruefe(f"{name}: welt-suche-1.0: Quelle «OpenStreetMap-Mitwirkende» und «Zustimmung zurücknehmen» stehen unter den Treffern", K("document.querySelector('#karte-suche-liste .welt-quelle').textContent.includes('OpenStreetMap') && !!document.querySelector('#karte-suche-liste .welt-quelle [data-welt-nein]')"))
+            pruefe(f"{name}: welt-suche-1.0: Zustimmung nur als {{ja, am}} auf dem Gerät gespeichert", K("(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('sf.weltsuche')); const v = k && JSON.parse(localStorage.getItem(k)); return !!v && v.ja === true && typeof v.am === 'string' && Object.keys(v).length === 2; })()"))
+            seite.screenshot(path=str(BILDER / f"{name}-6d-welt-treffer.png"))
+            seite.click("#karte-suche-liste [data-w]")
+            pruefe(f"{name}: welt-suche-1.0: Weltweit-Treffer: die Karte fliegt dorthin (Länge 100,5)", abs((K("window.__karte.zuletzt && window.__karte.zuletzt.center[0]") or 0) - 100.5) < 1e-6)
+            seite.fill("#karte-suche", "Beispielstadt"); seite.wait_for_selector("#karte-suche-liste [data-welt]", timeout=4000)
+            seite.fill("#karte-suche", "Beispielstadt Zwei"); seite.wait_for_selector("#karte-suche-liste [data-welt]", timeout=4000)
+            seite.wait_for_timeout(500)
+            pruefe(f"{name}: welt-suche-1.0: Tippen allein löst nie eine Anfrage aus (auch mit Zustimmung)", len(nom_req) == n0 + 1)
+            seite.click("#karte-suche-liste [data-welt]")
+            seite.wait_for_selector("#karte-suche-liste [data-w]", timeout=6000)
+            pruefe(f"{name}: welt-suche-1.0: mit Zustimmung sucht der Knopf sofort, ohne neue Frage (zweite Anfrage)", len(nom_req) == n0 + 2 and "q=Beispielstadt%20Zwei" in nom_req[-1])
+            seite.click("#karte-suche-liste .welt-quelle [data-welt-nein]")
+            pruefe(f"{name}: welt-suche-1.0: «Zustimmung zurücknehmen» gilt (ja = false) und der Knopf ist wieder da", K("(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('sf.weltsuche')); return !!k && JSON.parse(localStorage.getItem(k)).ja === false && !!document.querySelector('#karte-suche-liste [data-welt]'); })()"))
+            seite.click("#karte-suche-liste [data-welt]")
+            seite.wait_for_selector("#karte-suche-liste [data-welt-ja]", timeout=2000)
+            pruefe(f"{name}: welt-suche-1.0: nach dem Zurücknehmen fragt der Knopf wieder", len(nom_req) == n0 + 2)
+            K("(() => { for (const k of Object.keys(localStorage)) if (k.endsWith('sf.weltsuche') || k.endsWith('sf.suchVerlauf')) localStorage.removeItem(k); })()")
+            seite.fill("#karte-suche", ""); seite.wait_for_timeout(200)
+
 
             # Planen schaltet um und blendet Suche aus
             seite.click("#btn-plan")

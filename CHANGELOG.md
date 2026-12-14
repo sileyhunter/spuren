@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.82 · 14.12.2026 · Karte: weltweite Ortssuche (welt-suche-1.0)
+Silas am 14.12.2026: «Ja» zur weltweiten Ortssuche (offene Frage aus `claude/befund-karte-routen-13-12.md`). Die Schweizer Suche (swisstopo) bleibt unverändert.
+- **Knopf «Weltweit suchen: «Text»» unter den Treffern** der Ortssuche: Karte, Planer (Reiter «Punkte») und «Ort wählen» (Training → Route). Erst nach einmaliger Zustimmung (Frage mit Hinweis auf Nominatim und die Nutzungsregeln, «Zustimmen und suchen» / «Nein»), und nur auf Tippen: beim Tippen im Feld geht nie etwas hinaus. Enter wirkt nur, wenn die Schweiz nichts findet.
+- **Dienst und Regeln:** Nominatim der OpenStreetMap Foundation. Gesendet werden nur der Suchtext (höchstens 80 Zeichen) und die Adresse des Geräts, kein Standort und keine Kennung. Höchstens eine Anfrage pro Sekunde für die ganze Seite (1,1 s Abstand, Warteschlange), die letzten 30 Suchen werden zwischengespeichert, unter den Treffern steht «Orte: © OpenStreetMap-Mitwirkende» und «Zustimmung zurücknehmen». Bei Fehler 429 oder 403 steht «Der Dienst bremst gerade».
+- Treffer als «Name (Ort, Land)». Karte: fliegt hin und merkt den Ort unter «Zuletzt gesucht». Planer: setzt den Punkt wie bei der Schweizer Suche (Rolle Start, Ziel, Zwischenziel). Ort wählen: speichert den Ort.
+- Die Zustimmung (`sf.weltsuche`, nur `{ja, am}`) liegt auf dem Gerät und gilt für alle drei Stellen. «Quellen und Lizenzen» nennt den Dienst; die Tabelle der Fremddienste (`docs/anleitung/datensicherung.md`) und `tests/test_sicherheit.cjs` kennen den neuen Host.
+- Prüfung: neu `tests/test_v99982.cjs` (Adresse, Ergebnisse, Wartezeit mit gestellter Uhr, Zwischenspeicher, Fehler, Zustimmung, Quelltext-Regeln); Durchklick Karte (36 neue Schritte) und Planer (12 neue) ohne Fehler, Nominatim nur als erfundene Antwort. **Nicht geprüft:** der echte Dienst (die Prüfumgebung erreicht ihn nicht) und das iPhone.
 ## V9.99.81 · 14.12.2026 · Kalender: Tagesblatt kompakter wie enduco (kalender-tagesblatt-1.0)
 Silas am 14.12.2026: «wenn keine fragen weiter» (Chat 3, Etappe C, Vergleich mit enduco 028 und 029). Gerechnet wird nichts Neues; geändert ist nur die Darstellung des Tagesblatts hinter dem Tag im Kalender.
 - **Kopf:** Titel 18 px (vorher 20), Zeile «KW · Phase · Belastung» klein und gedämpft; die Kennzahl-Kachel ist enger (Zahlen 22 px statt 26, Beschriftung 10 px) und die Änderung «(+1)», «(+8)», «(+0,08)» steht in der Zeile der Zahl, nicht mehr darunter. Die Kachel ist rund ein Drittel niedriger, «Mein Plan» und «Training planen» rücken nach oben.

@@ -689,8 +689,9 @@
       list.hidden = false; list.innerHTML = `<li class="hint"><span class="spin" aria-hidden="true"></span> Suche …</li>`;
       fetch(RT().sucheUrl(q, R().store.get("suche", RT().SUCHE))).then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))).then((js) => {
         const res = RT().sucheErgebnisse(js);
-        list.innerHTML = res.length ? res.map((o, i) => `<li><button class="rp-qhit" data-i="${i}">${esc(o.label)}</button></li>`).join("") : `<li class="hint">Nichts gefunden.</li>`;
+        list.innerHTML = res.length ? res.map((o, i) => `<li><button class="rp-qhit" data-i="${i}">${esc(o.label)}</button></li>`).join("") : `<li class="hint">Nichts gefunden (nur Orte in der Schweiz).</li>`;
         list.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => { const o = res[+b.dataset.i]; list.hidden = true; ortSpeichern(name, [o.lon, o.lat]); }));
+        if (window.WSUCHE) window.WSUCHE.zeile(list, q, { esc, store: R().roh, knopf: "rp-qhit", onWahl: (o) => { list.hidden = true; ortSpeichern(name, [o.lon, o.lat]); } });
       }).catch((e) => { list.innerHTML = `<li class="hint">Suche nicht erreichbar (${esc(e.message || e)}).</li>`; });
     }
   }

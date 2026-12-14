@@ -2248,6 +2248,7 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
 <script src="js/route.js"></script>
 <script src="js/karte-ebenen.js"></script>
 <script src="js/karte-cache.js"></script>
+<script src="js/welt-suche.js"></script>
 <script src="js/karte-filter.js"></script>
 <script src="js/karte-heat.js"></script>
 <script src="js/jagd-wind.js"></script>
@@ -3821,6 +3822,11 @@ function initKartenSuche() {
     liste.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { const o = v[+b.dataset.v]; zu(); inp.value = o.label.slice(0, 60); hinfliegen(o); store.set("sf.suchVerlauf", KF.verlaufNeu(verlauf(), o)); }));
     liste.querySelector("[data-weg]").onclick = () => { store.set("sf.suchVerlauf", []); zu(); };
   };
+  /* welt-suche-1.0: unter den Schweizer Treffern «Weltweit suchen» (erst nach Zustimmung, nur auf Tippen, Nominatim/OpenStreetMap) */
+  const weltZeile = (q) => WSUCHE.zeile(liste, q, { esc, store, onWahl: (o) => {
+    zu(); inp.value = o.label.replace(/\s*\(.*?\)\s*$/, "").slice(0, 60);
+    hinfliegen(o); store.set("sf.suchVerlauf", KF.verlaufNeu(verlauf(), { label: inp.value, lon: o.lon, lat: o.lat }));
+  } });
   inp.addEventListener("focus", () => { if (inp.value.trim().length < 2) zeigeVerlauf(); });
   inp.addEventListener("input", () => {
     clearTimeout(t); const q = inp.value.trim();
@@ -3829,16 +3835,17 @@ function initKartenSuche() {
       const my = ++job; liste.hidden = false; liste.innerHTML = `<li class="hint">Suche …</li>`;
       let res = [];
       try { const r = await fetch(RT.sucheUrl(q)); if (!r.ok) throw new Error("HTTP " + r.status); res = RT.sucheErgebnisse(await r.json()); }
-      catch (e) { if (my === job) liste.innerHTML = `<li class="hint">Die Suche ist im Moment nicht erreichbar.</li>`; return; }
+      catch (e) { if (my === job) { liste.innerHTML = `<li class="hint">Die Suche ist im Moment nicht erreichbar.</li>`; weltZeile(q); } return; }
       if (my !== job) return;
       liste.innerHTML = res.length ? res.map((o, i) => `<li role="option"><button type="button" data-q="${i}">${esc(o.label)}</button></li>`).join("") : `<li class="hint">Nichts gefunden (nur Orte in der Schweiz).</li>`;
+      weltZeile(q);
       liste.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
         const o = res[+b.dataset.q]; zu(); inp.value = o.label.replace(/\s*\(.*?\)\s*$/, "").slice(0, 60);
         hinfliegen(o); store.set("sf.suchVerlauf", KF.verlaufNeu(verlauf(), { label: inp.value, lon: o.lon, lat: o.lat }));
       }));
     }, 350);
   });
-  inp.addEventListener("keydown", (e) => { if (e.key === "Escape") { zu(); inp.blur(); } else if (e.key === "Enter") { const b = liste.querySelector("[data-q]"); if (b) { e.preventDefault(); b.click(); } } });
+  inp.addEventListener("keydown", (e) => { if (e.key === "Escape") { zu(); inp.blur(); } else if (e.key === "Enter") { const b = liste.querySelector("[data-q]") || liste.querySelector("[data-welt]"); if (b) { e.preventDefault(); b.click(); } } });
   document.addEventListener("click", (e) => { if (!e.target.closest("#karte-suche-box")) zu(); });
 }
 /* ---------- Objekt-Infos von geo.admin.ch ---------- */

@@ -1,5 +1,4 @@
-/* ======================================================================================================================
-   V6.0 Design (design-1.0): dunkles Design als Standard, mobile first. Aufbau, Bedienlogik und Farbsprache der Intensitäten
+/* ===============================================================================================================   V6.0 Design (design-1.0): dunkles Design als Standard, mobile first. Aufbau, Bedienlogik und Farbsprache der Intensitäten
    nach enduco als Vorbild – eigene Farbtöne, eigene Symbole und Texte. Hell bleibt in den Einstellungen wählbar
    (html[data-theme="light"] → die bisherigen Werte aus index.html gelten weiter).
    Eine Zone hat überall dieselbe Farbe (--zc-…): Balkenprofile, Chips, Zonenskala, Zeit in Zonen, Diagramme.
@@ -3746,3 +3745,21 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 #v59-ov[data-art="tag"] .mp-form4 > div:nth-child(4) b { font-size: 14px; }
 #v59-ov[data-art="tag"] .tb-e .k4-prof { width: 108px; flex: none; }
 #v59-ov[data-art="tag"] .tb-e .k4-prof svg { display: block; width: 100%; height: 19px; }
+
+/* ---------- V9.99.82 welt-suche-1.0 – Zeile «Weltweit suchen» unter den Treffern der Ortssuche (Karte, Planer, Ort wählen). Nur Variablen. ---------- */
+.welt-zeile { list-style: none; }
+.welt-knopf { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
+.welt-knopf:hover, .welt-knopf:focus-visible { background: var(--surface-2); }
+.welt-box { padding: 10px 12px; display: grid; gap: 6px; }
+.welt-box p { margin: 0; }
+.welt-box .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.welt-box .btn { min-height: 44px; }
+.welt-zeile > .hint { display: inline-block; padding: 10px 12px; }
+.welt-zeile .lnk { min-height: 44px; padding: 0 6px; }
+.welt-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.welt-liste li { border-bottom: 1px solid var(--line); }
+.welt-liste li:last-child { border-bottom: 0; }
+.welt-liste li button:not(.lnk) { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.welt-liste li button:not(.lnk):hover, .welt-liste li button:not(.lnk):focus-visible { background: var(--surface-2); }
+.welt-quelle { padding: 8px 12px; }
+.welt-box a, .welt-quelle a { color: var(--accent); }
