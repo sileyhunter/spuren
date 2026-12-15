@@ -43,6 +43,7 @@
   Fassung von `tools/last.py`; erst nach Silas' Okay zum Vergleich) oder `"ftp_est"` (alte Probe aus NP und `ftp_e`, nicht mehr verfolgt). Die Seite zeigt den Vergleich in Fortschritt
   «Wochenlast je Sportart». **Seit 14.11.2026 `"last-2.1"`** (Silas' Okay: Rolle mit der LT2, draussen nach Puls mit dem Schwellenpuls Rad; im Audit vermerkt).
   Zurück auf die Garmin-Werte nur auf seinen Wunsch (`tss` bleibt immer gespeichert).
+- **Last nach Ruhepuls (last-2.2, an seit 15.12.2026, V9.99.103):** `config.last_puls = {modus: "reserve", ruhe: <bpm>}` (Silas: «h2 an»; der Wert steht nur verschlüsselt in den Daten; Ruhepuls = Median der Tageswerte der letzten 90 bis 365 Tage). Einheiten, deren `tss` nach der Pulsformel entstand (und Rad ohne Leistung), rechnen `tl2` als (Puls − Ruhe) ÷ (Schwelle − Ruhe), Deckel 1,15, nie unter 0; alles andere bleibt. Ändert sich der Ruhepuls dauerhaft, `ruhe` in `config.last_puls` über `work/new.json` anpassen (ganze Zahl 30 bis 80) und `last.alle` laufen lassen (macht `merge_daily.py` von selbst). Rückweg: Datencommit `45b1bdd` zurücknehmen oder `last_puls` entfernen.
 - `config.ftp` bleibt der Garmin-Wert (für `tss` im Nacht-Update); die Seite braucht ihn mit last-2.0 nicht mehr.
 - Einspielen ohne Garmin-Daten (nur `config`, Laktat, Eingaben) lässt `updated` («Daten vom …») stehen.
 

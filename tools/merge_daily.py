@@ -1382,7 +1382,10 @@ def main(data_path, new_path, fit_path=None):
     if N.get("lauf") in ("morgen", "nacht", "tag"):       # V5.9.2 morgen-1.0, V9.7 tag-update-1.0: welcher Lauf zuletzt (Stand auf «Heute»)
         D["updated_lauf"] = {"morgen": "Morgen-Update", "nacht": "Nacht-Update", "tag": "Tag-Update"}[N["lauf"]]
     if N.get("lauf") in ("nacht", "tag"):                 # V9.57.0 akt-stand-1.0: Tag- und Nacht-Update bringen die Einheiten; das Morgen-Update nicht und lässt den Stand der Einheiten darum stehen
-        D["akt_stand"] = dt.datetime.now(ZRH).strftime("%Y-%m-%d %H:%M")
+        if isinstance(N.get("activities"), list):         # V9.99.103 akt-stand-2.0 (H4b): nur wenn der Abruf der Einheiten wirklich eine Antwort brachte (auch eine leere Liste)
+            D["akt_stand"] = dt.datetime.now(ZRH).strftime("%Y-%m-%d %H:%M")
+        else:                                             # Abruf fehlgeschlagen (Feld weggelassen): der Stand der Einheiten bleibt, die Seite zeigt weiter den letzten echten Stand
+            print("AKT-STAND: Abruf der Aktivitäten fehlt (kein Feld «activities») – Stand der Einheiten bleibt unverändert" + (f" ({D['akt_stand']})" if D.get("akt_stand") else ""))
     json.dump(D, open(data_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"Aktivitäten neu: {added}, ergänzt: {updated}, gesamt: {len(acts)} | Tage: {len(D['days'])} | Gewichte: {len(D.get('weights', []))}"
           f" | geplant: {len(D.get('planned', []))} | Laktat: {len(D.get('lactate', []))}")

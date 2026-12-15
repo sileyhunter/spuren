@@ -674,6 +674,22 @@ merge_daily.main(os.path.join(_t11, "d.json"), os.path.join(_t11, "m.json"))
 _tm = json.load(open(os.path.join(_t11, "d.json")))
 check("Morgen-Update lässt den Stand der Einheiten stehen", _tm.get("akt_stand") == "2026-12-05 10:15" and _tm.get("updated_lauf") == "Morgen-Update")
 
+# V9.99.103 akt-stand-2.0 (H4b): der Stand der Einheiten rückt nur vor, wenn der Abruf der Aktivitäten eine Antwort brachte (auch eine leere Liste)
+json.dump({"lauf": "tag", "days": [{"date": "2026-11-10", "hrv": 68}]}, open(os.path.join(_t11, "t3.json"), "w"))
+merge_daily.main(os.path.join(_t11, "d.json"), os.path.join(_t11, "t3.json"))
+_t3 = json.load(open(os.path.join(_t11, "d.json")))
+check("Tag-Update ohne «activities» (Abruf fehlgeschlagen): Stand der Einheiten bleibt, Lauf wird trotzdem vermerkt", _t3.get("akt_stand") == "2026-12-05 10:15" and _t3.get("updated_lauf") == "Tag-Update")
+json.dump({"lauf": "nacht", "days": [{"date": "2026-11-10", "hrv": 69}]}, open(os.path.join(_t11, "n2.json"), "w"))
+merge_daily.main(os.path.join(_t11, "d.json"), os.path.join(_t11, "n2.json"))
+check("Nacht-Update ohne «activities»: Stand der Einheiten bleibt", json.load(open(os.path.join(_t11, "d.json"))).get("akt_stand") == "2026-12-05 10:15")
+json.dump({"lauf": "tag", "activities": [], "days": [{"date": "2026-11-10", "hrv": 70}]}, open(os.path.join(_t11, "t4.json"), "w"))
+merge_daily.main(os.path.join(_t11, "d.json"), os.path.join(_t11, "t4.json"))
+check("Tag-Update mit leerer Liste (Abruf ok, keine Einheiten): Stand der Einheiten rückt vor", json.load(open(os.path.join(_t11, "d.json"))).get("akt_stand") != "2026-12-05 10:15")
+_tn2 = json.load(open(os.path.join(_t11, "d.json"))); _tn2["akt_stand"] = "2026-12-05 10:15"; json.dump(_tn2, open(os.path.join(_t11, "d.json"), "w"))
+json.dump({"lauf": "nacht", "activities": [], "days": [{"date": "2026-11-10", "hrv": 71}]}, open(os.path.join(_t11, "n3.json"), "w"))
+merge_daily.main(os.path.join(_t11, "d.json"), os.path.join(_t11, "n3.json"))
+check("Nacht-Update mit leerer Liste: Stand der Einheiten rückt vor", json.load(open(os.path.join(_t11, "d.json"))).get("akt_stand") != "2026-12-05 10:15")
+
 # ---------- V5.9.6 Laktat-Einzelmessungen über die Zeit (laktat-drift-1.0, erfundene Sekundenreihe) ----------
 import series as SER14  # noqa: E402
 import laktat_vorschau as LV14  # noqa: E402

@@ -126,6 +126,7 @@ test("Seite: Markup, Stil und Werkzeug", () => {
   const html = R("index.html");
   assert.match(html, /<p class="rg-fokus" id="ringe-fokus" hidden><\/p>/); assert.match(html, /\.ringe \.rg\[data-ring\] \{ cursor: pointer;/); assert.match(html, /\.rg-tab\[data-fokus="belastung"\]/);
   assert.match(R("tools/merge_daily.py"), /D\["akt_stand"\] = dt\.datetime\.now\(ZRH\)\.strftime\("%Y-%m-%d %H:%M"\)/);
+  assert.match(R("tools/merge_daily.py"), /isinstance\(N\.get\("activities"\), list\)[\s\S]{0,200}D\["akt_stand"\] = dt\.datetime\.now\(ZRH\)/); /* V9.99.103 akt-stand-2.0 (H4b) */
   const v55 = R("js/v55.js"); assert.ok(/F\.tagLaeuft\(D\) && r\.date === heute/.test(v55) && /F\.tagLaeuft\(C\.D\) && r\.date === heute/.test(v55) && /F\.einheitenBisText\(D\)/.test(v55));
 });
 test("Doku: Anleitung, Änderungsliste, offene Punkte, Service-Worker-Name", () => {

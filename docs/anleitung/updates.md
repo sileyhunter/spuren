@@ -2,6 +2,7 @@
 1. `SPUREN_PW=… node tools/crypt.mjs decrypt data.enc.json data.json`
 2. Letztes Aktivitätsdatum in `data.json` bestimmen. Dann über die Garmin-Verbindung:
    - `get_activities_by_date` von (letztes Datum − 2 Tage) bis heute, alle Seiten.
+     **`activities` nur bei Antwort (V9.99.103, akt-stand-2.0):** Hat der Abruf geantwortet, steht `"activities"` in `work/new.json` – auch als leere Liste `[]`, wenn es keine Einheiten gibt. Ist er fehlgeschlagen (Fehler, Zeitüberschreitung), wird das Feld weggelassen (nicht `[]` schreiben!): `merge_daily.py` setzt dann `akt_stand` («Einheiten bis jetzt») nicht neu.
    - pro Einheit `get_activity` (Leistung, NP, Höhenmeter, Dauer) und `get_activity_hr_in_timezones` (Zeit in Zone 1–5).
    - `get_sleep_summary_range` letzte 7 Nächte; `get_stats_range` letzte 7 Tage; `get_nutrition_summary_between_dates` letzte 7 Tage; `get_weigh_ins` letzte 14 Tage; `get_scheduled_workouts` heute bis +14 Tage.
    - **Tageswerte (V6.1, wellness-1.0):** `get_morning_training_readiness(heute)`, `get_user_summary(gestern)` (abgeschlossener Tag) und
@@ -243,7 +244,7 @@ Jeder Abruf, der fehlschlägt, wird weggelassen: kein Abbruch.
    `python3 -I tools/merge_daily.py data.json work/eingang_heute.json` – das spielt nur diese Aufträge ein (Modus «heute», Datum heute, geprüft wie jeder Auftrag), sonst
    nichts aus dem Eingang. Dieselbe Eingabe spielt das Nacht-Update später nochmals ein: der erledigte Auftrag bleibt, nichts wird doppelt gesendet.
 2. Über die Garmin-Verbindung, Zuordnung der Felder wie im Nacht-Update:
-   - `get_activities_by_date` von heute bis heute (alle Seiten); je Einheit `get_activity` (Leistung, NP, Höhenmeter, Dauer, `description` als `notiz`, `workout_rpe`,
+   - **`activities` nur bei Antwort (V9.99.103, akt-stand-2.0):** `get_activities_by_date` von heute bis heute (alle Seiten); hat der Abruf geantwortet, steht `"activities"` in `work/new.json` (auch `[]`, wenn heute noch nichts war); ist er fehlgeschlagen, wird das Feld weggelassen, nicht `[]` geschrieben, dann bleibt `akt_stand` stehen. Je Einheit `get_activity` (Leistung, NP, Höhenmeter, Dauer, `description` als `notiz`, `workout_rpe`,
      `workout_feel`, `training_effect`, `anaerobic_training_effect`, `training_effect_label`) und `get_activity_hr_in_timezones` (Zeit in Zone 1–5). Kein Wetter, keine Ernährung.
 2b. **Sekundenwerte von heute (V9.33.0, tag-update-1.1):** für jede Einheit von heute mit Sportart Rad (auch Rolle/Zwift) oder Lauf, die in `data.json` noch kein Feld `mv` oder `t0` hat
    (höchstens 4 je Lauf, neueste zuerst): wie im Nacht-Update «FIT-Sekundenwerte je neue Aktivität» (a: `get_activity_fit_data(include_records=true)`, b: `get_activity_fit_messages(…)`,
