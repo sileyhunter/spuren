@@ -49,6 +49,7 @@ Diese Tabelle ist die einzige Stelle, die neu entstanden ist; der Inhalt aller T
 bei Änderungen an `bilder/` oder `config.bilder` `SPUREN_PW=… node tools/bilder_crypt.mjs pruefen` («PRÜFUNG BILDER: bestanden»).
 **Leck-Prüfung (V6.4.4):** `SPUREN_PW=… node tools/crypt.mjs decrypt data.enc.json work/data.json`, `python3 -I tools/leck_pruefen.py work/data.json`
 («LECK-PRÜFUNG: bestanden»), danach `rm work/data.json`. Gilt für jeden Push von Seite, Werkzeugen, Tests oder Doku (nicht für die reinen Daten-Updates).
+**Zahlen mit echten Daten (V9.99.102):** nach Änderungen an Last, Fitness, Wochen oder Zeiten zusätzlich `python3 -I tools/pruefung_zahlen_echt.py work/data.json` (Daten wie bei der Leck-Prüfung entschlüsseln, danach löschen; Ausgabe nur ok/FEHLER, darf in den Chat).
 Kein Live-Push, wenn ein Test oder die Leck-Prüfung fehlschlägt. Screenshots mit echten Daten nie ins Repo. **Ein Force-Push entfernt nichts von GitHub:**
 hängende Commits bleiben per SHA öffentlich abrufbar – echte Werte darum gar nicht erst committen.
 

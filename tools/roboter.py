@@ -130,6 +130,7 @@ DETEKTOR = r"""(opt) => {
 KANDIDATEN = r"""() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return false; const s = getComputedStyle(e);
     return s.visibility !== 'hidden' && s.display !== 'none' && !e.closest('[hidden],[inert],[aria-hidden="true"]'); };
+  document.querySelectorAll('[data-rb]').forEach((x) => x.removeAttribute('data-rb'));   // V9.99.102: alte Nummern weg – sonst trägt ein Knopf hinter einem Blatt (inert, nicht mehr Kandidat) die Nummer eines Knopfs im Blatt und der Tipp trifft den falschen
   const aus = []; let i = 0;
   for (const e of document.querySelectorAll('button, a[href^="#"], summary, [role=button], [role=tab], .chip')) {
     if (!vis(e) || e.closest('#leiste') || e.id === 'btn-einst' || e.matches('.btn-zurueck, .v7-zurueck') || e.disabled) continue;

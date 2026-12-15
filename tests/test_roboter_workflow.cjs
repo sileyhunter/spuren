@@ -102,3 +102,12 @@ test("Der Bericht kommt über ein Artefakt in den Schreib-Job; die Bot-Adresse b
   assert.match(J.roboter, /if: steps\.lauf\.outcome == 'failure'/, "rot, wenn der Roboter Fehler fand");
   assert.match(J.bericht, /if: \$\{\{ always\(\) && needs\.roboter\.result != 'skipped' && needs\.roboter\.result != 'cancelled' \}\}/);
 });
+
+// V9.99.102: der Roboter nummeriert die Knöpfe bei jedem Durchgang neu und löscht die alten Nummern zuerst. Sonst trägt ein Knopf hinter einem Blatt (inert, kein Kandidat mehr)
+// weiter seine alte Nummer, der Tipp trifft ihn statt des Knopfs im Blatt und meldet fälschlich «verdeckt» (so am 15.12.2026 in Analyse → Deine Reaktionen).
+test("Roboter: alte data-rb-Nummern werden vor dem Nummerieren gelöscht", () => {
+  const R = fs.readFileSync(path.join(ROOT, "tools", "roboter.py"), "utf8");
+  const k = R.slice(R.indexOf('KANDIDATEN = r"""'), R.indexOf('OFFEN = """'));
+  const loesch = k.indexOf("removeAttribute('data-rb')"), setze = k.indexOf("setAttribute('data-rb'");
+  assert.ok(loesch > 0 && setze > 0 && loesch < setze, "removeAttribute vor setAttribute");
+});
