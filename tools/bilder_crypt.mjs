@@ -5,7 +5,9 @@
 //   Schlüssel = Seitenschlüssel (wie data.enc.json); die Seite liest die Datei mit SPUREN_VAULT.openBin (js/v5-ui.js) wie eine Reihe.
 // Name: erste 24 Hex-Zeichen von SHA-256("<serien_salz>:bild:<schlüssel>") → bilder/<name>.bin. Ohne das Salz (nur verschlüsselt in den Daten)
 //   lässt sich kein Name berechnen; die Fotos sind öffentlich nur als verschlüsselte Dateien sichtbar (Personen, Startnummer, Orte bleiben privat).
-// Welche Bilder es gibt und wo ihr Bildausschnitt liegt, steht nur in den Daten: config.bilder = { "<schlüssel>": { pos: "x% y%" } }.
+// Welche Bilder es gibt und wo ihr Bildausschnitt liegt, steht nur in den Daten: config.bilder = { "<schlüssel>": { pos: "x% y%", wie?: "<anderer schlüssel>", logo?: ["wort", …] } }.
+//   Mehrere Fotos zu einer Stelle: «schlüssel», «schlüssel-2» … «schlüssel-9» (die Seite nimmt jeden Tag ein anderes); «wie» zeigt auf das Foto eines anderen Schlüssels (nicht doppelt gespeichert);
+//   «logo» (Wörter im Namen des Rennens) macht aus dem Eintrag ein Logo (JPEG 2:1 mit weissem Rand).
 //
 // Aufruf (Passwort nur als Umgebungsvariable, nie im Repository):
 //   SPUREN_PW=… node tools/bilder_crypt.mjs schreiben <schlüssel>=<datei.jpg> […]   → bilder/<name>.bin (EXIF vorher entfernen!)
@@ -79,7 +81,9 @@ function main() {
   }
   if (art === "pruefen") {
     const cfg = (D.config && D.config.bilder) || {}, fehler = [];
-    const erwartet = new Map(Object.keys(cfg).map((k) => [`${bildName(salz, k)}.bin`, k]));
+    // V9.99.105 rennen-bild-1.0: «wie» = dasselbe Foto unter einem zweiten Schlüssel (keine eigene Datei); das Ziel muss selbst ein Foto sein
+    for (const [k, v] of Object.entries(cfg)) if (v && v.wie !== undefined && !(typeof v.wie === "string" && cfg[v.wie] && cfg[v.wie].wie === undefined)) fehler.push(`${k}: «wie» zeigt auf kein eigenes Foto`);
+    const erwartet = new Map(Object.keys(cfg).filter((k) => !(cfg[k] && cfg[k].wie !== undefined)).map((k) => [`${bildName(salz, k)}.bin`, k]));
     const da = existsSync("bilder") ? readdirSync("bilder") : [];
     for (const f of da) {
       if (!NAME_RE.test(f)) { fehler.push(`${f}: Name nicht erlaubt`); continue; }

@@ -534,7 +534,7 @@
     const wann = tage === 0 ? "Heute" : tage === 1 ? "Morgen" : `In ${tage} Tagen`;
     const kapsel = E && E.wort ? `<span class="ph-kapsel" aria-hidden="true"><span>${(E.sport === "triathlon" ? ["schwimm", "rad", "lauf"] : [E.sport]).map((k) => W.sportIcon(k, 12)).join("")}</span><b>${esc(E.wort)}</b></span>` : "";
     let F = null; try { F = M.fortschritt(); } catch (e) { console.error(e); }
-    box.innerHTML = `<button type="button" class="v7-plan-held" data-held>${kapsel}
+    box.innerHTML = `<button type="button" class="v7-plan-held" data-held>${kapsel}<span class="ph-logo" data-logo-name="${esc(A ? [A.name, A.short].filter(Boolean).join(" ") : "")}" hidden></span>
         <span class="ph-ober">Dein Trainingsplan</span>
         <span class="ph-name">${esc(A ? A.name || A.short || "Rennen" : "Noch kein Rennen")}</span>
         ${A ? punkte(t, A) : ""}
@@ -554,11 +554,16 @@
     const stC = box.querySelector("[data-pstatus]"); if (stC) stC.onclick = () => window.V75UI.status(() => M.neu());
     box.querySelector("[data-fort]").onclick = () => fortschrittBlatt();
     box.querySelector("[data-train]").onclick = () => (window.PUUI && window.PUUI.blatt ? window.PUUI.blatt({ detail: () => geh("plan-saison") }) : geh("plan-saison"));   // V9.99.63 plan-uebersicht-1.0: «Wöchentliche Übersicht» als Blatt, die Saisonübersicht dahinter
-    // eigenes Foto (verschlüsselt in bilder/, Schlüssel «plan»); ohne Foto bleibt der dunkle Verlauf. Nie in der Demo.
-    if (!window.SPUREN_DEMO && window.V73UI && window.V73UI.bildLaden) window.V73UI.bildLaden("plan").then((o) => {
-      const h = o && box.querySelector(".v7-plan-held"); if (!h) return;
-      h.style.setProperty("--hero-bild", `url('${o.url}')`); h.style.setProperty("--hero-pos", o.pos); h.classList.add("bild");
-    });
+    // eigenes Foto (verschlüsselt in bilder/): erst das Foto zu diesem Rennen («rennen-JJJJMMTT»), sonst «plan»; ohne Foto bleibt der dunkle Verlauf. Nie in der Demo.
+    if (!window.SPUREN_DEMO && window.V73UI && window.V73UI.bildLaden) (async () => {
+      for (const k of [A && A.date ? "rennen-" + A.date.replace(/-/g, "") : null, "plan"]) {
+        const o = k && await window.V73UI.bildLaden(k), h = o && box.querySelector(".v7-plan-held"); if (!h) continue;
+        h.style.setProperty("--hero-bild", `url('${o.url}')`); h.style.setProperty("--hero-pos", o.pos); h.classList.add("bild"); return;
+      }
+    })().catch((err) => console.error(err));
+    // Logo des Rennens (config.bilder mit «logo: [Wörter]», verschlüsselt wie die Fotos); ohne Logo bleibt das Feld versteckt. Nie in der Demo.
+    const lg = box.querySelector("[data-logo-name]"), lk = lg && !window.SPUREN_DEMO && window.V73UI && window.V73UI.logoKey ? window.V73UI.logoKey(lg.dataset.logoName) : null;
+    if (lk) window.V73UI.bildLaden(lk).then((o) => { if (!o || !lg.isConnected) return; lg.style.setProperty("--hero-bild", `url('${o.url}')`); lg.hidden = false; }).catch((err) => console.error(err));
   }
   const blattFuss = (zeichen, label) => `<div class="blatt-fuss"><button type="button" class="btn-zurueck" data-zu aria-label="${label}">${V6().icon(zeichen, 22)}</button></div>`;
   /** Blatt «Plan verwalten»: alles, was früher unten auf der Plan-Seite stand. */

@@ -106,6 +106,27 @@ test("crypt.mjs: encrypt schreibt v2 (mit --v1 v1), decrypt liest beide, Salz bl
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("crypt.mjs: Schlüssel-Wache – ein neues Salz, zu dem serien/ und bilder/ nicht passen, wird nicht geschrieben (schluessel-wache-1.0)", async () => {
+  const S = await import("../tools/serienlib.mjs"), crypto = require("node:crypto");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "df-wache-"));
+  const env = { ...process.env, SPUREN_PW: "wegwerf-nur-test" };
+  const run = (...a) => execFileSync("node", [path.join(ROOT, "tools/crypt.mjs"), ...a], { env, cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  fs.writeFileSync(path.join(dir, "d.json"), erfunden());
+  run("encrypt", "d.json", "data.enc.json");
+  const { key } = S.datenOeffnen(path.join(dir, "data.enc.json"), "wegwerf-nur-test");
+  fs.mkdirSync(path.join(dir, "serien")); fs.mkdirSync(path.join(dir, "bilder"));
+  fs.writeFileSync(path.join(dir, "serien", "0123456789abcdef01234567.bin"), S.schliessen(key, Buffer.from('{"x":1}')));
+  fs.writeFileSync(path.join(dir, "bilder", "abcdef0123456789abcdef01.bin"), S.schliessen(key, Buffer.from("bild")));
+  run("encrypt", "d.json", "data.enc.json");                                   // gleiches Salz: passt, geht durch
+  const vorher = fs.readFileSync(path.join(dir, "data.enc.json"), "utf8");
+  fs.rmSync(path.join(dir, "data.enc.json"));                                  // Zieldatei fehlt → neues Salz → Reihen und Fotos wären unlesbar
+  assert.throws(() => run("encrypt", "d.json", "data.enc.json"), (e) => /Der Schlüssel passt nicht/.test(String(e.stderr)));
+  assert.ok(!fs.existsSync(path.join(dir, "data.enc.json")), "es wird nichts geschrieben");
+  assert.match(run("encrypt", "d.json", "data.enc.json", "--ohne-pruefung"), /verschlüsselt/);   // bewusster Wechsel
+  assert.notEqual(fs.readFileSync(path.join(dir, "data.enc.json"), "utf8"), vorher);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test("serienlib.datenOeffnen und archiv.einrichten lesen v1 und v2", async () => {
   const L = await lib(), S = await import("../tools/serienlib.mjs");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "df-")), salt = Buffer.alloc(16, 5), key = L.ableiten("pw-test", salt, ITER);

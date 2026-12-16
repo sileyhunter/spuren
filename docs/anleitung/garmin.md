@@ -8,6 +8,7 @@
   `merge_daily.py`, verschlüsseln, `node tools/bilder_crypt.mjs pruefen` («PRÜFUNG BILDER: bestanden»: entschlüsselbar, JPEG ohne EXIF, jede Datei mit Eintrag), committen.
   Schlüssel: Sportart (`schwimm`, `rad`, `lauf`, `wandern`, `skitour`, …), lange Ausfahrt `rad-lang`; fehlt ein Bild, zeigt die Seite das Symbol. Die Rohfotos nach dem
   Ablegen löschen; Archiv nur auf Silas' Wunsch.
+- **Mehrere Fotos, «wie», Rennen, Plan, Logos (V9.99.105, rennen-bild-1.0):** Zu einer Stelle können mehrere Fotos liegen: «schlüssel», «schlüssel-2» … «schlüssel-9»; die Seite nimmt jeden Tag ein anderes. `config.bilder[k].wie = "<Schlüssel>"` zeigt dasselbe Foto unter einem zweiten Schlüssel (keine zweite Datei). Schlüssel für Rennen: «rennen-JJJJMMTT» (Foto oben in der Rennen-Karte und in der Plan-Karte, wenn das Rennen das nächste ist); «plan» ist das Foto der Plan-Karte, wenn zum nächsten Rennen keins da ist. **Logos:** Eintrag mit `logo: ["wort", …]` (Schlüssel «logo-<ort>»), Bild als JPEG 2:1 mit weissem Rand (640 × 320); passt ein Wort zum Namen des Rennens, erscheint es oben links in der Plan-Karte und vor dem Namen in der Rennen-Karte. Prüfen: `python3 -I tools/durchklick_bilder.py` (erfundene Fotos) und `node tools/bilder_crypt.mjs pruefen`. Zuschnitt: Querformat 3:2 (Plan-Karte etwa 1,7 : 1), höchstens 1200 px breit, Qualität 80, EXIF weg.
 - Die Seite lädt das Bild erst, wenn eine Einheit geöffnet wird (`js/v73-ui.js` `bildKey`/`bildLaden`, Blob-URL im Speicher); der Service Worker hält es wie die Reihen offline.
 
 ## Archiv (spuren-archiv, V6.5, archiv-1.0)

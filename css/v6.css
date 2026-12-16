@@ -2197,6 +2197,13 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .rn-pf { color: var(--muted); display: inline-flex; transition: transform .15s; }
 .rn-karte[open] .rn-pf { transform: rotate(90deg); }
 .rn-karte > :not(summary) { margin-left: 16px; margin-right: 16px; }
+/* V9.99.105 rennen-bild-1.0: eigenes Foto zum Rennen, oben in der aufgeklappten Karte (Seitenverhältnis wie der Zuschnitt, 3:2) */
+.rn-bild { aspect-ratio: 3 / 2; margin-bottom: 4px; border-radius: 14px; background: var(--hero-bild) var(--hero-pos, 50% 40%) / cover no-repeat; }
+.rn-bild[hidden] { display: none; }
+/* V9.99.105: Logo des Rennens (Bild 2:1 mit weissem Rand, verschlüsselt wie die Fotos): in der Plan-Karte oben links, in der Rennen-Karte vor dem Namen */
+.ph-logo { position: absolute; top: 16px; left: 16px; width: 92px; aspect-ratio: 2 / 1; border-radius: 10px; background: var(--hero-bild) center / cover no-repeat; }
+.ph-logo[hidden], .rn-logo[hidden] { display: none; }
+.rn-logo { flex: 0 0 auto; width: 56px; aspect-ratio: 2 / 1; border-radius: 8px; background: var(--hero-bild) center / cover no-repeat; }
 .rn-karte > :last-child { margin-bottom: 16px; }
 .rn-teil { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
 .rn-teil h3, .rn-einordnung h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 0.875rem; }

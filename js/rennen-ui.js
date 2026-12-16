@@ -98,7 +98,8 @@
     const tri = r.teile.length > 1;
     const kopf = `<span class="rn-name"><b>${esc(r.name)}</b><small>${esc(datum(r.datum))}</small></span><span class="rn-zeit"><b>${RN().hms(r.offiziell ? r.offiziell.zeit_s : r.gesamt_s)}</b><small>${[r.offiziell ? "offiziell" : "", tri ? "Gesamt" : r.km ? komma(r.km, 1) + " km" : ""].filter(Boolean).join(" · ")}</small></span>`;
     const uebergang = r.uebergaenge_s && r.uebergaenge_s.length ? `<p class="rn-fuss">Übergänge: ${r.uebergaenge_s.map((s, i) => `${i === 0 ? "T1" : "T2"} ${RN().hms(s)}`).join(" · ")}</p>` : "";
-    return `<details class="card rn-karte" data-rn-id="${esc(r.id)}"${offen ? " open" : ""}><summary>${kopf}<span class="rn-pf">${V6().icon("weiter", 18)}</span></summary>
+    return `<details class="card rn-karte" data-rn-id="${esc(r.id)}"${offen ? " open" : ""}><summary><span class="rn-logo" data-rn-logo="${esc(r.name)}" hidden></span>${kopf}<span class="rn-pf">${V6().icon("weiter", 18)}</span></summary>
+      <div class="rn-bild" data-rn-bild="rennen-${esc(String(r.datum || "").replace(/-/g, ""))}" hidden></div>
       ${offiziellHTML(r)}${r.teile.map((t) => teilHTML(t, r.einordnung)).join("")}${uebergang}${einordnungHTML(r.einordnung)}
       ${r.hinweise.map((h) => `<p class="rn-fuss">${esc(h)}</p>`).join("")}${r.notiz ? `<p class="rn-notiz">${esc(r.notiz)}</p>` : ""}
       ${U._lokal && U._lokal.has(r.id) ? `<p class="rn-fuss">Auf diesem Gerät gespeichert, kommt mit dem nächsten Update in die Daten.</p>` : ""}
@@ -280,6 +281,14 @@
         else if (n === "serie") { lies(box); U.zeichnen(); }
       });
       fm.querySelector("[data-rn-abbruch]")?.addEventListener("click", () => { st.offen = false; st.id = null; st.f = null; st.fehler = ""; U.zeichnen(); });
+    }
+    // V9.99.105 rennen-bild-1.0: eigenes Foto zum Rennen (verschlüsselt in bilder/, Schlüssel «rennen-JJJJMMTT»); ohne Foto bleibt das Feld versteckt. Nie in der Demo.
+    if (!window.SPUREN_DEMO && window.V73UI && window.V73UI.bildLaden) for (const f of box.querySelectorAll("[data-rn-bild]")) {
+      window.V73UI.bildLaden(f.dataset.rnBild).then((o) => { if (!o || !f.isConnected) return; f.style.setProperty("--hero-bild", `url('${o.url}')`); f.style.setProperty("--hero-pos", o.pos); f.hidden = false; }).catch((err) => console.error(err));
+    }
+    if (!window.SPUREN_DEMO && window.V73UI && window.V73UI.logoKey) for (const f of box.querySelectorAll("[data-rn-logo]")) {
+      const k = window.V73UI.logoKey(f.dataset.rnLogo); if (!k) continue;
+      window.V73UI.bildLaden(k).then((o) => { if (!o || !f.isConnected) return; f.style.setProperty("--hero-bild", `url('${o.url}')`); f.hidden = false; }).catch((err) => console.error(err));
     }
     for (const d of box.querySelectorAll("details.rn-karte")) d.addEventListener("toggle", () => { st.auf = new Set([...box.querySelectorAll("details.rn-karte[open]")].map((x) => x.dataset.rnId)); });   // Aufklappen merken: Neuzeichnen klappt nichts zu
     for (const b of box.querySelectorAll("[data-rn-vl-knopf]")) b.addEventListener("click", () => ladeVerlauf(box, b.dataset.rnVlKnopf));

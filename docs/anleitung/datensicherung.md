@@ -49,3 +49,8 @@ Nur die Seite selbst, ohne dein Passwort und ohne Trainingsdaten. Neue Hosts im 
 | `cdnjs.cloudflare.com` | IP-Adresse, Browserkennung (Skripte MapLibre 4.7.1, Chart.js 4.4.1) | bei jedem Laden der Seite | nein (Bibliotheken) |
 
 Links zu Quellen (`doi.org`, `www.tcs.ch` …) werden nur geöffnet, wenn du sie antippst (mit `rel="noopener"`).
+
+## Schlüssel-Wache und das Salz (V9.99.105, schluessel-wache-1.0)
+- Der Seitenschlüssel entsteht aus Passwort, **Salz** und Rundenzahl von `data.enc.json`; `serien/` und `bilder/` sind mit demselben Schlüssel verschlüsselt. Ein neues Salz macht alle Reihen und Fotos unlesbar, ohne dass die Zahlen der Seite etwas zeigen (geschehen am 15.12.2026, behoben am 16.12.2026).
+- `crypt.mjs encrypt` übernimmt das Salz aus der **bestehenden** Zieldatei. Darum immer **direkt nach `data.enc.json` verschlüsseln** (nie in eine andere Datei und dann kopieren, nie die Zieldatei vorher löschen). Seit V9.99.105 öffnet das Werkzeug vor dem Schreiben eine Stichprobe aus `serien/` und `bilder/` neben der Zieldatei und bricht ab, wenn sie nicht passt. `--ohne-pruefung` nur beim bewussten Wechsel des Passworts (dann zuerst alle Reihen und Fotos neu verschlüsseln).
+- Nach jeder Änderung an den Daten von Hand zusätzlich: `SPUREN_PW=… node tools/bilder_crypt.mjs pruefen` («PRÜFUNG BILDER: bestanden»).

@@ -121,22 +121,38 @@
     if (k === "rad-lang" && !cfg[k]) k = "rad";
     return cfg[k] ? k : null;
   }
+  /** V9.99.105 rennen-bild-1.0: C kann noch leer sein (Plan-Karte, Rennen-Seite öffnen vor der ersten Einheit) → die Daten der Seite direkt nehmen. */
+  const daten = () => (C && C.D) || (UI() && UI().C && UI().C.D) || null;
+  /** Mehrere Fotos zu einer Stelle: «schlüssel», «schlüssel-2» … «schlüssel-9»; jeden Tag ein anderes (Tag der Reihe nach, je Schlüssel versetzt). Ohne Grundbild kein Foto. */
+  function bildWahl(key) {
+    const D = daten(), cfg = D && D.config && D.config.bilder; if (!cfg || !key || !cfg[key]) return null;
+    const L = [key]; for (let n = 2; n <= 9; n++) if (cfg[`${key}-${n}`]) L.push(`${key}-${n}`);
+    if (L.length === 1) return key;
+    const t = new Date(), tag = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5);
+    let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) % 9973;
+    return L[(tag + h) % L.length];
+  }
   function bildLaden(key) {
-    const D = C && C.D, info = key && D && D.config && D.config.bilder ? D.config.bilder[key] : null;
+    const D = daten(), w = bildWahl(key), info = w ? D.config.bilder[w] : null;
     if (!info || !D.serien_salz || !window.AN || !window.SPUREN_VAULT || !window.SPUREN_VAULT.openBin) return Promise.resolve(null);
-    if (!BILD.has(key)) BILD.set(key, (async () => {
+    const datei = typeof info.wie === "string" && D.config.bilder[info.wie] ? info.wie : w;     // «wie»: dasselbe Foto unter einem zweiten Schlüssel (kein zweites Mal gespeichert)
+    if (!BILD.has(w)) BILD.set(w, (async () => {
       try {
-        const r = await fetch(`bilder/${await window.AN.serieName(D.serien_salz, "bild:" + key)}.bin`);
+        const r = await fetch(`bilder/${await window.AN.serieName(D.serien_salz, "bild:" + datei)}.bin`);
         if (!r.ok) return null;
         const jpg = await window.SPUREN_VAULT.openBin(new Uint8Array(await r.arrayBuffer()));
         const o = { url: URL.createObjectURL(new Blob([jpg], { type: "image/jpeg" })), pos: /^\d{1,3}% \d{1,3}%$/.test(info.pos || "") ? info.pos : "50% 40%" };
-        BILD_OK.set(key, o);
         return o;
       } catch (err) { console.error(err); return null; }
     })());
-    return BILD.get(key);
+    return BILD.get(w).then((o) => { if (o) BILD_OK.set(key, o); return o; });
   }
-  (window.V73UI = window.V73UI || {}).bildLaden = bildLaden;   // plan-enduco-1.0: auch die Bildkarte im Plan (Schlüssel «plan»)
+  /** Logo zu einem Rennen: Eintrag in config.bilder mit «logo: [Wörter]»; passt ein Wort zum Namen (ohne Gross/Klein), ist es der Schlüssel; sonst null. Nie in der Demo. */
+  function logoKey(name) {
+    const D = daten(), cfg = D && D.config && D.config.bilder, n = String(name || "").toLowerCase(); if (!cfg || window.SPUREN_DEMO || !n) return null;
+    return Object.keys(cfg).find((k) => Array.isArray(cfg[k] && cfg[k].logo) && cfg[k].logo.some((w) => typeof w === "string" && w.length >= 3 && n.includes(w.toLowerCase()))) || null;
+  }
+  (window.V73UI = window.V73UI || {}).bildLaden = bildLaden; window.V73UI.logoKey = logoKey;   // plan-enduco-1.0: auch die Bildkarte im Plan (Schlüssel «plan»)
   /** Nach dem Zeichnen: Bild nachladen und einblenden, wenn es noch nicht da war. */
   function bildEinsetzen(key) {
     if (!key || BILD_OK.has(key)) return;
