@@ -732,12 +732,17 @@
     const zaehl = (i) => belegt[i].filter((x) => x.art !== "koppel").length;
     const handTag = (i) => !!V[i] && V[i].quelle === "tag";
     const werktag = (i) => V66.wtNr(T[i].date) <= 5;
+    const schwimmTag = (j) => j >= 0 && j < T.length && !!B(j) && B(j).some((x) => x.sport === "schwimm");
+    const schwimmKette = (i, e) => { let n = 1; for (let j = i - 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j--) n++; for (let j = i + 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j++) n++; return n; };
     const regelGrund = (i, e, hartOk, testOk) => {
       if (!e || e.art === "koppel") return null;
       if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
       if (!testOk) { const g = testGrund(i, e); if (g) return g; }                                                       // V9.73.0 testumfeld-1.0: ruhiges Umfeld um einen Rad-/Lauf-Test
       if (T[i].schutz && (hart(e) || e.art === "lang")) return "direkt um das Rennen nichts Hartes oder Langes";          // V9.91.1 rennwoche-2.0
       if (e.sport === "schwimm" && belegt[i].some((x) => x.sport === "schwimm")) return "nie zweimal Schwimmen am Tag";
+      // V9.99.110 schwimmkette-1.0 (Silas 16.12.2026: «drei Tage nacheinander Schwimmen macht keinen Sinn»): eine vorgeschlagene Schwimmeinheit setzt die Seite nie so, dass
+      // an drei Tagen hintereinander geschwommen wird (zählt auch eigene und von Hand verschobene Einheiten daneben); was von Hand gesetzt ist, bleibt, wie es ist
+      if (e.sport === "schwimm" && !istEigen(e) && schwimmKette(i, e) >= 3) return "nie an drei Tagen hintereinander Schwimmen";
       if (!hartOk && hart(e) && belegt[i].some((x) => stoert(x, e))) return "nicht zwei harte Einheiten am Tag";       // wie bisher: gleiche Sportart oder beide an Land; CSS neben hartem Rad ist die übliche Woche
       if (werktag(i) && !handTag(i) && zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";
       return null;
@@ -2051,12 +2056,13 @@
       const typ = b.id === "ein" && t.zone === "z1" ? "warmup" : b.id === "aus" ? "cooldown" : t.zone === "tech" ? "other" : t.zone === "z1" ? "recovery" : "interval";
       const noetig = (t.hilfsmittel || []).filter((h) => V66.GARMIN_GERAET[h]), haupt = noetig.find((h) => V66.GARMIN_GERAET[h].id) || null;
       const rpe = /RPE\s*([\d–-]+)/.exec(String(t.rpe || ""));
-      const name = b.id === "technik" || b.id === "beine" ? t.text : STIL_WORT[t.stil] ? `${b.titel} ${STIL_WORT[t.stil]}` : b.titel;
-      const teile = [V66.bahnenText(m / pool), name, SW_WORT[t.zone] || null, css && t.tempo ? t.tempo : rpe ? `RPE ${rpe[1]}` : null,
+      const mix = (b.id === "technik2" || (b.id === "haupt" && t.uebung)) && (t.zuende_m || 0) >= pool - 1e-9;     // schwimmeinheit-1.4: Übung, dann Kraul im selben Schritt
+      const name = b.id === "technik" || b.id === "technik2" || b.id === "beine" || mix ? t.text : STIL_WORT[t.stil] ? `${b.titel} ${STIL_WORT[t.stil]}` : b.titel;
+      const teile = [mix ? `${String(m).replace(".", ",")} m` : V66.bahnenText(m / pool), name, SW_WORT[t.zone] || null, css && t.tempo ? t.tempo : rpe ? `RPE ${rpe[1]}` : null,
         /gemischt/i.test(t.text || "") ? "gemischt" : null,
         ...noetig.filter((h) => h !== haupt).map((h) => "mit " + V66.GARMIN_GERAET[h].name),
         ...(t.frei || []).filter((h) => V66.GARMIN_GERAET[h] && !noetig.includes(h)).map((h) => V66.GARMIN_GERAET[h].name + " freiwillig"),
-        dist > m ? "Bahn locker beenden" : null].filter(Boolean);
+        mix ? `dann ${t.zuende_m} m Kraul` : dist > m ? "Bahn locker beenden" : null].filter(Boolean);
       const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: teile.join(" | ").slice(0, 100),
         endCondition: { conditionTypeId: 3, conditionTypeKey: "distance" }, endConditionValue: dist, preferredEndConditionUnit: METER, targetType: KEIN_ZIEL };
       if (css && Array.isArray(t.tempo_s) && isNum(t.tempo_s[0]) && isNum(t.tempo_s[1])) {

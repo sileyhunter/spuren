@@ -1,4 +1,4 @@
-// V9.99.109 Schwimm-Abwechslung (schwimmeinheit-1.3): nie dieselbe Einheit an zwei Tagen hintereinander
+// V9.99.109 Schwimm-Abwechslung (schwimmeinheit-1.4): nie dieselbe Einheit an zwei Tagen hintereinander
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -7,8 +7,8 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const sig = (e) => JSON.stringify(e.bloecke.map((b) => b.teile.map((t) => [t.wdh, t.m, t.zone, t.text, t.uebung || null])));
 const einh = (o) => SW.einheit("locker", Object.assign({ min: 50, pool: 25, ref_s: 150 }, o));
 
-test("Version schwimmeinheit-1.3, Übungen unverändert", () => {
-  assert.equal(SW.VERSIONS.einheit, "schwimmeinheit-1.3");
+test("Version schwimmeinheit-1.4, Übungen unverändert", () => {
+  assert.equal(SW.VERSIONS.einheit, "schwimmeinheit-1.4");
   assert.equal(SW.VERSIONS.uebungen, "uebungen-2.1");
 });
 

@@ -9,6 +9,9 @@
      Rücken bzw. Brust (gewählt, abwechselnd je Woche) als eigener Teil am Ende des Ein- und des Ausschwimmens, mit diesem Stil auch auf der Uhr.
      Anfänger-Modus: nur einfache Übungen mit 15 s Pause, kürzere Wiederholungen (Hauptserie 100 m, CSS 50 m) mit längeren Pausen, Beine und
      Steigerungen 25 m, Pull 50 m. Die Technikübungen bleiben direkt nach dem Einschwimmen.
+   - schwimmeinheit-1.4 (V9.99.110, Silas am 16.12.2026: «viele Technikblöcke»; nur mit o.tag): ab 60 min vier statt drei Technikübungen; bei 45–55 min ein zweiter
+     Block «Technik im Schwimmen» (je Übung 25 m Übung + 25 m Kraul); vierte Form der lockeren Hauptserie «Technik-Mix» (25 m Übung + 75 m Kraul); die Formen
+     laufen fortlaufend nach Tag (Woche × 7 + Tag, mod 4). Garmin: Name und «dann … m Kraul» im Schritt.
    - schwimmeinheit-1.3 (V9.99.109, Silas am 16.12.2026: «nicht zwei Tage nacheinander die gleiche Schwimmeinheit, andere Sets und Übungen»): Mit
      o.tag (0 = Montag … 6 = Sonntag) wechseln die Technikübungen von Tag zu Tag (nicht nur von Woche zu Woche), die lockere Hauptserie hat drei Formen
      (Serie wie bisher, Pyramide, kurze Serien; je Wochentag und Woche eine andere, an zwei Tagen hintereinander nie dieselbe), und der Beine-Block
@@ -20,7 +23,7 @@
   if (root) root.SW = SW;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const SW = { VERSIONS: { uebungen: "uebungen-2.1", einheit: "schwimmeinheit-1.3", zonen: "schwimmzonen-1.0" } };
+  const SW = { VERSIONS: { uebungen: "uebungen-2.1", einheit: "schwimmeinheit-1.4", zonen: "schwimmzonen-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   SW.mmss = mmss;
@@ -322,8 +325,9 @@
     const rot = tagNr == null ? o.woche : wNr * 7 + tagNr;
     // Form der lockeren Hauptserie: 0 Serie wie bisher, 1 Pyramide, 2 kurze Serien. FORM_TAG ist so gewählt, dass je zwei Tage hintereinander (auch So → Mo
     // der nächsten Woche, wegen 2 × Woche) und Di, Do, So einer Woche verschieden sind. Anfänger-Modus: immer die Serie wie bisher.
-    const FORM_TAG = [2, 1, 0, 2, 1, 2, 0];
-    const form = tagNr == null || anf ? 0 : (FORM_TAG[tagNr] + 2 * (wNr % 3)) % 3;
+    // V9.99.110: vier Formen (0 Serie, 1 Pyramide, 2 kurze Serien, 3 Technik-Mix), fortlaufend nach Tag gezählt: je zwei Tage hintereinander und Di, Do, So einer
+    // Woche sind verschieden.
+    const form = tagNr == null || anf ? 0 : (wNr * 7 + tagNr) % 4;
     if (art === "kurs") {
       add("kurs", "Schwimmkurs", [{ wdh: 1, m: 0, zone: "z2", pause_s: 0, text: "Inhalt laut Kurs" }]);
     } else if (art === "test") {
@@ -337,13 +341,20 @@
       // Beine-Block: mit Brett, sonst in Seitlage mit Flossen, ohne beides keiner; die Übung des Blocks kommt nicht nochmals unter den Technikübungen
       const beine = art === "css" || kurz ? null : hat("brett") && !(form === 1 && hat("flossen")) ? "beine_brett" : hat("flossen") ? "beine_seitlage" : null;
       const nicht = SW.UEBUNGEN.filter((u) => !geht(u.id)).map((u) => u.id).concat(beine ? [beine] : []);
-      const ids = SW.uebungenDerWoche(rot, 3, nicht);    // drei Übungen wie bei Enduco, direkt nach dem Einschwimmen
+      const alle = SW.uebungenDerWoche(rot, 9, nicht);   // drei Übungen wie bei Enduco (ab 60 min vier), direkt nach dem Einschwimmen; die übrigen für die weiteren Technikblöcke
+      const nTech = tagNr != null && T >= 60 * 60 ? 4 : 3, ids = alle.slice(0, nTech), uebrig = alle.slice(nTech).filter((id) => (SW.ENDUCO[id] || [])[0] === 25);
       add("ein", "Einschwimmen", locker(kurz ? 200 : lang ? 400 : 300, 30, "Locker einschwimmen, Kraul", `Locker ${stilName}`, 1 / 3));
       add("technik", "Technikübungen", ids.map((id) => drill(id, 2)));
       const kurzStrecke = anf ? 25 : 50;                                   // Anfänger-Modus: Beine und Steigerungen 25 m
       if (art === "css") add("steig", "Steigerungen", [{ wdh: 4, m: kurzStrecke, zone: "z3", pause_s: 20, text: "Steigerungen von locker bis zügig", uebung: "steigerung" }]);
       else if (beine === "beine_brett") add("beine", "Beine", [{ wdh: 4, m: kurzStrecke, zone: "z2", pause_s: 20, text: "Kraulbeine mit Brett", uebung: "beine_brett", hilfsmittel: ["brett"], frei: hat("flossen") ? ["flossen"] : [] }]);
       else if (beine) add("beine", "Beine", [{ wdh: 4, m: kurzStrecke, zone: "z2", pause_s: 20, text: "Kraulbeine in Seitlage mit Flossen (ohne Brett)", uebung: "beine_seitlage", hilfsmittel: ["flossen"], frei: [] }]);
+      // V9.99.110 technik-bloecke-1.0: zweiter Technikblock «Technik im Schwimmen» – je Übung 25 m Übung, dann 25 m Kraul (45 bis 55 min; nicht bei CSS, langer Einheit, Technik-Mix)
+      if (tagNr != null && art !== "css" && T >= 45 * 60 && !lang && form !== 3 && uebrig.length >= 2) {
+        const zwei = uebrig.slice(0, 2).map((id) => { const d = drill(id, T >= 50 * 60 ? 3 : 2); return Object.assign(d, { m: 25, zuende_m: Math.max(25, Math.ceil(50 / pool - 1e-9) * pool - 25), pause_s: anf ? 15 : 10,
+          text: d.text }); });
+        add("technik2", "Technik im Schwimmen", zwei);
+      }
       const aus = locker(kurz ? 100 : 200, 0, "Locker ausschwimmen, Kraul", `Locker ${stilName} ausschwimmen`, 1 / 2).map((t) => Object.assign({ stil: "kraul" }, t));
       const pull = art !== "css" && lang && hat("pullbuoy") ? { wdh: 4, m: anf ? 50 : 100, zone: "z2", pause_s: anf ? 30 : 20, text: hat("paddles") ? "Pull mit Pullbuoy, Paddles nach Gefühl" : "Pull mit Pullbuoy",
         uebung: "pull", hilfsmittel: ["pullbuoy"], frei: hat("paddles") ? ["paddles"] : [], stil: "kraul" } : null;
@@ -369,6 +380,12 @@
           const gut = isNum(ref) && isNum(rest) ? P.find((a) => summe(a) <= rest) : P[T >= 75 * 60 ? 0 : T >= 60 * 60 ? 1 : T >= 45 * 60 ? 3 : T >= 40 * 60 ? 4 : 7];
           if (gut) haupt = gut.map((m, i) => ({ wdh: 1, m, zone: "z2", pause_s: p,
             text: i === 0 ? `Pyramide ${gut.join("–")} m, ruhig und gleichmässig, auf die Übungen achten` : "Pyramide, ruhig und gleichmässig" }));
+        } else if (form === 3 && T >= 40 * 60 && uebrig.length >= 2) {
+          // Technik-Mix: je 100 m = 25 m Übung + 75 m Kraul, zwei bis drei Übungen nacheinander (Pause 20 s)
+          const rep3 = dauerVon(100, 20), n3 = isNum(rest) && isNum(rep3) ? Math.max(4, Math.floor(rest / rep3)) : Math.max(4, Math.round((T / 60 - 25) / 3));
+          const k3 = Math.min(uebrig.length, n3 >= 9 ? 3 : 2), je3 = Math.floor(n3 / k3);
+          haupt = uebrig.slice(0, k3).map((id, i) => { const d = drill(id, i === k3 - 1 ? n3 - je3 * (k3 - 1) : je3);
+            return Object.assign(d, { m: 25, zuende_m: 75, pause_s: 20, text: d.text }); });
         } else if (form === 2 && L >= 200) {
           const k = L / 2, rep2 = dauerVon(k, 20), n2 = isNum(rest) && isNum(rep2) ? Math.max(2, Math.floor(rest / rep2)) : 2 * n;
           haupt = { wdh: n2, m: k, zone: "z2", pause_s: 20, text: "Kurze Serien, ruhig und gleichmässig, auf die Wasserlage achten" };
@@ -386,7 +403,7 @@
     for (const h of hm) frei.delete(h);
     return { v: SW.VERSIONS.einheit, art, pool, css_s: css, bloecke: B, meter: art === "kurs" ? null : meter, dauer_s: offen || art === "kurs" ? null : Math.round(dauer),
       hilfsmittel: [...hm], frei: [...frei], umfang_quelle: css ? "CSS-Test" : isNum(o.ref_s) ? "≈ dein Tempo aus Becken-Einheiten (kein Tempoziel)" : null,
-      stile: stile.slice(), stil, anfaenger: anf, tag: tagNr, form: ["serie", "pyramide", "kurz"][form], ohne_hilfsmittel: vorhanden ? Object.keys(SW.HILFSMITTEL).filter((h) => h !== "schnorchel" && !vorhanden.includes(h)) : [] };
+      stile: stile.slice(), stil, anfaenger: anf, tag: tagNr, form: ["serie", "pyramide", "kurz", "technik"][form], ohne_hilfsmittel: vorhanden ? Object.keys(SW.HILFSMITTEL).filter((h) => h !== "schnorchel" && !vorhanden.includes(h)) : [] };
   };
   /** Baustein-ID des Wochenvorschlags → Art der Schwimm-Einheit. */
   SW.artVon = (id) => ({ schwimm_locker: "locker", schwimm_css: "css", schwimm_css_200: "css", schwimm_css_300: "css", test_css: "test", schwimm_kurs: "kurs" }[id] || "locker");

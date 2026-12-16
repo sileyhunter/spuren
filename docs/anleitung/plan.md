@@ -325,6 +325,8 @@
   und ab `config.planvergleich_ab` (falls gesetzt; sonst erste ganze Woche nach dem ersten Kalendereintrag). Sonst «teil» bzw. «nur-uhr», sichtbar.
   Regel ändern = Version in `V7.VERSIONS` erhöhen und `tests/test_v7.cjs` nachführen.
 
+- **Schwimmkette (V9.99.110, schwimmkette-1.0):** `regelGrund` in `js/v66.js` – eine vorgeschlagene Schwimmeinheit steht nie so, dass an drei Tagen hintereinander geschwommen wird (eigene, gesperrte und von Hand verschobene Einheiten zählen mit, bleiben aber). Szenarien G1–G4 in `tests/sim/plan-szenarien.cjs`.
+
 ## Umplanen (V9.2, Auftrag «Woche wie Enduco» Etappe W1: umplanen-1.0, grenzen-1.0, woche-einstellen-1.0, fehlt-zeit-1.0; Silas' Antworten vom 22.11.2026)
 - **Grundsatz:** Woche = Planer(Vorschlag, Grenzen je Tag, Festes). `V66.aendern { art: "umplanen" }` (intern `umplanen` in `js/v66.js`; «anpassen» ist ein Alias) rechnet die ganze
   Woche aus dem unverteilten Vorschlag (`ctx.roh`; ab dem Start einer Erholungswoche nach der Ampel deren Einheiten) neu, nie aus dem gespeicherten Stand. **Fest** bleiben:

@@ -226,7 +226,7 @@ test("einheit-felder-1.1: Bahnlänge je Schwimm-Einheit, drinnen = false bleibt 
 
 /* ---------------- Schwimm-Einheit ---------------- */
 test("schwimmeinheit-1.2: Technikübungen immer direkt nach dem Einschwimmen – jede Art, Dauer, Bahnlänge und Ausrüstung", () => {
-  assert.equal(SW.VERSIONS.einheit, "schwimmeinheit-1.3");
+  assert.equal(SW.VERSIONS.einheit, "schwimmeinheit-1.4");
   const H = [undefined, [], ["flossen"], ["brett"], ["pullbuoy", "paddles"], ["brett", "pullbuoy", "flossen", "paddles"]];
   for (const art of ["locker", "css"]) for (const min of [20, 30, 45, 60, 90]) for (const pool of [25, 50]) for (const h of H) for (let w = 1; w <= 10; w++) {
     const e = SW.einheit(art, { min, pool, ref_s: 150, css_s: w % 2 ? 105 : null, woche: w, hilfsmittel: h, stile: w % 3 ? ["brust"] : [] });

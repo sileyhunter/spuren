@@ -393,6 +393,25 @@ async function rennenGeloescht() {
 }
 
 /* ================================================================ alle */
+
+/* ================================================================ G  Änderungen von Hand (V9.99.110, Silas 16.12.2026: «wenn etwas angepasst wird, muss die Seite danach stimmen») */
+/** Längste Kette von Tagen hintereinander mit Schwimmen in einer Woche (Tage mit eigener Einheit zählen mit). */
+const schwimmKette = (w) => { let best = 0, n = 0; for (const t of w.tage) { if (t.E.some((e) => e.sport === "schwimm")) { n++; best = Math.max(best, n); } else n = 0; } return best; };
+const schwimmTage = (w) => w.tage.filter((t) => t.E.some((e) => e.sport === "schwimm")).map((t) => WT[t.wt]).join("/");
+async function handAenderung(id, name, erwartung, tun, pruefen) {
+  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]), m = [], mo = "2027-01-25";
+  await spiele(sim, START, "2027-01-17"); sim.S.tag("2027-01-18", "07:00");
+  const vor = P.wochenListe(sim, mo, 1)[0];
+  const f = await tun(sim, mo, (fn) => fn); if (f) m.push({ regel: "G0", schwere: "fehler", woche: mo, text: `Änderung schlug fehl: ${f}` });
+  const f2 = await sim.aendern(mo, { art: "umplanen" }); if (f2) m.push({ regel: "G0", schwere: "fehler", woche: mo, text: `Woche anpassen schlug fehl: ${f2}` });
+  const nach = P.wochenListe(sim, mo, 2);
+  m.push(...P.pruefeVerteilung(nach, { koppel: false }).filter((x) => x.schwere === "fehler"));
+  m.push(...(pruefen ? pruefen(vor, nach[0], mo) : []));
+  return zeile(id, "G Änderungen von Hand", name, erwartung, `Schwimmen vorher ${schwimmTage(vor)}, danach ${schwimmTage(nach[0])}; ${P.stunden(vor).toFixed(1)} → ${P.stunden(nach[0]).toFixed(1)} h`, `${liste([vor])} ⇒ ${liste(nach.slice(0, 1))}`, m, { sim });
+}
+const eigenesSchwimmen = (tag, min) => (sim, mo) => sim.aendern(mo, { art: "hinzufuegen", date: tag, einheit: { vorlage: "schwimm_locker", dauer: min, quelle: "eigen" } });
+const ketteMax = (n, text) => (vor, nach, mo) => (schwimmKette(nach) > n ? [{ regel: "G1", schwere: "fehler", woche: mo, text: `${text}: ${schwimmKette(nach)} Schwimmtage hintereinander (${schwimmTage(nach)})` }] : []);
+
 const ALLE = [
   () => aufbau(4, "A1"), () => aufbau(8, "A2"), () => aufbau(12, "A3"), () => aufbau(16, "A4"), () => aufbau(20, "A5"), () => aufbau(26, "A6"), () => aufbau(40, "A7"),
   () => grenzfall("Rennen in 2 Jahren (A, Langdistanz)", "A8", [rennen(104, "A", "lang", "Langdistanz")], 60),
@@ -418,6 +437,15 @@ const ALLE = [
   () => grenzfall("Rennen in dieser Woche (A am Sonntag)", "F4", [rennen(0, "A", "halb", "Halbdistanz")], 3, { koppel: false }),
   () => grenzfall("Rennen in 2 Wochen (A)", "F5", [rennen(2, "A", "halb", "Halbdistanz")], 5, { koppel: false }),
   () => rennenGeloescht(),
+  () => handAenderung("G1", "Eigenes Schwimmen am Mittwoch dazu (neben dem Kurs am Dienstag)", "die Seite setzt kein weiteres Schwimmen daneben: nie drei Schwimmtage hintereinander", eigenesSchwimmen("2027-01-27", 45), ketteMax(2, "neben dem eigenen Schwimmen")),
+  () => handAenderung("G2", "Drei Tage Schwimmen von Hand (Di Kurs, Mi und Do eigen)", "was von Hand gesetzt ist, bleibt; die Seite verlängert die Kette nicht (höchstens 3 Tage)", async (sim, mo) => {
+    const a = await eigenesSchwimmen("2027-01-27", 45)(sim, mo); return a || await eigenesSchwimmen("2027-01-28", 45)(sim, mo); }, ketteMax(3, "Kette von Hand")),
+  () => handAenderung("G3", "Lange Ausfahrt von 180 auf 120 min kürzen", "die Woche schrumpft nicht stärker als die Kürzung; Schwimmen bleibt locker 90 min oder weniger", async (sim, mo) => {
+    const K = sim.S.kontext(mo), e = K.w.tage.flatMap((t) => t.einheiten.map((x) => Object.assign({ date: t.date }, x))).find((x) => x.id === "rad_lang");
+    return sim.aendern(mo, { art: "dauer", date: e.date, uid: e.uid, dauer: 120 }); }, (vor, nach, mo) => (P.stunden(vor) - P.stunden(nach) > 1.1 ? [{ regel: "G3", schwere: "fehler", woche: mo, text: `Woche schrumpft von ${P.stunden(vor).toFixed(1)} auf ${P.stunden(nach).toFixed(1)} h` }] : [])),
+  () => handAenderung("G4", "Alle Schwimmeinheiten einer Woche gelöscht", "bleibt gelöscht (bewusst), kein heimlicher Ersatz; Rad und Laufen nehmen nur zu, wo die Grenzen es erlauben", async (sim, mo) => {
+    const K = sim.S.kontext(mo); for (const e of K.w.tage.flatMap((t) => t.einheiten.map((x) => Object.assign({ date: t.date }, x))).filter((x) => /^schwimm/.test(x.id))) { const f = await sim.aendern(mo, { art: "entfernen", date: e.date, uid: e.uid }); if (f) return f; } return null; },
+    (vor, nach, mo) => (nach.min.schwimm > 0 ? [{ regel: "G4", schwere: "fehler", woche: mo, text: `gelöschtes Schwimmen kam zurück (${nach.min.schwimm} min)` }] : [])),
 ];
 
 /** Alle Szenarien laufen lassen → [{ id, gruppe, name, erwartung, ergebnis, ok, meldungen, beleg }] (ohne sim und W). opt.nur = [Kennungen]. */

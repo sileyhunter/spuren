@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.110 · 16.12.2026 · Mehr Technik im Schwimmen (schwimmeinheit-1.4), nie drei Schwimmtage hintereinander (schwimmkette-1.0)
+Wünsche von Silas am 16.12.2026: «viele Technikblöcke», abwechslungsreiche Schwimm-Einheiten; «wenn etwas angepasst wird, muss die Seite danach stimmen».
+- **Schwimmen (nur mit Wochentag, also auf der Seite):** ab 60 min vier statt drei Technikübungen; bei 45–55 min ein zweiter Block «Technik im Schwimmen» (je Übung 25 m Übung, dann 25 m Kraul); vierte Form der lockeren Hauptserie «Technik-Mix» (je 100 m: 25 m Übung + 75 m Kraul, zwei bis drei Übungen nacheinander). Die vier Formen (Serie, Pyramide, kurze Serien, Technik-Mix) laufen fortlaufend nach Tag: zwei Tage hintereinander, auch über den Jahreswechsel, und Di, Do, So sind nie gleich. Garmin: Name der Übung und «dann … m Kraul» im Schritt.
+- **Planer (`js/v66.js`, schwimmkette-1.0):** Eine vorgeschlagene Schwimmeinheit setzt die Seite nie so, dass an drei Tagen hintereinander geschwommen wird; eigene und von Hand verschobene Einheiten zählen mit und bleiben, wie sie sind. Vorher hängte die Seite nach einem eigenen Schwimmen am Mittwoch die CSS-Einheit am Donnerstag an (Di bis Do, mit weiterem Verschieben bis Fr).
+- **Neu geprüft (Szenarien G1–G4, `tests/sim/plan-szenarien.cjs`):** eigenes Schwimmen dazu, drei Tage Schwimmen von Hand, Lange Ausfahrt kürzen, alle Schwimmeinheiten löschen. Gegenprobe ohne die neue Regel: G1 und G2 schlagen fehl.
+- Neu: `tests/test_v999110.cjs`. Angepasst: Versionsangabe in `tests/test_v72.cjs`, `test_v75.cjs`, `test_v999109.cjs`, Wissenstext. Kein `index.html`, Demo unverändert.
+
 ## V9.99.109 · 16.12.2026 · Schwimm-Einheiten wechseln von Tag zu Tag (schwimmeinheit-1.3)
 Wunsch von Silas am 16.12.2026: nicht an zwei Tagen hintereinander dieselbe Schwimmeinheit, lieber andere Sets und Übungen. Ursache: Die Übungen wurden nur nach der Kalenderwoche gewählt, alle Einheiten einer Woche waren darum gleich.
 - **Übungen:** `SW.einheit` bekommt den Wochentag (`o.tag`, 0 = Montag); die drei Technikübungen wechseln jeden Tag (je zwei Tage einer Woche nie dieselben drei).
