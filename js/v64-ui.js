@@ -546,7 +546,7 @@
     try {
       if (e.sport === "schwimm" && window.SW && window.SWUI && e.art !== "bibliothek")
         swim = window.V66UI && window.V66UI.schwimmEinheit ? window.V66UI.schwimmEinheit(e, date, K)     // V7.5: dieselbe Einheit wie Einheit-Seite und Export
-          : window.SW.einheit(window.SW.artVon(e.id), { css_m: window.SW.cssStrecke ? window.SW.cssStrecke(e.id) : null, min: e.dauer, css_s: css, pool: e.pool || window.SWUI.becken(), ref_s: window.SW.refTempo(C.D.activities), woche: window.SWUI.woche(date) });
+          : window.SW.einheit(window.SW.artVon(e.id), { css_m: window.SW.cssStrecke ? window.SW.cssStrecke(e.id) : null, min: e.dauer, css_s: css, pool: e.pool || window.SWUI.becken(), ref_s: window.SW.refTempo(C.D.activities), woche: window.SWUI.woche(date), tag: window.SWUI.tag ? window.SWUI.tag(date) : null });
     } catch (err) { console.error(err); }
     const html = `<div class="ek-blatt-kopf"><span class="ek-sport gross" style="--sp:${spFarbe(e.sport)}">${W.sportIcon(e.sport, 28)}</span>
         <div><h2 id="v59-ov-h" tabindex="-1">${esc(e.titel)}</h2><p class="sub">${esc(tagText(t.date))} · ${e.quelle === "eigen" ? "eigene Einheit (Mein Plan)" : `Vorschlag «${esc(K.w.modellName)}»`}</p></div></div>

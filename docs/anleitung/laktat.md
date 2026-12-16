@@ -115,7 +115,7 @@ Technik wertet Claude im Chat aus (Videos Bild für Bild), nie auf der Seite.
   LT1/LT2-Bezüge, keine Intensitätsverteilung und keine Wirkung auf die Trainingslast (der Puls am Handgelenk ist im Wasser ungenau, Werte über dem Maximalpuls kommen vor). Grundlage waren die
   Einheiten ab 25 min seit April 2026 ohne Werte über dem Maximalpuls (Verteilung von Durchschnitt und besten 10 Minuten). Neu festlegen nur nach neuem Auftrag und mit Rücklesung.
 - **Test-Einheit:** Ablauf des CSS-Tests, nächster Termin aus dem Testkalender, offene Termine der Vergangenheit; das Workout «IN · CSS-Test 400/200» kommt aus `tools/workouts.py`, die Seite lädt nichts hoch.
-**Schwimm-Einheiten (V7.2, schwimmeinheit-1.0, uebungen-2.0; seit V7.3.2 schwimmeinheit-1.1, uebungen-2.1; seit V7.5 schwimmeinheit-1.2):** eigene Schwimm-Einheiten werden als Serien wie im Becken gezeigt (Meter, Bahnen,
+**Schwimm-Einheiten (V7.2, schwimmeinheit-1.0, uebungen-2.0; seit V7.3.2 schwimmeinheit-1.1, uebungen-2.1; seit V7.5 schwimmeinheit-1.2; seit V9.99.109 schwimmeinheit-1.3: Übungen, Hauptserienform (Serie, Pyramide, kurze Serien) und Beine (Brett/Seitlage) wechseln mit dem Wochentag, an zwei Tagen hintereinander nie dieselbe Einheit):** eigene Schwimm-Einheiten werden als Serien wie im Becken gezeigt (Meter, Bahnen,
 Pausen, Hilfsmittel); Tempo nur aus dem CSS-Test (locker CSS + 15–20 s, Grundlage CSS + 8–12 s, Annahmen), ohne Test nach Anstrengung. Übungstexte
 sind eigene Beschreibungen (nie aus Enduco oder Webseiten übernehmen); Hilfsmittel nur Brett, Pullbuoy, Flossen, Paddles (Schnorchel nur als Garmin-Feld).
 **uebungen-2.1 (V7.3.2):** `SW.ENDUCO` = die 27 Kraul-Übungen aus Silas' Enduco-Einheiten (seine Liste vom 16.11.2026, PDF nie ins Repository): Name als

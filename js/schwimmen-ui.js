@@ -83,6 +83,8 @@
     };
     zeichnen();
   };
+  /** Wochentag eines Datums (0 = Montag … 6 = Sonntag; schwimmeinheit-1.3: die Übungen wechseln von Tag zu Tag). */
+  U.tag = function (iso) { const d = new Date(String(iso || "") + "T12:00:00Z"); return isNaN(d) ? null : (d.getUTCDay() + 6) % 7; };
   /** Kalenderwoche (für die wechselnden Übungen). */
   U.woche = function (iso) { const d = new Date(String(iso || "") + "T12:00:00Z"); if (isNaN(d)) return 0; const t = new Date(d); t.setUTCDate(t.getUTCDate() + 3 - ((t.getUTCDay() + 6) % 7)); const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - j) / 864e5 - 3 + ((j.getUTCDay() + 6) % 7)) / 7); };
 })();

@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.109 · 16.12.2026 · Schwimm-Einheiten wechseln von Tag zu Tag (schwimmeinheit-1.3)
+Wunsch von Silas am 16.12.2026: nicht an zwei Tagen hintereinander dieselbe Schwimmeinheit, lieber andere Sets und Übungen. Ursache: Die Übungen wurden nur nach der Kalenderwoche gewählt, alle Einheiten einer Woche waren darum gleich.
+- **Übungen:** `SW.einheit` bekommt den Wochentag (`o.tag`, 0 = Montag); die drei Technikübungen wechseln jeden Tag (je zwei Tage einer Woche nie dieselben drei).
+- **Hauptserie (locker):** drei Formen – Serie (wie bisher), Pyramide, kurze Serien; benachbarte Tage und Di/Do/So haben nie dieselbe Form (auch Sonntag → Montag der nächsten Woche nicht). Dauer und Meter bleiben nahe an der Plandauer.
+- **Beine:** wechseln zwischen Brett und Seitlage mit Flossen, wenn beides vorhanden ist.
+- Unverändert: Anfänger-Modus (immer die Serie), CSS-Einheiten, Aufruf ohne Wochentag (identisch zu 1.2). Schon nach Garmin gesendete Einheiten bleiben, wie sie waren, bis sie neu gesendet werden.
+- Neu: `SWUI.tag`, `tag` an den drei Aufrufern (`v66-ui.js`, `v64-ui.js`, `v73-ui.js`), `tests/test_v999109.cjs` (über 1000 Tagespaare), Wissenstext. Angepasst: `tests/test_v72.cjs`, `tests/test_v75.cjs` (Versionsangabe). Kein `index.html`, Demo unverändert.
+
 ## V9.99.108 · 16.12.2026 · Wettkampf-Assistent wie enduco (wettkampf-assistent-1.0)
 Befund-Punkt 6 vom 15.12.2026. «Rennen eintragen/ändern» (fünf Schritte, eine Frage je Schritt, seit V9.99.46) bekommt den enduco-Kopf; Felder, Prüfung und Speichern bleiben dieselben.
 - **Kopf:** oben links «Neues Rennen» (klein, grau), oben rechts «SCHRITT n VON 5» mit Fortschrittsring in Grün; Flaggen-Symbol und der Satz «In fünf Schritten …» entfallen (nur bei einem Rennen aus den Daten bleibt der Hinweis). Die Frage des Schritts ist die grosse Überschrift (26 px).

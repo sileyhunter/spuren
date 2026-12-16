@@ -220,7 +220,7 @@
       pool = e.pool || SWUI().becken();                                     // V7.5 einheit-felder-1.1: Bahnlänge dieser Einheit, sonst der Standard
       // dieselbe Schwimm-Einheit wie beim Senden an Garmin (garmin-senden-1.1)
       if (U66() && U66().schwimmEinheit) S = U66().schwimmEinheit(e, Z.ds, K);
-      else try { S = SW().einheit(SW().artVon(e.id), Object.assign({ css_m: SW().cssStrecke ? SW().cssStrecke(e.id) : null, min: e.dauer, css_s: css, pool, ref_s: SW().refTempo(C.D.activities), woche: SWUI().woche(Z.ds) }, window.V75UI ? window.V75UI.schwimmOpt() : {})); } catch (err) { console.error(err); }
+      else try { S = SW().einheit(SW().artVon(e.id), Object.assign({ css_m: SW().cssStrecke ? SW().cssStrecke(e.id) : null, min: e.dauer, css_s: css, pool, ref_s: SW().refTempo(C.D.activities), woche: SWUI().woche(Z.ds), tag: SWUI().tag ? SWUI().tag(Z.ds) : null }, window.V75UI ? window.V75UI.schwimmOpt() : {})); } catch (err) { console.error(err); }
       baum = V73().ausSchwimm(S);
     } else baum = V73().ausTeilen(e, (wert, art) => { const k = V6().zoneVon && V6().skalaKey(e.sport, art), z = k && sk && sk[k] ? V6().zoneVon(wert, sk[k], art) : null; return z && V6().ZONEN[z.key] ? z.key : null; });
     const vorbei = Z.ds < heute();

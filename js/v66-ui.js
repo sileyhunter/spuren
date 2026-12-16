@@ -62,7 +62,7 @@
     try {
       // V7.5: Bahnlänge der Einheit (einheit-felder-1.1), sonst der Standard; Hilfsmittel und Stile aus den Planeinstellungen (schwimmeinheit-1.2)
       return window.SW.einheit(window.SW.artVon(e.id), Object.assign({ css_m: window.SW.cssStrecke ? window.SW.cssStrecke(e.id) : null, min: e.dauer, css_s: k && k.css ? k.css.s : null, pool: e.pool || window.SWUI.becken(), ref_s: window.SW.refTempo(C.D.activities),
-        woche: window.SWUI.woche(ds) }, window.V75UI ? window.V75UI.schwimmOpt() : {}));
+        woche: window.SWUI.woche(ds), tag: window.SWUI.tag ? window.SWUI.tag(ds) : null }, window.V75UI ? window.V75UI.schwimmOpt() : {}));
     } catch (err) { console.error(err); return null; }
   }
   /** V9.26.0 zwift-nacht-1.0: Zwift-Eintrag für Intervals.icu zu einer Rad-Einheit (nur mit eingerichtetem Zugang und eingeschaltetem Haken «automatisch senden»). */
