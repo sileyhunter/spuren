@@ -10,7 +10,7 @@ test("Markup: sichtbarer Griff .ci-dau gleich nach dem eingebauten Regler, Stell
   assert.match(a, /<input type="range" class="ci-range"[^>]*><span class="ci-dau" aria-hidden="true"><\/span>/);
   assert.match(a, /--p:\$\{\(v - 1\) \/ \(N - 1\)\}/);
   assert.match(a, /reg\.style\.setProperty\("--p", String\(\(v - 1\) \/ \(L\(\)\.SKALA - 1\)\)\)/);
-  assert.ok(a.includes("Ziehe jeden Regler dorthin, wo du dich fühlst."), "Untertitel passt in eine Zeile");
+  assert.ok(!a.includes("Ziehe jeden Regler dorthin"), "V9.99.107: keine Einleitung unter dem Titel, wie enduco");
 });
 
 test("CSS: Griff gleitet kurz (70 ms), bei «Bewegung reduzieren» sofort; eingebauter Griff unsichtbar; Fokusring am sichtbaren Griff", () => {

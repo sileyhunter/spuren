@@ -2174,7 +2174,6 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 /* Fünf Regler ohne Scrollen auf einem iPhone (430 x 932): kleineres Kopfstück, engere Abstände; Enden-Beschriftung rückt unter den Griff */
 #v59-ov[data-art="checkin"] .blatt-titel { gap: 4px; margin: 0 0 6px; }
 #v59-ov[data-art="checkin"] .blatt-titel > svg { width: 32px; height: 32px; padding: 0; background: none; }
-#v59-ov[data-art="checkin"] .blatt-titel > p { margin: 0; font-size: 0.875rem; line-height: 1.3; }
 #v59-ov[data-art="checkin"] .ci-r-frage { gap: 0; padding-bottom: 0; }
 #v59-ov[data-art="checkin"] .ci-r-frage .ci-text { line-height: 1.3; }
 #v59-ov[data-art="checkin"] .ci-r-frage .ci-wert { min-height: 24px; line-height: 1.2; }
@@ -3846,3 +3845,8 @@ html[data-ts] .ag-leg { flex-wrap: wrap; white-space: normal; }
 #v59-ov[data-art="k4-erg"] .blatt-titel > p { margin: 0; color: var(--muted); font-size: 0.9375rem; }
 #v59-ov[data-art="k4-erg"] .blatt-titel .k4-erg-kw { font-size: 0.8125rem; }
 #v59-ov[data-art="k4-erg"] .co-h { justify-content: center; margin: 14px 0 6px; font-size: 1rem; }
+
+/* V9.99.107 profil-kopf-1.0 (Befund 9 und 11, enduco 098 und 106): Symbol über dem Titel ohne Kreis; Zonenzeilen mit farbigem Balken links statt Punkt */
+#v59-ov[data-art="laktat-zonen"] .blatt-titel > svg, #v59-ov[data-art="laktat-metriken"] .blatt-titel > svg, #v59-ov[data-art="laktat-hf"] .blatt-titel > svg { width: 32px; height: 32px; padding: 0; background: none; }
+#v59-ov[data-art="laktat-zonen"] .la-zk { position: relative; padding-left: 18px; }
+#v59-ov[data-art="laktat-zonen"] .la-zk .ab-punkt { position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; height: auto; margin: 0; border-radius: 2px; }

@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.107 · 16.12.2026 · Check-in und Profil-Blätter näher an enduco (checkin-kopf-1.0, profil-kopf-1.0)
+Befund-Punkte 8, 9 und 11 vom 15.12.2026 (nur Aussehen, nichts an der Rechnung).
+- **Check-in:** keine Einleitung mehr unter dem Titel (enduco zeigt keine); die fünf Fragen, Regler und Farben bleiben (das Modell braucht sie).
+- **Profil → Intensitätszonen, Trainingsmetriken, Herzfrequenz:** Symbol über dem Titel (ohne Kreis), nur wenn das Blatt aus dem Profil geöffnet wird; die Zonenzeilen haben einen farbigen Balken links statt eines Punkts (auch im Zonenblatt der Analyse, gleiche Zeilen).
+- Nicht gebaut: Symbole vor jeder Zeile in «Trainingsmetriken» und Symbol-Umschalter in den Zonen (der Text «Rad | Laufen», «Puls | Leistung» ist klarer als Symbole ohne Beschriftung); die zweite Ebene «Fokus Intensitäten» gibt es bei uns nicht.
+- Angepasst: `tests/test_v9993.cjs` (keine Einleitung). Kein `index.html`, Demo unverändert.
+
 ## V9.99.106 · 16.12.2026 · «Woche anpassen» wie enduco: Adaptieren/Neu, Ergebnisblatt «Trainingswoche angepasst» (woche-anpassen-2.0)
 Auf Silas' Wunsch («du kannst mit den anderen Seiten fortfahren», Befund-Punkt 7 vom 15.12.2026). Rechnen und Ablauf bleiben gleich (Verwerfen nimmt den Schritt zurück, gespeichert wird erst mit ✓ oben); geändert sind Beschriftung und Aussehen.
 - **Frageblatt ✨:** heisst jetzt «Adaptieren oder Neuberechnen?»; Knöpfe «Neu 🗑» (orange, links) und «Adaptieren ✨» (weiss, rechts); die Erklärung ist kürzer und sagt, dass «Neu» oft besser ist, wenn das Adaptieren die Ziele der Woche nicht erreicht.

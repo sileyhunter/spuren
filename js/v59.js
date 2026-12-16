@@ -206,7 +206,7 @@
           <input type="range" class="ci-range" min="1" max="${N}" step="1" value="${v}" data-q="${f.k}" aria-labelledby="ci-l-${f.k}" aria-valuetext="${esc(wort(f, v))}"><span class="ci-dau" aria-hidden="true"></span></div>
         <div class="ci-enden" aria-hidden="true"><span>${esc(f.lo)}</span><span>${esc(f.hi)}</span></div></div>`;
     };
-    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2><p class="sub">${b ? "Befinden von heute ändern" : "Ziehe jeden Regler dorthin, wo du dich fühlst."}</p></div>
+    const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2></div>
       ${F.map(regler).join("")}
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück ohne zu speichern">${ico("zurueck", 22)}</button>
         <button type="button" class="btn primary gross" data-ci="weiter">Weiter ${ico("weiter", 18)}</button></div>`;

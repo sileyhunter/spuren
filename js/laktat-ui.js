@@ -23,8 +23,11 @@
   const L = () => FK().lactateData(C.D);
 
   /** Blatt mit Titel, Inhalt und Zurück-Knopf (zurueckFn). */
+  /** V9.99.107 (Befund 9 und 11, enduco 098/106): die Blätter aus dem Profil tragen ein Symbol über dem Titel (nur wenn aus dem Profil geöffnet, ST.profil). */
+  const PROFIL_SYMBOL = { "laktat-zonen": "tacho", "laktat-metriken": "analyse", "laktat-hf": "herz" };
   function unter(art, titel, inner, zurueckFn, fuss) {
-    const ov = V59().blatt(art, `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2></div>
+    const sym = ST.profil && PROFIL_SYMBOL[art] ? V6().icon(PROFIL_SYMBOL[art], 32) : "";
+    const ov = V59().blatt(art, `<div class="blatt-titel">${sym}<h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2></div>
       <div class="td-wrap ab-wrap la-wrap">${inner}</div>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${V6().icon("zurueck", 22)}</button>${fuss || ""}</div>`);
     const z = ov.querySelector(".btn-zurueck"); if (z) z.onclick = zurueckFn;
