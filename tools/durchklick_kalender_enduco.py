@@ -63,7 +63,7 @@ def main():
         s.wait_for_selector("[data-k4anpok]")
         s.click("[data-k4anpok]")
         s.wait_for_selector("#v59-ov .co-bild, .k4-erg-l", timeout=8000)
-        pruefe("Ergebnisblatt: Titel und Änderungen als Bild (alt durchgestrichen, neu oder geändert, Profil)", "Woche angepasst" in s.locator("#v59-ov-h").inner_text() and ((s.locator("#v59-ov .co-z.alt s").count() >= 1 and s.locator("#v59-ov .co-z:not(.alt) b").count() >= 1) or s.locator("#v59-ov .co-gruen").count() >= 1 or s.locator("#v59-ov .co-h").count() >= 1) and s.locator("#v59-ov .co-zb svg").count() >= 1)
+        pruefe("Ergebnisblatt: Titel und Änderungen als Bild (alt durchgestrichen, neu oder geändert, Profil)", "Trainingswoche angepasst" in s.locator("#v59-ov-h").inner_text() and ((s.locator("#v59-ov .co-z.alt s").count() >= 1 and s.locator("#v59-ov .co-z:not(.alt) b").count() >= 1) or s.locator("#v59-ov .co-gruen").count() >= 1 or s.locator("#v59-ov .co-h").count() >= 1) and s.locator("#v59-ov .co-zb svg").count() >= 1)
         s.screenshot(path=str(BILDER / "ergebnis.png"))
         s.click("[data-k4ev]")
         s.wait_for_timeout(500)

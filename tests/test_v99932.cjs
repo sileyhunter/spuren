@@ -58,9 +58,9 @@ test("Verdrahtung: berichtBauen legt detail und rest ab; das Blatt nimmt das Bil
   assert.ok(/V92\(\)\.bild\(D0,/.test(f) && /kurzGrund/.test(b) && /rest\.push/.test(f));
   assert.ok(/return \{ mo, am: Date\.now\(\), zeilen, detail, rest,/.test(f));
   const u = R("js/v78-ui.js"), j = u.indexOf("function ergebnisBlatt"), g = u.slice(j, j + 3200);
-  assert.ok(/V83UI\.bildHTML\(B\.detail\)/.test(g) && /k4-erg-rest/.test(g) && /k4-erg-l/.test(g), "Bild, Rest und Text als Rückfall");
+  assert.ok(/V83UI\.bildHTML\(B\.detail, \{ kopf: "enduco" \}\)/.test(g) && /k4-erg-rest/.test(g) && /k4-erg-l/.test(g), "Bild, Rest und Text als Rückfall");
   const c = R("js/v83-ui.js");
-  assert.ok(/U\.bildHTML = \(detail\) => bildHTML\(null, \{ detail \}\)/.test(c));
+  assert.ok(/U\.bildHTML = \(detail, opt\) => bildHTML\(null, \{ detail, kopf: opt && opt\.kopf \}\)/.test(c));
   assert.ok(/n\.vorMin != null && n\.vorMin !== n\.min/.test(c), "verschoben und gekürzt: Dauer-Pfeil");
 });
 

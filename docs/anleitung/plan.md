@@ -352,7 +352,7 @@
   **Stufen:** 1 = «Woche anpassen» (umplanen, läuft bei jeder Einstellung von selbst), 2 = «Neu berechnen» (vergisst Anker und Streichungen; jetzt derselbe Kern, darum geht eine
   Einheit, deren Tag schon vorbei war, nicht mehr verloren), 3 = «Alles neu» (dazu Sperren); Silas' Zeiten bleiben immer. «Jede Woche so» (Wochentag-Standard) plant auch alle
   späteren gespeicherten Wochen neu. Ein Planerlauf legt nie einen `vf-…`-Eintrag an und ändert nie einen.
-  **✨ im Bearbeiten (V9.3.2, bearbeiten-1.1):** fragt «Anpassen oder neu berechnen?» – «Anpassen» = Stufe 1, «Neu» (orange) = Stufe 2 über `V66UI.planen` (aktionen
+  **✨ im Bearbeiten (V9.3.2, bearbeiten-1.1):** fragt (seit V9.99.106 «Adaptieren oder Neuberechnen?», Knopf «Adaptieren») – «Adaptieren» (früher «Anpassen») = Stufe 1, «Neu» (orange) = Stufe 2 über `V66UI.planen` (aktionen
   `neuberechnen`, ohne zusätzliches Umplanen: Bericht und Folgewoche wie jede Änderung). **Welche Woche Bearbeiten zeigt (`V78.bearbeitenAb`):** die gewählte, frühestens die laufende;
   folgt in der laufenden nach heute kein Tag mehr (Sonntag), die nächste – den heutigen Tag ändert das Tagesblatt.
 - **Frage (fehlt-zeit-1.0, Silas' Punkt 6):** Fehlt Last (`E.verteilung.fehlt`, ohne Ortsfestes wie den Kurs), fragt die Seite nach einer eigenen Änderung. Kandidaten: Tage ab heute,

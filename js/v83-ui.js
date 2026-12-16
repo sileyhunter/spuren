@@ -241,7 +241,8 @@
       else if (vs) S.aendern.push({ neu: vs, verschoben: true });
       else if (weg) S.weg.push({ alt: weg });
     }
-    const W = V6(), kopf = (ic, t) => `<h4 class="co-h">${W.icon(ic, 16)} ${t}</h4>`;
+    const W = V6(), EK = o && o.kopf === "enduco", KT = EK ? { Hinzugefügt: "Trainings hinzugefügt:", Getauscht: "Trainings getauscht:", Geändert: "Trainings geändert:", Entfällt: "Trainings entfallen:" } : null,   // V9.99.106: im Ergebnisblatt der Woche wie enduco («⇄ Trainings getauscht:»)
+      kopf = (ic, t) => `<h4 class="co-h">${W.icon(ic, 16)} ${KT ? KT[t] : t}</h4>`;
     const html = [];
     if (S.neu.length) html.push(kopf("plus", "Hinzugefügt") + S.neu.map((x) => zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)).join(""));
     if (S.tausch.length) html.push(kopf("tausch", "Getauscht") + S.tausch.map((x) => `${zeileHTML(x.alt, `${esc(tagK(x.alt.date))} · ${esc(dauerK(x.alt.min))}`, true)}<div class="co-tz" aria-hidden="true">${W.icon("tausch", 16)}</div>${zeileHTML(x.neu, `${esc(tagK(x.neu.date))} · ${esc(dauerK(x.neu.min))}`, false)}`).join(""));
@@ -253,7 +254,7 @@
     return `<div class="co-bild">${html.join("")}</div>`;
   }
   /** ergebnis-bild-1.0: dieselbe Bild-Darstellung für das Ergebnisblatt der Woche (js/v78-ui.js); detail = Einträge von V92.bild. */
-  U.bildHTML = (detail) => bildHTML(null, { detail });
+  U.bildHTML = (detail, opt) => bildHTML(null, { detail, kopf: opt && opt.kopf });
   /** Garmin-Zeile: ändert die Option eine Einheit von heute, die schon auf der Uhr ist, sagt die Karte, dass die Seite sie ersetzen lässt (das Annehmen gilt als Ja). */
   function garminHTML(o) {
     if (!U66() || !U66().heuteAufUhr) return "";

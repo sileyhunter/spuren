@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.106 · 16.12.2026 · «Woche anpassen» wie enduco: Adaptieren/Neu, Ergebnisblatt «Trainingswoche angepasst» (woche-anpassen-2.0)
+Auf Silas' Wunsch («du kannst mit den anderen Seiten fortfahren», Befund-Punkt 7 vom 15.12.2026). Rechnen und Ablauf bleiben gleich (Verwerfen nimmt den Schritt zurück, gespeichert wird erst mit ✓ oben); geändert sind Beschriftung und Aussehen.
+- **Frageblatt ✨:** heisst jetzt «Adaptieren oder Neuberechnen?»; Knöpfe «Neu 🗑» (orange, links) und «Adaptieren ✨» (weiss, rechts); die Erklärung ist kürzer und sagt, dass «Neu» oft besser ist, wenn das Adaptieren die Ziele der Woche nicht erreicht.
+- **Ergebnisblatt:** Haken im hellen Kreis (Farbe des Hauptknopfs, dunkel wie hell), Titel «Trainingswoche angepasst» (bei «Neu»: «Trainingswoche neu berechnet»; Einzeländerungen behalten «Training verschoben» usw.), Untertitel «Folgende Änderungen wurden vorgenommen», darunter klein «KW · TL · Vorschlag n von m»; Zwischentitel mittig und wie enduco «Trainings getauscht:», «Trainings geändert:», «Trainings hinzugefügt:», «Trainings entfallen:»; «Verwerfen ✕» grau links, «Akzeptieren ✓» weiss rechts. Die Coach-Karte behält ihre bisherigen Zwischentitel (`V83UI.bildHTML(detail, { kopf: "enduco" })` nur im Ergebnisblatt).
+- Nicht gebaut: das Ladeblatt «Trainingswoche anpassen» mit bewegter Kugel (die Seite rechnet in Sekundenbruchteilen, ein Ladeblatt würde nur blinken).
+- Neuer Durchklick `tools/durchklick_woche_anpassen.py` (dunkel und hell, gestellte Uhr; der Tausch-Fall mit erfundenen Einträgen, weil die Demo-Woche beim Adaptieren nur verschiebt). Angepasst: `tests/test_kalender_karten.cjs`, `test_v9270`, `test_v93`, `test_v9980`, `test_v99920`, `test_v99932` und die Durchklicks `kalender_enduco`, `kalender_karten`, `ergebnis`. Kein `index.html`, keine Rechenlogik, Demo unverändert.
+
 ## V9.99.105 · 16.12.2026 · Fotos zu Rennen und Plan-Karte, mehrere Fotos pro Stelle, Logos (rennen-bild-1.0)
 Auf Silas' Wunsch vom 16.12.2026 («Bilder immer wieder verwenden», «Logos einblenden», «immer ein bisschen andere Bilder»). Die Fotos und Logos selbst liegen wie bisher nur verschlüsselt in `bilder/` (Schlüssel und Ausschnitt in `config.bilder`), nie im Klartext und nie in der Demo.
 - **Fehler behoben:** Die Plan-Karte zeigte ihr Foto («plan») nie, solange keine Einheit geöffnet war (`bildLaden` las die Daten nur aus dem Modul der Einheit-Seite). Jetzt liest es die Daten der Seite direkt.

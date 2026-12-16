@@ -136,7 +136,7 @@ test("woche-look-1.1: absolvierte Zeile wie die geplanten, Trenner als Leiste, �
   assert.ok(UI.includes('<small class="k4-ez">${[W.dauerText(sek(a)), km, tl]') && UI.includes('<span class="sr-only">absolviert'), "Zahlen mit Abstand, «absolviert» und «Passt zu» nur für Screenreader");
   assert.ok(UI.includes('k4-trenner k4-trenner2"><i aria-hidden="true">↓</i><span>Nächste Woche</span>'), "Trenner «Nächste Woche» mit Pfeilen");
   // V9.27 anpassen-grenzen-1.0: Dialog «Anpassen oder neu?»; «Neu» setzt die Woche ganz zurück (V66UI.neuWoche, vorher alles-neu-1.0 Stufe 2), «Anpassen» zeigt den nächsten Wochenplan (umplanen, weiter)
-  assert.ok(UI.includes("Anpassen oder neu?") && UI.includes('data-k4neu>Neu') && UI.includes("neuWoche") && UI.includes('{ art: "umplanen", weiter: true }'),
+  assert.ok(UI.includes("Adaptieren oder Neuberechnen?") && UI.includes('data-k4neu>Neu') && UI.includes("neuWoche") && UI.includes('{ art: "umplanen", weiter: true }'),
     "✨: «Neu» setzt die Woche zurück (neuWoche), «Anpassen» zeigt den nächsten zulässigen Wochenplan (umplanen, weiter)");
   assert.ok(/--wk-neu: #f58b25;/.test(CSS.slice(0, CSS.indexOf("V7 navigation-7.0"))), "Orange für «Neu» als Variable vor dem V7-Abschnitt");
   assert.ok(/\.k4-anp-f \.k4-neu \{ background: var\(--wk-neu\)/.test(CSS));

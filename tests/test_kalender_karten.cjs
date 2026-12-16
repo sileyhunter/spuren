@@ -61,9 +61,9 @@ test("Zyklus: Raster – heute als Zahl in Warnfarbe ohne Füllung, gewählter T
   assert.match(block, /span\.sel\.heute i \{ background: var\(--fg\); color: var\(--bg\);/);
 });
 
-test("Anpassen oder neu?: Erklärung mittig und gedämpft", () => {
+test("Adaptieren oder Neuberechnen?: Erklärung mittig und gedämpft", () => {
   assert.match(block, /#v59-ov\[data-art="k4-anp"\] \.k4-anp-t \{ text-align: center;/);
-  assert.match(js, /<p class="k4-anp-t"><b>Anpassen<\/b>/);
+  assert.match(js, /<p class="k4-anp-t"><b>Adaptieren<\/b>/);
   assert.doesNotMatch(block.replace(/\/\*[\s\S]*?\*\//g, ""), /\.sub\b/);   // ältere Tests verbieten die Klasse .sub in späteren Abschnitten
 });
 

@@ -170,7 +170,7 @@ def lauf(pw, port, schema, fehler, schritte, konsole):
     s.click("#kal-bearb"); s.wait_for_selector("[data-k4anp]", timeout=8000)
     s.click("[data-k4anp]"); s.wait_for_selector('#v59-ov[data-art="k4-anp"]', timeout=4000)
     ausr = s.evaluate("()=>getComputedStyle(document.querySelector('#v59-ov[data-art=\"k4-anp\"] .k4-anp-t')).textAlign")
-    pruefe("Anpassen-Blatt: Erklärung mittig, Neu und Anpassen sichtbar", ausr == "center" and s.locator("[data-k4neu]").count() == 1 and s.locator("[data-k4anpok]").count() == 1, ausr)
+    pruefe("Adaptieren-Blatt: Erklärung mittig, Neu und Adaptieren sichtbar", ausr == "center" and s.locator("[data-k4neu]").count() == 1 and s.locator("[data-k4anpok]").count() == 1, ausr)
     s.screenshot(path=str(BILDER / f"anpassen-{schema}.png"))
     s.click("#v59-ov [data-x]") if s.locator("#v59-ov [data-x]").count() else s.keyboard.press("Escape")
     br.close()

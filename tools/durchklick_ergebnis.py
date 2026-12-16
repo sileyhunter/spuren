@@ -75,7 +75,7 @@ def main():
         titel = s.locator("#v59-ov-h").inner_text()
         pruefe("Bearbeiten: Blatt «Training verschoben»", titel == "Training verschoben", titel)
         pruefe("Bearbeiten: Änderungen als Bild (Symbol, Titel, Tag, Profil), Abschnitt «Geändert», Tag-Pfeil in Grün, kein Text alt → neu",
-               s.locator("#v59-ov .co-bild .co-z").count() >= 1 and s.locator("#v59-ov .co-h").first.inner_text().strip() in ("Geändert", "Getauscht", "Hinzugefügt", "Entfällt")
+               s.locator("#v59-ov .co-bild .co-z").count() >= 1 and s.locator("#v59-ov .co-h").first.inner_text().strip() in ("Geändert", "Getauscht", "Hinzugefügt", "Entfällt", "Trainings geändert:", "Trainings getauscht:", "Trainings hinzugefügt:", "Trainings entfallen:")
                and s.locator("#v59-ov .co-z .mo-sp svg").count() >= 1 and s.locator("#v59-ov .co-gruen").count() >= 1 and s.locator(".k4-erg-z").count() == 0,
                s.locator("#v59-ov").inner_text()[:300])
         pruefe("Bearbeiten: Profil-Bild je Einheit", s.locator("#v59-ov .co-zb svg").count() >= 1)

@@ -489,12 +489,12 @@
    *  Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung und zeigt den besten Plan; ↶ stellt alles wieder her. */
   function anpassenBlatt(mo) {
     const W = V6();
-    const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Anpassen oder neu?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
-      <p class="k4-anp-t"><b>Anpassen</b> zeigt einen anderen Wochenplan, der zu deinen Angaben passt. Zeit und Sportarten, die du für einen Tag eingestellt hast, gelten als Grenze; gesperrte und vergangene Tage und deine eigenen Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
-      <p class="k4-anp-t"><b>Neu</b> setzt die Woche zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, und die Seite zeigt den besten Plan. Mit ↶ stellst du alles wieder her.</p>
-      <p class="hint">Mehr Trainingszeit und weniger gesperrte Einheiten geben der Seite mehr Freiheit, die Ziele der Woche zu erreichen. Eine Einheit sperrst du mit dem Schloss; sie bleibt bei «Anpassen», aber nicht bei «Neu».</p>
+    const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Adaptieren oder Neuberechnen?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
+      <p class="k4-anp-t"><b>Adaptieren</b> verändert die Woche so wenig wie möglich: ein anderer Wochenplan, der zu deinen Angaben passt. Deine Zeiten und Sportarten, gesperrte und vergangene Tage und eigene Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
+      <p class="k4-anp-t"><b>Neu</b> berechnet die Woche ganz neu: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Seite zeigt den besten Plan. Erreicht das Adaptieren die Ziele der Woche nicht, ist «Neu» oft besser. Mit ↶ stellst du alles wieder her.</p>
+      <p class="hint">Mehr Zeit und weniger gesperrte Einheiten geben der Seite mehr Freiheit. Eine Einheit sperrst du mit dem Schloss; sie bleibt beim Adaptieren, aber nicht bei «Neu».</p>
       ${window.V92UI ? `<button type="button" class="mp-zeile" data-k4we><span>${W.icon("kalender", 18)} Woche einstellen – Zeiten, Sportarten, Sperren</span>${W.icon("weiter", 16)}</button>` : ""}
-      <div class="blatt-fuss k4-anp-f"><button type="button" class="btn k4-neu" data-k4neu>Neu ${W.icon("loeschen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4anpok>Anpassen ${W.icon("funken", 16)}</button></div>`);
+      <div class="blatt-fuss k4-anp-f"><button type="button" class="btn k4-neu" data-k4neu>Neu ${W.icon("loeschen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4anpok>Adaptieren ${W.icon("funken", 16)}</button></div>`);
     const we = ov.querySelector("[data-k4we]"); if (we) we.onclick = () => window.V92UI.wocheEinstellen(mo, {});
     ov.querySelector("[data-k4anpok]").onclick = async () => { window.V59.schliessen(); await anpassenWeiter(mo); };
     ov.querySelector("[data-k4neu]").onclick = async () => { window.V59.schliessen(); await neuZuruecksetzen(mo); };
@@ -511,20 +511,20 @@
     if (f) { meldung(f); return; }
     nachUmplanen(mo, "Woche neu");
   }
-  /** V9.98.0: Ergebnisblatt «Woche angepasst» – Änderungen als alt (durchgestrichen) → neu, Verwerfen / Akzeptieren. */
+  /** V9.98.0: Ergebnisblatt «Woche angepasst» (V9.99.106 enduco: Haken-Kreis, «Trainingswoche angepasst», «Folgende Änderungen wurden vorgenommen», «Trainings getauscht:») – Änderungen als alt (durchgestrichen) → neu, Verwerfen / Akzeptieren. */
   function ergebnisBlatt(mo, B, was) {
-    const imEnt = !!(EN() && EN().aktiv && EN().aktiv()), titel = was === "Woche neu" ? "Woche neu geplant" : was;   // V9.99.19: auch ausserhalb des Bearbeitens (gespeichert, «Verwerfen» nimmt zurück)
+    const imEnt = !!(EN() && EN().aktiv && EN().aktiv()), titel = was === "Woche neu" ? "Trainingswoche neu berechnet" : was === "Woche angepasst" ? "Trainingswoche angepasst" : was;   // V9.99.19: auch ausserhalb des Bearbeitens (gespeichert, «Verwerfen» nimmt zurück); V9.99.106: Titel wie enduco
     const W = V6(), wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null, tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "";
     // ergebnis-bild-1.0 (Silas 11.12.2026): wie die Coach-Karte und enduco «Überprüfen» – Zeilen mit Symbol, Profil-Bild, Abschnitte statt Text; ohne Bild-Einträge bleibt die Textliste
-    let bild = ""; try { bild = B.detail && B.detail.length && window.V83UI && window.V83UI.bildHTML ? window.V83UI.bildHTML(B.detail) : ""; } catch (e) { console.error(e); }
+    let bild = ""; try { bild = B.detail && B.detail.length && window.V83UI && window.V83UI.bildHTML ? window.V83UI.bildHTML(B.detail, { kopf: "enduco" }) : ""; } catch (e) { console.error(e); }
     const zeile = (z) => { const k = String(z).indexOf(" → "); return k < 0 ? `<li class="k4-erg-z">${esc(z)}</li>` : `<li class="k4-erg-z"><s>${esc(z.slice(0, k))}</s><span class="k4-erg-pf" aria-hidden="true">→</span><b>${esc(z.slice(k + 3))}</b></li>`; };
-    const ov = window.V59.blatt("k4-erg", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2>
-        <p class="sub">KW ${W.isoWoche(mo)}${tl ? " · " + esc(tl) : ""}${wahl ? ` · Vorschlag ${wahl.n} von ${wahl.von}` : ""}</p></div>
-      ${bild ? `${bild}${B.rest && B.rest.length ? `<ul class="k4-erg-l k4-erg-rest">${B.rest.map(zeile).join("")}</ul>` : ""}` : `<h3 class="abschnitt">${W.icon("tausch", 16)} Folgende Änderungen wurden vorgenommen</h3>
-      <ul class="k4-erg-l">${B.zeilen.map(zeile).join("")}</ul>`}
+    const ov = window.V59.blatt("k4-erg", `<div class="blatt-titel">${W.icon("haken", 30)}<h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2>
+        <p class="sub">Folgende Änderungen wurden vorgenommen</p>
+        <p class="sub k4-erg-kw">KW ${W.isoWoche(mo)}${tl ? " · " + esc(tl) : ""}${wahl ? ` · Vorschlag ${wahl.n} von ${wahl.von}` : ""}</p></div>
+      ${bild ? `${bild}${B.rest && B.rest.length ? `<ul class="k4-erg-l k4-erg-rest">${B.rest.map(zeile).join("")}</ul>` : ""}` : `<ul class="k4-erg-l">${B.zeilen.map(zeile).join("")}</ul>`}
       ${B.fehlt ? `<p class="k4-b-f">Fehlt: ${esc(window.V92 ? window.V92.dauer(B.fehlt.min) : window.ZEIT.min(B.fehlt.min))}${isNum(B.fehlt.tl) ? ` (${B.fehlt.tl} TL)` : ""}</p>` : ""}
       <p class="hint">${imEnt ? "Die Änderung gilt erst mit ✓ oben. «Verwerfen» nimmt diesen Schritt zurück." : "Die Änderung ist gespeichert. «Verwerfen» nimmt sie zurück."}</p>
-      <div class="blatt-fuss k4-erg-f"><button type="button" class="btn k4-erg-v" data-k4ev>${W.icon("schliessen", 16)} Verwerfen</button><button type="button" class="btn primary k4-anp-ok" data-k4ea>Akzeptieren ${W.icon("haken", 16)}</button></div>`);
+      <div class="blatt-fuss k4-erg-f"><button type="button" class="btn k4-erg-v" data-k4ev>Verwerfen ${W.icon("schliessen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4ea>Akzeptieren ${W.icon("haken", 16)}</button></div>`);
     ov.querySelector("[data-k4ea]").onclick = () => window.V59.schliessen();
     ov.querySelector("[data-k4ev]").onclick = async () => {
       const E = EN(); window.V59.schliessen();

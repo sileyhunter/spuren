@@ -23,10 +23,10 @@ test("Titel klein: Seitentitel und Kalendermonat 20 px, nur Variablen", () => {
   assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(B), "keine festen Farben im neuen Block");
 });
 
-test("Blatt «Anpassen oder neu?»: drei kurze Absätze statt eines langen Textes", () => {
+test("Blatt «Adaptieren oder Neuberechnen?»: drei kurze Absätze statt eines langen Textes", () => {
   const S = R("js/v78-ui.js"), a = S.indexOf("function anpassenBlatt"), b = S.indexOf("data-k4we", a), t = S.slice(a, b).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  assert.ok(/<b>Anpassen<\/b>/.test(S.slice(a, b)) && /<b>Neu<\/b>/.test(S.slice(a, b)));
-  const text = t.slice(t.indexOf("Anpassen zeigt")), woerter = text.split(" ").length;
+  assert.ok(/<b>Adaptieren<\/b>/.test(S.slice(a, b)) && /<b>Neu<\/b>/.test(S.slice(a, b)));
+  const text = t.slice(t.indexOf("Adaptieren verändert")), woerter = text.split(" ").length;
   assert.ok(woerter < 120, "kurz: " + woerter + " Wörter");
   assert.ok(!/Bestimmte Einheiten behalten|Training optimieren/.test(S.slice(a, b)), "die langen Abschnitte sind weg");
 });

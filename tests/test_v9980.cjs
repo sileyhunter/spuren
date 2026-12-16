@@ -7,7 +7,7 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 test("✨ → Anpassen/Neu: Ergebnisblatt mit alt → neu, Verwerfen und Akzeptieren, nur im Bearbeiten-Modus und nur bei Änderungen", () => {
   const S = R("js/v78-ui.js");
   assert.match(S, /if \(!B\.leer && B\.zeilen && B\.zeilen\.length && ST\.edit\) \{ ergebnisBlatt\(mo, B, was\); return; \}/);
-  for (const t of ["Woche angepasst", "Woche neu geplant", "Folgende Änderungen wurden vorgenommen", "data-k4ev", "data-k4ea", "Verwerfen", "Akzeptieren"]) assert.ok(S.includes(t), t);
+  for (const t of ["Woche angepasst", "Trainingswoche angepasst", "Trainingswoche neu berechnet", "Folgende Änderungen wurden vorgenommen", "data-k4ev", "data-k4ea", "Verwerfen", "Akzeptieren"]) assert.ok(S.includes(t), t);
   assert.match(S, /E\.zurueck\(\)/);                                        // Verwerfen = ein Schritt zurück im Entwurf
   assert.match(S, /<s>\$\{esc\(z\.slice\(0, k\)\)\}<\/s>/);               // alt durchgestrichen
   assert.match(R("js/v6.js"), /tausch: '<path/);

@@ -199,7 +199,7 @@ test("Abnahme 9: «Anpassen» führt die Garmin-Aufträge der Woche nach, ohne d
 
 test("Abnahme 10: Oberfläche – Dialog und Knöpfe (V9.27), keine alte Stufung mehr im Kalender-Dialog", () => {
   const UI = fs.readFileSync(__dirname + "/../js/v78-ui.js", "utf8"), U66 = fs.readFileSync(__dirname + "/../js/v66-ui.js", "utf8");
-  assert.ok(UI.includes("Anpassen oder neu?") && UI.includes("data-k4neu>Neu") && UI.includes("data-k4anpok>Anpassen"), "Dialog");
+  assert.ok(UI.includes("Adaptieren oder Neuberechnen?") && UI.includes("data-k4neu>Neu") && UI.includes("data-k4anpok>Adaptieren"), "Dialog");
   assert.ok(UI.includes('{ art: "umplanen", weiter: true }') && UI.includes("neuWoche"), "Anpassen = nächster Vorschlag; Neu = neuWoche");
   assert.ok(!UI.includes('aktionen: [{ art: "neuberechnen" }]'), "kein «Neu berechnen» mehr im Kalender-Dialog");
   assert.ok(UI.includes("Vorschlag ${B.wahl.n} von ${B.wahl.von}"), "Meldung «Vorschlag n von m»");

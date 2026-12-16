@@ -1803,7 +1803,7 @@ body.k4-edit .kal-v7.k4 .k4-r-kopf { display: none; }
 .kal-v7.k4 .k4-trenner2 i { font-style: normal; color: var(--wk-text2); font-size: 0.9375rem; }
 /* ✨-Blatt «Anpassen oder neu berechnen?»: Titel mittig, «Neu» orange links, «Anpassen» weiss rechts */
 #v59-ov[data-art="k4-anp"] .blatt-titel { text-align: center; }
-#v59-ov[data-art="k4-anp"] .blatt-titel h2 { font-size: 1.375rem; }
+#v59-ov[data-art="k4-anp"] .blatt-titel h2 { font-size: 1.25rem; }
 .k4-anp-f { justify-content: space-between; }
 .k4-anp-f .k4-neu, .k4-anp-f .k4-anp-ok { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; font-size: 1rem; font-weight: 600; box-shadow: none; }
 .k4-anp-f .k4-neu { background: var(--wk-neu); color: var(--wk-neu-fg); }
@@ -3840,3 +3840,9 @@ html[data-ts] .ag-leg { flex-wrap: wrap; white-space: normal; }
 /* V9.99.104 look-enduco-1.0: Links, Hinweise und «Heute» im dunklen Design hell bzw. in Rennfarbe statt Akzentblau; im hellen Design bleibt alles wie bisher (--link = --accent, --sel = --accent) */
 .rp-gsec, .rp-cl, .idp a, .idp .lnk, #lay-msg a, .lay-quellen a, .item .wxcopy, details.more > summary, .tabs-more, .rp-pass a { color: var(--link, var(--accent)); }
 :root:not([data-theme="light"]) .pb-tage i.heute { background: var(--race); }
+
+/* V9.99.106 woche-anpassen-2.0 (enduco «Trainingswoche angepasst»): Ergebnisblatt mit Haken im hellen Kreis, Zwischentitel mittig, Verwerfen grau / Akzeptieren hell */
+#v59-ov[data-art="k4-erg"] .blatt-titel > svg { background: var(--fg); color: var(--bg); }
+#v59-ov[data-art="k4-erg"] .blatt-titel > p { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+#v59-ov[data-art="k4-erg"] .blatt-titel .k4-erg-kw { font-size: 0.8125rem; }
+#v59-ov[data-art="k4-erg"] .co-h { justify-content: center; margin: 14px 0 6px; font-size: 1rem; }
