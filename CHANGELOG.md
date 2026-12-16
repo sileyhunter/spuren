@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.108 · 16.12.2026 · Wettkampf-Assistent wie enduco (wettkampf-assistent-1.0)
+Befund-Punkt 6 vom 15.12.2026. «Rennen eintragen/ändern» (fünf Schritte, eine Frage je Schritt, seit V9.99.46) bekommt den enduco-Kopf; Felder, Prüfung und Speichern bleiben dieselben.
+- **Kopf:** oben links «Neues Rennen» (klein, grau), oben rechts «SCHRITT n VON 5» mit Fortschrittsring in Grün; Flaggen-Symbol und der Satz «In fünf Schritten …» entfallen (nur bei einem Rennen aus den Daten bleibt der Hinweis). Die Frage des Schritts ist die grosse Überschrift (26 px).
+- **Priorität:** Zeilen mit Buchstabenkreis A, B, C links (Kontrast mindestens 4,5 : 1, neue Variablen `--race-bg` und `--race-on`), Auswahlkreis rechts.
+- **Geändert:** die Sprungleiste (fünf Balken zum Antippen) ist weg; «Weiter» und «‹» führen durch die Schritte. Dafür fällt eine Abkürzung beim «Rennen ändern» weg (Zielzeit direkt anspringen).
+- Bewusst nicht übernommen: sieben Schritte (enduco hat zusätzliche Fragen, die wir nicht brauchen) und die Vollbildseite (bleibt ein Blatt).
+- Angepasst: `tests/test_v99946.cjs`, `tools/durchklick_rennen.py` (Kopf, Ring, Buchstabenkreise, «Weiter» bis Schritt 5). Kein `index.html`, keine Rechenlogik, Demo unverändert.
+
 ## V9.99.107 · 16.12.2026 · Check-in und Profil-Blätter näher an enduco (checkin-kopf-1.0, profil-kopf-1.0)
 Befund-Punkte 8, 9 und 11 vom 15.12.2026 (nur Aussehen, nichts an der Rechnung).
 - **Check-in:** keine Einleitung mehr unter dem Titel (enduco zeigt keine); die fünf Fragen, Regler und Farben bleiben (das Modell braucht sie).

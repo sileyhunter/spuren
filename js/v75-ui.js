@@ -421,10 +421,10 @@
     const sportChips = V75().RENNEN.sportarten.map((k) => `<label class="pe-chip"><input type="radio" name="rn-sport" value="${k}"${R0.sport === k ? " checked" : ""}><span>${esc(RN_NAME()[k])}</span></label>`).join("");
     /* V9.99.46 rennen-schritte-1.0 (Silas 12.12.2026, Vorschlag «Rennen eintragen in Schritten»): dieselben Felder, dieselbe Prüfung und Speicherung wie bisher, aber in fünf Schritten: Sportart (mit Strecke), Priorität, Name, Datum, Zielzeit. */
     const SCHRITTE = 5, PRIO_ZEILEN = { A: ["Hauptrennen", "Priorität A"], B: ["Wichtiges Vorbereitungsrennen", "Priorität B"], C: ["Test- oder Spassrennen", "Priorität C"] };
-    const prioZeilen = ["A", "B", "C"].map((p) => `<li><button type="button" class="rn-pz" data-rn-p="${p}" aria-pressed="${(R0.prio || "B") === p}"><i class="rn-kreis" aria-hidden="true"></i><span><b>${esc(PRIO_ZEILEN[p][0])}</b><small>${esc(PRIO_ZEILEN[p][1])}</small></span></button></li>`).join("");
-    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 34)}<h2 id="v59-ov-h" tabindex="-1">${alt ? "Rennen ändern" : "Neues Rennen"}</h2>
-        <p class="sub">${ausDaten ? "Dieses Rennen steht in deinen Daten. Was du hier einträgst, ergänzt es." : "In fünf Schritten: Sportart, Priorität, Name, Datum, Zielzeit."}</p></div>
-      <div class="rn-fort" data-rn-fort></div>
+    const prioZeilen = ["A", "B", "C"].map((p) => `<li><button type="button" class="rn-pz" data-rn-p="${p}" aria-pressed="${(R0.prio || "B") === p}"><i class="rn-buchst" aria-hidden="true">${p}</i><span><b>${esc(PRIO_ZEILEN[p][0])}</b><small>${esc(PRIO_ZEILEN[p][1])}</small></span><i class="rn-kreis" aria-hidden="true"></i></button></li>`).join("");
+    /* V9.99.108 wettkampf-assistent-1.0 (Befund 6, enduco «Schritt 1 von 7»): oben links die Art des Blatts (klein, grau), oben rechts der Fortschrittsring «Schritt n von 5»; die Frage des Schritts ist die grosse Überschrift. Keine Sprungleiste mehr: «Weiter» und «‹» führen durch die Schritte. */
+    const ov = V59().blatt("pe", `<div class="rn-kopf"><h2 id="v59-ov-h" tabindex="-1" class="rn-kopf-t">${alt ? "Rennen ändern" : "Neues Rennen"}</h2><div class="rn-fort" data-rn-fort></div></div>
+      ${ausDaten ? `<p class="hint rn-aus-daten">Dieses Rennen steht in deinen Daten. Was du hier einträgst, ergänzt es.</p>` : ""}
       <section class="rn-s" data-rn-s="1"><p class="rn-frage">Welche Sportart?</p><fieldset class="pe-chips"><legend>Sportart</legend>${sportChips}</fieldset>
         <div data-rn-felder>${R0.sport ? rennenFelder(R0.sport, R0) : `<p class="hint">Wähle oben die Sportart.</p>`}</div></section>
       <section class="rn-s" data-rn-s="2" hidden><p class="rn-frage">Wie wichtig ist das Rennen?</p><ul class="v6-aktionen rn-prio">${prioZeilen}</ul>
@@ -481,8 +481,8 @@
     const zeige = (n) => {
       schritt = n;
       ov.querySelectorAll("[data-rn-s]").forEach((e) => { e.hidden = +e.dataset.rnS !== n; });
-      ov.querySelector("[data-rn-fort]").innerHTML = `<span class="rn-fort-t" role="status">Schritt ${n} von ${SCHRITTE}</span><span class="rn-fort-b">${Array.from({ length: SCHRITTE }, (_, k) => `<button type="button" data-rn-gehe="${k + 1}" class="${k + 1 <= n ? "an" : ""}" aria-label="Schritt ${k + 1}"${k + 1 === n ? ' aria-current="step"' : ""}></button>`).join("")}</span>`;
-      ov.querySelectorAll("[data-rn-gehe]").forEach((b) => (b.onclick = () => gehe(+b.dataset.rnGehe)));
+      const U = 2 * Math.PI * 15;   // Umfang des Rings (Radius 15 im Feld 36 × 36)
+      ov.querySelector("[data-rn-fort]").innerHTML = `<span class="rn-fort-t" role="status">Schritt ${n} von ${SCHRITTE}</span><svg class="rn-ring" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="rn-ring-g" cx="18" cy="18" r="15"/><circle class="rn-ring-v" cx="18" cy="18" r="15" transform="rotate(-90 18 18)" stroke-dasharray="${(U * n / SCHRITTE).toFixed(2)} ${U.toFixed(2)}"/></svg>`;
       ov.querySelector("[data-rn-weiter]").hidden = n >= SCHRITTE; ov.querySelector("[data-peok]").hidden = n < SCHRITTE;
       hinweis(""); tempo();
     };

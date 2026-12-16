@@ -20,7 +20,7 @@
   --mon-fit: #6ce0a4; --mon-erm: #27bdd8; --mon-form: #4f69f8;
   --mon-fit-t: var(--mon-fit); --mon-erm-t: var(--mon-erm); --mon-form-t: var(--mon-form);   /* V9.99.83 abschluss-2.0: Schriftfarbe der Veränderung im Monitoring-Blatt (hell: dunkler, mindestens 4,5 : 1) */
   --st-ueberl-hoch: #e8503a; --st-ueberl: #fdc22b; --st-prod: #6ce0a4; --st-erh: #7ab4fa; --st-erho: #6a59ea; --st-verlust: #f9a71a;
-  --race: #dd3911; --race-t: var(--race); --bad-t: var(--bad);   /* V9.99.104 look-enduco-1.0: Text in Rennfarbe und Warnfarbe (dunkel heller, mindestens 4,5 : 1 auf Karten) */ --c7-1: #27d7ce; --c7-2: #5fd6a0; --c7-3: #9bd36f; --c7-4: #d8c94f; --c7-5: #f2a23a; --c7-6: #ef6f4a; --c7-7: #e93b63; --ci1: #2bd6cc; --ci2: #7bd18a; --ci3: #d6c35f; --ci4: #f4922c; --ci5: #e8405f;
+  --race: #dd3911; --race-bg: #d2360f; --race-on: #ffffff; --race-t: var(--race); --bad-t: var(--bad);   /* V9.99.104 look-enduco-1.0: Text in Rennfarbe und Warnfarbe (dunkel heller, mindestens 4,5 : 1 auf Karten) */ --c7-1: #27d7ce; --c7-2: #5fd6a0; --c7-3: #9bd36f; --c7-4: #d8c94f; --c7-5: #f2a23a; --c7-6: #ef6f4a; --c7-7: #e93b63; --ci1: #2bd6cc; --ci2: #7bd18a; --ci3: #d6c35f; --ci4: #f4922c; --ci5: #e8405f;
   --r-card: 18px;
   --pl-gold: #d6b25e; --sa-unten: env(safe-area-inset-bottom, 0px); --pl-gruen: #8ce292; --pl-rennen: #dd3911; --pl-lager: #6ce58a; --pl-lager-fg: #0b3d1a; --pl-saeule: #6a63e6; --pl-weiss: #ffffff; --pl-schwarz: #000000; --pl-held-a: #3b3b42; --pl-held-b: #141417; --pl-held-licht: #5b5b66; --r-sheet: 20px;
   /* design-1.1 (Teil 0b, 13.11.2026): Planer und Trainingsrouten – Farben nur über Variablen, auch in SVG und auf der Karte.
@@ -2888,14 +2888,8 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 /* V9.99.46 rennen-schritte-1.0 / rennen-blatt-1.0: Rennen eintragen in fünf Schritten, Rennen-Blatt mit Kacheln */
 .rn-fort { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 10px; }
 .rn-fort-t { font: 600 0.71875rem/1.3 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-.rn-fort-b { display: flex; gap: 4px; }
-.rn-fort-b button { position: relative; width: 30px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
-.rn-fort-b button::after { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 8px; border-radius: 4px; background: var(--line-2); }
-.rn-fort-b button.an::after { background: var(--race); }
-.rn-frage { margin: 0 0 12px; font: 650 1.25rem/1.25 var(--f-body); }
 .rn-s > label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 0.8125rem; color: var(--muted); }
 .rn-s input[type="date"], .rn-s input[type="text"] { min-height: 48px; font-size: 1rem; }
-.rn-prio button { grid-template-columns: 26px minmax(0, 1fr); }
 .rn-kreis { display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--line-2); background: var(--surface-2); }
 .rn-pz[aria-pressed="true"] .rn-kreis { border-color: var(--race); background: var(--race); }
 .rn-pz[aria-pressed="true"] { outline: 2px solid var(--race); outline-offset: -2px; }
@@ -3850,3 +3844,16 @@ html[data-ts] .ag-leg { flex-wrap: wrap; white-space: normal; }
 #v59-ov[data-art="laktat-zonen"] .blatt-titel > svg, #v59-ov[data-art="laktat-metriken"] .blatt-titel > svg, #v59-ov[data-art="laktat-hf"] .blatt-titel > svg { width: 32px; height: 32px; padding: 0; background: none; }
 #v59-ov[data-art="laktat-zonen"] .la-zk { position: relative; padding-left: 18px; }
 #v59-ov[data-art="laktat-zonen"] .la-zk .ab-punkt { position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; height: auto; margin: 0; border-radius: 2px; }
+
+/* V9.99.108 wettkampf-assistent-1.0 (Befund 6, enduco «Schritt 1 von 7»): Kopf mit Fortschrittsring oben rechts, grosse Frage, Prioritätszeilen mit Buchstabenkreis */
+.rn-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; }
+.rn-kopf-t { margin: 0; font: 600 1rem/1.3 var(--f-body); color: var(--muted); }
+.rn-kopf .rn-fort { margin: 0; gap: 10px; }
+.rn-ring { width: 30px; height: 30px; flex: none; }
+.rn-ring circle { fill: none; stroke-width: 4; }
+.rn-ring-g { stroke: var(--line-2); }
+.rn-ring-v { stroke: var(--ok-text); stroke-linecap: round; }
+.rn-frage { margin: 0 0 14px; font: 700 1.625rem/1.2 var(--f-body); }
+.rn-aus-daten { margin: -6px 0 14px; }
+.rn-prio button { grid-template-columns: 40px minmax(0, 1fr) 26px; align-items: center; }
+.rn-buchst { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--race-bg); color: var(--race-on); font: 700 1.0625rem/1 var(--f-body); font-style: normal; }

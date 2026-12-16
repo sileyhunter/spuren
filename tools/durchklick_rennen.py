@@ -73,6 +73,13 @@ def main():
         def schritt_nr():
             return s.locator("[data-rn-fort] .rn-fort-t").inner_text().strip().lower()
 
+        def zum_letzten_schritt():
+            """V9.99.108: keine Sprungleiste mehr – «Weiter» antippen, bis die Zielzeit (Schritt 5) offen ist."""
+            for _ in range(6):
+                if not s.locator("[data-rn-weiter]").is_visible():
+                    break
+                s.locator("[data-rn-weiter]").click(); s.wait_for_timeout(120)
+
         def zurueck_bis_zu():
             for _ in range(6):
                 if s.locator("input[name=rn-sport]").count() == 0:
@@ -97,6 +104,14 @@ def main():
         pruefe("Schritt 2: drei Prioritäten, B ist vorgewählt", schritt_nr() == "schritt 2 von 5" and s.locator("[data-rn-p]").count() == 3 and s.get_attribute("[data-rn-p=B]", "aria-pressed") == "true")
         s.locator("[data-rn-p=C]").click()
         pruefe("Priorität C antippen wählt C (und nur C)", s.get_attribute("[data-rn-p=C]", "aria-pressed") == "true" and s.get_attribute("[data-rn-p=B]", "aria-pressed") == "false")
+        s.screenshot(path=str(BILDER / "rennen-schritt-2.png"))
+        kopf = s.evaluate("""() => { const r = (e) => e.getBoundingClientRect(), k = document.querySelector('.rn-kopf-t'), f = document.querySelector('[data-rn-fort]'), ring = document.querySelector('.rn-ring-v');
+          const q = document.querySelector('.rn-s:not([hidden]) .rn-frage'), o = document.querySelector('#v59-ov');
+          return { links: r(k).left < r(f).left, ring: ring ? ring.getAttribute('stroke-dasharray') : '', frage: q ? parseFloat(getComputedStyle(q).fontSize) : 0, text: k.textContent, ueber: o.scrollWidth > o.clientWidth + 1, kreis: document.querySelectorAll('[data-rn-gehe]').length }; }""")
+        pruefe("Kopf wie enduco: «Neues Rennen» links, Fortschrittsring rechts (2 von 5), Frage gross, keine Sprungleiste", kopf["links"] and kopf["ring"].startswith("37.7") and kopf["frage"] >= 26 and kopf["text"] == "Neues Rennen" and kopf["kreis"] == 0 and not kopf["ueber"], str(kopf))
+        buch = s.evaluate("""() => { const lum = (c) => { const m = c.match(/\\d+/g).map(Number).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+          return [...document.querySelectorAll('[data-rn-p] .rn-buchst')].map((e) => { const cs = getComputedStyle(e), a = lum(cs.color), b = lum(cs.backgroundColor); return [e.textContent, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)]; }); }""")
+        pruefe("Prioritäten mit Buchstabenkreis A, B, C (Kontrast mindestens 4,5 : 1)", [x[0] for x in buch] == ["A", "B", "C"] and all(x[1] >= 4.5 for x in buch), str(buch))
         s.locator("[data-rn-p=B]").click()
         weiter()
         pruefe("Schritt 3: Name und Kurzname", schritt_nr() == "schritt 3 von 5" and s.locator("[data-rn-name]").is_visible() and s.locator("[data-rn-short]").is_visible())
@@ -117,7 +132,7 @@ def main():
         s.locator(".blatt-fuss [data-pe-z]").first.click()
         s.wait_for_timeout(150)
         pruefe("Zurück geht einen Schritt zurück (Schritt 4), Eingaben bleiben", schritt_nr() == "schritt 4 von 5" and s.input_value("[data-rn-date]") == tag)
-        s.locator("[data-rn-gehe='5']").click()
+        zum_letzten_schritt()
         s.wait_for_timeout(150)
         pruefe("Punkt 5 oben springt zum Schritt 5 (Zielzeit bleibt)", schritt_nr() == "schritt 5 von 5" and s.input_value("[data-rz=h]") == "6")
         s.screenshot(path=str(BILDER / "rennen-neu-trail.png"))
@@ -147,7 +162,7 @@ def main():
         pruefe("eigene Strecke setzt die Klasse auf «Eigene Strecken»", s.input_value("[data-rf-klasse]") == "eigen")
         s.fill("[data-rf=rad_km]", "90")
         s.select_option("[data-rf-klasse]", "halb")
-        s.locator("[data-rn-gehe='5']").click()      # Rennen ändern: direkt zum Schritt Zielzeit (Name, Datum und Priorität sind schon da)
+        zum_letzten_schritt()      # Rennen ändern: direkt zum Schritt Zielzeit (Name, Datum und Priorität sind schon da)
         s.wait_for_selector("[data-rz=h]", state="visible", timeout=5000)
         s.fill("[data-rz=h]", "5"); s.fill("[data-rz=m]", "5"); s.fill("[data-rz=s]", "17")
         s.wait_for_timeout(200)
@@ -165,7 +180,7 @@ def main():
         s.locator("input[name=rn-sport][value=triathlon]").check(force=True)
         s.wait_for_selector("[data-rf-klasse]", timeout=5000)
         s.select_option("[data-rf-klasse]", "lang")
-        s.locator("[data-rn-gehe='5']").click()
+        zum_letzten_schritt()
         s.wait_for_selector("[data-rz=h]", state="visible", timeout=5000)
         s.fill("[data-rz=h]", "10")
         s.locator("[data-peok]").click()

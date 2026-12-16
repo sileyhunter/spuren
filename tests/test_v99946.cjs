@@ -12,7 +12,7 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 test("Rennen eintragen: fünf Schritte mit Fortschritt, Prioritäts-Zeilen und Zielzeit-Kacheln", () => {
   const v = R("js/v75-ui.js"), a = v.indexOf("function rennenEdit("), b = v.indexOf("M.rennenEdit = "), z = v.slice(a, b);
   assert.ok(a > 0 && b > a);
-  for (const t of ["rennen-schritte-1.0", "data-rn-fort", "Schritt ${", "data-rn-gehe", 'data-rn-s="1"', 'data-rn-s="2"', 'data-rn-s="3"', 'data-rn-s="4"', 'data-rn-s="5"', "rn-pz", "data-rn-p=", "rn-kreis", "rn-zeit rn-kacheln", "data-rn-weiter", "data-peok", "data-rn-weg", "data-pe-z"]) assert.ok(z.includes(t), t);
+  for (const t of ["rennen-schritte-1.0", "data-rn-fort", "Schritt ${", "rn-ring", 'data-rn-s="1"', 'data-rn-s="2"', 'data-rn-s="3"', 'data-rn-s="4"', 'data-rn-s="5"', "rn-pz", "data-rn-p=", "rn-kreis", "rn-zeit rn-kacheln", "data-rn-weiter", "data-peok", "data-rn-weg", "data-pe-z"]) assert.ok(z.includes(t), t);
   // dieselbe Prüfung und Speicherung wie bisher
   assert.ok(z.includes("rennenPruefen") && z.includes("zielLesen"));
   // das Hauptrennen (A) lässt sich nicht löschen oder ausblenden
