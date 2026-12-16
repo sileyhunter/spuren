@@ -57,7 +57,7 @@ test("Zyklus: Fokus-Chip ist Knopf und öffnet ein Blatt mit Zeit, Erklärung un
 });
 
 test("Zyklus: Raster – heute als Zahl in Warnfarbe ohne Füllung, gewählter Tag weisser Kreis", () => {
-  assert.match(block, /span\.heute i \{ background: none; color: var\(--race\);/);
+  assert.match(block, /span\.heute i \{ background: none; color: var\(--race-t\);/);
   assert.match(block, /span\.sel\.heute i \{ background: var\(--fg\); color: var\(--bg\);/);
 });
 

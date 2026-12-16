@@ -31,6 +31,6 @@ test("Tage für lange Einheiten: gefüllte Pillen, vier und drei in der Reihe, g
   assert.ok(!/rgba\(|color-mix\(|\binset:/.test(blk), "rgba/color-mix/inset");
   assert.match(blk, /\.pe-tage \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   assert.match(blk, /\.pe-tage button\[aria-checked="true"\]/);
-  assert.match(blk, /background: var\(--accent\)/);
+  assert.match(blk, /background: var\(--sel\)/);   // V9.99.104 look-enduco-1.0: Auswahl weiss (--sel) statt Akzentblau
   assert.match(blk, /\.pv-liste b \.pe-geaendert\.zeile/);
 });

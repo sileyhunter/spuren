@@ -10,18 +10,19 @@
   --massstab: 1;   /* V9.99.73 massstab-430-1.0: Faktor für den Analyse-Tab und die Blätter Training Status, Trainingsdaten, Check-in und Monitoring; 1,094 ab 428 px Breite (iPhone Plus und Max), 1,05 ab 414 px, sonst 1 */
   --tb-grau: #6c6c6c; --tb-blau: #54a9fe; --tb-gruen: #60d275; --tb-orange: #fd9d39; --tb-rot: #e02c2c;   /* trainingseffekt-1.1: Skala von Garmin Connect, im Bildschirmfoto vom 5.12.2026 gemessen; in dunkel und hell gleich */
   /* Intensität (eigene Töne, ähnlich der Vorlage; Z2 nahe #4E66FF, abgestimmt auf das Blau der Seite) */
-  /* V9.3 woche-look-1.0: Werte aus dem Screenshot der Vorlage gemessen (Auftrag «Woche wie Enduco», W2) – Z1 #5445da, Z2 #5365f6 (hell #82aff6),
+  /* V9.99.104 look-enduco-1.0: Zonenfarben nach den gemessenen enduco-Werten (Anleitung §9): Z1 #4d30d9, Z2 #4752f9, Z3 #2cc4d1, Z4 #60d789, Z5 #f7bc1e, Neuro #d32f2c; bis V9.99.103: #5445da #5365f6 #5bbbd5 #88e1a7 #f5c347 #d6533c.
+     V9.3 woche-look-1.0: Werte aus dem Screenshot der Vorlage gemessen (Auftrag «Woche wie Enduco», W2) – Z1 #5445da, Z2 #5365f6 (hell #82aff6),
      Z3 #5bbbd5 (hell #88e6e7), Z4 #88e1a7, Z5 gelb #f5c347, rot #d6533c; bis V9.2: #5a49e2 #4f69f8 #7ab4fa #27bdd8 #69e4e6 #6ce0a4 #fdc22b #d6573f */
-  --zc-z1: #5445da; --zc-z2: #5365f6; --zc-fatmax: #82aff6; --zc-z3: #5bbbd5; --zc-sweet: #88e6e7; --zc-z4: #88e1a7;
-  --zc-z5: #f5c347; --zc-anaerob: #f9a71a; --zc-neuro: #d6533c; --zc-sprint: #dc3f8d; --zc-offen: #6e6e74;
+  --zc-z1: #4d30d9; --zc-z2: #4752f9; --zc-fatmax: #82aff6; --zc-z3: #2cc4d1; --zc-sweet: #88e6e7; --zc-z4: #60d789;
+  --zc-z5: #f7bc1e; --zc-anaerob: #f9a71a; --zc-neuro: #d32f2c; --zc-sprint: #dc3f8d; --zc-offen: #6e6e74;
   /* Sportarten, Monitoring, Trainingsstatus, Rennen, Check-in-Skala (5 Stufen, Türkis → Pink) */
   --sp-schwimm: #66e2e6; --sp-rad: #6ce0a4; --sp-lauf: #6a59ea; --sp-wandern: #d2a865; --sp-ski: #a9c4ff; --sp-andere: #8e8e93;
   --mon-fit: #6ce0a4; --mon-erm: #27bdd8; --mon-form: #4f69f8;
   --mon-fit-t: var(--mon-fit); --mon-erm-t: var(--mon-erm); --mon-form-t: var(--mon-form);   /* V9.99.83 abschluss-2.0: Schriftfarbe der Veränderung im Monitoring-Blatt (hell: dunkler, mindestens 4,5 : 1) */
   --st-ueberl-hoch: #e8503a; --st-ueberl: #fdc22b; --st-prod: #6ce0a4; --st-erh: #7ab4fa; --st-erho: #6a59ea; --st-verlust: #f9a71a;
-  --race: #f5520c; --c7-1: #27d7ce; --c7-2: #5fd6a0; --c7-3: #9bd36f; --c7-4: #d8c94f; --c7-5: #f2a23a; --c7-6: #ef6f4a; --c7-7: #e93b63; --ci1: #2bd6cc; --ci2: #7bd18a; --ci3: #d6c35f; --ci4: #f4922c; --ci5: #e8405f;
+  --race: #dd3911; --race-t: var(--race); --bad-t: var(--bad);   /* V9.99.104 look-enduco-1.0: Text in Rennfarbe und Warnfarbe (dunkel heller, mindestens 4,5 : 1 auf Karten) */ --c7-1: #27d7ce; --c7-2: #5fd6a0; --c7-3: #9bd36f; --c7-4: #d8c94f; --c7-5: #f2a23a; --c7-6: #ef6f4a; --c7-7: #e93b63; --ci1: #2bd6cc; --ci2: #7bd18a; --ci3: #d6c35f; --ci4: #f4922c; --ci5: #e8405f;
   --r-card: 18px;
-  --pl-gold: #d6b25e; --sa-unten: env(safe-area-inset-bottom, 0px); --pl-gruen: #8ce292; --pl-rennen: #eb5829; --pl-lager: #6ce58a; --pl-lager-fg: #0b3d1a; --pl-saeule: #6a63e6; --pl-weiss: #ffffff; --pl-schwarz: #000000; --pl-held-a: #3b3b42; --pl-held-b: #141417; --pl-held-licht: #5b5b66; --r-sheet: 26px;
+  --pl-gold: #d6b25e; --sa-unten: env(safe-area-inset-bottom, 0px); --pl-gruen: #8ce292; --pl-rennen: #dd3911; --pl-lager: #6ce58a; --pl-lager-fg: #0b3d1a; --pl-saeule: #6a63e6; --pl-weiss: #ffffff; --pl-schwarz: #000000; --pl-held-a: #3b3b42; --pl-held-b: #141417; --pl-held-licht: #5b5b66; --r-sheet: 20px;
   /* design-1.1 (Teil 0b, 13.11.2026): Planer und Trainingsrouten – Farben nur über Variablen, auch in SVG und auf der Karte.
      Hier stehen die Farben, die in beiden Designs gleich sind: Daten (Belag, Wegart, Zugang, Steigung, Hangneigung, Wetter,
      Tempo) und Marker. Die Karte hat eigene Grundkarten (hell, dunkel, Luftbild) – darum hängen diese nicht vom Design ab.
@@ -55,7 +56,7 @@
 :root[data-theme="light"] {
   /* design-1.2 (plan-enduco-1.0): helle Grundfarben nach Silas' Bildern – fast weisse Seite, weisse Karten mit weichem Schatten, schwarze Schrift, graue Zweitknöpfe */
   --bg: #fdfdfd; --surface: #ffffff; --surface-2: #f2f2f3; --line: #ececee; --line-2: #d5d5d9; --fg: #0b0b0c; --shadow: 0 4px 22px rgba(0, 0, 0, .07);
-  --accent: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --te-an: #6d4ad6; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e5e5e5; --btn-back: #e5e5e5; --sheet: #ffffff; --nav: #ffffff; --faint: #66666b; --muted: #5b5b60; --accent-soft: #e6f2ef;
+  --accent: #117a70; --sel: #117a70; --sel-fg: #ffffff; --link: #117a70; --te-0: #6b7480; --te-1: #2a74d2; --te-2: #1f8a46; --te-3: #c46f08; --te-4: #c43a28; --te-an: #6d4ad6; --accent-text: #117a70; --lt1: #117a70; --lt2: #a3485b; --btn-2: #e5e5e5; --btn-back: #e5e5e5; --sheet: #ffffff; --nav: #ffffff; --faint: #66666b; --muted: #5b5b60; --accent-soft: #e6f2ef;
   /* V6.4.4 (Audit D8/D9): eine Zone, eine Farbe auch hell; Text mindestens 4,5 : 1 */
   --z1: rgba(90, 73, 226, .22); --z2: rgba(79, 105, 248, .22); --z3: rgba(39, 189, 216, .28); --z4: rgba(108, 224, 164, .34); --z5: rgba(253, 194, 43, .36);
   /* design-1.1: Planer, «Training → Route», Diagramme (helle Werte nur hier) */
@@ -79,20 +80,20 @@
   --line: rgba(255, 255, 255, .09); --line-2: rgba(255, 255, 255, .18);
   --fg: #fcfcfc; --muted: #94949a; --faint: #98989c;
   --tx-titel: #e3e3e6; --pille: #c7c7cc; --pille-fg: #111113; --nav-aus: #6e6e73; --sheet-kopf: #0e0e0f;   /* V9.99.52 schrift-enduco-1.0: Kartentitel, helle Sport-Pille, nicht aktive Leiste */
-  --accent: #3d8ef6; --accent-fg: #fff; --accent-2: #f5520c; --accent-soft: rgba(61, 142, 246, .16); --accent-text: #5a9ff7;
-  --good: #66dd8a; --warn: #fcc12b; --bad: #ec5a44; --strain: #4f69f8; --sleep: #8b7df2; --info: #4a97f7;
+  --accent: #3d8ef6; --accent-fg: #fff; --accent-2: #f5520c; --accent-soft: rgba(255, 255, 255, .08); --accent-text: #e3e3e6; --sel: #fcfcfc; --sel-fg: #0b0b0c; --link: #fcfcfc;   /* V9.99.104 look-enduco-1.0: Auswahl weiss, Links hell, Info-Tönung neutral; --accent (Blau) bleibt für Datenreihen */
+  --good: #71f186; --warn: #fcc12b; --bad: #ed135f; --bad-t: #f5628f; --race-t: #f4694a; --strain: #4f69f8; --sleep: #8b7df2; --info: #4a97f7;
   --te-0: #8e8e93; --te-1: #4a97f7; --te-2: #4cc46e; --te-3: #f59a2b; --te-4: #ec5a44; --te-an: #8b6cf6;   /* V9.45.0 Trainingseffekt (trainingseffekt-1.0): Skala 0–5 wie in Garmin Connect (grau bis 2, blau, grün, orange, rot bei 5; --te-an = Punkt des anaeroben Hauptnutzens), hell im Block unten */
   --lt1: #7ab4fa; --lt2: #6ce0a4;
-  --z1: rgba(90, 73, 226, .28); --z2: rgba(79, 105, 248, .28); --z3: rgba(39, 189, 216, .26); --z4: rgba(108, 224, 164, .24); --z5: rgba(253, 194, 43, .24);
+  --z1: rgba(77, 48, 217, .30); --z2: rgba(71, 82, 249, .28); --z3: rgba(44, 196, 209, .26); --z4: rgba(96, 215, 137, .24); --z5: rgba(247, 188, 30, .24);
   --panel-glass: rgba(24, 24, 27, .94); --shadow: 0 6px 24px rgba(0, 0, 0, .5);
   --btn-2: #48484d; --btn-back: #5a5a5e;
   /* design-1.1: Planer, «Training → Route», Diagramme (dunkel) */
-  --tint: rgba(255, 255, 255, .08); --tint-warm: rgba(245, 82, 12, .16);
-  --ok-bg: rgba(102, 221, 138, .10); --ok-line: rgba(102, 221, 138, .40); --ok-text: #8be7b8;
+  --tint: rgba(255, 255, 255, .08); --tint-warm: rgba(221, 57, 17, .16);
+  --ok-bg: rgba(113, 241, 134, .10); --ok-line: rgba(113, 241, 134, .40); --ok-text: #8be7b8;
   --warn-bg: rgba(252, 193, 43, .10); --warn-line: rgba(252, 193, 43, .45); --warn-text: #fcc12b;
-  --bad-bg: rgba(236, 90, 68, .12); --bad-line: rgba(236, 90, 68, .45); --bad-text: #f2836f;
+  --bad-bg: rgba(237, 19, 95, .14); --bad-line: rgba(237, 19, 95, .5); --bad-text: #f5628f;
   --violet-text: #c4b5ff;
-  --panel-tint: var(--surface-2); --panel-tint-line: rgba(61, 142, 246, .35); --card-inner: var(--surface); --kpi-bg: var(--surface-2);
+  --panel-tint: var(--surface-2); --panel-tint-line: rgba(255, 255, 255, .18); --card-inner: var(--surface); --kpi-bg: var(--surface-2);
   --chart-bg: rgba(255, 255, 255, .05); --chart-line: #d4d4d8; --chart-sel: var(--fg); --chart-ov: #a99cf5; --chart-zero: rgba(255, 255, 255, .42);
   --chart-title: #c4b5ff; --chart-note: #8fc0ff; --chart-dot: var(--surface-2);
   --wx-temp: #f0a35e; --wx-uv: #f3d36b;
@@ -134,7 +135,7 @@ header.top { background: var(--bg); border-bottom: 0; }
 .btn svg { width: 18px; height: 18px; }
 .btn-zurueck { width: 56px; height: 56px; flex: none; border: 0; border-radius: 16px; background: var(--btn-back); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 .btn-zurueck svg { width: 22px; height: 22px; }
-.lnk { color: var(--accent); }
+.lnk { color: var(--link, var(--accent)); }
 input, select, textarea { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line-2); border-radius: 10px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--good); }
 input[type="range"] { accent-color: var(--good); }
@@ -150,7 +151,7 @@ input[type="range"] { accent-color: var(--good); }
 .zchip { display: inline-flex; align-items: center; font: 700 0.75rem/1 var(--f-body); letter-spacing: .01em; padding: 4px 7px; border-radius: 7px; white-space: nowrap; color: var(--zc); }
 .zpunkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--zc); flex: none; }
 :root:not([data-theme="light"]) .badge { background: var(--surface-2); color: var(--muted); }
-:root:not([data-theme="light"]) .badge.ok { background: rgba(102, 221, 138, .16); color: var(--good); }
+:root:not([data-theme="light"]) .badge.ok { background: rgba(113, 241, 134, .16); color: var(--good); }
 :root:not([data-theme="light"]) .badge.warn, :root:not([data-theme="light"]) .badge.next { background: rgba(252, 193, 43, .15); color: var(--warn); }
 :root:not([data-theme="light"]) .badge.info { background: rgba(74, 151, 247, .16); color: #77b1f9; }
 :root:not([data-theme="light"]) .badge.muted { background: transparent; color: var(--muted); border: 1px dashed var(--line-2); }
@@ -200,7 +201,7 @@ nav.unter button[aria-pressed="true"] { background: var(--fg); border: 0; color:
 :root:not([data-theme="light"]) .cal .ev.test { background: rgba(252, 193, 43, .14); color: var(--warn); }
 :root:not([data-theme="light"]) .warn-t, :root:not([data-theme="light"]) .goal small.warn-t, :root:not([data-theme="light"]) .td-dq i.no,
 :root:not([data-theme="light"]) .td-tiles > div.miss b, :root:not([data-theme="light"]) .v53-ring small.warn-t { color: var(--warn); }
-:root:not([data-theme="light"]) .v53-err { color: var(--bad); }
+:root:not([data-theme="light"]) .v53-err { color: var(--bad-t); }
 :root:not([data-theme="light"]) .prov-fit { border-color: rgba(108, 224, 164, .45); color: #8be7b8; }
 :root:not([data-theme="light"]) .prov-messung { border-color: rgba(122, 180, 250, .45); color: #9cc6fb; }
 :root:not([data-theme="light"]) .prov-wetter { border-color: rgba(185, 164, 255, .45); color: #c4b5ff; }
@@ -352,7 +353,7 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-rk { display: flex; flex-direction: column; gap: 12px; background: var(--surface-2); border-radius: 16px; padding: 14px; }
 :root[data-theme="light"] .pl-rk { background: var(--surface-2); }
 .pl-rk-kopf { display: flex; align-items: center; gap: 10px; } .pl-rk-kopf b { font-size: 1.0625rem; flex: 1; min-width: 0; }
-.pl-flagge { color: var(--race); display: inline-grid; place-items: center; }
+.pl-flagge { color: var(--race-t); display: inline-grid; place-items: center; }
 .pl-prio { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px; display: inline-grid; place-items: center; font: 700 0.8125rem/1 var(--f-body);
   background: var(--surface); color: var(--muted); }
 .pl-rk.a .pl-prio, .pl-ziel.a .pl-prio { background: var(--race); color: #fff; }
@@ -367,10 +368,10 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 .pl-wochen li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.8125rem; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
 .pl-wochen li.jetzt { box-shadow: inset 3px 0 0 var(--good); }
 .pl-tag { font-style: normal; font-size: 0.71875rem; font-weight: 600; border-radius: 6px; padding: 2px 6px; }
-.pl-tag.erh { background: rgba(122, 180, 250, .16); color: var(--zc-fatmax); } .pl-tag.rennen { background: rgba(245, 82, 12, .18); color: var(--race); }
+.pl-tag.erh { background: rgba(122, 180, 250, .16); color: var(--zc-fatmax); } .pl-tag.rennen { background: rgba(221, 57, 17, .18); color: var(--race-t); }
 .pl-chart { display: block; width: 100%; height: auto; }
 .pl-chart .pl-grid { stroke: var(--line); stroke-width: 1; } .pl-chart .pl-ax { font: 500 0.625rem var(--f-body); fill: var(--faint); }
-.pl-chart .pl-ax.jetzt { fill: var(--race); font-weight: 700; } .pl-chart .pl-jetzt-bg { fill: var(--surface-2); }
+.pl-chart .pl-ax.jetzt { fill: var(--race-t); font-weight: 700; } .pl-chart .pl-jetzt-bg { fill: var(--surface-2); }
 .pl-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.75rem; color: var(--muted); }
 .pl-legende span { display: inline-flex; align-items: center; gap: 6px; }
 .pl-legende i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -405,13 +406,13 @@ nav.unter button { flex: none; padding: 7px 14px; overflow: visible; }
 /* V6.4.4 (Audit D17): Test als Ring in der Textfarbe – kein Zonenpunkt hat diese Form */
 .c-test { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 2px var(--fg); flex: none; }
 .cal.v6 .c-flagge { position: absolute; top: 2px; right: 2px; }
-.c-flagge { color: var(--race); display: inline-flex; align-items: center; gap: 4px; }
+.c-flagge { color: var(--race-t); display: inline-flex; align-items: center; gap: 4px; }
 .cal-legend .c-i { width: 18px; height: 18px; } .cal-legend .zpunkt { width: 8px; height: 8px; }
 .cal-day { background: transparent; padding: 0; gap: 8px; }
 .cd-akt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--surface-2); border-radius: 16px; padding: 12px; }
 .cd-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .cd-t b { font-size: 0.9375rem; overflow-wrap: anywhere; } .cd-t small { color: var(--muted); font-size: 0.78125rem; }
 .cd-ziel { color: var(--good); font-weight: 600; }
-.cd-rennen { display: flex; align-items: center; gap: 8px; color: var(--race); background: rgba(245, 82, 12, .12); border-radius: 12px; padding: 10px 12px; } .cd-rennen b { color: var(--fg); }
+.cd-rennen { display: flex; align-items: center; gap: 8px; color: var(--race-t); background: rgba(221, 57, 17, .12); border-radius: 12px; padding: 10px 12px; } .cd-rennen b { color: var(--fg); }
 .cd-test { display: flex; align-items: center; gap: 8px; font-size: 0.84375rem; }
 .cal-day .ek-karte { background: var(--surface-2); }
 @media (max-width: 420px) { .cd-akt { grid-template-columns: auto minmax(0, 1fr); } .cd-akt .ex-btn { grid-column: 1 / -1; } }
@@ -440,7 +441,7 @@ nav.unter { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14
 .tp-sp { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tp-sp li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface-2); border-radius: 12px; padding: 6px 6px 6px 12px; }
 .tp-sp-form { flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 6px 0 4px; } .tp-sp-form label { display: flex; flex-direction: column; gap: 3px; font-size: 0.78125rem; color: var(--muted); }
-.ek-test { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-left: 4px solid var(--accent); }
+.ek-test { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-left: 4px solid var(--sel); }
 .ek-test b { font-size: 1rem; } .ek-test small { color: var(--muted); font-size: 0.78125rem; line-height: 1.4; }
 /* V6.2.2 Zonen-Vorschlag aus LT1/LT2 (zonenvorschlag-1.0) */
 #zv-box .zv-sp { margin: 0 0 14px; }
@@ -477,7 +478,7 @@ nav.unter { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14
 .mo-tag:first-child { border-top: 0; }
 .mo-tag.vorbei .mo-e { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }   /* V6.4.4 (D9): vergangene Tage ohne Deckkraft – Text bleibt lesbar */
 .mo-tag.vorbei .mo-tk b { color: var(--muted); }
-.mo-tag.heute .mo-tk b { color: var(--race); }
+.mo-tag.heute .mo-tk b { color: var(--race-t); }
 .mo-tk { display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 6px; } .mo-tk b { font-size: 0.9375rem; } .mo-tk small { font-size: 0.71875rem; color: var(--faint); }
 .mo-te { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mo-e { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; cursor: pointer;
@@ -488,7 +489,7 @@ nav.unter { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14
 .mo-et { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .mo-et b { font-size: 0.90625rem; font-weight: 650; }
 .mo-et small { font-size: 0.75rem; color: var(--muted); }
 .mo-frei { color: var(--faint); font-size: 0.84375rem; padding: 8px 0 4px; }
-.mo-rennen { display: flex; align-items: center; gap: 8px; color: var(--race); padding: 6px 0; } .mo-rennen b { color: var(--fg); }
+.mo-rennen { display: flex; align-items: center; gap: 8px; color: var(--race-t); padding: 6px 0; } .mo-rennen b { color: var(--fg); }
 .mo-neben { margin: 0; font-size: 0.78125rem; color: var(--muted); line-height: 1.4; }
 .mo-q { display: inline-block; font: 700 0.65625rem/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-right: 6px; }
 .mo-neben.ist .mo-q { color: var(--good); }
@@ -512,8 +513,8 @@ nav.unter { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14
 .mo-form { display: flex; flex-direction: column; gap: 12px; }
 .mo-liste { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .mo-liste legend { margin-bottom: 6px; }
 .mo-opt { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--surface-2); border-radius: 14px; padding: 11px 12px; cursor: pointer; }
-.mo-opt input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
-.mo-opt:has(input:checked) { box-shadow: inset 0 0 0 2px var(--accent); }
+.mo-opt input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--sel); }
+.mo-opt:has(input:checked) { box-shadow: inset 0 0 0 2px var(--sel); }
 .mo-opt span { display: flex; flex-direction: column; gap: 3px; } .mo-opt b { font-size: 0.90625rem; } .mo-opt small { font-size: 0.78125rem; color: var(--muted); line-height: 1.4; }
 .mo-std { font: 700 0.65625rem/1 var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--good); font-style: normal; margin-left: 4px; }
 .mo-wechsel { display: flex; flex-direction: column; gap: 6px; font-size: 0.84375rem; color: var(--muted); } .mo-wechsel input { max-width: 220px; min-height: 40px; padding: 6px 10px; }
@@ -643,7 +644,7 @@ section.view:has(> nav.unter) * { scroll-margin-top: 66px; }
 .mp-vt small { color: var(--muted); font-size: 0.78125rem; }
 .mp-vp { width: 96px; flex: none; }
 .mp-dauer { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-.mp-dauer input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--accent); }
+.mp-dauer input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--good); }
 .mp-dauer > span, .mp-nach > span { color: var(--muted); font-size: 0.8125rem; }
 .mp-nach { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
 .mp-nach select { min-height: 44px; }
@@ -660,7 +661,7 @@ section.view:has(> nav.unter) * { scroll-margin-top: 66px; }
 /* V6.6 garmin-senden-1.0: Abschnitt «Garmin» im Tagesblatt */
 .mp-g { margin: 4px 0; }
 .mp-auto { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 2px 0 6px; }
-.mp-auto input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.mp-auto input { width: 22px; height: 22px; accent-color: var(--sel); flex: none; }
 .mp-auto:has(input[disabled]) { color: var(--muted); }
 /* V7.2 verfuegbarkeit-1.0: Form zu Tagesbeginn und Verfügbarkeit im Tagesblatt (Vorbild enduco) */
 .mp-form { margin: 4px 0 2px; } .mp-form i { font-style: normal; font-weight: 600; }
@@ -675,7 +676,7 @@ section.view:has(> nav.unter) * { scroll-margin-top: 66px; }
 .kw-tk { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; width: 100%; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; border-radius: 12px; padding: 4px 0; }
 .kw-tk b { font: 700 0.9375rem var(--f-display); }
 .kw-tk small { color: var(--muted); font-size: 0.75rem; }
-.kw-tag.heute .kw-tk b { color: var(--race); }
+.kw-tag.heute .kw-tk b { color: var(--race-t); }
 .kw-tag.gesperrt .kw-inh { box-shadow: inset 3px 0 0 var(--muted); padding-left: 8px; }
 .kw-inh { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .kal-ans { display: flex; margin: 2px 0 10px; } .kal-ans button { flex: 1; min-height: 40px; }
@@ -690,13 +691,13 @@ section.view:has(> nav.unter) * { scroll-margin-top: 66px; }
   --wk-seite: #000000; --wk-panel: #161617; --wk-pille: #27292d; --wk-umriss: #2f3135; --wk-griff: #4d4d4d; --wk-text: #ffffff; --wk-text2: #b2b2b2;
   --wk-x: #484b52; --wk-ok: #ffffff; --wk-ok-fg: #000000; --wk-fab: rgba(106, 106, 107, .55); --wk-linie: rgba(255, 255, 255, .08);
   --wk-sel: #ffffff; --wk-sel-fg: #000000; --wk-tl: #6d70dd; --wk-tl-ber: #3d3f42; --wk-band: #95e39c; --wk-leer: #42331a;
-  --wk-neu: #f39b3b; --wk-neu-fg: #000000;
+  --wk-neu: #f58b25; --wk-neu-fg: #000000;
 }
 :root[data-theme="light"] {
   --wk-seite: #f2f2f7; --wk-panel: #ffffff; --wk-pille: #ebebf0; --wk-umriss: #d6d6dc; --wk-griff: #c7c7cc; --wk-text: #000000; --wk-text2: #5f5f66;
   --wk-x: #e3e3e8; --wk-ok: #000000; --wk-ok-fg: #ffffff; --wk-fab: rgba(120, 120, 128, .22); --wk-linie: rgba(0, 0, 0, .09);
   --wk-sel: #000000; --wk-sel-fg: #ffffff; --wk-tl: #5b5fd6; --wk-tl-ber: #d9d9e0; --wk-band: #7fd889; --wk-leer: #eadfca;
-  --wk-neu: #f39b3b; --wk-neu-fg: #000000;
+  --wk-neu: #f58b25; --wk-neu-fg: #000000;
 }
 /* ======================================================================================================================
    V7 navigation-7.0, analyse-start-1.0, planvergleich-1.0, kalender-3.0 (Auftrag V7 vom 14.11.2026, Vorlage enduco):
@@ -997,7 +998,7 @@ html.v73-offen, html.v73-offen body { overflow: hidden; }
 .v73-fuss { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 26px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--bg) 52%, transparent); pointer-events: none; }
 .v73-fuss > * { pointer-events: auto; }
-.v73-zurueck { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--btn-back); color: var(--fg); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
+.v73-zurueck { width: 52px; height: 52px; border: 0; border-radius: 16px; background: var(--btn-back); color: var(--fg); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
 .v73-haupt:empty { display: none; }
 .v73-export { min-height: 52px; padding: 0 24px; font-size: 1rem; gap: 8px; box-shadow: var(--shadow); }
 .v73-meldung { position: absolute; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin: 0 auto; max-width: 520px;
@@ -1020,7 +1021,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .v6-aktionen.v73-zeilen button { grid-template-columns: minmax(0, 1fr) auto 18px; }
 .v6-aktionen.v73-zeilen button:disabled { opacity: .5; cursor: default; }
 .v73-zeilen em { font-style: normal; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
-.v73-loeschen b { color: var(--bad); } .v73-loeschen svg { color: var(--bad) !important; }
+.v73-loeschen b { color: var(--bad-t); } .v73-loeschen svg { color: var(--bad-t) !important; }
 .v73-regler output { min-width: 64px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .v73-stand { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 14px; border-radius: 14px; background: var(--surface-2); font-size: 0.875rem; font-weight: 600; }
 .v73-stand.ok { color: var(--ok-text); background: var(--ok-bg); }
@@ -1059,7 +1060,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-punkte { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }
 .pe-punkte li { width: 8px; height: 8px; border-radius: 4px; background: var(--line-2); }
 .pe-punkte li.fertig { background: var(--muted); }
-.pe-punkte li.an { width: 22px; background: var(--accent); }
+.pe-punkte li.an { width: 22px; background: var(--sel); }
 .pe-sp { display: inline-grid; place-items: center; color: var(--sp); }
 .pe-sp.gross svg { width: 34px; height: 34px; }
 .pe-meldung { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok-text); font-weight: 600; font-size: 0.875rem; }
@@ -1077,7 +1078,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-schalter-z input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pe-schalter { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--line-2); transition: background .15s; }
 .pe-schalter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--fg); transition: transform .15s; }
-.pe-schalter-z input:checked + .pe-schalter { background: var(--accent); }
+.pe-schalter-z input:checked + .pe-schalter { background: var(--good); }
 .pe-schalter-z input:checked + .pe-schalter::after { transform: translateX(20px); background: var(--accent-fg); }
 .pe-schalter-z input:focus-visible + .pe-schalter { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pe-schalter-z input:disabled + .pe-schalter { opacity: .6; }
@@ -1114,7 +1115,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-chips { border: 0; padding: 0; margin: 6px 0 10px; display: flex; flex-wrap: wrap; gap: 8px; } .pe-chips legend { font-size: 0.8125rem; color: var(--muted); padding: 0; margin-bottom: 6px; float: left; width: 100%; }
 .pe-chip { position: relative; } .pe-chip input { position: absolute; opacity: 0; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .pe-chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: 600 0.875rem/1 var(--f-body); }
-.pe-chip input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); } .pe-chip input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pe-chip input:checked + span { border-color: var(--sel); background: var(--sel); color: var(--sel-fg); } .pe-chip input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pe-einheit { display: flex; align-items: center; gap: 6px; color: var(--muted); } .pe-einheit input { flex: 1 1 auto; min-width: 0; }
 .rn-zeit { grid-template-columns: repeat(3, 1fr); } [data-rn-felder] .pe-daten + .pe-daten { margin-top: 0; }
 [data-rn-felder] select, .pe-daten select { min-height: 44px; padding: 8px 10px; font: inherit; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 12px; }
@@ -1122,7 +1123,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-daten label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--muted); }
 .pe-daten input { min-height: 44px; padding: 8px 10px; font: inherit; color: var(--fg); }
 .pe-check > span svg { color: transparent; border: 2px solid var(--line-2); border-radius: 6px; }
-.pe-check input:checked + span svg { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+.pe-check input:checked + span svg { color: var(--sel-fg); background: var(--sel); border-color: var(--sel); }
 .pe-check input:disabled + span { cursor: default; }
 .pe-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 440px); margin: 0;
   padding: 11px 16px; border-radius: 12px; background: var(--sheet); border: 1px solid var(--ok-line); color: var(--fg); font-weight: 600; font-size: 0.875rem; }
@@ -1154,17 +1155,17 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
   border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .pe-start button b { font-size: 0.90625rem; }
 .pe-start button small { color: var(--muted); font-size: 0.75rem; line-height: 1.3; }
-.pe-start button[aria-checked="true"] { border-color: var(--accent); background: var(--surface-2); }
+.pe-start button[aria-checked="true"] { border-color: var(--sel); background: var(--surface-2); }
 .pe-start button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pe-fit { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 10px; align-items: center; margin: 4px 0 8px; }
 .pe-fit .btn { min-height: 44px; padding: 0; font-size: 1.375rem; line-height: 1; }
-.pe-fit input[type="range"] { width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+.pe-fit input[type="range"] { width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--good); }
 /* V7.6 kraft-plan-1.0: Krafttraining in den Planeinstellungen (Termin, Wochentag, Uhrzeit, Dauer, Notiz) und auf der Seite der Einheit */
 .pe-schalter-z.einzeln label { grid-template-columns: 0 minmax(0, 1fr) auto; margin: 4px 0 12px; }
 .pe-feld-t { margin: 12px 0 6px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
 .pe-tage { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .pe-tage button { min-height: 44px; padding: 0; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: 600 0.875rem/1 var(--f-body); cursor: pointer; }
-.pe-tage button[aria-checked="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.pe-tage button[aria-checked="true"] { border-color: var(--sel); background: var(--sel); color: var(--sel-fg); }
 .pe-tage button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pe-zeit { display: flex; align-items: center; gap: 8px; }
 .pe-zeit select { min-height: 44px; min-width: 86px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: inherit; }
@@ -1177,7 +1178,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .v76-notiz { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); font-size: 0.9375rem; line-height: 1.45; white-space: pre-line; }
 .v76-rpe { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .v76-rpe button { min-height: 44px; padding: 0; border-radius: 10px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: 600 0.9375rem/1 var(--f-body); cursor: pointer; }
-.v76-rpe button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.v76-rpe button[aria-pressed="true"] { border-color: var(--sel); background: var(--sel); color: var(--sel-fg); }
 .v76-rpe button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pe-schalter-z.einzeln label > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; }
 .pe-schalter-z.einzeln label small { color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
@@ -1185,7 +1186,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .wl-kraft small { color: var(--muted); }
 
 /* V7.6.1 Planeinstellungen «Allgemein» (verfuegbarkeit-1.1): Trainingsverfügbarkeit der ganzen Woche, Tage für lange Einheiten; Krafttraining Tag automatisch */
-.pe-tage button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.pe-tage button[aria-pressed="true"] { border-color: var(--sel); background: var(--sel); color: var(--sel-fg); }
 .pe-feld-t .pe-sp { margin-right: 6px; vertical-align: -3px; }
 .pe-info { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: 0.84375rem; line-height: 1.45; }
 .pe-info svg { flex: 0 0 auto; margin-top: 2px; color: var(--fg); }
@@ -1203,8 +1204,8 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .vw-zeile { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 .vw-an { position: relative; flex: 0 0 auto; width: 60px; height: 36px; padding: 0; border-radius: 18px; border: 1.5px solid var(--line-2); background: var(--surface-2); cursor: pointer; transition: background .15s; }
 .vw-an i { position: absolute; top: 3px; left: 3px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); color: var(--fg); transition: transform .15s; }
-.vw-an[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
-.vw-an[aria-checked="true"] i { transform: translateX(24px); background: var(--accent-fg); color: var(--accent); }
+.vw-an[aria-checked="true"] { background: var(--good); border-color: var(--good); }
+.vw-an[aria-checked="true"] i { transform: translateX(24px); background: var(--accent-fg); color: var(--good); }
 .vw-an:focus-visible, .vw-chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .vw-sp { display: flex; gap: 6px; }
 .vw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; min-width: 52px; padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--muted); cursor: pointer; }
@@ -1223,14 +1224,14 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .k4-r-wt { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); padding-bottom: 2px; }
 .k4-r-t { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 2px 0; background: none; border: 0; color: var(--fg); cursor: pointer; border-radius: 12px; }
 .k4-r-d { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 0.875rem; font-weight: 600; line-height: 1; }
-.k4-r-t.heute .k4-r-d { color: var(--race); font-weight: 800; }
+.k4-r-t.heute .k4-r-d { color: var(--race-t); font-weight: 800; }
 .k4-r-t.sel .k4-r-d { background: var(--fg); color: var(--bg); }
 .k4-r-t.heute.sel .k4-r-d { background: var(--race); color: var(--accent-fg); }
 .k4-r-t.aus .k4-r-d { color: var(--faint); }
 .k4-r-p { display: inline-flex; align-items: center; gap: 1px; min-height: 17px; padding: 1px 5px; border-radius: 999px; background: var(--surface-2, var(--btn-2)); }
 .k4-r-p i { display: inline-grid; color: var(--sp); }
 .k4-r-p.leer { background: none; color: var(--faint); font-size: 0.875rem; line-height: 1; }
-.k4-r-p.renn { color: var(--race); }
+.k4-r-p.renn { color: var(--race-t); }
 .k4-griff { display: block; margin: 4px auto 0; width: 64px; height: 18px; padding: 6px 0; background: none; border: 0; cursor: pointer; }
 .k4-griff span { display: block; width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--line-2, var(--line)); }
 .k4-liste { display: flex; flex-direction: column; gap: 12px; }
@@ -1243,7 +1244,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .k4-tk { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
 .k4-tk b { font-size: 0.875rem; }
 .k4-tk > span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.k4-tag.heute .k4-tk b { color: var(--race); }
+.k4-tag.heute .k4-tk b { color: var(--race-t); }
 .k4-heute { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .k4-tag.vorbei .k4-tk b { color: var(--muted); }
 .k4-e { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 6px 0; background: none; border: 0; color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
@@ -1256,7 +1257,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .k4-haken { color: var(--good); display: inline-grid; vertical-align: -2px; }
 .k4-e.verpasst .k4-et b { color: var(--muted); }
 .k4-zeile { margin: 4px 0; font-size: 0.8125rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.k4-zeile.renn { color: var(--race); font-weight: 700; }
+.k4-zeile.renn { color: var(--race-t); font-weight: 700; }
 .k4-mehr-w { align-self: center; }
 .mp-form4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mp-dl { font-size: 0.6875rem; font-weight: 500; color: var(--muted); }
@@ -1313,7 +1314,7 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .k4-zg { display: flex; flex-direction: column; gap: 4px; }
 .k4-zg-d { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
 .k4-zg-d span { font-size: 0.875rem; font-weight: 600; padding: 2px 0; }
-.k4-zg-d span.heute { color: var(--race); font-weight: 800; }
+.k4-zg-d span.heute { color: var(--race-t); font-weight: 800; }
 .k4-zg-d span.aus { color: var(--faint); }
 .k4-zg-wt span { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
 .k4-zg .k4-zw { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 38px; padding: 6px 12px; border-radius: 999px; }
@@ -1468,7 +1469,7 @@ p.ex-lv { margin: 2px 0 0; font-size: 0.78125rem; }
 .vp-p small { color: var(--muted); overflow-wrap: anywhere; }
 .vp-p .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .vp-p .chip { border: 1px solid var(--line); background: transparent; min-height: 36px; padding: 4px 12px; }
-.vp-p .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--btn-2); color: var(--fg); }
+.vp-p .chip[aria-pressed="true"] { border-color: var(--sel); background: var(--btn-2); color: var(--fg); }
 .vp-p .chip[aria-pressed="true"]::before { content: "✓"; margin-right: 4px; font-weight: 700; color: var(--good); }
 .vp-stufe { display: flex; align-items: center; gap: 14px; margin: 6px 0; }
 .vp-stufe b { min-width: 9ch; text-align: center; font-variant-numeric: tabular-nums; }
@@ -1617,7 +1618,7 @@ table.t.v82-t td small { display: block; font-size: 0.6875rem; }
 .k4-r-p { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: calc(100% - 4px); max-width: 60px; height: 26px; min-height: 26px; padding: 0 4px;
   border-radius: 999px; border: 1.5px solid var(--wk-umriss); background: none; color: var(--wk-text); overflow: hidden; }
 .k4-r-p.voll { background: var(--wk-pille); border-color: var(--wk-pille); }
-.k4-r-p.renn { color: var(--race); border-color: var(--race); }
+.k4-r-p.renn { color: var(--race-t); border-color: var(--race); }
 .k4-r-p i, .k4-r-ic { display: inline-grid; place-items: center; color: var(--wk-text); }
 .k4-r-lock { color: var(--wk-text2); margin-right: -1px; }
 .k4-r-k { display: inline-flex; align-items: center; gap: 2px; margin-left: 2px; }
@@ -1646,7 +1647,7 @@ table.t.v82-t td small { display: block; font-size: 0.6875rem; }
 .k4-tk { min-height: 34px; }
 .k4-tk b { position: relative; font-size: 1.125rem; font-weight: 600; color: var(--wk-text); }
 .k4-tag.vorbei .k4-tk b { color: var(--wk-text2); }
-.k4-tag.heute .k4-tk b { color: var(--race); }
+.k4-tag.heute .k4-tk b { color: var(--race-t); }
 .k4-punkt { position: absolute; left: -14px; top: 50%; width: 7px; height: 7px; margin-top: -3px; border-radius: 50%; background: var(--wk-text); }
 .k4-tlk { color: var(--wk-text2); display: inline-grid; vertical-align: -1px; }
 .k4-tk > span { gap: 8px; }
@@ -1721,7 +1722,7 @@ body.k4-edit .kal-v7.k4 #kal-meldung, body.k4-edit .kal-v7.k4 #kal-bericht { ord
 #v59-ov[data-art="tag"] .mp-form4 > div b { font-size: 1.625rem; font-weight: 600; }
 #v59-ov[data-art="tag"] .mp-form4 > div span { text-transform: uppercase; letter-spacing: .04em; font-size: 0.6875rem; color: var(--wk-text2); }
 #v59-ov[data-art="tag"] .mp-form4 > div:nth-child(1) .mp-dl { color: var(--good); }
-#v59-ov[data-art="tag"] .mp-form4 > div:nth-child(2) .mp-dl { color: var(--bad); }
+#v59-ov[data-art="tag"] .mp-form4 > div:nth-child(2) .mp-dl { color: var(--bad-t); }
 #v59-ov[data-art="tag"] .mp-form4 > div:nth-child(4) { grid-column: 1 / -1; border-top: 1px solid var(--wk-linie); padding-top: 8px; }
 #v59-ov[data-art="tag"] .mp-form4 > div:nth-child(4) b { font-size: 1rem; }
 #v59-ov[data-art="tag"] .tb-zeilen { display: flex; flex-direction: column; gap: 0; }
@@ -1877,7 +1878,7 @@ body.k4-edit .kal-v7.k4 .k4-r-kopf { display: none; }
 .es-profil .es-avatar { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); }
 .es-profil .es-avatar { overflow: hidden; } .es-profil .es-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .es-profil .es-avatar-w { position: relative; display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.es-profil .es-av-plus { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-fg); font: 700 1.125rem/1 var(--f-display); border: 2px solid var(--surface); }
+.es-profil .es-av-plus { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sel); color: var(--sel-fg); font: 700 1.125rem/1 var(--f-display); border: 2px solid var(--surface); }
 .es-profil .es-av-k { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .es-profil .es-av-hint { margin: 0; font-size: 0.75rem; max-width: 28em; } .es-profil .es-av-hint.down { color: var(--bad-text); }
 .kopf-knopf.mit-foto { padding: 0; } .kopf-knopf .kopf-foto { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; border: 1px solid var(--line); }
@@ -2265,7 +2266,7 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .rn-akt span { display: flex; flex-direction: column; min-width: 0; font-size: 0.875rem; }
 .rn-akt small { color: var(--muted); font-size: 0.75rem; }
 .rn-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.rn-weg { color: var(--bad); }
+.rn-weg { color: var(--bad-t); }
 /* V9.99.7 status-verlauf-1.0 (Silas 9.12.2026: «du kannst weiterbauen»; Aufbau nach enduco, eigene Texte): Blatt «Training Status» – Verlauf, Zeitraum, Sportfilter, Tage je Zustand; nur Variablen.
    V9.99.10 (Vergleich mit den enduco-Bildern): ohne Symbol und Einleitung oben, Pfeile, Kopf mit Ermüdung/Fitness, Gitter, schlichte Liste, Erklärung unten, Sportart als Knopf unten. */
 .sv-wrap { display: flex; flex-direction: column; gap: 12px; }
@@ -2686,7 +2687,7 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .pu-r { align-items: flex-start; cursor: default; }
 .pu-info .ab-z-r { flex: none; }
 .pu-rad { display: block; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-2); background: transparent; }
-.pu-rad.an { border: 6px solid var(--accent); background: var(--surface); }
+.pu-rad.an { border: 6px solid var(--sel); background: var(--surface); }
 .ab-chip-info { --chc: var(--accent); }
 .pu-hinweis { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
 .pu-leer { margin: 0; font-size: 0.875rem; color: var(--muted); }
@@ -2806,7 +2807,7 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .ra-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--muted); }
 .ra-h { margin: 6px 0 0; font: 650 0.9375rem/1.3 var(--f-body); }
 .ra-stat li.ra-schlecht, .ra-tab li.ra-schlecht { background: var(--surface-2); box-shadow: 0 0 0 1px var(--bad); }
-.ra-stat li.ra-schlecht .um-sw b { color: var(--bad); }
+.ra-stat li.ra-schlecht .um-sw b { color: var(--bad-t); }
 .ra-tab { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .ra-tab li { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; padding: 8px 14px; border-radius: 14px; }
 .ra-kopfz { font-size: 0.75rem; color: var(--muted); }
@@ -2902,7 +2903,7 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .rn-etappen li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
 .rn-etappen li:first-child { border-top: 0; }
 .rn-etappen span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.rn-weg { color: var(--bad); }
+.rn-weg { color: var(--bad-t); }
 
 /* V9.99.47 optionen-heute-2.0: Erklärung zu «Optionen für heute» hinter «So wird gerechnet ›» */
 .ek-rechnung { margin: 4px 0 14px; }
@@ -2920,7 +2921,7 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .hi-tag.mit b { color: var(--fg); }
 .hi-tag.zukunft { background: none; opacity: .45; }
 .hi-tag.heute { outline: 2px solid var(--bad); outline-offset: -2px; }
-.hi-tag.heute b { color: var(--bad); }
+.hi-tag.heute b { color: var(--bad-t); }
 .hi-sp { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; }
 .hi-sp i { display: inline-flex; color: var(--sp, var(--fg)); }
 .hi-pk { display: inline-flex; gap: 3px; margin-top: auto; }
@@ -2964,7 +2965,7 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .sb-zeitfeld { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--muted); min-width: 0; }
 .sb-zeitfeld input { width: 100%; min-height: 64px; box-sizing: border-box; padding: 8px 12px; font: 700 1.875rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; text-align: center; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 14px; }
 .sb-live { min-height: 1.4em; margin: 0; }
-.sb-live.sb-bad { color: var(--bad); }
+.sb-live.sb-bad { color: var(--bad-t); }
 .sb-mehr { margin: 0; }
 .sb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .sb-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--fg); font: 600 0.875rem/1 var(--f-body); }
@@ -3018,7 +3019,7 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 #view-kalender .kal-heute { font-size: 0.84375rem; }
 #view-kalender .k4-r-wt { font-size: 0.6875rem; font-weight: 600; color: var(--muted); }
 #view-kalender .k4-r-d { font-size: 0.84375rem; }
-#view-kalender .k4-r-t.heute .k4-r-d { background: none; color: var(--race); font-weight: 700; }
+#view-kalender .k4-r-t.heute .k4-r-d { background: none; color: var(--race-t); font-weight: 700; }
 #view-kalender .k4-r-t.heute.sel .k4-r-d, #view-kalender .k4-r-t.sel .k4-r-d { background: var(--fg); color: var(--bg); font-weight: 700; }
 #view-kalender .k4-bearb { font-size: 0.84375rem; }
 #view-kalender .k4-wbar { padding: 9px 14px; }
@@ -3163,7 +3164,7 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 #view-kalender .k4-bearb { font-size: 0.8125rem; }
 /* kalender-zeile-1.0, Zyklus (zyklus-karten-1.0): Raster mit kleineren Zahlen, heute als Zahl in Warnfarbe, gewählter Tag weisser Kreis; Wochenzeile schmaler */
 #view-kalender .k4-zg-d span i { width: 24px; height: 24px; font-size: 0.84375rem; }
-#view-kalender .kal-v7.k4 .k4-zg-d span.heute i, #view-kalender .k4-zg-d span.heute i { background: none; color: var(--race); font-weight: 700; }
+#view-kalender .kal-v7.k4 .k4-zg-d span.heute i, #view-kalender .k4-zg-d span.heute i { background: none; color: var(--race-t); font-weight: 700; }
 #view-kalender .k4-zg-d span.sel i, #view-kalender .kal-v7.k4 .k4-zg-d span.sel i, #view-kalender .kal-v7.k4 .k4-zg-d span.sel.heute i { background: var(--fg); color: var(--bg); font-weight: 700; }
 #view-kalender .k4-zg-wt span { font-size: 0.6875rem; font-weight: 600; }
 #view-kalender .k4-zg .k4-zw, #view-kalender .k4-zg .k4-zw.sel { min-height: 24px; padding: 3px 12px; margin-bottom: 4px; }
@@ -3293,8 +3294,8 @@ nav.leiste button[aria-current="page"] { color: var(--fg); font-weight: 600; }
 .v73-zeile > span { flex: 1; min-width: 0; }
 .v73-zeile em { flex: none; font-style: normal; font-weight: 650; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .v73-zeile > svg:first-child { flex: none; color: var(--muted); }
-.v73-zeile.v73-loeschen { color: var(--bad); }
-.v73-zeile.v73-loeschen > svg:first-child, .v73-zeile.v73-loeschen small { color: var(--bad); }
+.v73-zeile.v73-loeschen { color: var(--bad-t); }
+.v73-zeile.v73-loeschen > svg:first-child, .v73-zeile.v73-loeschen small { color: var(--bad-t); }
 .v73-rb-kopf { gap: 6px; margin: 0 0 4px; }
 .v73-rb-kopf > svg { width: 34px; height: 34px; padding: 0; background: none; border-radius: 0; color: var(--muted); }
 .v73-rb-kopf .v73-sub { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--muted); }
@@ -3669,7 +3670,7 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 
 /* ---------- V9.99.82 welt-suche-1.0 – Zeile «Weltweit suchen» unter den Treffern der Ortssuche (Karte, Planer, Ort wählen). Nur Variablen. ---------- */
 .welt-zeile { list-style: none; }
-.welt-knopf { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
+.welt-knopf { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--link, var(--accent)); font: inherit; text-align: left; cursor: pointer; }
 .welt-knopf:hover, .welt-knopf:focus-visible { background: var(--surface-2); }
 .welt-box { padding: 10px 12px; display: grid; gap: 6px; }
 .welt-box p { margin: 0; }
@@ -3683,7 +3684,7 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 .welt-liste li button:not(.lnk) { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .welt-liste li button:not(.lnk):hover, .welt-liste li button:not(.lnk):focus-visible { background: var(--surface-2); }
 .welt-quelle { padding: 8px 12px; }
-.welt-box a, .welt-quelle a { color: var(--accent); }
+.welt-box a, .welt-quelle a { color: var(--link, var(--accent)); }
 
 /* V9.99.85 hilfe-1.0: Blatt «Hilfe» im Profil – Suchfeld (Klasse ws-such wie im Wissen), Vorschläge als Pillen, Antworten als ruhige Karten; nur Variablen */
 .hilfe-wrap { display: flex; flex-direction: column; gap: 12px; }
@@ -3700,7 +3701,7 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
 .pv-liste b .pe-geaendert.zeile { margin: 0 0 0 8px; vertical-align: 1px; }
 .pe-tage { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .pe-tage button { min-height: 50px; border: 0; border-radius: 14px; background: var(--surface-2); font-size: 1rem; font-weight: 700; }
-.pe-tage button[aria-checked="true"], .pe-tage button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.pe-tage button[aria-checked="true"], .pe-tage button[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
 
 /* ---------- V9.99.73 massstab-430-1.0: Analyse-Tab und die Blätter Training Status, Sportwahl, Trainingsdaten, Check-in und Monitoring im Massstab ×1,094.
    Die enduco-Bilder stammen von einem iPhone mit 430 pt Breite (1290 Pixel), die Masse waren bisher mit 393 pt gerechnet (444/393 Bildpunkte je Punkt statt 444/430): alles war 9 % zu klein.
@@ -3827,3 +3828,8 @@ html[data-ts] .ag-leg { flex-wrap: wrap; white-space: normal; }
 /* planen-knopf-1.0 (Restaufgaben 14.12.2026, Befund Chat 10): Knopf «Planen» auf der Karte, dunkles Design: weisse 10-px-Schrift auf dem blauen Grund hatte 3,28 : 1 (Ziel 4,5 : 1);
    jetzt Hintergrundfarbe als Schrift (dunkel auf Blau). Helles Design und gedrückter Zustand bleiben. */
 :root:not([data-theme="light"]) .rund.haupt, :root:not([data-theme="light"]) .rund.haupt:hover { color: var(--bg); }
+/* V9.99.104 look-enduco-1.0: Blatt-Titel bekommen nur programmatisch Fokus (tabindex=-1); kein Fokusring (Chrome zeigte einen blauen Rahmen um den Titel) */
+[role="dialog"] h2[tabindex="-1"]:focus, .te-box h2[tabindex="-1"]:focus, h2#v59-ov-h:focus { outline: none; }
+/* V9.99.104 look-enduco-1.0: Links, Hinweise und «Heute» im dunklen Design hell bzw. in Rennfarbe statt Akzentblau; im hellen Design bleibt alles wie bisher (--link = --accent, --sel = --accent) */
+.rp-gsec, .rp-cl, .idp a, .idp .lnk, #lay-msg a, .lay-quellen a, .item .wxcopy, details.more > summary, .tabs-more, .rp-pass a { color: var(--link, var(--accent)); }
+:root:not([data-theme="light"]) .pb-tage i.heute { background: var(--race); }

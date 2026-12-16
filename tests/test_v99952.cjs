@@ -45,7 +45,7 @@ test("Heute und Plan: leisere Titel, kleinere Zeilen; untere Leiste dezent", () 
 
 test("Kalender: heutiger gewählter Tag weisser Kreis, flache Phasenleiste, kleinere Titel; Profil ohne Trennlinien", () => {
   assert.match(block, /#view-kalender \.k4-r-t\.heute\.sel \.k4-r-d, #view-kalender \.k4-r-t\.sel \.k4-r-d \{ background: var\(--fg\); color: var\(--bg\)/);
-  assert.match(block, /#view-kalender \.k4-r-t\.heute \.k4-r-d \{ background: none; color: var\(--race\)/);
+  assert.match(block, /#view-kalender \.k4-r-t\.heute \.k4-r-d \{ background: none; color: var\(--race-t\)/);
   assert.match(block, /#view-kalender \.k4-wbar b \{ font-size: 0\.90625rem; \}/);
   assert.match(block, /#view-kalender \.card-head h2 \{ font: 600 1.125rem/);
   assert.match(block, /#view-profil \.es \{ border-top: 0; \}/);

@@ -34,7 +34,7 @@ test("Tagesblatt: Profil der Einheit hat feste Breite 108 px und Höhe 19 px (wi
 
 test("Tagesblatt: die Farben der Änderungen (grün/rot) und die Karte mit Verfügbarkeit bleiben unverändert (bewusst anders als enduco)", () => {
   assert.match(css, /\[data-art="tag"\] \.mp-form4 > div:nth-child\(1\) \.mp-dl \{ color: var\(--good\)/);
-  assert.match(css, /\[data-art="tag"\] \.mp-form4 > div:nth-child\(2\) \.mp-dl \{ color: var\(--bad\)/);
+  assert.match(css, /\[data-art="tag"\] \.mp-form4 > div:nth-child\(2\) \.mp-dl \{ color: var\(--bad-t\)/);
   assert.match(R("js/v66-ui.js"), /data-tbvfmin/, "Verfügbarkeit im Tagesblatt bleibt");
 });
 

@@ -11,20 +11,20 @@
   const V6 = { VERSIONS: { design: "design-1.1", profil: "profil-1.0", status: "status-1.1" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
 
-  /* ---------------- Zonen: eine Zone, eine Farbe (Werte wie --zc-… in css/v6.css) ---------------- */
+  /* ---------------- Zonen: eine Zone, eine Farbe (Werte wie --zc-… in css/v6.css; V9.99.104 look-enduco-1.0: gemessene enduco-Werte) ---------------- */
   V6.ZONEN = {
-    z1: { kurz: "Z1", name: "Erholung", farbe: "#5445da", stufe: 1, css: "--zc-z1" },
-    z2: { kurz: "Z2", name: "Grundlage", farbe: "#5365f6", stufe: 2, css: "--zc-z2" },
+    z1: { kurz: "Z1", name: "Erholung", farbe: "#4d30d9", stufe: 1, css: "--zc-z1" },
+    z2: { kurz: "Z2", name: "Grundlage", farbe: "#4752f9", stufe: 2, css: "--zc-z2" },
     fatmax: { kurz: "Z2", name: "FatMax", farbe: "#82aff6", stufe: 2.5, css: "--zc-fatmax" },
-    z3: { kurz: "Z3", name: "Tempo", farbe: "#5bbbd5", stufe: 3, css: "--zc-z3" },
+    z3: { kurz: "Z3", name: "Tempo", farbe: "#2cc4d1", stufe: 3, css: "--zc-z3" },
     sweet: { kurz: "Z3", name: "Sweet Spot", farbe: "#88e6e7", stufe: 3.5, css: "--zc-sweet" },
-    z4: { kurz: "Z4", name: "Schwelle", farbe: "#88e1a7", stufe: 4, css: "--zc-z4" },
-    z5: { kurz: "Z5", name: "Intensiv", farbe: "#f5c347", stufe: 5, css: "--zc-z5" },
-    vo2: { kurz: "Z5", name: "VO2max", farbe: "#f5c347", stufe: 5, css: "--zc-z5" },
+    z4: { kurz: "Z4", name: "Schwelle", farbe: "#60d789", stufe: 4, css: "--zc-z4" },
+    z5: { kurz: "Z5", name: "Intensiv", farbe: "#f7bc1e", stufe: 5, css: "--zc-z5" },
+    vo2: { kurz: "Z5", name: "VO2max", farbe: "#f7bc1e", stufe: 5, css: "--zc-z5" },
     anaerob: { kurz: "Z5", name: "Anaerob", farbe: "#f9a71a", stufe: 5.3, css: "--zc-anaerob" },
-    neuro: { kurz: "Z5", name: "Neuro", farbe: "#d6533c", stufe: 5.5, css: "--zc-neuro" },
+    neuro: { kurz: "Z5", name: "Neuro", farbe: "#d32f2c", stufe: 5.5, css: "--zc-neuro" },
     sprint: { kurz: "Z5", name: "Sprint", farbe: "#dc3f8d", stufe: 5.7, css: "--zc-sprint" },
-    pause: { kurz: "", name: "Pause", farbe: "#5445da", stufe: 0.5, css: "--zc-z1" },
+    pause: { kurz: "", name: "Pause", farbe: "#4d30d9", stufe: 0.5, css: "--zc-z1" },
     offen: { kurz: "", name: "ohne Ziel", farbe: "#6e6e74", stufe: 0, css: "--zc-offen" },
   };
   /** Farben einmal aus den CSS-Variablen lesen (Design ändert sie an einer Stelle). */

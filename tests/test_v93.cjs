@@ -45,7 +45,7 @@ test("Kugel-Stil: senkrechte Streifen mit harten Kanten, eine Zone = eine Farbe"
 });
 
 test("Zonenfarben und Farben der Woche wie aus dem Screenshot gemessen (CSS-Variablen und Vorgaben in js/v6.js)", () => {
-  const Z = { "--zc-z1": "#5445da", "--zc-z2": "#5365f6", "--zc-fatmax": "#82aff6", "--zc-z3": "#5bbbd5", "--zc-sweet": "#88e6e7", "--zc-z4": "#88e1a7", "--zc-z5": "#f5c347", "--zc-neuro": "#d6533c" };
+  const Z = { "--zc-z1": "#4d30d9", "--zc-z2": "#4752f9", "--zc-fatmax": "#82aff6", "--zc-z3": "#2cc4d1", "--zc-sweet": "#88e6e7", "--zc-z4": "#60d789", "--zc-z5": "#f7bc1e", "--zc-neuro": "#d32f2c" };   // V9.99.104 look-enduco-1.0: gemessene enduco-Werte (Anleitung §9), vorher #5445da #5365f6 #5bbbd5 #88e1a7 #f5c347 #d6533c
   for (const [k, v] of Object.entries(Z)) assert.ok(CSS.includes(`${k}: ${v};`), `${k} = ${v}`);
   for (const v of Object.values(Z)) assert.ok(V6SRC.includes(`farbe: "${v}"`), `js/v6.js nutzt ${v}`);
   const WK = { "--wk-seite": "#000000", "--wk-panel": "#161617", "--wk-pille": "#27292d", "--wk-griff": "#4d4d4d", "--wk-text2": "#b2b2b2", "--wk-x": "#484b52", "--wk-tl": "#6d70dd",
@@ -138,7 +138,7 @@ test("woche-look-1.1: absolvierte Zeile wie die geplanten, Trenner als Leiste, �
   // V9.27 anpassen-grenzen-1.0: Dialog «Anpassen oder neu?»; «Neu» setzt die Woche ganz zurück (V66UI.neuWoche, vorher alles-neu-1.0 Stufe 2), «Anpassen» zeigt den nächsten Wochenplan (umplanen, weiter)
   assert.ok(UI.includes("Anpassen oder neu?") && UI.includes('data-k4neu>Neu') && UI.includes("neuWoche") && UI.includes('{ art: "umplanen", weiter: true }'),
     "✨: «Neu» setzt die Woche zurück (neuWoche), «Anpassen» zeigt den nächsten zulässigen Wochenplan (umplanen, weiter)");
-  assert.ok(/--wk-neu: #f39b3b;/.test(CSS.slice(0, CSS.indexOf("V7 navigation-7.0"))), "Orange für «Neu» als Variable vor dem V7-Abschnitt");
+  assert.ok(/--wk-neu: #f58b25;/.test(CSS.slice(0, CSS.indexOf("V7 navigation-7.0"))), "Orange für «Neu» als Variable vor dem V7-Abschnitt");
   assert.ok(/\.k4-anp-f \.k4-neu \{ background: var\(--wk-neu\)/.test(CSS));
 });
 
