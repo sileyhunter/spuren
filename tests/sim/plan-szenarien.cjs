@@ -409,6 +409,22 @@ async function handAenderung(id, name, erwartung, tun, pruefen) {
   m.push(...(pruefen ? pruefen(vor, nach[0], mo) : []));
   return zeile(id, "G Änderungen von Hand", name, erwartung, `Schwimmen vorher ${schwimmTage(vor)}, danach ${schwimmTage(nach[0])}; ${P.stunden(vor).toFixed(1)} → ${P.stunden(nach[0]).toFixed(1)} h`, `${liste([vor])} ⇒ ${liste(nach.slice(0, 1))}`, m, { sim });
 }
+/** V9.99.111 erholung-ist-1.0: die Vorwoche einer im Rhythmus geplanten Erholungswoche war tatsächlich leicht (Samstag ausgelassen) – die Erholungswoche entfällt, der Umfang steigt höchstens um 10 %. */
+async function leichteVorwoche(id, name, ausgelassen) {
+  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]), m = [];
+  const W0 = P.wochenListe(sim, START, 14), i = W0.findIndex((w, k) => k >= 2 && w.erh && !w.taper && !String(w.phase).startsWith("B-Rennen"));
+  const erhMo = W0[i].mo, vorMo = addDays(erhMo, -7);
+  await spiele(sim, START, addDays(vorMo, -1));
+  await spiele(sim, vorMo, addDays(vorMo, 6), ausgelassen ? { ausfuehren: (d) => (wochentag(d) === 6 ? [] : null) } : {});
+  sim.S.tag(erhMo, "07:00");
+  const [vor, w] = P.wochenListe(sim, vorMo, 2), ist = (sim.D.activities || []).filter((a) => a.date >= vorMo && a.date <= addDays(vorMo, 6) && ["schwimm", "rad", "lauf"].includes(a.sport)).reduce((x, a) => x + (a.dur || 0), 0) / 3600;
+  const entfaellt = !w.erh && w.hinweise.some((h) => /Erholungswoche entfällt/.test(h));
+  if (ausgelassen && !entfaellt) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: `Vorwoche nur ${ist.toFixed(1)} h (Plan ${P.stunden(vor).toFixed(1)} h), aber die Erholungswoche blieb` });
+  if (!ausgelassen && entfaellt) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: "Vorwoche wie geplant, trotzdem entfiel die Erholungswoche" });
+  if (entfaellt && P.stunden(w) > Math.max(ist * 1.1, ist + 0.5) + 0.26) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: `Umfang ${P.stunden(w).toFixed(1)} h nach ${ist.toFixed(1)} h: mehr als +10 %` });
+  return zeile(id, "H Rhythmus nach Ist", name, ausgelassen ? "war die Vorwoche tatsächlich leicht (unter drei Vierteln), entfällt die geplante Erholungswoche; der Umfang steigt höchstens um 10 % gegenüber der wirklichen Vorwoche"
+      : "war die Vorwoche wie geplant, bleibt die Erholungswoche", `Vorwoche ${ist.toFixed(1)} h (Plan ${P.stunden(vor).toFixed(1)} h) → ${P.stunden(w).toFixed(1)} h, Erholung ${w.erh ? "bleibt" : "entfällt"}`, `${liste([vor, w])}`, m, { sim });
+}
 const eigenesSchwimmen = (tag, min) => (sim, mo) => sim.aendern(mo, { art: "hinzufuegen", date: tag, einheit: { vorlage: "schwimm_locker", dauer: min, quelle: "eigen" } });
 const ketteMax = (n, text) => (vor, nach, mo) => (schwimmKette(nach) > n ? [{ regel: "G1", schwere: "fehler", woche: mo, text: `${text}: ${schwimmKette(nach)} Schwimmtage hintereinander (${schwimmTage(nach)})` }] : []);
 
@@ -443,6 +459,8 @@ const ALLE = [
   () => handAenderung("G3", "Lange Ausfahrt von 180 auf 120 min kürzen", "die Woche schrumpft nicht stärker als die Kürzung; Schwimmen bleibt locker 90 min oder weniger", async (sim, mo) => {
     const K = sim.S.kontext(mo), e = K.w.tage.flatMap((t) => t.einheiten.map((x) => Object.assign({ date: t.date }, x))).find((x) => x.id === "rad_lang");
     return sim.aendern(mo, { art: "dauer", date: e.date, uid: e.uid, dauer: 120 }); }, (vor, nach, mo) => (P.stunden(vor) - P.stunden(nach) > 1.1 ? [{ regel: "G3", schwere: "fehler", woche: mo, text: `Woche schrumpft von ${P.stunden(vor).toFixed(1)} auf ${P.stunden(nach).toFixed(1)} h` }] : [])),
+  () => leichteVorwoche("H1", "Vorwoche war leicht (Samstag ausgelassen), danach Erholungswoche geplant", true),
+  () => leichteVorwoche("H2", "Vorwoche wie geplant, danach Erholungswoche", false),
   () => handAenderung("G4", "Alle Schwimmeinheiten einer Woche gelöscht", "bleibt gelöscht (bewusst), kein heimlicher Ersatz; Rad und Laufen nehmen nur zu, wo die Grenzen es erlauben", async (sim, mo) => {
     const K = sim.S.kontext(mo); for (const e of K.w.tage.flatMap((t) => t.einheiten.map((x) => Object.assign({ date: t.date }, x))).filter((x) => /^schwimm/.test(x.id))) { const f = await sim.aendern(mo, { art: "entfernen", date: e.date, uid: e.uid }); if (f) return f; } return null; },
     (vor, nach, mo) => (nach.min.schwimm > 0 ? [{ regel: "G4", schwere: "fehler", woche: mo, text: `gelöschtes Schwimmen kam zurück (${nach.min.schwimm} min)` }] : [])),

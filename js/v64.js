@@ -59,7 +59,7 @@
       schluessel: { rad: "rad_laktat", lauf: "lauf_laktat" }, erwartet: { muster: ["pyramidal"], locker_min: 70, hart_max: 5 },
       quellen: ["casado2023", "toennessen2024", "haugen2022"] },
     rennspezifisch: { name: "Rennspezifisch (Langdistanz)", kurz: "Locker bleibt die Basis; Tempo-Einheiten, Renntempo in den langen Einheiten und Koppelläufe.",
-      schluessel: { rad: "rad_tempo", lauf: "lauf_tempo" }, renntempo: true, koppel: true, erwartet: { muster: ["pyramidal", "polarisiert"], locker_min: 75, hart_max: 10 },
+      schluessel: { rad: "rad_tempo", lauf: "lauf_tempo" }, renntempo: true, koppel: true, vo2erhalt: true, erwartet: { muster: ["pyramidal", "polarisiert"], locker_min: 75, hart_max: 10 },
       quellen: ["laursen2005", "munoz2014a", "neal2011", "millet2000", "maunder2021"] },
     kombiniert: { name: "Winter polarisiert, ab Februar rennspezifisch", kurz: "Bis zum Wechsel polarisiert (Grundlage und VO2max), danach rennspezifisch.",
       standard: true, teile: ["polarisiert", "rennspezifisch"], quellen: ["oliveira2024", "filipas2022", "laursen2005", "munoz2014a"] },
@@ -673,7 +673,24 @@
    *  gleich (höchstens drei), darüber hinaus käme nur noch lockere Zeit dazu, die am Sonntag mit dem Langen Lauf im Renntempo zusammenfällt (eigene Festlegung). Die lockere Lange Ausfahrt bleibt bei 4 h 30. */
   V64.LANG_RT_KLASSE = { halb: { Wettkampfspezifisch: 240 } };
   /** Distanzklasse eines Rennens: die eingetragene Klasse, sonst «halb» nur bei eindeutigem Namen (70.3, Halbdistanz); sonst null – nie geraten. */
-  V64.rennKlasse = (r) => (r && r.klasse && r.klasse !== "eigen" ? r.klasse : r && /70\.3|halbdistanz|half(?![- ]?marathon)/i.test(String(r.name || r.short || "")) ? "halb" : null);
+  V64.rennKlasse = (r) => (r && r.klasse && r.klasse !== "eigen" ? r.klasse : r && /70\.3|halbdistanz|half(?![- ]?marathon)/i.test(String(r.name || r.short || "")) ? "halb"
+    : r && /ironman|langdistanz|140\.6/i.test(String(r.name || r.short || "")) ? "lang" : null);        // V9.99.111 langdistanz-1.0: «Ironman …» ohne 70.3 ist die Langdistanz
+  /** V9.99.111 langdistanz-1.0 (Silas am 17.12.2026: «alles anpassen»; eigene Festlegung nach gängiger Praxis für die Langdistanz, 180 km Rad): in den drei Belastungswochen vor der
+   *  Taper-Woche des A-Rennens wird die Lange Ausfahrt länger als die 4 h 30 min der übrigen Wochen – 5 h in der vierten und zweiten, 5 h 30 min in der dritten Woche vor der Rennwoche.
+   *  Die Zeit kommt zuerst von der lockeren Ausfahrt unter der Woche (nicht unter 45 min), höchstens 30 min zusätzlich. Nur Klasse «lang», nur Wettkampfspezifisch, nie in Erholung,
+   *  Taper und Lagerwoche. Schlüssel: Wochen bis zur Rennwoche (Montag der Rennwoche = 0). */
+  V64.LANG_ZIEL = { lang: { Wettkampfspezifisch: { 4: 300, 3: 330, 2: 300 } } };
+  V64.langZiel = (klasse, phase, wBis) => (klasse && V64.LANG_ZIEL[klasse] && V64.LANG_ZIEL[klasse][phase] && V64.LANG_ZIEL[klasse][phase][wBis]) || null;
+  /** V9.99.111 vo2-erhalt-1.0 (Modell «rennspezifisch», Silas am 17.12.2026: «alles anpassen»): ohne VO2max-Reiz fällt die obere Leistungsgrenze im Frühjahr; ein kurzer Reiz alle 7–14 Tage hält sie
+   *  (eigene Festlegung nach gängiger Praxis, nicht bewiesen: nur auf dem Rad, weil der Reiz dort die Gelenke nicht belastet und der Lauf seine Aufbau-Grenze in Kilometern hat; ob es dir
+   *  nützt, zeigt der nächste Stufentest). Aufbau: jede Belastungswoche; Wettkampfspezifisch: jede zweite; das Renntempo steckt dann weiter in den langen Einheiten.
+   *  → "rad" | null (Wochenzähler ab festem Montag, damit nichts mit den Erholungswochen wandert). */
+  V64.vo2Erhalt = function (woche, phase) {
+    const n = Math.round((T(woche) - T("2024-01-01")) / 6048e5);
+    if (phase === "Aufbau") return "rad";
+    if (phase === "Wettkampfspezifisch") return n % 2 === 0 ? "rad" : null;
+    return null;
+  };
   const langFuer = (phase, erh, klasse) => {
     const L0 = V64.LANG[phase] || (String(phase).startsWith("B-Rennen") ? V64.LANG.Taper : V64.LANG.Grundlage), K = klasse && V64.LANG_KLASSE[klasse] && V64.LANG_KLASSE[klasse][phase];
     const L = K ? { rad: Math.min(L0.rad, K.rad), lauf: Math.min(L0.lauf, K.lauf) } : L0;
@@ -807,12 +824,23 @@
       if (erh) hinweise.push(SA === "rad" ? "Erholungswoche: eine Schlüsseleinheit (gekürzt), sonst locker" : "Erholungswoche: alle Läufe locker");
     } else {
     // Rad: Schlüssel (Do), lang (Sa), locker (Mi bei 3 Einheiten)
-    const radK = gewaehlt("rad", M.schluessel.rad, null);
+    const vo2E = M.vo2erhalt && !erh && !taper && !lagerW && !c.krank && !c.ohneVo2 ? V64.vo2Erhalt(woche, phase) : null;       // vo2-erhalt-1.0
+    if (vo2E) hinweise.push(`VO2max-Erhalt: diese Woche auf dem Rad ein kurzer VO2max-Reiz statt Tempo – hält die obere Leistungsgrenze, ohne den Umfang zu erhöhen`);
+    const radK = gewaehlt("rad", vo2E === "rad" ? "rad_vo2" : M.schluessel.rad, null);
     let radL = N.rad === 3 ? clamp(r5(0.25 * min.rad), 45, 90) : 0;
     let radLang = min.rad - radK.dauer - radL;
     if (radLang < 60) { radLang = Math.max(45, r5(min.rad - radK.dauer)); if (radL) wenig("Wenig Rad-Stunden: keine lockere Ausfahrt unter der Woche"); radL = 0; }
     const rtDeckel = M.renntempo && !erh && !lagerW && klasseA && V64.LANG_RT_KLASSE[klasseA] ? V64.LANG_RT_KLASSE[klasseA][phase] || null : null;        // halbdistanz-lang-1.1: Renntempo-Ausfahrt der Klasse
-    radLang = r15(Math.min(radLang, LANG.rad, rtDeckel || Infinity));
+    // langdistanz-1.0: längere Lange Ausfahrt in den letzten Belastungswochen vor dem Taper
+    const aRennen = (c.rennen || []).filter((r) => r && r.prio === "A" && r.date >= woche).sort((x, y) => x.date.localeCompare(y.date))[0];
+    const wBis = aRennen ? Math.round((T(montag(aRennen.date)) - T(woche)) / 6048e5) : null;
+    const zielL = !erh && !taper && !lagerW && wBis != null ? V64.langZiel(klasseA, phase, wBis) : null;
+    if (zielL && radLang < zielL) {
+      const holen = Math.min(Math.max(0, radL - 45), zielL - radLang); radL -= holen; radLang += holen;
+      radLang += Math.min(30, zielL - radLang);
+      hinweise.push(`Lange Ausfahrt ${ZEIT.min(r15(radLang))}: Vorbereitung auf die Langdistanz (Rennwoche in ${wBis} Wochen) – die lockere Ausfahrt unter der Woche ist entsprechend kürzer`);
+    }
+    radLang = r15(Math.min(radLang, Math.max(LANG.rad, zielL || 0), rtDeckel || Infinity));
     let rest = min.rad - radK.dauer - radL - radLang;
     if (rest >= 15 && radL) { const plus = Math.min(rest, (lagerW ? 150 : 120) - radL); radL = r5(radL + plus); rest -= plus; }
     let radMo = 0;
@@ -949,6 +977,8 @@
     else if (KR && KR.entfaellt && !c.erholung) hinweise.push(KR.aufbau ? `Nach der ${GW}: die ohnehin geplante Erholungswoche entfällt – du hattest schon zwei lockere Wochen. Etwas weniger Umfang, Belastung Schritt für Schritt wieder aufbauen; der Zyklus beginnt hier neu`
       : `Nach der ${GW}: die ohnehin geplante Erholungswoche entfällt – du hattest schon lockere Wochen. Etwas weniger Umfang, dann wieder nach Plan`);
     else if (KR && KR.aufbau && !c.erholung) hinweise.push(`Nach der ${GW}: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen`);
+    // erholung-ist-1.0: die Vorwoche war tatsächlich schon leicht – die geplante Erholungswoche entfällt
+    if (c.leicht && !c.erholung) hinweise.push(`Die geplante Erholungswoche entfällt: die Vorwoche hatte mit ${ZEIT.std(c.leicht.ist)} statt ${ZEIT.std(c.leicht.soll)} schon leichten Umfang. Diese Woche mit etwas weniger Umfang wieder aufbauen`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
     const tests = (c.tests || []).filter((t) => t && t.date >= woche && t.date <= add(woche, 6) && !t.done).sort((a, b) => a.date.localeCompare(b.date));
