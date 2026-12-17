@@ -80,8 +80,8 @@ test("rueckkehr-coach-1.0: in der Rückkehrwoche holt der Coach nichts nach und 
   const V83 = require("../js/v83.js"), V64 = require("../js/v64.js");
   assert.equal(V83.VERSIONS.rueckkehr, "rueckkehr-coach-1.0");
   const c = R("js/v83.js"), u = R("js/v83-ui.js"), k = R("js/v64-ui.js");
-  assert.match(c, /const g = krankNah \|\| rueck \? null : g0;/);
-  assert.match(c, /const WB = !krankNah && !rueck && L\.woche/);
+  assert.match(c, /const g = krankNah \|\| rueck( \|\| pauseN)? \? null : g0;/);   // V9.99.112: pause-kein-aufholen-1.0 kommt dazu
+  assert.match(c, /const WB = !krankNah && !rueck( && !pauseN)? && L\.woche/);
   assert.match(c, /holt der Coach nichts nach, die Rückkehrwoche bleibt locker/);
   assert.match(u, /rueckkehr: k\.rueckkehr && \(k\.rueckkehr\.erholung \|\| k\.rueckkehr\.aktuell\) \? k\.rueckkehr\.grund : null/);
   assert.match(k, /rueckkehr: krankW \? \{ grund: krankW\.grund \|\| "krank", erholung: !!krankW\.erholung/);

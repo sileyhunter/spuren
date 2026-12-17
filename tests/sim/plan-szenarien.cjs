@@ -425,6 +425,82 @@ async function leichteVorwoche(id, name, ausgelassen) {
   return zeile(id, "H Rhythmus nach Ist", name, ausgelassen ? "war die Vorwoche tatsächlich leicht (unter drei Vierteln), entfällt die geplante Erholungswoche; der Umfang steigt höchstens um 10 % gegenüber der wirklichen Vorwoche"
       : "war die Vorwoche wie geplant, bleibt die Erholungswoche", `Vorwoche ${ist.toFixed(1)} h (Plan ${P.stunden(vor).toFixed(1)} h) → ${P.stunden(w).toFixed(1)} h, Erholung ${w.erh ? "bleibt" : "entfällt"}`, `${liste([vor, w])}`, m, { sim });
 }
+/** V9.99.112 pause-kein-aufholen-1.0 (Silas am 17.12.2026: «was passiert, wenn ich heute nicht trainiere?»): ein oder mehrere Tage ausgelassen (ganz, oder nur die lange Einheit), am Morgen danach prüft der Coach.
+ *  Erwartung: nie still ändern; nach zwei geplanten Trainingstagen in Folge ohne Aktivität kein Aufholen, nur der Hinweis; sonst höchstens Vorschläge, die angenommen die Regeln einhalten und die Woche
+ *  (Gemachtes + Rest) nicht über Mein Plan heben. */
+async function nichtTrainiert(id, name, tag, tage, opt) {
+  opt = opt || {};
+  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]), m = [], mo = P.montag(tag), danach = addDays(tag, tage);
+  await spiele(sim, START, addDays(tag, -1));
+  const geplant = P.wochenListe(sim, mo, 2), geplantH = P.stunden(geplant[0]);
+  const tpl = (d) => geplant[0].tage.find((t) => t.date === d);
+  const aus = opt.nurLang ? (d, E) => E.filter((e) => e.art !== "lang" && e.art !== "mobility" && e.sport !== "kraft").map((e) => ({ sport: e.sport, min: e.dauer, tss: Math.round(e.dauer * 0.8) })) : () => [];
+  for (let i = 0; i < tage; i++) await sim.tag(addDays(tag, i), { ausfuehren: aus, ampel: () => null });
+  const info = await sim.tag(danach, { ausfuehren: () => [], ampel: () => null });
+  const R = sim.win.V83UI.pruefen(), anl = info.coach.map((p) => p.anlass);
+  const vorAuto = P.wochenListe(sim, mo, 2), still = await sim.win.V83UI.autoAnnehmen(); sim.S.neu();
+  const u = unterschied(vorAuto, P.wochenListe(sim, mo, 2));
+  if ((still && still.length) || u.weg.length || u.neu.length) m.push({ regel: "I1", schwere: "fehler", woche: mo, text: `der Coach hat still geändert (${(still || []).length} angenommen, ${u.weg.length} weg, ${u.neu.length} neu)` });
+  const trainTage = [];                                                       // geplante Trainingstage in Folge ohne Aktivität (wie die Seite zählt)
+  for (let d = addDays(danach, -1); d >= mo; d = addDays(d, -1)) { const t = tpl(d); const g = (sim.D.activities || []).some((a) => a.date === d); if (g) break; if (t && !t.rennen && t.E.some((e) => ["schwimm", "rad", "lauf"].includes(e.sport))) trainTage.push(d); }
+  const pauseErwartet = trainTage.length >= 2, pauseIst = !!(R && R.pause);
+  if (pauseErwartet !== pauseIst) m.push({ regel: "I2", schwere: "fehler", woche: mo, text: `${trainTage.length} geplante Trainingstage ohne Aktivität: Hinweis «Pause» ${pauseIst ? "da" : "fehlt"}, erwartet ${pauseErwartet ? "ja" : "nein"}` });
+  const aufhol = info.coach.filter((p) => ["umfang", "ausgefallen", "nachholen"].includes(p.anlass));
+  if (pauseErwartet && aufhol.length) m.push({ regel: "I3", schwere: "fehler", woche: mo, text: `nach ${trainTage.length} Tagen ohne Training holt der Coach nach: ${aufhol.map((p) => p.anlass).join(", ")}` });
+  let angenommen = 0;
+  for (let k = 0; k < 4; k++) {
+    const r = sim.win.V83UI.pruefen(), p = r && r.vorschlaege.find((x) => !x.abgelehnt);
+    if (!p) break;
+    const f = await sim.win.V83UI.annehmen(p.id, 0); sim.S.neu();
+    if (f) { m.push({ regel: "I1", schwere: "fehler", woche: mo, text: `Annehmen schlug fehl: ${f}` }); break; }
+    angenommen++;
+  }
+  const nach = P.wochenListe(sim, mo, 3);
+  m.push(...P.pruefeVerteilung(nach, { koppel: false }), ...P.pruefeStabil(nach));
+  const gemacht = (sim.D.activities || []).filter((a) => a.date >= mo && a.date <= addDays(mo, 6)).reduce((x, a) => x + (a.dur || 0), 0) / 3600;
+  const rest = nach[0].tage.filter((t) => t.date >= danach).reduce((x, t) => x + t.E.reduce((y, e) => y + e.dauer, 0), 0) / 60;
+  if (gemacht + rest > geplantH + 0.6) m.push({ regel: "I4", schwere: "fehler", woche: mo, text: `Gemachtes ${gemacht.toFixed(1)} h + Rest ${rest.toFixed(1)} h = ${(gemacht + rest).toFixed(1)} h, über Mein Plan (${geplantH.toFixed(1)} h)` });
+  if (opt.erholung) {                                                         // «Woche anpassen?»-Weg: der Rest der Woche wie eine Erholungswoche
+    const f = await sim.aendern(mo, { art: "erholung" }); if (f) m.push({ regel: "I1", schwere: "fehler", woche: mo, text: `Erholung rechnen schlug fehl: ${f}` });
+    const e2 = P.wochenListe(sim, mo, 3), restE = e2[0].tage.filter((t) => t.date >= danach).reduce((x, t) => x + t.E.reduce((y, e) => y + e.dauer, 0), 0) / 60;
+    if (e2[0].tage.some((t) => t.date >= danach && t.E.some((e) => P.LAND(e) && e.stufe === "hart"))) m.push({ regel: "I5", schwere: "fehler", woche: mo, text: "nach drei Vorsichtstagen bleibt eine harte Landeinheit im Rest der Woche" });
+    if (restE > rest + 0.1) m.push({ regel: "I5", schwere: "fehler", woche: mo, text: `Erholung rechnet den Rest länger (${restE.toFixed(1)} h statt ${rest.toFixed(1)} h)` });
+    m.push(...P.pruefeVerteilung(e2, { koppel: false }), ...P.pruefeStabil(e2));
+  }
+  return zeile(id, "I Nicht trainiert", name, opt.erwartung || "der Coach ändert nichts still; nach zwei geplanten Trainingstagen ohne Aktivität holt er nichts nach (Hinweis); sonst nur Vorschläge, die die Regeln einhalten und die Woche nicht über Mein Plan heben",
+    `${trainTage.length} geplante Trainingstage ohne Aktivität; Vorschläge: ${anl.join(", ") || "keine"}; Hinweis «Pause»: ${pauseIst ? "ja" : "nein"}; angenommen ${angenommen}; Gemachtes + Rest ${(gemacht + rest).toFixed(1)} h von ${geplantH.toFixed(1)} h`, `${liste(geplant)}`, m, { sim });
+}
+/** V9.99.112 checkin-wirkung (Silas am 17.12.2026: «bei enduco wird beim Check-in angepasst – kann die Seite das auch?»): was ein Check-in am Plan ändert.
+ *  J1 sehr schlechte Werte + Ja zur Ampel → nur die harte Einheit des Tages wird locker; J2 Schmerz an Wade/Achilles → Coach schlägt vor (nie still), nach Ja sind die Läufe der nächsten Tage locker;
+ *  J3 drei schlechte Morgen in Folge → «Woche anpassen?» und der Rest der Woche wird leichter; J4 Krankheitszeichen → Ruhetag, danach wird nichts nachgeholt. */
+const SCHLECHT = { schlaf: 7, muede: 7, muskel: 6, stress: 7 };
+async function checkinWirkung(id, name, tage, opt) {
+  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]), m = [];
+  if (opt.hart) {                                                             // erster Tag ab dem 26.1. mit einer harten Landeinheit (Di bis Do), die folgenden Tage hängen daran
+    await spiele(sim, START, "2027-01-24");
+    const W0 = P.wochenListe(sim, "2027-01-25", 1)[0], t0 = W0.tage.find((t) => t.wt >= 2 && t.wt <= 4 && t.E.some((e) => P.LAND(e) && e.stufe === "hart"));
+    if (!t0) return zeile(id, "J Check-in", name, opt.erwartung, "keine harte Landeinheit Di bis Do in der Testwoche", "", [{ regel: "J0", schwere: "fehler", woche: "2027-01-25", text: "Testwoche ohne harte Einheit Di bis Do" }], { sim });
+    tage = tage.map((_, i) => addDays(t0.date, i));
+  }
+  const d0 = tage[0], mo = P.montag(d0);
+  await spiele(sim, opt.hart ? "2027-01-25" : START, addDays(d0, -1));
+  const vor = P.wochenListe(sim, mo, 3), tpl0 = (W, d) => W[0].tage.find((t) => t.date === d);
+  const nehmen = [];
+  let letzte = null;
+  for (const d of tage) {
+    const info = await sim.tag(d, { checkin: () => ({ wahl: opt.wahl || SCHLECHT, extra: opt.extra || {} }), ampel: () => "akzeptieren", ausfuehren: () => [],
+      coach: (dd, vorschlaege) => (opt.coachJa ? vorschlaege.filter((p) => p.anlass === opt.coachJa).map((p) => p.id) : []) });
+    letzte = info; nehmen.push(info.coach.map((p) => p.anlass).join("+") || "–");
+  }
+  const nach = P.wochenListe(sim, mo, 3);
+  const aend = [];
+  for (const t of nach[0].tage) { const v = tpl0(vor, t.date); const a = (v ? v.E : []).map((e) => `${e.sport}${e.id}${e.dauer}`).join("+"), b = t.E.map((e) => `${e.sport}${e.id}${e.dauer}`).join("+"); if (a !== b) aend.push(`${t.date.slice(5)} ${a || "-"} → ${b || "-"}`); }
+  m.push(...P.pruefeVerteilung(nach, { koppel: false }), ...P.pruefeStabil(nach));
+  const tDay = tpl0(nach, d0), tVor = tpl0(vor, d0), hartVor = tVor.E.some((e) => P.LAND(e) && e.stufe === "hart"), hartNach = tDay.E.some((e) => P.LAND(e) && e.stufe === "hart");
+  if (opt.pruefe) m.push(...(await opt.pruefe({ sim, vor, nach, mo, d0, tage, aend, hartVor, hartNach, letzte, nehmen, add: (regel, text) => m.push({ regel, schwere: "fehler", woche: mo, text }) }) || []));
+  if (P.stunden(nach[0]) > P.stunden(vor[0]) + 0.3) m.push({ regel: "J0", schwere: "fehler", woche: mo, text: `der Check-in macht die Woche länger (${P.stunden(vor[0]).toFixed(1)} → ${P.stunden(nach[0]).toFixed(1)} h)` });
+  return zeile(id, "J Check-in", name, opt.erwartung, `${tage.length} Check-in(s); Coach-Vorschläge je Tag: ${nehmen.join(" | ")}; geänderte Tage: ${aend.length ? aend.join("; ") : "keine"}; Woche ${P.stunden(vor[0]).toFixed(1)} → ${P.stunden(nach[0]).toFixed(1)} h`, `${liste(vor)}`, m, { sim });
+}
 const eigenesSchwimmen = (tag, min) => (sim, mo) => sim.aendern(mo, { art: "hinzufuegen", date: tag, einheit: { vorlage: "schwimm_locker", dauer: min, quelle: "eigen" } });
 const ketteMax = (n, text) => (vor, nach, mo) => (schwimmKette(nach) > n ? [{ regel: "G1", schwere: "fehler", woche: mo, text: `${text}: ${schwimmKette(nach)} Schwimmtage hintereinander (${schwimmTage(nach)})` }] : []);
 
@@ -461,6 +537,29 @@ const ALLE = [
     return sim.aendern(mo, { art: "dauer", date: e.date, uid: e.uid, dauer: 120 }); }, (vor, nach, mo) => (P.stunden(vor) - P.stunden(nach) > 1.1 ? [{ regel: "G3", schwere: "fehler", woche: mo, text: `Woche schrumpft von ${P.stunden(vor).toFixed(1)} auf ${P.stunden(nach).toFixed(1)} h` }] : [])),
   () => leichteVorwoche("H1", "Vorwoche war leicht (Samstag ausgelassen), danach Erholungswoche geplant", true),
   () => leichteVorwoche("H2", "Vorwoche wie geplant, danach Erholungswoche", false),
+  () => checkinWirkung("J1", "Sehr schlechter Check-in am Tag mit harter Landeinheit, Ja zur Ampel", ["x"], { hart: true, erwartung: "die harte Einheit des Tages wird locker; höchstens zwei Tage ändern sich; Woche nicht länger",
+    pruefe: async (c) => { const m = []; if (c.hartVor && c.hartNach) m.push({ regel: "J1", schwere: "fehler", woche: c.mo, text: "nach Ja zur Ampel bleibt die harte Einheit" }); if (c.aend.length > 2) m.push({ regel: "J1", schwere: "fehler", woche: c.mo, text: `zu viele Tage geändert: ${c.aend.join("; ")}` }); return m; } }),
+  () => checkinWirkung("J2", "Schmerz an Wade/Achilles (deutlich) an einem Tag mit harter Landeinheit, normale Werte", ["x"], { hart: true, wahl: { schlaf: 3, muede: 3, muskel: 3, stress: 3 }, extra: { schmerz: { stufe: "deutlich", ort: ["Achilles/Wade"] } },
+    erwartung: "der Coach schlägt vor (Anlass «schmerz»), ändert nichts still; nach Ja sind die Läufe der nächsten drei Tage locker und nicht länger", coachJa: "schmerz",
+    pruefe: async (c) => { const m = []; if (!c.nehmen.some((x) => x.includes("schmerz"))) m.push({ regel: "J2", schwere: "fehler", woche: c.mo, text: "kein Vorschlag «schmerz» trotz deutlichem Schmerz an der Wade" });
+      for (let i = 0; i < 3; i++) { const t = c.nach[0].tage.find((x) => x.date === addDays(c.d0, i)); if (t && t.E.some((e) => e.sport === "lauf" && (e.stufe === "hart" || e.schluessel))) m.push({ regel: "J2", schwere: "fehler", woche: c.mo, text: `${t.date.slice(5)}: harter Lauf trotz Schmerz` }); } return m; } }),
+  () => checkinWirkung("J3", "Drei schlechte Check-ins in Folge ab dem Tag mit harter Landeinheit, Ja zur Ampel", ["x", "y", "z"], { hart: true, erwartung: "ab dem dritten Tag «Vorsicht» rechnet die Seite den Rest der Woche selbst als Erholungswoche (erholung-auto-1.0): weniger Stunden, keine harte Landeinheit mehr, gesperrte Tage bleiben",
+    pruefe: async (c) => { const m = []; const K = c.sim.S.kontext(c.mo), W = c.sim.win.V74UI; const restVor = c.vor[0].tage.filter((t) => t.date > c.tage[2]).reduce((x, t) => x + t.E.reduce((y, e) => y + e.dauer, 0), 0) / 60;
+      W.erholungKarte(c.tage[2], K); for (let i = 0; i < 60 && W.autoErholungZustand(c.mo) === "laeuft"; i++) await new Promise((r) => setTimeout(r, 25)); c.sim.S.neu();
+      const z = W.autoErholungZustand(c.mo); if (z !== "fertig") m.push({ regel: "J3", schwere: "fehler", woche: c.mo, text: `nach drei Vorsichtstagen rechnet die Seite die Woche nicht um (Zustand: ${z})` });
+      const e2 = P.wochenListe(c.sim, c.mo, 2), rest = e2[0].tage.filter((t) => t.date > c.tage[2]); const restH = rest.reduce((x, t) => x + t.E.reduce((y, e) => y + e.dauer, 0), 0) / 60;
+      const hart = rest.filter((t) => t.E.some((e) => P.LAND(e) && e.stufe === "hart")); if (hart.length) m.push({ regel: "J3", schwere: "fehler", woche: c.mo, text: `nach der Umrechnung bleibt hart: ${hart.map((t) => t.date.slice(5)).join(", ")}` });
+      if (restH > restVor + 0.1) m.push({ regel: "J3", schwere: "fehler", woche: c.mo, text: `Rest der Woche länger statt kürzer (${restVor.toFixed(1)} → ${restH.toFixed(1)} h)` });
+      m.push(...P.pruefeVerteilung(e2, { koppel: false }), ...P.pruefeStabil(e2)); return m; } }),
+  () => checkinWirkung("J4", "Krankheitszeichen im Check-in am Tag mit harter Landeinheit, danach ohne Training", ["x"], { hart: true, wahl: { schlaf: 5, muede: 6, muskel: 5, stress: 4 }, extra: { krank: ["Erkältung"] }, erwartung: "Ruhetag; am Tag danach holt der Coach nichts nach und verlängert nichts",
+    pruefe: async (c) => { const m = []; const t = c.nach[0].tage.find((x) => x.date === c.d0); if (t && t.E.some((e) => P.LAND(e) && (e.stufe === "hart" || e.lang))) m.push({ regel: "J4", schwere: "fehler", woche: c.mo, text: "am Krankheitstag bleibt eine harte oder lange Einheit" });
+      const info = await c.sim.tag(addDays(c.d0, 1), { ausfuehren: () => [], ampel: () => null }); const auf = info.coach.filter((p) => ["umfang", "ausgefallen", "nachholen"].includes(p.anlass)); if (auf.length) m.push({ regel: "J4", schwere: "fehler", woche: c.mo, text: `am Tag nach der Krankheit holt der Coach nach: ${auf.map((p) => p.anlass).join(", ")}` }); return m; } }),
+  () => nichtTrainiert("I1", "Lange Ausfahrt am Samstag ausgelassen (Rest wie geplant)", "2027-01-30", 1, { nurLang: true, erwartung: "kein Doppeln der langen Einheit; nichts still geändert; die Woche bleibt unter Mein Plan" }),
+  () => nichtTrainiert("I2", "Ein lockeres Rad am Mittwoch ausgelassen", "2027-01-27", 1),
+  () => nichtTrainiert("I3", "Zwei Tage hintereinander nichts (Di und Mi)", "2027-01-26", 2),
+  () => nichtTrainiert("I4", "Drei Tage hintereinander nichts (Di bis Do)", "2027-01-26", 3),
+  () => nichtTrainiert("I5", "Eine ganze Woche nichts (Di bis So), Montag danach", "2027-01-26", 6),
+  () => nichtTrainiert("I6", "Drei Tage nichts, danach «Rest der Woche wie Erholung»", "2027-01-26", 3, { erholung: true }),
   () => handAenderung("G4", "Alle Schwimmeinheiten einer Woche gelöscht", "bleibt gelöscht (bewusst), kein heimlicher Ersatz; Rad und Laufen nehmen nur zu, wo die Grenzen es erlauben", async (sim, mo) => {
     const K = sim.S.kontext(mo); for (const e of K.w.tage.flatMap((t) => t.einheiten.map((x) => Object.assign({ date: t.date }, x))).filter((x) => /^schwimm/.test(x.id))) { const f = await sim.aendern(mo, { art: "entfernen", date: e.date, uid: e.uid }); if (f) return f; } return null; },
     (vor, nach, mo) => (nach.min.schwimm > 0 ? [{ regel: "G4", schwere: "fehler", woche: mo, text: `gelöschtes Schwimmen kam zurück (${nach.min.schwimm} min)` }] : [])),

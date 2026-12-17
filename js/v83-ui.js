@@ -84,7 +84,18 @@
     }
     const sk = k0 ? k0.skalen : null;
     let rd = null; try { rd = FK().readiness(C.D.days, C.D.activities, UI().befinden ? UI().befinden() : [], h); } catch (e) { console.error(e); }      // V9.52.0: Tagesform aus der Bereitschaft von heute
-    const L = { heute: h, tage, days: C.D.days || [], readiness: rd, skalen: sk, ampelHeute: V74UI() && V74UI().live ? V74UI().live() : null, aktivitaeten: akt,
+    // V9.99.112 pause-kein-aufholen-1.0: geplante Trainingstage in Folge ab gestern, an denen keine einzige Aktivität steht (Tage ohne geplante Einheit, im Status, Urlaub und Lager zählen nicht und brechen die Reihe nicht)
+    let pause = null;
+    if (!(C.D.activities || []).some((a) => a && a.date === h)) {
+      let n = 0, seit = null;
+      for (let i = 1; i <= 7; i++) {
+        const d = V64().addDays(h, -i), k = K(V64().montag(d)), t = k && k.w ? (k.w.tage || []).find((x) => x.date === d) : null;
+        if ((C.D.activities || []).some((a) => a && a.date === d)) break;
+        if (t && !t.rennen && !t.gesperrt && (t.einheiten || []).some((e) => ["schwimm", "rad", "lauf"].includes(e.sport))) { n++; seit = d; }
+      }
+      if (n) pause = { tage: n, seit };
+    }
+    const L = { heute: h, tage, days: C.D.days || [], readiness: rd, pause, skalen: sk, ampelHeute: V74UI() && V74UI().live ? V74UI().live() : null, aktivitaeten: akt,
       entscheide: [...U.entscheide().values()], enduco_bis: (C.D.config && C.D.config.enduco_bis) || null, reaktion: null, woche,
       befinden: UI().befinden ? UI().befinden().filter((b) => b && b.date >= V64().addDays(h, -6) && b.date <= h) : [],
       laufKm: (e) => { try { return V64().kmSchaetzung ? V64().kmSchaetzung(e, sk) : null; } catch (err) { return null; } } };
@@ -291,7 +302,7 @@
     const R = U.pruefen();
     if (R) U.autoAnnehmen().catch((e) => console.error(e));
     const Z = R ? R.vorschlaege.filter((p) => !still(p)) : [];
-    const kern = (R ? (R.leichter || []).map((x) => leichterHTML(x, true)).join("") : "") + (Z.length ? Z.map(vorschlagHTML).join("") : ""), ok = zuletztHTML();
+    const kern = (R && R.pause ? `<p class="co-hinweis">${esc(R.pause.text)}</p>` : "") + (R ? (R.leichter || []).map((x) => leichterHTML(x, true)).join("") : "") + (Z.length ? Z.map(vorschlagHTML).join("") : ""), ok = zuletztHTML();
     if (!kern && !ok) { box.innerHTML = ""; if (card) card.hidden = true; return; }
     box.innerHTML = `${kern}${ok}<p id="co-status" class="warn-t" role="status" hidden></p>`;
     if (card) card.hidden = false;

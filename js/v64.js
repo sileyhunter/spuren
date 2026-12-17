@@ -539,6 +539,12 @@
     const e = { id, sport: b.sport, titel: b.titel, art: b.art, dauer: Math.round(dauer), teile, minuten, ablauf, zweck: b.zweck,
       quellen: b.quellen.slice(), wissen: b.wissen, kurz: !!oo.kurz, schluessel: b.art === "schluessel" };
     if (abc) { e.abc = abc; if (!e.quellen.includes("mcgowan2015")) e.quellen.push("mcgowan2015"); }
+    // V9.99.112 titel-wdh-1.0 (Prüfung der geplanten Einheiten am 17.12.2026): die gekürzte Fassung («kurz», Erholungs-, Taper- und kurze Tage) hat weniger Wiederholungen – der Titel sagt es jetzt auch
+    // («Tempo 3 × 15 min» wurde zu 2 × 15 min, hiess aber weiter 3 ×; bei einer Wiederholung: «Tempo 15 min»). Nur Bausteine mit `wdh` und «N × M min» im Titel.
+    if (typeof b.wdh === "function") {
+      const n = b.wdh.call(b, oo), m = /^(.*?)(\d+) × (\d+) min(.*)$/.exec(b.titel || "");
+      if (m && isNum(n) && n >= 1 && n !== +m[2]) e.titel = n === 1 ? `${m[1]}${m[3]} min${m[4]}` : `${m[1]}${n} × ${m[3]} min${m[4]}`;
+    }
     if (typeof b.stufen === "function") e.stufen = b.stufen.call(b, oo);          // V9.62.0 stufentest-vorlage-1.0: Stufen mit Zielwert und Laktat-Marke (Profil, Einheit-Seite, Export)
     // V9.21.0 fatmax-woche-1.0: die lockere Rad-Ausfahrt (Vorlage bleibt «rad_locker», damit Verlängern, Coach und Ersatz sie weiter kennen) mit der Hauptstrecke in FatMax statt breitem Z2
     if (oo.fatmax === true && id === "rad_locker" && isNum(oo.d) && oo.d >= 60) {
