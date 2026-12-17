@@ -143,4 +143,4 @@ Der Parser `tools/notizen.py` liest neben dem Abschnitt «Laktat …:» mit Zeil
 («Gesamter Hauptblock …») zählt nicht. Vorschau und Regeln wie bisher («ln-<Aktivität>-<Minute>», übernommen erst nach Silas' Bestätigung). **Das freie Format wird nur gelesen, wenn `config.notiz_messblock_ab`
 gesetzt ist** (Datum, ab dem Aktivitäten ausgewertet werden; gesetzt nur auf Silas' Ja im Chat, dann beim Einspielen). Grund: Die Notiz der Zwift-Fahrt vom 2.12.2026 hatte dieses Format; der Parser erkannte es nicht,
 darum entstand keine Vorschau – und Silas wollte die Werte selbst eintragen.
-
+- **V9.99.114 «Ansehen» im Testzentrum (`ansehen-stufe-1.0`, 17.12.2026):** «Ansehen» in der Testbibliothek wählt die erste Stufe mit Laktatwert (früher fest Stufe 1: bei Tests mit Einfahrstufen ohne Laktat stand «Stufe undefined»). Eine Stufentest-Vorschau erscheint in der Testbibliothek erst, wenn `D.schwellen` neu gerechnet ist (`python3 -I tools/schwellen.py data.json` oder `migrate_v5.py`); das Nacht-Update tut das nicht von sich aus, also nach dem Eintragen einer Vorschau von Hand ausführen.

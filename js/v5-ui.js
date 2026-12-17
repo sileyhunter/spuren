@@ -385,7 +385,7 @@
       return;
     }
     const t = L.tests.find((x) => x.id === LZ.sel.t); if (!t) return;
-    const p = t.punkte.find((x) => x.nr === LZ.sel.nr) || {};
+    const p = t.punkte.find((x) => x.nr === LZ.sel.nr) || t.punkte.find((x) => x.la != null) || {};   // V9.99.114: fehlt die gewählte Stufe (Stufen ohne Laktat), die erste mit Wert zeigen
     const m = stageMeta(t, p.nr);
     const flags = [t.datenstatus === "vorschau" ? "Vorschau: noch nicht bestätigt" : null, p.hf_tab != null && p.hf != null && Math.abs(p.hf_tab - p.hf) > 3 ? `Puls Tabelle ${p.hf_tab}, FIT ${num(p.hf, 1)} bpm` : null,
       p.x_fit != null && Math.abs(p.x_fit - p.x) > 5 ? `Ist weicht ${num(p.x_fit - p.x)} ${u} vom Soll ab` : null, m && m.entnahme ? `Blutentnahme: ${m.entnahme.art} (${m.entnahme.vor_ende_s} s vor Ende)` : null].filter(Boolean);
@@ -714,7 +714,7 @@
         <button class="btn" data-a="arch" data-id="${esc(r.id)}">${arch.has(r.id) ? "Zurückholen" : "Archivieren"}</button></td></tr>`).join("") || `<tr><td colspan="9">Keine Tests mit diesen Filtern.</td></tr>`);
     $("t-lib").querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", async () => {
       const id = b.dataset.id, r = rows.find((x) => x.id === id);
-      if (b.dataset.a === "show") { LZ.sport = r.sport; if (r.art === "Stufentest") { LZ.shown = Array.from(new Set((LZ.shown || []).concat(id))); LZ.sel = { k: "stufe", t: id, nr: 1 }; } else LZ.sel = { k: "einzel", id }; V.laktat(); $("lz-main").scrollIntoView(weich()); }
+      if (b.dataset.a === "show") { LZ.sport = r.sport; if (r.art === "Stufentest") { LZ.shown = Array.from(new Set((LZ.shown || []).concat(id))); const ersteStufe = ((L.tests.find((x) => x.id === id) || {}).punkte || []).find((p) => p.la != null); LZ.sel = { k: "stufe", t: id, nr: ersteStufe ? ersteStufe.nr : 1 }; } else LZ.sel = { k: "einzel", id }; V.laktat(); $("lz-main").scrollIntoView(weich()); }
       if (b.dataset.a === "dup") V.testEntry.open(null, { vorlageVon: id, sport: r.sport, protokoll: r.prot });
       if (b.dataset.a === "open") V.testEntry.open(id);
       if (b.dataset.a === "conf") {          // V5.9.3 (3c): ganzer Test auf einmal, Abweichungen sichtbar (js/v59.js)
