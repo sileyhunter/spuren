@@ -385,11 +385,15 @@
     const ETN = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen", ski: "Aufstieg" };
     const kachel = (t, w) => `<div class="rn-kachel"><small>${esc(t)}</small><b>${esc(w)}</b></div>`;
     const etappen = r.sport === "triathlon" ? K.etappen : [];
+    /* V9.99.113 rennstrategie-1.0: Zeile «Rennstrategie» (Zielwerte je Teilstrecke und Verpflegung) bei Rennen, die noch kommen */
+    let strategie = "";
+    if (r.date >= heute() && window.RSUI && window.RSUI.kurz) { const k = window.RSUI.kurz(r); if (k) strategie = `<button type="button" class="vp-zeile" data-rn-strategie>${ic("flagge", 18)}<span><b>Rennstrategie</b><small>${esc(k)}</small></span>${ic("weiter", 16)}</button>`; }
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("flagge", 56)}<h2 id="v59-ov-h" tabindex="-1">${esc(r.name)}</h2>
         <p class="sub">${esc(tagLang(r.date))} · ${esc(wann)}</p></div>
       <div class="rn-kacheln">${kachel("Sportart", RN_NAME()[r.sport] || "–")}${kachel("Distanz", distanz)}${kachel("Zielzeit", K.zeit || "–")}${kachel("Priorität", `${r.prio || "B"} · ${RN_PRIO_KURZ[r.prio || "B"] || ""}`)}</div>
       ${etappen.length ? `<ul class="rn-etappen">${etappen.map((e) => `<li>${ic(e.sport, 22)}<b>${esc(ETN[e.sport] || e.sport)}</b><span>${esc(e.text)}</span></li>`).join("")}</ul>` : ""}
       ${K.tempo.length ? `<p class="ek-text">${esc(K.tempo.join(" · "))}</p>` : ""}
+      ${strategie}
       <p class="warn-t" data-pef hidden></p>
       <div class="row"><button type="button" class="btn primary" data-rn-aendern>Rennen ändern ${ic("weiter", 16)}</button></div>
       ${r.prio === "A" ? `<p class="hint">Das Hauptrennen kannst du ändern, aber nicht löschen. Soll es ein anderes sein, setze dort die Priorität neu.</p>` : ""}
@@ -397,6 +401,8 @@
     const zurueck = () => (zur ? zur() : rennenBlatt(i));
     ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = zurueck));
     ov.querySelector("[data-rn-aendern]").onclick = () => rennenEdit(i, rid, zur, null, true);
+    const st = ov.querySelector("[data-rn-strategie]");
+    if (st) st.onclick = () => window.RSUI.blatt(r, () => rennenDetail(i, rid, zur));
     const weg = ov.querySelector("[data-rn-loeschen]");
     if (weg) {
       weg.onclick = async () => {

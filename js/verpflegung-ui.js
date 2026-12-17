@@ -56,6 +56,8 @@
     for (const x of tagEinheiten(addDays(ds, 1))) if (hartLang(x)) return min(x.uhrzeit) != null && ende != null ? (24 * 60 + min(x.uhrzeit) - ende) / 60 : 16;
     return null;
   }
+  U.gewicht = (ds) => (bereit() ? gewicht(ds) : null);          // rennstrategie-1.0: Gewicht und Schweissverlust auch für die Rennstrategie
+  U.schweiss = () => (bereit() ? schweiss() : null);
   /** Empfehlung zu einer Einheit (oder null). */
   U.plan = function (ds, e) {
     if (!bereit() || !e) return null;
