@@ -2,6 +2,9 @@
    kraft-plan-1.1 (Regeln von Silas am 17.11.2026 freigegeben; 1.0 = fester Tag ohne Abstimmung); kraft-plan-1.2 (V8.1): ein automatischer Tag, an dem das
    Krafttraining nur mit Umziehen passt und dabei zwei harte Einheiten an Land an Tage hintereinander schiebt, weicht einem Tag, an dem nichts umziehen muss
    (opt.nurPassend, js/v64-ui.js mitKraft; verfuegbarkeit-1.2):
+   kraft-plan-1.3 (Plan-Fehler 19.12.2026, «Krafttraining verdrängt den langen Lauf»): ein automatischer Tag darf nie dazu führen, dass die Woche mit Kraft schlechter ist als
+   ohne – keine lange Einheit auf einem anderen Tag (oder gestrichen), kein «hart und lang» am selben Tag, höchstens 1 h weniger Wochenzeit (V76.verdraengt). Zuerst Tage, an denen
+   nichts umziehen muss, dann weitere Tage (opt.ausser), sonst fällt das Krafttraining in dieser Woche aus (opt.ausgelassen, Hinweis in der Woche); feste Tage und Ausnahmen bleiben.
    - Termin je Woche aus den Planeinstellungen (pe-kraft: an/aus, Tag automatisch aus den möglichen Tagen oder fest, Uhrzeit, Dauer – Standard 1:30 h –,
      Notiz für die Übungen). Gilt ab der Woche nach dem Speichern wie Start und Basis-Fitness. Ausnahme für eine kommende Woche (pe-kraft-<Montag>):
      auslassen oder ein bestimmter Tag. In der laufenden Woche und an gespeicherten Tagen über Mein Plan.
@@ -20,7 +23,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V76 = { VERSIONS: { kraft: "kraft-plan-1.2" } };
+  const V76 = { VERSIONS: { kraft: "kraft-plan-1.3" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
   const wtNr = (iso) => ((new Date(Date.parse(iso + "T12:00:00Z")).getUTCDay() + 6) % 7) + 1;
@@ -87,6 +90,25 @@
     if (v && isNum(v.min)) { const ueber = tagMin(E) + dauer - v.min; if (ueber > 0) s -= Math.min(80, 30 + Math.ceil(ueber / 15) * 5); }
     return s;
   };
+  /**
+   * kraft-plan-1.3: Verdrängt das Krafttraining in der Woche «mit» etwas aus der Woche «ohne» (beide nach der Verfügbarkeit verteilt, «ohne» ohne Krafttraining)? Antwort: der Grund in Worten
+   * oder null. Verdrängung heisst: eine lange Einheit an Land (je Sportart) liegt auf einem anderen Tag als ohne Kraft oder fehlt, es gibt mehr Tage mit einer harten und einer langen
+   * Einheit an Land oder mit zwei harten Einheiten an Land als ohne Kraft, oder die Woche hat mehr als V76.VERDRAENGT_MIN Minuten (Schwimmen, Rad, Laufen) weniger als ohne Kraft.
+   */
+  V76.VERDRAENGT_MIN = 60;
+  V76.verdraengt = function (ohne, mit) {
+    if (!ohne || !mit || !Array.isArray(ohne.tage) || !Array.isArray(mit.tage)) return null;
+    const lang = (w) => { const o = {}; for (const t of w.tage) for (const e of t.einheiten || []) if (e.art === "lang" && land(e)) o[e.sport] = t.date; return o; };
+    const a = lang(ohne), b = lang(mit), SP = { rad: "Rad", lauf: "Lauf" };
+    for (const sp of Object.keys(a)) if (b[sp] !== a[sp]) return b[sp] ? `lange ${SP[sp]}-Einheit verschoben` : `lange ${SP[sp]}-Einheit entfällt`;
+    const hl = (w) => w.tage.filter((t) => (t.einheiten || []).some((e) => hart(e) && land(e)) && (t.einheiten || []).some((e) => e.art === "lang" && land(e))).length;
+    if (hl(mit) > hl(ohne)) return "hart und lang an Land am selben Tag";
+    const hh = (w) => w.tage.filter((t) => (t.einheiten || []).filter((e) => hart(e) && land(e)).length >= 2).length;   // zwei harte Einheiten an Land an einem Tag (V9.11, Notlösung der Verteilung)
+    if (hh(mit) > hh(ohne)) return "zwei harte Einheiten an Land am selben Tag";
+    const min = (w) => w.tage.reduce((x, t) => x + (t.einheiten || []).filter((e) => ["schwimm", "rad", "lauf"].includes(e.sport)).reduce((y, e) => y + (e.dauer || 0), 0), 0);
+    if (min(ohne) - min(mit) > V76.VERDRAENGT_MIN) return "mehr als 1 h weniger Wochenzeit";
+    return null;
+  };
   /** Passt das eingeplante Krafttraining in die schon verteilte Woche w, ohne dass etwas umziehen muss? (Zeit am Tag laut Verfügbarkeit mit der gekürzten
    *  lockeren Einheit; am Tag danach keine harte Einheit an Land.) Sonst muss die Woche mit dem Krafttraining neu verteilt werden (V66.verteilen). */
   V76.passt = function (w, verf) {
@@ -101,7 +123,8 @@
    * Woche w (V64.woche) mit dem Krafttraining der Woche (kraft-plan-1.1): Tag wählen (automatisch oder fest) und als Einheit eintragen. Den automatischen
    * Tag am besten an der schon verteilten Woche wählen (so steht jede Einheit an ihrem Tag); passt er dort (V76.passt), bleibt die verteilte Woche, sonst
    * wird die Woche mit dem Krafttraining neu verteilt (es belegt seine Zeit, am Tag danach keine harte Einheit an Land, V66.verteilen).
-   * opt = { verf (V66.verfuegbarkeit), haupt (Datum des A-Rennens), tag (automatischer Tag schon gewählt, z. B. an der verteilten Woche) }.
+   * opt = { verf (V66.verfuegbarkeit), haupt (Datum des A-Rennens), tag (automatischer Tag schon gewählt, z. B. an der verteilten Woche), nurPassend, ausser (Daten schon probierter Tage),
+   *   ausgelassen (kraft-plan-1.3: Krafttraining ausfallen lassen) }.
    * Regel 2 (lockere Einheit am Krafttag kürzen, Hinweise) erst nach dem Verteilen: V76.abstimmen.
    * → neue Woche mit w.kraft = { status «geplant»|«aus»|«weg», date, auto, dauer, grund, kurz } und Hinweisen; ohne Termin w selbst.
    */
@@ -134,6 +157,8 @@
     // V7.7 aktivitaet-plan-1.0: nicht am Tag einer Aktivität draussen (der Tag gehört ihr)
     const akt = (i) => !!w.tage[i] && (w.tage[i].einheiten || []).some((e) => e.art === "draussen");
     const moeglich = (i) => { const x = w.tage[i]; return !!x && !x.gesperrt && !testNah(i) && (!fenster || fenster.includes(i)) && !akt(i); };
+    // kraft-plan-1.3: ein automatischer Tag, den die Seite nur mit Verdrängung der langen Einheit (oder mit Verlust von mehr als 1 h) finden würde – das Krafttraining fällt in dieser Woche aus
+    if (t.auto && opt.ausgelassen) { hinweise.push("Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit (kraft-plan-1.3)"); return fertig("weg", "Verdrängung der langen Einheit"); }
     let i = -1;
     if (t.auto && opt.tag) {
       i = w.tage.findIndex((x) => x.date === opt.tag);
@@ -149,7 +174,7 @@
         if (v.quelle === "tag" && !v.kurs && Array.isArray(v.sport)) return false;
         return !(isNum(v.min) && fixMin(k) + dauer > v.min); };
       const K = w.tage.map((x, k) => k).filter((k) => t.tage.includes(wtNr(w.tage[k].date)) && moeglich(k) && !keinTraining(opt.verf ? opt.verf(w.tage[k].date) : null)
-        && grenzeOk(k) && (!opt.nurPassend || passtAm(k)));
+        && grenzeOk(k) && (!opt.nurPassend || passtAm(k)) && !(opt.ausser || []).includes(w.tage[k].date));
       let best = -Infinity;
       for (const k of K) { const s = V76.bewerten(w, k, dauer, opt.verf, t.uhrzeit); if (s > best) { best = s; i = k; } }
       if (i < 0) { hinweise.push("Krafttraining: in dieser Woche kein möglicher Tag (Tests, Verfügbarkeit – Zeit oder gewählte Sportarten – oder Taper) – fällt aus"); return fertig("weg", "kein Tag"); }

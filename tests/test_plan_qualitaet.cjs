@@ -5,7 +5,9 @@
    V9.99.77 (zweite Runde): halbdistanz-lang-1.0 (js/v64.js: Langer Lauf bei Halbdistanz höchstens 120 min) und pause-rueckkehr-1.0 (js/v75.js, js/v75-ui.js, js/v64-ui.js:
    Verletzung und Pause ab 7 Tagen mit sanftem Wiedereinstieg wie nach einer Krankheit).
    V9.99.86 (dritte Runde): halbdistanz-lang-1.1 (Renntempo-Ausfahrt der Halbdistanz höchstens 4 h) und erholung-test-1.0 (js/v64.js: in der Erholungswoche ersetzt der Stufentest die lange Einheit
-   seiner Sportart am Tag danach; nie zwei lange Einheiten an Land an einem Tag). Alles erfunden. */
+   seiner Sportart am Tag danach; nie zwei lange Einheiten an Land an einem Tag).
+   V9.99.115 (Plan-Fehler 19.12.2026, Krafttraining verdrängt den langen Lauf): kraft-plan-1.3 (js/v76.js, js/v64-ui.js) und hartlang-nie-1.0 (js/v66.js) – Szenarien K1/K2 und ein Streutest
+   mit zufälligen Tageswerten. Alles erfunden. */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -227,6 +229,104 @@ test("erholung-test-1.0: im Plan (Rennen in 12 und 20 Wochen) nie zwei lange Ein
   assert.ok(mitTest >= 3, `Erholungswochen mit Rad-/Lauf-Test im Plan (${mitTest})`);
   assert.ok(ersetzt >= 1, `mindestens eine Woche, in der der Test die lange Einheit ersetzt (${ersetzt})`);
   assert.match(R("tests/sim/plan-regeln.cjs"), /V10/, "Regel V10 in der Regelbibliothek");
+});
+
+test("kraft-plan-1.3 und hartlang-nie-1.0: Kennungen und Hinweise stehen im Code", () => {
+  assert.match(R("js/v76.js"), /kraft-plan-1\.3/);
+  assert.match(R("js/v64-ui.js"), /kraft-plan-1\.3/);
+  assert.match(R("js/v66.js"), /hartlang-nie-1\.0/);
+  assert.equal(require("../js/v76.js").VERSIONS.kraft, "kraft-plan-1.3");
+  assert.equal(require("../js/v66.js").VERSIONS.hartlang, "hartlang-nie-1.0");
+  assert.match(R("js/v76.js"), /Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit/);
+  assert.match(R("js/wissen.js"), /kraft-plan-1\.3/, "Wissen-Kapitel Krafttraining nennt die neue Kennung");
+});
+
+test("V76.verdraengt: lange Einheit auf anderem Tag, hart und lang am selben Tag, zwei harte am selben Tag, mehr als 1 h weniger – sonst null", () => {
+  const V76 = require("../js/v76.js");
+  const E = (sport, art, dauer, schluessel) => ({ sport, art, dauer, schluessel: !!schluessel, titel: art });
+  const woche = (...tage) => ({ tage: tage.map((einheiten, i) => ({ date: `2027-01-${String(4 + i).padStart(2, "0")}`, einheiten })) });
+  const ohne = woche([], [E("lauf", "schluessel", 50, true)], [], [], [E("rad", "locker", 90)], [E("rad", "lang", 180)], [E("lauf", "lang", 90)]);
+  assert.equal(V76.verdraengt(ohne, ohne), null, "dieselbe Woche: nichts verdrängt");
+  const kraft = E("kraft", "kraft", 90);
+  const gleich = woche([], [E("lauf", "schluessel", 50, true)], [kraft], [], [E("rad", "locker", 90)], [E("rad", "lang", 180)], [E("lauf", "lang", 90)]);
+  assert.equal(V76.verdraengt(ohne, gleich), null, "Kraft an einem freien Tag: nichts verdrängt");
+  const verlegt = woche([], [E("lauf", "schluessel", 50, true), E("lauf", "lang", 90)], [], [], [E("rad", "locker", 90)], [E("rad", "lang", 180)], [kraft]);
+  assert.match(V76.verdraengt(ohne, verlegt), /lange Lauf-Einheit verschoben/);
+  const weg = woche([], [E("lauf", "schluessel", 50, true)], [], [], [E("rad", "locker", 90)], [E("rad", "lang", 180), E("lauf", "koppel", 20)], [kraft]);
+  assert.match(V76.verdraengt(ohne, weg), /lange Lauf-Einheit entfällt/);
+  // hart und lang am selben Tag nur dann ein Grund, wenn die lange Einheit sonst auf ihrem Tag bleibt (zweite Sportart)
+  const ohne2 = woche([], [E("lauf", "schluessel", 50, true)], [], [E("rad", "locker", 60)], [], [E("rad", "lang", 180)], []);
+  const mit2 = woche([], [E("lauf", "schluessel", 50, true)], [], [E("rad", "locker", 60)], [E("rad", "schluessel", 60, true)], [E("rad", "lang", 180)], []);
+  assert.equal(V76.verdraengt(ohne2, mit2), null, "hart neben lang: nur am selben Tag zählt");
+  const mit3 = woche([], [E("lauf", "schluessel", 50, true)], [], [E("rad", "locker", 60)], [], [E("rad", "lang", 180), E("lauf", "schluessel", 40, true)], []);
+  assert.equal(V76.verdraengt(ohne2, mit3), "hart und lang an Land am selben Tag");
+  // zwei harte Einheiten an Land am selben Tag (Kraft schiebt die zweite Schlüsseleinheit dazu): ein Grund; steht das Paar schon ohne Kraft so, nicht
+  const mit4 = woche([], [E("lauf", "schluessel", 50, true), E("rad", "schluessel", 60, true)], [kraft], [], [E("rad", "locker", 60)], [E("rad", "lang", 180)], [E("lauf", "lang", 90)]);
+  assert.equal(V76.verdraengt(ohne, mit4), "zwei harte Einheiten an Land am selben Tag");
+  const ohne4 = woche([], [E("lauf", "schluessel", 50, true), E("rad", "schluessel", 60, true)], [], [], [E("rad", "locker", 60)], [E("rad", "lang", 180)], [E("lauf", "lang", 90)]);
+  assert.equal(V76.verdraengt(ohne4, mit4), null, "dasselbe Paar steht auch ohne Kraft am selben Tag: kein neuer Grund");
+  // Wochenzeit: mehr als 60 min weniger
+  const kurz = woche([], [E("lauf", "schluessel", 50, true)], [kraft], [], [E("rad", "locker", 20)], [E("rad", "lang", 180)], [E("lauf", "lang", 90)]);
+  assert.equal(V76.verdraengt(ohne, kurz), "mehr als 1 h weniger Wochenzeit");
+  const knapp1h = woche([], [E("lauf", "schluessel", 50, true)], [kraft], [], [E("rad", "locker", 30)], [E("rad", "lang", 180)], [E("lauf", "lang", 90)]);
+  assert.equal(V76.verdraengt(ohne, knapp1h), null, "genau 1 h weniger ist erlaubt");
+  assert.equal(V76.verdraengt(null, ohne), null);
+});
+
+test("K1/K2 (Gegenprobe): der Fehler vom 4.1.2027 ist weg – hart und lang nie am selben Tag, Kraft verdrängt keinen langen Lauf, Hinweise stehen in den Wochen", async () => {
+  const Z = await S.laufen({ nur: ["K1", "K2"] });
+  assert.deepEqual(Z.map((z) => z.id).sort(), ["K1", "K2"]);
+  for (const z of Z) assert.equal(z.meldungen.filter((m) => m.schwere === "fehler").length, 0, `${z.id}: ${z.meldungen.slice(0, 4).map((m) => m.text).join("; ")}`);
+  // dasselbe Muster mit der Seite von vorher: Kraft auf dem Sonntag, der lange Lauf auf dem Dienstag neben dem harten Lauf – hier nachgeprüft über die Wochenliste
+  const sim = S.simMit([S.rennen(22, "A", "halb", "Halbdistanz")]);
+  await S.kraftAuto90(sim); await S.langTage(sim);
+  S.tageswerte(sim, "2027-01-04", [[2, 240, null], [3, 75, ["schwimm"]], [5, 150, ["schwimm"]], [6, 195, null], [7, 90, null]]);
+  const [w] = P.wochenListe(sim, "2027-01-04", 1);
+  assert.equal(P.pruefeVerteilung([w], {}).filter((m) => m.regel === "V2").length, 0, "V2 in der Woche vom 4.1.");
+  const kraftDa = w.tage.some((t) => t.E.some((e) => e.sport === "kraft"));
+  assert.ok(kraftDa || (w.hinweise || []).some((h) => /Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit/.test(h)), "Kraft steht in der Woche oder fällt mit Hinweis aus");
+});
+
+test("Streutest (hartlang-nie-1.0, kraft-plan-1.3): 100 zufällige Tageswert-Muster × 12 Wochen, mit und ohne Krafttraining – nie hart und lang am selben Tag, nie drei Läufe am Tag, harte Tage hintereinander nur mit Meldung", async () => {
+  const MUSTER = 100, WOCHEN = 12, VON = "2027-01-04";
+  const Z = { V2: 0, V4: 0, V1still: 0, V1: 0, locker: 0, verschoben: 0, ausgelassen: 0 }, bsp = [];
+  const MELDUNG_V1 = /Harte Einheiten an zwei Tagen hintereinander|zwei harte Einheiten an einem Tag/;
+  for (const mitKraft of [false, true]) {
+    const sim = S.simMit([S.rennen(30, "A", "halb", "Halbdistanz")]);
+    if (mitKraft) await S.kraftAuto90(sim);
+    await S.langTage(sim);
+    let z = 12345;                                                                    // fester Zufall: derselbe Lauf bei jedem Test
+    const zufall = () => { z = (Math.imul(z, 1664525) + 1013904223) >>> 0; return z / 4294967296; };
+    for (let m = 0; m < MUSTER; m++) {
+      sim.D.plan_verfuegbarkeit = [];
+      for (let k = 0; k < WOCHEN; k++) {
+        const w = [];
+        for (let wt = 1; wt <= 7; wt++) {                                             // Zeit 0–360 min je Tag; einzelne Tage nur Schwimmen oder nur Rad/Lauf
+          const r = zufall(), min = Math.floor(zufall() * 25) * 15;
+          w.push([wt, min, r < 0.12 ? ["schwimm"] : r < 0.22 ? ["rad", "lauf"] : null]);
+        }
+        S.tageswerte(sim, P.addDays(VON, 7 * k), w);
+      }
+      const W = P.wochenListe(sim, VON, WOCHEN);
+      for (const x of P.pruefeAlles(W, {})) {
+        if (x.schwere !== "fehler") continue;
+        const wk = W.find((q) => q.mo === x.woche);
+        if (x.regel === "V2" || x.regel === "V4") { Z[x.regel]++; if (bsp.length < 5) bsp.push(`${mitKraft ? "mit" : "ohne"} Kraft, Muster ${m}: ${x.regel} ${x.woche} ${x.text}`); }
+        if (x.regel === "V1") { Z.V1++; if (!(wk.hinweise || []).some((h) => MELDUNG_V1.test(h))) { Z.V1still++; if (bsp.length < 5) bsp.push(`${mitKraft ? "mit" : "ohne"} Kraft, Muster ${m}: V1 ohne Meldung ${x.woche} ${x.text}`); } }
+      }
+      for (const wk of W) for (const h of wk.hinweise || []) {
+        if (/locker statt hart \(«.*hartlang-nie-1\.0\)/.test(h)) Z.locker++;
+        if (/verschoben \(hart und lang an Land nie am selben Tag\)/.test(h)) Z.verschoben++;
+        if (/Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit/.test(h)) Z.ausgelassen++;
+      }
+    }
+  }
+  // V9 (Koppellauf) ist mit zufälligen Tageswerten nicht erreichbar (wie «knapp»: nur Hinweis) und V3/A3/A4 hängen an den wild wechselnden Tageswerten – hier gelten V2, V4 und die Meldung bei V1
+  assert.equal(Z.V2, 0, `hart und lang am selben Tag: ${bsp.join(" | ")}`);
+  assert.equal(Z.V4, 0, `drei Läufe an einem Tag: ${bsp.join(" | ")}`);
+  assert.equal(Z.V1still, 0, `harte Tage hintereinander ohne Meldung der Seite: ${bsp.join(" | ")}`);
+  assert.ok(Z.locker >= 10 && Z.verschoben >= 3, `der Nachlauf kam vor (locker ${Z.locker}, verschoben ${Z.verschoben})`);
+  assert.ok(Z.ausgelassen >= 10, `das Krafttraining fiel mit Hinweis aus (${Z.ausgelassen})`);
 });
 
 test("Plan-Szenarien: Werkzeug und Regelbibliothek liegen im Repository, ohne echte Werte", () => {

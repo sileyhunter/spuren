@@ -195,6 +195,23 @@
         const kP2 = D76.einplanen(vw, E75, Object.assign({}, o, { nurPassend: true }));
         if (kP2.kraft && kP2.kraft.status === "geplant") return { roh: D76.einplanen(roh, E75, Object.assign({}, o, { tag: kP2.kraft.date })), v: kP2 };
       }
+      // kraft-plan-1.3 (Plan-Fehler 19.12.2026, «Krafttraining verdrängt den langen Lauf»): ein automatischer Tag, der die lange Einheit auf einen anderen Tag schiebt, «hart und lang»
+      // an einen Tag bringt oder mehr als 1 h Wochenzeit kostet (V76.verdraengt), gilt nicht. Zuerst ein Tag, an dem nichts umziehen muss, dann die nächsten Tage nach Wertung (höchstens
+      // drei) – nur einer, nach dem die Woche nicht schlechter ist als ohne Kraft; gibt es keinen, fällt das Krafttraining in dieser Woche aus (Hinweis in der Woche).
+      if (kP.kraft.auto && D76.verdraengt && D76.verdraengt(vw, v1)) {
+        const probiert = [d], tag = (x) => (x.kraft && x.kraft.status === "geplant" ? x.kraft.date : null);
+        const kN = D76.einplanen(vw, E75, Object.assign({}, o, { nurPassend: true }));
+        if (tag(kN)) return { roh: D76.einplanen(roh, E75, Object.assign({}, o, { tag: tag(kN) })), v: kN };
+        for (let n = 0; n < 3; n++) {
+          const dq = tag(D76.einplanen(vw, E75, Object.assign({}, o, { ausser: probiert })));
+          if (!dq) break;
+          probiert.push(dq);
+          const rq = D76.einplanen(roh, E75, Object.assign({}, o, { tag: dq })), vq = verteilt(rq);
+          if (!D76.verdraengt(vw, vq) && zwei(vq) <= zwei(vw)) return { roh: rq, v: vq };
+        }
+        const aus = Object.assign({}, o, { ausgelassen: true });
+        return { roh: D76.einplanen(roh, E75, aus), v: D76.einplanen(vw, E75, aus) };
+      }
       return { roh: r, v: v1 };
     };
     const abgestimmt = (w) => (window.V76 && window.V76.abstimmen ? window.V76.abstimmen(w, { ctxE }) : w);

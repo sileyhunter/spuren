@@ -51,13 +51,17 @@ test("Keine Sportart zählt wie keine Zeit; zwei freie Tage genügen nicht", () 
   assert.equal(zwei.protokoll.verschoben.length + zwei.protokoll.hinweise.length, 0);
 });
 
-test("Kein sauberer Tag (dichte Woche, flexible Woche mit freiem Wochenende): die Schlüsseleinheiten bleiben, wo sie sind", () => {
+test("Kein sauberer Tag (dichte Woche): die Schlüsseleinheiten bleiben, wo sie sind; flexible Woche mit freiem Wochenende: nichts fällt weg, nie hart und lang am selben Tag (hartlang-nie-1.0)", () => {
   const dicht = lauf(WDICHT, V3);
   assert.deepEqual(ids(dicht)[3], ["rad_vo2"]); assert.deepEqual(ids(dicht)[4], ["lauf_vo2"]);
   assert.ok(!/Wiedereinstieg/.test(JSON.stringify(V66.verteilText(dicht.protokoll))));
   const wochenende = lauf([[], [], [], [], [], [["rad_vo2", 60], ["lauf_vo2", 50]], [["rad_lang", 150]]], [frei(0), frei(0), frei(0), frei(0), frei(0), frei(300), frei(300)]);
   const alle = ids(wochenende).flat();
-  assert.ok(alle.includes("rad_vo2") && alle.includes("lauf_vo2") && alle.includes("rad_lang"), "nichts fällt weg: " + JSON.stringify(ids(wochenende)));
+  // V9.99.115 hartlang-nie-1.0 (Silas 19.12.2026: hart und lang an Land nie am selben Tag, auch nicht als Notlösung): mit nur zwei freien Tagen steht eine der beiden harten Einheiten locker (statt hart)
+  // neben der langen – nichts fällt weg, nie hart und lang an einem Tag, die Meldung nennt es
+  assert.ok(alle.includes("rad_vo2") && alle.includes("rad_lang") && wochenende.tage.some((t) => t.einheiten.some((e) => e.statt === "lauf_vo2")), "nichts fällt weg: " + JSON.stringify(ids(wochenende)));
+  for (const t of wochenende.tage) assert.ok(!(t.einheiten.some(hartLand) && t.einheiten.some((e) => e.art === "lang" && (e.sport === "rad" || e.sport === "lauf"))), "nie hart und lang am selben Tag: " + JSON.stringify(ids(wochenende)));
+  assert.match(JSON.stringify(V66.verteilText(wochenende.protokoll)), /hart und lang an Land nie am selben Tag/);
 });
 
 test("Von Silas gesetzte Einheiten bleiben stehen", () => {

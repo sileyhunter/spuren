@@ -42,7 +42,7 @@
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -734,7 +734,7 @@
     const werktag = (i) => V66.wtNr(T[i].date) <= 5;
     const schwimmTag = (j) => j >= 0 && j < T.length && !!B(j) && B(j).some((x) => x.sport === "schwimm");
     const schwimmKette = (i, e) => { let n = 1; for (let j = i - 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j--) n++; for (let j = i + 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j++) n++; return n; };
-    const regelGrund = (i, e, hartOk, testOk) => {
+    const regelGrund = (i, e, hartOk, testOk, ohneHartLang) => {
       if (!e || e.art === "koppel") return null;
       if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
       if (!testOk) { const g = testGrund(i, e); if (g) return g; }                                                       // V9.73.0 testumfeld-1.0: ruhiges Umfeld um einen Rad-/Lauf-Test
@@ -743,6 +743,11 @@
       // V9.99.110 schwimmkette-1.0 (Silas 16.12.2026: «drei Tage nacheinander Schwimmen macht keinen Sinn»): eine vorgeschlagene Schwimmeinheit setzt die Seite nie so, dass
       // an drei Tagen hintereinander geschwommen wird (zählt auch eigene und von Hand verschobene Einheiten daneben); was von Hand gesetzt ist, bleibt, wie es ist
       if (e.sport === "schwimm" && !istEigen(e) && schwimmKette(i, e) >= 3) return "nie an drei Tagen hintereinander Schwimmen";
+      // V9.99.115 hartlang-nie-1.0 (Plan-Fehler 19.12.2026): eine harte und eine lange Einheit an Land nie am selben Tag – eine Regel, kein Abzug (früher nur −120 in der Wertung,
+      // und als Notlösung kam sie doch vor); was von Hand gesetzt oder fest ist, bleibt, die andere Einheit weicht aus
+      if (!ohneHartLang && land(e) && !istEigen(e) && ((hart(e) && belegt[i].some(langLand)) || (e.art === "lang" && belegt[i].some(hartLand)))) return HARTLANG_GRUND;
+      // V9.99.115 hartlang-nie-1.0 (Streutest 19.12.2026): nie drei Läufe an einem Tag (Koppellauf zählt mit); eigene Einheiten bleiben, wo du sie hingesetzt hast
+      if (e.sport === "lauf" && !istEigen(e) && belegt[i].filter((x) => x.sport === "lauf").length >= 2) return "nie drei Läufe an einem Tag";
       if (!hartOk && hart(e) && belegt[i].some((x) => stoert(x, e))) return "nicht zwei harte Einheiten am Tag";       // wie bisher: gleiche Sportart oder beide an Land; CSS neben hartem Rad ist die übliche Woche
       if (werktag(i) && !handTag(i) && zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";
       return null;
@@ -760,6 +765,7 @@
     // umfeld(i, e) → alle Verstösse, wenn e am Tag i stünde: [{ x (die andere Einheit), j (ihr Tag), grund }]
     const SPN = { rad: "Rad", lauf: "Lauf" };
     const langLand = (x) => !!x && x.art === "lang" && land(x);
+    const HARTLANG_GRUND = "hart und lang an Land nie am selben Tag";
     const umfeld = (i, e) => {
       const out = [], gibt = (j, f) => { const L = B(j); return L ? L.filter((x) => x !== e && f(x)) : []; }, tg = (j) => wtK(datum(j));
       if (!e || e.art === "koppel") return out;
@@ -907,11 +913,22 @@
           }
         }
       }
+      // V9.99.115 hartlang-nie-1.0: eine lange Einheit, die nur wegen einer harten Einheit am Tag nirgends Platz hat, bleibt lang und geht auf den besten Tag (gekürzt, nicht unter die
+      // Mindestdauer) – die harte Einheit weicht dann im Nachlauf unten (verlegen, locker stellen, zuletzt weglassen). Eine lange Einheit entfällt nie wegen dieser Regel.
+      if (p.e.art === "lang" && land(p.e) && !istEigen(p.e)) {
+        const fh = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e, false, false, true);
+        let jx = k ? waehle(p, (j) => fh(j) && erlaubt(j, "lauf") && rest(j) >= p.e.dauer + k.dauer, true) : null;
+        if (jx != null) { setzen(p, jx, p.e, true); continue; }
+        const mm = minDauer(p.e);
+        jx = waehle(p, (j) => fh(j) && rest(j) >= mm, true);
+        const nl = jx == null ? null : rest(jx) >= p.e.dauer ? p.e : kurz(p, jx);
+        if (nl) { setzen(p, jx, nl, false); continue; }
+      }
       // V9.11 tagesregel-1.0 «umbenennen»: eine lange Einheit, die nirgends zu drei Vierteln Platz hat, wird nicht kürzer «lang» genannt – sie heisst dann
       // «Grundlage» (lockere Einheit derselben Sportart) in der Länge, die der beste Tag hergibt; die Frage kommt erst, wenn auch dafür kein Platz ist
       if (p.e.art === "lang" && !istEigen(p.e) && (sp === "rad" || sp === "lauf")) {
         const lk = sp === "rad" ? "rad_locker" : "lauf_locker", Bk = V66.bereich(lk);
-        const freiL = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e, false, true);      // V9.73.0: als «Grundlage» ist sie nicht mehr lang – das Umfeld eines Tests gilt dann nicht
+        const freiL = (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e, false, true, true);      // V9.73.0: als «Grundlage» ist sie nicht mehr lang – das Umfeld eines Tests gilt dann nicht
         const jj = Bk ? waehle(p, (j) => freiL(j) && rest(j) >= Bk.min, true) : null;
         if (jj != null) {
           const d = Math.min(p.e.dauer, Math.floor(rest(jj) / 5) * 5);
@@ -953,6 +970,19 @@
           P.hinweise.push(g === KRAFT_GRUND ? `«${p.e.titel}» am ${wtK(T[p.von].date)}: Beine nach dem Krafttraining 48 h belastet – locker statt hart (kraft-last-1.0)`
             : `«${p.e.titel}» am ${wtK(T[p.von].date)}: neben einer langen Aktivität draussen locker statt hart (aktivitaet-plan-1.0)`);
           if (k) { if (erlaubt(p.von, "lauf") && rest(p.von) >= k.dauer) belegt[p.von].push(k); else P.weg.push({ titel: k.titel, date: T[p.von].date, grund: "gehört zur langen Ausfahrt", id: k.id, dauer: k.dauer, sport: k.sport, tl: tlVon(k) }); }
+          continue;
+        }
+      }
+      // V9.99.115 hartlang-nie-1.0: eine harte Einheit, die nur wegen einer langen Einheit am Tag nirgends Platz hat (nie hart und lang an Land am selben Tag), entfällt nicht, sondern steht
+      // locker (gleiche Dauer, «statt» merkt sie sich) auf dem besten Tag mit Zeit – mit Hinweis; erst wenn auch dafür kein Tag da ist, entfällt sie
+      if (hart(p.e) && land(p.e) && !istEigen(p.e) && !istTest(p.e) && !k) {
+        const lk = V66.einheit({ uid: p.e.uid || "hartlang-locker-" + T[p.von].date, vorlage: sp === "rad" ? "rad_locker" : "lauf_locker", dauer: p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {});
+        const jx = lk && lk.dauer <= p.e.dauer ? waehle({ e: lk, von: p.von }, (j) => erlaubt(j, sp) && !aktTag(j) && !regelGrund(j, lk) && rest(j) >= lk.dauer, true) : null;
+        if (jx != null) {
+          if (ORD.has(p.e)) ORD.set(lk, ORD.get(p.e));
+          lk.statt = p.e.statt || p.e.id;
+          setzen({ e: lk, von: p.von, grund: HARTLANG_GRUND }, jx, lk, false);
+          P.hinweise.push(`«${p.e.titel}» am ${wtK(T[jx].date)}: ${HARTLANG_GRUND} – locker statt hart («${lk.titel}», hartlang-nie-1.0)`);
           continue;
         }
       }
@@ -1181,6 +1211,69 @@
         P.dicht.push({ titel: k.o0.titel, neu: n.titel, id: k.o0.id, sport: k.o0.sport, date: T[j].date, vonDatum: T[k.von].date, von: k.o0.dauer, nach: n.dauer,
           z3: n.dicht.z3, tlVor: Math.round(k.t0), tlNach: Math.round(wahl.f.x) });
         zahl++;
+      }
+    }
+    // V9.99.115 hartlang-nie-1.0 (Plan-Fehler 19.12.2026: «Krafttraining verdrängt den langen Lauf» – danach stand ein harter Lauf mit dem langen Lauf am selben Tag, und der Notweg nahm es
+    // in Kauf): was nach allen Runden noch als harte und lange Einheit an Land am selben Tag steht, wird getrennt – in dieser Reihenfolge: 1. die lange Einheit auf einen anderen Tag, wenn nötig
+    // gekürzt (nicht unter ihre Mindestdauer, drei Viertel), 2. die harte Einheit auf einen anderen Tag (ohne harten Nachbarn, ohne lange Einheit), 3. die harte Einheit am Tag locker (gleiche
+    // Dauer, «statt» merkt sie sich), 4. die harte Einheit weglassen. Jedes Mal steht der Schritt in den Hinweisen der Woche (alt → neu). Eigene, feste und ortsfeste Einheiten bleiben – sind
+    // beide so, bleibt nur der Hinweis.
+    const HL_BEWEGBAR = (e) => VON.has(e) && !istEigen(e) && !istOrtsfest(e) && !istTest(e);
+    const hlVerlegen = (e, i, j, n) => {                                  // e (Tag i) kommt als n an den Tag j; die Meldung bleibt «von dem Tag, an dem die Seite es zuerst hatte → neuer Tag»
+      belegt[i].splice(belegt[i].indexOf(e), 1);
+      const von = VON.get(e), r = WEG.get(e), g0 = P.gekuerzt.find((x) => x.titel === e.titel && x.date === T[i].date && x.nach === e.dauer && !x.dicht && !x.umbenannt);
+      if (n !== e) { VON.set(n, von); if (ORD.has(e)) ORD.set(n, ORD.get(e)); KURZ.set(n, KURZ.get(e) || e); if (r) { WEG.set(n, r); WEG.delete(e); } }
+      if (g0) { g0.date = T[j].date; g0.nach = n.dauer; } else if (n !== e) P.gekuerzt.push({ titel: e.titel, date: T[j].date, von: e.dauer, nach: n.dauer });
+      belegt[j].push(n);
+      const r2 = WEG.get(n);
+      if (r2) { if (j === von) { P.verschoben.splice(P.verschoben.indexOf(r2), 1); WEG.delete(n); } else { r2.nach = T[j].date; r2.grund = HARTLANG_GRUND; } }
+      else if (j !== von) { const x = { titel: n.titel, von: T[von].date, nach: T[j].date, grund: HARTLANG_GRUND }; P.verschoben.push(x); WEG.set(n, x); }
+    };
+    for (let i = 0; i < T.length; i++) {
+      if (T[i].fest) continue;
+      for (let guard = 0; guard < 4; guard++) {
+        const l = belegt[i].find(langLand), h = belegt[i].find((x) => x !== l && hartLand(x));
+        if (!l || !h) break;
+        const kp = l.sport === "rad" ? belegt[i].find((x) => x.art === "koppel") : null;
+        // 1. die lange Einheit (mit ihrem Koppellauf) auf einen anderen Tag, wenn nötig gekürzt
+        if (HL_BEWEGBAR(l)) {
+          const mm = minDauer(l), brauch = (kp ? kp.dauer : 0);
+          const jl = waehle({ e: l, von: VON.get(l) }, (j) => j !== i && erlaubt(j, l.sport) && (!kp || erlaubt(j, "lauf")) && !aktTag(j) && !nachKraft(l, j) && !regelGrund(j, l)
+            && !belegt[j].some((x) => hartLand(x) || langLand(x)) && rest(j) >= mm + brauch, false);
+          if (jl != null) {
+            belegt[i].splice(belegt[i].indexOf(l), 1); const rj = rest(jl) - brauch; belegt[i].push(l);
+            const n = rj >= l.dauer ? l : kuerzer(l, Math.min(l.dauer, rj), opt.o || {});
+            if (n && n.dauer >= mm && n.dauer <= rj) {
+              hlVerlegen(l, i, jl, n);
+              if (kp) { belegt[i].splice(belegt[i].indexOf(kp), 1); belegt[jl].push(kp); }
+              continue;
+            }
+          }
+        }
+        // 2. die harte Einheit auf einen anderen Tag
+        if (HL_BEWEGBAR(h)) {
+          belegt[i].splice(belegt[i].indexOf(h), 1);
+          const jh = waehle({ e: h, von: VON.get(h) }, (j) => j !== i && erlaubt(j, h.sport) && !aktTag(j) && !nachKraft(h, j) && rest(j) >= h.dauer && !hartNebenan(j, h) && !regelGrund(j, h)
+            && !belegt[j].some((x) => hartLand(x) || langLand(x)), false);
+          belegt[i].push(h);
+          if (jh != null) { hlVerlegen(h, i, jh, h); continue; }
+          // 3. die harte Einheit am Tag locker (gleiche Dauer)
+          const lk = V66.einheit({ uid: h.uid || "hartlang-locker-" + T[i].date, vorlage: h.sport === "rad" ? "rad_locker" : "lauf_locker", dauer: h.dauer, quelle: "vorschlag" }, opt.ctxE || {});
+          if (lk && lk.dauer <= h.dauer) {
+            if (ORD.has(h)) ORD.set(lk, ORD.get(h));
+            lk.statt = h.statt || h.id;                                    // steht weiter für die harte Einheit des Vorschlags (Löschen merkt sie sich)
+            VON.set(lk, VON.get(h)); belegt[i][belegt[i].indexOf(h)] = lk;
+            P.hinweise.push(`«${h.titel}» am ${wtK(T[i].date)}: ${HARTLANG_GRUND} – locker statt hart («${lk.titel}», hartlang-nie-1.0)`);
+            continue;
+          }
+          // 4. zuletzt weglassen
+          belegt[i].splice(belegt[i].indexOf(h), 1);
+          const wx = { titel: h.titel, date: T[i].date, grund: `${HARTLANG_GRUND} – für «${l.titel}» kein anderer Tag (hartlang-nie-1.0)`, id: h.id, dauer: h.dauer, sport: h.sport, tl: tlVon(h) };
+          P.weg.push(wx); WEGE.set(wx, { e: h, von: VON.get(h) });
+          continue;
+        }
+        P.hinweise.push(`${TAG_LANG[V66.wtNr(T[i].date) - 1]}: «${h.titel}» und «${l.titel}» – ${HARTLANG_GRUND}; beide stehen fest oder sind von dir gesetzt, die Seite ändert sie nicht`);
+        break;
       }
     }
     // V9.73.0 testumfeld-1.0 – der Check: was um einen Rad-/Lauf-Test nicht ruhig ist und nicht geändert werden konnte (eigene oder feste Einheit, vergangener Tag, Woche davor oder

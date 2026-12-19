@@ -82,6 +82,7 @@
   Garmins Selbsteinschätzung `garmin_selbst` (`tools/notizen.py` `selbst_von`/`selbst_einlesen`, `merge_daily.py`); Check-in befinden-2.1 (Motivation, Schmerzen) in
   `js/v59-logik.js`/`js/v59.js`, Ampel readiness-2.3 in `js/formkurve.js`; harte Einheiten an Land nie an zwei Tagen hintereinander verfuegbarkeit-1.2 (`V66.verteilen`) und
   kraft-plan-1.2 (`V76.einplanen` opt.nurPassend, `mitKraft` in `js/v64-ui.js`)
+- **V9.99.115 (Plan-Fehler 19.12.2026, «Krafttraining verdrängt den langen Lauf»):** kraft-plan-1.3 (`js/v76.js`: `V76.verdraengt`, `V76.VERDRAENGT_MIN`, `einplanen` opt.ausser und opt.ausgelassen; `mitKraft` in `js/v64-ui.js`: nur ein Tag, an dem die Woche mit Kraft nicht schlechter ist als ohne, sonst Kraft aus) und hartlang-nie-1.0 (`js/v66.js`: Regel «hart und lang an Land nie am selben Tag» und «nie drei Läufe an einem Tag» in `regelGrund`, Notweg für lange Einheiten, Nachlauf `hlVerlegen` nach Verdichten, `V66.VERSIONS.hartlang`); Szenarien K1/K2 in `tests/sim/plan-szenarien.cjs`, Streutest in `tests/test_plan_qualitaet.cjs`
 - **V8.1.1 (Verpflegung je Einheit, verpflegung-1.0, Silas' Wunsch vom 18.11.2026, Prompt «Verpflegung je Einheit» von ihm freigegeben):** `js/verpflegung.js` (ohne DOM:
   Produkte aus `garmin_lebensmittel` und den Fueling-Vorlagen `VP.produkte`, Wahl `VP.wahl`, Ziel je Einheit `VP.ziel`, vorher · während · nachher mit Zeitplan und Packliste
   `VP.plan`, Kurzfassung `VP.kurz`, Anpassung je Einheit `VP.eintrag`/`VP.pruefen`/`VP.anpassung`, geplant gegen genommen `VP.vergleich`, Darmtraining `VP.darm`),

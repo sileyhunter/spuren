@@ -504,6 +504,67 @@ async function checkinWirkung(id, name, tage, opt) {
 const eigenesSchwimmen = (tag, min) => (sim, mo) => sim.aendern(mo, { art: "hinzufuegen", date: tag, einheit: { vorlage: "schwimm_locker", dauer: min, quelle: "eigen" } });
 const ketteMax = (n, text) => (vor, nach, mo) => (schwimmKette(nach) > n ? [{ regel: "G1", schwere: "fehler", woche: mo, text: `${text}: ${schwimmKette(nach)} Schwimmtage hintereinander (${schwimmTage(nach)})` }] : []);
 
+/* ================================================================ K  Kraft und lange Einheit, hart und lang (19.12.2026, Plan-Fehler Krafttraining verdrängt den langen Lauf) */
+/** Tageswerte setzen wie die Seite (Verfügbarkeit je Datum): werte = [[Wochentag 1–7, Minuten, Sportarten | null]] für die Woche ab Montag mo. Eine Neuberechnung am Ende. */
+function tageswerte(sim, mo, werte) {
+  for (const [wt, min, sport] of werte) {
+    const e = sim.win.V66.vfEintrag({ date: addDays(mo, wt - 1) }, { min, sport }, new sim.win.Date().toISOString());
+    sim.D.plan_verfuegbarkeit = sim.D.plan_verfuegbarkeit.filter((x) => x.id !== e.id).concat([e]);
+  }
+  sim.S.neu();
+}
+/** Krafttraining automatisch (Mo, Di, Mi, Fr, Sa, So, 90 min) und lange Einheiten (Lauf Do und So, Rad Sa und So) wie in den Einstellungen von Silas (erfundene Werte im Simulator). */
+const kraftAuto90 = (sim) => peSetzen(sim, "pe-kraft", { aktiv: true, modus: "auto", tage: [1, 2, 3, 5, 6, 7], dauer: 90 });
+const langTage = (sim) => peSetzen(sim, "pe-lang", { lauf: [4, 7], rad: [6, 7] });
+/** Tag der langen Einheit je Sportart einer Woche (aus wochenListe), z. B. { lauf: "2027-01-24", rad: "2027-01-23" }. */
+const langTageVon = (w) => { const o = {}; for (const t of w.tage) for (const e of t.E) if (e.lang) o[e.sport] = t.date; return o; };
+
+async function kraftLang() {
+  // Tageswerte der Wochen 4.1. bis 1.2.2027 knapp: Di 240, Mi 75 nur Schwimmen, Fr 150 nur Schwimmen, Sa 195, So 90 (Mo 0, Do 150 nach Standard); dieselben Wochen mit und ohne Kraft
+  const MONTAGE = ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01"], WERTE = [[2, 240, null], [3, 75, ["schwimm"]], [5, 150, ["schwimm"]], [6, 195, null], [7, 90, null]];
+  const bau = async (kraft) => {
+    const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]);
+    if (kraft) await kraftAuto90(sim);
+    await langTage(sim);
+    for (const mo of MONTAGE) tageswerte(sim, mo, WERTE);
+    return sim;
+  };
+  const mit = await bau(true), ohne = await bau(false);
+  const Wm = P.wochenListe(mit, MONTAGE[0], MONTAGE.length), Wo = P.wochenListe(ohne, MONTAGE[0], MONTAGE.length), m = [];
+  m.push(...P.pruefeVerteilung(Wm, { kraft: true }), ...P.pruefeStabil(Wm));
+  // K1: das Krafttraining verdrängt keine lange Einheit auf einen anderen Tag und kostet höchstens 1 h Wochenzeit (sonst fällt es in dieser Woche aus, mit Hinweis)
+  let kraftTage = 0, ausgelassen = 0;
+  Wm.forEach((w, i) => {
+    const a = langTageVon(w), b = langTageVon(Wo[i]);
+    for (const sp of Object.keys(b)) if (a[sp] !== b[sp]) m.push({ regel: "K1", schwere: "fehler", woche: w.mo, text: `lange Einheit ${sp === "lauf" ? "Lauf" : "Rad"} ${b[sp] ? "von " + b[sp].slice(5) : ""} ${a[sp] ? "auf " + a[sp].slice(5) : "entfällt"} (Krafttraining verdrängt sie)` });
+    if (P.stunden(Wo[i]) - P.stunden(w) > 1.01) m.push({ regel: "K1", schwere: "fehler", woche: w.mo, text: `Woche ${P.stunden(w).toFixed(1)} h mit Kraft gegen ${P.stunden(Wo[i]).toFixed(1)} h ohne (mehr als 1 h weniger)` });
+    if (w.tage.some((t) => t.E.some((e) => e.sport === "kraft"))) kraftTage++;
+    else if (w.hinweise.some((h) => /Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung/.test(h))) ausgelassen++;
+  });
+  return zeile("K1", "K Kraft und lange Einheit", "Krafttraining automatisch (90 min) bei knappen Tageswerten (Di 240, Mi/Fr nur Schwimmen, Sa 195, So 90 min)",
+    "das Krafttraining verdrängt keine lange Einheit auf einen anderen Tag, kein «hart und lang am selben Tag», höchstens 1 h weniger Wochenzeit; sonst fällt es in dieser Woche aus (Hinweis in der Woche)",
+    `${kraftTage} Wochen mit Krafttraining, ${ausgelassen} ausgelassen; mit Kraft ${Wm.map((w) => P.stunden(w).toFixed(1)).join("/")} h, ohne ${Wo.map((w) => P.stunden(w).toFixed(1)).join("/")} h`,
+    `${liste(Wm)} (ohne Kraft ${liste(Wo)})`, m, { sim: mit, W: Wm });
+}
+
+async function hartUndLang() {
+  // ohne Krafttraining: am Sonntag nur 30 min Zeit, Do 150 min mit Rad-Schlüsseleinheit und CSS – der lange Lauf (Do/So gewählt) hat nur am Dienstag Platz, wo auch der harte Lauf steht
+  const sim = simMit([rennen(22, "A", "halb", "Halbdistanz")]);
+  await langTage(sim);
+  const MONTAG = "2027-01-25", WERTE = [[2, 240, null], [3, 75, ["schwimm"]], [5, 150, ["schwimm"]], [6, 195, null], [7, 30, null]];
+  tageswerte(sim, MONTAG, WERTE);
+  const W = P.wochenListe(sim, MONTAG, 3), m = [];
+  m.push(...P.pruefeVerteilung(W, {}), ...P.pruefeStabil(W));
+  const w = W[0], ds = w.tage.find((t) => t.E.some((e) => e.lang && e.sport === "lauf")), d2 = w.tage.find((t) => t.E.some((e) => e.lang && e.sport === "lauf") && t.E.some((e) => e.stufe === "hart" && P.LAND(e)));
+  if (!ds) m.push({ regel: "K2", schwere: "fehler", woche: w.mo, text: "der lange Lauf fehlt in der Woche (er wird gekürzt, verlegt oder umbenannt, nie still gestrichen)" });
+  if (d2) m.push({ regel: "K2", schwere: "fehler", woche: w.mo, text: `${d2.date.slice(5)}: harter Lauf und langer Lauf am selben Tag` });
+  // jede Änderung steht in den Hinweisen der Woche (alt → neu)
+  const hl = w.hinweise.filter((h) => /hart und lang/.test(h));
+  return zeile("K2", "K Kraft und lange Einheit", "Hart und lang an Land: nur ein Tag mit Platz für den langen Lauf (So 30 min), ohne Krafttraining",
+    "nie ein harter und ein langer Lauf oder eine harte und eine lange Ausfahrt am selben Tag; geht es nicht anders: die lange Einheit kürzen, dann die harte verlegen oder locker stellen, zuletzt weglassen – jedes Mal mit Hinweis (alt → neu)",
+    `langer Lauf ${ds ? ds.date.slice(5) : "fehlt"}; Hinweise «hart und lang»: ${hl.length}; Woche ${P.stunden(w).toFixed(1)} h`, liste(W), m, { sim, W });
+}
+
 const ALLE = [
   () => aufbau(4, "A1"), () => aufbau(8, "A2"), () => aufbau(12, "A3"), () => aufbau(16, "A4"), () => aufbau(20, "A5"), () => aufbau(26, "A6"), () => aufbau(40, "A7"),
   () => grenzfall("Rennen in 2 Jahren (A, Langdistanz)", "A8", [rennen(104, "A", "lang", "Langdistanz")], 60),
@@ -563,6 +624,7 @@ const ALLE = [
   () => handAenderung("G4", "Alle Schwimmeinheiten einer Woche gelöscht", "bleibt gelöscht (bewusst), kein heimlicher Ersatz; Rad und Laufen nehmen nur zu, wo die Grenzen es erlauben", async (sim, mo) => {
     const K = sim.S.kontext(mo); for (const e of K.w.tage.flatMap((t) => t.einheiten.map((x) => Object.assign({ date: t.date }, x))).filter((x) => /^schwimm/.test(x.id))) { const f = await sim.aendern(mo, { art: "entfernen", date: e.date, uid: e.uid }); if (f) return f; } return null; },
     (vor, nach, mo) => (nach.min.schwimm > 0 ? [{ regel: "G4", schwere: "fehler", woche: mo, text: `gelöschtes Schwimmen kam zurück (${nach.min.schwimm} min)` }] : [])),
+  () => kraftLang(), () => hartUndLang(),
 ];
 
 /** Alle Szenarien laufen lassen → [{ id, gruppe, name, erwartung, ergebnis, ok, meldungen, beleg }] (ohne sim und W). opt.nur = [Kennungen]. */
@@ -579,4 +641,4 @@ async function laufen(opt) {
   return out;
 }
 
-module.exports = { laufen, ALLE, START, sonntagNach, kurzMeld, tageText };
+module.exports = { laufen, ALLE, START, sonntagNach, kurzMeld, tageText, peSetzen, simMit, tageswerte, kraftAuto90, langTage, langTageVon, rennen };

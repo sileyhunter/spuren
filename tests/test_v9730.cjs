@@ -153,7 +153,10 @@ test("Abnahme Simulator: Rad-Stufentest am Do in eine Woche mit harten Einheiten
   assert.ok(!W[2].some(hartW), "Mi: nichts Hartes");
   assert.ok(!W[4].some(hartW), "Fr: nichts Hartes");
   const B = U.bericht();
-  assert.ok(B.zeilen.some((z) => /Rad-Stufentest/.test(z)) && B.zeilen.some((z) => /am Testtag nichts anderes Hartes|am Tag davor|am Tag danach/.test(z)), JSON.stringify(B.zeilen));
+  // V9.99.115 hartlang-nie-1.0: ein Tag ohne harten Nachbarn UND ohne lange Einheit gibt es hier nicht (Sa und So tragen die langen Einheiten, Mo ist frei) – die harte Rad-Einheit steht dann locker
+  // statt hart (nie hart und lang an Land am selben Tag, auch nicht als Notlösung); vorher stand sie am Sonntag neben dem Langen Lauf
+  assert.ok(B.zeilen.some((z) => /Rad-Stufentest/.test(z)) && (B.zeilen.some((z) => /am Testtag nichts anderes Hartes|am Tag davor|am Tag danach/.test(z))
+    || (B.hinweise.some((h) => /hart und lang an Land nie am selben Tag/.test(h)) && B.meldungen.some((m) => /VO2max 4 × 5 min.*locker statt hart/.test(m)))), JSON.stringify(B.zeilen));
   const tid = W[3].find((e) => e.id === "test_rad").uid;
   assert.equal(await U.aendern(W3, { art: "entfernen", date: don, uid: tid }), null); sim.S.neu();
   assert.equal(JSON.stringify(planW(sim, W3).map((L) => L.map((e) => e.id))), vor, "ohne Test steht wieder die ursprüngliche Woche");
@@ -165,7 +168,12 @@ test("Abnahme Simulator: Lauf-Stufentest am Mi → hartes Laufen am Di (Tag davo
   const W = planW(sim, W3);
   assert.ok(W[2].some((e) => e.id === "test_lauf"));
   for (const i of [1, 2, 3]) assert.ok(!W[i].some((e) => hartW(e)), `Tag ${i}: nichts Hartes neben dem Lauf-Test: ` + JSON.stringify(W.map((L) => L.map((e) => e.id))));
-  assert.ok(U.bericht().zeilen.some((z) => /Lauf-Stufentest am Mi: am Tag davor nichts Hartes/.test(z)), JSON.stringify(U.bericht().zeilen));
+  // V9.99.115 hartlang-nie-1.0: das harte Laufen vom Dienstag fand früher am Sonntag neben dem Langen Lauf Platz (hart und lang an Land am selben Tag); jetzt wird es – wie schon bei anderen Wochen mit
+  // Test – durch «Lauf locker» ersetzt, und die Meldung nennt den Grund des Tests
+  const B = U.bericht();
+  assert.ok(B.zeilen.some((z) => /Lauf-Stufentest am Mi: am Tag davor nichts Hartes/.test(z))
+    || B.meldungen.some((m) => /VO2max 5 × 3 min.*(durch «Lauf locker» ersetzt|ersetzt) \(Lauf-Stufentest am Mi: am Tag davor nichts Hartes/.test(m)), JSON.stringify(B.meldungen));
+  for (const t of W) assert.ok(!(t.some(hartW) && t.some((e) => e.art === "lang" && (e.sport === "rad" || e.sport === "lauf"))), "nie hart und lang an Land am selben Tag: " + JSON.stringify(W.map((L) => L.map((e) => e.id))));
 });
 
 test("Kein echter Wert, keine Datei ausser dem Planer geändert; Dokumentation und Cache-Name führen die Version", () => {

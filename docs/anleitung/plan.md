@@ -85,6 +85,12 @@
   hintereinander – beim Verteilen −100 je Seite (Wasser derselben Sportart −20), danach wird eine von zwei benachbarten harten Einheiten auf einen Tag ohne harte oder lange
   Einheit an Land daneben verschoben (Grund «nicht zwei harte Tage hintereinander»); geht das nicht, meldet es die Woche. kraft-plan-1.2: braucht der automatische Krafttag
   ein Neuverteilen, das zwei harte Tage hintereinander ergäbe, nimmt die Seite einen Tag, an dem das Krafttraining ohne Verschieben passt.
+  **kraft-plan-1.3 (V9.99.115, Plan-Fehler 19.12.2026):** der automatische Krafttag darf die Woche nie schlechter machen als ohne Kraft (`V76.verdraengt`): keine lange Einheit an Land auf einem
+  anderen Tag oder gestrichen, nicht mehr Tage mit «hart und lang», nicht mehr Tage mit zwei harten Einheiten an Land, höchstens 1 h weniger Wochenzeit. `mitKraft` probiert zuerst Tage, an denen nichts umziehen muss, dann bis zu drei weitere nach
+  Wertung (`opt.ausser`); sonst fällt das Krafttraining der Woche aus, Hinweis «Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit». Feste Tage und Ausnahmewochen
+  bleiben. **hartlang-nie-1.0:** eine harte und eine lange Einheit an Land stehen nie am selben Tag (Regel in `regelGrund`, auch als Notlösung); findet die lange Einheit nur einen Tag mit einer harten,
+  bleibt sie lang (nicht unter drei Viertel) und der Nachlauf in `V66.verteilen` trennt das Paar: lange Einheit auf anderen Tag, harte auf anderen Tag, harte locker (gleiche Dauer), zuletzt weglassen –
+  jedes Mal mit Hinweis (alt → neu); eigene und feste Einheiten bleiben (nur Hinweis). Dazu «nie drei Läufe an einem Tag».
   **tausch-1.0 (V9.40.0, Silas am 3.12.2026: «plane dies so, dass es Sinn macht»):** findet das Verschieben einer einzelnen harten Einheit keinen Tag (Kurstag, Tag nur für eine Sportart,
   lange Einheiten am Wochenende), tauschen zwei Einheiten derselben Sportart an Land ihre Tage – Schlüsseleinheit gegen eine lockere, auch zwei Tausche zugleich (Rad und Laufen); jeder neue Tag
   gilt wie beim Verschieben (`passtNach`), gewählt wird der Tausch mit den wenigsten harten Tagen nebeneinander, dann dem besten Wochenwert, dann weniger Tauschen; wird es nicht besser, bleibt es
