@@ -42,7 +42,7 @@
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -601,7 +601,7 @@
   const PRIO = (e) => (istTest(e) ? -1 : hart(e) ? 0 : e.art === "lang" ? 1 : e.art === "koppel" ? 3 : 2);   // V9.27: Tests zuerst (sie brauchen den ruhigsten Tag)
   V66.LANG_UMBENENNEN = 0.5;                                           // V9.11: darunter wird eine lange Einheit nicht still zu «Grundlage», dann fragt die Seite
   V66.LANG_ANTEIL = 0.75;                                              // V9.11: eine lange Einheit wird höchstens um ein Viertel gekürzt
-  V66.TAGESMAX = 2;                                                    // V9.11 tagesregel-1.0: Mo–Fr höchstens 2 Einheiten am Tag
+  V66.TAGESMAX = 2;                                                    // V9.11 tagesregel-1.0, V9.99.117 tagesregel-2.0: an jedem Tag höchstens 2 Einheiten (Koppellauf zählt zur Ausfahrt)
   const TAGW = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
   const TAG_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const wtK = (iso) => TAGW[V66.wtNr(iso) - 1];
@@ -730,12 +730,11 @@
     // verfuegbarkeit-1.1: eine lange Einheit verlässt ihren Tag für einen gewählten nur, wenn dort die Sportart geht und Zeit ist – sonst bleibt sie
     const langFrei = (p) => T.some((t, j) => !t.fest && j !== p.von && langOk(p.e, j) && erlaubt(j, p.e.sport) && rest(j) >= p.e.dauer
       && !(land(p.e) && belegt[j].some((x) => hart(x) && land(x))));
-    // V9.11 tagesregel-1.0 (Silas 23.11.2026, Aufnahmen 22:18–22:36): Mo–Fr höchstens 2 Einheiten am Tag (Koppellauf zählt zur Ausfahrt; Sa/So und Tage, deren
-    // Zeit du von Hand gesetzt hast, ausgenommen – dort entscheidest du; die Seite meldet es), nie zweimal Schwimmen am Tag, nie zwei harte am Tag.
-    // Gilt für alles, was der Planer setzt (alle Runden, Verdichten, Reparatur harter Tage); Festes (Kurs, Kraft, Eigenes, Tests) bleibt, wie es ist.
+    // V9.11 tagesregel-1.0 (Silas 23.11.2026, Aufnahmen 22:18–22:36) und V9.99.117 tagesregel-2.0 (Silas 20.12.2026: «mehr als 2 Einheiten am Tag machen fast keinen Sinn, auch am
+    // Wochenende – Umziehen, Zeit»): an jedem Tag höchstens 2 Einheiten, auch Sa/So und auch an Tagen, deren Zeit du von Hand gesetzt hast (der Koppellauf zählt zur Ausfahrt),
+    // nie zweimal Schwimmen am Tag, nie zwei harte am Tag. Was nicht mehr passt, kommt an einen anderen Tag oder wird mit einer lockeren Einheit derselben Sportart zusammengelegt.
+    // Gilt für alles, was der Planer setzt (alle Runden, Verdichten, Reparatur harter Tage); Festes (Kurs, Kraft, Eigenes, Tests) und was du selbst setzt, bleibt, wie es ist.
     const zaehl = (i) => belegt[i].filter((x) => x.art !== "koppel").length;
-    const handTag = (i) => !!V[i] && V[i].quelle === "tag";
-    const werktag = (i) => V66.wtNr(T[i].date) <= 5;
     const schwimmTag = (j) => j >= 0 && j < T.length && !!B(j) && B(j).some((x) => x.sport === "schwimm");
     const schwimmKette = (i, e) => { let n = 1; for (let j = i - 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j--) n++; for (let j = i + 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j++) n++; return n; };
     const regelGrund = (i, e, hartOk, testOk, ohneHartLang) => {
@@ -753,7 +752,7 @@
       // V9.99.115 hartlang-nie-1.0 (Streutest 19.12.2026): nie drei Läufe an einem Tag (Koppellauf zählt mit); eigene Einheiten bleiben, wo du sie hingesetzt hast
       if (e.sport === "lauf" && !istEigen(e) && belegt[i].filter((x) => x.sport === "lauf").length >= 2) return "nie drei Läufe an einem Tag";
       if (!hartOk && hart(e) && belegt[i].some((x) => stoert(x, e))) return "nicht zwei harte Einheiten am Tag";       // wie bisher: gleiche Sportart oder beide an Land; CSS neben hartem Rad ist die übliche Woche
-      if (werktag(i) && !handTag(i) && zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";
+      if (zaehl(i) >= V66.TAGESMAX) return "höchstens 2 Einheiten am Tag";                                              // V9.99.117 tagesregel-2.0: an jedem Tag, auch Sa/So und auch bei von dir gesetzter Zeit
       return null;
     };
     // Gewichte (eigene Festlegung): je Tag Abstand −5, je Einheit am Tag −10 (ab der dritten −25 mehr), gleiche Sportart am Tag −45, zwei harte
@@ -898,6 +897,8 @@
       if (n) { setzen(p, i, n, false); continue; }
       // V9.11 tagesregel-1.0 «zusammenlegen»: nie zweimal Schwimmen am Tag – eine lockere Schwimmeinheit, die nur dort Platz hätte, wo schon Schwimmen steht,
       // wird mit der lockeren Schwimmeinheit des Tages zu einer längeren (höchstens bis zum Bereich der Vorlage, nur mit der Zeit des Tages)
+      // (V9.99.117 tagesregel-2.0: Rad und Lauf werden nicht zusammengelegt – in einer Rückkehr- oder Erholungswoche wären die Einheiten sonst länger als ihre Obergrenze; was dort
+      // wegen der Tagesregel keinen Platz hat, entfällt mit Meldung)
       if (sp === "schwimm" && p.e.id === "schwimm_locker" && !istEigen(p.e)) {
         const Bs = V66.bereich("schwimm_locker"); let wz = null;
         T.forEach((t, j) => {
@@ -977,6 +978,30 @@
           continue;
         }
       }
+      // V9.99.117 tagesregel-2.0 «verdrängen»: eine Schlüsseleinheit (hart oder lang) hat nirgends Platz, weil jeder Tag mit Platz schon 2 Einheiten trägt – sie wird nie als dritte dazugelegt
+      // und entfällt nicht; stattdessen weicht eine lockere Einheit des Vorschlags (nicht eigene, feste, Tests, keine lange) auf dem besten Tag. Die Seite meldet es (nie still).
+      if ((hart(p.e) || p.e.art === "lang") && !istEigen(p.e) && !istTest(p.e)) {
+        // zuerst weicht eine lockere Einheit; eine lange Einheit darf zuletzt auch eine harte Einheit des Vorschlags verdrängen (sie verträgt sich mit ihr nie am selben Tag – hartlang-nie-1.0)
+        const weichbar = (x) => VON.has(x) && !istEigen(x) && !istOrtsfest(x) && x.art !== "lang" && x.art !== "koppel" && !istTest(x) && x.sport !== "kraft" && (!hart(x) || p.e.art === "lang");
+        let best = null;
+        T.forEach((t, j) => {
+          if (t.fest || !erlaubt(j, sp) || aktTag(j) || nachKraft(p.e, j) || zaehl(j) < V66.TAGESMAX) return;
+          for (const x of belegt[j].filter(weichbar)) {
+            const ix = belegt[j].indexOf(x); belegt[j].splice(ix, 1);
+            const ok = !regelGrund(j, p.e) && rest(j) >= p.e.dauer, sc = ok ? score(p, j) - x.dauer / 10 - (hart(x) ? 300 : 0) : -Infinity;
+            belegt[j].splice(ix, 0, x);
+            if (ok && (!best || sc > best.sc)) best = { j, x, sc };
+          }
+        });
+        if (best) {
+          const { j, x } = best, von = VON.get(x);
+          belegt[j].splice(belegt[j].indexOf(x), 1);
+          const wx = { titel: x.titel, date: T[von].date, grund: `«${p.e.titel}» hatte sonst keinen Platz – höchstens ${V66.TAGESMAX} Einheiten am Tag (tagesregel-2.0)`, id: x.id, dauer: x.dauer, sport: x.sport, tl: tlVon(x) };
+          P.weg.push(wx); WEGE.set(wx, { e: x, von });
+          setzen(p, j, p.e, !!k && erlaubt(j, "lauf") && rest(j) >= p.e.dauer + k.dauer);
+          continue;
+        }
+      }
       // V9.99.115 hartlang-nie-1.0: eine harte Einheit, die nur wegen einer langen Einheit am Tag nirgends Platz hat (nie hart und lang an Land am selben Tag), entfällt nicht, sondern steht
       // locker (gleiche Dauer, «statt» merkt sie sich) auf dem besten Tag mit Zeit – mit Hinweis; erst wenn auch dafür kein Tag da ist, entfällt sie
       if (hart(p.e) && land(p.e) && !istEigen(p.e) && !istTest(p.e) && !k) {
@@ -990,7 +1015,11 @@
           continue;
         }
       }
-      const wx = { titel: p.e.titel, date: T[p.von].date, grund: V66.VF_SPORT.includes(sp) && !T.some((t, j) => !t.fest && erlaubt(j, sp)) ? "diese Sportart ist an keinem freien Tag erlaubt" : "an keinem freien Tag genug Zeit",
+      // V9.99.117 tagesregel-2.0: hätte ein Tag Zeit und Sportart, verwehren ihm aber nur Planregeln (z. B. höchstens 2 Einheiten am Tag) den Platz, nennt der Grund diese Regel statt «keine Zeit»
+      const regeln = new Set();
+      T.forEach((t, j) => { if (t.fest || !erlaubt(j, sp) || aktTag(j) || rest(j) < p.e.dauer) return; const g = regelGrund(j, p.e); regeln.add(g || ""); });
+      const nurRegel = regeln.size > 0 && !regeln.has("");
+      const wx = { titel: p.e.titel, date: T[p.von].date, grund: V66.VF_SPORT.includes(sp) && !T.some((t, j) => !t.fest && erlaubt(j, sp)) ? "diese Sportart ist an keinem freien Tag erlaubt" : nurRegel ? `an keinem Tag Platz (${[...regeln].join("; ")})` : "an keinem freien Tag genug Zeit",
         id: p.e.id, dauer: p.e.dauer, sport: sp, tl: tlVon(p.e) };
       // V9.27 anpassen-grenzen-1.0: ein Test, der in dieser Woche nirgends passt, wird nie auf einem unpassenden Tag stehen gelassen und löst nicht die Frage «Die Woche geht nicht auf»
       // aus: er entfällt in dieser Woche mit Meldung; den Termin legt Silas im Testkalender in eine passende Woche (nichts wird dort von selbst geändert)
@@ -1291,10 +1320,12 @@
           : `Testumfeld: ${test.titel} am ${wtK(t.date)} – «${u.x.titel}» ${rel} (${wtK(datum(u.j))}, ${langLand(u.x) ? "lang" : "hart"}): ${fest} – die Messung wird dadurch unsicherer`);
       }
     }));
-    // V9.11 tagesregel-1.0: ein Werktag, an dem du die Zeit von Hand gesetzt hast, darf mehr als 2 Einheiten haben – die Seite sagt es (nie still)
-    T.forEach((t, i) => { if (t.fest || !werktag(i) || !handTag(i) || zaehl(i) <= V66.TAGESMAX || !belegt[i].some((x) => VON.has(x))) return;
+    // V9.99.117 tagesregel-2.0: mehr als 2 Einheiten an einem Tag setzt die Seite nie von sich aus; kommt es trotzdem vor (Festes, Eigenes oder von dir Gesetztes liegt schon dort,
+    // oder eine Einheit hatte sonst keinen Tag), sagt sie es – nie still
+    T.forEach((t, i) => { if (t.fest || zaehl(i) <= V66.TAGESMAX || !belegt[i].some((x) => VON.has(x))) return;
       P.dritte.push({ date: t.date, n: zaehl(i) });
-      P.hinweise.push(`${TAG_LANG[V66.wtNr(t.date) - 1]}: ${zaehl(i)} Einheiten an einem Tag (du hast die Zeit dieses Tages selbst gesetzt; sonst höchstens ${V66.TAGESMAX} an Werktagen)`); });
+      const fremd = belegt[i].some((x) => !VON.has(x) && x.art !== "koppel");
+      P.hinweise.push(`${TAG_LANG[V66.wtNr(t.date) - 1]}: ${zaehl(i)} Einheiten an einem Tag – mehr als ${V66.TAGESMAX} sind unpraktisch${fremd ? " (Festes oder von dir Gesetztes steht schon dort)" : " (kein anderer Tag hatte Platz)"}`); });
     // grenzen-1.0: über der Zeit steht nur, was fest ist (eigene Einheit, gesperrt, Test, Kurs, Kraft, Aktivität draussen) – mit Meldung, nie still
     T.forEach((t, i) => {
       if (t.fest || testTag.has(i) || !isFinite(kap(i)) || rest(i) >= 0) return;

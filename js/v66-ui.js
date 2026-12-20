@@ -506,7 +506,7 @@
       return V66().aendern(E0, { art: "umplanen" }, Object.assign({}, ctx, { verf }));
     };
     const f = (mehr) => { const r = lauf(mehr); return r.fehler ? Infinity : r.eintrag.verteilung && r.eintrag.verteilung.fehlt ? r.eintrag.verteilung.fehlt.min : 0; };
-    // V9.11 tagesregel-1.0: was ein Vorschlag sonst noch auslöst – Werktage mit mehr als 2 Einheiten (Zeit von Hand gesetzt), zusammengelegtes Schwimmen
+    // V9.11 tagesregel-1.0: was ein Vorschlag sonst noch auslöst – Tage mit mehr als 2 Einheiten (V9.99.117: an jedem Tag), zusammengelegtes Schwimmen
     f.info = (mehr) => { const r = lauf(mehr); if (r.fehler) return null; const v = r.eintrag.verteilung || {};
       return { fehlt: v.fehlt ? v.fehlt.min : 0, dritte: (v.dritte || []).slice(), zusammen: (v.zusammen || []).slice() }; };
     return f;

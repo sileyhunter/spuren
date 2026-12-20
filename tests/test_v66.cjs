@@ -351,7 +351,11 @@ test("eigenplan-1.1: verteilte Woche wird beim ersten Ändern ganz festgehalten;
   assert.equal(A.tage[5].einheiten.length, 0); assert.ok(A.tage[4].einheiten.some((e) => e.id === "kraft" && e.quelle === "eigen"));
   assert.deepEqual(zeig(A).slice(0, 2), zeig(wv).slice(0, 2), "Montag und Dienstag (vorbei) unverändert");
   const ids = A.tage.flatMap((t) => t.einheiten.map((e) => e.id)).sort(), vorher = wv.tage.flatMap((t) => t.einheiten.map((e) => e.id)).concat(["kraft"]).sort();
-  assert.deepEqual(ids, vorher, "Anpassen verschiebt nur");
+  // V9.99.117 tagesregel-2.0: nur noch Mi, Fr und So tragen je höchstens 2 Einheiten – die lange Ausfahrt (Sa fällt weg) verdrängt eine lockere Einheit, mit Meldung; alles andere wird nur verschoben
+  const ohneLocker = vorher.slice(); ohneLocker.splice(ohneLocker.indexOf("lauf_locker"), 1);
+  assert.deepEqual(ids, ohneLocker, "Anpassen verschiebt; nur eine lockere Einheit weicht der langen Ausfahrt");
+  assert.ok(E.verteilung.meldungen.some((m) => /«Lauf locker» \(Fr\) entfällt: «Lange Ausfahrt» hatte sonst keinen Platz – höchstens 2 Einheiten am Tag/.test(m)), "die Meldung nennt den Grund");
+  for (const t of A.tage) assert.ok(t.einheiten.filter((e) => e.art !== "koppel").length <= 2, `${t.date}: höchstens 2 Einheiten`);
   assert.equal(E.verteilung.art, "umplanen", "V9.2 umplanen-1.0: «anpassen» rechnet die Woche neu"); assert.ok(E.verteilung.meldungen.length >= 1);
   // Sonntag sperren, Neu berechnen: Gesperrtes bleibt, eigene Einheit an anderen Tagen fällt weg, nichts doppelt
   E = V66.aendern(E, { art: "sperren", date: "2026-11-22" }, ctx).eintrag;

@@ -210,7 +210,7 @@
   V92.mehrVon = (v) => { const o = {}; for (const t of (v && v.tage) || []) o[t.date] = t.min; return o; };
   /**
    * V9.11 tagesregel-1.0: was ein Vorschlag ausser dem Unterbringen auslöst, gegenüber dem Stand ohne Vorschlag (info und basis = Ergebnis von probe.info):
-   * Werktage mit mehr als 2 Einheiten, zusammengelegtes Schwimmen. → [Texte]; leer = nichts Besonderes
+   * Tage mit mehr als 2 Einheiten (V9.99.117 tagesregel-2.0: an jedem Tag), zusammengelegtes Schwimmen. → [Texte]; leer = nichts Besonderes
    */
   V92.hinweise = function (info, basis) {
     if (!info) return [];

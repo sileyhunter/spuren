@@ -465,13 +465,19 @@ Nichts ändert sich still: Die Seite rechnet immer von selbst nur die **Woche ne
   `merge_daily.planwoche_pruefen`. Ändert Silas die Dauer einer verdichteten Einheit, bleibt das Tempo, solange es in die neue Dauer passt (sonst die gewöhnliche Fassung).
 - Regel ändern = `V66.VERSIONS.ziel`, `V66.ZIEL`, Wissen (Kapitel «modelle»), `tests/test_v95.cjs` nachführen.
 
-## Tagesregel (tagesregel-1.0, V9.11.0, 23.11.2026)
+## Tagesregel (tagesregel-1.0, V9.11.0, 23.11.2026; tagesregel-2.0, V9.99.117, 20.12.2026)
 Anlass: Silas' Aufnahmen 22:18–22:36 (Mittwoch 25.11.: Rad Grundlage + CSS 200er + Schwimmen locker = 3 Einheiten und 2× Schwimmen, der Dialog «Die Woche geht nicht auf» sagte es
 nicht; «Lange Ausfahrt» von 3:40 auf 1:30 h gekürzt). Gilt in `V66.verteilen` für **alles, was der Planer setzt** (Runde 1–3, Verdichten, Reparatur harter Tage); Festes (Kurs, Kraft,
 Tests, Eigenes, Gesperrtes) bleibt, wie es ist. Entschieden von Claude nach «ja du kannst das alles machen» (Silas 23.11.).
-- **Mo–Fr höchstens 2 Einheiten am Tag** (`V66.TAGESMAX`; der Koppellauf zählt zur Ausfahrt, Krafttraining und Schwimmkurs zählen mit). Sa und So sind ausgenommen. Ausnahme: ein Werktag, dessen Zeit
-  Silas **von Hand gesetzt** hat (`verf.quelle === "tag"`, auch durch «Ja» im Dialog): dort darf der Planer mehr unterbringen – die Seite sagt es (Meldung «Mittwoch: 3 Einheiten an einem
-  Tag …», `E.verteilung.dritte`). Ohne diese Ausnahme fehlt die dritte Einheit, und die Seite fragt (Frage «Die Woche geht nicht auf»).
+- **An jedem Tag höchstens 2 Einheiten (V9.99.117, `tagesregel-2.0`; Silas 20.12.2026: «mehr als 2 Einheiten am Tag machen fast keinen Sinn, auch am Wochenende – Umziehen, Zeit»; im Januar standen
+  an einem Tag 4 Einheiten):** `V66.TAGESMAX` gilt Mo–So und auch an Tagen, deren Zeit Silas von Hand gesetzt hat (`verf.quelle === "tag"`); die Ausnahmen von `tagesregel-1.0` (Sa/So, Von-Hand-Tage;
+  Meldung `E.verteilung.dritte`) sind weg. Der Koppellauf zählt zur Ausfahrt, Krafttraining und Schwimmkurs zählen mit. Was Silas selbst setzt (eigene Einheit) oder fest ist, bleibt am Tag
+  (die Seite legt nur nichts Drittes dazu; trägt der Tag dadurch mehr als 2, weicht eine Einheit des Vorschlags oder es steht der Hinweis «… Einheiten an einem Tag – mehr als 2 sind unpraktisch»).
+  **Verdrängen:** hat eine Schlüsseleinheit (hart oder lang) nur wegen dieser Regel nirgends Platz, weicht auf dem besten Tag eine lockere Einheit des Vorschlags (nicht eigene, feste, Tests, Kraft,
+  keine lange); für eine lange Einheit zuletzt auch eine harte (sie verträgt sich mit ihr nie am Tag). Meldung «… entfällt: «Lange Ausfahrt» hatte sonst keinen Platz – höchstens 2 Einheiten am Tag».
+  Eine lockere Einheit ohne Platz entfällt mit dem Grund «an keinem Tag Platz (höchstens 2 Einheiten am Tag)». **Rad und Lauf werden nicht zusammengelegt** (in Rückkehr- und Erholungswochen
+  hat jede Einheit eine Obergrenze); der Dialog «Mehr Zeit erlauben …» hilft nur, wo Zeit fehlt, nicht bei vollen Tagen.
+- (tagesregel-1.0, bis V9.99.116: Mo–Fr höchstens 2 Einheiten, Sa und So ausgenommen; ausgenommen auch ein Werktag mit von Hand gesetzter Zeit – dort Meldung «Mittwoch: 3 Einheiten an einem Tag …».)
 - **Nie zweimal Schwimmen am Tag** (auch auf von Hand gesetzten Tagen). «Zusammenlegen»: geht eine **lockere** Schwimmeinheit nur dort unter, wo schon geschwommen wird, wird sie mit der lockeren
   Schwimmeinheit des Tages zu einer längeren (höchstens bis zum Bereich der Vorlage, 90 min; `E.verteilung.zusammen`, Meldung). Eine CSS-Einheit wird nicht zusammengelegt (sie wandert oder fehlt).
 - **Nicht zwei harte am Tag** wie bisher definiert (`stoert`: gleiche Sportart oder beide an Land; CSS im Wasser neben hartem Rad ist die übliche Woche und bleibt erlaubt). Eine
@@ -482,7 +488,7 @@ Tests, Eigenes, Gesperrtes) bleibt, wie es ist. Entschieden von Claude nach «ja
   darunter fragt die Seite, statt still viel Umfang zu verlieren. Meldung ««Lange Ausfahrt» am Sa als «Grundlage» 120 statt 220 min». Der Koppellauf entfällt dann mit Meldung.
 - **Dialog:** `M.probe(mo).info(mehr)` rechnet einen Vorschlag mit dem echten Planer und liefert, was er auslöst (`dritte`, `zusammen`); `V92.hinweise` stellt das gegen den Stand ohne Vorschlag.
   Der Dialog zeigt «Achtung: Mittwoch hätte dann 3 Einheiten» und nennt Vorschläge ohne so etwas zuerst.
-- Regel ändern = `V66.VERSIONS.tagesregel`, `V66.TAGESMAX`/`LANG_ANTEIL`/`LANG_UMBENENNEN`, `tests/test_v9110.cjs` nachführen.
+- Regel ändern = `V66.VERSIONS.tagesregel`, `V66.TAGESMAX`/`LANG_ANTEIL`/`LANG_UMBENENNEN`, `tests/test_v9110.cjs` und `tests/test_tagesregel2.cjs` nachführen.
 
 ## Unterstufen FatMax und Sweet Spot (V9.18.0, intensitaet-stufen-1.0; V9.19.0, vorlagen-enduco-1.0; Auftrag FatMax · Zonen · enduco B und C, 24.11.2026)
 - **Regeln (eigene Festlegung, keine festen Zahlen):** FatMax = obere Hälfte von Z2 (`fatmax`: Watt, Puls, Pace aus dem aktiven Profil); Sweet Spot = oberes Drittel von Z3 (Abschnitt `z3o`). Ohne passende Skala wird nichts geraten (kein Ziel).

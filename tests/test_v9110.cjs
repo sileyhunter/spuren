@@ -1,5 +1,5 @@
 /* V9.11.0 Planer-Regel «Woche geht nicht auf» (Auftrag 23.11.2026, Punkt 3.4; Aufnahmen 22:18–22:36): tagesregel-1.0.
-   Mo–Fr höchstens 2 Einheiten am Tag (Zeit von Hand gesetzt: Silas entscheidet, die Seite meldet es), nie zweimal Schwimmen am Tag (zusammenlegen),
+   Mo–Fr höchstens 2 Einheiten am Tag (seit V9.99.117 tagesregel-2.0 an jedem Tag und auch bei von Hand gesetzter Zeit), nie zweimal Schwimmen am Tag (zusammenlegen),
    nie zwei störende harte am Tag (Schlüsseleinheit hat Vorrang vor der Regel – gemeldet), «Lange Ausfahrt» höchstens um ein Viertel gekürzt, sonst «Grundlage»
    oder Frage; Vorschläge im Dialog nennen, was sie auslösen. Reine Rechentests und ein Durchlauf des Dialogs im Simulator. Alles erfunden. */
 "use strict";
@@ -22,7 +22,7 @@ const zahl = (E) => alleE(E).reduce((s, L) => s + L.length, 0);
 const ALLE = (min) => Array(7).fill(min);
 
 test("Version und Festlegungen", () => {
-  assert.equal(V66.VERSIONS.tagesregel, "tagesregel-1.0");
+  assert.equal(V66.VERSIONS.tagesregel, "tagesregel-2.0");   // V9.99.117: an jedem Tag (vorher nur Mo–Fr); Einzelheiten in tests/test_tagesregel2.cjs
   assert.deepEqual([V66.TAGESMAX, V66.LANG_ANTEIL, V66.LANG_UMBENENNEN], [2, 0.75, 0.5]);
 });
 
@@ -35,11 +35,11 @@ test("Mo–Fr höchstens 2 Einheiten am Tag: die dritte kommt an einen anderen T
   assert.ok(!E.verteilung.fehlt && !E.verteilung.dritte, "nichts fehlt, keine Ausnahme");
 });
 
-test("Sa und So sind von der Zwei-Einheiten-Regel ausgenommen", () => {
+test("V9.99.117: auch Sa und So höchstens 2 Einheiten (früher ausgenommen) – Einzelheiten in tests/test_tagesregel2.cjs", () => {
   const R = { [d(5)]: [e("rad_locker", 60), e("lauf_locker", 45), e("schwimm_locker", 45)] };
   const E = lauf(R, verfAus([0, 0, 0, 0, 0, 300, 0]));
-  assert.deepEqual(tag(E, 5).map((x) => x.split("/")[0]).sort(), ["lauf_locker", "rad_locker", "schwimm_locker"]);
-  assert.ok(!E.verteilung.dritte, "am Wochenende keine Meldung");
+  assert.ok(tag(E, 5).length <= 2, "Samstag: höchstens zwei");
+  assert.ok(!E.verteilung.dritte, "keine Ausnahme-Meldung");
 });
 
 test("nie zweimal Schwimmen am Tag: die lockere Schwimmeinheit wandert, CSS bleibt", () => {
@@ -67,13 +67,11 @@ test("zusammenlegen geht nicht über den Bereich der Vorlage (90 min) – dann f
   assert.ok(E.verteilung.fehlt && E.verteilung.fehlt.einheiten.length === 1, "die zweite fehlt");
 });
 
-test("3. Einheit nur an einem Werktag, dessen Zeit du von Hand gesetzt hast – mit Meldung; sonst fehlt die dritte (Frage)", () => {
+test("V9.99.117: auch an einem Tag, dessen Zeit du von Hand gesetzt hast, höchstens 2 Einheiten (früher Ausnahme mit Meldung)", () => {
   const R = { [d(2)]: [e("rad_locker", 60), e("lauf_locker", 45), e("schwimm_locker", 45)] };
   const hand = lauf(R, verfAus([0, 0, 300, 0, 0, 0, 0], [2]));
-  assert.equal(tag(hand, 2).length, 3, "Mittwoch von Hand: drei Einheiten");
-  assert.deepEqual(hand.verteilung.dritte, [{ date: d(2), n: 3 }]);
-  assert.ok(hand.verteilung.meldungen.some((m) => /Mittwoch: 3 Einheiten an einem Tag/.test(m)), "gemeldet, nie still");
-  assert.ok(!hand.verteilung.fehlt);
+  assert.ok(tag(hand, 2).length <= 2, "Mittwoch von Hand: höchstens zwei");
+  assert.ok(!hand.verteilung.dritte, "keine Ausnahme mehr");
   const std = lauf(R, verfAus([0, 0, 300, 0, 0, 0, 0], []));
   assert.equal(tag(std, 2).length, 2, "Standardtag: höchstens zwei");
   assert.ok(std.verteilung.fehlt && std.verteilung.fehlt.einheiten.length === 1, "die dritte fehlt – die Seite fragt");

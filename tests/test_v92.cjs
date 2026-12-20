@@ -116,21 +116,23 @@ test("Abnahme 5: gesperrter Tag, gesperrte Einheit, vergangene Tage und Anker bl
   assert.ok(E1.verteilung.meldungen.some((m) => /mehr geplant als verfügbar/.test(m)) || alle(plan(sim, don)) <= 45, "über der Zeit nur mit Meldung");
 });
 
-test("Abnahme 6: flexible Woche – Mo–Fr 0, Sa und So je 5 h → alles am Wochenende, mehrere je Tag, nie über 5 h, nie hart und lang an Land am selben Tag (hartlang-nie-1.0)", async () => {
+test("Abnahme 6: flexible Woche – Mo–Fr 0, Sa und So je 5 h → alles am Wochenende, höchstens 2 je Tag, nie über 5 h, nie hart und lang an Land am selben Tag (hartlang-nie-1.0)", async () => {
   const sim = await neu(); sim.S.tag(W3, "07:00");
   const U = sim.win.V66UI, T = tageW(W3);
   const hartVor = T.flatMap((d) => plan(sim, d)).filter((e) => V66.hart(e)).map((e) => e.id).sort();
   const vfL = T.slice(0, 5).map((d) => vf(sim, d, 0)).concat(T.slice(5).map((d) => vf(sim, d, 300)));
   assert.equal(await U.planen(W3, { vf: vfL, grund: "woche" }), null); sim.S.neu();
   for (const d of T.slice(0, 5)) assert.equal(plan(sim, d).length, 0, d + " ohne Training");
-  for (const d of T.slice(5)) { assert.ok(plan(sim, d).length >= 2, "mehrere Einheiten am " + d); assert.ok(alle(plan(sim, d)) <= 300, `${d}: ${alle(plan(sim, d))} min ≤ 5h`); }
+  for (const d of T.slice(5)) { assert.ok(plan(sim, d).length >= 1 && plan(sim, d).length <= 2, "V9.99.117 tagesregel-2.0: höchstens 2 Einheiten am " + d); assert.ok(alle(plan(sim, d)) <= 300, `${d}: ${alle(plan(sim, d))} min ≤ 5h`); }
   const hartNach = T.flatMap((d) => plan(sim, d)).filter((e) => V66.hart(e)).map((e) => e.id).sort();
   // V9.99.115 hartlang-nie-1.0 (Silas 19.12.2026): hart und lang an Land nie am selben Tag, auch nicht als Notlösung – mit nur zwei Tagen (je eine lange Einheit) wird eine harte Einheit an Land
   // dort locker (gleiche Dauer, «statt» merkt sie sich) statt hart neben der langen; keine geht verloren, jede Änderung steht in den Meldungen (vorher blieben beide hart: V2-Fehler)
   const landE = (e) => e.sport === "rad" || e.sport === "lauf";
   for (const d of T) assert.ok(!(plan(sim, d).some((e) => V66.hart(e) && landE(e)) && plan(sim, d).some((e) => e.art === "lang" && landE(e))), `${d}: nie hart und lang an Land am selben Tag`);
   assert.ok(hartNach.includes("schwimm_css_200"), "die Schlüsseleinheit im Wasser bleibt hart (stört keine lange Einheit)");
-  for (const id of hartVor.filter((x) => !hartNach.includes(x))) assert.ok(T.flatMap((d) => plan(sim, d)).some((e) => e.statt === id), `${id}: steht locker statt hart, nicht gestrichen`);
+  // V9.99.117 tagesregel-2.0: zwei Tage tragen höchstens 4 Einheiten; eine harte Einheit, die weicht, steht entweder locker statt hart oder entfällt – dann mit Meldung (nie still)
+  const MELD = E(sim, W3).verteilung.meldungen.join(" | ");
+  for (const id of hartVor.filter((x) => !hartNach.includes(x))) assert.ok(T.flatMap((d) => plan(sim, d)).some((e) => e.statt === id) || MELD.includes(`«${V64.einheit(id, {}).titel}»`), `${id}: steht locker statt hart oder entfällt mit Meldung`);
   assert.ok(hartVor.some((x) => !hartNach.includes(x)) && /hart und lang an Land nie am selben Tag/i.test(txt(U.bericht())), "der Bericht nennt den Grund (hart und lang an Land nie am selben Tag)");
   const F = E(sim, W3) && E(sim, W3).verteilung && E(sim, W3).verteilung.fehlt;
   if (F) assert.ok(U.frageDaten(W3), "passt nicht alles, kommt die Frage");
@@ -277,18 +279,19 @@ test("Abnahme 11: heute – eine gesendete Einheit, die nicht mehr im Plan steht
   assert.deepEqual(U.uhrNoch(addDays(h, 1)), [], "nur heute");
 });
 
-test("Abnahme 14: Frage – Mo–Fr 0, Sa/So je 3 h: fehlende Zeit und Vorschläge; «Ja» erhöht die Zeit (von Hand), ↶ nimmt Woche und Zeit zurück; «Nein» gilt bis zur nächsten Änderung", async () => {
+test("Abnahme 14: Frage – Di–Fr je 1 h (Sa/So wie üblich): fehlende Zeit und Vorschläge; «Ja» erhöht die Zeit (von Hand), ↶ nimmt Woche und Zeit zurück; «Nein» gilt bis zur nächsten Änderung", async () => {
   const sim = await neu(); sim.S.tag(W3, "07:00");
   const U = sim.win.V66UI, T = tageW(W3), sa = T[5], so = T[6];
   const vor = sim.plan(sa).K.verf(sa);
   assert.equal(U.frageDaten(W3), null, "beim blossen Öffnen keine Frage");
-  assert.equal(await U.planen(W3, { vf: T.slice(0, 5).map((d) => vf(sim, d, 0)).concat([vf(sim, sa, 180), vf(sim, so, 180)]), grund: "woche" }), null); sim.S.neu();
+  // V9.99.117 tagesregel-2.0: mit höchstens 2 Einheiten je Tag hilft mehr Zeit nur, wo die Zeit fehlt (nicht mehr bei «Mo–Fr 0, Sa/So 3 h»: dort sind die Tage voll)
+  assert.equal(await U.planen(W3, { vf: T.slice(1, 5).map((d) => vf(sim, d, 60)), grund: "woche" }), null); sim.S.neu();
   const D = U.frageDaten(W3); assert.ok(D && D.fehlt.min > 0, "es fehlt Last");
   const L = V92.vorschlaege(D.kand, D.fehlt.min, U.probe(W3));
   assert.ok(L.length >= 1, "mindestens ein Vorschlag");
-  for (const v of L) { assert.ok(v.plus <= D.fehlt.min, `kein Vorschlag grösser als das Fehlende (${v.plus} ≤ ${D.fehlt.min})`); for (const t of v.tage) assert.ok([sa, so].includes(t.date)); }
+  for (const v of L) { assert.ok(v.plus <= D.fehlt.min, `kein Vorschlag grösser als das Fehlende (${v.plus} ≤ ${D.fehlt.min})`); for (const t of v.tage) assert.ok(T.slice(1).includes(t.date)); }
   const ja = L.find((v) => v.art === "tag") || L[0];
-  assert.match(V92.vorschlagText(ja), /^(Samstag|Sonntag)( und (Samstag|Sonntag))? (auf (?:\d+h(?: \d+m)?|\d+m(?: \d+s)?|\d+s) \(\+ |je \+ )/);
+  assert.match(V92.vorschlagText(ja), /^(Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)( und (Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag))? (auf (?:\d+h(?: \d+m)?|\d+m(?: \d+s)?|\d+s) \(\+ |je \+ )/);
   const vfVor = txt(sim.plan(sa).K.verf(ja.tage[0].date)), wocheVor = zeig(sim, W3);
   assert.equal(await U.frageJa(W3, ja), null); sim.S.neu();
   const v1 = sim.plan(sa).K.verf(ja.tage[0].date);

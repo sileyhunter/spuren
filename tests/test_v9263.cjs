@@ -46,11 +46,15 @@ test("Löschen wirkt: die umbenannte Grundlage ist weg, keine lange Ausfahrt und
   assert.equal(await U.aendern(W3, { art: "entfernen", date: tag, uid: x.uid }), null); sim.S.neu();
   assert.equal(anzahl(sim, "rad_locker"), grundlageVor - 1, "genau eine Grundlage weniger: " + wocheText(sim));
   assert.equal(anzahl(sim, "rad_lang", "vorschlag"), langVor, "die lange Ausfahrt kommt nicht als Ersatz zurück: " + wocheText(sim));
-  assert.deepEqual(alle(), vorher, "nichts kommt dazu, nichts anderes fällt weg (Einheiten dürfen in die freie Zeit rutschen, der Bericht nennt es)");
+  // V9.99.117 tagesregel-2.0: Sonntag trägt schon zwei eigene Einheiten (Rad lang, Lauf lang) – die dritte (Langer Lauf des Vorschlags) steht seit der neuen Regel auf einem anderen Tag und
+  // darf nach dem Löschen dort länger werden (Tag mit mehr freier Zeit); verglichen wird darum ohne Dauer: nichts kommt dazu, nichts anderes fällt weg
+  const ohneDauer = (L) => L.map((z) => z.split("/").filter((_, i) => i !== 1).join("/")).sort();
+  assert.deepEqual(ohneDauer(alle()), ohneDauer(vorher), "nichts kommt dazu, nichts anderes fällt weg (Einheiten dürfen in die freie Zeit rutschen, der Bericht nennt es)");
   assert.deepEqual(E(sim).gestrichen.map((g) => g.vorlage), ["rad_lang"], "die Streichung gilt der Einheit des Vorschlags");
   const B = U.bericht();
   assert.ok(B.zeilen.some((z) => /«Grundlage» \(\w\w\) entfällt/.test(z)), "der Bericht sagt, was gelöscht wurde: " + JSON.stringify(B.zeilen));
-  assert.ok(!B.zeilen.some((z) => /neu am/.test(z)) && !B.fehlt, "nichts Neues, nichts fehlt: " + JSON.stringify(B));
+  // V9.99.117 tagesregel-2.0: Sonntag trägt schon zwei eigene Einheiten – das lockere Schwimmen des Vorschlags hat dort keinen Platz mehr und fehlte auch schon vor dem Löschen
+  assert.ok(!B.zeilen.some((z) => /neu am/.test(z)) && (!B.fehlt || B.fehlt.einheiten.every((f) => f.vorlage === "schwimm_locker")), "nichts Neues, nichts Weiteres fehlt: " + JSON.stringify(B.zeilen) + JSON.stringify(B.fehlt));
   assert.ok(B.nachher.tl < B.vorher.tl && B.nachher.min < B.vorher.min, `Wochenlast sinkt (${B.vorher.tl} → ${B.nachher.tl} TL)`);
 });
 

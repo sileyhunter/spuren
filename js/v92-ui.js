@@ -192,7 +192,7 @@
       let L = [];
       try {
         const pr = M().probe(mo); L = V92().vorschlaege(D.kand, F.min, pr);
-        // V9.11 tagesregel-1.0: was ein Vorschlag sonst auslöst (3. Einheit an einem Werktag, zusammengelegtes Schwimmen) – Vorschläge ohne so etwas zuerst
+        // V9.11 tagesregel-1.0: was ein Vorschlag sonst auslöst (3. Einheit an einem Tag, zusammengelegtes Schwimmen) – Vorschläge ohne so etwas zuerst
         if (pr.info) { const basis = pr.info({}); L.forEach((v) => { try { v.hinweise = V92().hinweise(pr.info(V92().mehrVon(v)), basis); } catch (e) { v.hinweise = []; } });
           L.sort((a, b) => (a.hinweise.length ? 1 : 0) - (b.hinweise.length ? 1 : 0)); }
       } catch (e) { console.error(e); L = []; }
