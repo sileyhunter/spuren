@@ -1,6 +1,6 @@
 /* Ironman Notebook V6.6 – Etappe 6 «Kalender und Woche bearbeiten», Rechenlogik ohne DOM (Auftrag docs/auftrag-etappen-6-8.md).
    - eigenplan-1.0: «Mein Plan» = Wochenvorschlag (wochenplan-1.2) mit deinen Änderungen je Tag (plan_woche): Training hinzufügen, Dauer ändern,
-     verschieben, entfernen, Tag sperren; Wochenaktionen «Änderungen verwerfen» und «Woche leeren». Vergangene und gesperrte Tage ändern sich nie.
+     verschieben, entfernen, Tag sperren; Wochenaktionen «Änderungen verwerfen» und «Woche leeren». Vergangene Tage ändern sich nie; gesperrte nur von Hand (sperre-hand-1.0).
    - vorlagen-1.0: Vorlagen für «Training hinzufügen» = die Bausteine der Modelle (V64.BAUSTEINE, eigene Texte) plus Kraft/Athletik und Mobility.
      Dauer in 5-min-Schritten; Schlüsseleinheiten ab ihrer kurzen Fassung, längere Wünsche werden mit lockerem Fahren bzw. Laufen (Z2) ergänzt.
    - tl-plan-1.1 (V8.1): wie 1.0, aber mit den Bezugsgrössen der absolvierten Last (last-2.1: LT2 der Rolle drinnen, sonst Puls ÷ Schwellenpuls), V66.lastBezug.
@@ -42,7 +42,7 @@
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-1.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -298,9 +298,11 @@
   };
   /** Eine Änderung anwenden (rein, ohne Speichern). a.art: hinzufuegen {date, einheit}, entfernen {date, uid}, dauer {date, uid, dauer},
    *  verschieben {date, uid, nach}, sperren {date}, entsperren {date}, verwerfen, leeren; V7.3: einheit {date, uid, felder} (Uhrzeit, Sperre,
-   *  Metrik, drinnen, Einfahren, Pausen; gesperrte Einheiten nur entsperren, nie ändern, verschieben oder entfernen); V8.3: ersetzen {date, uid, einheit}
+   *  Metrik, drinnen, Einfahren, Pausen); V8.3: ersetzen {date, uid, einheit}
    *  (Vorschlag des Tagescoaches, gleiche Kennung). ctx = { heute, montag, vorschlag(date) → Einheiten
-   *  des Vorschlags an diesem Tag, jetzt, neuId }. Vergangene Tage nur lesen, gesperrte Tage unveränderlich. → { eintrag } oder { fehler, eintrag }. */
+   *  des Vorschlags an diesem Tag, jetzt, neuId }. Vergangene Tage nur lesen. V9.99.116 sperre-hand-1.0 (Silas 20.12.2026): die Sperre hält die Seite zurück, nicht Silas –
+   *  mit a.hand === true (nur Änderungen, die er selbst in der Seite macht: hinzufuegen, entfernen, dauer, verschieben, einheit) geht das auch an gesperrten Tagen
+   *  und mit gesperrten Einheiten; ohne a.hand (Coach, Aktivität, Ampel, Umplanen) bleiben gesperrte Tage und Einheiten unveränderlich. → { eintrag } oder { fehler, eintrag }. */
   V66.aendern = function (eintrag, a, ctx) {
     ctx = ctx || {};
     const mo = (eintrag && eintrag.montag) || ctx.montag || V64.montag(a.date || ctx.heute);
@@ -309,7 +311,9 @@
     const inWoche = (d) => typeof d === "string" && d >= E.montag && d <= add(E.montag, 6);
     const tag = (d) => (E.tage[d] = E.tage[d] || { gesperrt: false, einheiten: null });
     const liste = (d) => { const t = tag(d); if (!Array.isArray(t.einheiten)) t.einheiten = vorschlagGespeichert(d, ctx.vorschlag ? ctx.vorschlag(d) : []); return t.einheiten; };
-    const darf = (d) => (!inWoche(d) ? "nicht in dieser Woche" : d < ctx.heute ? "vergangen – nur lesen" : E.tage[d] && E.tage[d].gesperrt ? "gesperrt – zuerst entsperren" : null);
+    const hand = a.hand === true;                                      // sperre-hand-1.0: von Hand darf auch Gesperrtes geändert werden
+    const darf = (d) => (!inWoche(d) ? "nicht in dieser Woche" : d < ctx.heute ? "vergangen – nur lesen" : !hand && E.tage[d] && E.tage[d].gesperrt ? "gesperrt – zuerst entsperren" : null);
+    const darfAuto = (d) => (!inWoche(d) ? "nicht in dieser Woche" : d < ctx.heute ? "vergangen – nur lesen" : E.tage[d] && E.tage[d].gesperrt ? "gesperrt – zuerst entsperren" : null);   // Coach, Aktivität: nie gesperrt
     const finde = (d, uid) => liste(d).findIndex((x) => x.uid === uid);
     const wochenTage = () => Array.from({ length: 7 }, (_, i) => add(E.montag, i));
     // eigenplan-1.1: eine nach der Verfügbarkeit verteilte Woche (ctx.verteilt) wird beim ersten Ändern als Ganzes festgehalten, so wie sie
@@ -337,7 +341,7 @@
       case "entfernen": {
         f = darf(a.date); if (f) break;
         const i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
-        if (liste(a.date)[i].gesperrt) { f = GESPERRT_E; break; }
+        if (liste(a.date)[i].gesperrt && !hand) { f = GESPERRT_E; break; }
         const herkunft = liste(a.date)[i].zusatz === true ? null : ursprungVon(E, ctx, a.date, liste(a.date)[i]);   // V9.26.3: vor dem Entfernen bestimmen
         const [x] = liste(a.date).splice(i, 1);
         const id = herkunft || stehtFuer(x);                               // V9.2 umplanen-1.0: bewusst gelöscht – bleibt gestrichen (kein heimlicher Ersatz)
@@ -350,7 +354,7 @@
       case "dauer": {
         f = darf(a.date); if (f) break;
         const L = liste(a.date), i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
-        if (L[i].gesperrt) { f = GESPERRT_E; break; }
+        if (L[i].gesperrt && !hand) { f = GESPERRT_E; break; }
         if (L[i].quelle === "bibliothek") { f = "Dauer wie im Enduco-Workout"; break; }
         const B = V66.bereich(L[i].vorlage); if (!B || B.fest) { f = "feste Dauer"; break; }
         if (!isNum(a.dauer) || a.dauer < B.min || a.dauer > B.max) { f = `Dauer ${ZEIT.min(B.min)}–${ZEIT.min(B.max)}`; break; }
@@ -360,7 +364,7 @@
       case "verschieben": {
         f = darf(a.date) || darf(a.nach) || (a.date === a.nach ? "gleicher Tag" : null); if (f) break;
         const i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
-        if (liste(a.date)[i].gesperrt) { f = GESPERRT_E; break; }
+        if (liste(a.date)[i].gesperrt && !hand) { f = GESPERRT_E; break; }
         const [x] = liste(a.date).splice(i, 1); liste(a.nach).push(Object.assign({}, x, { anker: true }));   // V9.2: von Hand verschoben = Anker am neuen Tag
         break;
       }
@@ -368,7 +372,7 @@
         f = darf(a.date); if (f) break;
         const L = liste(a.date), i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
         const F = a.felder || {}, alt = L[i], neu = Object.assign({}, alt);
-        if (alt.gesperrt && F.gesperrt !== false) { f = GESPERRT_E; break; }
+        if (alt.gesperrt && F.gesperrt !== false && !hand) { f = GESPERRT_E; break; }
         for (const [k, v] of Object.entries(F)) {
           if (!V66.FELDER[k]) { f = "unbekanntes Feld"; break; }
           const g = V66.feldPruefen(k, v); if (g) { f = g; break; }
@@ -384,7 +388,7 @@
         break;
       }
       case "ersetzen": {                                               // V8.3 tagescoach-1.0: Einheit durch eine andere ersetzen (gleiche Kennung) – angenommener Vorschlag
-        f = darf(a.date); if (f) break;
+        f = darfAuto(a.date); if (f) break;
         const L = liste(a.date), i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
         if (L[i].gesperrt) { f = GESPERRT_E; break; }
         const s = Object.assign({ quelle: "eigen" }, a.einheit || {}, { uid: a.uid });
@@ -400,7 +404,7 @@
         break;
       }
       case "aktivitaet": {                                             // V7.7 aktivitaet-plan-1.0: Aktivität draussen in eine gespeicherte Woche
-        f = darf(a.date); if (f) break;
+        f = darfAuto(a.date); if (f) break;
         const s = Object.assign({}, a.einheit, { quelle: "eigen" });
         f = V66.einheitPruefen(s); if (f) break;
         if (!(EXTRA[s.vorlage] && EXTRA[s.vorlage].draussen)) { f = "keine Aktivität draussen"; break; }
@@ -413,7 +417,7 @@
         break;
       }
       case "aktivitaet_weg": {                                         // V7.7: Aktivität aus der gespeicherten Woche nehmen (Ersetztes kommt mit «Neu berechnen» zurück)
-        f = darf(a.date); if (f) break;
+        f = darfAuto(a.date); if (f) break;
         const uid = "akt-" + a.date;
         for (const d of wochenTage()) if (E.tage[d] && Array.isArray(E.tage[d].einheiten)) E.tage[d].einheiten = E.tage[d].einheiten.filter((x) => x.uid !== uid);
         break;

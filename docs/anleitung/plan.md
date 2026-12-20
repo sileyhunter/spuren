@@ -31,7 +31,8 @@
 - Schritte nur aus den Abschnitten der Einheit ableiten (`V73.ausTeilen`, `V73.ausSchwimm`, `V73.ausWorkout`) – nie eigene Zeiten oder Zonen erfinden; neue
   Vorlagen brauchen nur `teile`, Blockname und Anweisung kommen aus `js/v73.js` (Texte eigen, keine Zahlen). Regel ändern = Version in `V73.VERSIONS` und
   `tests/test_v73.cjs` nachführen.
-- Änderungen nur über `V66UI.aendern` (Mein Plan) bzw. `V66UI.einheitSenden` (Export); vergangene Tage nur lesen, gesperrte Tage und Einheiten wie oben.
+- Änderungen nur über `V66UI.aendern` (Mein Plan) bzw. `V66UI.einheitSenden` (Export); vergangene Tage nur lesen.
+- **Sperre hält nur die Seite zurück (V9.99.116, sperre-hand-1.0, Silas 20.12.2026: «ich kann selber Trainings nicht löschen, wenn sie gesperrt sind – nur die Webseite darf das nicht»):** gesperrte Tage und Einheiten ändern sich durch Anpassen, Neuberechnen, Umplanen, Coach und Ampel nie (unverändert wie oben); von Hand (`hinzufuegen`, `entfernen`, `dauer`, `verschieben`, `einheit` über `V66UI.aendern` setzen `hand: true`) geht alles an kommenden Tagen, die Sperre bleibt stehen. Vergangene Tage bleiben nur lesbar. `ersetzen`, `aktivitaet`, `aktivitaet_weg` kennen kein `hand`.
 - Farben nur über Variablen bzw. `V6.ZONEN`; neue Symbole in `V6.ICON`.
 
 ## Planeinstellungen (V7.5, planeinstellungen-1.0, Etappe 3 des Auftrags V7.3, freigegeben am 17.11.2026; V7.5.1 nach dem Auftrag nachgebaut)
@@ -396,7 +397,7 @@ Nichts ändert sich still: Die Seite rechnet immer von selbst nur die **Woche ne
   **✨ im Bearbeiten (V9.3.2, bearbeiten-1.1):** fragt (seit V9.99.106 «Adaptieren oder Neuberechnen?», Knopf «Adaptieren») – «Adaptieren» (früher «Anpassen») = Stufe 1, «Neu» (orange) = Stufe 2 über `V66UI.planen` (aktionen
   `neuberechnen`, ohne zusätzliches Umplanen: Bericht und Folgewoche wie jede Änderung). **Welche Woche Bearbeiten zeigt (`V78.bearbeitenAb`):** die gewählte, frühestens die laufende;
   folgt in der laufenden nach heute kein Tag mehr (Sonntag), die nächste – den heutigen Tag ändert das Tagesblatt.
-- **Frage (fehlt-zeit-1.0, Silas' Punkt 6):** Fehlt Last (`E.verteilung.fehlt`, ohne Ortsfestes wie den Kurs), fragt die Seite nach einer eigenen Änderung. Kandidaten: Tage ab heute,
+- **Frage (fehlt-zeit-1.0, Silas' Punkt 6; seit V9.99.116 woche-akzeptieren-1.0 nur noch auf Wunsch über «Mehr Zeit erlauben …» im Bericht, nie mehr von selbst – geht eine Woche nicht auf, bleibt sie, wie sie ist, mit der Zeile «Es fehlen … Die Woche bleibt so.»):** Fehlt Last (`E.verteilung.fehlt`, ohne Ortsfestes wie den Kurs), kann die Seite auf Wunsch nach einer eigenen Änderung fragen. Kandidaten: Tage ab heute,
   nicht fest, nicht «kein Training», mit Zeitgrenze. Je Tag das kleinste Mehr in 5-min-Schritten (binäre Suche mit dem echten Planer, `V66UI.probe`; höchstens das Fehlende, höchstens
   12 h am Tag); liegt das beste Mehr über `V92.GROSS` = 60 min (eigene Festlegung) oder reicht kein Tag allein, dazu «verteilt»: gleich viel auf zwei der Tage mit der meisten Zeit,
   zusammen höchstens das Fehlende. «Ja» = `vf-<Datum>` mit der neuen Zeit (Sportarten wie bisher; Zustand «von Hand»), «Nein» = `E.verteilung.frage` { fp, antwort } – gilt, bis

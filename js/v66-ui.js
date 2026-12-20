@@ -45,7 +45,7 @@
     let bd = null; try { bd = window.V75UI && window.V75UI.basisDaten ? window.V75UI.basisDaten(V64().montag(c.iso(c.today))) : null; } catch (e) { bd = null; }
     return { ref: k.last_ref || null, lthr: k.lthr || null, ruhe: k.last_puls && k.last_puls.modus === "reserve" && isNum(k.last_puls.ruhe) && k.last_puls.ruhe >= 30 && k.last_puls.ruhe <= 80 ? k.last_puls.ruhe : null, tlh: { schwimm: bd && bd.schwimm && isNum(bd.schwimm.tl_h) ? bd.schwimm.tl_h : null } };
   };
-  const istAenderbar = (ds, t) => ds >= heute() && !(t && t.gesperrt);
+  const istAenderbar = (ds) => ds >= heute();                              // V9.99.116 sperre-hand-1.0: die Sperre hält die Seite zurück, nicht dich
   const neuZeichnen = () => { try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); } };
   /** aufbau-1.1: Hinweis zu einem Lauf an einem Tag (V66.aufbauHinweis) – gemeldet, nicht verhindert. */
   const aufbauText = (e, ds, km) => { try { return ds >= heute() ? V66().aufbauHinweis(e, ds, km, V64().laeufe(C.D.activities), heute()) : null; } catch (err) { console.error(err); return null; } };
@@ -233,8 +233,13 @@
   }
   /** Eine Änderung anwenden (V66.aendern) und über «Direkt speichern» sichern; → Fehlertext oder null.
    *  V9.2 umplanen-1.0: jede Änderung an Einheiten oder Sperren rechnet danach die ganze Woche neu (planen); «umplanen»/«anpassen» nur das. */
+  // V9.99.116 sperre-hand-1.0 (Silas 20.12.2026: «ich kann selber Trainings nicht löschen, wenn sie gesperrt sind – nur die Webseite darf das nicht»): was du in der Seite selbst
+  // änderst (hinzufügen, entfernen, Dauer, verschieben, Einheit), geht auch an gesperrten Tagen und mit gesperrten Einheiten; die Sperre bleibt stehen. Coach, Aktivität, Ampel und
+  // Umplanen laufen nicht über hier und lassen Gesperrtes weiter in Ruhe.
+  const HAND_ARTEN = new Set(["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit"]);
   async function aendern(mo, a) {
     if (!bereit()) return "Seite noch nicht bereit";
+    if (a && HAND_ARTEN.has(a.art) && a.hand !== true) a = Object.assign({}, a, { hand: true });
     if (a && (UMPLANEN_NACH.has(a.art) || a.art === "umplanen" || a.art === "anpassen") && !(add(mo, 6) < heute())) {
       const nur = a.art === "umplanen" || a.art === "anpassen";
       const f = await planen(mo, { aktionen: nur ? [] : [a], ausgleichen: !!a.ausgleichen, weiter: !!a.weiter, grund: nur ? "anpassen" : a.art });   // V9.27: weiter = der nächste Wochenplan
@@ -478,7 +483,7 @@
     return planen(mo, { vf, aktionen: [{ art: "neuberechnen", alles: true, optimal: true }], ohneUmplanen: true, ohneFolge: false, grund: "neu" });
   };
 
-  /* ---------- V9.2 fehlt-zeit-1.0: Geht es nicht auf, fragt die Seite ---------- */
+  /* ---------- V9.2 fehlt-zeit-1.0: Geht es nicht auf, kann die Seite fragen – seit V9.99.116 (woche-akzeptieren-1.0) nur noch auf deinen Wunsch ---------- */
   /** Daten für die Frage einer Woche: fehlende Last, Kandidaten, Fingerabdruck; null = keine Frage (vergangen, Rennwoche, Entwurf, nichts fehlt, «Nein» gilt). */
   M.frageDaten = function (mo, opt) {
     if (!bereit() || M.imEntwurf() || add(mo, 6) < heute()) return null;
@@ -524,11 +529,10 @@
     neuZeichnen();
     return null;
   };
-  /** Nach einer eigenen Änderung (Tagesblatt zu, «Woche einstellen», ✓, ✨): die Frage als Blatt, wenn Last fehlt. → true, wenn sie kam. */
-  M.frageWennNoetig = function (mo) {
-    try { const D = M.frageDaten(mo); if (!D || !window.V92UI || !window.V92UI.frage) return false; window.V92UI.frage(mo, D); return true; }
-    catch (e) { console.error(e); return false; }
-  };
+  /** V9.99.116 woche-akzeptieren-1.0 (Silas 20.12.2026: «wenn es nicht aufgeht, soll die Webseite das akzeptieren»): nach einer eigenen Änderung (Tagesblatt zu, «Woche einstellen»,
+   *  ✓, ✨) kommt keine Frage mehr von selbst – die Woche bleibt, wie du sie gesetzt hast; der Bericht nennt, was fehlt. Wer mehr Zeit an einem Tag erlauben will, tippt im Bericht auf
+   *  «Mehr Zeit erlauben …» (M.frageDaten mit immer: true). → immer false (die Frage kam nicht). */
+  M.frageWennNoetig = function () { return false; };
   /** V8.3 tagescoach-1.0: mehrere Änderungen einer Woche nacheinander (V66.aendern) und einmal speichern – für angenommene Vorschläge des Coaches
    *  und ihr Zurückholen. Schlägt eine fehl, wird nichts gespeichert. Nicht im Bearbeiten-Modus. → Fehlertext oder null */
   M.aendernFolge = async function (mo, aktionen, opt) {
@@ -662,7 +666,7 @@
       const B = R.bericht && R.bericht.mo === montag(ds) ? R.bericht : null, wort = imEnt ? "Im Entwurf." : "Gespeichert.";
       const kopf = ds < heute() ? wort : B && B.zeilen.length ? `${wort} Die Woche ist angepasst.` : wort;   // V9.75.0 anpassung-leise-1.0: keine Liste der Änderungen mehr
       const F = B && B.fehlt ? B.fehlt : null;
-      const fehlt = F ? `<span class="warn-t">Es fehlen ${esc(V92() ? V92().dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))}. ${imEnt ? "Mit ✓ fragt die Seite, ob an einem Tag mehr trainiert werden darf." : "Beim Schliessen fragt die Seite, ob an einem Tag mehr trainiert werden darf."}</span>` : "";
+      const fehlt = F ? `<span class="hint">Es fehlen ${esc(V92() ? V92().dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))}. Die Woche bleibt so.</span>` : "";
       const hinw = B && B.hinweise && B.hinweise.length ? `<span class="hint">${B.hinweise.slice(0, 2).map(esc).join(" · ")}</span>` : "";
       const zusatz = mehr ? `<span class="hint">Du hast ${esc(W.dauerText(mehr * 60))} mehr Zeit als geplant. Die Wochenlast bleibt, wie sie im Plan steht – mehr Training legst du mit «Training hinzufügen» dazu.</span>` : "";
       re = `<div class="tb-vf-re" role="status"><span>${kopf}</span>${fehlt}${hinw}${zusatz}<button type="button" class="btn klein" data-tbvfmehr>${W.icon("funken", 14)} Neu verteilen …</button></div>`;
@@ -695,12 +699,12 @@
       .map((a) => `<p class="warn-t">Aufbau: ${esc(a)}</p>`).join("");
     // V7.10 tagesblatt-2.0 (Vorlage): Zeilen «Training hinzufügen ›» und «Eigene Aktivität planen ›»; «Tag sperren» klein und weiter unten
     const vorbei = ds < heute();
-    const zeilen = vorbei || t.gesperrt || t.rennen ? "" : `<div class="tb-zeilen">
+    const zeilen = vorbei || t.rennen ? "" : `<div class="tb-zeilen">
         <button type="button" class="mp-zeile" data-mpadd><span>${W.icon("plus", 18)} Training planen</span>${W.icon("weiter", 16)}</button>
         <button type="button" class="mp-zeile" data-mpeigen><span>${W.icon("stift", 18)} Eigene Aktivität planen</span>${W.icon("weiter", 16)}</button></div>`;
     const akt = vorbei ? `<p class="hint">Vergangene Tage nur lesen.</p>`
       : `<div class="tb-sperre"><button type="button" class="btn klein" data-mplock aria-pressed="${t.gesperrt}">${W.icon("schloss", 14)} ${t.gesperrt ? "Entsperren" : "Tag sperren"}</button>
-         <small>${t.gesperrt ? "Gesperrt: «Woche leeren», «Anpassen» und «Neu berechnen» lassen ihn stehen." : "Einheiten und Tage sperrst du auch im Kalender unter «Bearbeiten»."}</small></div>`;
+         <small>${t.gesperrt ? "Gesperrt: «Woche leeren», «Anpassen» und «Neu berechnen» lassen ihn stehen – die Seite ändert ihn nie. Von Hand änderst du hier alles." : "Einheiten und Tage sperrst du auch im Kalender unter «Bearbeiten»."}</small></div>`;
     // V7.4 ampel-plan-1.0: Anpassung durch die Ampel (Gründe, ursprüngliche Einheit, «Trotzdem wie geplant») und «Woche anpassen?»
     let ampel = ""; try { ampel = window.V74UI ? window.V74UI.banner(ds, t) + window.V74UI.erholungKarte(ds, K) : ""; } catch (err) { console.error(err); }
     try { if (window.V83UI && window.V83UI.tag) ampel += window.V83UI.tag(ds); } catch (err) { console.error(err); }   // V8.3 Vorschläge des Coaches für diesen Tag
@@ -1276,7 +1280,6 @@
     const h = heute(), K = kontext(mo), out = [`<option value="">nicht verschieben</option>`];
     for (let i = 0; i < 7; i++) {
       const d = add(mo, i); if (d === ds || d < h) continue;
-      const t = K && K.w.tage.find((x) => x.date === d); if (t && t.gesperrt) continue;
       out.push(`<option value="${d}">${esc(tagText(d))}</option>`);
     }
     return out.join("");
@@ -1300,7 +1303,7 @@
     // V7.3 einheit-2.0: die Einheit öffnet als ganze Seite (js/v73-ui.js); «Zurück» führt dorthin, woher sie kam
     if (window.V73UI && window.V73UI.plan && window.V73UI.plan(ds, uid, { zurueck: opt.zurueck || null, bearbeiten: !!opt.bearbeiten })) return;
     const x = tagVon(ds); const e = x && x.t.einheiten.find((y) => y.uid === uid); if (!e) return;
-    const mo = montag(ds), zurueck = opt.zurueck || null, darf = istAenderbar(ds, x.t);
+    const mo = montag(ds), zurueck = opt.zurueck || null, darf = istAenderbar(ds);
     const B = e.quelle === "bibliothek" ? null : V66().bereich(e.vorlage || e.id);
     const extra = `<h3 class="abschnitt">Ändern</h3>` + (darf ? `
       ${B && !B.fest ? `<label class="mp-dauer"><span>Dauer</span><input type="range" min="${B.min}" max="${B.max}" step="5" value="${e.dauer}" data-mpdauer aria-label="Dauer in Minuten"><output data-mpdout>${esc(V6().dauerText(e.dauer * 60))}</output></label>
@@ -1309,7 +1312,7 @@
       <label class="mp-nach"><span>Verschieben auf</span><select data-mpnach>${tageOptionen(mo, ds)}</select></label>
       <div class="row mp-akt"><button type="button" class="btn primary" data-mpok>Speichern</button><button type="button" class="btn" data-mpweg>Entfernen</button></div>
       <p class="warn-t" data-mpfehler hidden></p>`
-      : `<p class="hint">${x.t.gesperrt ? "Der Tag ist gesperrt – im Tagesblatt entsperren, dann lässt sich die Einheit ändern." : "Vergangene Tage nur lesen."}</p>`);
+      : `<p class="hint">Vergangene Tage nur lesen.</p>`);
     const nachher = (ov) => {
       if (zurueck) ov.querySelectorAll("[data-x]").forEach((b) => (b.onclick = zurueck));
       if (!darf) return;

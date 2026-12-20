@@ -87,8 +87,7 @@
   die Tage mit erledigten Garmin-Aktivitäten und Mein Plan; im Monat öffnet «KW» die Woche (`TABS.kalender.zurWoche`, auch `APP.kalenderWoche`).
   **Enduco erscheint im Kalender nicht** (weder Woche, Monat noch Tagesblatt; `calEvents` ohne `planned`). Mein Plan früherer Wochen nur, wenn sie
   gespeichert waren (`V7UI.planGilt`), sonst nur Absolviertes – kein nachgerechneter Vorschlag als «verpasst».
-  Mein Plan = Wochenvorschlag (`V64UI.kontextFuer`) mit `plan_woche` (`V66.meinPlan`); Änderungen nur über `V66.aendern` (vergangene und gesperrte
-  Tage nie), gespeichert mit «Direkt speichern».
+  Mein Plan = Wochenvorschlag (`V64UI.kontextFuer`) mit `plan_woche` (`V66.meinPlan`); Änderungen nur über `V66.aendern` (vergangene Tage nie; gesperrte Tage und Einheiten nur von Hand, sperre-hand-1.0), gespeichert mit «Direkt speichern».
   **V7.2 verfuegbarkeit-1.0 / eigenplan-1.1:** ab der laufenden Woche wird der Vorschlag nach der Verfügbarkeit verteilt (`V66.wocheVerteilt`, ganze
   Woche, unabhängig vom heutigen Tag; Wochen davor nie). Wochen ohne gespeicherte Listen folgen ihr von selbst; die erste Änderung an einer verteilten
   Woche hält sie ganz fest (`ganz`, vergangene Tage `eingefroren`); vor dem Speichern einer Verfügbarkeit, die die laufende Woche betrifft, wird sie
@@ -110,7 +109,7 @@ Laufen nach Puls, Schwimmen Last pro Bewegungsstunde der letzten acht Wochen) si
   Tage und Renntage nur lesen. Unten «Abbrechen» und «Speichern ✓» (im Bearbeiten-Modus «Übernehmen»). Erreichbar aus dem Tagesblatt («Woche einstellen – Zeiten, Sportarten,
   Sperren ›»), aus «Woche bearbeiten», aus ✨, aus dem Zyklus («Trainingsverfügbarkeit») und aus den Planeinstellungen («jede Woche so» vorgewählt). Ersetzt das Blatt
   «Trainingsverfügbarkeit der ganzen Woche».
-- **Frage** (`V92UI.frage`): Blatt «Die Woche geht nicht auf» mit dem Fehlenden, je Vorschlag eine Zeile «Ja: Samstag auf 5 h 40 (+ 40 min)» und «Nein, so lassen»; die Vorschläge
+- **Frage** (`V92UI.frage`; seit V9.99.116 nur noch auf Wunsch über «Mehr Zeit erlauben …» im Bericht, nie von selbst): Blatt «Die Woche geht nicht auf» mit dem Fehlenden, je Vorschlag eine Zeile «Ja: Samstag auf 5 h 40 (+ 40 min)» und «Nein, so lassen»; die Vorschläge
   werden nach dem Öffnen gerechnet («Rechne die Vorschläge durch …»). Kommt nach dem Schliessen des Tagesblatts über `V59.nachSchliessen(key, fn)` (einmal nach dem nächsten
   `V59.schliessen`), nach «Woche einstellen», nach ✓ und nach ✨.
 - **Bericht** (`#kal-bericht` im Kalenderkopf unter `#kal-meldung`, `.k4-bericht`): Kopfzeile «Woche neu geplant · KW · TL vorher → nachher · Stunden» mit ✕ zum Wegwischen, bis drei

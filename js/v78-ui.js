@@ -203,9 +203,9 @@
   }
 
   /* ---------------- Liste ---------------- */
-  /** Darf eine Einheit im Bearbeiten-Modus gezogen oder gesperrt werden? Nicht: vergangene oder gesperrte Tage, Tests, Kurs, Aktivitäten draussen
-   *  (eigener Eintrag), nachgeholte Einheiten (Ampel). */
-  const beweglich = (e, d) => d.ds >= heute() && !(d.t && d.t.gesperrt) && !["test", "kurs", "draussen"].includes(e.art) && !e.test && !(e.ampel && e.ampel.nachgeholt);
+  /** Darf eine Einheit im Bearbeiten-Modus gezogen oder gesperrt werden? Nicht: vergangene Tage, Tests, Kurs, Aktivitäten draussen
+   *  (eigener Eintrag), nachgeholte Einheiten (Ampel). V9.99.116 sperre-hand-1.0: gesperrte Tage und Einheiten schon – die Sperre hält nur die Seite zurück. */
+  const beweglich = (e, d) => d.ds >= heute() && !["test", "kurs", "draussen"].includes(e.art) && !e.test && !(e.ampel && e.ampel.nachgeholt);
   function einheitHTML(e, d, w, erl) {
     const W = V6(), S = V66().schaetzung(e, w.bz);
     const q = e.kraft_plan ? "Krafttraining" : e.art === "draussen" ? "draussen" : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
@@ -219,7 +219,7 @@
     const Z = window.V93 ? window.V93.zeile(dt, S && S.km, S && S.tl, { uhrzeit: e.uhrzeit }) : [V78().zeile(e.dauer, S)];
     const inhalt = `<span class="k4-et"><b>${e.gesperrt ? `<span class="mp-schloss">${W.icon("schloss", 13)}</span>` : ""}<span class="k4-ic" aria-hidden="true">${W.sportIcon(e.sport, 17)}</span>${esc(e.titel)}${erl ? ` <span class="k4-haken" title="erledigt">${W.icon("haken", 13)}</span>` : ""}</b>
         <small class="k4-ez">${Z.map((x) => `<span>${esc(x)}</span>`).join("")}<span class="k4-q">${esc(q)}</span></small></span>`;
-    if (ST.edit && d.ds >= heute() && !(d.t && d.t.gesperrt) && !(e.ampel && e.ampel.nachgeholt)) {
+    if (ST.edit && d.ds >= heute() && !(e.ampel && e.ampel.nachgeholt)) {
       const zieh = beweglich(e, d);
       return `<div class="k4-e k4-e-ed${e.gesperrt ? " gesperrt" : ""}" data-k4e="${esc(e.uid)}" data-k4d="${d.ds}">
         <button type="button" class="k4-e-auf" data-k4auf>${inhalt}</button>
@@ -482,7 +482,7 @@
   function fehltZeile(mo) {
     const E = P() && P().planEintrag ? P().planEintrag(mo) : null, F = E && E.verteilung && E.verteilung.fehlt;
     if (!F || !(F.min > 0)) return "";
-    return `<p class="k4-wkk-f warn-t">Es fehlen ${esc(window.V92 ? window.V92.dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))} – mit ✓ fragt die Seite.</p>`;
+    return `<p class="k4-wkk-f hint">Es fehlen ${esc(window.V92 ? window.V92.dauer(F.min) : window.ZEIT.min(F.min))}${isNum(F.tl) ? ` (${F.tl} TL)` : ""}: ${esc(F.einheiten.map((x) => x.titel).join(", "))} – die Woche bleibt so.</p>`;
   }
   /** ✨ (Vorlage «Anpassen oder Neu?», V9.27 anpassen-grenzen-1.0): «Anpassen» zeigt bei jedem Druck einen anderen zulässigen Wochenplan (der trainingsrelevanteste zuerst), und
    *  hält dabei deine Zeiten und Sportarten je Tag, gesperrte und vergangene Tage, eigene und verschobene Einheiten. «Neu» setzt die Woche ganz zurück: Sperren und deine
@@ -492,7 +492,7 @@
     const ov = window.V59.blatt("k4-anp", `<div class="blatt-titel">${W.icon("funken", 30)}<h2 id="v59-ov-h" tabindex="-1">Adaptieren oder Neuberechnen?</h2><p class="sub">${esc(V78().bereichText(mo))}</p></div>
       <p class="k4-anp-t"><b>Adaptieren</b> verändert die Woche so wenig wie möglich: ein anderer Wochenplan, der zu deinen Angaben passt. Deine Zeiten und Sportarten, gesperrte und vergangene Tage und eigene Einheiten bleiben. Mit ↶ und ↷ gehst du Schritt für Schritt zurück.</p>
       <p class="k4-anp-t"><b>Neu</b> berechnet die Woche ganz neu: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Seite zeigt den besten Plan. Erreicht das Adaptieren die Ziele der Woche nicht, ist «Neu» oft besser. Mit ↶ stellst du alles wieder her.</p>
-      <p class="hint">Mehr Zeit und weniger gesperrte Einheiten geben der Seite mehr Freiheit. Eine Einheit sperrst du mit dem Schloss; sie bleibt beim Adaptieren, aber nicht bei «Neu».</p>
+      <p class="hint">Mehr Zeit und weniger Sperren geben der Seite mehr Freiheit. Das Schloss hält nur die Seite zurück: Von Hand änderst oder löschst du auch Gesperrtes; bei «Neu» fällt es weg.</p>
       ${window.V92UI ? `<button type="button" class="mp-zeile" data-k4we><span>${W.icon("kalender", 18)} Woche einstellen – Zeiten, Sportarten, Sperren</span>${W.icon("weiter", 16)}</button>` : ""}
       <div class="blatt-fuss k4-anp-f"><button type="button" class="btn k4-neu" data-k4neu>Neu ${W.icon("loeschen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4anpok>Adaptieren ${W.icon("funken", 16)}</button></div>`);
     const we = ov.querySelector("[data-k4we]"); if (we) we.onclick = () => window.V92UI.wocheEinstellen(mo, {});
@@ -562,10 +562,10 @@
   /** Griff antippen (oder Tastatur): Tag derselben Woche wählen. */
   function verschiebenBlatt(ds, uid) {
     const W = V6(), mo = V78().montag(ds), h = heute(), w = woche(mo), e = (w.tage.get(ds) || { plan: [] }).plan.find((x) => x.uid === uid);
-    const tage = Array.from({ length: 7 }, (_, i) => add(mo, i)).filter((x) => x !== ds && x >= h && !(w.tage.get(x) && w.tage.get(x).t && w.tage.get(x).t.gesperrt) && !(w.tage.get(x) && w.tage.get(x).rennen));
+    const tage = Array.from({ length: 7 }, (_, i) => add(mo, i)).filter((x) => x !== ds && x >= h && !(w.tage.get(x) && w.tage.get(x).rennen));
     const ov = window.V59.blatt("k4-vs", `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Verschieben</h2><p class="sub">${esc(e ? e.titel : "Einheit")} · bisher ${esc(V78().tagText(ds))}</p></div>
       ${tage.length ? `<div class="k4-vs">${tage.map((x) => { const t = w.tage.get(x), n = t ? t.plan.length : 0; return `<button type="button" class="mp-zeile" data-k4nach="${x}"><span>${esc(V78().tagText(x))}</span><b>${n ? `${n} ${n === 1 ? "Einheit" : "Einheiten"}` : "frei"}</b>${W.icon("weiter", 16)}</button>`; }).join("")}</div>`
-        : `<p class="hint">Kein anderer Tag dieser Woche ist frei wählbar (vergangen, gesperrt oder Renntag).</p>`}
+        : `<p class="hint">Kein anderer Tag dieser Woche ist frei wählbar (vergangen oder Renntag).</p>`}
       <p class="hint">Nur innerhalb derselben Woche; in eine andere Woche über «Entfernen» und «Training hinzufügen».</p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${W.icon("zurueck", 22)}</button></div>`);
     ov.querySelectorAll("[data-k4nach]").forEach((b) => (b.onclick = async () => { window.V59.schliessen(); await schritt(mo, { art: "verschieben", date: ds, uid, nach: b.dataset.k4nach }); }));
@@ -581,7 +581,7 @@
     const markieren = (el) => { ST.box.querySelectorAll(".k4-tag.ziel").forEach((t) => t !== el && t.classList.remove("ziel")); if (el) el.classList.add("ziel"); };
     const finde = (cx, cy) => {
       const el = document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest(".k4-tag[data-k4tag]") : null, d = t ? t.dataset.k4tag : null;
-      return d && d !== ds && d >= h && V78().montag(d) === mo && !t.classList.contains("gesperrt") ? t : null;
+      return d && d !== ds && d >= h && V78().montag(d) === mo ? t : null;
     };
     const rand = () => {
       if (!aktiv) return;
@@ -605,7 +605,7 @@
       cancelAnimationFrame(lauf); if (geist) geist.remove(); zeile.classList.remove("k4-zieht"); markieren(null);
       if (!aktiv) { if (!abbruch) verschiebenBlatt(ds, uid); return; }
       if (!abbruch && ziel) await schritt(mo, { art: "verschieben", date: ds, uid, nach: ziel });
-      else if (!abbruch) meldung("Nur auf einen kommenden, nicht gesperrten Tag derselben Woche.");
+      else if (!abbruch) meldung("Nur auf einen kommenden Tag derselben Woche.");
     };
     const hoch = (e) => fertig(e, false), weg = (e) => fertig(e, true);
     griff.addEventListener("pointermove", bewegen); griff.addEventListener("pointerup", hoch); griff.addEventListener("pointercancel", weg);

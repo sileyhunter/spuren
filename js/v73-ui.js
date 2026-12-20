@@ -226,15 +226,14 @@
     const vorbei = Z.ds < heute();
     const nachgeholt = !!(e.ampel && e.ampel.nachgeholt && !e.ampel.von);    // V7.4: nachgeholte Einheit ändert sich mit der Ampel, nicht von Hand
     return { art: "plan", K, t, e, sport: e.sport, titel: e.titel, ds: Z.ds, uid: Z.uid, baum, S, wo, pr, sk, css, pool, swim, vorbei, nachgeholt,
-      darf: !vorbei && !t.gesperrt && !nachgeholt, lesen: vorbei, metrik: V73().metrik(e), dauer_s: e.dauer * 60 };
+      darf: !vorbei && !nachgeholt, lesen: vorbei, metrik: V73().metrik(e), dauer_s: e.dauer * 60 };
   }
   /** Warum eine Änderung nicht geht (oder null). */
   function sperre(nurEntsperren) {
     if (!X || X.art !== "plan") return "Nur lesen";
     if (X.vorbei) return "Vergangene Tage nur lesen.";
     if (X.nachgeholt) return "Nachgeholt wegen der Ampel – ändern im Tagesblatt des ursprünglichen Tages («Trotzdem wie geplant»).";
-    if (X.t.gesperrt) return "Der Tag ist gesperrt – im Tagesblatt entsperren.";
-    if (X.e.gesperrt && !nurEntsperren) return "Einheit gesperrt – zuerst entsperren.";
+    // V9.99.116 sperre-hand-1.0 (Silas 20.12.2026): die Sperre hält die Seite zurück, nicht dich – von Hand geht alles, auch an gesperrten Tagen und mit gesperrten Einheiten
     return null;
   }
 
@@ -654,7 +653,7 @@
     for (let i = 0; i < 7; i++) {
       const d = V64().addDays(mo, i); if (d < h) continue;
       const t = X.K.w.tage.find((x) => x.date === d), zu = t && t.gesperrt;
-      L.push(`<li><button type="button" class="mp-zeile v73-tag${d === X.ds ? " an" : ""}" data-v73d="${d}" ${d === X.ds || zu ? "disabled" : ""}><span class="mp-vt"><b>${esc(tagText(d))}</b><small>${d === X.ds ? "jetzt" : zu ? "gesperrt" : t && t.einheiten.length ? t.einheiten.map((e) => e.titel).join(", ") : "frei"}</small></span>${d === X.ds ? ic("haken", 18) : ic("weiter", 18)}</button></li>`);
+      L.push(`<li><button type="button" class="mp-zeile v73-tag${d === X.ds ? " an" : ""}" data-v73d="${d}" ${d === X.ds ? "disabled" : ""}><span class="mp-vt"><b>${esc(tagText(d))}</b><small>${d === X.ds ? "jetzt" : zu ? "gesperrt" : t && t.einheiten.length ? t.einheiten.map((e) => e.titel).join(", ") : "frei"}</small></span>${d === X.ds ? ic("haken", 18) : ic("weiter", 18)}</button></li>`);
     }
     const ov = blatt("v73-datum", `<h2 id="v59-ov-h" tabindex="-1">Datum wählen</h2><p class="sub">${esc(X.titel)} verschieben – innerhalb der Woche (KW ${V6().isoWoche(mo)}), ab heute.</p>
       <ul class="mp-wahl">${L.join("")}</ul><p class="warn-t" data-v73f hidden></p>${fuss()}`);
