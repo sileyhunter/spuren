@@ -87,6 +87,21 @@
         out.push(r);
       }
     }
+    if (!sport || sport === "rad") {                         // V9.99.124 puls240-1.0: Puls bei 240 W je Stufentest, Ziel 145 bpm
+      const Z = F.EW_HF_ZIEL, ph = F.entwicklungPunkte(D, "hf240", { x: Z.x });
+      if (ph.length) {
+        const RT = { von: "1900-01-01", bis: F.addDays(P.von, -1) }, lastIn = (L) => L.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+        const conf = ph.filter((p) => !(p.q && p.q.status === "vorschau")), pool = conf.length ? conf : ph;
+        const pick = [lastIn(pool.filter((p) => p.date >= P.von && p.date <= P.bis)), lastIn(pool.filter((p) => p.date <= RT.bis))].filter(Boolean);
+        const r = F.entwicklung("hf240", pick, P, RT, { minN: 1 });
+        const letzter = lastIn(pool);
+        r.label = `Rad: Puls bei ${Z.x} W (Stufentest, Ziel ${Z.hf} bpm)`; r.kurz = `Rad: Puls bei ${Z.x} W`; r.alle = ph; r.x = Z.x; r.testvergleich = true; r.ziel = Z.hf;
+        r.letzter = letzter ? { date: letzter.date, v: letzter.v } : null;
+        r.naechstes = letzter ? `Rad: Puls bei ${Z.x} W – letzter Stufentest ${C.dateCH(letzter.date)}: ${Math.round(letzter.v)} bpm, Ziel ${Z.hf} bpm; neuer Wert mit dem nächsten Stufentest.` : "";
+        if (r.status !== "nicht beurteilbar" && Math.min(r.n.P, r.n.R) < 2 && (r.status === "verbessert" || r.status === "verschlechtert")) { r.gruende.push("nur Einzeltests"); r.status = "unklar"; }
+        out.push(r);
+      }
+    }
     if (!sport || sport === "schwimm") {
       const lok = (window.V5UI && V5UI.Inbox && V5UI.Inbox.data && V5UI.Inbox.data.css) || [];
       const pts = F.entwicklungPunkte(D, "css", { lokal: lok });

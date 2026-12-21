@@ -465,7 +465,7 @@
     let text = "";
     if (X.art === "plan" && X.e.quelle === "bibliothek" && X.wo && X.wo.beschreibung) text = X.wo.beschreibung;
     else if (X.art === "plan" && !X.baum.length) text = X.e.zweck || "";
-    else if (X.art === "plan") { const a = V73().coach(X.e, X.baum); text = [X.e.zweck, a].filter(Boolean).join(" "); }
+    else if (X.art === "plan") { const a = (X.S && SW() && SW().ablaufSatz ? SW().ablaufSatz(X.S) : "") || V73().coach(X.e, X.baum); text = [X.e.zweck, a].filter(Boolean).join(" "); }
     else text = X.wo && X.wo.beschreibung ? X.wo.beschreibung : V73().coach(null, X.baum);
     // V8.4 abwechslung-1.0: Vergleichseinheit oder Form desselben Reizes (aus der Vorlage, auch in gespeicherten Wochen)
     const V64 = window.V64, vl = X.art === "plan" && X.e ? X.e.vorlage || X.e.id : null, fam = vl && V64 && V64.familieVon ? V64.familieVon(vl) : null;
@@ -865,7 +865,7 @@
     const li = (id) => { const q = Q[id]; if (!q) return ""; const l = WS().link ? WS().link(id) : null; return `<li>${l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(q.zit)}</a>` : `<b>${esc(q.zit)}</b>`} – ${esc(q.kern)}</li>`; };
     blatt("v73-warum", `<h2 id="v59-ov-h" tabindex="-1">Warum diese Einheit</h2><p class="ek-text">${esc(e.zweck || "")}</p>
       ${(e.quellen || []).length ? `<ul class="mo-quellen">${e.quellen.map(li).join("")}</ul>` : ""}
-      ${e.ablauf && e.ablauf.length ? `<h3 class="abschnitt">Ablauf in Kürze</h3><ul class="mo-ablauf">${e.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${(() => { const z = X.S && SW() && SW().ablaufZeilen ? SW().ablaufZeilen(X.S) : null, A = z && z.length ? z : e.ablauf; return A && A.length ? `<h3 class="abschnitt">Ablauf in Kürze</h3><ul class="mo-ablauf">${A.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; })()}
       <p class="ek-quelle">Vorschlag nach ${esc(V64().VERSIONS.woche)} und ${esc(V64().VERSIONS.modell)}; nur ein Vorschlag – geändert wird nichts in Garmin oder Enduco.</p>
       ${fuss(e.wissen ? `<button type="button" class="btn primary gross" data-wissen="${esc(e.wissen)}">Im Wissen nachlesen</button>` : "")}`);
   }

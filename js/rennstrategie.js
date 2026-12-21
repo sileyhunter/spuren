@@ -30,7 +30,7 @@
   /** Faktoren je Distanzklasse: Rad × LT1-Leistung [tief, Mitte, hoch], Lauf × LT1-Pace [schnell, Mitte, langsam], Schwimmen × CSS, Wechsel in Sekunden.
    *  Lang und Halb folgen der Antwort an Silas vom 17.12.2026; Olympisch und Sprint sind Näherungen (nie am eigenen Rennen geprüft). */
   RST.KLASSEN = {
-    lang: { name: "Langdistanz", rad: [0.90, 0.93, 0.95], lauf: [1.04, 1.06, 1.08], schwimm: 1.03, t1: 300, t2: 270, hf_rad: 0, hf_lauf: 0 },
+    lang: { name: "Langdistanz", rad: [0.90, 0.93, 0.95], rad_max_lt2: 0.80, lauf: [1.04, 1.06, 1.08], schwimm: 1.03, t1: 300, t2: 270, hf_rad: 0, hf_lauf: 0 },
     halb: { name: "Halbdistanz", rad: [0.98, 1.00, 1.03], lauf: [1.00, 1.02, 1.04], schwimm: 1.00, t1: 240, t2: 180, hf_rad: 5, hf_lauf: 5 },
     olympisch: { name: "Olympische Distanz", rad: [1.02, 1.05, 1.08], lauf: [0.94, 0.96, 0.98], schwimm: 0.97, t1: 120, t2: 90, hf_rad: 8, hf_lauf: 8, naeherung: true },
     sprint: { name: "Sprintdistanz", rad: [1.05, 1.08, 1.12], lauf: [0.90, 0.93, 0.96], schwimm: 0.95, t1: 90, t2: 60, hf_rad: 10, hf_lauf: 10, naeherung: true }
@@ -104,25 +104,33 @@
     const lt1w = pos(c.lt1_w) ? c.lt1_w : null, lt1p = pos(c.lt1_pace) ? c.lt1_pace : null, css = pos(c.css_s) ? c.css_s : null;
     if (!lt1w) out.luecken.push("Rad: LT1 in Watt fehlt (Rad-Stufentest).");
     if (!lt1p) out.luecken.push("Laufen: LT1-Pace fehlt (Lauf-Stufentest).");
-    if (!css) out.luecken.push("Schwimmen: CSS fehlt (CSS-Test).");
+    if (!css && !pos(c.neo_s)) out.luecken.push("Schwimmen: CSS fehlt (CSS-Test).");
     const lauf_km = pos(r.lauf_km) ? r.lauf_km : null, schwimm_m = pos(r.schwimm_m) ? r.schwimm_m : null, rad_km = r.rad_km;
     const rad_hm = pos(r.rad_hm) ? r.rad_hm : 0, lauf_hm = pos(r.lauf_hm) ? r.lauf_hm : 0;
     const t = { schwimm: null, rad: null, lauf: null };
 
     /* Schwimmen */
-    if (css && schwimm_m) {
+    const neo = pos(c.neo_s) ? c.neo_s : null;                        // neopren-tempo-1.0: eingegebenes Tempo im Neopren gilt statt CSS × Faktor
+    if (neo && schwimm_m) {
+      t.schwimm = (schwimm_m / 100) * neo;
+      out.schwimm = { pace100_s: neo, pace100: mmss(neo), css_s: css, neopren: true, zeit_s: t.schwimm, strecke_m: schwimm_m };
+      if (css && schwimm_m) out.schwimm.ohne_neopren_s = (schwimm_m / 100) * css * F.schwimm;
+    } else if (css && schwimm_m) {
       const p100 = css * F.schwimm; t.schwimm = (schwimm_m / 100) * p100;
       out.schwimm = { pace100_s: p100, pace100: mmss(p100), css_s: css, faktor: F.schwimm, zeit_s: t.schwimm, strecke_m: schwimm_m };
     }
     /* Rad */
     if (lt1w) {
-      const P = (f) => r5(lt1w * f), mid = lt1w * F.rad[1];
+      const lt2w = pos(c.lt2_w) ? c.lt2_w : null;
+      const deckel = F.rad_max_lt2 && lt2w ? Math.floor((lt2w * F.rad_max_lt2) / 5) * 5 : null;       // rad-regel-1.0: Langdistanz höchstens ca. 80 % der Leistung an LT2 (dieselbe Regel im Training, js/v64.js)
+      const kapp = (w) => (deckel != null ? Math.min(w, deckel) : w);
+      const P = (f) => kapp(r5(lt1w * f)), mid = kapp(lt1w * F.rad[1]);
       t.rad = RST.radZeit(mid, kg, rad_km, rad_hm);
       const v = (rad_km * 1000) / t.rad * 3.6;
-      out.rad = { watt: P(F.rad[1]), von: P(F.rad[0]), bis: P(F.rad[2]), lt1_w: lt1w, anteil_lt1: F.rad[1], kmh: v, zeit_s: t.rad, strecke_km: rad_km, hm: rad_hm,
+      out.rad = { watt: kapp(P(F.rad[1])), von: P(F.rad[0]) === P(F.rad[2]) && deckel != null ? Math.min(P(F.rad[0]), deckel - 10) : P(F.rad[0]), bis: P(F.rad[2]), lt1_w: lt1w, anteil_lt1: F.rad[1], deckel_w: deckel, deckel_wirkt: deckel != null && r5(lt1w * F.rad[1]) > deckel, kmh: v, zeit_s: t.rad, strecke_km: rad_km, hm: rad_hm,
         hf_deckel: pos(c.lt1_hf_rad) ? Math.round(c.lt1_hf_rad + F.hf_rad) : null,
         anstieg_max_w: P(F.rad[2]) + Math.round(lt1w * 0.05 / 5) * 5 };
-      out.rad.zeit_von_s = RST.radZeit(lt1w * F.rad[2], kg, rad_km, rad_hm); out.rad.zeit_bis_s = RST.radZeit(lt1w * F.rad[0], kg, rad_km, rad_hm);
+      out.rad.zeit_von_s = RST.radZeit(kapp(lt1w * F.rad[2]), kg, rad_km, rad_hm); out.rad.zeit_bis_s = RST.radZeit(kapp(lt1w * F.rad[0]), kg, rad_km, rad_hm);
     }
     /* Laufen */
     if (lt1p && lauf_km) {
@@ -186,13 +194,14 @@
     ];
     /* Verpflegung */
     const bikeMin = t.rad ? Math.round(t.rad / 60) : null, runMin = t.lauf ? Math.round(t.lauf / 60) : null;
-    const einheit = (sport, dauer, art) => ({ sport, dauer, art, uid: "rennen-" + sport, titel: "Rennen · " + (sport === "rad" ? "Rad" : "Laufen"), teile: [["renntempo", dauer]], minuten: { hart: 0 } });
+    const einheit = (sport, dauer, art) => ({ sport, dauer, art, rennen: kl, uid: "rennen-" + sport, titel: "Rennen · " + (sport === "rad" ? "Rad" : "Laufen"), teile: [["renntempo", dauer]], minuten: { hart: 0 } });
     const rv = bikeMin ? vpZeile(c, einheit("rad", bikeMin, "lang")) : null, lv = runMin ? vpZeile(c, einheit("lauf", runMin, runMin >= 120 ? "lang" : "schluessel")) : null;
     out.verpflegung = { vorher: vorher(c, kl, true), rad: rv, lauf: lv, trinken: trinken(c),
       gesamt_g: (rv && rv.gramm != null ? rv.gramm : 0) + (lv && lv.gramm != null ? lv.gramm : 0) || null,
       hinweise: ["Nichts Neues im Rennen: nur Produkte und Mengen, die du im Training erprobt hast.", "Im Lauf Gels in kleinen Portionen, der Magen ist nach dem Rad empfindlicher."] };
     out.annahmen.push(`Rad: Rennrad-Position (CdA ${komma(RST.MODELL.cda, 2)}), Rollwiderstand ${komma(RST.MODELL.crr, 4)}, Luftdichte ${komma(RST.MODELL.rho, 2)} kg/m³, ${Math.round(kg)} kg + ${RST.MODELL.rad_kg + RST.MODELL.ausruestung_kg} kg Rad und Ausrüstung, kein Wind; bergab bekommst du nur 40 % der Höhe zurück.`);
-    out.annahmen.push(`Laufen: ${komma(RST.LAUF_S_JE_HM, 0)} s mehr je Höhenmeter aufwärts. Schwimmen: CSS aus dem Becken, ohne Neopren und Wellen. Wechsel: ${hmin(F.t1)} und ${hmin(F.t2)} (eigene Festlegung).`);
+    if (out.rad && out.rad.deckel_w != null) out.annahmen.push(`Rad: Obergrenze ${Math.round(F.rad_max_lt2 * 100)} % der Leistung an LT2 = ${out.rad.deckel_w} W (eigene Festlegung, im Training dieselbe Regel).`);
+    out.annahmen.push(`Laufen: ${komma(RST.LAUF_S_JE_HM, 0)} s mehr je Höhenmeter aufwärts. Schwimmen: ${out.schwimm && out.schwimm.neopren ? `dein eingegebenes Tempo im Neopren (${mmss(out.schwimm.pace100_s)}/100 m)` : "CSS aus dem Becken, ohne Neopren und Wellen"}. Wechsel: ${hmin(F.t1)} und ${hmin(F.t2)} (eigene Festlegung).`);
   }
 
   /* ---------------- Einzelrennen ---------------- */

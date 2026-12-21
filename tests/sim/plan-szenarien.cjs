@@ -419,7 +419,11 @@ async function leichteVorwoche(id, name, ausgelassen) {
   sim.S.tag(erhMo, "07:00");
   const [vor, w] = P.wochenListe(sim, vorMo, 2), ist = (sim.D.activities || []).filter((a) => a.date >= vorMo && a.date <= addDays(vorMo, 6) && ["schwimm", "rad", "lauf"].includes(a.sport)).reduce((x, a) => x + (a.dur || 0), 0) / 3600;
   const entfaellt = !w.erh && w.hinweise.some((h) => /Erholungswoche entfällt/.test(h));
-  if (ausgelassen && !entfaellt) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: `Vorwoche nur ${ist.toFixed(1)} h (Plan ${P.stunden(vor).toFixed(1)} h), aber die Erholungswoche blieb` });
+  // erholung-ist-1.0: die Erholungswoche entfällt nur, wenn der neue Umfang (höchstens +10 % bzw. +0,5 h über der wirklichen Vorwoche, auf halbe Stunden abgerundet) mindestens eine Stunde über der
+  // Erholungswoche selbst liegt – sonst ist sie schon der sanfte Wiedereinstieg und bleibt (V9.99.124: Vorwoche 6,3 statt 6,5 h reichte für 6,5 h, die Erholungswoche hat 6 h)
+  const KE = sim.S.kontext(erhMo), erhH = KE && KE.w && Number.isFinite(KE.w.stunden) ? KE.w.stunden : null;
+  const erreichbar = erhH == null || Math.floor(Math.max(ist * 1.1, ist + 0.5) * 2) / 2 >= erhH + 1;
+  if (ausgelassen && !entfaellt && erreichbar) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: `Vorwoche nur ${ist.toFixed(1)} h (Plan ${P.stunden(vor).toFixed(1)} h), aber die Erholungswoche blieb` });
   if (!ausgelassen && entfaellt) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: "Vorwoche wie geplant, trotzdem entfiel die Erholungswoche" });
   if (entfaellt && P.stunden(w) > Math.max(ist * 1.1, ist + 0.5) + 0.26) m.push({ regel: "H1", schwere: "fehler", woche: erhMo, text: `Umfang ${P.stunden(w).toFixed(1)} h nach ${ist.toFixed(1)} h: mehr als +10 %` });
   return zeile(id, "H Rhythmus nach Ist", name, ausgelassen ? "war die Vorwoche tatsächlich leicht (unter drei Vierteln), entfällt die geplante Erholungswoche; der Umfang steigt höchstens um 10 % gegenüber der wirklichen Vorwoche"

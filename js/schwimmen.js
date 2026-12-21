@@ -371,7 +371,8 @@
         // V8.4 abwechslung-1.0: o.css_m 200 bzw. 300 m (nicht im Anfänger-Modus) mit 20 bzw. 30 s Pause; Anzahl so, dass die Zeit gleich bleibt
         const lang = !anf && (o.css_m === 200 || o.css_m === 300) ? o.css_m : null;
         const m = lang || (anf ? 50 : 100), p = lang === 300 ? 30 : lang === 200 ? 20 : anf ? 30 : 15, rep = ((css ? css : ref || 120) * m) / 100 + p;
-        const lo = lang === 300 ? 2 : lang === 200 ? 3 : anf ? 8 : 6, hi = lang === 300 ? 5 : lang === 200 ? 8 : anf ? 24 : 16;   // CSS-Strecke höchstens ≈ 1600 m wie bisher
+        // V9.99.124 css-haupt-1.0 (Plan-Prüfung 5.1): Hauptserie 1200–2000 m (vorher 600–1600 m), bei Einheiten ab 45 min mindestens 1200 m; Anfänger-Modus wie bisher
+        const gross = T >= 45 * 60, lo = anf ? 8 : lang === 300 ? (gross ? 4 : 2) : lang === 200 ? (gross ? 6 : 3) : gross ? 12 : 6, hi = anf ? 24 : lang === 300 ? 6 : lang === 200 ? 10 : 20;
         const n = isNum(rest) ? Math.max(lo, Math.min(hi, Math.floor(rest / rep))) : lang === 300 ? 4 : lang === 200 ? 5 : anf ? 12 : 10;
         haupt = { wdh: n, m, zone: "css", pause_s: p, text: css ? `${m} m im CSS-Tempo` : `${m} m zügig (noch kein CSS-Test)` };
       } else {
@@ -411,6 +412,24 @@
       hilfsmittel: [...hm], frei: [...frei], umfang_quelle: css ? "CSS-Test" : isNum(o.ref_s) ? "≈ dein Tempo aus Becken-Einheiten (kein Tempoziel)" : null,
       stile: stile.slice(), stil, anfaenger: anf, tag: tagNr, form: ["serie", "pyramide", "kurz", "technik"][form], ohne_hilfsmittel: vorhanden ? Object.keys(SW.HILFSMITTEL).filter((h) => h !== "schnorchel" && !vorhanden.includes(h)) : [] };
   };
+  /** V9.99.124 ablauf-aus-schritten-1.0 (Plan-Prüfung 5.1): der Ablauf einer Schwimm-Einheit als Zeilen, nur aus den Schritten von SW.einheit (Wiederholungen mal Strecke, Tempo, Pause), nie aus
+   *  einer eigenen Rechnung: dieselben Zahlen wie auf der Einheit-Seite und im Garmin-Workout. */
+  SW.ablaufZeilen = function (S) {
+    if (!S || !Array.isArray(S.bloecke) || S.art === "kurs") return [];
+    const meter = (t) => (t.wdh || 1) * ((t.m || 0) + (t.zuende_m || 0)), nm = (x) => String(Math.round(x * 10) / 10).replace(".", ","), sum = (b) => b.teile.reduce((s, t) => s + meter(t), 0);
+    const serie = (t, was) => `${(t.wdh || 1) > 1 ? `${t.wdh} × ` : ""}${nm(t.m)} m ${was}${t.pause_s ? `, ${t.pause_s} s Pause` : ""}`;
+    const L = [];
+    for (const b of S.bloecke) {
+      if (b.id === "ein") L.push(`Einschwimmen ${nm(sum(b))} m`);
+      else if (b.id === "aus") L.push(`Ausschwimmen ${nm(sum(b))} m`);
+      else if (b.id === "technik" || b.id === "technik2") L.push(`${b.titel}: ${b.teile.map((t) => t.text).filter(Boolean).join(", ")}`);
+      else if (b.id === "haupt") for (const t of b.teile) L.push(serie(t, t.zone === "css" ? `im CSS-Tempo${t.tempo ? ` (${t.tempo}/100 m)` : ""}` : `ruhig${t.tempo ? ` (${t.tempo}/100 m)` : ""}`));
+      else for (const t of b.teile) L.push(serie(t, String(t.text || b.titel).replace(/^./, (c) => c.toLowerCase())));
+    }
+    return L;
+  };
+  /** Ablauf als Sätze für den Coach-Text («Einschwimmen 400 m. 9 × 100 m im CSS-Tempo (1:25/100 m), 15 s Pause. …»). */
+  SW.ablaufSatz = function (S) { const z = SW.ablaufZeilen(S); return z.length ? z.map((x) => (/[.!?]$/.test(x) ? x : x + ".")).join(" ") : ""; };
   /** Baustein-ID des Wochenvorschlags → Art der Schwimm-Einheit. */
   SW.artVon = (id) => ({ schwimm_locker: "locker", schwimm_css: "css", schwimm_css_200: "css", schwimm_css_300: "css", test_css: "test", schwimm_kurs: "kurs" }[id] || "locker");
   /** V8.4 abwechslung-1.0: Strecke der CSS-Wiederholungen je Form (100 m Vergleichseinheit, 200 m, 300 m). */

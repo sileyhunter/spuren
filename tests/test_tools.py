@@ -1821,6 +1821,18 @@ check("Planeinstellungen: gültig nur Start fitness/aufteilung, Basis-Fitness 0�
       [x is None for x in _pe_py] == [True, False, False, False, True, False, False, False, False, True, True, False, False, False, False, True, True, False, False, False, False, False, False,
                                       True, False, False, True,
                                       True, True, False, False, True, True, True, False, False, False, False, True], str(_pe_py))
+# V9.99.124 neopren-tempo-1.0 / kurs-bloecke-1.0: neue Felder von pe-schwimm in Python wie auf der Seite
+_NEO_BASIS = {"id": "pe-schwimm", "hilfsmittel": ["brett"], "pool": 50, "stile": ["ruecken"]}
+_NEO_FAELLE = [dict(_NEO_BASIS, neo_s=115), dict(_NEO_BASIS, neo_s=None), dict(_NEO_BASIS, neo_s=50), dict(_NEO_BASIS, neo_s=300), dict(_NEO_BASIS, neo_s=49),
+               dict(_NEO_BASIS, neo_s=301), dict(_NEO_BASIS, neo_s="1:55"), dict(_NEO_BASIS, neo_s=True), dict(_NEO_BASIS, kurs_von="2027-01-12", kurs_bis="2027-03-30"),
+               dict(_NEO_BASIS, kurs_von="2027-04-12", kurs_bis="2027-03-30"), dict(_NEO_BASIS, kurs_von="2027-13-12"), dict(_NEO_BASIS, kurs_gefragt="2026-12-15"), dict(_NEO_BASIS, kurs_gefragt="gestern")]
+_rneo = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
+                        json.dumps(_NEO_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_neo_js = json.loads(_rneo.stdout or "[]")
+_neo_py = [merge_daily.planeinstellung_pruefen(e) for e in _NEO_FAELLE]
+check("pe-schwimm: Neopren-Tempo (50–300 s je 100 m) und Kursblock (von/bis/gefragt) in Python wie auf der Seite",
+      len(_neo_js) == len(_NEO_FAELLE) and [x is None for x in _neo_js] == [x is None for x in _neo_py]
+      and [x is None for x in _neo_py] == [True, True, True, True, False, False, False, False, True, False, False, True, False], _rneo.stderr + str(list(zip(_neo_js, _neo_py))))
 # V8.4.1 sportart-1.0: pe-sportart wie V75.pruefen (Triathlon, Rad, Laufen; mit vorher, weil ab der nächsten Woche)
 _SA_FAELLE = [{"id": "pe-sportart", "art": "triathlon"}, {"id": "pe-sportart", "art": "rad"}, {"id": "pe-sportart", "art": "lauf"}, {"id": "pe-sportart", "art": "schwimm"},
               {"id": "pe-sportart"}, {"id": "pe-sportart", "art": "lauf", "geaendert": "2026-11-18T22:00:00Z", "vorher": {"art": "triathlon", "geaendert": "2026-11-01T08:00:00Z"}},

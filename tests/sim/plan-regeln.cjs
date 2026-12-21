@@ -138,8 +138,11 @@ function pruefeVerteilung(W, opt) {
   const istHart = (e) => LAND(e) && e.stufe === "hart", istLang = (e) => LAND(e) && e.lang;
   for (let i = 0; i < tage.length; i++) {
     const t = tage[i], n = tage[i + 1];
-    const hart = t.E.some(istHart), lang = t.E.some(istLang), test = t.E.some((e) => e.test);
-    const hartN = n ? n.E.some(istHart) : false, langN = n ? n.E.some(istLang) : false, testN = n ? n.E.some((e) => e.test) : false;
+    // V9.99.124 (Plan-Prüfung 21.12.2026, 5.3): V3 gilt für Rad- und Lauf-Tests (Stufentests); der CSS-Test (Schwimmen) belastet die Beine kaum – für ihn gilt nur V3c: am Testtag selbst keine harte Einheit an Land
+    const landTestE = (e) => e.test && LAND(e);
+    const hart = t.E.some(istHart), lang = t.E.some(istLang), test = t.E.some(landTestE);
+    const hartN = n ? n.E.some(istHart) : false, langN = n ? n.E.some(istLang) : false, testN = n ? n.E.some(landTestE) : false;
+    if (t.E.some((e) => e.test && !LAND(e)) && hart) add("V3c", opt.knapp ? "hinweis" : "fehler", t.w, `CSS-Test und harte Einheit an Land am selben Tag (${t.date.slice(5)})`);
     if (hart && hartN) add("V1", opt.knapp ? "hinweis" : "fehler", t.w, `harte Einheiten an Land an zwei Tagen hintereinander (${t.date.slice(5)} und ${n.date.slice(5)})`);
     if (hart && lang) add("V2", opt.knapp ? "hinweis" : "fehler", t.w, `hart und lang an Land am selben Tag (${t.date.slice(5)})`);
     const schl = (x) => x.E.some((e) => LAND(e) && e.schluessel && !e.test);

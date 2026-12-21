@@ -59,10 +59,19 @@
   U.gewicht = (ds) => (bereit() ? gewicht(ds) : null);          // rennstrategie-1.0: Gewicht und Schweissverlust auch für die Rennstrategie
   U.schweiss = () => (bereit() ? schweiss() : null);
   /** Empfehlung zu einer Einheit (oder null). */
+  /** V9.99.124 verpflegung-aufbau-1.0: Wochen von ds bis zum nächsten A-Rennen der Langdistanz (null, wenn keins ansteht; im Rennen selbst 0). */
+  function aufbauWochen(ds, e) {
+    if (e && e.rennen) return e.rennen === "lang" ? 0 : null;           // im Rennen selbst zählt nur die eigene Klasse
+    try {
+      const V = window.V64, R = V6().rennenPrio(C.races ? C.races() : []).filter((r) => r && r.prio === "A" && r.date >= ds).sort((a, b) => a.date.localeCompare(b.date))[0];
+      if (!R || !V || V.rennKlasse(R) !== "lang") return null;
+      return Math.floor((Date.parse(R.date + "T12:00:00Z") - Date.parse(ds + "T12:00:00Z")) / 604800000);
+    } catch (err) { return null; }
+  }
   U.plan = function (ds, e) {
     if (!bereit() || !e) return null;
     try {
-      return VP().plan(e, { W: U.wahl(), kg: gewicht(ds), anpassung: VP().anpassung(C.D.plan_verpflegung || [], I().verpflegung || [], ds, e.uid),
+      return VP().plan(e, { W: Object.assign({}, U.wahl(), { aufbau_wochen: aufbauWochen(ds, e) }), kg: gewicht(ds), anpassung: VP().anpassung(C.D.plan_verpflegung || [], I().verpflegung || [], ds, e.uid),
         naechsteStd: naechste(ds, e), schweiss_ml_h: schweiss(), genutzt: new Set(genutzt().keys()) });
     } catch (err) { console.error(err); return null; }
   };

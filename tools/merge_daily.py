@@ -808,6 +808,15 @@ def planeinstellung_pruefen(e):
             return "Schwimmkurs: letzter Kurstag als Datum"
         if e.get("kurs_nur") is not None and not isinstance(e.get("kurs_nur"), bool):
             return "Schwimmkurs: nur Schwimmen ja oder nein"
+        if e.get("kurs_von") is not None and _pe_datum(e.get("kurs_von")) is None:      # V9.99.124 kurs-bloecke-1.0 (gleiche Regeln wie js/v75.js)
+            return "Schwimmkurs: erster Kurstag als Datum"
+        if e.get("kurs_gefragt") is not None and _pe_datum(e.get("kurs_gefragt")) is None:
+            return "Schwimmkurs: Datum der Rückfrage"
+        if e.get("kurs_von") is not None and e.get("kurs_bis") is not None and e.get("kurs_von") > e.get("kurs_bis"):
+            return "Schwimmkurs: der erste Kurstag liegt nach dem letzten"
+        n = e.get("neo_s")                                # V9.99.124 neopren-tempo-1.0 (gleiche Regeln wie js/v75.js)
+        if n is not None and not (zahl(n) and 50 <= n <= 300):
+            return "Tempo im Neopren: Sekunden pro 100 m zwischen 50 (0:50) und 300 (5:00)"
         return None
     if i == "pe-status":                                 # V9.99.1 status-1.0 (gleiche Regeln wie js/v75.js)
         if e.get("art") not in ("aktiv", "krank", "verletzt", "pause"):

@@ -1065,6 +1065,8 @@
     rad200: { name: "Rad: Puls bei 200 W", unit: "bpm", besser: "tiefer", schwelle: 3, sport: "rad", dec: 1 },
     lauf330: { name: "Laufen: Puls bei 5:30/km", unit: "bpm", besser: "tiefer", schwelle: 3, sport: "lauf", dec: 1 },
     laktat: { name: "Laktat bei fixer Leistung", unit: "mmol/l", besser: "tiefer", schwelle: 0.3, sport: "rad", dec: 1 },
+    // V9.99.124 puls240-1.0 (Plan-Prüfung 5.6): Puls bei 240 W aus den Stufentests (Ziel 145 bpm)
+    hf240: { name: "Rad: Puls bei 240 W (Stufentest)", unit: "bpm", besser: "tiefer", schwelle: 3, sport: "rad", dec: 0 },
     css: { name: "Schwimmen: CSS", unit: "s/100 m", besser: "tiefer", schwelle: 2, sport: "schwimm", dec: 0 },
     // V5.6 (ermuedung-1.0): Ermüdungsresistenz – je Fahrt/Lauf derselbe Vergleich früh gegenüber spät, damit Tagesform und Gerät herausfallen
     dauer_rad: { name: "Rad: Pulsanstieg bei gleicher Leistung nach ≥ 2.5 h", unit: "bpm", besser: "tiefer", schwelle: 3, sport: "rad", dec: 1,
@@ -1076,6 +1078,7 @@
     lauf_hf150: { name: "Laufen: Pace bei 145–155 bpm (flach, gleichmässig)", unit: "s/km", besser: "tiefer", schwelle: 5, sport: "lauf", dec: 0,
       deutung: "Bei gleichem Puls schneller – spricht bei vergleichbaren Bedingungen für eine verbesserte aerobe Effizienz" },
   };
+  FK.EW_METRIKEN.hf240.deutung = "Das spricht bei vergleichbarem Test für eine verbesserte aerobe Effizienz";
   FK.EW_METRIKEN.rad200.deutung = "Das spricht bei vergleichbaren Bedingungen für eine verbesserte aerobe Effizienz";
   FK.EW_METRIKEN.lauf330.deutung = "Das spricht bei vergleichbaren Bedingungen für eine verbesserte aerobe Effizienz";
   FK.EW_METRIKEN.laktat.deutung = "Bei gleicher Leistung weniger Laktat";
@@ -1093,6 +1096,18 @@
     }
     return null;
   };
+  /** V9.99.124 puls240-1.0: Puls bei fixer Leistung x aus den Stufen eines Tests, nur linear zwischen zwei gemessenen Stufen, nie darüber hinaus. */
+  FK.hfInterp = function (punkte, x) {
+    const P = (punkte || []).filter((p) => isNum(p.x) && isNum(p.hf) && p.hf > 0).sort((a, b) => a.x - b.x);
+    if (P.length < 2 || x < P[0].x || x > P[P.length - 1].x) return null;
+    for (let i = 0; i < P.length - 1; i++) if (x >= P[i].x && x <= P[i + 1].x) {
+      const f = P[i + 1].x === P[i].x ? 0 : (x - P[i].x) / (P[i + 1].x - P[i].x);
+      return +(P[i].hf + f * (P[i + 1].hf - P[i].hf)).toFixed(1);
+    }
+    return null;
+  };
+  /** Ziel «240 W bei Puls 145» (Silas): Leistung und Puls. */
+  FK.EW_HF_ZIEL = { x: 240, hf: 145 };
   /** CSS in s/100 m aus 400-m- und 200-m-Zeit (s): (T400 − T200) / 2. */
   FK.css = (t400, t200) => (isNum(t400) && isNum(t200) && t400 > t200 && t200 > 0 ? (t400 - t200) / 2 : null);
   /**
@@ -1109,6 +1124,8 @@
       .map((a) => ({ date: a.date, v: a.eb.hr, id: a.id, name: a.name, x: a.eb.pace, q: { wx: a.wx && isNum(a.wx.temperature) ? a.wx.temperature : null, alt: a.eb.alt ?? null, dhr: a.eb.dhr ?? null, n: a.eb.n,
         nicht: FK.nichtRepraesentativGrund(a, opt) } }));
     if (art === "laktat") return FK.lactateData(D).tests.filter((t) => t.protokoll === opt.protokoll).map((t) => ({ date: t.datum, v: FK.laInterp(t.punkte, opt.x), id: t.id, name: t.id, x: opt.x,
+      q: { status: t.datenstatus === "bestätigt" ? "bestätigt" : "vorschau" } })).filter((p) => isNum(p.v));
+    if (art === "hf240") return FK.lactateData(D).tests.filter((t) => t.sport === "rad").map((t) => ({ date: t.datum, v: FK.hfInterp(t.punkte, opt.x || FK.EW_HF_ZIEL.x), id: t.id, name: t.id, x: opt.x || FK.EW_HF_ZIEL.x,
       q: { status: t.datenstatus === "bestätigt" ? "bestätigt" : "vorschau" } })).filter((p) => isNum(p.v));
     if (art === "css") return ((D && D.css_tests) || []).concat(opt.lokal || []).filter((t) => isNum(FK.css(t.t400, t.t200)))
       .map((t) => ({ date: t.datum, v: +FK.css(t.t400, t.t200).toFixed(1), id: t.id, name: t.becken ? `${t.becken} m Becken` : "CSS-Test", q: { status: t.validiert === false || t.geschaetzt ? "vorschau" : "bestätigt", becken: t.becken || null } }));

@@ -23,6 +23,15 @@
   VP.MIX = ["auto", "gel", "getraenk", "fest"];
   VP.MIX_WORT = { auto: "automatisch", gel: "nur Gels", getraenk: "Getränk zuerst", fest: "feste Nahrung zuerst" };
   VP.STANDARD_MAX = 60;                      // g/h ab 2,5 h, solange keine eigene Stufe gesetzt ist (Darmtraining erst erproben)
+  /** V9.99.124 verpflegung-aufbau-1.0 (Prüfung 21.12.2026, Punkt 5.5; eigene Festlegung nach Jeukendrup 2014 und 2017): Aufbau des Darmtrainings für die Langdistanz.
+   *  Wochen bis zum Rennen (mindestens) → g/h in langen Einheiten ab 2,5 h: ab 16 Wochen 60, ab 12 Wochen 70, ab 8 Wochen 80, in den letzten 8 Wochen 90 (nur mit Glukose und Fruktose).
+   *  Gilt nur, solange du keine eigene Stufe gesetzt hast (unter «Anpassen»); du bleibst auf der erprobten Stufe, wenn der Magen nicht mitmacht. */
+  VP.AUFBAU_LANG = [[16, 60], [12, 70], [8, 80], [0, 90]];
+  VP.aufbauStufe = function (wochen) {
+    if (!isNum(wochen) || wochen < 0) return null;
+    for (const [w, g] of VP.AUFBAU_LANG) if (wochen >= w) return g;
+    return VP.AUFBAU_LANG[VP.AUFBAU_LANG.length - 1][1];
+  };
   VP.START_MIN = 20;                         // erste Einnahme nach 20–30 min
   VP.RASCH_STD = 8;                          // rasch auffüllen nur, wenn die nächste harte oder lange Einheit weniger als 8 h später kommt (Thomas et al. 2016)
   // Abschnitte, in denen nichts gegessen wird (hart); Renntempo und Tempo gelten als mittel (dort essen ist möglich, aber nicht ideal)
@@ -123,7 +132,7 @@
       // nachher: Protein (Whey) und Hafer zum Auffüllen
       nachher: nach(e && e.danach, (p) => VP.imSet(p) && ((p.art === "protein" && isNum(p.protein)) || (p.art === "hafer" && isNum(p.kh) && p.kh > 0))),
       fruktose: new Set((e && e.fruktose) || []),
-      max_g_h: e && isNum(e.max_g_h) ? e.max_g_h : VP.STANDARD_MAX, eigen: eig,
+      max_g_h: e && isNum(e.max_g_h) ? e.max_g_h : VP.STANDARD_MAX, max_eigen: !!(e && isNum(e.max_g_h)), eigen: eig,
     };
   };
 
@@ -155,7 +164,13 @@
     }
     else if (d < 120) { g = hart ? 45 : 30; out.gruende.push(hart ? "1–2 h mit harten Abschnitten: 45 g/h (Richtwert 30–60)" : "1–2 h: etwa 30 g/h"); }
     else if (d < 150) { g = 60; out.gruende.push("2–2,5 h: 60 g/h"); }
-    else { g = Math.min(W ? W.max_g_h : VP.STANDARD_MAX, 120); out.gruende.push(`ab 2,5 h: deine Stufe ${g} g/h (Richtwert bis 90 g/h, mit Übung)`); }
+    else {
+      const auf = W && !W.max_eigen && isNum(W.aufbau_wochen) ? VP.aufbauStufe(W.aufbau_wochen) : null;       // verpflegung-aufbau-1.0
+      g = Math.min(auf != null ? auf : W ? W.max_g_h : VP.STANDARD_MAX, 120);
+      if (auf != null) { out.aufbau = { wochen: W.aufbau_wochen, stufe: auf }; out.gruende.push(e.rennen ? `Rennen: ${g} g/h aus dem Aufbau (60 → 90 g/h über die Wochen davor, nur mit Glukose und Fruktose)` : `ab 2,5 h: Aufbau fürs Rennen ${g} g/h (${Math.round(W.aufbau_wochen)} Wochen vorher; Ziel 90 g/h, nur steigern, wenn der Magen mitmacht)`); }
+      else out.gruende.push(`ab 2,5 h: deine Stufe ${g} g/h (Richtwert bis 90 g/h, mit Übung)`);
+      if (e.rennen === "lang" && sp === "lauf" && g > 45) { g = Math.max(45, g - 15); out.gruende.push(`Laufen im Rennen: 15 g/h weniger als auf dem Rad (${g} g/h)`); }
+    }
     if (istDraussen(e) && g > 0) {                                        // verpflegung-1.1: draussen im Grundlagenbereich weniger (eigene Festlegung)
       const z = zoneVon(e), cap = z === "z1" ? 30 : 45;
       if (g > cap) { g = cap; out.gruende.push(`draussen in ${z.toUpperCase()}: höchstens ${cap} g/h (niedrige Intensität)`); }
@@ -314,7 +329,8 @@
       if (e.sport === "lauf" && d >= 90) R.packliste.push("Wasser: Gurt, Flasche oder Brunnen auf der Strecke");
     }
     if ((Array.isArray(e.teile) ? e.teile : []).some(([k]) => k === "renntempo") && d >= 90) R.hinweise.push("Renn-Fueling üben: dieselben Produkte und Zeitpunkte wie im Rennen.");
-    if (Z.stufe === "ja" && d >= 150 && W.max_g_h < 90) R.hinweise.push("Darmtraining: die Menge in langen Einheiten erst steigern, wenn der Magen bei der jetzigen Stufe mitmacht.");
+    if (Z.aufbau && d >= 150) R.hinweise.push(`Darmtraining-Aufbau (Jeukendrup 2014): ${Z.aufbau.stufe} g/h in dieser Phase, bis zum Rennen schrittweise auf 90 g/h. Klappt eine Stufe im Magen nicht, bleib auf der letzten, die geht (unter «Anpassen» als eigene Stufe festhalten).`);
+    else if (Z.stufe === "ja" && d >= 150 && W.max_g_h < 90) R.hinweise.push("Darmtraining: die Menge in langen Einheiten erst steigern, wenn der Magen bei der jetzigen Stufe mitmacht.");
     if (ctx.genutzt && (Z.hart || e.art === "test") && R.waehrend.produkte.some((x) => !ctx.genutzt.has(x.p.name)))
       R.hinweise.push("Ein Produkt steht noch nicht in deinem Fueling-Protokoll: ein neues nie zuerst in einer Schlüsseleinheit oder im Rennen.");
     R.annahmen.push("Richtwerte nach Jeukendrup 2014 und Thomas et al. 2016; eigene Festlegungen im Wissen gekennzeichnet");

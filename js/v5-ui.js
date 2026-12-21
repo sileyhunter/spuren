@@ -727,14 +727,20 @@
 
   /* ======================= Test starten (Handy, offline) ======================= */
   const TEMPLATES = {
-    "rad-stufen-120-20-5": { sport: "rad", name: "Stufentest Rad (Zwift, ERG)", start: 120, schritt: 20, stufe_s: 300, n: 10 },
+    "rad-stufen-120-20-5": { sport: "rad", name: "Stufentest Rad (Zwift, ERG)", start: 160, schritt: 20, stufe_s: 300, n: 13 },       // V9.99.124: wie der geplante Test (V64.testVorlage)
     "rad-check-220-10": { sport: "rad", name: "Kurzcheck Rad 220 W", start: 220, schritt: 0, stufe_s: 600, n: 1 },
-    "lauf-stufen": { sport: "lauf", name: "Stufentest Lauf (draussen)", start: 10, schritt: 1, stufe_s: 300, n: 5, hinweis: "Sollwerte vor dem Test anpassen" },
+    "lauf-stufen": { sport: "lauf", name: "Stufentest Lauf (draussen)", start: 10.3, schritt: 1, stufe_s: 270, n: 8, hinweis: "Stufen wie im geplanten Test; Sollwerte bei Bedarf anpassen" },
   };
   V.TEMPLATES = TEMPLATES;
+  /** V9.99.124 test-starten-quelle-1.0: Start, Schritt, Stufendauer und Zahl der Stufen kommen aus dem geplanten Test (V64.testVorlage), nicht aus eigenen Zahlen. */
+  function vorlagenAusPlan() {
+    const V64 = window.V64; if (!V64 || !V64.testVorlage) return;
+    for (const [k, sp] of [["rad-stufen-120-20-5", "rad"], ["lauf-stufen", "lauf"]]) { const v = V64.testVorlage(sp); if (v) Object.assign(TEMPLATES[k], { start: v.start, schritt: v.schritt, stufe_s: v.stufe_s, n: v.n }); }
+  }
   const TE = (V.testEntry = {
     cur: null,
     open(id, opt) {
+      vorlagenAusPlan();
       const ov = $("v5-test");
       ov.hidden = false; document.body.classList.add("noscroll"); if (window.V59 && window.V59.modalAuf) window.V59.modalAuf(ov);   // V6.4.4 (Audit D22)
       if (id) this.cur = JSON.parse(JSON.stringify((Inbox.data.test_entwuerfe || []).find((d) => d.id === id)));
@@ -761,7 +767,7 @@
         ov.innerHTML = `<div class="te-box" role="dialog" aria-modal="true" aria-label="Test starten"><div class="te-head"><h2 tabindex="-1">Test starten</h2><button class="btn" data-x>Schliessen</button></div>
           <p class="hint">Während des Tests brauchst du nur das Laktat. Leistung, Puls und Tempo kommen später aus der FIT-Datei. Alles wird sofort verschlüsselt auf diesem Gerät gespeichert, auch ohne Netz.</p>
           <div class="te-templates">${Object.entries(TEMPLATES).map(([k, t]) => `<button class="te-tpl${vorlage === k ? " on" : ""}" data-t="${k}"><b>${esc(t.name)}</b><small>${t.n} ${t.n === 1 ? "Block" : "Stufen"} · ${window.ZEIT.hms(t.stufe_s)} · ab ${num(t.start, t.sport === "lauf" ? 1 : 0)} ${t.sport === "lauf" ? "km/h" : "W"}${t.schritt ? ` · +${num(t.schritt, t.sport === "lauf" ? 1 : 0)}` : ""}</small>${t.hinweis ? `<small>${esc(t.hinweis)}</small>` : ""}</button>`).join("")}</div>
-          <form class="te-cfg inline" id="te-cfg" hidden><label>Start<input type="number" step="0.5" name="start"></label><label>Schritt<input type="number" step="0.5" name="schritt"></label><label>Stufe (min)<input type="number" step="0.5" name="min"></label><label>Stufen<input type="number" min="1" max="20" name="n"></label><button class="btn primary" type="submit">Test beginnen</button></form>
+          <form class="te-cfg inline" id="te-cfg" hidden><label>Start<input type="number" step="any" name="start"></label><label>Schritt<input type="number" step="any" name="schritt"></label><label>Stufe (min)<input type="number" step="0.5" name="min"></label><label>Stufen<input type="number" min="1" max="20" name="n"></label><button class="btn primary" type="submit">Test beginnen</button></form>
           ${drafts.length ? `<h3 class="mini-h">Entwürfe auf diesem Gerät</h3><div class="te-drafts">${drafts.map((d) => `<div class="te-draft"><span><b>${dch(d.datum)}</b> ${esc((TEMPLATES[d.protokoll] || {}).name || d.protokoll)} · ${(d.stufen || []).filter((s) => s.la != null).length} Laktatwerte${d.fit ? " · FIT" : ""}</span><span class="row"><button class="btn" data-o="${esc(d.id)}">Weiter</button><button class="btn" data-d="${esc(d.id)}">Löschen</button></span></div>`).join("")}</div>` : ""}</div>`;
         ov.querySelector("[data-x]").onclick = () => this.close();
         let chosen = vorlage;

@@ -81,6 +81,9 @@
   V76.TAGESMAX = 2;
   /** V9.99.122 kraft-vor-lang-1.0: lange Einheit im Renntempo (Vorlagen «…_lang_rt»). */
   V76.renntempo = (e) => !!e && /_rt$/.test(String(e.id || e.vorlage || ""));
+  /** V9.99.124 kraft-nie-renntempo-1.0 (Plan-Prüfung 21.12.2026, 5.3: «Sa Ausfahrt, Koppellauf und 90' Kraft»): Trägt der Tag eine Renntempo-Ausfahrt an Land (lange Einheit «…_rt», auch mit dem Koppellauf)?
+   *  Dann setzt die Seite dort nie ein automatisches Krafttraining; ein von dir gesetzter fester Termin bleibt (dein Tag). */
+  V76.renntempoTag = (t, verf) => !!t && (t.einheiten || []).some((e) => e.art === "lang" && land(e) && V76.renntempo(e) && bleibt(verf, t.date, e));
   /** Liegt am Tag nach Tag i eine lange Einheit an Land (laut Verfügbarkeit)? → die Einheiten (leer: nein). */
   V76.langDanach = (w, i, verf) => { const n = w && w.tage ? w.tage[i + 1] : null; return n ? (n.einheiten || []).filter((e) => e.art === "lang" && land(e) && bleibt(verf, n.date, e) && e.sport !== "kraft") : []; };
   V76.VOR_LANG_MAX = 60;                                                 // kraft-vor-lang-1.0: Krafttraining am Tag vor einer langen Einheit höchstens 60 min …
@@ -131,6 +134,7 @@
     const i = w.tage.findIndex((x) => x.date === w.kraft.date); if (i < 0) return false;
     const n = w.tage[i + 1], n2 = V76.beineZweiTage(w.kraft.uhrzeit) ? w.tage[i + 2] : null, v = verf ? verf(w.tage[i].date) : null;
     if (V76.andereEinheiten(w.tage[i]) >= V76.TAGESMAX && w.kraft.auto !== false) return false;       // kraft-tagesregel-1.0: nie als dritte Einheit (fester Termin: dein Tag)
+    if (w.kraft.auto !== false && V76.renntempoTag(w.tage[i], verf)) return false;                // kraft-nie-renntempo-1.0: nie am Tag der Renntempo-Ausfahrt (fester Termin: dein Tag)
     if (n && (n.einheiten || []).some((e) => hart(e) && land(e))) return false;
     if (n2 && (n2.einheiten || []).some((e) => hart(e) && land(e))) return false;       // kraft-last-1.0: 48 h Beine belastet
     return !(v && isNum(v.min) && tagMin(w.tage[i].einheiten || []) > v.min);
@@ -176,7 +180,7 @@
     const akt = (i) => !!w.tage[i] && (w.tage[i].einheiten || []).some((e) => e.art === "draussen");
     // V9.99.120 gesperrt-kraft-1.0 (Prüfung 21.12.2026, Punkt 2.1): die Sperre steht im Plan-Eintrag, nicht in der Woche des Vorschlags – opt.gesperrt (Daten) gilt wie x.gesperrt
     const gesperrtTag = (x) => !!x && (!!x.gesperrt || (t.auto && Array.isArray(opt.gesperrt) && opt.gesperrt.includes(x.date)));      // nur für den automatischen Tag; ein fester Termin von dir bleibt, wo du ihn gesetzt hast
-    const moeglich = (i) => { const x = w.tage[i]; return !!x && !gesperrtTag(x) && !testNah(i) && (!fenster || fenster.includes(i)) && !akt(i); };
+    const moeglich = (i) => { const x = w.tage[i]; return !!x && !gesperrtTag(x) && !testNah(i) && (!fenster || fenster.includes(i)) && !akt(i) && !(t.auto && V76.renntempoTag(x, opt.verf)); };      // kraft-nie-renntempo-1.0
     // kraft-plan-1.3: ein automatischer Tag, den die Seite nur mit Verdrängung der langen Einheit (oder mit Verlust von mehr als 1 h) finden würde – das Krafttraining fällt in dieser Woche aus
     if (t.auto && opt.ausgelassen) { hinweise.push("Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit oder einer Schlüsseleinheit (kraft-plan-1.3)"); return fertig("weg", "Verdrängung der langen Einheit"); }
     let i = -1;

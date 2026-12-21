@@ -122,10 +122,11 @@
     // V7.4 ampel-plan-1.0: Anpassung durch die Ampel (Gründe, ursprüngliche Einheit, «Trotzdem wie geplant») und «Woche anpassen?»
     let ampel = ""; try { ampel = window.V74UI && X ? window.V74UI.banner(day, X.t) + window.V74UI.erholungKarte(day, X.K) : ""; } catch (e) { console.error(e); }
     let nau = ""; try { nau = window.V66UI && window.V66UI.nichtAufUhr && X ? window.V66UI.nichtAufUhr(day, X.t) : ""; } catch (e) { console.error(e); }          // V9.99.120 senden-sichtbar-1.0: gescheitertes Senden gehört auf die Startseite
+    let kurs = ""; try { kurs = window.V75UI && window.V75UI.kursFrage && day === heuteISO() ? window.V75UI.kursFrage() : ""; } catch (e) { console.error(e); }          // V9.99.124 kurs-bloecke-1.0: einmalige Frage nach dem letzten Kurstag
     let wetter = ""; try { wetter = window.WP && day === heuteISO() ? window.WP.karteHTML() : ""; } catch (e) { console.error(e); }          // V9.78.0 wetter-plan-1.0: einmalige Frage
     box.innerHTML = `<div class="ek-kopfzeile"><div><h2>Heutiges Training</h2>${st ? `<span class="ek-stand">${esc(st.text)}</span>` : ""}</div>
         <button type="button" class="btn" data-v6="optionen">Optionen ${V6().icon("plus", 18)}</button></div>
-      ${ampel}${wetter}${nau}
+      ${ampel}${wetter}${kurs}${nau}
       ${rennen ? `<div class="card ek-test v7-rennen">${V6().icon("flagge", 18)}<b>${esc(rennen.name)}</b><small>Renntag</small></div>` : ""}
       ${U ? A.map((a) => U.aktKarte(a, Z ? Z.von.get(a.id) : null)).join("") : ""}
       ${U ? karten.map((k) => k.erledigt ? U.einheitKarte(k.e, day, true).replace('class="card ek-karte v7-ek klein"', 'class="card ek-karte v7-ek klein v7-erl"') : U.einheitKarte(k.e, day) + (window.VPUI ? window.VPUI.zeile(day, k.e) : "")).join("") : ""}
@@ -137,6 +138,7 @@
     if (U) U.binden(box);
     if (window.V74UI) { window.V74UI.binden(box); window.V74UI.pruefen(); }
     if (window.V66UI && window.V66UI.nauBinden) window.V66UI.nauBinden(box, () => H.zeichnen());
+    if (window.V75UI && window.V75UI.kursBinden) window.V75UI.kursBinden(box, () => H.zeichnen());
     if (window.WP) window.WP.binden(box);     // V7.4: Entscheid von heute speichern, wenn er sich geändert hat
     const add = box.querySelector("[data-v7add]");
     if (add) add.onclick = () => { if (window.V66UI && window.V66UI.hinzufuegen) window.V66UI.hinzufuegen(day, () => V59().schliessen()); };

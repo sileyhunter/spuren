@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.122", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.124", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -513,10 +513,10 @@
       { v: V66.VERSIONS.verfuegbarkeit, geaendert: jetzt || new Date().toISOString() });
   };
   /** V7.6.2 kurs-1.0: an Kurstagen (Dienstag, bis zum letzten Kurstag; ohne Datum jeder Dienstag) nur Schwimmen, wenn so eingestellt. Die Zeit bleibt
-   *  die des Tages; «Kein Training» und eine Verfügbarkeit ohne Schwimmen gehen vor (so, wie du sie gesetzt hast). kurs = { nur, bis }. */
+   *  die des Tages; «Kein Training» und eine Verfügbarkeit ohne Schwimmen gehen vor (so, wie du sie gesetzt hast). kurs = { nur, bis, von }. */
   V66.mitKurs = function (verf, kurs) {
     if (!kurs || !kurs.nur) return verf;
-    const kursTag = (d) => ISO_RE.test(String(d || "")) && V66.wtNr(d) === 2 && (!kurs.bis || d <= kurs.bis);
+    const kursTag = (d) => ISO_RE.test(String(d || "")) && V66.wtNr(d) === 2 && (!kurs.bis || d <= kurs.bis) && (!kurs.von || d >= kurs.von);      // V9.99.124 kurs-bloecke-1.0: auch der erste Kurstag
     const f = (d) => {
       const v = verf ? verf(d) : null;
       if (!kursTag(d) || (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.includes("schwimm"))))) return v;
@@ -805,6 +805,11 @@
     const umfeld = (i, e) => {
       const out = [], gibt = (j, f) => { const L = B(j); return L ? L.filter((x) => x !== e && f(x)) : []; }, tg = (j) => wtK(datum(j));
       if (!e || e.art === "koppel") return out;
+      // V9.99.124 test-ohne-hart-1.0 (Plan-Prüfung 21.12.2026, 5.3: CSS-Tests am selben Tag wie harte Einheiten; «Tests ohne zweite harte Einheit am Tag»): auch der CSS-Test (Schwimmen, 400 m + 200 m auf Zeit)
+      // teilt den Tag mit keiner harten Einheit an Land – nur der Testtag selbst; der Tag davor und danach bleibt beim CSS-Test, wie er war (Schwimmen belastet die Beine kaum, das Rad und der Lauf daneben
+      // bleiben die übliche Woche). Der Test selbst bleibt, wo er ist; die harte Einheit zieht um (oder wird locker, wenn kein Tag frei ist).
+      const cssT = (y) => istTest(y) && !landTest(y);
+      if (cssT(e)) { for (const x of gibt(i, hartLand)) out.push({ x, j: i, grund: `neben «${x.titel}» (hart, ${tg(i)})` }); return out; }
       if (landTest(e)) {                                               // e ist selbst ein Test: das Umfeld muss ruhig sein
         for (const j of [i - 1, i, i + 1]) for (const x of gibt(j, hartLand)) out.push({ x, j, grund: `neben «${x.titel}» (hart, ${tg(j)})` });
         for (const x of gibt(i - 2, (y) => hartLand(y) && y.sport === e.sport)) out.push({ x, j: i - 2, grund: `«${x.titel}» (hart, ${tg(i - 2)}) zwei Tage davor` });
@@ -816,6 +821,7 @@
       if (!h && !l) return out;
       const w = h ? "Hartes" : "Langes";
       for (const x of gibt(i, landTest)) out.push({ x, j: i, grund: `${x.titel} am ${tg(i)}: am Testtag nichts anderes ${w}` });
+      if (h) for (const x of gibt(i, cssT)) out.push({ x, j: i, grund: `${x.titel} am ${tg(i)}: am Testtag nichts anderes Hartes` });      // test-ohne-hart-1.0: auch der CSS-Test
       for (const x of gibt(i + 1, landTest)) out.push({ x, j: i + 1, grund: `${x.titel} am ${tg(i + 1)}: am Tag davor nichts ${w}` });
       if (h) {
         for (const x of gibt(i - 1, landTest)) out.push({ x, j: i - 1, grund: `${x.titel} am ${tg(i - 1)}: am Tag danach erholen` });
@@ -836,6 +842,9 @@
       return ohneZeit(v) && (v.quelle === "tag" || v.quelle === "urlaub");
     };
     const pauseVor = (j) => { let n = 0; for (let k = j - 1; k >= -7 && keinTraining(k); k--) n++; return n; };
+    // V9.99.124 wiedereinstieg-1.2: die lange Einheit wird nur nach einer Pause gekürzt, die du ausdrücklich gesetzt hast (Urlaub oder «Kein Training» von Hand, mindestens drei Tage am Stück);
+    // Tage ohne Zeit in deiner Standardwoche (unter der Woche nie Zeit) sind keine Pause – dort bleibt die lange Einheit am Wochenende, wie sie ist
+    const pauseEigen = (j) => { let n = 0; for (let k = j - 1; k >= -7; k--) { const v = k >= 0 ? V[k] : (k === -1 && VOR.length ? null : verf(add(T[0].date, k))); if (!(ohneZeit(v) && (v.quelle === "tag" || v.quelle === "urlaub"))) break; n++; } return n; };
     const pauseGrund = (i, e) => {
       if (!e || e.art === "koppel" || !hartLand(e) || keinTraining(i)) return null;
       const n0 = pauseVor(i), n1 = !keinTraining(i - 1) ? pauseVor(i - 1) : 0, n = Math.max(n0, n1);
@@ -887,12 +896,35 @@
       const i = p.von, sp = p.e.sport, k = p.koppel;
       // V9.76.0 wiedereinstieg-1.0: eine harte Einheit direkt nach einer Pause geht auf einen sauberen späteren oder früheren Tag derselben Woche (kein harter Nachbar, keine lange Einheit
       // dazu, höchstens ein paar Tage verschoben); gibt es keinen, bleibt sie, wo sie ist – die Pause allein ist nie ein Grund, eine Schlüsseleinheit fallen zu lassen
-      if (!k && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !istEigen(p.e) && pauseGrund(i, p.e)) {
+      // V9.99.124 wiedereinstieg-1.2 (Plan-Prüfung 21.12.2026, Szenario «Urlaub 2 Wochen»: Samstag Test, Sonntag langer Lauf 75' direkt nach dem Urlaub): gibt es keinen anderen Tag, wird eine lange Einheit
+      // in den ersten zwei Tagen nach der Pause so kurz, wie eine lange Einheit sein darf (drei Viertel), statt in voller Länge zu bleiben – sie bleibt, wo sie ist, und wird gemeldet (gekürzt)
+      if (!k && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !istEigen(p.e) && langLand(p.e) && !hart(p.e) && Math.max(pauseEigen(i), !keinTraining(i - 1) ? pauseEigen(i - 1) : 0) >= 3) {
+        const m = minDauer(p.e);
+        if (m < p.e.dauer && rest(i) >= m) { const nk = kurz(p, i, m); if (nk) { p.grund = "Wiedereinstieg nach der Pause"; setzen(p, i, nk, false); continue; } }
+      }
+      // V9.99.124 test-ohne-hart-1.0: eine harte Einheit an Land am Tag eines CSS-Tests zieht auf einen sauberen Tag (kein harter Nachbar); gibt es keinen, bleibt sie an ihrem Tag, aber locker (wie vor einem Stufentest)
+      const cssTag = (j, e) => hartLand(e) && !!B(j) && B(j).some((x) => x !== e && istTest(x) && !landTest(x));
+      if (!k && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !istEigen(p.e) && (pauseGrund(i, p.e) || cssTag(i, p.e))) {
         // «sauber» sieht auch voraus: was an einem Tag oder seinen Nachbartagen noch auf seinen Platz wartet (hart an Land, lange Einheit an Land), zählt als belegt
         const wartet = (j, f) => L.some((q) => q !== p && q.von === j && f(q.e));
         const sauber = (j) => !wartet(j, (x) => land(x) && (hart(x) || x.art === "lang")) && !wartet(j - 1, hartLand) && !wartet(j + 1, hartLand);
-        const alt = waehle(p, (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e) && rest(j) >= p.e.dauer && !pauseGrund(j, p.e) && sauber(j) && scoreBasis(p, j) >= -45, false);
-        if (alt != null) { p.grund = "Wiedereinstieg nach der Pause"; setzen(p, alt, p.e, false); continue; }
+        const alt = waehle(p, (j) => erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && !regelGrund(j, p.e) && rest(j) >= p.e.dauer && !pauseGrund(j, p.e) && !cssTag(j, p.e) && sauber(j) && scoreBasis(p, j) >= -45, false);
+        if (alt != null) { p.grund = cssTag(i, p.e) ? "CSS-Test am selben Tag" : "Wiedereinstieg nach der Pause"; setzen(p, alt, p.e, false); continue; }
+        if (cssTag(i, p.e)) {
+          const lk = sp === "rad" ? "rad_locker" : "lauf_locker", dd = Math.min(p.e.dauer, rest(i), sp === "rad" ? 60 : 40);
+          const l = dd >= 30 ? erbe(V66.einheit({ uid: p.e.uid || "test-locker-" + T[i].date, vorlage: lk, dauer: Math.floor(dd / 5) * 5, quelle: "vorschlag" }, opt.ctxE || {}), p.e) : null;
+          if (l && l.dauer <= rest(i)) {
+            if (ORD.has(p.e)) ORD.set(l, ORD.get(p.e));
+            l.statt = p.e.statt || p.e.id;
+            VON.set(l, i); belegt[i].push(l);
+            const ts = B(i).find((x) => istTest(x) && !landTest(x));
+            // fehlt der saubere Tag nur wegen des Krafttrainings (48 h Beine belastet), gilt dieselbe Meldung wie sonst (kraft-last-1.0)
+            const ohneKraft = waehle(p, (j) => erlaubt(j, sp) && !aktTag(j) && !regelGrund(j, p.e) && rest(j) >= p.e.dauer && !pauseGrund(j, p.e) && !cssTag(j, p.e) && sauber(j) && scoreBasis(p, j) >= -45, false);
+            if (ohneKraft != null && nachKraft(p.e, ohneKraft)) P.hinweise.push(`«${p.e.titel}» am ${wtK(T[i].date)}: Beine nach dem Krafttraining 48 h belastet – locker statt hart (kraft-last-1.0)`);
+            P.umfeld.push({ titel: p.e.titel, neu: l.titel, date: T[i].date, grund: `${ts ? ts.titel : "CSS-Test"} am ${wtK(T[i].date)}: am Testtag nichts anderes Hartes`, von: p.e.dauer, nach: l.dauer });
+            continue;
+          }
+        }
       }
       if (T[i].fest || !erlaubt(i, sp) || aktTag(i) || nachKraft(p.e, i) || regelGrund(i, p.e) || (!langOk(p.e, i) && langFrei(p)) || frei1(p)) {
         if (frei1(p) && !T[i].fest && erlaubt(i, sp) && !aktTag(i) && !nachKraft(p.e, i) && !regelGrund(i, p.e)) { p.freigabe = true; p.grund = "andere Verteilung"; offen.push(p); continue; }   // V9.27: Alternative
@@ -2127,7 +2159,7 @@
         case "fatmax": return voll(z2) ? w(W5(z2.von + (z2.bis - z2.von) / 2), z2.bis) : null;            // V9.18.0: obere Hälfte von Z2
         case "z3": return voll(z3) ? w(z3.von, z3.bis) : null;
         case "z3o": return voll(z3) ? w(W5(z3.von + (2 / 3) * (z3.bis - z3.von)), z3.bis) : null;
-        case "renntempo": { const B = V64.renntempoBereich("rad", z3 && z3.von, klasse); return B ? w(B.lo, B.hi) : null; }       // renntempo-klasse-1.0
+        case "renntempo": { const B = V64.renntempoBereich("rad", z3 && z3.von, klasse, z3 && z3.bis); return B ? w(B.lo, B.hi) : null; }       // renntempo-klasse-1.0
         case "vo2": return z5 && isNum(z5.von) ? w(z5.von, isNum(z5.bis) ? z5.bis : V64.z5Oben("rad", z5.von), !isNum(z5.bis)) : null;     // V9.24.0: auf 5 W gerundet wie die Anzeige (315–360 W)
         default: return null;
       }

@@ -393,8 +393,9 @@ test("V9.2.1 Kern: der Sonntag davor bindet den Montag – harte Einheit an Land
 });
 
 /** Woche danach vorbereiten: Montag 2 h, Dienstag 0, Donnerstag nur Schwimmen → eine harte Einheit an Land steht am Montag. */
+// V9.99.124 test-ohne-hart-1.0: die Woche liegt eine Woche später als früher (W3 + 14 Tage): dort steht am Montag der CSS-Test, und am Testtag steht keine harte Einheit an Land mehr.
 async function folgeVorbereiten(sim) {
-  const U = sim.win.V66UI, W5 = addDays(W3, 14);
+  const U = sim.win.V66UI, W5 = addDays(W3, 21);
   assert.equal(await U.planen(W5, { vf: [vf(sim, W5, 120), vf(sim, addDays(W5, 1), 0), vf(sim, addDays(W5, 3), 150, ["schwimm"])] }), null); sim.S.neu();
   const h = plan(sim, W5).find((e) => V66.hart(e) && (e.sport === "lauf" || e.sport === "rad"));
   assert.ok(h, "Vorbereitung: harte Einheit an Land am Montag der Woche danach: " + zeig(sim, W5));
@@ -403,7 +404,7 @@ async function folgeVorbereiten(sim) {
 
 test("V9.2.1 Folgewoche: eigene harte Einheit am Sonntag → der Montag der Woche danach wird umgeplant, im Bericht gemeldet, ↶ nimmt beides zurück", async () => {
   const sim = await neu(); sim.S.tag(W3, "07:00");
-  const U = sim.win.V66UI, W4 = addDays(W3, 7), W5 = addDays(W3, 14), so4 = addDays(W4, 6);
+  const U = sim.win.V66UI, W4 = addDays(W3, 14), W5 = addDays(W3, 21), so4 = addDays(W4, 6);
   const hart5 = await folgeVorbereiten(sim), W5vor = zeig(sim, W5);
   assert.equal(await U.aendern(W4, { art: "hinzufuegen", date: so4, einheit: { vorlage: "rad_vo2", dauer: 75 } }), null); sim.S.neu();
   assert.ok(plan(sim, so4).some((e) => e.id === "rad_vo2"), "die eigene Einheit steht am Sonntag");
@@ -418,7 +419,7 @@ test("V9.2.1 Folgewoche: eigene harte Einheit am Sonntag → der Montag der Woch
 
 test("V9.2.1 Folgewoche: eine gespeicherte Woche danach (Tag gesperrt) wird mit umgeplant – Gesperrtes bleibt, der Rest folgt dem neuen Sonntag", async () => {
   const sim = await neu(); sim.S.tag(W3, "07:00");
-  const U = sim.win.V66UI, W4 = addDays(W3, 7), W5 = addDays(W3, 14), so4 = addDays(W4, 6), sa5 = addDays(W5, 5);
+  const U = sim.win.V66UI, W4 = addDays(W3, 14), W5 = addDays(W3, 21), so4 = addDays(W4, 6), sa5 = addDays(W5, 5);
   await folgeVorbereiten(sim);
   assert.equal(await U.aendern(W5, { art: "sperren", date: sa5 }), null); sim.S.neu();
   const E5 = E(sim, W5); assert.ok(E5 && E5.tage[sa5] && E5.tage[sa5].gesperrt, "Woche danach gespeichert, Samstag gesperrt");

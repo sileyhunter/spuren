@@ -36,8 +36,8 @@ test("Radphysik: Leistung und Geschwindigkeit sind Umkehr voneinander, mehr Watt
 test("Langdistanz: Ziel Rad 0,93 × LT1, Lauf 1,06 × LT1-Pace, CSS × 1,03; Teile und Summe stimmen", () => {
   const S = RST.strategie(LANG, C);
   assert.equal(S.klasse, "lang");
-  assert.equal(S.rad.watt, 185);                      // 0,93 × 200 = 186 → 185
-  assert.equal(S.rad.von, 180); assert.equal(S.rad.bis, 190);
+  assert.equal(S.rad.watt, 180);                      // 0,93 × 200 = 186; die Rad-Regel (höchstens 80 % der Leistung an LT2) kappt auf 180 (rad-regel-1.0, V9.99.124)
+  assert.equal(S.rad.von, 170); assert.equal(S.rad.bis, 180); assert.equal(S.rad.deckel_wirkt, true);
   assert.equal(S.lauf.pace, "5:18");                  // 300 × 1,06 = 318 s
   assert.equal(S.schwimm.pace100, "1:53");            // 110 × 1,03 = 113,3 s
   assert.equal(S.teile.length, 5);

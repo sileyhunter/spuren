@@ -71,8 +71,16 @@
     return /grundlage|ausdauer|fat ?max|basis|endurance|base|\bz2\b|locker|ga1/i.test(t) && !/intervall|vo2|schwelle|sweet|tempo|sprint|test|threshold/i.test(t);
   };
 
+  /** V9.99.124 testrhythmus-1.0 (Plan-Prüfung 21.12.2026, 5.4: «Für den 9.1. vorgeschlagen, weil der Test vom 17.12. als nicht ausbelastet gilt»): ein Stufentest, aus dem LT1 und LT2 bestimmt sind
+   *  und dessen Zonen bestätigt sind, ist ein vollständiger Test – «nicht ausbelastet» (der Dmax gilt dann nicht) löst keinen neuen Test nach wenigen Wochen aus, es bleibt der normale Rhythmus.
+   *  t = Eintrag von D.schwellen.tests (schwellen-1.0). */
+  V62.testFertig = function (t) {
+    if (!t || t.datenstatus !== "bestätigt") return false;
+    const ok = (l) => !!l && isNum(l.lo) && isNum(l.hi) && Array.isArray(l.methoden) && l.methoden.length > 0;
+    return ok(t.lt1) && ok(t.lt2);
+  };
   /** Testplan. ctx: heute, bis (Hauptrennen), wochen (saison-1.2: woche = Montag, phase, erholung), rennen [{date, short}],
-   *  erledigt {css: [Datum], rad: [{date, ausbelastet}], lauf: [{date, ausbelastet}], check: [Datum]},
+   *  erledigt {css: [Datum], rad: [{date, ausbelastet, fertig}], lauf: [{date, ausbelastet, fertig}], check: [Datum]},
    *  fest (Testkalender: {date, kind, sport?}), planned (Garmin-Kalender), sperren [{von, bis, grund}].
    *  Ergebnis: {vorschlaege: [{date, kind, sport, note, status: "vorschlag", regel}], konflikte: [{date, kind, text, vorschlag}], regel}. */
   V62.testplan = function (ctx) {
@@ -95,7 +103,7 @@
     for (const sport of ["rad", "lauf"].filter((x) => SP.includes(x))) {
       const done = ((ctx.erledigt || {})[sport] || []).filter((x) => x && x.date && x.date <= heute).sort((a, b) => a.date.localeCompare(b.date));
       const fix = fest.filter((f) => f.kind === "stufentest" && festSport(f).includes(sport) && f.date >= heute).map((f) => f.date).sort();
-      let ref = done.length ? done[done.length - 1] : null, nichtAus = !!(ref && ref.ausbelastet === false && sport === "rad");
+      let ref = done.length ? done[done.length - 1] : null, nichtAus = !!(ref && ref.ausbelastet === false && sport === "rad" && !ref.fertig);      // testrhythmus-1.0: LT1, LT2 bestimmt und Zonen bestätigt → normaler Rhythmus
       const minT = sport === "rad" ? R.rad.min_t : R.lauf.min_t;
       for (const d of erh) {
         const f = fix.find((x) => Math.abs(tage(x, d)) <= 21);

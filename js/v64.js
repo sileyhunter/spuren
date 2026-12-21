@@ -123,6 +123,17 @@
     }
     return out;
   };
+  /** V9.99.124 test-starten-quelle-1.0 (Plan-Prüfung 5.7): Vorlage für «Test starten» (Handy, Entwurf) aus DERSELBEN Quelle wie der geplante Test (TEST_PROTOKOLL):
+   *  { start, schritt, stufe_s, n, ende } der Stufen mit Laktat (Rad ab 160 W, +20 W bis 400 W; Lauf ab 10,3 km/h, +1 km/h, 8 Stufen à 4:30 min). Mit lt2 (Watt bzw. km/h)
+   *  verlängert sich die Reihe, bis die letzte Stufe mindestens zwei Schritte über LT2 liegt – der Test endet nie unter der Schwelle. */
+  V64.testVorlage = function (sport, lt2) {
+    const S = V64.testSchritte(sport).filter((x) => x.typ === "stufe");
+    if (!S.length) return null;
+    const w = (x) => (sport === "rad" ? x.w : x.kmh), start = w(S[0]), schritt = S.length > 1 ? Math.round((w(S[1]) - w(S[0])) * 10) / 10 : 0;
+    let n = S.length;
+    if (isNum(lt2) && schritt > 0) while (start + (n - 1) * schritt < lt2 + 2 * schritt && n < 40) n++;
+    return { start, schritt, stufe_s: Math.round(S[0].min * 60), n, ende: Math.round((start + (n - 1) * schritt) * 10) / 10 };
+  };
   V64.testDauer = (sport) => Math.round(V64.testSchritte(sport).reduce((a, x) => a + x.min, 0));
   /** Zielwert-Text eines Testschritts: «160 W» bzw. «11,3 km/h · 5:19 /km»; Ausfahren/Pause ohne Wert → null. */
   V64.testZiel = function (st) {
@@ -210,7 +221,7 @@
       zweck: "Technik – im Schwimmen für viele der grösste Hebel (übliche Erfahrung, keine Studie). Inhalt bestimmt der Kurs.", teile: (o) => [["z2", o.d]], ablauf: () => ["Inhalt laut Kurs"] },
     schwimm_css: { sport: "schwimm", titel: "CSS-Wiederholungen", art: "schluessel_s", wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
       zweck: "Wiederholungen im CSS-Tempo: knapp über der Dauerleistungsgrenze, mit kurzen Pausen.",
-      n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((o.css_s + 15) / 60)), 6, 16) : null),
+      n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((o.css_s + 15) / 60)), o.d >= 45 ? 12 : 6, 20) : null),
       teile(o) { const n = this.n(o) || 10, w = isNum(o.css_s) ? (o.css_s + 15) / 60 : 2; return mitAus([["z2", 10]].concat(wdh(n, [["css", w]])), o.d); },
       ablauf(o) { const n = this.n(o); return ["10 min einschwimmen", n ? `${n} × 100 m in ${mmss(o.css_s)} (dein CSS), 15 s Pause` : "8–12 × 100 m zügig, 15 s Pause (noch kein CSS-Test: Tempo nach Gefühl)", "Rest locker, 200 m ausschwimmen"]; } },
     schwimm_locker: { sport: "schwimm", titel: "Schwimmen locker", art: "locker", wissen: "schwimmen", quellen: ["dekerle2005"],
@@ -352,12 +363,12 @@
       ablauf(o) { return ["15 min einlaufen", `${this.wdh(o)} × 8 min Z3, 2 min Trab dazwischen`, "auslaufen"]; } },
     schwimm_css_200: { sport: "schwimm", titel: "CSS 200er", art: "schluessel_s", wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
       zweck: "Gleicher Reiz wie die CSS-Wiederholungen in längeren Stücken: 200 m im CSS-Tempo mit kurzen Pausen.",
-      n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((2 * o.css_s + 20) / 60)), 3, 8) : null),
+      n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((2 * o.css_s + 20) / 60)), o.d >= 45 ? 6 : 3, 10) : null),
       teile(o) { const n = this.n(o) || 5, w = isNum(o.css_s) ? (2 * o.css_s + 20) / 60 : 4; return mitAus([["z2", 10]].concat(wdh(n, [["css", w]])), o.d); },
       ablauf(o) { const n = this.n(o); return ["10 min einschwimmen", n ? `${n} × 200 m in ${mmss(2 * o.css_s)} (dein CSS), 20 s Pause` : "4–6 × 200 m zügig, 20 s Pause (noch kein CSS-Test: Tempo nach Gefühl)", "Rest locker, 200 m ausschwimmen"]; } },
     schwimm_css_300: { sport: "schwimm", titel: "CSS 300er", art: "schluessel_s", wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
       zweck: "Gleicher Reiz wie die CSS-Wiederholungen in langen Stücken: 300 m im CSS-Tempo, das Tempo gleichmässig halten.",
-      n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((3 * o.css_s + 30) / 60)), 2, 5) : null),
+      n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((3 * o.css_s + 30) / 60)), o.d >= 45 ? 4 : 2, 6) : null),
       teile(o) { const n = this.n(o) || 4, w = isNum(o.css_s) ? (3 * o.css_s + 30) / 60 : 6; return mitAus([["z2", 10]].concat(wdh(n, [["css", w]])), o.d); },
       ablauf(o) { const n = this.n(o); return ["10 min einschwimmen", n ? `${n} × 300 m in ${mmss(3 * o.css_s)} (dein CSS), 30 s Pause` : "3–4 × 300 m zügig, 30 s Pause (noch kein CSS-Test: Tempo nach Gefühl)", "Rest locker, 200 m ausschwimmen"]; } },
     test_rad: { sport: "rad", titel: "Rad-Stufentest", art: "test", fix: V64.testDauer("rad"), wissen: "laktat-messen", quellen: ["jamnick2018", "bentley2007"],
@@ -638,14 +649,19 @@
   /** Zieltext für einen Abschnitt; skalen = TR.zonen(D.zonen).skalen. Ohne passende Skala: null (nie geraten). */
   /** V9.99.120 renntempo-klasse-1.0 (Prüfung 21.12.2026, Punkt 5.0): Renntempo je Rennklasse. Die Langdistanz fährt und läuft im Rennen deutlich unter LT1 (Rad 90–95 % der Leistung an LT1, Laufen 4–8 % langsamer
    *  als das Tempo an LT1 – dieselben Faktoren wie die Rennstrategie, `RST.KLASSEN.lang`; ein Test sorgt dafür, dass sie gleich bleiben). Ohne Klasse und für die Halbdistanz wie bisher: Rad 95–100 %, Laufen bis 3 % langsamer. */
-  V64.RENNTEMPO = { lang: { rad: [0.90, 0.95], lauf: [1.04, 1.08] } };
+  V64.RENNTEMPO = { lang: { rad: [0.90, 0.95], rad_max_lt2: 0.80, lauf: [1.04, 1.08] } };       // V9.99.124 rad-regel-1.0: Langdistanz Rad zusätzlich höchstens ca. 80 % der Leistung an LT2 (wie RST.KLASSEN.lang.rad_max_lt2)
   V64.RENNTEMPO_STD = { rad: [0.95, 1.00], lauf: [1.00, 1.03] };
   /** Bereich des Renntempos aus LT1 (Watt bzw. Pace in s/km) → { lo, hi, anteil: [a, b] } mit lo < hi (Pace: lo = schneller); sonst null. */
-  V64.renntempoBereich = function (sport, lt1, klasse) {
+  V64.renntempoBereich = function (sport, lt1, klasse, lt2) {
     if ((sport !== "rad" && sport !== "lauf") || !isNum(lt1) || !(lt1 > 0)) return null;
-    const F = (klasse && V64.RENNTEMPO[klasse] ? V64.RENNTEMPO[klasse] : V64.RENNTEMPO_STD)[sport];
+    const K = klasse && V64.RENNTEMPO[klasse] ? V64.RENNTEMPO[klasse] : V64.RENNTEMPO_STD, F = K[sport];
     const rund = (x) => (sport === "rad" ? Math.round(x / 5) * 5 : x);
-    return { lo: rund(lt1 * F[0]), hi: F[1] === 1 ? lt1 : rund(lt1 * F[1]), anteil: F.slice() };
+    let lo = rund(lt1 * F[0]), hi = F[1] === 1 ? lt1 : rund(lt1 * F[1]), kapp = false;
+    if (sport === "rad" && K.rad_max_lt2 && isNum(lt2) && lt2 > 0) {                 // rad-regel-1.0: nie über ca. 80 % der Leistung an LT2 (Langdistanz)
+      const dk = Math.floor((lt2 * K.rad_max_lt2) / 5) * 5;
+      if (hi > dk) { hi = dk; kapp = true; if (lo > dk - 10) lo = dk - 10; }
+    }
+    return { lo, hi, anteil: F.slice(), kapp };
   };
   V64.Z1_BAND = 0.8;                                                // V9.52.0 z1-gang-1.0 (eigene Festlegung): unterer Rand des Z1-Bands = 80 % der Obergrenze von Z1 (Z1 bis 150 W → 120–150 W)
   V64.Z1_LAUF_PLUS = 30;                                            // V9.54.0 z1-lauf-1.0 (eigene Festlegung): Z1-Band beim Laufen = vom Beginn von Z2 bis 30 s/km langsamer (Z2 ab 6:00 → 6:00–6:30/km); der Puls (bis Z2-Beginn) entscheidet, die Pace ist nur die Richtung
@@ -672,7 +688,7 @@
       case "z2": return ok(z2) ? band(z2.von, z2.bis) + puls(ok(h2) ? `${h2.von}–${h2.bis}` : null) : null;
       case "renntempo": {
         if (!z3 || !isNum(z3.von)) return null;
-        const lt1 = z3.von, B = V64.renntempoBereich(sport, lt1, klasse);      // renntempo-klasse-1.0: Langdistanz 90–95 % (Rad) bzw. 4–8 % langsamer (Laufen), sonst Rad 95–100 %, Laufen bis 3 % langsamer
+        const lt1 = z3.von, B = V64.renntempoBereich(sport, lt1, klasse, z3.bis);      // renntempo-klasse-1.0: Langdistanz 90–95 % (Rad) bzw. 4–8 % langsamer (Laufen), sonst Rad 95–100 %, Laufen bis 3 % langsamer
         return `${sport === "rad" ? band(B.lo, B.hi) : band(B.hi, B.lo)} (LT1 ${wert(lt1)})${puls(h3 && isNum(h3.von) ? `bis ${h3.von}` : null)}`;
       }
       case "fatmax": {                                              // V9.18.0 intensitaet-stufen-1.0: obere Hälfte von Z2 (eigene Festlegung; bei Rad und Puls gleiche Lage wie die FatMax-Unterstufe in enduco)
@@ -919,7 +935,7 @@
     tag("Mo").ruhetag = true;
     if (radMo) { tag("Mo").einheiten.push(V64.einheit("rad_locker", o(radMo))); tag("Mo").ruhetag = false; }
     // V7.6.2 kurs-1.0: der Schwimmkurs nur bis zum letzten Kurstag (Planeinstellungen); danach am Dienstag lockeres Schwimmen
-    const kursDi = !c.kurs_bis || add(woche, 1) <= c.kurs_bis;
+    const kursDi = (!c.kurs_bis || add(woche, 1) <= c.kurs_bis) && (!c.kurs_von || add(woche, 1) >= c.kurs_von);       // V9.99.124 kurs-bloecke-1.0: Start und Ende je Block
     tag("Di").einheiten.push(laufK, V64.einheit(kursDi ? "schwimm_kurs" : "schwimm_locker", o(sw)));
     // V9.21.0 fatmax-woche-1.0: die lockere Rad-Ausfahrt unter der Woche (mindestens 60 min) hat ihre Hauptstrecke in FatMax (obere Hälfte von Z2, nahe LT1); nicht in Erholungs- und Taperwochen. Gleiche Dauer, zählt weiter als locker.
     const mittwochFatmax = !!radL && radL >= 60 && !erh && !taper;
@@ -932,7 +948,17 @@
     tag("Sa").einheiten.push(V64.einheit(M.renntempo && !erh ? "rad_lang_rt" : "rad_lang", o(radLang)));
     if (koppel) tag("Sa").einheiten.push(V64.einheit("lauf_koppel", o(koppel)));
     tag("So").einheiten.push(V64.einheit(pauseVor(add(woche, 6)) ? "lauf_locker" : langId, o(laufLang)));
-    if (N.schwimm >= 3) tag("So").einheiten.push(V64.einheit("schwimm_locker", o(sw)));
+    // V9.99.124 tempo-reize-1.0 (Plan-Prüfung 5.1): in Aufbau und wettkampfspezifischer Phase zwei Tempo-Reize je Woche im Schwimmen; das Dienstagstraining (Kurs) zählt als einer, die CSS-Einheit am Donnerstag als einer.
+    // Fehlt der Kurs und gibt es drei Schwimmtage, ist der Sonntag der zweite Reiz (eine andere CSS-Form als am Donnerstag; unter einer gewählten Intensität unter «Schwelle» bleibt er locker). Nie in Erholungs-, Taper-, Lager- und Krankheitswochen.
+    if (N.schwimm >= 3) {
+      const reize = (kursDi ? 1 : 0) + 1, zweiter = reize < 2 && !erh && !taper && !lagerW && !c.krank && (phase === "Aufbau" || phase === "Wettkampfspezifisch");
+      let soE = null;
+      if (zweiter) {
+        const FORMEN = ["schwimm_css", "schwimm_css_200", "schwimm_css_300"], doE = tag("Do").einheiten.filter((e) => e && e.sport === "schwimm").pop(), i = doE ? FORMEN.indexOf(doE.id) : -1, id2 = FORMEN[(i + 1) % FORMEN.length];
+        if (V64.kappen(id2, I.schwimm) === id2) { soE = V64.einheit(id2, o(sw)); hinweise.push("Sonntag: zweiter Schwimm-Tempo-Reiz (CSS-Serie in anderer Form als am Donnerstag) – ohne Dienstags-Kurs zwei Reize je Woche"); }
+      }
+      tag("So").einheiten.push(soE || V64.einheit("schwimm_locker", o(sw)));
+    }
     if (GR) hinweise.push(GR.form === "int" ? "Mittwoch: Rad mit FatMax-Intervallen (Blöcke im oberen Z2, dazwischen Z2) – Abwechslung in der Grundlage, zählt als locker"
       : "Mittwoch: Rad locker im oberen Z1 – Abwechslung in der Grundlage; der Tag liegt zwischen zwei Schlüsseleinheiten, darum ruhig");
     else if (mittwochFatmax) hinweise.push("Mittwoch: Rad mit FatMax (oberes Z2, nahe LT1) statt breitem Z2 – gleiche Dauer, zählt weiter als locker");

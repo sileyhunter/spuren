@@ -26,7 +26,7 @@ test("planeinstellungen-1.0: Standard wie bisher, Prüfung je Gruppe", () => {
   const E = V75.standard();
   assert.equal(E.steigerung, 100); assert.deepEqual(E.indoor, { rad: null, lauf: null });
   assert.equal(E.start, "fitness", "Variante A (Silas' Wahl 17.11.2026)"); assert.deepEqual(E.basis, { schwimm: null, rad: null, lauf: null });
-  assert.deepEqual(E.schwimm, { hilfsmittel: ["brett", "pullbuoy", "flossen", "paddles"], pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false });
+  assert.deepEqual(E.schwimm, { hilfsmittel: ["brett", "pullbuoy", "flossen", "paddles"], pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false, kurs_von: null, kurs_gefragt: null, neo_s: null });
   const ok = [{ id: "pe-steigerung", wert: 50 }, { id: "pe-steigerung", wert: 150 }, { id: "pe-indoor-rad", von: "2026-12-01", bis: "2027-02-28" },
     { id: "pe-indoor-lauf", von: null, bis: null }, { id: "pe-schwimm", hilfsmittel: [], pool: 25, stile: ["brust"] },
     { id: "pe-schwimm", hilfsmittel: ["brett"], pool: 50, stile: ["ruecken", "brust"], anfaenger: true }, { id: "pe-schwimm", hilfsmittel: [], pool: null, stile: [], anfaenger: false }];

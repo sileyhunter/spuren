@@ -687,6 +687,7 @@
           ${basisZeile("schwimm", BA)}
           ${zeile(`data-pe="equipment"`, ic("geraet", 22), "Schwimm-Equipment", S.hilfsmittel.length ? S.hilfsmittel.map((k) => HM_NAME[k].replace(" (Kickboard)", "")).join(", ") : "keine Hilfsmittel")}
           ${zeile(`data-pe="pool"`, ic("becken", 22), "Standard-Bahnlänge", S.pool ? "für deine Schwimm-Einheiten; je Einheit änderbar" : "noch nicht festgelegt – bisher wie dein Gerät bzw. deine Enduco-Workouts", `${pool} m`)}
+          ${zeile(`data-pe="neo"`, ic("schwimm", 22), "Tempo im Neopren", S.neo_s ? "für die Schwimmzeit der Rennstrategie" : "noch nicht eingetragen – die Strategie rechnet mit der CSS ohne Neopren", S.neo_s ? neoText(S.neo_s) : "–")}
           <li class="pe-schalter-z"><label>${ic("technik", 22)}<span><b>Anfänger-Modus</b><small>Kürzere Wiederholungen, längere Pausen, nur einfache Übungen</small></span>
             <input type="checkbox" role="switch" data-pe-anf${S.anfaenger ? " checked" : ""}><i class="pe-schalter" aria-hidden="true"></i></label></li>
           ${zeile(`data-pe="stile"`, ic("schwimm", 22), "Stile", SW() ? SW().stileText(S.stile) : "Kraul")}
@@ -810,7 +811,7 @@
     if (art === "verfwoche") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), window.V92UI && window.V92UI.startWoche ? window.V92UI.startWoche() : null); return; }   // V9.74.0 zwei-felder-1.0
     if (art === "verf") { if (U66() && U66().verfuegbarkeitWoche) U66().verfuegbarkeitWoche(() => seite(i), null, { standard: true }); return; }   // V7.6.1 verfuegbarkeit-1.1; V9.2 «Woche einstellen», jede Woche so
     if (art === "tests") { V59().schliessen(); if (window.APP && window.APP.showTab) window.APP.showTab("plan-tests"); else location.hash = "#plan-tests"; return; }
-    const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "rennen" ? rennenBlatt(i) : art === "lager" ? lagerBlatt(i) : art === "urlaub" ? urlaubBlatt(i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "stile" ? stileBlatt(i)
+    const ov = art === "basis" ? basisBlatt(sport, i) : art === "indoor" ? indoorBlatt(sport, i) : art === "rennen" ? rennenBlatt(i) : art === "lager" ? lagerBlatt(i) : art === "urlaub" ? urlaubBlatt(i) : art === "equipment" ? equipmentBlatt(i) : art === "pool" ? poolBlatt(i) : art === "neo" ? neoBlatt(i) : art === "stile" ? stileBlatt(i)
       : art === "kraft" ? kraftBlatt(i) : art === "kraftwoche" ? kraftWocheBlatt(sport, i) : art === "lang" ? langBlatt(i) : art === "kurs" ? kursBlatt(i)
       : art === "sportart" ? sportartBlatt(i) : art === "garmin" ? garminBlatt(i) : null;
     if (!ov) return;
@@ -1054,30 +1055,69 @@
   /** Gruppe «pe-schwimm» als Ganzes (Hilfsmittel, Bahnlänge, Stile, Anfänger-Modus, V7.6.2 Schwimmkurs); → Fehlertext oder null. */
   function schwimmSpeichern(E, aenderung) {
     const s = Object.assign({ hilfsmittel: E.schwimm.hilfsmittel, pool: E.schwimm.pool, stile: E.schwimm.stile, anfaenger: E.schwimm.anfaenger === true,
-      kurs_bis: E.schwimm.kurs_bis || null, kurs_nur: E.schwimm.kurs_nur === true }, aenderung);
-    return sichern("pe-schwimm", { hilfsmittel: s.hilfsmittel, pool: s.pool, stile: s.stile, anfaenger: s.anfaenger, kurs_bis: s.kurs_bis, kurs_nur: s.kurs_nur });
+      kurs_bis: E.schwimm.kurs_bis || null, kurs_nur: E.schwimm.kurs_nur === true, kurs_von: E.schwimm.kurs_von || null, kurs_gefragt: E.schwimm.kurs_gefragt || null, neo_s: E.schwimm.neo_s || null }, aenderung);
+    return sichern("pe-schwimm", { hilfsmittel: s.hilfsmittel, pool: s.pool, stile: s.stile, anfaenger: s.anfaenger, kurs_bis: s.kurs_bis, kurs_nur: s.kurs_nur, kurs_von: s.kurs_von, kurs_gefragt: s.kurs_gefragt, neo_s: s.neo_s });
   }
   /** V7.6.2 kurs-1.0: Schwimmkurs am Dienstag – bis wann, und ob an Kurstagen nur geschwommen wird (kein Rad, kein Laufen). */
+  /** V9.99.124 kurs-bloecke-1.0: ein Kursblock hat Start und Ende («ab 12.1. bis 30.3.»); vor dem Start «beginnt …», nach dem letzten Kurstag «vorbei». */
   const kursText = (S) => (S.kurs_bis && S.kurs_bis < heute() ? `vorbei (letzter Kurstag ${tagLang(S.kurs_bis)})`
-    : `${S.kurs_bis ? `bis ${tagLang(S.kurs_bis)}` : "ohne Enddatum"}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`);
-  function kursBlatt(i) {
+    : S.kurs_von && S.kurs_von > heute() ? `beginnt ${tagLang(S.kurs_von)}${S.kurs_bis ? ` bis ${tagLang(S.kurs_bis)}` : ""}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`
+    : `${S.kurs_von ? `ab ${tagLang(S.kurs_von)} ` : ""}${S.kurs_bis ? `bis ${tagLang(S.kurs_bis)}` : "ohne Enddatum"}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`);
+  function kursBlatt(i, zur) {
     const E = M.einstellungen(), S = E.schwimm;
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("kalender", 34)}<h2 id="v59-ov-h" tabindex="-1">Schwimmkurs</h2>
-        <p class="sub">Dein Kurs am Dienstag: im Plan als eigene Einheit, nach dem letzten Kurstag wird daraus lockeres Schwimmen.</p></div>
+        <p class="sub">Dein Kurs am Dienstag: im Plan als eigene Einheit, ausserhalb des Blocks wird daraus lockeres Schwimmen. Ein Block hat einen ersten und einen letzten Kurstag.</p></div>
+      <label class="pe-notiz"><span>Erster Kurstag</span><input type="date" data-kvon value="${esc(S.kurs_von || "")}"></label>
       <label class="pe-notiz"><span>Letzter Kurstag</span><input type="date" data-kbis value="${esc(S.kurs_bis || "")}"></label>
-      <p class="hint">Leer = der Kurs läuft weiter. Nach diesem Tag plant die Seite am Dienstag wieder normal.</p>
+      <p class="hint">Leer = ohne Anfang bzw. ohne Ende. Vor dem ersten und nach dem letzten Kurstag plant die Seite am Dienstag wieder normal; den nächsten Block trägst du hier ein.</p>
       <div class="pe-schalter-z einzeln"><label><span></span><span><b>An Kurstagen nur Schwimmen</b><small>Kein Rad und kein Laufen am Dienstag, solange der Kurs läuft</small></span>
         <input type="checkbox" role="switch" data-knur${S.kurs_nur ? " checked" : ""}><i class="pe-schalter" aria-hidden="true"></i></label></div>
       <p class="hint">kurs-1.0: Die Zeit des Tages kommt aus deiner Trainingsverfügbarkeit; «Kein Training» geht vor. Einheiten, die am Dienstag stünden, verteilt die Seite auf andere Tage
         (gemeldet). Gilt sofort – die laufende Woche, wenn sie schon festgehalten ist, erst mit «Anpassen».</p>
       <p class="warn-t" data-pef hidden></p>${fuss(okKnopf())}`);
     ov.querySelector("[data-peok]").onclick = () => {
-      const bis = ov.querySelector("[data-kbis]").value || null, nur = ov.querySelector("[data-knur]").checked;
-      if (bis === (S.kurs_bis || null) && nur === (S.kurs_nur === true)) { seite(i); return; }
-      schwimmUnd(ov, i, E, { kurs_bis: bis, kurs_nur: nur }, `Schwimmkurs: ${kursText({ kurs_bis: bis, kurs_nur: nur })}.`);
+      const von = ov.querySelector("[data-kvon]").value || null, bis = ov.querySelector("[data-kbis]").value || null, nur = ov.querySelector("[data-knur]").checked;
+      if (von && bis && von > bis) { const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = "Der erste Kurstag liegt nach dem letzten."; p.hidden = false; } return; }
+      if (von === (S.kurs_von || null) && bis === (S.kurs_bis || null) && nur === (S.kurs_nur === true)) { if (zur) zur(); else seite(i); return; }
+      // ein neues Ende ist die Antwort auf die Frage nach dem Kursende: nicht nochmals fragen, bis dieses Ende vorbei ist
+      const aend = { kurs_von: von, kurs_bis: bis, kurs_nur: nur, kurs_gefragt: bis !== (S.kurs_bis || null) ? null : S.kurs_gefragt || null };
+      if (zur) {                                                       // direkt geöffnet (Frage auf der Startseite): speichern und zurück
+        ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        schwimmSpeichern(E, aend).then((f) => { if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = f; p.hidden = false; } return; } zur(); });
+        return;
+      }
+      schwimmUnd(ov, i, E, aend, `Schwimmkurs: ${kursText({ kurs_von: von, kurs_bis: bis, kurs_nur: nur })}.`);
     };
     return ov;
   }
+  /** Das Blatt «Schwimmkurs» direkt (Frage auf der Startseite); opt.zurueck = was «Zurück» und das Speichern danach tun. */
+  M.kurs = function (opt) {
+    if (!bereit() || (U66() && U66().entwurfSperre && U66().entwurfSperre())) return;
+    const zur = (opt && opt.zurueck) || (() => V59().schliessen());
+    const ov = kursBlatt(null, zur); if (!ov) return;
+    ov.querySelectorAll("[data-pe-z]").forEach((b) => (b.onclick = () => zur()));
+  };
+  /** V9.99.124 kurs-bloecke-1.0: nach dem letzten Kurstag einmal fragen, ob es einen neuen Block gibt («Neuer Block» öffnet den Kurs, «Kurs ist zu Ende» merkt sich die Antwort für dieses Ende). Leer, solange der Kurs läuft oder die Frage beantwortet ist. */
+  M.kursFrage = function () {
+    if (!bereit()) return "";
+    const E = M.einstellungen(), S = E && E.schwimm;
+    if (!S || !S.kurs_bis || S.kurs_bis >= heute() || S.kurs_gefragt === S.kurs_bis) return "";
+    if (E.sportart && V75().sportenVon && !V75().sportenVon(E.sportart).includes("schwimm")) return "";
+    return `<div class="card kurs-frage" role="group" aria-label="Schwimmkurs"><p><b>Der Schwimmkurs ist seit ${esc(tagLang(S.kurs_bis))} vorbei.</b> Gibt es einen neuen Block?</p>
+      <div class="row"><button type="button" class="btn primary" data-kurs-neu>Neuer Block</button><button type="button" class="btn" data-kurs-ende>Kurs ist zu Ende</button></div><p class="warn-t" data-kurs-f hidden></p></div>`;
+  };
+  M.kursBinden = function (root, danach) {
+    if (!root) return;
+    const neu = root.querySelector("[data-kurs-neu]"), ende = root.querySelector("[data-kurs-ende]");
+    if (neu) neu.onclick = () => M.kurs({ zurueck: () => { V59().schliessen(); if (danach) danach(); } });
+    if (ende) ende.onclick = async () => {
+      const E = M.einstellungen(); if (!E) return;
+      ende.disabled = true; if (neu) neu.disabled = true;
+      const f = await schwimmSpeichern(E, { kurs_gefragt: E.schwimm.kurs_bis });
+      if (f) { ende.disabled = false; if (neu) neu.disabled = false; const p = root.querySelector("[data-kurs-f]"); if (p) { p.textContent = f; p.hidden = false; } return; }
+      if (danach) danach();
+    };
+  };
   async function schwimmUnd(ov, i, E, aenderung, ok) {
     ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
     const f = await schwimmSpeichern(E, aenderung);
@@ -1094,6 +1134,28 @@
       const neu = V75().HILFSMITTEL.filter((k) => ov.querySelector(`input[value="${k}"]`).checked);
       if (JSON.stringify(neu) === JSON.stringify(H)) { seite(i); return; }
       schwimmUnd(ov, i, E, { hilfsmittel: neu }, "Schwimm-Equipment gespeichert.");
+    };
+    return ov;
+  }
+  /** V9.99.124 neopren-tempo-1.0: Tempo je 100 m im Neopren («1:55») – nur für die Schwimmzeit der Rennstrategie (js/rennstrategie.js), nie für Zonen oder Plan. */
+  const neoText = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}/100 m`;
+  const neoLesen = (t) => {
+    const m = String(t || "").trim().replace(",", ".").match(/^(\d{1,2})(?::|\.)(\d{2})$/);
+    if (!m) return null;
+    const x = +m[1] * 60 + +m[2];
+    return +m[2] < 60 && x >= 50 && x <= 300 ? x : null;
+  };
+  function neoBlatt(i) {
+    const E = M.einstellungen(), S = E.schwimm;
+    const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("schwimm", 34)}<h2 id="v59-ov-h" tabindex="-1">Tempo im Neopren</h2><p class="sub">Dein Tempo je 100 m mit Neoprenanzug, zum Beispiel aus einem Freiwasser-Schwimmen oder einem Test im Neopren.</p></div>
+      <label class="pe-notiz"><span>Tempo je 100 m (m:ss)</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="1:55" data-neo value="${esc(S.neo_s ? neoText(S.neo_s).replace("/100 m", "") : "")}"></label>
+      <p class="hint">neopren-tempo-1.0: Die Rennstrategie rechnet die Schwimmzeit mit diesem Tempo statt mit der CSS aus dem Becken. Ohne Eintrag bleibt es bei der CSS ohne Neopren (das ist langsamer). Leer lassen und übernehmen entfernt den Wert. Zonen und Plan ändern sich dadurch nicht.</p>
+      <p class="warn-t" data-pef hidden></p>${fuss(okKnopf())}`);
+    ov.querySelector("[data-peok]").onclick = () => {
+      const t = ov.querySelector("[data-neo]").value.trim(), neu = t ? neoLesen(t) : null;
+      if (t && neu == null) { const p = ov.querySelector("[data-pef]"); p.textContent = "Bitte als m:ss eingeben, zum Beispiel 1:55 (zwischen 0:50 und 5:00)."; p.hidden = false; return; }
+      if (neu === (S.neo_s || null)) { seite(i); return; }
+      schwimmUnd(ov, i, E, { neo_s: neu }, neu ? `Tempo im Neopren: ${neoText(neu)}.` : "Tempo im Neopren entfernt.");
     };
     return ov;
   }

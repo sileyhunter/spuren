@@ -74,7 +74,7 @@
     const z = { key: EN.schluessel(r), name: EN.name(r), status: r.status, wort: S.wort, ton: S.ton, vorlaeufig: !!r.vorlaeufig };
     if (r.status === "nicht beurteilbar" || !r.median) { z.sub = EN.offenText(r); z.rechts = ""; z.einheit = ""; return z; }
     const p = EN.wert(FK, r, r.median.P), q = EN.wert(FK, r, r.median.R), d = EN.diff(FK, r, r.diff);
-    z.sub = `${p.text} gegen ${q.text}${p.einheit ? " " + p.einheit : ""} · n ${r.n.P} gegen ${r.n.R}${r.vorlaeufig ? " · vorläufig" : ""}`;
+    z.sub = `${p.text} gegen ${q.text}${p.einheit ? " " + p.einheit : ""} · n ${r.n.P} gegen ${r.n.R}${r.vorlaeufig ? " · vorläufig" : ""}${isNum(r.ziel) ? ` · Ziel ${zahl(r.ziel, 0)} ${metrik(FK, r).unit}${r.letzter && isNum(r.letzter.v) ? `, zuletzt ${zahl(r.letzter.v, 0)}` : ""}` : ""}`;
     z.rechts = d.text; z.einheit = d.einheit; z.sys = sys;
     return z;
   };
@@ -155,7 +155,7 @@
     let bei = "";
     if (r.metric === "rad200" && isNum(p.x)) bei = `bei ${Math.round(p.x)} W`;
     else if (r.metric === "lauf330" && isNum(p.x)) bei = `bei ${FK.pace(p.x)}/km`;
-    else if (r.metric === "laktat" && isNum(p.x)) bei = `bei ${Math.round(p.x)} W`;
+    else if ((r.metric === "laktat" || r.metric === "hf240") && isNum(p.x)) bei = `bei ${Math.round(p.x)} W`;
     else if ((r.metric === "dauer_rad" || r.metric === "p20_3h") && isNum(p.x)) bei = `bei ${Math.round(p.x)} W`;
     const zaehlt = p.art === "an" ? "Zählt im Vergleich (Zeitraum)" : p.art === "ref" ? "Zählt im Vergleich (Referenz)" : p.art === "frei" ? "Liegt ausserhalb der beiden Vergleichszeiträume" : `Zählt nicht: ${p.grund}`;
     const q = p.q || {}, teile = [isNum(q.n) ? `${q.n} ${q.n === 1 ? "Block" : "Blöcke"}` : "", isNum(q.wx) ? `${zahl(q.wx, 0)} °C` : ""].filter(Boolean);
@@ -165,6 +165,7 @@
   const QUELLE = {
     rad200: "FIT-Sekundenwerte, gleichmässige 10-min-Blöcke (eb-1.0), je Aktivität ein Wert; je Gerätesystem getrennt.",
     lauf330: "FIT-Sekundenwerte, gleichmässige 10-min-Blöcke (eb-1.0) auf flacher Strasse, je Aktivität ein Wert; Laufband und Trail zählen nicht.",
+    hf240: "Stufentests auf dem Rad: der Puls bei 240 W liegt linear zwischen zwei gemessenen Stufen, nie ausserhalb; je Test ein Wert. Ziel: 145 bpm bei 240 W.",
     laktat: "Bestätigte Stufentests mit demselben Protokoll; der Wert bei fixer Leistung liegt linear zwischen zwei gemessenen Stufen, nie ausserhalb.",
     css: "Eingetragene CSS-Tests (400 m und 200 m); CSS = (T400 − T200) / 2. Die Pace ganzer Einheiten zählt nicht.",
     dauer_rad: "FIT-Sekundenwerte (ermuedung-1.0): je Einheit Puls früh gegen spät bei gleicher Leistung, je Einheit ein Wert.",
@@ -193,7 +194,7 @@
       ["Vergleich", "Jede Aussage vergleicht den Median des Zeitraums mit dem Median der Referenz. Je Aktivität zählt ein Wert (Median ihrer Blöcke), damit eine lange Einheit nicht mehrfach zählt."],
       ["Rad", "Gleichmässige 10-min-Blöcke ab Minute 10 mit Ø 190–210 W; die 30-s-Mittel schwanken höchstens 10 %, fallen nie unter 75 % und enthalten höchstens 3 % ohne Treten. Je Gerätesystem getrennt (Rolle, Rennrad, MTB), nie gemischt."],
       ["Laufen", "10-min-Blöcke ab Minute 10 mit Ø 5:20–5:40/km auf der Strasse, Steigung höchstens ±2 %, höchstens 15 m Anstieg; Laufband und Trail zählen nicht."],
-      ["Laktat und CSS", "Laktat: nur bestätigte Stufentests desselben Protokolls, Wert bei fixer Leistung linear zwischen zwei gemessenen Stufen, nie ausserhalb. CSS: nur eingetragene 400/200-m-Tests, CSS = (T400 − T200) / 2."],
+      ["Laktat und CSS", "Laktat: nur bestätigte Stufentests desselben Protokolls, Wert bei fixer Leistung linear zwischen zwei gemessenen Stufen, nie ausserhalb. CSS: nur eingetragene 400/200-m-Tests, CSS = (T400 − T200) / 2. Puls bei 240 W: aus den Stufentests auf dem Rad, linear zwischen zwei gemessenen Stufen (Ziel 145 bpm)."],
       ["Was nicht zählt", `Mindestens ${E.minN} Messungen je Zeitraum (Laktat und CSS: je 1, dann höchstens «unklar»). Ausgeschlossen werden Hitze ab ${E.hitze} °C, Höhe ab ${E.hoehe} m (draussen), Puls im Block um mehr als ${E.dhrMax} bpm steigend oder fallend, kranke Tage und die Tage danach, Ausreisser mehr als ${E.madK} MAD vom Median (ab 5 Werten).`],
       ["Unsicherheit", `90-%-Intervall des Medianunterschieds aus ${E.boot} Bootstrap-Ziehungen mit festem Startwert (gleiche Daten = gleiches Ergebnis).`],
       ["Urteil", "«Verbessert» oder «Verschlechtert» nur, wenn der Unterschied mindestens die Messschwelle erreicht (Puls 3 bpm, Laktat 0,3 mmol/l, CSS 2 s/100 m) und das Intervall 0 nicht einschliesst; unter der Schwelle mit 0 im Intervall «Stabil», sonst «Unklar». Unter 6 Messungen je Seite: «vorläufig»."],

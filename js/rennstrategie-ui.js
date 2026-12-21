@@ -13,21 +13,23 @@
   const zone = (L, n) => (Array.isArray(L) ? L.find((z) => z && z.z === "Z" + n) || null : null);
   const kommaZahl = (x, n) => (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n).replace(".", ",");
 
+  const neoS = () => { try { const E = window.V75UI && window.V75UI.einstellungen && window.V75UI.einstellungen(); return E && E.schwimm && isNum(E.schwimm.neo_s) ? E.schwimm.neo_s : null; } catch (e) { return null; } };
   /** Eingaben für RST.strategie aus dem aktuellen Zonenprofil der Seite (LT1 = Beginn von Z3, LT2 = Ende von Z3). */
-  U.eingaben = function () {
+  U.eingaben = function (r) {
     if (!bereit()) return null;
     try {
-      const ds = heute(), K = P().kontextFuer(V64().montag(ds)) || {}, sk = K.skalen || {};
+      const ds = heute(), dsPlan = r && r.date && r.date >= ds ? r.date : ds, K = P().kontextFuer(V64().montag(ds)) || {}, sk = K.skalen || {};
       const rw = zone(sk.rad_w, 3), lp = zone(sk.lauf_pace, 3), rh = zone(sk.rad_hf, 3), lh = zone(sk.lauf_hf, 3);
       const num = (z, k) => (z && isNum(z[k]) ? z[k] : null);
       const vp = VPUI(), c = {
         kg: vp && vp.gewicht ? vp.gewicht(ds) : null, lt1_w: num(rw, "von"), lt2_w: num(rw, "bis"), lt1_pace: num(lp, "von"), lt2_pace: num(lp, "bis"),
         lt1_hf_rad: num(rh, "von"), lt1_hf_lauf: num(lh, "von"), css_s: K.css && isNum(K.css.s) ? K.css.s : null,
-        schweiss_ml_h: vp && vp.schweiss ? vp.schweiss() : null
+        schweiss_ml_h: vp && vp.schweiss ? vp.schweiss() : null,
+        neo_s: neoS()                                                        // neopren-tempo-1.0: Tempo im Neopren aus «Plan verwalten → Schwimmen»
       };
       c.verpflegung = function (e) {
         if (!vp || !VP()) return null;
-        const R = vp.plan(ds, e); if (!R) return null;
+        const R = vp.plan(dsPlan, e); if (!R) return null;
         return { R, K: VP().knapp(R, e, { naechsteStd: null }) };
       };
       return c;
@@ -36,7 +38,7 @@
   /** Strategie zu einem Rennen (oder null, wenn die Seite noch nicht bereit ist). */
   U.strategie = function (r) {
     if (!bereit() || !r) return null;
-    const c = U.eingaben(); if (!c) return null;
+    const c = U.eingaben(r); if (!c) return null;
     try { return RST().strategie(r, c); } catch (e) { console.error(e); return null; }
   };
   /** Zeile für das Rennen-Blatt: «Rad 225 W · Lauf 4:50/km» oder ein Satz, was fehlt. */
@@ -79,7 +81,7 @@
       lauf = `<h3 class="abschnitt">${ic("lauf", 15)}Laufen</h3>${gross(`${a.pace}/km`, G || "Zielpace")}${liste(S.regeln.lauf)}`;
     }
     let sw = "";
-    if (S.schwimm) sw = `<h3 class="abschnitt">${ic("schwimm", 15)}Schwimmen</h3>${gross(`${S.schwimm.pace100}/100 m`, S.schwimm.css_s ? `CSS ${R.zeit(S.schwimm.css_s)}/100 m` : "Zielpace")}${liste(S.regeln.schwimm)}`;
+    if (S.schwimm) sw = `<h3 class="abschnitt">${ic("schwimm", 15)}Schwimmen</h3>${gross(`${S.schwimm.pace100}/100 m`, S.schwimm.neopren ? `dein Tempo im Neopren${S.schwimm.ohne_neopren_s ? ` · ohne Neopren ${R.zeit(S.schwimm.ohne_neopren_s)} Schwimmzeit` : ""}` : S.schwimm.css_s ? `CSS ${R.zeit(S.schwimm.css_s)}/100 m` : "Zielpace")}${liste(S.regeln.schwimm)}`;
     else if (S.regeln.schwimm.length && T) sw = `<h3 class="abschnitt">${ic("schwimm", 15)}Schwimmen</h3>${liste(S.regeln.schwimm)}`;
     let vp = "";
     const V = S.verpflegung;
