@@ -76,6 +76,10 @@
    *  −30 und −5 je 15 min darüber (höchstens −80). w am besten schon nach der Verfügbarkeit verteilt (so steht jede Einheit an ihrem Tag). */
   /** V9.31.0 kraft-last-1.0: «Beine belastet» 48 h – auch am übernächsten Tag keine harte Einheit an Land, ausser die Kraft liegt vor 12:00 (uhr = «HH:MM»). */
   V76.beineZweiTage = (uhr) => !(uhr && String(uhr) < "12:00");
+  /** V9.99.119 kraft-tagesregel-1.0 (Prüfung 21.12.2026: Lauf 40' + Schwimmen 45' + Kraft 60'): an jedem Tag höchstens 2 Einheiten (V66.TAGESMAX, Koppellauf zählt zur Ausfahrt) –
+   *  das automatische Krafttraining kommt nie als dritte dazu; ein von dir gesetzter fester Termin bleibt. Gezählt wird ohne die Kraft selbst. */
+  V76.TAGESMAX = 2;
+  V76.andereEinheiten = (t) => ((t && t.einheiten) || []).filter((e) => e.sport !== "kraft" && e.art !== "koppel").length;
   V76.bewerten = function (w, i, dauer, verf, uhr) {
     const t = w.tage[i], n = w.tage[i + 1], n2 = V76.beineZweiTage(uhr) ? w.tage[i + 2] : null, am = (x) => (x.einheiten || []).filter((e) => bleibt(verf, x.date, e) && e.sport !== "kraft");
     let s = 0;
@@ -115,6 +119,7 @@
     if (!w || !w.kraft || w.kraft.status !== "geplant" || !Array.isArray(w.tage)) return true;
     const i = w.tage.findIndex((x) => x.date === w.kraft.date); if (i < 0) return false;
     const n = w.tage[i + 1], n2 = V76.beineZweiTage(w.kraft.uhrzeit) ? w.tage[i + 2] : null, v = verf ? verf(w.tage[i].date) : null;
+    if (V76.andereEinheiten(w.tage[i]) >= V76.TAGESMAX && w.kraft.auto !== false) return false;       // kraft-tagesregel-1.0: nie als dritte Einheit (fester Termin: dein Tag)
     if (n && (n.einheiten || []).some((e) => hart(e) && land(e))) return false;
     if (n2 && (n2.einheiten || []).some((e) => hart(e) && land(e))) return false;       // kraft-last-1.0: 48 h Beine belastet
     return !(v && isNum(v.min) && tagMin(w.tage[i].einheiten || []) > v.min);
@@ -174,10 +179,10 @@
         if (v.quelle === "tag" && !v.kurs && Array.isArray(v.sport)) return false;
         return !(isNum(v.min) && fixMin(k) + dauer > v.min); };
       const K = w.tage.map((x, k) => k).filter((k) => t.tage.includes(wtNr(w.tage[k].date)) && moeglich(k) && !keinTraining(opt.verf ? opt.verf(w.tage[k].date) : null)
-        && grenzeOk(k) && (!opt.nurPassend || passtAm(k)) && !(opt.ausser || []).includes(w.tage[k].date));
+        && grenzeOk(k) && V76.andereEinheiten(w.tage[k]) < V76.TAGESMAX && (!opt.nurPassend || passtAm(k)) && !(opt.ausser || []).includes(w.tage[k].date));
       let best = -Infinity;
       for (const k of K) { const s = V76.bewerten(w, k, dauer, opt.verf, t.uhrzeit); if (s > best) { best = s; i = k; } }
-      if (i < 0) { hinweise.push("Krafttraining: in dieser Woche kein möglicher Tag (Tests, Verfügbarkeit – Zeit oder gewählte Sportarten – oder Taper) – fällt aus"); return fertig("weg", "kein Tag"); }
+      if (i < 0) { hinweise.push("Krafttraining: in dieser Woche kein möglicher Tag (Tests, Verfügbarkeit – Zeit oder gewählte Sportarten –, Taper oder an jedem Tag schon 2 Einheiten) – fällt aus"); return fertig("weg", "kein Tag"); }
     } else {
       const k0 = w.tage.findIndex((x) => x.date === t.date);
       if (k0 < 0) return w;

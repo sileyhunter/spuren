@@ -31,10 +31,11 @@
     const d = heute(), bef = UI().befinden(), b = bef.find((x) => x.date === d) || null, day = (C.D.days || []).find((x) => x.date === d) || null;
     // V9.89.0 nach-krank-1.0: Krankheitszeichen im Check-in von gestern machen den Tag heute «vorsichtig» (V74.entscheid, gesternKrank)
     const vortag = new Date(Date.parse(d + "T12:00:00Z") - 864e5).toISOString().slice(0, 10), bv = bef.find((x) => x.date === vortag) || null;
-    const key = JSON.stringify([d, b, bv, day, (C.D.activities || []).length, (C.D.days || []).length]);
+    const ks = V74().krankSeit ? V74().krankSeit(bef, d) : null;                // V9.99.119 krank-folgetage-1.0: Fieber/Magen-Darm → Pause, bis ein Check-in beschwerdefrei ist, dann 2–3 Tage locker ohne Kraft
+    const key = JSON.stringify([d, b, bv, ks, day, (C.D.activities || []).length, (C.D.days || []).length]);
     if (MEMO && MEMO.key === key) return MEMO.e;
     let r = null; try { r = FK().readiness(C.D.days, C.D.activities, bef, d); } catch (e) { console.error(e); }
-    const e = V74().entscheid(r, { morgenwerte: V74().morgenwerte(C.D.days, d), datum: d, gesternKrank: !!(bv && Array.isArray(bv.krank) && bv.krank.length) });
+    const e = V74().entscheid(r, { morgenwerte: V74().morgenwerte(C.D.days, d), datum: d, gesternKrank: !!(bv && Array.isArray(bv.krank) && bv.krank.length), krankSeit: ks });
     MEMO = { key, e };
     return e;
   }

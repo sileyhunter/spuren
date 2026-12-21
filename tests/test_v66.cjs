@@ -135,10 +135,10 @@ test("tl-plan-1.1 (V8.1): TL ≈ mit den Bezugsgrössen der absolvierten Last �
   assert.equal(L.tl, Math.round(Math.pow(140 / 170, 2) * 100)); assert.equal(L.km, V66.schaetzung(e("lauf", [["z2", 60]]), alt).km);
   // ohne Pulszonen bzw. Schwellenpuls: Laufen wie 1.0
   assert.equal(V66.schaetzung(e("lauf", [["z2", 60]]), V66.bezug(SK, 100, last)).tl, V66.schaetzung(e("lauf", [["z2", 60]]), V66.bezug(SK, 100, null)).tl);
-  // Schwimmen: Minuten ohne Pause × Last pro Bewegungsstunde; Distanz ≈ aus der CSS, ohne CSS keine Distanz
+  // Schwimmen: Minuten ohne Pause × Last pro Bewegungsstunde; Distanz aus dem Ablauf (seit V9.99.119), nie aus der CSS geschätzt
   const sw = { sport: "schwimm", art: "locker", teile: [["z2", 30], ["pause", 5], ["technik", 10], ["css", 15]] };
   const S1 = V66.schaetzung(sw, neu);
-  assert.equal(S1.tl, Math.round((55 / 60) * 50)); assert.equal(S1.vollstaendig, true); assert.equal(S1.kmMin, true, "Übungen ohne Tempo: Distanz mindestens");
+  assert.equal(S1.tl, Math.round((55 / 60) * 50)); assert.equal(S1.vollstaendig, true); assert.equal(S1.km, null, "V9.99.119: Distanz nur aus dem Ablauf (V66.schwimmMeter mit Tag), nie aus Zonenminuten mal Tempo");
   const S0 = V66.schaetzung(sw, V66.bezug(sk, null, last));
   assert.equal(S0.tl, S1.tl, "ohne CSS-Test trotzdem eine Zahl"); assert.equal(S0.km, null, "ohne CSS keine Distanz");
   assert.equal(V66.schaetzung(sw, V66.bezug(sk, null, null)).grund, "ohne CSS-Test", "ohne beides keine Zahl");

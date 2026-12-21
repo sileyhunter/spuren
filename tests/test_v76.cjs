@@ -143,8 +143,11 @@ test("kraft-plan-1.1 (automatisch): nie vor einer harten Rad- oder Laufeinheit, 
   assert.ok(V76.bewerten(t, 0, 90, null) > V76.bewerten(u, 0, 90, null));
   assert.equal(V76.text(E([auto({ tage: [1, 2, 3, 5, 6, 7] })]).kraft), "automatisch (Mo–Mi, Fr–So) 18:00 · 1h 30m");
   // kein Training laut Verfügbarkeit: dort nie
-  const verf = (d) => (V66.wtNr(d) !== 2 ? { min: 0, sport: [] } : null);
-  assert.equal(kraftWoche(V76.einplanen(w0, E([auto({})]), { verf })), 1, "nur der Dienstag ist möglich");
+  // V9.99.119 kraft-tagesregel-1.0: der Dienstag hat schon zwei Einheiten (Lauf und Schwimmkurs) – dort kommt keine dritte; möglich ist nur der Mittwoch (eine Einheit)
+  const verf = (d) => (V66.wtNr(d) !== 3 ? { min: 0, sport: [] } : null);
+  assert.equal(kraftWoche(V76.einplanen(w0, E([auto({})]), { verf })), 2, "nur der Mittwoch ist möglich");
+  const verfDi = (d) => (V66.wtNr(d) !== 2 ? { min: 0, sport: [] } : null);
+  assert.equal(kraftWoche(V76.einplanen(w0, E([auto({})]), { verf: verfDi })), -1, "Dienstag hat schon zwei Einheiten: das Krafttraining fällt aus, statt die dritte zu werden");
 });
 
 test("kraft-plan-1.1 Regel 1: fester Tag vor der harten Einheit – sie zieht beim Verteilen um, sonst wird sie locker", () => {

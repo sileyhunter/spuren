@@ -830,6 +830,9 @@
       if (istTest(e)) { if (landTest(e)) { for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && hartLand(x))) s -= 100; for (const j of [i - 1, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 60; } if (!nb(i - 1).length) s += 10; }   // V9.73.0: zwei Tests an Tagen hintereinander −60 (weich)
       else if (hartLand(e)) for (const j of [i - 1, i, i + 1]) if (nb(j).some((x) => x !== e && landTest(x))) s -= 100;
       if (B.some((x) => x.sport === e.sport)) s -= 45;
+      // V9.99.119 knappe-tage-zuerst-1.0 (Prüfung 21.12.2026: Woche 11.1., der Freitag mit 150 min nur für Schwimmen blieb leer, am Donnerstag fehlte dann der Platz für den Lauf): ein Tag, an dem nur
+      // diese eine Sportart (von Schwimmen, Rad, Laufen) erlaubt ist, nimmt anderen Sportarten nichts weg – er wird zuerst belegt; bei zwei erlaubten Sportarten ein kleiner Vorzug.
+      { const v = V[i]; if (v && Array.isArray(v.sport) && v.sport.includes(e.sport) && V66.VF_SPORT.includes(e.sport)) { const n = v.sport.filter((q) => V66.VF_SPORT.includes(q)).length; if (n === 1) s += 60; else if (n === 2) s += 20; } }
       if (pauseGrund(i, e)) s -= 40;                                                // V9.76.0 wiedereinstieg-1.0 (weich)
       if (hart(e)) { if (hartAm(i, e)) s -= 60; s -= neben(i - 1, e) + neben(i + 1, e); }
       if (land(e) && ((hart(e) && B.some((x) => x.art === "lang" && land(x))) || (e.art === "lang" && B.some((x) => hart(x) && land(x))))) s -= 120;
@@ -935,6 +938,27 @@
         jx = waehle(p, (j) => fh(j) && rest(j) >= mm, true);
         const nl = jx == null ? null : rest(jx) >= p.e.dauer ? p.e : kurz(p, jx);
         if (nl) { setzen(p, jx, nl, false); continue; }
+      }
+      // V9.99.119 lang-vor-fatmax-1.0 (Prüfung 21.12.2026: Mittwoch «Grundlage (FatMax)» 85' und «Grundlage» 95' – zwei Radfahrten am Tag, die zweite die lange Ausfahrt, der Tag war dafür «zu kurz»):
+      // die lange Ausfahrt (bzw. der lange Lauf) geht vor. Hat ein Tag mit der Zeit für sie nur wegen der lockeren Einheit derselben Sportart (FatMax, Grundlage des Vorschlags) zu wenig
+      // Platz, ersetzt sie diese lockere Einheit – nie zwei Radfahrten (Läufe) am Tag. Länger als geplant wird sie nie (Erholungs- und Rückkehrwochen halten ihre Obergrenze);
+      // eigene und ortsfeste Einheiten bleiben.
+      if (p.e.art === "lang" && !istEigen(p.e) && (sp === "rad" || sp === "lauf")) {
+        const lockId = sp === "rad" ? "rad_locker" : "lauf_locker", mm1 = minDauer(p.e);
+        const hat = (j) => belegt[j].find((x) => x.sport === sp && x.id === lockId && !istEigen(x) && !istOrtsfest(x) && !x.gesperrt);
+        const fz = (j) => !!hat(j) && erlaubt(j, sp) && !aktTag(j) && !nachKraft(p.e, j) && rest(j) + hat(j).dauer >= mm1 && !regelGrund(j, p.e, false, false, true);
+        const jm = waehle(p, fz, true);
+        if (jm != null) {
+          const h = hat(jm), ix = belegt[jm].indexOf(h);
+          belegt[jm].splice(ix, 1);
+          const nl = rest(jm) >= p.e.dauer ? p.e : kurz(p, jm);
+          if (nl) {
+            setzen(p, jm, nl, false);
+            P.zusammen.push({ titel: p.e.titel, date: T[jm].date, von: h.dauer, nach: nl.dauer, vonDatum: T[p.von].date, sport: sp, eingebaut: h.titel });
+            continue;
+          }
+          belegt[jm].splice(ix, 0, h);                                           // ging doch nicht: die lockere Einheit bleibt, weiter wie bisher
+        }
       }
       // V9.11 tagesregel-1.0 «umbenennen»: eine lange Einheit, die nirgends zu drei Vierteln Platz hat, wird nicht kürzer «lang» genannt – sie heisst dann
       // «Grundlage» (lockere Einheit derselben Sportart) in der Länge, die der beste Tag hergibt; die Frage kommt erst, wenn auch dafür kein Platz ist
@@ -1371,7 +1395,8 @@
     for (const x of P.verschoben) out.push(`«${x.titel}» von ${wtK(x.von)} auf ${wtK(x.nach)} verschoben (${x.grund || "Verfügbarkeit"})`);
     for (const x of P.gekuerzt) if (!x.dicht) out.push(x.umbenannt ? `«${x.titel}» am ${wtK(x.date)} als «${x.umbenannt}» ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (für eine lange Einheit zu kurz – tagesregel-1.0)`
       : `«${x.titel}» am ${wtK(x.date)} ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (Verfügbarkeit)`);
-    for (const x of P.zusammen || []) out.push(`«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (nie zweimal Schwimmen am Tag)`);
+    for (const x of P.zusammen || []) out.push(x.eingebaut ? `«${x.eingebaut}» (${ZEIT.min(x.von)}) am ${wtK(x.date)} in «${x.titel}» eingebaut: ${ZEIT.min(x.nach)} (nie zwei ${x.sport === "rad" ? "Radfahrten" : "Läufe"} am Tag, die lange Einheit geht vor)`
+      : `«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (nie zweimal Schwimmen am Tag)`);
     for (const x of P.weg) out.push(x.test ? `«${x.titel}» (${wtK(x.date)}) entfällt in dieser Woche: ${x.grund} – den Termin im Testkalender in eine passende Woche legen`
       : `«${x.titel}» (${wtK(x.date)}) entfällt: ${x.grund}`);
     for (const x of P.umfeld || []) out.push(`«${x.titel}» am ${wtK(x.date)} durch «${x.neu}» ersetzt (${x.grund}${x.nach !== x.von ? `; ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)}` : ""})`);   // V9.73.0 testumfeld-1.0
@@ -1937,18 +1962,24 @@
   /** last-2.2 (V9.99.97): Pulsanteil der Planlast wie tools/last.py puls_anteil – mit Ruhepuls (config.last_puls) (Puls − Ruhe) ÷ (Schwelle − Ruhe), sonst Puls ÷ Schwelle; höchstens 1,15, nie unter 0. */
   V66.pulsAnteil = (wert, lthr, ruhe) => Math.min(1.15, Math.max(0, isNum(ruhe) && lthr > ruhe + 20 ? (wert - ruhe) / (lthr - ruhe) : wert / lthr));
   /** TL ≈ und Distanz ≈ einer Einheit (Ergebnis von V66.einheit oder V64.einheit). → { tl, km, vollstaendig, grund } */
-  V66.schaetzung = function (e, bezug) {
+  V66.schaetzung = function (e, bezug, ds) {
     const out = { tl: null, km: null, vollstaendig: false, grund: null, v: V66.VERSIONS.tl };
     if (!e || !Array.isArray(e.teile) || !e.teile.length) { out.grund = "ohne Ablauf"; return out; }
     if (["test", "kraft", "mobility", "bibliothek"].includes(e.art)) { out.grund = e.art === "test" ? "Test – Belastung hängt vom Verlauf ab" : "ohne Ziele"; return out; }
     const B = bezug || {};
+    // V9.99.119 schwimm-meter-1.0 (Prüfung 21.12.2026: Karte 14–38 % über dem Ablauf): die Meter einer Schwimm-Einheit sind die des Ablaufs (SW.einheit), nicht Zonenminuten mal Tempo.
+    // Die Seite hängt V66.schwimmMeter(e, ds) ein; ohne Tag oder ohne Ablauf gibt es keine Distanz (lieber keine als eine falsche).
+    if (e.sport === "schwimm") {
+      let m = null; try { m = typeof V66.schwimmMeter === "function" && ds ? V66.schwimmMeter(e, ds) : null; } catch (err) { m = null; }
+      if (isNum(m) && m > 0) { out.km = Math.round(m / 100) / 10; out.meter = m; }
+    }
     if (e.art === "draussen") {                                         // V7.7 aktivitaet-plan-1.0: Last pro Stunde aus den eigenen Aktivitäten derselben Art
       const M = B.draussen || (typeof V66.draussenTL === "function" ? V66.draussenTL() : V66.draussenTL) || {}, tlh = M[e.draussen];
       if (!isNum(tlh)) { out.grund = "ohne eigene Vergleichswerte (mind. drei Aktivitäten dieser Art ab 1 h)"; return out; }
       out.tl = Math.round((e.dauer / 60) * tlh * (e.zone === "z1" ? 0.8 : 1)); out.vollstaendig = true; out.grund = "aus deinen eigenen Aktivitäten dieser Art";
       return out;
     }
-    let tl = 0, km = 0, offen = 0, kmOffen = false;
+    let tl = 0, km = 0, offen = 0;
     for (const [k, m] of e.teile) {
       const h = m / 60;
       if (e.sport === "rad") {
@@ -1969,7 +2000,6 @@
         if (!R && q == null) { offen += m; continue; }
         if (k === "pause") continue;
         const pace = R ? (k === "css" ? R.css : k === "z2" || k === "z1" ? R.css + 10 : null) : null;    // Grundlage = CSS + 8–12 s (wie V64.ziel)
-        if (isNum(pace)) km += (m * 60 * 100) / pace / 1000; else kmOffen = true;
         if (q != null) { tl += h * q; continue; }                         // tl-plan-1.1: Last pro Bewegungsstunde deiner Schwimmeinheiten
         if (!isNum(pace)) { offen += m; continue; }
         tl += h * Math.pow(R.css / pace, 3) * 100;
@@ -1978,8 +2008,7 @@
     const total = e.teile.reduce((s, t) => s + t[1], 0);
     if (offen >= total) { out.grund = e.sport === "schwimm" ? "ohne CSS-Test" : "ohne Zonenprofil"; return out; }
     out.tl = Math.round(tl); out.vollstaendig = offen === 0;
-    if (e.sport !== "rad" && !(e.sport === "schwimm" && !B.schwimm)) out.km = Math.round(km * 10) / 10;
-    if (kmOffen && out.km != null && e.sport === "schwimm") out.kmMin = true;     // Distanz ohne Übungen u. ä. (mindestens)
+    if (e.sport === "lauf") out.km = Math.round(km * 10) / 10;                    // Schwimmen: Meter des Ablaufs (oben)
     if (!out.vollstaendig) out.grund = `${ZEIT.min(Math.round(offen))} ohne Bezugswert (mind.)`;
     return out;
   };

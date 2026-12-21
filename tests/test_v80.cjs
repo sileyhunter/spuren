@@ -416,7 +416,7 @@ test("Zusammenwirken über acht Wochen (Kraft, lange Tage, Krankheit, Lücken, S
       }
     },
     checkin: (d) => {
-      if (d === tag(W(3), 1) || d === tag(W(3), 2)) return { wahl: { schlaf: 4, muede: 5, muskel: 4, stress: 4 }, extra: { krank: ["Halsweh"] } };
+      if (d === tag(W(3), 1) || d === tag(W(3), 2)) return { wahl: { schlaf: 4, muede: 5, muskel: 4, stress: 4 }, extra: { krank: ["Fieber"] } };
       if (d === tag(W(5), 5)) return { schlaf: 4, muede: 6, muskel: 6, stress: 4 };
       return { schlaf: 2, muede: 3, muskel: 3, stress: 2 };
     },

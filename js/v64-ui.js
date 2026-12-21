@@ -105,7 +105,13 @@
     // Umfang; Rennen, Taper und Trainingslager gehen vor. Tests in der Sperre plant V.woche nicht ein (Hinweis im Testkalender).
     const krankP = !vorbei && E75 && P75 && P75.krankPlan ? P75.krankPlan(E75, h) : null, krankW0 = krankP && P75.krankWoche ? P75.krankWoche(krankP, mo) : null;
     let krankW = krankW0;
-    if (krankW && !(lagerW && lagerW.art === "lager") && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6))) {
+    // V9.99.119 krank-vor-lager-1.0 (Prüfung 21.12.2026: «Die Rückkehrwoche nach Krankheit muss gegen das Trainingslager-Plus gewinnen»): in einer Woche, die Rückkehr nach Krankheit und Trainingslager
+    // zugleich ist, entfällt der Lager-Zuschlag (+10 %); es gilt die lockere Rückkehrwoche. Rennen und Taper gehen weiter vor.
+    if (krankW && lagerW && lagerW.art === "lager" && !lagerW.rennen && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6))) {
+      if (lagerW.faktor > 1.005) stunden = Math.max(1, Math.round((stunden / lagerW.faktor) * 2) / 2);
+      lagerW = Object.assign({}, lagerW, { faktor: 1, krank: true });
+    }
+    if (krankW && !(lagerW && lagerW.art === "lager" && !lagerW.krank) && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6))) {
       const halbK = (x) => Math.max(1, Math.round(x * 2) / 2);
       if (krankW.erholung && !erholung) { erholung = true; stunden = halbK(stunden * 0.65); }
       else if (krankW.aufbau && !erholung) stunden = halbK(stunden * P75.KRANK.aufbau_faktor);
@@ -261,6 +267,7 @@
     // V9.90.0 trainingslager-1.0: Hinweis zur Woche (Lagerwoche mit Zuschlag, Erholungswoche danach)
     const lagerHinweis = !lagerW ? null : lagerW.art === "nach" ? "Erholungswoche nach dem Trainingslager: weniger Umfang, nur eine Schlüsseleinheit – der Körper nimmt die Lagerwochen jetzt auf."
       : lagerW.rennen ? "Trainingslager in einer Rennwoche: kein Zuschlag, das Rennen geht vor."
+      : lagerW.krank ? "Trainingslager in dieser Woche, aber die Rückkehr nach der Krankheit geht vor: kein Zuschlag, lockere Rückkehrwoche."
       : `Trainingslager (${lagerW.tage} Tag${lagerW.tage === 1 ? "" : "e"} in dieser Woche): ${lagerW.faktor > 1.005 ? "+" + Math.round((lagerW.faktor - 1) * 100) + " % Umfang, alle Sportarten haben Zeit" : "Umfang wie geplant (Grenze 20 h)"}.`;
     // V9.99.25 krank-rueckkehr-1.0: eine festgehaltene (gespeicherte) Woche ändert die Krankheits-Regel nie still – der Test bleibt stehen und der Hinweis sagt das ehrlich
     const krankFest = (x) => {

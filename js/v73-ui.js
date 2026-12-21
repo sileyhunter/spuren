@@ -307,7 +307,7 @@
   }
   function schaetzung() {
     if (X.art !== "plan") return { tl: null, km: null };
-    try { return V66().schaetzung(X.e, V66().bezug(X.sk, X.css)); } catch (e) { console.error(e); return { tl: null, km: null }; }
+    try { return V66().schaetzung(X.e, V66().bezug(X.sk, X.css), X.ds); } catch (e) { console.error(e); return { tl: null, km: null }; }
   }
   function kennzahlen() {
     if (X.art === "plan" && X.sport === "kraft" && V76()) return kraftZahlen();
@@ -781,7 +781,7 @@
     const zeig = () => {
       const v = +sl.value; out.textContent = R.fmt(v);
       const n = probe(v); if (!n) { vor.textContent = ""; return; }
-      const S = V66().schaetzung(n, V66().bezug(X.sk, X.css));
+      const S = V66().schaetzung(n, V66().bezug(X.sk, X.css), X.ds);
       kz("tl").textContent = isNum(S.tl) ? `${S.vollstaendig ? "" : "mind. "}${S.tl}` : "–";
       kz("km").textContent = isNum(S.km) && S.km > 0 ? `${komma(S.km)} km` : "–";
       const prof = n.teile && n.teile.length && n.teile[0][0] !== "ohne" && P() && P().profil ? W.profilSVG(P().profil(n, skalen()), { gross: true, h: 90 }) : "";

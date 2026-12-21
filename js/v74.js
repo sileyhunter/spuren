@@ -43,6 +43,24 @@
   /** Entscheid aus der Ampel (FK.readiness) → { v, date, status «wie_geplant»|«vorsichtig»|«krank», ampel, gruende, morgenwerte, hinweis }.
    *  opt = { morgenwerte (bool), datum }. Ohne Morgenwerte zählt nur der Check-in: Krankheitszeichen = «krank», Befinden «belastet» = «vorsichtig». */
   V74.NACH_KRANK = "Gestern Krankheitszeichen angegeben – heute locker wieder einsteigen";
+  // V9.99.119 krank-folgetage-1.0 (Prüfung 21.12.2026; IOC-Konsens zu Atemwegsinfekten, Schwellnus u. a., BJSM 2022: mit Fieber oder Zeichen unterhalb des Halses pausieren, Rückkehr erst nach dem Abklingen und
+  // stufenweise): Fieber und Magen-Darm sind schwer – die Pause gilt auch an den Folgetagen, bis ein Check-in beschwerdefrei ist, danach 2–3 Tage nur locker und ohne Kraft. Nur Erkältung oder
+  // Halsweh: heute locker statt hart (ein Vorschlag wie bei «vorsichtig», kein Ruhetag). Verletzung bleibt wie bisher («Status» im Profil, Etappe 3 der Prüfung).
+  V74.SCHWER = ["Fieber", "Magen-Darm"];
+  V74.LEICHT = ["Erkältung", "Halsweh"];
+  V74.NACH_SCHWER = "Nach Fieber oder Magen-Darm – noch 2–3 Tage nur locker und ohne Kraft";
+  V74.KRANK_FENSTER = 5;                                                 // so viele Tage zurück zählt der letzte Check-in mit Krankheitszeichen
+  V74.FREI_TAGE = 2;                                                     // ab dem ersten beschwerdefreien Check-in: dieser Tag und zwei weitere nur locker
+  const tageZw = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+  /** Letzter Check-in mit Krankheitszeichen in den Tagen vor d → { date, tage (seit dann), schwer (Fieber/Magen-Darm im Fenster), frei (seither ein Check-in ohne Zeichen, bis d eingeschlossen), freiAb, zeichen } oder null. */
+  V74.krankSeit = function (befinden, d, max) {
+    const B = (befinden || []).filter((x) => x && ISO_RE.test(String(x.date))), von = add(d, -(max || V74.KRANK_FENSTER));
+    const zeichen = (x) => (Array.isArray(x.krank) ? x.krank : []);
+    const sym = B.filter((x) => x.date < d && x.date >= von && zeichen(x).length).sort((a, b) => (a.date < b.date ? 1 : -1));
+    if (!sym.length) return null;
+    const L = sym[0], freiAb = B.filter((x) => x.date > L.date && x.date <= d && !zeichen(x).length).map((x) => x.date).sort()[0] || null;
+    return { date: L.date, tage: tageZw(L.date, d), schwer: sym.some((x) => zeichen(x).some((z) => V74.SCHWER.includes(z))), frei: !!freiAb, freiAb, zeichen: zeichen(L).slice() };
+  };
   V74.entscheid = function (r, opt) {
     const o = opt || {}, mw = !!o.morgenwerte;
     const out = { v: V74.VERSIONS.ampelplan, date: (r && r.datum) || o.datum || null, status: "wie_geplant", ampel: r ? r.status : "nicht beurteilbar",
@@ -50,13 +68,36 @@
     if (!r) { out.hinweis = "Ampel nicht berechenbar – wie geplant"; return out; }
     const ind = r.indikatoren || {}, krank = ind.krank && Array.isArray(ind.krank.zeichen) ? ind.krank.zeichen : null, A = r.alle_gruende || [];
     if (krank && krank.length) {
+      out.zeichen = krank.slice();
+      if (krank.every((z) => V74.LEICHT.includes(z))) {                    // nur Erkältung oder Halsweh: locker statt hart (Vorschlag), kein Ruhetag
+        out.status = "vorsichtig"; out.leicht = true; out.gruende = [`Krankheitszeichen angegeben (${krank.join(", ")}) – heute locker statt hart`];
+        out.hinweis = "Nur locker und kurz. Bei Fieber, Husten, Brustschmerz oder Gliederschmerzen pausieren und den Check-in mit diesen Zeichen ergänzen.";
+        return out;
+      }
       out.status = "krank"; out.gruende = [`Krankheitszeichen angegeben (${krank.join(", ")})`];
-      out.hinweis = "Ruhetag. Bei Fieber oder allgemeinen Symptomen pausieren und ärztlich abklären.";
+      out.schwer = krank.some((z) => V74.SCHWER.includes(z));
+      out.hinweis = out.schwer ? "Ruhetag. Die Pause gilt auch an den nächsten Tagen, bis ein Check-in beschwerdefrei ist; danach 2–3 Tage nur locker und ohne Kraft. Bei Fieber ärztlich abklären."
+        : "Ruhetag. Bei Fieber oder allgemeinen Symptomen pausieren und ärztlich abklären.";
       return out;
+    }
+    // V9.99.119 krank-folgetage-1.0: nach Fieber oder Magen-Darm bleibt die Pause, bis ein Check-in beschwerdefrei ist; danach 2–3 Tage nur locker und ohne Kraft
+    const ks = o.krankSeit || null;
+    if (ks && ks.schwer) {
+      if (!ks.frei) {
+        out.status = "krank"; out.schwer = true; out.pauseFolge = true;
+        out.gruende = [`Fieber oder Magen-Darm (vor ${ks.tage} Tag${ks.tage === 1 ? "" : "en"}) – Pause, bis ein Check-in beschwerdefrei ist`];
+        out.hinweis = "Ruhetag. Sobald du im Check-in keine Krankheitszeichen mehr angibst, geht es mit 2–3 lockeren Tagen ohne Kraft weiter («Trotzdem wie geplant» gilt nur für heute).";
+        return out;
+      }
+      if (o.datum && ks.freiAb && tageZw(ks.freiAb, o.datum) <= V74.FREI_TAGE) {
+        out.status = "vorsichtig"; out.ohneKraft = true; out.gruende = [V74.NACH_SCHWER];
+        if (!mw) out.hinweis = "Morgenwerte von heute fehlen noch – bis dahin zählt nur der Check-in.";
+        return out;
+      }
     }
     // V9.89.0 nach-krank-1.0: der Tag nach Krankheitszeichen ist «vorsichtig» (ein Vorschlag: Akzeptieren oder Ignorieren wie sonst bei «vorsichtig») – nach Fieber oder Infekt
     // nicht gleich wieder hart; zählt nicht zur Serie für «Woche anpassen?» (V74.serie), die nur echte Signale zählt
-    if (o.gesternKrank) {
+    if (o.gesternKrank || (ks && !ks.schwer && ks.tage === 1)) {
       out.status = "vorsichtig"; out.gruende = [V74.NACH_KRANK];
       if (mw && r.status === "vorsichtig") out.gruende = out.gruende.concat(A.filter((x) => x.w >= 4).map((x) => x.txt).slice(0, 2));
       if (!mw) out.hinweis = "Morgenwerte von heute fehlen noch – bis dahin zählt nur der Check-in.";
@@ -214,6 +255,10 @@
         if (!bleibt.length) { t.ruhetag = true; t.notiz = "Ruhetag (Krankheitszeichen)"; }
         continue;                                                           // nach Krankheitszeichen wird nichts nachgeholt
       }
+      if (s.ohneKraft) {                                                    // V9.99.119 krank-folgetage-1.0: nach Fieber oder Magen-Darm 2–3 Tage ohne Kraft
+        for (const e of t.einheiten) if (!e.gesperrt && e.sport === "kraft") A.geaendert.push({ uid: e.uid, von: kurz(e), nach: null, grund: ["nach Fieber oder Magen-Darm: ohne Kraft"] });
+        t.einheiten = t.einheiten.filter((e) => e.gesperrt || e.sport !== "kraft");
+      }
       t.einheiten = t.einheiten.map((e) => {
         if (e.gesperrt) { A.gesperrt.push(e.titel); return e; }
         const n = V74.locker(e, ctx);
@@ -245,7 +290,7 @@
     let n = 0;
     for (let i = 0; i < (max || 21); i++) {
       let s = null; try { s = stand(add(heute, -i)); } catch (e) { s = null; }
-      if (s && (s.status === "vorsichtig" || s.status === "krank")) { if (!(s.gruende || []).includes(V74.NACH_KRANK) || (s.gruende || []).length > 1) n++; } else break;   // V9.89.0: der Tag nach Krankheitszeichen zählt nicht allein, hält die Serie aber nicht an
+      if (s && (s.status === "vorsichtig" || s.status === "krank")) { if (!(s.gruende || []).includes(V74.NACH_KRANK) || (s.gruende || []).includes(V74.NACH_SCHWER) || (s.gruende || []).length > 1) n++; } else break;   // V9.89.0: der Tag nach Krankheitszeichen zählt nicht allein, hält die Serie aber nicht an
     }
     return n;
   };

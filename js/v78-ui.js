@@ -207,7 +207,7 @@
    *  (eigener Eintrag), nachgeholte Einheiten (Ampel). V9.99.116 sperre-hand-1.0: gesperrte Tage und Einheiten schon – die Sperre hält nur die Seite zurück. */
   const beweglich = (e, d) => d.ds >= heute() && !["test", "kurs", "draussen"].includes(e.art) && !e.test && !(e.ampel && e.ampel.nachgeholt);
   function einheitHTML(e, d, w, erl) {
-    const W = V6(), S = V66().schaetzung(e, w.bz);
+    const W = V6(), S = V66().schaetzung(e, w.bz, d.ds);
     const q = e.kraft_plan ? "Krafttraining" : e.art === "draussen" ? "draussen" : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
     let prof = ""; try {
       // V9.3 woche-look-1.0: in der Liste flacher abgestuft wie die Vorlage (lockere Teile nicht als dünne Linie); V9.99.58 kalender-zeile-1.0: h' = 0,22 + 0,78 × h – Einlaufen etwa 0,37, Z2 0,51, Z3 0,65, VO2max 0,91 wie die Höhen der enduco-Profile (Bilder 027, 039 gemessen)

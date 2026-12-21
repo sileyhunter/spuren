@@ -79,6 +79,8 @@
   /** V7.4 ampel-plan-1.0: lockere Fassung je Einheit (V74.locker) – der Auftrag trägt sie mit, damit das Morgen-Update bei «vorsichtig» ersetzen kann. */
   const ampelOpt = (ds, K) => ({ ampel: (e) => (window.V74 ? window.V74.locker(e, (K || kontext(montag(ds)) || {}).ctxE || {}) : null) });
   M.schwimmEinheit = (e, ds, K) => (bereit() ? schwimmEinheit(e, ds, K) : null);
+  // V9.99.119 schwimm-meter-1.0: Distanz einer Schwimm-Einheit in Karte, Woche, Kalender und Tagesblatt = Meter des Ablaufs (dieselbe Einheit wie auf der Einheit-Seite und im Export)
+  if (window.V66 && !window.V66.schwimmMeter) window.V66.schwimmMeter = (e, ds) => { const S = bereit() ? schwimmEinheit(e, ds, null) : null; return S && isNum(S.meter) ? S.meter : null; };
   M.swOpt = (ds, K) => swOpt(ds, K);
   /** Auftrag eines Tages: noch nicht eingespielt (auf dem Gerät) vor dem Stand in den Daten. → { a, lokal } oder null */
   function auftrag(ds) {
@@ -605,7 +607,7 @@
   /* ---------- Karten ---------- */
   const STAND_WORT = { gesendet: "in Garmin", geaendert: "in Garmin, geändert", wartet: "wird gesendet" };
   function karte(e, K, ds) {
-    const W = V6(), S = V66().schaetzung(e, bezug(K)), hk = e.teile && e.teile.length && P().hauptKey ? P().hauptKey(e) : null;
+    const W = V6(), S = V66().schaetzung(e, bezug(K), ds), hk = e.teile && e.teile.length && P().hauptKey ? P().hauptKey(e) : null;
     let st = null; try { const A = ds ? auftrag(ds) : null; st = ds ? V66().garminStand(e, ds, skalen(), gesendet(), A && (A.lokal ? Object.assign({ status: "offen" }, A.a) : A.a), swOpt(ds, K)) : null; } catch (err) { console.error(err); }
     const teile = [W.dauerText(e.dauer * 60), isNum(S.tl) ? `TL ≈ ${S.vollstaendig ? "" : "mind. "}${S.tl}` : "", isNum(S.km) && S.km > 0 ? `≈ ${komma(S.km)} km` : "", st ? STAND_WORT[st] : ""].filter(Boolean);
     const cm = ds && window.V83UI && window.V83UI.marke ? window.V83UI.marke(ds, e.uid) : null;   // V8.3: vom Coach geändert
@@ -617,7 +619,7 @@
   }
   /** V7.10 tagesblatt-2.0: Einheit wie im Kalender (Symbol, Titel, «Dauer · ≈ km · TL ≈», Quelle, Mini-Profil); antippen öffnet die Einheit-Seite. */
   function zeileEinheit(e, K, ds) {
-    const W = V6(), S = V66().schaetzung(e, bezug(K));
+    const W = V6(), S = V66().schaetzung(e, bezug(K), ds);
     let st = null; try { const A = ds ? auftrag(ds) : null; st = ds ? V66().garminStand(e, ds, skalen(), gesendet(), A && (A.lokal ? Object.assign({ status: "offen" }, A.a) : A.a), swOpt(ds, K)) : null; } catch (err) { console.error(err); }
     const cm = ds && window.V83UI && window.V83UI.marke ? window.V83UI.marke(ds, e.uid) : null;   // V8.3: vom Coach geändert
     const q = e.kraft_plan ? (e.kraft_auto ? "Tag automatisch" : "fester Termin") : e.art === "draussen" ? "draussen" : e.art === "eigen" ? `eigen · RPE ${e.rpe}` : cm ? `Coach · ${cm}` : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
@@ -1325,7 +1327,7 @@
           const d = +sl.value; if (out) out.textContent = V6().dauerText(d * 60);
           neu = V66().einheit({ uid: "x", vorlage: e.vorlage || e.id, dauer: d, quelle: "eigen", drinnen: e.drinnen }, x.K.ctxE);
         }
-        const S = V66().schaetzung(neu, bezug(x.K));
+        const S = V66().schaetzung(neu, bezug(x.K), (sel && sel.value) || ds);
         if (sl && tl) tl.textContent = [isNum(S.tl) ? `TL ≈ ${S.vollstaendig ? "" : "mind. "}${S.tl}` : `TL ≈ – (${S.grund || "offen"})`, isNum(S.km) && S.km > 0 ? `Distanz ≈ ${komma(S.km)} km` : ""].filter(Boolean).join(" · ");
         aufbauZeigen(ov.querySelector("[data-mpaufbau]"), aufbauText(neu, (sel && sel.value) || ds, S.km));
       };
@@ -1446,7 +1448,7 @@
     const sl = ov.querySelector("[data-mpdauer]"), k = (n) => ov.querySelector(`[data-mpk="${n}"]`);
     const zeig = () => {
       const d = sl ? +sl.value : B.std;
-      const e = V66().einheit({ uid: "x", vorlage: id, dauer: d, quelle: "eigen", drinnen }, x.K.ctxE), S = V66().schaetzung(e, bezug(x.K));
+      const e = V66().einheit({ uid: "x", vorlage: id, dauer: d, quelle: "eigen", drinnen }, x.K.ctxE), S = V66().schaetzung(e, bezug(x.K), ds);
       k("dauer").textContent = W.dauerText(e.dauer * 60);
       const mz = ov.querySelector("[data-mpmarke]"); if (mz) mz.innerHTML = markeHtml(e);
       const ax = ov.querySelector("[data-mpachse]");
