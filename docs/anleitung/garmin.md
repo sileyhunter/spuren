@@ -88,7 +88,11 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
 - Aktionen im Nacht-Update (genau diese, nichts anderes; Ergebnis je `nr` in `work/garmin_ergebnis.json` als `{"garmin_ergebnis": [...]}`):
   - `hochladen`: `upload_workout(workout)` unverändert → `workout_id`. `get_workout_by_id(workout_id, raw=true)` unverändert als
     `work/garmin_rueck_<nr>.json` speichern (speichert das Werkzeug die Antwort selbst als Datei: deren Pfad nehmen), dann
-    `python3 -I tools/garmin_senden.py rueck work/garmin_plan.json <nr> <datei>`. «RÜCKLESEN: gleich» →
+    `python3 -I tools/garmin_senden.py rueck work/garmin_plan.json <nr> <datei>`. **Kommt die Antwort als Text statt als Datei (V9.99.120, ruecklese-lesbar-1.0):** unverändert in
+    `work/garmin_rueck_<nr>.json` schreiben – das Werkzeug liest das Workout als Objekt, als JSON-Text (auch doppelt verpackt) und in Textblöcken (`rueck_laden`). «RÜCKLESEN: unlesbar» (Ausgang 3) heisst:
+    die Antwort enthält kein Workout – das ist **keine** Abweichung, das Workout wird **nicht** gelöscht; `get_workout_by_id` einmal wiederholen und erneut lesen. Bleibt es unlesbar: Workout stehen
+    lassen, nicht einplanen und `{"nr", "ok": false, "fehler": "Rücklese unlesbar – Workout <workout_id> bleibt in Garmin, nicht eingeplant"}`; die Seite zeigt es als «Nicht auf der Uhr» mit «Heute senden».
+    Gelöscht wird nur bei «RÜCKLESEN: abweichend» (echte Abweichung). «RÜCKLESEN: gleich» →
     `get_scheduled_workouts(date, date)`, `schedule_workout(workout_id, date)`, nochmals `get_scheduled_workouts(date, date)`: neu ist der Eintrag mit
     dieser `workout_id`, der vorher nicht da war (fehlt er noch: 10 s warten, höchstens dreimal) → `{"nr", "ok": true, "workout_id", "scheduled_id"}`
     (ohne gefundene ID `scheduled_id: null`). Sonst das eigene Workout löschen (`delete_workout(workout_id)`, dann mit `confirm=true`) →

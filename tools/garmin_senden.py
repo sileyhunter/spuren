@@ -21,7 +21,7 @@ harte austragen und löschen; Bibliothek nur austragen). Nur heute, nur eigene V
   python3 -I tools/garmin_senden.py plan data.json --heute [--jetzt …] > work/garmin_plan.json        # Tag-Update: nur Aufträge «heute» (V9.24.4)
   python3 -I tools/garmin_senden.py heute_filtern work/eingang_a.json work/eingang_heute.json        # Tag-Update: nur Aufträge «heute» von heute aus dem Eingang
   python3 -I tools/garmin_senden.py ampel data.json [--jetzt 2026-11-17T07:05] > work/garmin_plan.json      # Morgen-Update (A7)
-  python3 -I tools/garmin_senden.py rueck work/garmin_plan.json <nr> <antwort.json>      # nach upload_workout: Rücklese mit get_workout_by_id(raw)
+  python3 -I tools/garmin_senden.py rueck work/garmin_plan.json <nr> <antwort.json>      # nach upload_workout: Rücklese mit get_workout_by_id(raw); Antwort als Objekt, JSON-Text oder Textblöcke (V9.99.120); «unlesbar» (Ausgang 3) = nicht löschen, einmal wiederholen
   python3 -I tools/garmin_senden.py eintragen data.json work/garmin_plan.json work/garmin_ergebnis.json
 """
 import datetime as dt
@@ -642,6 +642,51 @@ def _flach(steps, k=1):
     return out
 
 
+def rueck_laden(pfad):
+    """V9.99.120 ruecklese-lesbar-1.0 (Prüfung 21.12.2026: «Antwort kam nicht als Datei» liess ein Workout löschen): liest die gespeicherte Antwort von get_workout_by_id in jeder Form,
+    in der sie ankommt – das Workout als Objekt, als JSON-Text (auch doppelt verpackt), in Textblöcken [{type: text, text: …}], unter «content», «result» oder «workout», oder mit Text davor
+    und danach. → das Workout (dict) oder None (nichts Lesbares). Eine Antwort, die kein Workout enthält, ist «unlesbar», nie «abweichend»."""
+    try:
+        roh = open(pfad, encoding="utf-8").read()
+    except OSError:
+        return None
+
+    def pruefen(x, tiefe=0):
+        if tiefe > 6:
+            return None
+        if isinstance(x, str):
+            t = x.strip()
+            if not t:
+                return None
+            try:
+                return pruefen(json.loads(t), tiefe + 1)
+            except ValueError:
+                a, b = t.find("{"), t.rfind("}")
+                if 0 <= a < b:
+                    try:
+                        return pruefen(json.loads(t[a:b + 1]), tiefe + 1)
+                    except ValueError:
+                        return None
+                return None
+        if isinstance(x, list):
+            for y in x:
+                r = pruefen(y.get("text") if isinstance(y, dict) and "text" in y else y, tiefe + 1)
+                if r:
+                    return r
+            return None
+        if isinstance(x, dict):
+            if "workoutSegments" in x or ("workout" in x and isinstance(x["workout"], dict) and "workoutSegments" in x["workout"]):
+                return x
+            for k in ("content", "result", "workout", "data", "text"):
+                if k in x:
+                    r = pruefen(x[k], tiefe + 1)
+                    if r:
+                        return r
+        return None
+
+    return pruefen(roh)
+
+
 def rueck(soll, ist):
     """Rücklese: das gespeicherte Workout (get_workout_by_id raw) gegen das gesendete. → Liste der Abweichungen (leer = gleich).
     1.1: auch Texte der Schritte (nicht gekürzt), Bahnlänge, Stil, Hilfsmittel und Nebenziel (CSS)."""
@@ -777,7 +822,11 @@ def main(argv):
         if not soll:
             print("RÜCKLESEN: keine Aktion «hochladen» (oder «einplanen» mit Ersatz) mit dieser Nummer")
             return 2
-        ab = rueck(soll, json.load(open(argv[4], encoding="utf-8")))
+        ist = rueck_laden(argv[4])
+        if ist is None:                                 # nichts Lesbares: kein Urteil über das Workout – nicht löschen, get_workout_by_id einmal wiederholen
+            print("RÜCKLESEN: unlesbar – Antwort enthält kein Workout; das Workout NICHT löschen, get_workout_by_id einmal wiederholen")
+            return 3
+        ab = rueck(soll, ist)
         print("RÜCKLESEN: gleich" if not ab else "RÜCKLESEN: abweichend – " + "; ".join(ab[:8]))
         return 0 if not ab else 1
     if len(argv) == 5 and argv[1] == "eintragen":

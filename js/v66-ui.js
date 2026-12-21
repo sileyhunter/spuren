@@ -205,6 +205,54 @@
   /** Ist die Einheit schon auf der Uhr (gesendet, nicht ausgetragen)? «ja» = das Tag-Update kann sie heute noch ersetzen, «spaet» = nach 22:30, sonst null. */
   M.heuteAufUhr = (ds, uid) => (bereit() && ds === heute() && gesendet().some((g) => g && g.date === ds && g.uid === uid && !g.entfernt) ? (garminHeute(ds) ? "ja" : "spaet") : null);
 
+  /** V9.99.120 senden-sichtbar-1.0 (Prüfung 21.12.2026): Ist das Senden für heute oder morgen gescheitert (Auftrag mit Fehler oder abgelehnt) und steht eine sendbare Einheit nicht auf der Uhr?
+   *  → { ds, uids, titel, grund } oder null. Nur dieser Stand: ein neuer Auftrag auf dem Gerät (Heute senden) ersetzt ihn sofort. */
+  function nichtAufUhrStand(ds, t, uid) {
+    if (!bereit() || !t || t.rennen || ds < heute() || ds > add(heute(), 1)) return null;
+    if (P().entwurf && P().entwurf.aktiv()) return null;
+    const A = auftrag(ds), a = A && A.a;
+    if (A && A.lokal) return null;                                              // neu beauftragt: wartet auf das nächste Update
+    const abg = (C.D.garmin_abgelehnt || []).filter((x) => x && x.id === "gs-" + ds && (!a || String(x.erstellt || "") >= String(a.erstellt || ""))).pop();
+    const fehler = a && a.status === "fehler" ? (a.fehler || []).filter(Boolean) : [];
+    if (!fehler.length && !(a && a.status === "fehler") && !abg) return null;
+    const da = new Set(gesendet().filter((g) => g && g.date === ds && !g.entfernt).map((g) => g.uid));
+    const imAuftrag = a && a.teil ? auswahl(a) : null;
+    const L = (t.einheiten || []).filter((e) => !V66().garminGrund(e) && !da.has(e.uid) && (!uid || e.uid === uid) && (!imAuftrag || imAuftrag.has(e.uid)));
+    if (!L.length) return null;
+    const roh = fehler.length ? fehler.join("; ") : abg ? String(abg.grund || "") : "";
+    const grund = roh.length > 150 ? roh.slice(0, 147).trimEnd() + " …" : roh;
+    return { ds, uids: L.map((e) => e.uid), titel: L.map((e) => e.titel), grund, heute: ds === heute(), da: [...da] };
+  }
+  /** Zeile «Nicht auf der Uhr» (Start, Einheit, Tagesblatt) mit «Heute senden» bzw. «Nochmals senden»; ohne gescheitertes Senden leer. Wartet ein Auftrag «heute», eine ruhige Zeile. */
+  M.nichtAufUhr = (ds, t, uid) => {
+    if (!bereit()) return "";
+    const x = nichtAufUhrStand(ds, t, uid);
+    if (!x) {
+      const A = ds === heute() ? auftrag(ds) : null;
+      return A && A.a && A.a.modus === "heute" && istAktiv(A) && !(uid && A.a.teil && !auswahl(A.a).has(uid)) ? `<p class="hint nau-wartet" role="status">${V6().icon("uhr", 14)} Wird gesendet ${HEUTE_WANN}.</p>` : "";
+    }
+    const zuSpaet = ds === heute() || (ds === add(heute(), 1) && nachtGelaufen());
+    const modus = x.heute ? "heute" : "senden";
+    const knopf = x.heute ? (garminHeute(ds)
+      ? `<button type="button" class="btn nau-knopf" data-nau="${esc(ds)}" data-nau-modus="heute" data-nau-uids="${esc(x.uids.concat(x.da).join(","))}">Heute senden</button><p class="hint">Gesendet wird ${HEUTE_WANN}; auf die Uhr kommt es beim nächsten Synchronisieren.</p>`
+      : `<p class="hint">Für heute geht es jetzt nur noch im Chat («schick die Einheiten von heute an Garmin»).</p>`)
+      : (garminFenster(ds) && !zuSpaet
+        ? `<button type="button" class="btn nau-knopf" data-nau="${esc(ds)}" data-nau-modus="${modus}" data-nau-uids="${esc(x.uids.concat(x.da).join(","))}">Nochmals senden</button>`
+        : `<p class="hint">Das Nacht-Update ist heute schon gelaufen – für morgen geht es nur noch im Chat.</p>`);
+    return `<div class="nau" role="alert"><p class="warn-t"><b>Nicht auf der Uhr:</b> ${x.titel.map((y) => `«${esc(y)}»`).join(", ")} – das Senden ist gescheitert${x.grund ? ` (${esc(x.grund)})` : ""}.</p>${knopf}<p class="warn-t" data-nauf hidden></p></div>`;
+  };
+  /** Knöpfe «Heute senden» / «Nochmals senden» in einem Bereich binden; danach zeichnet sich die Seite neu (Ereignis «meinplan»). */
+  M.nauBinden = (root, danach) => {
+    if (!root) return;
+    root.querySelectorAll("[data-nau]").forEach((b) => (b.onclick = async () => {
+      const ds = b.dataset.nau, uids = new Set(String(b.dataset.nauUids || "").split(",").filter(Boolean));
+      b.disabled = true;
+      const f = await garminAuftragSpeichern(ds, b.dataset.nauModus || "senden", uids);
+      if (f) { b.disabled = false; const p = (b.closest(".nau") || root).querySelector("[data-nauf]"); if (p) { p.textContent = f; p.hidden = false; } return; }
+      if (danach) danach();
+    }));
+  };
+
   /** Kontext für V66.aendern aus der Woche, wie sie gilt (Vorschlag, Verfügbarkeit, Verteilung, Erholungswoche, Aktivitäten draussen). */
   function aendernCtx(K, mo, a) {
     const vorschlag = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || { einheiten: [] }).einheiten;
@@ -1131,8 +1179,9 @@
     const zuSpaet = ds === heute() || (ds === add(heute(), 1) && nachtGelaufen() && !(a && !A.lokal && a.status === "erledigt"));
     // V9.2 umplanen-1.0: heute wird die Uhr nie automatisch geändert – steht eine gesendete Einheit nicht mehr im Plan, sagt es die Seite (Muster der Ampel, V7.4)
     const uhrNoch = ds === heute() ? uhrNochText(ds, t) : "";
-    if (!garminFenster(ds) || zuSpaet) return `<h3 class="abschnitt">Garmin</h3>${uhrNoch}${stand && !A.lokal ? `<p class="mp-g keep" role="status">${stand}</p>` : G.length ? `<p class="mp-g">${G.length} ${G.length === 1 ? "Einheit" : "Einheiten"} in Garmin.</p>` : ""}${fehl}
-      <p class="hint">${ds === heute() ? "Für heute geht es nur noch im Chat («schick die Einheiten von heute an Garmin»)."
+    if (!garminFenster(ds) || zuSpaet) return `<h3 class="abschnitt">Garmin</h3>${uhrNoch}${M.nichtAufUhr(ds, t)}${stand && !A.lokal ? `<p class="mp-g keep" role="status">${stand}</p>` : G.length ? `<p class="mp-g">${G.length} ${G.length === 1 ? "Einheit" : "Einheiten"} in Garmin.</p>` : ""}${fehl}
+      ${ds === heute() && garminHeute(ds) && sendbar.length && !nichtAufUhrStand(ds, t) ? `<div class="row mp-akt"><button type="button" class="btn nau-knopf" data-nau="${esc(ds)}" data-nau-modus="heute" data-nau-uids="${esc(sendbar.map((e) => e.uid).concat(G.map((g) => g.uid)).join(","))}">${G.length >= sendbar.length ? "Nochmals heute senden" : "Heute senden"}</button></div><p class="warn-t" data-nauf hidden></p>` : ""}
+      <p class="hint">${ds === heute() ? (garminHeute(ds) ? `Heute geht es mit «Heute senden» (bei einer einzelnen Einheit unter «Export»): gesendet wird ${HEUTE_WANN}.` : "Für heute geht es jetzt nur noch im Chat («schick die Einheiten von heute an Garmin»).")
         : zuSpaet ? "Das Nacht-Update ist heute schon gelaufen – für morgen geht es nur noch im Chat." : "Senden geht ab einer Woche vorher."}</p>`;
     const auto = !!(a && a.modus === "auto" && (A.lokal || a.status === "offen"));
     return `<h3 class="abschnitt">Garmin</h3>
@@ -1166,6 +1215,7 @@
       if (f) fehler(f); else if (zurueck) zurueck();
     }));
     { const tg = tagVon(ds); zwiftBinden(ov, ds, zwiftListe(tg && tg.t)); }                  // zwift-export-2.0: Abschnitt «Zwift (Rolle)» zeichnet sich selbst neu
+    M.nauBinden(ov, zurueck);                                                               // senden-sichtbar-1.0: «Heute senden» / «Nochmals senden»
     ov.querySelectorAll("[data-mpgs]").forEach((b) => (b.onclick = async () => {        // garmin-senden-1.1: von Hand (nächstes Nacht-Update)
       const f = await garminAuftragSpeichern(ds, "senden");
       if (f) fehler(f); else if (zurueck) zurueck();

@@ -158,7 +158,8 @@
     const tests = st.tests;
     const css = cssAktuell(vorbei ? V.addDays(mo, -1) : null), sk = TR() ? TR().zonen(C.D.zonen).skalen : null;
     // V6.6 eigenplan-1.0: «Mein Plan» = Vorschlag mit deinen Änderungen (hinzugefügt, verschoben, gesperrt)
-    const ctxE = { phase, css_s: css ? css.s : null, bibStufe: (wid) => (window.V65UI && window.V65UI.stufeWid ? window.V65UI.stufeWid(wid) : null) };
+    const klasseA = V.rennKlasse(rennen().filter((r) => r && r.prio === "A" && r.date >= mo).sort((x, y) => x.date.localeCompare(y.date))[0]);      // renntempo-klasse-1.0: Klasse des nächsten A-Rennens bestimmt das Renntempo
+    const ctxE = { phase, klasse: klasseA || null, css_s: css ? css.s : null, bibStufe: (wid) => (window.V65UI && window.V65UI.stufeWid ? window.V65UI.stufeWid(wid) : null) };
     // V7.6.2 kurs-1.0: an Kurstagen nur Schwimmen (Planeinstellungen → Schwimmen → Schwimmkurs)
     const KS = tri && E75 && E75.schwimm ? E75.schwimm : null;                       // sportart-1.0: Schwimmkurs nur im Triathlon
     const verf0 = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;

@@ -1558,6 +1558,26 @@ check("Heute senden: Befehl «plan --heute» läuft und liefert eine leere Liste
 _soll = _w0
 _ist = copy.deepcopy(_w0)
 check("Garmin senden: Rücklese gleich", GS.rueck(_soll, _ist) == [])
+# V9.99.120 ruecklese-lesbar-1.0: die Rücklese liest die Antwort in jeder Form, in der sie ankommt; Unlesbares ist nie «abweichend» (nie löschen)
+_rl = tempfile.mkdtemp()
+def _rl_datei(name, inhalt):
+    pf = os.path.join(_rl, name)
+    open(pf, "w", encoding="utf-8").write(inhalt if isinstance(inhalt, str) else json.dumps(inhalt))
+    return pf
+_rl_formen = {
+    "objekt": _ist, "workout-huelle": {"workout": _ist}, "text": json.dumps(_ist), "doppelt": json.dumps(json.dumps(_ist)),
+    "bloecke": [{"type": "text", "text": json.dumps(_ist)}], "content": {"content": [{"type": "text", "text": json.dumps(_ist)}]},
+    "result": {"result": json.dumps(_ist)}, "mit-prosa": "Hier ist das Workout:\n" + json.dumps(_ist) + "\nFertig.",
+}
+_rl_ok = {k: (GS.rueck_laden(_rl_datei(k + ".json", v)) is not None and GS.rueck(_soll, GS.rueck_laden(_rl_datei(k + ".json", v))) == []) for k, v in _rl_formen.items()}
+check("Rücklese lesen: Objekt, Hülle, JSON-Text, doppelt verpackt, Textblöcke, content, result und Text mit Prosa werden gelesen", all(_rl_ok.values()), str({k: v for k, v in _rl_ok.items() if not v}))
+_rl_leer = {k: GS.rueck_laden(_rl_datei(k + ".txt", v)) for k, v in {"leer": "", "text": "Antwort kam nicht als Datei", "ohne-workout": {"fehler": "nicht gefunden"}, "kaputt": "{\"workoutSegments\": [", "liste": []}.items()}
+check("Rücklese lesen: eine Antwort ohne Workout ist «unlesbar» (None), nie «abweichend»", all(v is None for v in _rl_leer.values()) and GS.rueck_laden(os.path.join(_rl, "gibtsnicht.json")) is None, str(_rl_leer))
+_rl_plan = {"aktionen": [{"nr": 1, "art": "hochladen", "workout": _soll}]}
+_rl_cli = lambda pf: subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "garmin_senden.py"), "rueck", _rl_datei("plan.json", _rl_plan), "1", pf], capture_output=True, text=True)
+_rl_r1, _rl_r2, _rl_r3 = _rl_cli(_rl_datei("t1.json", json.dumps(_ist))), _rl_cli(_rl_datei("t2.txt", "Antwort kam nicht als Datei")), _rl_cli(_rl_datei("t3.json", _ist2 if "_ist2" in dir() else {}))
+check("Rücklese (Befehl): lesbar und gleich = Ausgang 0; unlesbar = Ausgang 3 mit «NICHT löschen»; gelesen und anders = «abweichend»",
+      _rl_r1.returncode == 0 and "gleich" in _rl_r1.stdout and _rl_r2.returncode == 3 and "NICHT löschen" in _rl_r2.stdout and _rl_r3.returncode in (1, 3), _rl_r1.stdout + _rl_r2.stdout + _rl_r3.stdout)
 _ist2 = copy.deepcopy(_w0)
 _ist2["workoutSegments"][0]["workoutSteps"][1]["targetValueOne"] = 150
 _ist3 = copy.deepcopy(_GA["lauf_vo2"]["einheiten"][0]["workout"])

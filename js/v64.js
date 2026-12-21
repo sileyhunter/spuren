@@ -560,6 +560,7 @@
     const e = { id, sport: b.sport, titel: b.titel, art: b.art, dauer: Math.round(dauer), teile, minuten, ablauf, zweck: b.zweck,
       quellen: b.quellen.slice(), wissen: b.wissen, kurz: !!oo.kurz, schluessel: b.art === "schluessel" };
     if (abc) { e.abc = abc; if (!e.quellen.includes("mcgowan2015")) e.quellen.push("mcgowan2015"); }
+    if (oo.klasse && teile.some((t) => t[0] === "renntempo")) e.klasse = oo.klasse;      // renntempo-klasse-1.0: Rennklasse des nächsten A-Rennens bestimmt das Renntempo dieser Einheit
     // V9.99.112 titel-wdh-1.0 (Prüfung der geplanten Einheiten am 17.12.2026): die gekürzte Fassung («kurz», Erholungs-, Taper- und kurze Tage) hat weniger Wiederholungen – der Titel sagt es jetzt auch
     // («Tempo 3 × 15 min» wurde zu 2 × 15 min, hiess aber weiter 3 ×; bei einer Wiederholung: «Tempo 15 min»). Nur Bausteine mit `wdh` und «N × M min» im Titel.
     if (typeof b.wdh === "function") {
@@ -633,9 +634,20 @@
     return null;
   };
   /** Zieltext für einen Abschnitt; skalen = TR.zonen(D.zonen).skalen. Ohne passende Skala: null (nie geraten). */
+  /** V9.99.120 renntempo-klasse-1.0 (Prüfung 21.12.2026, Punkt 5.0): Renntempo je Rennklasse. Die Langdistanz fährt und läuft im Rennen deutlich unter LT1 (Rad 90–95 % der Leistung an LT1, Laufen 4–8 % langsamer
+   *  als das Tempo an LT1 – dieselben Faktoren wie die Rennstrategie, `RST.KLASSEN.lang`; ein Test sorgt dafür, dass sie gleich bleiben). Ohne Klasse und für die Halbdistanz wie bisher: Rad 95–100 %, Laufen bis 3 % langsamer. */
+  V64.RENNTEMPO = { lang: { rad: [0.90, 0.95], lauf: [1.04, 1.08] } };
+  V64.RENNTEMPO_STD = { rad: [0.95, 1.00], lauf: [1.00, 1.03] };
+  /** Bereich des Renntempos aus LT1 (Watt bzw. Pace in s/km) → { lo, hi, anteil: [a, b] } mit lo < hi (Pace: lo = schneller); sonst null. */
+  V64.renntempoBereich = function (sport, lt1, klasse) {
+    if ((sport !== "rad" && sport !== "lauf") || !isNum(lt1) || !(lt1 > 0)) return null;
+    const F = (klasse && V64.RENNTEMPO[klasse] ? V64.RENNTEMPO[klasse] : V64.RENNTEMPO_STD)[sport];
+    const rund = (x) => (sport === "rad" ? Math.round(x / 5) * 5 : x);
+    return { lo: rund(lt1 * F[0]), hi: F[1] === 1 ? lt1 : rund(lt1 * F[1]), anteil: F.slice() };
+  };
   V64.Z1_BAND = 0.8;                                                // V9.52.0 z1-gang-1.0 (eigene Festlegung): unterer Rand des Z1-Bands = 80 % der Obergrenze von Z1 (Z1 bis 150 W → 120–150 W)
   V64.Z1_LAUF_PLUS = 30;                                            // V9.54.0 z1-lauf-1.0 (eigene Festlegung): Z1-Band beim Laufen = vom Beginn von Z2 bis 30 s/km langsamer (Z2 ab 6:00 → 6:00–6:30/km); der Puls (bis Z2-Beginn) entscheidet, die Pace ist nur die Richtung
-  V64.ziel = function (key, sport, skalen, css_s) {
+  V64.ziel = function (key, sport, skalen, css_s, klasse) {
     const S = skalen || {};
     if (sport === "schwimm") {
       if (key === "css") return isNum(css_s) ? `${mmss(css_s)}/100 m (CSS)` : null;
@@ -658,8 +670,8 @@
       case "z2": return ok(z2) ? band(z2.von, z2.bis) + puls(ok(h2) ? `${h2.von}–${h2.bis}` : null) : null;
       case "renntempo": {
         if (!z3 || !isNum(z3.von)) return null;
-        const lt1 = z3.von, a = sport === "rad" ? W5(0.95 * lt1) : lt1 * 1.03;      // Rad 95–100 % der Leistung an LT1, Laufen bis 3 % langsamer
-        return `${band(a, lt1)} (LT1 ${wert(lt1)})${puls(h3 && isNum(h3.von) ? `bis ${h3.von}` : null)}`;
+        const lt1 = z3.von, B = V64.renntempoBereich(sport, lt1, klasse);      // renntempo-klasse-1.0: Langdistanz 90–95 % (Rad) bzw. 4–8 % langsamer (Laufen), sonst Rad 95–100 %, Laufen bis 3 % langsamer
+        return `${sport === "rad" ? band(B.lo, B.hi) : band(B.hi, B.lo)} (LT1 ${wert(lt1)})${puls(h3 && isNum(h3.von) ? `bis ${h3.von}` : null)}`;
       }
       case "fatmax": {                                              // V9.18.0 intensitaet-stufen-1.0: obere Hälfte von Z2 (eigene Festlegung; bei Rad und Puls gleiche Lage wie die FatMax-Unterstufe in enduco)
         if (!ok(z2)) return null;
@@ -685,7 +697,7 @@
   /** Ziele einer Einheit: je Abschnittsart einmal (ohne Pausen und Tests). */
   V64.ziele = function (e, skalen, css_s) {
     const seen = [], out = [];
-    for (const [k] of e.teile) if (!seen.includes(k) && k !== "pause" && k !== "test") { seen.push(k); out.push({ key: k, name: V64.ZNAME[k] || k, text: V64.ziel(k, e.sport, skalen, css_s) }); }
+    for (const [k] of e.teile) if (!seen.includes(k) && k !== "pause" && k !== "test") { seen.push(k); out.push({ key: k, name: V64.ZNAME[k] || k, text: V64.ziel(k, e.sport, skalen, css_s, e.klasse) }); }
     return out;
   };
 
@@ -761,7 +773,7 @@
     const LANG0 = langFuer(phase, erh, klasseA), LANG = lagerW ? { rad: r15(LANG0.rad * 1.25), lauf: r5(LANG0.lauf * 1.1) } : LANG0;
     const A = c.aufteilung || V64.AUFTEILUNG, N = V64.anzahl(H), hinweise = [];
     const min = { schwimm: H * 60 * A.schwimm, rad: H * 60 * A.rad, lauf: H * 60 * A.lauf };
-    const o = (d, extra) => Object.assign({ d, phase, css_s: c.css_s, kurz: taper || erh }, extra || {});
+    const o = (d, extra) => Object.assign({ d, phase, css_s: c.css_s, kurz: taper || erh, klasse: klasseA || null }, extra || {});
     const tage = TAG.map((wt, i) => ({ date: add(woche, i), wt, ruhetag: false, notiz: null, einheiten: [] }));
     const R = (c.rennen || []).filter((r) => r && r.date >= woche && r.date <= add(woche, 6)).sort((a, b) => a.date.localeCompare(b.date));
     const wenig = (t) => { if (!R.length) hinweise.push(t); };

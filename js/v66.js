@@ -149,7 +149,7 @@
     if (X) return Object.assign({ id: s.vorlage, sport: X.sport, titel: X.titel, art: X.art, dauer: s.dauer, teile: [["ohne", s.dauer]], minuten: { locker: 0, mittel: 0, hart: 0 },
       ablauf: [`${s.dauer} min`], zweck: X.zweck, quellen: [], wissen: null }, mehr);
     const b = V64.BAUSTEINE[s.vorlage]; if (!b) return null;
-    const o = { phase: ctx.phase, css_s: ctx.css_s };
+    const o = { phase: ctx.phase, css_s: ctx.css_s, klasse: ctx.klasse || null };
     let e;
     if (b.fix) e = V64.einheit(s.vorlage, o);
     else if (DYN.has(b.art) || b.dyn) e = V64.einheit(s.vorlage, Object.assign({ d: s.dauer, fatmax: s.fatmax === true, z1: s.z1 === true }, o));   // dyn: Sweet Spot (V9.18.0) – Dauer frei, Art bleibt Schlüsseleinheit
@@ -2054,7 +2054,7 @@
   /** RPE je Abschnitt (rpe-zonen-1.0, gleich wie V73.RPE). */
   V66.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
   /** Zielbereich eines Abschnitts für Garmin → { art: "watt"|"tempo", lo, hi, offen } oder null (ohne Ziel). Tempo in m/s, lo < hi. */
-  V66.garminZiel = function (key, sport, skalen) {
+  V66.garminZiel = function (key, sport, skalen, klasse) {
     const S = skalen || {}, W5 = (x) => Math.round(x / 5) * 5;
     if (sport === "rad") {
       const z2 = gz(S.rad_w, 2), z3 = gz(S.rad_w, 3), z5 = gz(S.rad_w, 5), w = (lo, hi, offen) => ({ art: "watt", lo: Math.round(Math.min(lo, hi)), hi: Math.round(Math.max(lo, hi)), offen: !!offen });
@@ -2064,7 +2064,7 @@
         case "fatmax": return voll(z2) ? w(W5(z2.von + (z2.bis - z2.von) / 2), z2.bis) : null;            // V9.18.0: obere Hälfte von Z2
         case "z3": return voll(z3) ? w(z3.von, z3.bis) : null;
         case "z3o": return voll(z3) ? w(W5(z3.von + (2 / 3) * (z3.bis - z3.von)), z3.bis) : null;
-        case "renntempo": return z3 && isNum(z3.von) ? w(W5(0.95 * z3.von), z3.von) : null;
+        case "renntempo": { const B = V64.renntempoBereich("rad", z3 && z3.von, klasse); return B ? w(B.lo, B.hi) : null; }       // renntempo-klasse-1.0
         case "vo2": return z5 && isNum(z5.von) ? w(z5.von, isNum(z5.bis) ? z5.bis : V64.z5Oben("rad", z5.von), !isNum(z5.bis)) : null;     // V9.24.0: auf 5 W gerundet wie die Anzeige (315–360 W)
         default: return null;
       }
@@ -2079,7 +2079,7 @@
         case "fatmax": return okP(z2) ? t(z2.von + (z2.bis - z2.von) / 2, z2.bis) : null;
         case "z3": return okP(z3) ? t(z3.von, z3.bis) : null;
         case "z3o": return okP(z3) ? t(z3.von + (2 / 3) * (z3.bis - z3.von), z3.bis) : null;
-        case "renntempo": return z3 && isNum(z3.von) && z3.von > 0 ? t(z3.von * 1.03, z3.von) : null;
+        case "renntempo": { const B = V64.renntempoBereich("lauf", z3 && z3.von, klasse); return B ? t(B.hi, B.lo) : null; }       // renntempo-klasse-1.0
         case "vo2": return z5 && isNum(z5.von) && z5.von > 0 ? t(z5.von, isNum(z5.bis) && z5.bis > 0 ? z5.bis : z5.von / V66.GARMIN_OFFEN, !(isNum(z5.bis) && z5.bis > 0)) : null;
         default: return null;
       }
@@ -2149,7 +2149,7 @@
     return null;
   };
   /** Text eines Rad- oder Lauf-Schritts für die Uhr: Zone und Ziel in der gewählten Metrik (höchstens 100 Zeichen). */
-  function garminText(key, sport, skalen, metrik) {
+  function garminText(key, sport, skalen, metrik, klasse) {
     const name = V64.ZNAME[key];
     if (!name) return String(key).slice(0, 100);
     let z;
@@ -2157,7 +2157,7 @@
     else if (metrik === "puls") {
       const z2 = gz((skalen || {})[sport === "rad" ? "rad_hf" : "lauf_hf"], 2), p = V66.garminPuls(key, sport, skalen);
       z = key === "z1" || key === "pause" ? (z2 && isNum(z2.von) ? `Puls unter ${Math.round(z2.von)}` : "") : p ? (p.offen ? `Puls über ${p.lo}` : `Puls ${p.lo}–${p.hi}`) : "";
-    } else z = V64.ziel(key, sport, skalen) || "";
+    } else z = V64.ziel(key, sport, skalen, undefined, klasse) || "";
     return (name + (z ? ": " + z : "")).slice(0, 100);
   }
 
@@ -2331,7 +2331,7 @@
     const ziel = (x) => {
       if (x.ramp) { const r = V66.garminRampe(x.ramp, "rad", "leistung", S).ziel; return r ? (x.ramp === "ein" ? { von: r.lo, bis: r.hi } : { von: r.hi, bis: r.lo }) : null; }
       if (x.key === "pause" || x.key === "z1") return top ? { w: ((V66.RAMPE.watt_von + V66.RAMPE.watt_aus) / 2) * top } : null;
-      const g = V66.garminZiel(x.key, "rad", S);
+      const g = V66.garminZiel(x.key, "rad", S, e.klasse);
       return g ? { w: (g.lo + g.hi) / 2 } : null;      // Zwift nimmt bei einem Bereich die Mitte; Z5 ohne Obergrenze: Obergrenze = 115 % (V66.GARMIN_OFFEN)
     };
     if (e.art === "test" && Array.isArray(e.stufen)) {                   // tests-automatisch-1.0: Rad-Stufentest, jede Stufe eine Zeile in Prozent der Zwift-FTP (= Watt)
@@ -2413,10 +2413,10 @@
     const schritt = (x, typ) => {
       const ramp = x.ramp ? V66.garminRampe(x.ramp, e.sport, metrik, skalen) : null;                    // rampen-1.0: Bereich und Richtung im Text
       const ohne = x.key === "z1" || x.key === "pause" || x.key === "test" || x.key === "abc" || metrik === "rpe";
-      const z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, e.sport, skalen) : V66.garminZiel(x.key, e.sport, skalen);
+      const z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, e.sport, skalen) : V66.garminZiel(x.key, e.sport, skalen, e.klasse);
       if (!ramp && !z && x.key !== "z1" && x.key !== "pause" && x.key !== "abc" && metrik !== "rpe") ohneZiel++;
       if (z && z.offen) offen = true;
-      const text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
+      const text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik, e.klasse);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
       const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text,
         endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: x.s };
       if (!z) st.targetType = KEIN_ZIEL;

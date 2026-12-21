@@ -248,6 +248,7 @@
     const offen = new Set([...sc.querySelectorAll("details[data-v73ab]")].filter((d) => !d.open).map((d) => d.dataset.v73ab));
     const abcOffen = !!sc.querySelector("details[data-v73abc][open]");
     let aa = ""; try { aa = X.art === "plan" && window.V74UI ? window.V74UI.einheitBanner(X.ds, X.e, X.t) : ""; } catch (err) { console.error(err); }   // V7.4 ampel-plan-1.0
+    try { if (X.art === "plan" && !X.vorbei && U66() && U66().nichtAufUhr) aa += U66().nichtAufUhr(X.ds, X.t, X.e.uid); } catch (err) { console.error(err); }   // V9.99.120 senden-sichtbar-1.0
     const kraft = X.art === "plan" && X.sport === "kraft" && !!V76();      // V7.6 kraft-plan-1.0: ohne Ablauf, Schritte und Zonen
     const drau = X.art === "plan" && X.e && X.e.art === "draussen" && !!window.V77UI;   // V7.7 aktivitaet-plan-1.0: eigener Abschnitt (js/v77-ui.js)
     const bk = bildKey(X.sport, X.e);
@@ -263,6 +264,7 @@
     if (drau) window.V77UI.binden(sc, X, () => zeichnen());
     bildEinsetzen(bk);
     if (window.V74UI) window.V74UI.binden(sc, () => zeichnen());
+    if (U66() && U66().nauBinden) U66().nauBinden(sc, () => zeichnen());
     const f = LETZT && SEITE.querySelector(`[data-v73="${LETZT}"]`);
     if (f && document.activeElement === document.body) try { f.focus({ preventScroll: true }); } catch (e) { /* */ }
     // V9.4 planen-fluss-1.0: aus dem Bearbeiten-Modus des Kalenders gleich «Training bearbeiten» (wie Enduco); nur einmal
@@ -400,7 +402,7 @@
       if (X.metrik === "rpe") return s.rpe ? { text: s.rpe, icon: "kopf" } : null;
       return s.tempo ? { text: s.tempo, icon: "tacho" } : s.rpe ? { text: s.rpe, icon: "kopf" } : null;
     }
-    const t = V73().ziel(s.key, X.sport, X.sk, X.css, X.metrik);
+    const t = V73().ziel(s.key, X.sport, X.sk, X.css, X.metrik, X.e && X.e.klasse);
     return t ? { text: t, icon: metIcon(X.metrik) } : null;
   }
   /** «langsam und sauber, RPE 2–3/10» → { rpe: "RPE 2–3", wort: "langsam und sauber" } */
@@ -834,7 +836,7 @@
     let met = X.art === "plan" && !X.wo ? X.metrik : X.sport === "rad" ? "leistung" : "pace";
     if (!L.includes(met)) met = L[0];
     const PK = { fatmax: "fatmax", sweet: "z3o" };
-    const bereich = (m) => (PK[zk] && X.sport !== "schwimm" ? V73().ziel(PK[zk], X.sport, X.sk, X.css, m) : null) || V73().zonenBereich(nr, X.sport, X.sk, X.css, m, mmss) || "";
+    const bereich = (m) => (PK[zk] && X.sport !== "schwimm" ? V73().ziel(PK[zk], X.sport, X.sk, X.css, m, X.e && X.e.klasse) : null) || V73().zonenBereich(nr, X.sport, X.sk, X.css, m, mmss) || "";
     const G = SKALA_GEWICHT, ueber = E ? E.ueber(zk) : [], anp = E ? E.anpassungen(zk) : [];
     const bisSchwelle = W.SKALA_REIHE.slice(0, W.SKALA_REIHE.indexOf("z4") + 1).reduce((s, q) => s + (G[q] || 0.05), 0), summe = W.SKALA_REIHE.reduce((s, q) => s + (G[q] || 0.05), 0);
     const ov = blatt("v73-zone", `<div class="blatt-titel v73-fi-kopf"><h2 id="v59-ov-h" tabindex="-1">${esc(z.name)}</h2><p class="v73-sub">Fokus Intensität${z.kurz ? " · " + esc(z.kurz) : ""}</p></div>

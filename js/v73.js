@@ -435,11 +435,11 @@
   V73.METRIK_KURZ = { leistung: "PWR", pace: "PACE", puls: "HF", rpe: "RPE" };
   V73.metrik = (e) => { const L = V73.METRIKEN[e && e.sport] || ["rpe"]; return e && L.includes(e.metrik) ? e.metrik : L[0]; };
   /** Ziel eines Abschnitts als Text in der gewählten Metrik (aus dem aktiven Zonenprofil über V64.ziel; RPE nach rpe-zonen-1.0). */
-  V73.ziel = function (key, sport, skalen, css_s, metrik) {
+  V73.ziel = function (key, sport, skalen, css_s, metrik, klasse) {
     if (!key || key === "test" || key === "ohne") return null;
     if (metrik === "rpe") return V73.RPE[key] || null;
     if (metrik === "puls") return pulsZiel(key === "pause" ? "z1" : key, sport, skalen);
-    const t = V64.ziel(key === "pause" ? "z1" : key, sport, skalen, css_s);
+    const t = V64.ziel(key === "pause" ? "z1" : key, sport, skalen, css_s, klasse);
     return t ? t.split(" · Puls ")[0] : null;
   };
   /** Pulsziel je Abschnittsart aus den Pulszonen (rad_hf bzw. lauf_hf) des aktiven Zonenprofils, gleiche Lage wie die Leistungs- bzw. Pace-Ziele. */

@@ -289,7 +289,7 @@ Nichts ändert sich still: Die Seite rechnet immer von selbst nur die **Woche ne
   Vorschläge, nicht erledigt) ersetzen die Einheit derselben Sportart, Kurzcheck in einer lockeren Ausfahrt (±2 Tage); vor einem Stufentest wird
   die Schlüsseleinheit derselben Sportart in den 3 Tagen davor locker. Sportart eines Tests über `V62.testSport` (fehlt `sport`: aus der Notiz).
   Ziele aus dem aktiven Zonenprofil (`V64.ziel`; Laufen Z1 «langsamer als»), ohne Profil bzw. CSS-Test
-  nichts geraten. Renntempo = Rad 95–100 % der Leistung an LT1, Laufen bis 3 % langsamer als an LT1 (eigene Festlegung), zählt als locker.
+  nichts geraten. Renntempo = Rad 95–100 % der Leistung an LT1, Laufen bis 3 % langsamer als an LT1 (eigene Festlegung; vor einem Ironman Rad 90–95 %, Laufen 4–8 % langsamer, V9.99.120), zählt als locker.
 - **Abwechslung `abwechslung-1.0` (V8.4, Masterprompt V8):** gleicher Reiz in anderer Form (`V64.FAMILIEN`): Rad VO2max 30/15 · 4 × 5 · 40/20, Laufen 4 × 4 · 5 × 3 · 30/30, Schwelle 3 × 15 ·
   4 × 10 · 3 × 12 min, Tempo Rad 2 × 20 · 3 × 15, Laufen 3 × 10 · 2 × 15 · 4 × 8 min, Schwimmen CSS 100/200/300 m (Pause 15/20/30 s, CSS-Strecke höchstens ≈ 1600 m, Anfänger-Modus bleibt bei 50 m).
   Die erste Form ist die Vergleichseinheit: jede dritte Woche ab der Woche vom 5.1.2026 (`V64.FORM_START`), sonst die anderen der Reihe nach; Schwelle mit Laktat bleibt immer gleich.
@@ -500,6 +500,10 @@ Tests, Eigenes, Gesperrtes) bleibt, wie es ist. Entschieden von Claude nach «ja
 
 ### FatMax im Wochenplan (V9.21.0, fatmax-woche-1.0)
 Die lockere Rad-Ausfahrt am Mittwoch (≥ 60 min, nicht in Erholungs- und Taperwochen) hat ihre Hauptstrecke in FatMax (obere Hälfte von Z2); gleiche Dauer, zählt als locker. Id bleibt `rad_locker`, Merkmal `fatmax` (V64.einheit, Spec in v66). Lange Ausfahrt, langer Lauf, Freitags-Lauf bleiben breites Z2. Zahlen kommen nur aus dem aktiven Zonenprofil. Tests `tests/test_v9210.cjs`.
+
+### Senden sichtbar und Renntempo je Rennklasse (V9.99.120)
+- **Senden gescheitert (senden-sichtbar-1.0):** ein Garmin-Auftrag mit Status «fehler» oder ein abgelehnter Eintrag für heute oder morgen zeigt «Nicht auf der Uhr: «Titel» – das Senden ist gescheitert (Grund)» auf der Startseite, in der Einheit-Seite und im Tagesblatt (`V66UI.nichtAufUhr`, `V66UI.nauBinden`); Knopf «Heute senden» bis 22:30, morgen «Nochmals senden», danach nur noch der Hinweis auf den Chat. Ohne Fehler still.
+- **Renntempo je Rennklasse (renntempo-klasse-1.0):** `V64.RENNTEMPO.lang` = Rad 90–95 % der Leistung an LT1, Laufen 4–8 % langsamer als an LT1 (dieselben Faktoren wie `RST.KLASSEN.lang`, ein Test hält sie gleich); ohne Klasse und beim 70.3 `V64.RENNTEMPO_STD` (Rad 95–100 %, Laufen bis 3 % langsamer). `V64.woche` setzt `klasse` aus dem nächsten A-Rennen (`klasseA`) an jede Einheit mit Abschnitt «renntempo» (`e.klasse`); `V64.ziel`, `V64.ziele`, `V73.ziel`, `V66.garminZiel`, `garminText` und `V66.einheit` (`ctx.klasse`, von `js/v64-ui.js` gesetzt) reichen sie weiter. Pulsziel unverändert.
 
 ### Plan-Prüfung Etappe 1 (V9.99.119)
 - **Schwimm-Distanz (schwimm-meter-1.0):** Distanz einer Schwimm-Einheit = Meter des Ablaufs (`SW.einheit(...).meter`, auf 100 m gerundet), überall (Karte, Tagesblatt, Kalender, Woche, Planen-Blatt). `V66.schaetzung(e, bezug, ds)` braucht das Datum (der Ablauf hängt von Woche und Tag ab); ohne Datum oder ohne Ablauf (Kurs, Test) gibt es keine Distanz.
