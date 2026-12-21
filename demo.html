@@ -2766,6 +2766,7 @@ function makeDemo() {
     d.sleepStress = Math.max(8, Math.min(45, Math.round(30 - (d.hrv - 60) * 0.5)));
     if (back > 0) { d.stress = Math.max(12, Math.min(55, Math.round(d.sleepStress + 9 + (7.5 - sleepH) * 3))); d.stressHighMin = Math.round(d.stress * 1.8); d.bbHigh = Math.min(100, d.bodyBattery + 4); d.bbLow = Math.max(5, d.bodyBattery - 60); }
     if (back > 0) { d.kcalAktiv = Math.max(30, d.kcalOut - 2130); d.schritte = Math.round(d.kcalAktiv * 11 + (d.bodyBattery % 7) * 300); }   // V9.47.0 alltag-1.0 Demo: aus kcalOut abgeleitet, keine zusätzlichen Zufallszahlen
+    d.schlafBedarf = 510;   // V9.99.125 Demo: Schlafbedarf in Minuten (8 h 30), fester Wert, keine Zufallszahl – so zeigt der Schlaf-Ring «geschlafen … von … Bedarf»
     days.push(d);
   }
   const weights = []; let w = 82.4;
@@ -5793,10 +5794,12 @@ function drawTests() {                         // Testkalender (seit V6.0.2 unte
   const tests = testsWithStatus(), next = tests.find((t) => !t.done && pd(t.date) >= today), ab = testAbgleich(tests);
   const wtD = (d) => `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][pd(d).getDay()]} ${dateCH(d)}`;
   // V9.30.0 testabgleich-1.0: eine Quelle – Widerspruch zu den Tageseinstellungen, Termin im Wochenplan, Ersatz-Vorschlag (nichts wird ohne dein Ja geändert)
+  const konf = testplanSeite().konflikte || [];                              // testkalender-regelbruch-1.0: Regelbruch eigener Termine steht an der Zeile, nicht nur darunter
   const rows = tests.map((t, i) => {
-    const a = ab[i] || {};
+    const a = ab[i] || {}, k = t.status === "vorschlag" ? null : konf.find((x) => x.date === t.date && x.kind === t.kind);
     return { name: testName(t), datum: wtD(t.date), status: PU.testStatus(t, { naechster: t === next, vorbei: pd(t.date) < today }), grund: t.note || "", regel: t.regel || "",
-      kollision: a.kollision || null, plan: a.plan ? wtD(a.plan) : null, ersatz: a.ersatz ? wtD(a.ersatz) : null, verpasst: !!a.verpasst };
+      kollision: a.kollision || null, plan: a.plan ? wtD(a.plan) : null, ersatz: a.ersatz ? wtD(a.ersatz) : null, verpasst: !!a.verpasst,
+      regelbruch: k ? k.text : null, regelVorschlag: k && k.vorschlag ? wtD(k.vorschlag) : null };
   });
   el.innerHTML = PU.testListe(rows, V6.icon("zurueck", 16));
   el.querySelectorAll("[data-tk]").forEach((b) => (b.onclick = () => V59.blatt("test", PU.testBlatt(Object.assign({ zurueck: V6.icon("zurueck", 22) }, rows[+b.dataset.tk])))));

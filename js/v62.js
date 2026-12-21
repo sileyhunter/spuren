@@ -15,7 +15,7 @@
   if (root) root.V62 = V62;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const V62 = { VERSIONS: { testplan: "testplan-1.0", abgleich: "testabgleich-1.0" } };
+  const V62 = { VERSIONS: { testplan: "testplan-1.0", abgleich: "testabgleich-1.0", regelbruch: "testkalender-regelbruch-1.0" } };
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
   const tage = (a, b) => Math.round((T(b) - T(a)) / 864e5);
@@ -186,6 +186,16 @@
       due = add(d, R.check.abstand_t);
     }
     vorschlaege.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
+    }
+    /* ----- testkalender-regelbruch-1.0 (Plan-Prüfung 21.12.2026, Etappe 6): ein eingetragener Kurzcheck neben einem Stufentest bricht die Regel «Kurzcheck entfällt, wenn ein Stufentest innerhalb von 4 Tagen liegt».
+       Nie still geändert: der Testkalender zeigt den Widerspruch an der Zeile und unter der Liste (auch am selben Tag, «doppelt»). ----- */
+    const stufenAlle = [...vorschlaege.filter((v) => v.kind === "stufentest"), ...fest.filter((f) => f.kind === "stufentest")].map((x) => x.date);
+    for (const f of fest.filter((x) => x.kind === "check" && x.date >= heute)) {
+      const s0 = stufenAlle.filter((d) => Math.abs(tage(d, f.date)) <= R.check.stufentest_t).sort((a, b) => Math.abs(tage(a, f.date)) - Math.abs(tage(b, f.date)))[0];
+      if (!s0) continue;
+      const n = Math.abs(tage(s0, f.date));
+      konflikte.push({ date: f.date, kind: "check", vorschlag: null, folge: null,
+        text: `Laktat-Kurzcheck ${ch(f.date)}: ${n === 0 ? "am selben Tag wie der Stufentest" : `nur ${n} ${n === 1 ? "Tag" : "Tage"} neben dem Stufentest`} vom ${ch(s0)} (Regel: der Kurzcheck entfällt, wenn ein Stufentest innerhalb von ${R.check.stufentest_t} Tagen liegt) – einen der beiden weglassen` });
     }
     return { vorschlaege, konflikte, regel: V62.VERSIONS.testplan };
   };

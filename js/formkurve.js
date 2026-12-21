@@ -480,11 +480,18 @@
       const roh = !offen && isNum(ctl) && ctl >= 5 ? 100 * (1 - Math.pow(2, -tss / ctl)) : null, belastung = roh == null ? null : Math.round(roh);
       const strain = roh == null ? null : Math.round(roh * 0.21 * 10) / 10;   // belastung-21-1.0: dieselbe Rechnung auf der Skala 0–21 wie bei WHOOP (21 = 100 %), eine Nachkommastelle
       out.push({ date, erholung, quelleE, zH, zR, hrv: isNum(d.hrv) ? d.hrv : null, rhr: isNum(d.rhr) ? d.rhr : null, n_ref: EN.n_ref,
-        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, belastung, strain, belastungOffen: offen, tss: offen ? null : tss, tssE: offen ? null : tssE, tssAlltag: offen || !ap ? null : ap.tss, alltagPuls: offen ? null : ap, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
+        schlaf, sleepH: isNum(d.sleepH) ? d.sleepH : null, bedarfH: isNum(d.schlafBedarf) && d.schlafBedarf > 0 ? d.schlafBedarf / 60 : null, belastung, strain, belastungOffen: offen, tss: offen ? null : tss, tssE: offen ? null : tssE, tssAlltag: offen || !ap ? null : ap.tss, alltagPuls: offen ? null : ap, ctl: isNum(ctl) ? ctl : null, alltag: FK.alltagTag(days, acts, date), v: FK.VERSIONS.ringe });
     }
     return out;
   };
   FK.ringe = (days, acts, dateISO) => FK.ringeVerlauf(days, acts, dateISO, 1)[0];
+  /** V9.99.125 schlaf-ring-1.0 (Prüfung 21.12.2026): der Ring zeigt Garmins Schlafwert (0–100), nicht die Dauer. Zeile darunter: geschlafene Dauer, mit Bedarf (Garmin, Minuten
+   *  in schlafBedarf) «7 h 07 von 8 h 30 Bedarf». std = Zeitformat der Seite. Ohne Dauer null. */
+  FK.schlafDauerText = function (sleepH, bedarfH, std) {
+    if (!isNum(sleepH)) return null;
+    const f = std || ((h) => String(h));
+    return isNum(bedarfH) && bedarfH > 0 ? `${f(sleepH)} von ${f(bedarfH)} Bedarf` : f(sleepH);
+  };
   FK.ringFarbe = (v) => (v == null ? "unbekannt" : v >= 67 ? "gut" : v >= 34 ? "mittel" : "tief");
   /** ringe-whoop-1.0 (Silas 4.12.2026: «die Farben kannst du von Whoop kopieren, 1:1»): Farben der WHOOP Brand & Design Guidelines (developer.whoop.com,
    *  für Anwendungen gedacht, die WHOOP-Daten zeigen): Recovery hoch 100–67 % grün, mittel 66–34 % gelb, tief 33–0 % rot (Schwellen = ringFarbe),
@@ -720,7 +727,7 @@
     else {
       const sm = mean(sref);
       const st = s0 < 5 ? "sehr kurz" : (s0 < 6 || (isNum(sm) && s0 < sm - 1.5)) ? "kurz" : "ausreichend";
-      ind.schlaf = { status: st, wert: +s0.toFixed(2), ref: isNum(sm) ? +sm.toFixed(1) : null, score: get(0).sleepScore ?? null };
+      ind.schlaf = { status: st, wert: +s0.toFixed(2), ref: isNum(sm) ? +sm.toFixed(1) : null, score: get(0).sleepScore ?? null, bedarf: isNum(get(0).schlafBedarf) && get(0).schlafBedarf > 0 ? +(get(0).schlafBedarf / 60).toFixed(2) : null };
     }
     // Belastung: 7 Tage gegen 28 Tage (je Woche), dazu 3 Tage gegen üblich. readiness-2.1 (Audit V6.4 B3): bis gestern – die Ampel ist der
     // Stand am Morgen; eine Einheit des Tages ändert sie nicht mehr (bis 2.0 zählte der Tag selbst mit, auch in ampel-pruefung-1.0)

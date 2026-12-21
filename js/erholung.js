@@ -105,7 +105,7 @@
       : `${FK.strainStufe(x.strain)}${o.teil ? " (bisher)" : ""} · Last ${fmt(x.tss, 0)}`;
     return [
       { k: "erholung", name: "Erholung", gross: x.erholung != null ? String(x.erholung) : "–", einheit: x.erholung != null ? "%" : "", sub: quelle, farbe: z ? ER.ZONEN_VAR[z] : "--muted" },
-      { k: "schlaf", name: "Schlaf", gross: x.schlaf != null ? String(x.schlaf) : "–", einheit: x.schlaf != null ? "%" : "", sub: x.schlaf == null ? "Nacht fehlt" : x.sleepH != null ? `${std(x.sleepH)} · Garmin-Schlafwert` : "Garmin-Schlafwert", farbe: "--wh-schlaf" },
+      { k: "schlaf", name: "Schlaf", gross: x.schlaf != null ? String(x.schlaf) : "–", einheit: x.schlaf != null ? "%" : "", sub: x.schlaf == null ? "Nacht fehlt" : x.sleepH != null ? `Garmin-Schlafwert · geschlafen ${FK.schlafDauerText(x.sleepH, x.bedarfH, std)}` : "Garmin-Schlafwert", farbe: "--wh-schlaf" },
       { k: "belastung", name: "Belastung", gross: x.strain != null ? fmt(x.strain, 1) : "–", einheit: x.strain != null ? "von 21" : "", sub: belSub, farbe: "--wh-belastung" },
       { k: "hrv", name: "HRV", gross: x.hrv != null ? fmt(x.hrv, 0) : "–", einheit: x.hrv != null ? "ms" : "", sub: x.hrv == null ? "fehlt" : ER.hrvText(x.zH) || "noch ohne Vergleich", farbe: "--muted" },
       { k: "rhr", name: "Ruhepuls", gross: x.rhr != null ? fmt(x.rhr, 0) : "–", einheit: x.rhr != null ? "bpm" : "", sub: x.rhr == null ? "fehlt" : ER.rhrText(x.zR) || "noch ohne Vergleich", farbe: "--muted" },

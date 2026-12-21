@@ -2240,6 +2240,8 @@ nav.leiste button span:not(.nav-kreis) { white-space: nowrap; }
 .cu-gross { display: block; font: 700 1.625rem/1.2 var(--f-body); }
 .cu-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 12px; }
 .cu-wann { font-size: 0.75rem; color: var(--muted); }
+.cu-skala { display: block; margin: -4px 0 10px; font-size: 0.71875rem; line-height: 1.35; color: var(--muted); }
+.cu-skala-k { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .cu-chip { display: inline-flex; align-items: center; gap: 5px; font: 600 0.75rem/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; }
 .cu-chip i { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 0.625rem; font-weight: 800; color: var(--bg); }
 .cu-chip.normal { color: var(--good); } .cu-chip.normal i { background: var(--good); }

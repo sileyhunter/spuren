@@ -233,6 +233,8 @@
     const t = Math.min(1, Math.max(0, (m - (bd === 1 ? 4.5 : 2.5)) / 2));
     return z - 5 - (z - a - 10) * t;
   }
+  /** V9.99.125 checkin-skala-1.0: höher ist schlechter – steht in Übersicht, Kopf, Einzelwerten und Wertblatt. */
+  const CI_HOEHER = "Höher = schlechter";
   const ciChip = (kl) => (kl ? `<span class="cu-chip ${kl}"><i aria-hidden="true">${kl === "normal" ? "✓" : "!"}</i>${kl === "normal" ? "Normal" : "Erhöht"}</span>` : "");
   const kurzDatum = (iso) => `${+String(iso).slice(8, 10)}.${+String(iso).slice(5, 7)}.`;       // «8.12.» (dateCH liefert «8.12.2026», abgeschnitten wurde «8.12.2»)
   const ciWann = (t) => (t.date === heuteISO() ? "heute" : "vom " + kurzDatum(t.date));
@@ -258,18 +260,18 @@
   V.checkinUebersicht = function () {
     if (!C || !L()) return;
     const F = L().FRAGEN, tage = L().checkinTage(UI().befinden(), heuteISO()), la = L().checkinLetzter(tage), b = befHeute();
-    const kopf = la ? `<b class="cu-gross">${la.summe.summe}/${la.summe.max}</b><div class="cu-zeile">${ciChip(la.summe.klasse)}<span class="cu-wann">${esc(ciWann(la))}</span></div>`
+    const kopf = la ? `<b class="cu-gross">${la.summe.summe}/${la.summe.max}</b><div class="cu-zeile">${ciChip(la.summe.klasse)}<span class="cu-wann">${esc(ciWann(la))} · ${CI_HOEHER}</span></div>`
       : `<b class="cu-gross">Keine Daten</b><div class="cu-zeile"><span class="cu-wann">noch kein Check-in in den letzten ${tage.length} Tagen</span></div>`;
     const werte = F.map((f) => {
       const t = [...tage].reverse().find((x) => x.werte && x.werte[f.k] != null), v = t ? t.werte[f.k] : null;
-      return `<button type="button" class="cu-wk" data-ciw="${f.k}" aria-label="${esc(f.label)}: ${v == null ? "keine Daten" : `${v} von 7, ${L().checkinKlasse(v) === "normal" ? "normal" : "erhöht"}`} – Verlauf öffnen">
+      return `<button type="button" class="cu-wk" data-ciw="${f.k}" aria-label="${esc(f.label)}: ${v == null ? "keine Daten" : `${v} von 7, ${L().checkinKlasse(v) === "normal" ? "normal" : "erhöht"}, höher ist schlechter`} – Verlauf öffnen">
         <span class="cu-wk-kopf abschnitt">${ico(FRAGE_ICON[f.k] || "check", 15)}${esc(f.label)}</span><span class="cu-wk-pf" aria-hidden="true">${ico("weiter", 16)}</span>
         <b class="cu-wk-n">${v == null ? "Keine Daten" : v + "/7"}</b>${v == null ? `<span class="cu-wann">keine Daten</span>` : ciChip(L().checkinKlasse(v))}${ciMini(tage, f.k)}</button>`;
     }).join("");
     const html = `<div class="blatt-titel">${ico("check", 34)}<h2 id="v59-ov-h" tabindex="-1">Check-in</h2></div>
       <p class="cu-intro">Der Check-in hält fest, wie du dich fühlst, und stellt es neben deine Messwerte. Er fliesst in die Ampel und in den Vorschlag für heute ein. Dein Gefühl zählt – du kennst deinen Körper am besten.</p>
       <div class="cu-karte">${kopf}${ciVerlauf(tage, (t) => (t.summe ? { m: t.summe.mittel, kl: t.summe.klasse, text: `${t.summe.summe} von ${t.summe.max}, ${t.summe.klasse === "normal" ? "normal" : "erhöht"}` } : null), "Summe aller Werte")}</div>
-      <p class="abschnitt cu-ueb">Individuelle Werte</p>
+      <p class="abschnitt cu-ueb">Individuelle Werte <span class="cu-skala-k">· ${CI_HOEHER}</span></p>
       <div class="cu-liste">${werte}</div>
       <p class="ek-quelle">«Normal» und «erhöht» sind eigene Wörter: erhöht ab ${L().CI_ERHOEHT} von 7, bei der Summe ab dem Durchschnitt 4,5. Sie zeigen den Verlauf; die Ampel rechnet mit ihren eigenen Schwellen. Kein medizinisches Mass. Einträge auf der älteren 5er-Skala fehlen hier.</p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-x aria-label="Zurück">${ico("zurueck", 22)}</button>
@@ -284,7 +286,7 @@
     const f = L().FRAGEN.find((x) => x.k === k); if (!f) { V.checkinUebersicht(); return; }
     const tage = L().checkinTage(UI().befinden(), heuteISO()), t = [...tage].reverse().find((x) => x.werte && x.werte[k] != null), v = t ? t.werte[k] : null;
     const html = `<div class="blatt-titel">${ico(FRAGE_ICON[k] || "check", 34)}<h2 id="v59-ov-h" tabindex="-1">${esc(f.label)}</h2></div>
-      <div class="cu-karte">${v == null ? `<b class="cu-gross">Keine Daten</b>` : `<b class="cu-gross">${v}/7</b><div class="cu-zeile">${ciChip(L().checkinKlasse(v))}<span class="cu-wann">${esc(ciWann(t))} · ${esc(wort(f, v))}</span></div>`}
+      <div class="cu-karte">${v == null ? `<b class="cu-gross">Keine Daten</b>` : `<b class="cu-gross">${v}/7</b><div class="cu-zeile">${ciChip(L().checkinKlasse(v))}<span class="cu-wann">${esc(ciWann(t))} · ${esc(wort(f, v))}</span></div><span class="cu-skala">${CI_HOEHER}: 1 = ${esc(f.lo)}, 7 = ${esc(f.hi)}</span>`}
         ${ciVerlauf(tage, (x) => { const w = x.werte ? x.werte[k] : null; return w == null ? null : { m: w, kl: L().checkinKlasse(w), text: `${w} von 7, ${L().checkinKlasse(w) === "normal" ? "normal" : "erhöht"}` }; }, f.label)}</div>
       <div class="cu-karte cu-ueber"><h3 class="abschnitt">Über ${esc(f.label)}</h3><p>${esc(CI_UEBER[k] || "")}</p>
         <p class="ek-quelle">Skala 1 bis 7 (${esc(f.lo)} … ${esc(f.hi)}); erhöht ab ${L().CI_ERHOEHT} von 7 – eigene Einteilung, kein medizinisches Mass.</p></div>

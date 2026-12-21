@@ -16,7 +16,8 @@
 })(typeof self !== "undefined" ? self : this, function (FK, V81) {
   "use strict";
   const V82 = { VERSIONS: { erholung: "erholung-nach-1.0", vertraeglich: "vertraeglich-1.0", verteilung: "verteilung-1.1", bloecke: "blockbilanz-1.0" } };
-  V82.MIN = { faelle: 6, wochen: 4, paare: 8, block: 3 };   // Mindestzahlen: Fälle je Tag nach einer Einheit, Wochen je Gruppe, Block-Paare, Messungen je Block
+  V82.MIN = { faelle: 6, wochen: 4, paare: 8, block: 3 };
+  V82.BEZUG_WOCHEN = 12;   // bezug-12-wochen-1.0: «üblich» = Median der letzten 12 Wochen   // Mindestzahlen: Fälle je Tag nach einer Einheit, Wochen je Gruppe, Block-Paare, Messungen je Block
   V82.HART_S = 300;                                         // ab 5 min über dem Puls an LT2 zählt eine Rad- oder Laufeinheit als hart
   V82.MITTEL_S = 1200;                                      // ab 20 min über dem Puls an LT1 (Schwelle, Tempo) als intensiv («mittel»)
   V82.SEED = 20261118;
@@ -333,7 +334,10 @@
         q.hrv = stat(q.hrvL, V82.SEED + 11 + i); q.rhr = stat(q.rhrL, V82.SEED + 23 + i);
         q.genug = Math.max(q.hrv.n, q.rhr.n) >= V82.MIN.wochen;
       }
-      const werte = L.map((w) => (key === "harte" ? w.harte : key === "stunden" ? w.stunden : w.laufkm)), med = werte.length ? median(werte) : null;
+      // bezug-12-wochen-1.0 (Prüfung 21.12.2026, Punkt 6): «üblich» ist der Median der letzten 12 Wochen (mit Aufzeichnung), nicht über alle 104 – sonst zeigt «üblich 6–8 h» einen alten Sommer.
+      // Gibt es in den letzten 12 Wochen weniger als MIN.wochen Wochen, gilt der ganze Rückblick.
+      const jung = L.filter((w) => w.mo > addDays(letzte, -7 * V82.BEZUG_WOCHEN)), basis = jung.length >= V82.MIN.wochen ? jung : L;
+      const werte = basis.map((w) => (key === "harte" ? w.harte : key === "stunden" ? w.stunden : w.laufkm)), med = werte.length ? median(werte) : null;
       let bi = med == null ? -1 : gruppen.findIndex((q) => (key === "harte" ? (q.hi === Infinity ? Math.round(med) >= q.lo : Math.round(med) === q.lo) : med >= q.lo && med < q.hi));
       if (bi >= 0 && !gruppen[bi].genug) {                                       // nächste Gruppe mit genug Wochen
         const k = gruppen.map((q, i) => ({ q, i })).filter((x) => x.q.genug).sort((a, b) => Math.abs(a.i - bi) - Math.abs(b.i - bi) || a.i - b.i)[0];

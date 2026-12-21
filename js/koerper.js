@@ -90,6 +90,8 @@
 
   /* ------------------------------------------------------------------ Protein und Kohlenhydrate pro kg */
   KO.PROTEIN_BEREICH = [1.4, 2.0];
+  /** V9.99.125 protein-ab-1-4-1.0 (Prüfung 21.12.2026): erfüllt ist Protein ab 1,4 g/kg; mehr als 2,0 g/kg ist nicht «daneben» (die Obergrenze bleibt nur Richtwert für die Spanne). */
+  KO.PROTEIN_MIN = KO.PROTEIN_BEREICH[0];
   /** Richtwert Kohlenhydrate in g/kg je Trainingsumfang des Tages (IOC/ACSM, Thomas et al. 2016). */
   KO.khBand = (h) => (h >= 4 ? [8, 12] : h >= 1 ? [6, 10] : h > 0 ? [5, 7] : [3, 5]);
 
@@ -103,7 +105,7 @@
       const iso = String(d.date).slice(0, 10), kg = kgAt(iso), h = stunden.get(iso) || 0, band = KO.khBand(h);
       const kh = kg && isNum(d.carbs) ? d.carbs / kg : null, p = kg ? d.protein / kg : null;
       const khUrteil = kh == null ? null : kh < band[0] ? "darunter" : kh > band[1] ? "darüber" : "im Bereich";
-      const pUrteil = p == null ? null : p < KO.PROTEIN_BEREICH[0] ? "darunter" : p > KO.PROTEIN_BEREICH[1] ? "darüber" : "im Bereich";
+      const pUrteil = p == null ? null : p < KO.PROTEIN_MIN ? "darunter" : "im Bereich";
       return { iso, kg, stunden: h, band, kh, p, khUrteil, pUrteil };
     });
     return { tage, n: tage.length, proteinImBereich: tage.filter((t) => t.pUrteil === "im Bereich").length, khImBereich: tage.filter((t) => t.khUrteil === "im Bereich").length, mitKh: tage.filter((t) => t.khUrteil).length };

@@ -61,7 +61,7 @@
   /** Erklärtext unter «Was du bisher verträgst» (reiner Text). */
   function hinweisVertraeglich(T) {
     return `${T.n} Wochen (${datumJ(T.von)} bis ${datumJ(T.bis)}). Antwort = Ruhepuls und HRV an den ersten drei Morgen der Woche danach gegen deinen Schnitt der
-        vier Wochen davor; gezeigt als Unterschied zu deinen üblichen Wochen (Gruppe mit dem Median). Rot = deutlich schlechter: Intervall ohne 0 und mindestens die halbe
+        vier Wochen davor; gezeigt als Unterschied zu deinen üblichen Wochen (Gruppe mit dem Median der letzten 12 Wochen; hat die Seite dort zu wenige Wochen, gilt der ganze Rückblick). Rot = deutlich schlechter: Intervall ohne 0 und mindestens die halbe
         Standardabweichung der Wochen, wenigstens aber deine tägliche Schwankung für drei Morgen (Ruhepuls ${komma(T.swc.rhr ?? "–")} bpm, HRV ${komma(T.swc.hrv ?? "–")} %). Wochen mit weniger als üblich sind oft Ferien- oder Krankheitswochen und werden
         nicht beurteilt. «Bisher verträglich» heisst nur: in deinen Daten ohne deutliche Verschlechterung – kein Freipass für mehr (${T.v}).`;
   }

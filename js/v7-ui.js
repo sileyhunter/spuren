@@ -213,9 +213,12 @@
       if (!window.UM) return "";
       const wl = UM.wochenlast(D.activities, t, 12, FS);
       if (!(wl.summe > 0)) return "";
-      const k = AGm.kurve([{ werte: wl.wochen.map((w) => Math.round(w.summe)), farbe: FS ? spVar(FS) : "--sp-lauf", flaeche: true, punkte: true }],
-        { h: 86, min: 0, aria: `Training Load je Woche, letzte ${wl.wochen.length} Wochen${FS ? ", " + FILTER_TXT[FS] : ""}`, achse: AGm.monatsAchse(wl.wochen.map((w) => w.von)) });
-      return k ? `${k}<span class="v7-k-fuss">Training Load je Woche · ${Math.round(wl.wochen[wl.wochen.length - 1].summe)} TL diese Woche</span>` : "";
+      // umfang-laufende-woche-1.0 (Plan-Prüfung 21.12.2026, Etappe 6): die laufende Woche ist unvollständig und liess die Kurve montags auf null fallen – sie bleibt aus der Kurve, ihre Zahl steht darunter
+      const fertig = wl.wochen.filter((w) => !w.laufend), kw = fertig.length >= 2 ? fertig : wl.wochen, laufend = wl.wochen.find((w) => w.laufend);
+      const k = AGm.kurve([{ werte: kw.map((w) => Math.round(w.summe)), farbe: FS ? spVar(FS) : "--sp-lauf", flaeche: true, punkte: true }],
+        { h: 86, min: 0, aria: `Training Load je Woche, letzte ${kw.length} abgeschlossene Wochen${FS ? ", " + FILTER_TXT[FS] : ""}`, achse: AGm.monatsAchse(kw.map((w) => w.von)) });
+      const dieseW = laufend || wl.wochen[wl.wochen.length - 1];
+      return k ? `${k}<span class="v7-k-fuss">Training Load je Woche · ${Math.round(dieseW.summe)} TL diese Woche${laufend && kw !== wl.wochen ? " (läuft noch)" : ""}</span>` : "";
     });
     gr.ci = sicher(() => {
       if (!ciL || !ciTage) return "";

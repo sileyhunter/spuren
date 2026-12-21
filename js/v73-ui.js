@@ -341,7 +341,7 @@
         ${W.SKALA_REIHE.map((k) => `<span class="${an.has(k) ? "an" : ""}" style="--zc:${farbe(k)};flex:${G[k] || 0.05} 1 0"></span>`).join("")}</div>
       <div class="v73-skala-enden" aria-hidden="true"><span>Ruhe</span><span class="schwelle" style="left:${(bisSchwelle / summe * 100).toFixed(1)}%">Schwelle</span><span>max</span></div>
       <div class="v73-fokus">${F.map((f) => `<button type="button" class="v73-fchip" data-v73z="${esc(f.key)}" style="--zc:${farbe(f.key)};background:${W.rgba(farbe(f.key), 0.18)}"><span class="zchip">${esc(W.ZONEN[f.key].name)}</span><small>${Math.round(f.anteil * 100)} %</small>${ic("info", 15)}</button>`).join("")
-        || `<span class="hint">Locker ohne Hauptbereich.</span>`}</div></section>`;
+        || `<span class="hint">Locker ohne Hauptbereich.</span>`}</div>${F.length ? `<p class="hint v73-basis">Anteil an den Belastungsschritten – ohne Einfahren, Pausen und Ausfahren. Die Zonen unten zählen die ganze Einheit.</p>` : ""}</section>`;
   }
   /** Breite je Zone in der Skala «Fokus Intensitäten» (Anteile; Z1 breit, wie bei enduco). */
   const SKALA_GEWICHT = { z1: 0.33, z2: 0.15, fatmax: 0.05, z3: 0.07, sweet: 0.05, z4: 0.13, vo2: 0.09, anaerob: 0.05, neuro: 0.04, sprint: 0.04 };
@@ -492,7 +492,7 @@
         <span class="v73-zr-t">${s ? esc(V6().dauerText(s)) : "–"}<small>${Math.round(a * 100)} %</small></span><i class="v73-zr-bar"><b style="width:${(a * 100).toFixed(1)}%"></b></i></li>`;
     };
     return `<section class="v73-ab v73-karte"><h2 class="abschnitt">${ic("status", 15)}Intensitätszonen<button type="button" class="v73-i klein" data-v73="verteilung" aria-label="Intensitätsverteilung erklärt">${ic("info", 16)}</button></h2>
-      <ol class="v73-zonen">${[1, 2, 3, 4, 5].map(zeile).join("")}</ol>${Zz.ohne ? `<p class="hint">Ohne Zone: ${esc(V6().dauerText(Zz.ohne))} (Test oder ohne Ziel).</p>` : ""}</section>`;
+      <ol class="v73-zonen">${[1, 2, 3, 4, 5].map(zeile).join("")}</ol><p class="hint v73-basis">Anteil an der ganzen Einheit; Einfahren, Pausen und Ausfahren zählen zu Zone 1.</p>${Zz.ohne ? `<p class="hint">Ohne Zone: ${esc(V6().dauerText(Zz.ohne))} (Test oder ohne Ziel).</p>` : ""}</section>`;
   }
   function extra() { return Z.art === "workout" && Z.opt && Z.opt.extra ? `<section class="v73-ab v73-extra">${Z.opt.extra}</section>` : ""; }
   /** V8.1.1 verpflegung-1.0: Abschnitt «Verpflegung» (js/verpflegung-ui.js) – nur Einheiten aus Mein Plan. */

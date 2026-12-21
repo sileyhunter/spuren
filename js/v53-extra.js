@@ -231,9 +231,9 @@
       { label: "Protein g/kg", data: days.map((d) => (kgAt(d.date) ? +(d.protein / kgAt(d.date)).toFixed(2) : null)), backgroundColor: C.css("--accent"), borderRadius: 3, yAxisID: "y2" }] },
       options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 10 } }, y: { title: { display: true, text: "KH g/kg" } },
         y2: { position: "right", grid: { display: false }, min: 0, max: 3, title: { display: true, text: "Protein g/kg" } } },
-        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { afterBody: (it) => { const d = days[it[0].dataIndex], h = hours.get(d.date) || 0, b = band(h); return `Training ${window.ZEIT.std(h)} → KH-Richtwert ${b[0]}–${b[1]} g/kg; Protein-Richtwert 1,4–2,0 g/kg`; } } } } } });
-    const p = days.map((d) => d.protein / (kgAt(d.date) || 75)), inP = p.filter((v) => v >= 1.4 && v <= 2.0).length;
-    $("v53-pk-note").innerHTML = `${days.length} Tage mit Protokoll (Garmin, nur vollständige Tage). Protein im Richtbereich 1,4–2,0 g/kg an ${inP} von ${days.length} Tagen. Farbe der KH-Balken: grün im Richtbereich für den Trainingsumfang des Tages, orange darunter, blau darüber. Richtwerte: Thomas et al. 2016 (IOC/ACSM-Position) für Kohlenhydrate, Jäger et al. 2017 (ISSN) für Protein – Orientierung, keine Diätvorgabe.`;
+        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { afterBody: (it) => { const d = days[it[0].dataIndex], h = hours.get(d.date) || 0, b = band(h); return `Training ${window.ZEIT.std(h)} → KH-Richtwert ${b[0]}–${b[1]} g/kg; Protein-Richtwert ab 1,4 g/kg`; } } } } } });
+    const p = days.map((d) => d.protein / (kgAt(d.date) || 75)), inP = p.filter((v) => v >= 1.4).length;
+    $("v53-pk-note").innerHTML = `${days.length} Tage mit Protokoll (Garmin, nur vollständige Tage). Protein ab 1,4 g/kg (mehr gilt auch als erreicht) an ${inP} von ${days.length} Tagen. Farbe der KH-Balken: grün im Richtbereich für den Trainingsumfang des Tages, orange darunter, blau darüber. Richtwerte: Thomas et al. 2016 (IOC/ACSM-Position) für Kohlenhydrate, Jäger et al. 2017 (ISSN) für Protein – Orientierung, keine Diätvorgabe.`;
   };
 
   /* ---------------- Schwimmen: Technikübungen (Text; Zeichnungen auf Silas' Wunsch vom 13.11.2026 entfernt) ---------------- */

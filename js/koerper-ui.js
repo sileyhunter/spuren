@@ -90,7 +90,7 @@
       { titel: "Gewicht", sub: z.gewicht ? `Letzte Messung ${datum(z.gewicht.am)}${isNum(z.gewicht.a7) ? ` · Schnitt 7 Tage ${fix(z.gewicht.a7, 1)} kg` : ""}` : "Noch keine Messung", rechts: z.gewicht ? `${fix(z.gewicht.letzt, 1)} kg` : "", attr: 'data-ko="gewicht"' },
       { titel: "Energiebilanz", sub: z.energie ? `Gegessen gegen verbraucht · Schnitt von ${z.energie.n} Tagen` : "Kein Tag mit Ernährungsprotokoll in den letzten 28 Tagen", rechts: z.energie ? `${vz(z.energie.bilanz, 0)} kcal` : "", attr: 'data-ko="energie"' },
       { titel: "Makros", sub: z.makros ? "Protein, Kohlenhydrate und Fett, Schnitt der letzten 7 Tage" : "Kein Tag mit Ernährungsprotokoll in den letzten 7 Tagen", rechts: z.makros && isNum(z.makros.proteinProKg) ? `${fix(z.makros.proteinProKg, 1)} g/kg` : "", attr: 'data-ko="makros"' },
-      { titel: "Protein und Kohlenhydrate pro kg", sub: z.prokg ? `Protein im Richtbereich an ${z.prokg.proteinImBereich} von ${z.prokg.n} Tagen` : "Kein Tag mit Ernährungsprotokoll in den letzten 6 Wochen", rechts: z.prokg ? `${zahl(100 * z.prokg.proteinImBereich / z.prokg.n, 0)} %` : "", attr: 'data-ko="prokg"' }];
+      { titel: "Protein und Kohlenhydrate pro kg", sub: z.prokg ? `Protein ab 1,4 g/kg an ${z.prokg.proteinImBereich} von ${z.prokg.n} Tagen` : "Kein Tag mit Ernährungsprotokoll in den letzten 6 Wochen", rechts: z.prokg ? `${zahl(100 * z.prokg.proteinImBereich / z.prokg.n, 0)} %` : "", attr: 'data-ko="prokg"' }];
     const ov = unter("koerper-haupt", "Körper und Energie", `<p class="td-hinweis">Gewicht und Ernährung aus deinen Garmin-Daten. Tippe eine Zeile an.</p>${zeilen(rows)}${detailKnopf()}`, null);
     const a = (key, f) => { const e = ov.querySelector(`[data-ko="${key}"]`); if (e) e.onclick = f; };
     a("gewicht", () => U.gewicht()); a("energie", () => U.energie()); a("makros", () => U.makros()); a("prokg", () => U.proKg());
@@ -169,9 +169,10 @@
     const k = KO(), d = daten(), P = k.proKg(d.days, d.ws, d.acts, heute()), Z = window.ZEIT;
     const std = (h) => (h > 0 && Z && Z.std ? Z.std(h) : "kein Training");
     const chip = (u) => (u ? AB().chip(u, k.ton(u)) : "");
-    const kopf = P.n ? `<p class="td-hinweis">${P.n} Tage mit Protokoll in den letzten 6 Wochen. Protein im Richtbereich ${k.PROTEIN_BEREICH.map((v) => fix(v, 1)).join("–")} g/kg an ${P.proteinImBereich} von ${P.n} Tagen, Kohlenhydrate im Richtbereich für den Trainingsumfang an ${P.khImBereich} von ${P.mitKh} Tagen.</p>` : `<p class="td-hinweis">Kein Tag mit Ernährungsprotokoll in den letzten 6 Wochen.</p>`;
+    const chipP = (u) => (u ? AB().chip(u === "im Bereich" ? "erreicht" : u, k.ton(u)) : "");   // protein-ab-1-4-1.0: Protein ist ab 1,4 g/kg erreicht, mehr ist nicht daneben
+    const kopf = P.n ? `<p class="td-hinweis">${P.n} Tage mit Protokoll in den letzten 6 Wochen. Protein ab ${fix(k.PROTEIN_MIN, 1)} g/kg (mehr gilt auch als erreicht) an ${P.proteinImBereich} von ${P.n} Tagen, Kohlenhydrate im Richtbereich für den Trainingsumfang an ${P.khImBereich} von ${P.mitKh} Tagen.</p>` : `<p class="td-hinweis">Kein Tag mit Ernährungsprotokoll in den letzten 6 Wochen.</p>`;
     const rows = P.tage.map((x) => `<li class="ko-tag"><span class="ko-d"><b>${esc(datum(x.iso, "wt"))}</b><small>${esc(std(x.stunden))} · Richtwert Kohlenhydrate ${x.band[0]}–${x.band[1]} g/kg</small></span>
-      <span class="ko-v"><span>Kohlenhydrate <b>${esc(fix(x.kh, 1))}</b> ${chip(x.khUrteil)}</span><span>Protein <b>${esc(fix(x.p, 1))}</b> ${chip(x.pUrteil)}</span></span></li>`).join("");
+      <span class="ko-v"><span>Kohlenhydrate <b>${esc(fix(x.kh, 1))}</b> ${chip(x.khUrteil)}</span><span>Protein <b>${esc(fix(x.p, 1))}</b> ${chipP(x.pUrteil)}</span></span></li>`).join("");
     const ov = unter("koerper-prokg", "Protein und Kohlenhydrate pro kg", `${kopf}${rows ? `<ul class="ko-tage">${rows}</ul>` : ""}
       <p class="td-fuss">Werte in g pro kg Körpergewicht, nur Tage mit vollständigem Garmin-Ernährungsprotokoll. Richtwerte: Thomas et al. 2016 (IOC/ACSM) für Kohlenhydrate je Trainingsumfang, Jäger et al. 2017 (ISSN) für Protein – Orientierung, keine Diätvorgabe.</p>${detailKnopf()}`, haupt);
     detailBinden(ov);

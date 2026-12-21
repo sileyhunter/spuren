@@ -249,7 +249,7 @@
       : tile("Ruhepuls, Ø 3 Tage", `${C.fmt(I.rhr.wert3, 0)} bpm`, `Referenz ${C.fmt(I.rhr.ref, 0)} bpm (${I.rhr.referenz}) · ${C.esc(I.rhr.status)}`);
     const sT = I.schlaf.status === "unbekannt"
       ? tile(`Schlaf, ${nacht(day)}`, "fehlt", lastSleep ? `zuletzt erfasst: ${nacht(lastSleep.date)}, ${window.ZEIT.std(lastSleep.sleepH)} – zählt heute nicht` : "keine Schlafdaten", true)
-      : tile(`Schlaf, ${nacht(day)}`, `${window.ZEIT.std(I.schlaf.wert)}`, `${I.schlaf.score != null ? `Garmin-Schlafwert ${I.schlaf.score} von 100 · ` : ""}${C.esc(I.schlaf.status)}${I.schlaf.ref != null ? ` (Ø 28 Tage ${window.ZEIT.std(I.schlaf.ref)})` : ""}`);
+      : tile(`Schlaf, ${nacht(day)}`, `${window.ZEIT.std(I.schlaf.wert)}`, `${I.schlaf.score != null ? `Garmin-Schlafwert ${I.schlaf.score} von 100 · ` : ""}${I.schlaf.bedarf != null ? `Bedarf ${window.ZEIT.std(I.schlaf.bedarf)} · ` : ""}${C.esc(I.schlaf.status)}${I.schlaf.ref != null ? ` (Ø 28 Tage ${window.ZEIT.std(I.schlaf.ref)})` : ""}`);
     // readiness-3.0: Erholung der Nacht (HRV und Ruhepuls dieser Nacht gegen die 60 Tage) als eigene Kachel
     const E = I.erholung, eT = !E ? "" : E.wert == null ? tile("Erholung der Nacht", "fehlt", C.esc(E.grund || "keine Werte"), true)
       : tile("Erholung der Nacht", `${E.wert} %`, `${C.esc(E.quelle || "")} gegen deine 60 Tage · ${C.esc(E.status)}${E.status === "tief" ? " (Warnzeichen)" : E.status === "mittel" ? " (für «bereit» ab 50 %)" : ""}`);
@@ -287,7 +287,7 @@
     const ring = (v, color, label, sub, leer, o) => ringStueck(C, v, color, label, sub, leer, o);
     const rS = (x) => (x.strain == null ? null : { max: F.STRAIN_MAX, text: C.fmt(x.strain, 1), unit: "von 21" });
     const e = r.erholung, sE = e == null ? (r.hrv == null && r.rhr == null ? "keine Morgenwerte" : "zu wenig Referenz (unter 14 Tage)") : `${r.hrv != null ? `HRV ${C.fmt(r.hrv, 0)} ms` : "HRV fehlt"} · ${r.rhr != null ? `Ruhepuls ${C.fmt(r.rhr, 0)}` : "Ruhepuls fehlt"}<br>gegen deine 60 Tage${r.quelleE && /nur/.test(r.quelleE) ? ` (${C.esc(r.quelleE)})` : ""}`;
-    const sS = r.schlaf == null ? "Nacht fehlt – keine andere Nacht eingesetzt" : `Garmin-Schlafwert${r.sleepH != null ? ` · ${window.ZEIT.std(r.sleepH)}` : ""}`;
+    const sS = r.schlaf == null ? "Nacht fehlt – keine andere Nacht eingesetzt" : `Garmin-Schlafwert (0–100)${r.sleepH != null ? `<br>geschlafen ${F.schlafDauerText(r.sleepH, r.bedarfH, window.ZEIT.std)}` : ""}`;
     // V6.4.4 (D6, D13): Tag noch nicht eingespielt → offen; «Fitness am Vortag», weil die Kennzahlen oben die Fitness von heute zeigen
     const teil = F.tagLaeuft(D) && r.date === heute;   // V9.7 tag-update-1.0: der Tag läuft noch, gezählt sind die Einheiten bis zum letzten Update
     const alT = F.alltagText(r.alltag, C.fmt), alS = F.alltagStufe(r.alltag, C.fmt);   // alltag-1.0: nur Anzeige, an Tagen ohne Einheit
@@ -349,7 +349,7 @@
     if (fz) {
       const x = T[selI], wt = `${F.wochentag(x.date)} ${C.dateCH(x.date)}`;
       const text = { erholung: `<b>Erholung</b> am ${wt}: ${x.erholung == null ? "fehlt" : x.erholung + " %"}${x.hrv != null || x.rhr != null ? ` (HRV ${x.hrv != null ? C.fmt(x.hrv, 0) + " ms" : "–"}, Ruhepuls ${x.rhr != null ? C.fmt(x.rhr, 0) : "–"})` : ""}. HRV und Ruhepuls dieses Morgens gegen deine eigenen 60 Tage; 50 % = ein für dich typischer Morgen.`,
-        schlaf: `<b>Schlaf</b> am ${wt}: ${x.schlaf == null ? "fehlt" : x.schlaf + " %"}${x.sleepH != null ? ` (${window.ZEIT.std(x.sleepH)})` : ""}. Garmin-Schlafwert der Nacht davor.`,
+        schlaf: `<b>Schlaf</b> am ${wt}: Garmin-Schlafwert ${x.schlaf == null ? "fehlt" : x.schlaf + " von 100"}${x.sleepH != null ? `, geschlafen ${F.schlafDauerText(x.sleepH, x.bedarfH, window.ZEIT.std)}` : ""}. Der Wert gehört zur Nacht davor.`,
         belastung: `<b>Belastung</b> am ${wt}: ${x.belastungOffen ? "noch offen" : x.strain == null ? "zu wenig Daten" : `${C.fmt(x.strain, 1)} von 21, Tageslast ${C.fmt(x.tss, 0)}${F.alltagPulsText(x, C.fmt) ? ` (${F.alltagPulsText(x, C.fmt)})` : ""} bei Fitness ${C.fmt(x.ctl, 0)} (Vortag)`}. 10,5 = so viel wie deine Fitness.` }[fk];
       fz.hidden = !text; fz.innerHTML = text ? `${text} <span class="rg-fokus-aus">Nochmals antippen zeigt alles.</span>` : "";
     }
@@ -418,7 +418,7 @@
     const box = $("heute-ringe"); if (!box || !window.FK) return;
     const { F, heute, tag, r } = ringeBasis(C, 1), WH = F.WHOOP, e = r.erholung, teil = F.tagLaeuft(C.D) && r.date === heute;
     const sE = r.hrv != null || r.rhr != null ? `HRV ${r.hrv != null ? C.fmt(r.hrv, 0) + " ms" : "–"}<br>Ruhepuls ${r.rhr != null ? C.fmt(r.rhr, 0) : "–"}` : "keine Morgenwerte";
-    const sS = r.schlaf == null ? "Nacht fehlt" : r.sleepH != null ? window.ZEIT.std(r.sleepH) : "Schlafwert";
+    const sS = r.schlaf == null ? "Nacht fehlt" : r.sleepH != null ? `Schlafwert (Garmin)<br>${F.schlafDauerText(r.sleepH, r.bedarfH, window.ZEIT.std)}` : "Schlafwert (Garmin)";
     const sB = r.belastungOffen ? "noch offen" : r.belastung == null ? "zu wenig Daten" : `${teil ? "bisher " : ""}${F.strainStufe(r.strain)} · Last ${C.fmt(r.tss, 0)}${r.tssAlltag != null && r.tssAlltag >= 0.5 ? ` (Alltag ${C.fmt(r.tssAlltag, 0)})` : ""}${F.alltagText(r.alltag, C.fmt, true) ? `<br>${C.esc(F.alltagText(r.alltag, C.fmt, true))}` : ""}`;
     box.hidden = false; STAND_C = C;
     box.innerHTML = `<div class="card-head"><div><h2>Erholung, Schlaf, Belastung</h2><div class="sub">${tag === heute ? `Heute, ${C.dateCH(tag)}` : `Stand ${C.dateCH(tag)} – die Morgenwerte von heute fehlen noch (Band mit der Garmin-App synchronisieren, das nächste Update holt sie)`}</div><div class="rg-standzeile">${standZeile(C, false)}</div></div></div>

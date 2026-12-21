@@ -59,20 +59,21 @@
   PU.testListe = function (rows, pfeil) {
     if (!rows || !rows.length) return `<p class="pu-leer">Noch keine Tests vorgeschlagen.</p>`;
     return PU.zeilen(rows.map((r, i) => ({ titel: r.name, sub: r.datum, attr: `data-tk="${i}"`,
-      chips: [PU.chip(r.status.text, r.status.ton)].concat(r.kollision ? [PU.chip("Tag passt nicht", "warn")] : []) })), pfeil);
+      chips: [PU.chip(r.status.text, r.status.ton)].concat(r.kollision ? [PU.chip("Tag passt nicht", "warn")] : []).concat(r.regelbruch ? [PU.chip("Regel verletzt", "warn")] : []) })), pfeil);
   };
 
   /** Blatt eines Tests: Warum, Regel, Widerspruch zu den Tageseinstellungen, Termin im Wochenplan, Ersatz (nichts wird ohne dein Ja geändert).
-   *  r = { name, datum, status, grund, regel, kollision, plan (Text), ersatz (Text), verpasst, zurueck (HTML) }. */
+   *  r = { name, datum, status, grund, regel, kollision, plan (Text), ersatz (Text), verpasst, regelbruch (Text, testkalender-regelbruch-1.0), regelVorschlag (Text), zurueck (HTML) }. */
   PU.testBlatt = function (r) {
     const wo = [];
     if (r.kollision) wo.push(`Tag passt nicht: ${r.kollision}.${r.plan ? ` Im Wochenplan: ${r.plan}.` : ""}${r.ersatz && r.ersatz !== r.plan ? ` Vorschlag: ${r.ersatz}.` : ""}`);
     else if (r.plan) wo.push(`Im Wochenplan: ${r.plan}.`);
     else if (r.verpasst && r.ersatz) wo.push(`Ersatztermin-Vorschlag: ${r.ersatz} – eingeplant wird nur mit deinem Ja.`);
     return PU.titel(r.name, r.datum)
-      + `<div class="ab-chiprow">${PU.chip(r.status.text, r.status.ton)}${r.kollision ? PU.chip("Tag passt nicht", "warn") : ""}</div>`
+      + `<div class="ab-chiprow">${PU.chip(r.status.text, r.status.ton)}${r.kollision ? PU.chip("Tag passt nicht", "warn") : ""}${r.regelbruch ? PU.chip("Regel verletzt", "warn") : ""}</div>`
       + abschnitt("Warum") + absatz(`${r.grund || "–"}${r.regel ? ` (${r.regel})` : ""}`)
       + (wo.length ? abschnitt(r.kollision ? "Der Tag" : "Im Plan") + `<p class="ek-text${r.kollision ? " warn-t" : ""}">${esc(wo[0])}</p>` : "")
+      + (r.regelbruch ? abschnitt("Regel") + `<p class="ek-text warn-t">${esc(r.regelbruch)}.${r.regelVorschlag ? ` Vorschlag nach Regel: ${esc(r.regelVorschlag)}.` : ""} Nichts wird ohne dein Ja geändert.</p>` : "")
       + PU.fuss(r.zurueck);
   };
 
