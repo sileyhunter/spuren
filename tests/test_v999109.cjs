@@ -7,8 +7,8 @@ const R = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const sig = (e) => JSON.stringify(e.bloecke.map((b) => b.teile.map((t) => [t.wdh, t.m, t.zone, t.text, t.uebung || null])));
 const einh = (o) => SW.einheit("locker", Object.assign({ min: 50, pool: 25, ref_s: 150 }, o));
 
-test("Version schwimmeinheit-1.4, Übungen unverändert", () => {
-  assert.equal(SW.VERSIONS.einheit, "schwimmeinheit-1.4");
+test("Version schwimmeinheit-1.5 (seit V9.99.126), Übungen unverändert", () => {
+  assert.equal(SW.VERSIONS.einheit, "schwimmeinheit-1.5");
   assert.equal(SW.VERSIONS.uebungen, "uebungen-2.1");
 });
 

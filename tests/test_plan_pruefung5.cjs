@@ -61,10 +61,10 @@ test("5.1 Aufbau, drei Schwimmtage, kein Kurs: zwei Tempo-Reize (Donnerstag und 
   assert.deepEqual(t.map((e) => e.wt), ["Do", "So"]);
   assert.notEqual(t[0].id, t[1].id, "andere Form am Sonntag");
   const mit = swEinheiten(woche({ kurs_bis: "2027-12-31" })), ohneEnde = swEinheiten(woche({ kurs_bis: null }));
-  assert.equal(ohneEnde.find((e) => e.wt === "So").id, "schwimm_locker", "ohne Enddatum läuft der Kurs weiter");
+  assert.ok(["schwimm_locker", "schwimm_armkraft", "schwimm_armpower", "schwimm_ausdauer"].includes(ohneEnde.find((e) => e.wt === "So").id), "ohne Enddatum läuft der Kurs weiter: Sonntag Grundlage (seit V9.99.126 im Wechsel)");
   assert.deepEqual(mit.map((e) => e.id).filter((i) => i === "schwimm_kurs").length, 1, "Kurs am Dienstag");
   assert.equal(mit.filter((e) => /^schwimm_css/.test(e.id)).length, 1, "Kurs + Donnerstag = zwei Reize, Sonntag locker");
-  assert.equal(mit.find((e) => e.wt === "So").id, "schwimm_locker");
+  assert.ok(["schwimm_locker", "schwimm_armkraft", "schwimm_armpower", "schwimm_ausdauer"].includes(mit.find((e) => e.wt === "So").id), "Sonntag locker (Grundlage-Form)");
 });
 
 test("5.1 kein zweiter Reiz in Grundlage, Erholungs-, Taper- und Lagerwoche, bei gewählter Stufe «locker» und bei Krankheit; mit zwei Schwimmtagen bleibt es bei einem", () => {

@@ -123,5 +123,5 @@ test("Coach und Verlängern kennen die Formen: Z1 bei müder Tagesform und «Tag
   assert.equal(z1.titel, "Grundlage (Z1)"); assert.equal(z1.z1, true);
   const z1l = V64.einheit("lauf_fatmax_int", { d: 60, z1: true });
   assert.equal(z1l.titel, "Lauf locker (Z1)");
-  assert.match(R("js/v66.js"), /LAENGER = new Set\(\["rad_locker", "rad_lang", "schwimm_locker", "rad_fatmax_int", "rad_z1"\]\)/);
+  assert.match(R("js/v66.js"), /LAENGER = new Set\(\["rad_locker", "rad_lang", "schwimm_locker", "schwimm_armkraft", "schwimm_armpower", "schwimm_ausdauer", "rad_fatmax_int", "rad_z1"\]\)/);
 });

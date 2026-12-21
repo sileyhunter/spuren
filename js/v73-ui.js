@@ -212,7 +212,7 @@
     }
     const y = planSuchen(Z.ds, Z.uid); if (!y) return null;
     const { K, t, e } = y, css = K.css ? K.css.s : null, swim = e.sport === "schwimm";
-    let baum = [], S = null, wo = null, pr = null, pool = null;
+    let baum = [], S = null, wo = null, pr = null, pool = null, vorschlag = null;
     if (e.art === "bibliothek") {
       const b = bibWorkout(e.wid);
       if (b && b.wo) { wo = b.wo; pr = b.pr; baum = V73().ausWorkout(wo, (s) => { const z = V6().schrittZone(s, wo, sk); return z ? z.key : null; }, (s) => V6().zielText(s, wo)); }
@@ -222,10 +222,13 @@
       if (U66() && U66().schwimmEinheit) S = U66().schwimmEinheit(e, Z.ds, K);
       else try { S = SW().einheit(SW().artVon(e.id), Object.assign({ css_m: SW().cssStrecke ? SW().cssStrecke(e.id) : null, min: e.dauer, css_s: css, pool, ref_s: SW().refTempo(C.D.activities), woche: SWUI().woche(Z.ds), tag: SWUI().tag ? SWUI().tag(Z.ds) : null }, window.V75UI ? window.V75UI.schwimmOpt() : {})); } catch (err) { console.error(err); }
       baum = V73().ausSchwimm(S);
+      // V9.99.126 kurs-vorschlag-1.0 (Etappe 7, Silas am 20.12.2026: «Schwimmkurs als normale Schwimmeinheit»): der Kurs hat keinen Inhalt auf der Seite; darum steht darunter ein konkreter Vorschlag
+      // (die lockere Einheit dieses Tages in gleicher Dauer), falls der Kurs ausfällt oder du zusätzlich schwimmen willst. Gesendet wird er nicht, der Kurs bleibt «Inhalt laut Kurs».
+      if (e.id === "schwimm_kurs" && U66() && U66().schwimmEinheit) try { const S2 = U66().schwimmEinheit(Object.assign({}, e, { id: "schwimm_locker", art: "locker", titel: "Schwimmen locker" }), Z.ds, K); vorschlag = S2 ? V73().ausSchwimm(S2) : null; } catch (err) { vorschlag = null; }
     } else baum = V73().ausTeilen(e, (wert, art) => { const k = V6().zoneVon && V6().skalaKey(e.sport, art), z = k && sk && sk[k] ? V6().zoneVon(wert, sk[k], art) : null; return z && V6().ZONEN[z.key] ? z.key : null; });
     const vorbei = Z.ds < heute();
     const nachgeholt = !!(e.ampel && e.ampel.nachgeholt && !e.ampel.von);    // V7.4: nachgeholte Einheit ändert sich mit der Ampel, nicht von Hand
-    return { art: "plan", K, t, e, sport: e.sport, titel: e.titel, ds: Z.ds, uid: Z.uid, baum, S, wo, pr, sk, css, pool, swim, vorbei, nachgeholt,
+    return { art: "plan", K, t, e, sport: e.sport, titel: e.titel, ds: Z.ds, uid: Z.uid, baum, vorschlag, S, wo, pr, sk, css, pool, swim, vorbei, nachgeholt,
       darf: !vorbei && !nachgeholt, lesen: vorbei, metrik: V73().metrik(e), dauer_s: e.dauer * 60 };
   }
   /** Warum eine Änderung nicht geht (oder null). */
@@ -454,6 +457,12 @@
       <ol class="v73-schritte">${n.schritte.map((k) => knotenHTML(k, tiefe + 1)).join("")}</ol>${n.ohneLetzte ? `<p class="v73-b-fuss">nach der letzten Wiederholung ohne Erholung</p>` : ""}</li>`;
   }
   function schritte() {
+    if (!X.baum.length && X.vorschlag && X.vorschlag.length) {
+      return `<section class="v73-ab"><h2 class="abschnitt">${ic("ablauf", 15)}Schritte</h2><p class="ek-ohne">Inhalt laut Kurs.</p></section>
+        <section class="v73-ab" data-kurs-vorschlag="1"><h2 class="abschnitt">${ic("ablauf", 15)}Vorschlag, falls kein Kurs ist</h2>
+        <p class="ek-ohne">Ein normales Schwimmtraining in gleicher Dauer – wenn der Kurs ausfällt oder du zusätzlich schwimmen willst. Auf die Uhr kommt es nicht automatisch.</p>
+        <ol class="v73-schritte">${X.vorschlag.map((n) => knotenHTML(n, 0)).join("")}</ol></section>`;
+    }
     if (!X.baum.length) {
       const leer = X.art === "plan" && X.e.id === "schwimm_kurs" ? "Inhalt laut Kurs." : X.art === "plan" && ["kraft", "mobility"].includes(X.e.sport) ? "Inhalt nach deinem Programm – die Seite plant keine Übungen."
         : X.art === "plan" && X.e.quelle === "bibliothek" ? "Die Schritte dieses Enduco-Workouts sind noch nicht in der Bibliothek (das Nacht-Update holt sie nach)." : "Keine Schritte bekannt.";

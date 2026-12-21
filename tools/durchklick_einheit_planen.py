@@ -94,14 +94,14 @@ def main():
             pruefe(f"[{thema}] Demo hat künftige Rad-, Lauf- und Schwimm-Einheiten", {"rad", "lauf", "schwimm"} <= set(erste), str(sorted(erste)))
             for sport in ("rad", "lauf", "schwimm"):
                 e = None
-                for c in kand.get(sport, [])[:6]:                         # die erste Einheit mit Schritten (nicht «Inhalt laut Kurs»)
+                for c in kand.get(sport, [])[:6]:                         # die erste Einheit mit Schritten (nicht «Inhalt laut Kurs», auch nicht der Kurs mit Vorschlag)
                     s.evaluate("([ds, uid]) => window.V66UI.einheit(ds, uid)", [c["ds"], c["uid"]])
                     try:
                         s.wait_for_selector(".v73-ab", timeout=8000)
                     except Exception:
                         continue
                     s.wait_for_timeout(300)
-                    if s.locator(".v73-s").count() >= 1:
+                    if s.locator(".v73-s").count() >= 1 and not s.locator("[data-kurs-vorschlag]").count():   # V9.99.126: der Schwimmkurs zeigt nur einen Vorschlag, keinen Ablauf
                         e = c
                         break
                 if not e:

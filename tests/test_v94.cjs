@@ -26,7 +26,7 @@ test("Stufen je Sportart: nur mit Vorlagen, keine Vorlage geht verloren", () => 
     assert.ok(S.every((s) => s.vorlagen.length > 0 && s.min <= s.max), sp);
   }
   assert.deepEqual(V94.stufen(V66.vorlagen("rad")).map((s) => s.k), ["z1", "grundlage", "fatmax", "tempo", "sweet", "vo2max", "test"]);
-  assert.deepEqual(V94.stufen(V66.vorlagen("schwimm")).map((s) => s.k), ["grundlage", "tempo", "test"], "Schwimmen ohne VO2max-Vorlage");
+  assert.deepEqual(V94.stufen(V66.vorlagen("schwimm")).map((s) => s.k), ["grundlage", "tempo", "vo2max", "test"], "Schwimmen mit VO2max-Stufe (V9.99.126: HIT, Kraft und Power, VO2max Intervalle)");
   assert.equal(V94.stufen(V66.vorlagen("kraft")).length, 1, "Kraft: eine Stufe → das Blatt überspringt die Intensität");
   assert.ok(!V94.stufen(V66.vorlagen("rad_drinnen")).find((s) => s.k === "tempo").vorlagen.some((v) => v.art === "lang" || v.art === "renntempo"), "drinnen ohne lange Einheiten");
 });

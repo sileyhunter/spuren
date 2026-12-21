@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   /** V9.99.123 schwimmzonen-quelle-1.0: Tempo-Band der Zone i (0 = Z1 … 4 = Z5) aus der einen Quelle SW.cssZonen, «m:ss–m:ss»; null ohne gültigen CSS. */
   const swBand = (css_s, i) => { try { const S = typeof module === "object" && module.exports ? require("./schwimmen.js") : (typeof window !== "undefined" ? window.SW : null), Z = S && isNum(css_s) ? S.cssZonen(css_s) : null; return Z ? `${mmss(Z[i].bis)}–${mmss(Z[i].von)}` : null; } catch (e) { return null; } };
@@ -96,6 +96,8 @@
   // teile(o) → ausgefaltete Abschnitte [[Schlüssel, Minuten], …]; ablauf(o) → Zeilen; o = { d (Minuten), kurz, phase, css_s }.
   const wdh = (n, teil, zwischen) => { const out = []; for (let i = 0; i < n; i++) { out.push(...teil); if (zwischen && i < n - 1) out.push(...zwischen); } return out; };
   const mitAus = (seq, ziel) => { const s = seq.reduce((a, x) => a + x[1], 0); return seq.concat([["z1", Math.max(5, ziel - s)]]); };
+  /** schwimmeinheit-1.5: Zeitgerüst der neuen Schwimm-Formen: einschwimmen (z2), Arbeit (Zone), Pausen und Technik dazwischen («pause»), ausschwimmen (z1); Summe = gewählte Dauer. */
+  const swForm = (o, zone, anteil) => { const d = o.d, ein = d >= 40 ? 12 : 8, aus = 5, haupt = Math.max(5, d - ein - aus), a = Math.round(haupt * anteil); return [["z2", ein], [zone, a], ["pause", Math.max(0, haupt - a)], ["z1", aus]]; };
   /* ---------------- Stufentests als Vorlage (stufentest-vorlage-1.0, V9.62.0) ---------------- */
   /** Protokolle der beiden Stufentests: EINE Quelle für die Vorlage (Ablauf, Profil, Dauer) und für tools/workouts.py (tests/test_v9620.cjs vergleicht beide).
    *  Rad (Zwift, ERG): 10 min 120 W und 5 min 140 W ohne Laktat, ab 160 W 5-min-Stufen mit Laktat, +20 W bis zur Ausbelastung (Obergrenze 400 W), 10 min ausfahren.
@@ -371,6 +373,38 @@
       n: (o) => (isNum(o.css_s) ? clamp(Math.round((o.d - 20) / ((3 * o.css_s + 30) / 60)), o.d >= 45 ? 4 : 2, 6) : null),
       teile(o) { const n = this.n(o) || 4, w = isNum(o.css_s) ? (3 * o.css_s + 30) / 60 : 6; return mitAus([["z2", 10]].concat(wdh(n, [["css", w]])), o.d); },
       ablauf(o) { const n = this.n(o); return ["10 min einschwimmen", n ? `${n} × 300 m in ${mmss(3 * o.css_s)} (dein CSS), 30 s Pause` : "3–4 × 300 m zügig, 30 s Pause (noch kein CSS-Test: Tempo nach Gefühl)", "Rest locker, 200 m ausschwimmen"]; } },
+    /* V9.99.126 schwimmeinheit-1.5 (Silas am 21.12.2026: «Schwimmen ausbauen»): zehn neue Schwimm-Einheiten in Anlehnung an die enduco-Listen (Grundlage, Tempo, VO2max), alles Kraul.
+       Die Zeit (teile) ist eine Näherung für Wochenplan, TL und Balken; die Strecken, Pausen und Tempi stehen in SW.einheit (js/schwimmen.js) und gelten auf der Einheit-Seite und im Garmin-Workout. */
+    schwimm_armkraft: { sport: "schwimm", titel: "Armkraft", art: "locker", wissen: "schwimmen", quellen: ["dekerle2005"],
+      zweck: "Pull mit Pullbuoy und Paddles in der Grundlage: der Zug bekommt mehr Widerstand, das Tempo bleibt ruhig. Gute Armkraft hilft, die Zugphase lang und sauber zu halten (Begründung, keine Studie).",
+      teile: (o) => [["z2", o.d]], ablauf: () => ["Einschwimmen und zwei Technikübungen", "Pull mit Pullbuoy und Paddles in 200-m-Stücken, 20 s Pause", "4 × 50 m Kraul ohne Hilfsmittel, dann locker ausschwimmen"] },
+    schwimm_armpower: { sport: "schwimm", titel: "Arm Power", art: "locker", wissen: "schwimmen", quellen: ["dekerle2005"],
+      zweck: "Grundlage mit kurzen Kraftsprints: ruhiger Pull, dazwischen wenige kräftige Züge mit Paddles, dann wieder locker. Bleibt locker, weil die harten Stücke nur 25 m lang sind (Begründung, keine Studie).",
+      teile: (o) => [["z2", o.d]], ablauf: () => ["Einschwimmen und zwei Technikübungen", "Pull ruhig, dann 6 × 25 m Power mit Paddles (30 s Pause)", "Kraul ohne Hilfsmittel in 100-m-Stücken, locker ausschwimmen"] },
+    schwimm_ausdauer: { sport: "schwimm", titel: "Ausdauer lang", art: "locker", wissen: "schwimmen", quellen: ["dekerle2005"],
+      zweck: "Wenige lange Wiederholungen (400–800 m) mit gleichmässiger Atmung: Ausdauer und Rhythmus fürs Freiwasser; am Ende die letzten Meter etwas zügiger.",
+      teile: (o) => [["z2", o.d]], ablauf: () => ["Einschwimmen und zwei Technikübungen", "Lange Wiederholungen (400–800 m), Atmung alle 3 Züge, 20 s Pause", "Schluss: 200 m etwas zügiger, locker ausschwimmen"] },
+    schwimm_tempo_atmung: { sport: "schwimm", titel: "Tempo und Atmung", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
+      zweck: "Zügige 100er knapp über dem CSS-Tempo mit ruhigem Atemrhythmus: Tempo halten, ohne die Atmung zu verlieren (Zone 3 der CSS-Zonen).",
+      teile(o) { return swForm(o, "z3", 0.75); }, ablauf: () => ["Einschwimmen und Atemübungen", "100er zügig (Z3), Atmung alle 3 Züge, 15 s Pause; dann 4 × 50 m mit Atmung alle 2 Züge", "Rest locker, 200 m ausschwimmen"] },
+    schwimm_tempo_flossen: { sport: "schwimm", titel: "Tempo mit Flossen", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
+      zweck: "Zügige 100er mit Flossen: Beinschlag und Wasserlage tragen das Tempo; danach ohne Flossen das Gefühl behalten (Zone 3, mit Flossen etwas schneller).",
+      teile(o) { return swForm(o, "z3", 0.75); }, ablauf: () => ["Einschwimmen und Steigerungen", "100er mit Flossen zügig (Z3), 20 s Pause; dann 4 × 50 m ohne Flossen", "Rest locker, 200 m ausschwimmen"] },
+    schwimm_tempo_int: { sport: "schwimm", titel: "Tempo Intervalle", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["wakayoshi1992", "dekerle2005"],
+      zweck: "Drei Serien knapp über dem CSS-Tempo (100er, 50er, 100er) mit kurzen Pausen: viel Zeit im zügigen Bereich, Tempo über die ganze Einheit halten.",
+      teile(o) { return swForm(o, "z3", 0.8); }, ablauf: () => ["Einschwimmen und Steigerungen", "100er zügig, dann 50er zügig, dann wieder 100er (Z3), je 10–15 s Pause", "Rest locker, 200 m ausschwimmen"] },
+    schwimm_hit: { sport: "schwimm", titel: "HIT Intervalle", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["buchheit2013a", "wakayoshi1992"],
+      zweck: "Kurze, schnelle Wiederholungen (50 m und 100 m) deutlich über dem CSS-Tempo mit längerer Pause: trainiert Tempo und Zugfrequenz. Nur wenn du ausgeruht bist; die Seite plant sie nicht von selbst.",
+      teile(o) { return swForm(o, "vo2", 0.4); }, ablauf: () => ["Einschwimmen und Steigerungen", "10 × 50 m schnell (20 s Pause), 200 m locker, dann 4 × 100 m schnell (30 s Pause)", "Rest locker Kraul, 200 m ausschwimmen"] },
+    schwimm_hit_flossen: { sport: "schwimm", titel: "HIT Intervalle mit Flossen", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["buchheit2013a", "wakayoshi1992"],
+      zweck: "Schnelle 50er mit Flossen (hohe Zugfrequenz, die Beine tragen), danach 100er ohne Flossen. Flossen nehmen etwas Last von den Schultern. Nur von Hand gewählt.",
+      teile(o) { return swForm(o, "vo2", 0.4); }, ablauf: () => ["Einschwimmen und Steigerungen", "8–14 × 50 m schnell mit Flossen (25 s Pause), 200 m locker", "100er schnell ohne Flossen (30 s Pause), locker ausschwimmen"] },
+    schwimm_kraft_power: { sport: "schwimm", titel: "Kraft und Power", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["buchheit2013a"],
+      zweck: "Kurze Sprints (25 m) mit Paddles und ohne, dazwischen Pull mit kräftigem Zug: Kraft in der Zugphase und Frequenz. Lange Pausen, damit jeder Sprint schnell bleibt. Nur von Hand gewählt.",
+      teile(o) { return swForm(o, "vo2", 0.3); }, ablauf: () => ["Einschwimmen und Steigerungen", "8–16 × 25 m Sprint mit Paddles (40 s Pause)", "Pull kräftig (100er, Z3), dann 25-m-Sprints ohne Hilfsmittel, locker ausschwimmen"] },
+    schwimm_vo2_int: { sport: "schwimm", titel: "VO2max Intervalle", art: "schluessel_s", dyn: true, wissen: "schwimmen", quellen: ["buchheit2013a", "wakayoshi1992"],
+      zweck: "200er schnell (etwa 3 min je Wiederholung) mit 40 s Pause, danach kurze 50er: viel Zeit nahe der maximalen Sauerstoffaufnahme. Hart: nur wenn du frisch bist. Nur von Hand gewählt.",
+      teile(o) { return swForm(o, "vo2", 0.65); }, ablauf: () => ["Einschwimmen und Steigerungen", "3–7 × 200 m schnell (40 s Pause), 200 m locker", "50er schnell (20 s Pause), locker ausschwimmen"] },
     test_rad: { sport: "rad", titel: "Rad-Stufentest", art: "test", fix: V64.testDauer("rad"), wissen: "laktat-messen", quellen: ["jamnick2018", "bentley2007"],
       zweck: "LT1 und LT2 neu bestimmen und die Zonen nachführen. Laktat erst ab 160 W (darunter Einfahren), damit alle Tests vergleichbar bleiben.",
       stufen: () => V64.testStufen("rad"), teile: () => V64.testSchritte("rad").map((x) => ["test", x.min]),
@@ -399,14 +433,19 @@
   V64.INTENSITAET_STANDARD = { schwimm: "alles", rad: "alles", lauf: "alles" };
   V64.STUFE_BAUSTEIN = { rad_vo2: "alles", lauf_vo2: "alles", rad_schwelle: "schwelle", rad_laktat: "schwelle", rad_tempo: "schwelle",
     lauf_tempo: "schwelle", lauf_laktat: "schwelle", schwimm_css: "schwelle", rad_sweet: "schwelle", rad_sweet_int: "schwelle", lauf_sweet: "schwelle",
-    lauf_gleichmaessig: "schwelle", lauf_tempo_2x: "schwelle", lauf_tempo_3x: "schwelle", lauf_trio: "schwelle", rad_ueberunter: "schwelle", lauf_vo2_tempo: "alles", lauf_sweet_vo2: "alles" };
+    lauf_gleichmaessig: "schwelle", lauf_tempo_2x: "schwelle", lauf_tempo_3x: "schwelle", lauf_trio: "schwelle", rad_ueberunter: "schwelle", lauf_vo2_tempo: "alles", lauf_sweet_vo2: "alles",
+    schwimm_tempo_atmung: "schwelle", schwimm_tempo_flossen: "schwelle", schwimm_tempo_int: "schwelle",                                                      // V9.99.126 schwimmeinheit-1.5
+    schwimm_hit: "alles", schwimm_hit_flossen: "alles", schwimm_kraft_power: "alles", schwimm_vo2_int: "alles" };
   /** Ersatz derselben Sportart, wenn ein Baustein über der gewählten Stufe liegt. */
   V64.ERSATZ = { rad_vo2: { schwelle: "rad_schwelle", locker: "rad_locker" }, lauf_vo2: { schwelle: "lauf_tempo", locker: "lauf_locker" },
     rad_schwelle: { locker: "rad_locker" }, rad_laktat: { locker: "rad_locker" }, rad_tempo: { locker: "rad_locker" },
     lauf_tempo: { locker: "lauf_locker" }, lauf_laktat: { locker: "lauf_locker" }, schwimm_css: { locker: "schwimm_locker" },
     rad_sweet: { locker: "rad_locker" }, rad_sweet_int: { locker: "rad_locker" }, lauf_sweet: { locker: "lauf_locker" },
     lauf_gleichmaessig: { locker: "lauf_locker" }, lauf_tempo_2x: { locker: "lauf_locker" }, lauf_tempo_3x: { locker: "lauf_locker" }, lauf_trio: { locker: "lauf_locker" }, rad_ueberunter: { locker: "rad_locker" },
-    lauf_vo2_tempo: { schwelle: "lauf_trio", locker: "lauf_locker" }, lauf_sweet_vo2: { schwelle: "lauf_sweet", locker: "lauf_locker" } };
+    lauf_vo2_tempo: { schwelle: "lauf_trio", locker: "lauf_locker" }, lauf_sweet_vo2: { schwelle: "lauf_sweet", locker: "lauf_locker" },
+    schwimm_tempo_atmung: { locker: "schwimm_locker" }, schwimm_tempo_flossen: { locker: "schwimm_locker" }, schwimm_tempo_int: { locker: "schwimm_locker" },    // V9.99.126
+    schwimm_hit: { schwelle: "schwimm_tempo_int", locker: "schwimm_locker" }, schwimm_hit_flossen: { schwelle: "schwimm_tempo_flossen", locker: "schwimm_locker" },
+    schwimm_kraft_power: { schwelle: "schwimm_tempo_atmung", locker: "schwimm_locker" }, schwimm_vo2_int: { schwelle: "schwimm_tempo_int", locker: "schwimm_locker" } };
   /* ---------------- Abwechslung (abwechslung-1.0, V8.4) ---------------- */
   /** Familien desselben Reizes: die erste Form ist die Vergleichseinheit, die anderen sind Varianten mit ähnlicher Zeit im selben Bereich. */
   V64.FAMILIEN = { rad_vo2: ["rad_vo2", "rad_vo2_4x5", "rad_vo2_4020"], lauf_vo2: ["lauf_vo2", "lauf_vo2_5x3", "lauf_vo2_3030"],
@@ -444,6 +483,26 @@
     if (sport === "rad") return w === "int" && passt("rad_fatmax_int") ? { form: "int", id: "rad_fatmax_int" } : w === "z1" && passt("rad_z1") ? { form: "z1", id: "rad_z1" } : null;
     if (w === "int") return passt("lauf_fatmax_int") ? { form: "int", id: "lauf_fatmax_int" } : passt("lauf_fatmax") ? { form: "fatmax", id: "lauf_fatmax" } : null;
     return w === "fatmax" && passt("lauf_fatmax") ? { form: "fatmax", id: "lauf_fatmax" } : w === "z1" && passt("lauf_z1") ? { form: "z1", id: "lauf_z1" } : null;
+  };
+  /* V9.99.126 schwimm-rotation-1.0 (Etappe 7, «Schwimmen ausbauen»): Abwechslung beim Schwimmen unter der Woche.
+     Dienstag (ohne Kurs) und Sonntag nehmen die lockeren Formen im Wechsel (locker, Armkraft, Arm Power, Ausdauer lang; der Sonntag liegt zwei Formen weiter als der Dienstag, nie dieselbe an beiden Tagen).
+     Jede fünfte Woche steht am Donnerstag eine Tempo-Form (Tempo und Atmung, mit Flossen, Intervalle) statt der CSS-Serie (fünf, weil die Erholungswoche alle vier Wochen kommt). Nie in Erholungs-, Taper-,
+     Lager- und Krankheitswochen (dort ist `aktiv` falsch). Die harten Formen (HIT, Kraft und Power, VO2max) plant die Seite nie von selbst, wie die Pyramide beim Rad: nur von Hand. */
+  V64.SCHWIMM_GRUND = ["schwimm_locker", "schwimm_armkraft", "schwimm_armpower", "schwimm_ausdauer"];
+  V64.SCHWIMM_TEMPO = ["schwimm_tempo_atmung", "schwimm_tempo_flossen", "schwimm_tempo_int"];
+  V64.SCHWIMM_AB = "2026-12-28";                                  // erste Woche mit der Schwimm-Rotation: bereits geplante und gesendete Wochen davor ändern sich nicht
+  const wocheNr = (woche) => Math.round((T(montag(woche)) - T(V64.GRUND_START)) / 6048e5);
+  /** Grundlage-Form für Dienstag (tagIdx 0) oder Sonntag (tagIdx 1); d = Dauer in Minuten; ohne `aktiv` oder unter 30 min immer «schwimm_locker». */
+  V64.schwimmGrund = function (woche, tagIdx, d, opt) {
+    if (!(opt && opt.aktiv) || !isNum(d) || d < 30 || montag(woche) < V64.SCHWIMM_AB) return "schwimm_locker";
+    const G = V64.SCHWIMM_GRUND, n = G.length;
+    return G[(((wocheNr(woche) + 2 * tagIdx) % n) + n) % n];
+  };
+  /** Tempo-Form für den Donnerstag oder null (dann die CSS-Serie wie bisher); d = Dauer in Minuten. */
+  V64.schwimmTempo = function (woche, d, opt) {
+    if (!(opt && opt.aktiv) || !isNum(d) || d < 40 || montag(woche) < V64.SCHWIMM_AB) return null;
+    const k = wocheNr(woche), n = ((k % 5) + 5) % 5;
+    return n === 4 ? V64.SCHWIMM_TEMPO[(((Math.floor(k / 5)) % 3) + 3) % 3] : null;
   };
   for (const F of Object.values(V64.FAMILIEN)) for (const id of F.slice(1)) {                // Varianten erben Stufe und Ersatz der Vergleichseinheit
     if (V64.STUFE_BAUSTEIN[F[0]]) V64.STUFE_BAUSTEIN[id] = V64.STUFE_BAUSTEIN[F[0]];
@@ -936,14 +995,14 @@
     if (radMo) { tag("Mo").einheiten.push(V64.einheit("rad_locker", o(radMo))); tag("Mo").ruhetag = false; }
     // V7.6.2 kurs-1.0: der Schwimmkurs nur bis zum letzten Kurstag (Planeinstellungen); danach am Dienstag lockeres Schwimmen
     const kursDi = (!c.kurs_bis || add(woche, 1) <= c.kurs_bis) && (!c.kurs_von || add(woche, 1) >= c.kurs_von);       // V9.99.124 kurs-bloecke-1.0: Start und Ende je Block
-    tag("Di").einheiten.push(laufK, V64.einheit(kursDi ? "schwimm_kurs" : "schwimm_locker", o(sw)));
+    tag("Di").einheiten.push(laufK, V64.einheit(kursDi ? "schwimm_kurs" : V64.schwimmGrund(woche, 0, sw, { aktiv: rotAktiv }), o(sw)));      // V9.99.126 schwimm-rotation-1.0
     // V9.21.0 fatmax-woche-1.0: die lockere Rad-Ausfahrt unter der Woche (mindestens 60 min) hat ihre Hauptstrecke in FatMax (obere Hälfte von Z2, nahe LT1); nicht in Erholungs- und Taperwochen. Gleiche Dauer, zählt weiter als locker.
     const mittwochFatmax = !!radL && radL >= 60 && !erh && !taper;
     // grundlage-rotation-1.0 (V9.99.118): FatMax gleichmässig (wie bisher), FatMax-Intervalle oder Z1 im Wechsel (die Pyramide bleibt bewusst von Hand)
     const GR = radL ? V64.grundFuer("rad", woche, radL, { aktiv: rotAktiv }) : null;
     if (radL) tag("Mi").einheiten.push(GR ? V64.einheit(GR.id, o(radL)) : V64.einheit("rad_locker", o(radL, mittwochFatmax ? { fatmax: true } : null)));
     tag("Do").einheiten.push(radK);
-    if (N.schwimm >= 2) tag("Do").einheiten.push(erh ? V64.einheit("schwimm_locker", o(sw)) : gewaehlt("schwimm", "schwimm_css", sw));   // B14: Erholung = eine Schlüsseleinheit
+    if (N.schwimm >= 2) tag("Do").einheiten.push(erh ? V64.einheit("schwimm_locker", o(sw)) : gewaehlt("schwimm", V64.schwimmTempo(woche, sw, { aktiv: rotAktiv }) || "schwimm_css", sw));   // B14: Erholung = eine Schlüsseleinheit
     if (laufL) tag("Fr").einheiten.push(V64.einheit(GL ? GL.id : "lauf_locker", o(laufL)));
     tag("Sa").einheiten.push(V64.einheit(M.renntempo && !erh ? "rad_lang_rt" : "rad_lang", o(radLang)));
     if (koppel) tag("Sa").einheiten.push(V64.einheit("lauf_koppel", o(koppel)));
@@ -957,7 +1016,7 @@
         const FORMEN = ["schwimm_css", "schwimm_css_200", "schwimm_css_300"], doE = tag("Do").einheiten.filter((e) => e && e.sport === "schwimm").pop(), i = doE ? FORMEN.indexOf(doE.id) : -1, id2 = FORMEN[(i + 1) % FORMEN.length];
         if (V64.kappen(id2, I.schwimm) === id2) { soE = V64.einheit(id2, o(sw)); hinweise.push("Sonntag: zweiter Schwimm-Tempo-Reiz (CSS-Serie in anderer Form als am Donnerstag) – ohne Dienstags-Kurs zwei Reize je Woche"); }
       }
-      tag("So").einheiten.push(soE || V64.einheit("schwimm_locker", o(sw)));
+      tag("So").einheiten.push(soE || V64.einheit(V64.schwimmGrund(woche, 1, sw, { aktiv: rotAktiv }), o(sw)));
     }
     if (GR) hinweise.push(GR.form === "int" ? "Mittwoch: Rad mit FatMax-Intervallen (Blöcke im oberen Z2, dazwischen Z2) – Abwechslung in der Grundlage, zählt als locker"
       : "Mittwoch: Rad locker im oberen Z1 – Abwechslung in der Grundlage; der Tag liegt zwischen zwei Schlüsseleinheiten, darum ruhig");

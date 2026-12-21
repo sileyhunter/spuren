@@ -85,6 +85,10 @@
     lauf_locker: ["grundlage", 20, 120, 45], lauf_lang: ["lang", 60, 210, 90], lauf_lang_rt: ["renntempo", 75, 210, 100], lauf_tempo: ["tempo"],
     lauf_laktat: ["schwelle"], lauf_vo2: ["vo2max"], lauf_koppel: ["koppel", 10, 60, 20], test_lauf: ["test"],
     schwimm_locker: ["grundlage", 20, 90, 45], schwimm_css: ["schwelle"], schwimm_kurs: ["technik", 30, 90, 60], test_css: ["test"],
+    // V9.99.126 schwimmeinheit-1.5: zehn neue Schwimm-Einheiten (Art und Dauerbereich in Minuten wie bei den enduco-Listen: Grundlage 35–85, Tempo 35–90, hart 30–75)
+    schwimm_armkraft: ["grundlage", 30, 90, 50], schwimm_armpower: ["grundlage", 30, 90, 50], schwimm_ausdauer: ["grundlage", 30, 90, 55],
+    schwimm_tempo_atmung: ["tempo", 40, 90, 55], schwimm_tempo_flossen: ["tempo", 40, 90, 55], schwimm_tempo_int: ["tempo", 40, 90, 55],
+    schwimm_hit: ["vo2max", 35, 75, 50], schwimm_hit_flossen: ["vo2max", 35, 75, 50], schwimm_kraft_power: ["vo2max", 35, 75, 50], schwimm_vo2_int: ["vo2max", 40, 75, 55],
     kraft: ["kraft", 15, 180, 90], mobility: ["mobility", 10, 60, 20],             // V7.6 kraft-plan-1.0: Standard 1:30 h, bis 3 h
     skitour: ["draussen", 60, 600, 300], wandern: ["draussen", 60, 600, 240], langlauf: ["draussen", 60, 600, 120], trail: ["draussen", 60, 600, 120],   // V7.7 aktivitaet-plan-1.0
     eigen: ["eigen", 10, 600, 60],                                                  // V7.10 eigene-aktivitaet-1.0
@@ -1790,7 +1794,7 @@
   /** Zeit als Ziel verlängert nur diese Vorlagen (lockeres Rad und Schwimmen; Laufen nicht – siehe plan.md; Renntempo-Varianten nicht, ihre Blöcke wüchsen mit). */
   /* V9.99.120 schwimm-luecke-1.0 (Prüfung 21.12.2026, Punkt 2.3): lockeres Schwimmen ist kein Lückenfüller – Zeit als Ziel verlängert es höchstens bis 60 min (V66.ZIEL.schwimmMax), nie neben einem Schwimmtag
    * (nie an zwei Tagen hintereinander) und gar nicht, solange in der Woche etwas entfällt (Z.entfaellt). */
-  const LAENGER = new Set(["rad_locker", "rad_lang", "schwimm_locker", "rad_fatmax_int", "rad_z1"]);      // V9.99.118: auch die Formen der Grundlage-Rotation am Mittwoch
+  const LAENGER = new Set(["rad_locker", "rad_lang", "schwimm_locker", "schwimm_armkraft", "schwimm_armpower", "schwimm_ausdauer", "rad_fatmax_int", "rad_z1"]);      // V9.99.118: auch die Formen der Grundlage-Rotation am Mittwoch
   const ZUSATZ = { rad: "rad_locker", schwimm: "schwimm_locker", lauf: "lauf_locker" };
   const SPW_Z = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   const zaehltZ = (e) => !!e && (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen");
@@ -2094,7 +2098,7 @@
         const R = B.schwimm, q = isNum(B.schwimmStunde) ? B.schwimmStunde : null;
         if (!R && q == null) { offen += m; continue; }
         if (k === "pause") continue;
-        const pace = R ? (k === "css" ? R.css : k === "z2" || k === "z1" ? R.css + 10 : null) : null;    // Grundlage = CSS + 8–12 s (wie V64.ziel)
+        const pace = R ? (k === "css" ? R.css : k === "z2" || k === "z1" ? R.css + 10 : k === "z3" ? R.css * 1.025 : k === "vo2" ? R.css * 0.94 : null) : null;    // Grundlage = CSS + 8–12 s (wie V64.ziel); V9.99.126: Z3 = 102,5 %, Z5 = 94 % der CSS-Zeit (Mitte der Bänder)
         if (q != null) { tl += h * q; continue; }                         // tl-plan-1.1: Last pro Bewegungsstunde deiner Schwimmeinheiten
         if (!isNum(pace)) { offen += m; continue; }
         tl += h * Math.pow(R.css / pace, 3) * 100;
@@ -2261,7 +2265,7 @@
    *  Test-Upload bestätigt (hochladen, zurücklesen, gelöscht). Schnorchel geht nur in den Text. */
   V66.GARMIN_GERAET = { flossen: { id: 1, key: "fins", name: "Flossen" }, brett: { id: 2, key: "kickboard", name: "Brett" }, paddles: { id: 3, key: "paddles", name: "Paddles" },
     pullbuoy: { id: 4, key: "pull_buoy", name: "Pullbuoy" }, schnorchel: { id: null, key: null, name: "Schnorchel" } };
-  const SW_WORT = { z1: "locker", z2: "Grundlage", z3: "zügig", css: "CSS", tech: "Technik", max: "maximal" };
+  const SW_WORT = { z1: "locker", z2: "Grundlage", z3: "zügig", css: "CSS", z5: "schnell", tech: "Technik", max: "maximal" };
   const FREE = { strokeTypeId: 6, strokeTypeKey: "free" };
   /** garmin-senden-1.2: Stil der Schwimm-Einheit → Garmin-Stil (Übungen und Pausen bleiben wie bisher). */
   V66.STIL_GARMIN = { kraul: FREE, ruecken: { strokeTypeId: 2, strokeTypeKey: "backstroke" }, brust: { strokeTypeId: 3, strokeTypeKey: "breaststroke" } };

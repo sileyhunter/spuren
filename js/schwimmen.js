@@ -9,6 +9,10 @@
      Rücken bzw. Brust (gewählt, abwechselnd je Woche) als eigener Teil am Ende des Ein- und des Ausschwimmens, mit diesem Stil auch auf der Uhr.
      Anfänger-Modus: nur einfache Übungen mit 15 s Pause, kürzere Wiederholungen (Hauptserie 100 m, CSS 50 m) mit längeren Pausen, Beine und
      Steigerungen 25 m, Pull 50 m. Die Technikübungen bleiben direkt nach dem Einschwimmen.
+   - schwimmeinheit-1.5 (V9.99.126, Silas am 21.12.2026: «Schwimmen ausbauen», enduco hat 15 Schwimm-Einheiten, die Seite hatte sechs): zehn neue Formen in drei Stufen, alles Kraul –
+     Grundlage (Armkraft, Arm Power, Ausdauer), Tempo (Tempo und Atmung, Tempo mit Flossen, Tempo Intervalle), hart (HIT, HIT mit Flossen, Kraft und Power, VO2max Intervalle). Namen und
+     Stufen wie in den enduco-Listen, Aufbau und Texte eigen; keine Brust-Einheiten (Triathlon, Kraul). Neue Zone z5 («schnell», 92–96 % der CSS-Zeit pro 100 m). Hilfsmittel nur, wenn
+     vorhanden; die Zeit füllt eine Serie, die so gross ist, wie sie in die Restzeit passt (wie bei der lockeren Hauptserie).
    - schwimmeinheit-1.4 (V9.99.110, Silas am 16.12.2026: «viele Technikblöcke»; nur mit o.tag): ab 60 min vier statt drei Technikübungen; bei 45–55 min ein zweiter
      Block «Technik im Schwimmen» (je Übung 25 m Übung + 25 m Kraul); vierte Form der lockeren Hauptserie «Technik-Mix» (25 m Übung + 75 m Kraul); die Formen
      laufen fortlaufend nach Tag (Woche × 7 + Tag, mod 4). Garmin: Name und «dann … m Kraul» im Schritt.
@@ -23,7 +27,7 @@
   if (root) root.SW = SW;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const SW = { VERSIONS: { uebungen: "uebungen-2.1", einheit: "schwimmeinheit-1.4", zonen: "schwimmzonen-1.0" } };
+  const SW = { VERSIONS: { uebungen: "uebungen-2.1", einheit: "schwimmeinheit-1.5", zonen: "schwimmzonen-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   SW.mmss = mmss;
@@ -278,13 +282,16 @@
     const Z = SW.cssZonen(css);
     if (!Z) return null;
     const band = (i) => [Z[i].bis, Z[i].von];                              // schnellere Grenze, langsamere Grenze (s/100 m)
-    return { z1: [Z[0].bis, Math.round(css * 1.25)], z2: band(1), css: [css, css], z3: band(2), tech: null, max: null }[zone] || null;
+    // V9.99.126 schwimmeinheit-1.5: z5 («schnell», Z5 der CSS-Zonen) = 92–96 % der CSS-Zeit; eigene Festlegung wie die übrigen Bänder
+    return { z1: [Z[0].bis, Math.round(css * 1.25)], z2: band(1), css: [css, css], z3: band(2), z5: [Math.round(css * 0.92), Z[4].von], tech: null, max: null }[zone] || null;
   };
-  const RPE = { z1: "locker, RPE 2–3/10", z2: "ruhig und gleichmässig, RPE 4–5/10", z3: "zügig, RPE 6/10", css: "hart, aber gleichmässig haltbar, RPE 7/10", tech: "langsam und sauber, RPE 2–3/10", max: "maximal gleichmässig, RPE 9–10/10" };
-  const ZONE_NAME = { z1: "Z1 locker", z2: "Z2 Grundlage", z3: "Z3 zügig", css: "CSS", tech: "Technik", max: "Test" };
+  const RPE = { z1: "locker, RPE 2–3/10", z2: "ruhig und gleichmässig, RPE 4–5/10", z3: "zügig, RPE 6/10", css: "hart, aber gleichmässig haltbar, RPE 7/10", z5: "sehr hart, RPE 8–9/10", tech: "langsam und sauber, RPE 2–3/10", max: "maximal gleichmässig, RPE 9–10/10" };
+  const ZONE_NAME = { z1: "Z1 locker", z2: "Z2 Grundlage", z3: "Z3 zügig", css: "CSS", z5: "Z5 schnell", tech: "Technik", max: "Test" };
   /** Ein Teil: { wdh, m, zone, pause_s, text, uebung, hilfsmittel, zuende_m } → mit Tempo-/RPE-Text und Dauer ≈ (s). */
   function teil(t, pace) {
-    const p = SW.tempo(t.zone, pace.css), ref = isNum(pace.css) ? (p ? (p[0] + p[1]) / 2 : pace.css + 20) : pace.ref;
+    let p = SW.tempo(t.zone, pace.css);
+    if (p && isNum(t.tempo_plus)) p = [p[0] + t.tempo_plus, p[1] + t.tempo_plus];                        // mit Flossen etwas schneller (schwimmeinheit-1.5)
+    const ref = isNum(pace.css) ? (p ? (p[0] + p[1]) / 2 : pace.css + 20) : pace.ref;
     const fakt = t.zone === "tech" ? 1.2 : 1, schwimm = isNum(ref) ? (t.m + (t.zuende_m || 0)) / 100 * ref * fakt : null;
     const wdh = t.wdh || 1, dauer = isNum(schwimm) ? wdh * schwimm + Math.max(0, wdh - 1) * (t.pause_s || 0) + (wdh > 1 ? 0 : 0) : null;
     return Object.assign({ wdh }, t, {
@@ -342,6 +349,68 @@
         { wdh: 1, m: 200, zone: "z1", pause_s: 120, text: "Erholung: locker schwimmen (mit den Pausen etwa 10 min bis zum 200er)" },
         { wdh: 1, m: 200, zone: "max", pause_s: 60, text: "200 m maximal – Zeit stoppen" }]);
       add("aus", "Ausschwimmen", locker(300, 0, "Locker ausschwimmen, Kraul", `Locker ${stilName} ausschwimmen`, 1 / 2, "beide Zeiten auf der Seite eintragen"));
+    } else if (SW.FORMEN.includes(art)) {
+      // schwimmeinheit-1.5 (V9.99.126): die zehn neuen Formen. Aufbau: Einschwimmen, Technik (Grundlage, Tempo und Atmung) bzw. Steigerungen (alles Schnelle), die Serien der Form,
+      // Rest locker, Ausschwimmen. Die Serien wachsen in Stufen 1–14 («plan(k)»); gewählt wird die grösste, die in die Restzeit passt (kein Rechnen mit Dauer ohne Tempo: dann nach der Zeit).
+      const kurz = T < 35 * 60, lang = T >= 60 * 60, kurzS = Math.max(pool, anf ? 25 : 50), sp = (n) => (pool >= 50 ? { wdh: Math.ceil(n / 2), m: 50 } : { wdh: n, m: 25 });    // kurze Strecke nie unter einer Bahn
+      const noch = SW.UEBUNGEN.filter((u) => !geht(u.id)).map((u) => u.id);
+      add("ein", "Einschwimmen", locker(kurz ? 200 : lang ? 400 : 300, 30, "Locker einschwimmen, Kraul", `Locker ${stilName}`, 1 / 3));
+      if (SW.FORM_STUFE[art] === "hart" || art === "tempo_int" || art === "tempo_flossen") add("steig", "Steigerungen", [{ wdh: 4, m: kurzS, zone: "z3", pause_s: 20, text: "Steigerungen von locker bis zügig", uebung: "steigerung" }]);
+      else {
+        const ids = (art === "tempo_atmung" ? ["atmung2", "atmung3"].filter((id) => !noch.includes(id)) : SW.uebungenDerWoche(rot, 2, noch)).slice(0, 2);
+        if (ids.length) add("technik", "Technikübungen", ids.map((id) => drill(id, 2)));
+      }
+      const aus = locker(kurz ? 100 : 200, 0, "Locker ausschwimmen, Kraul", `Locker ${stilName} ausschwimmen`, 1 / 2).map((t) => Object.assign({ stil: "kraul" }, t));
+      const dauerBloecke = (L) => L.reduce((s, b) => s + b.teile.reduce((x, t) => x + (teil(Object.assign({ stil: "kraul" }, t), pace).dauer_s || 0), 0), 0);
+      const fix = dauerBloecke(B) + aus.reduce((x, t) => x + teil(t, pace).dauer_s, 0);
+      const rest = isNum(ref) ? T - fix : null;
+      // Hilfsmittel eines Teils: nur vorhandene; Pullbuoy/Flossen «nötig» (Garmin-Gerät), Paddles bei Kraft nötig, sonst freiwillig
+      const mit = (list, frei) => ({ hilfsmittel: list.filter(hat), frei: (frei || []).filter(hat) });
+      const pull = (wdh, m, zone, pause, text, paddlesNoetig) => {
+        const pb = hat("pullbuoy"), pa = hat("paddles");
+        const hm = (pb ? ["pullbuoy"] : []).concat(paddlesNoetig && pa ? ["paddles"] : []), frei = !paddlesNoetig && pb && pa ? ["paddles"] : [];
+        return Object.assign({ wdh, m, zone, pause_s: pause, text: pb ? text : text.replace(/^Pull/, "Kraul"), uebung: pb ? "pull" : null, hilfsmittel: hm, frei }, pb ? {} : { hilfsmittel: [], frei: [] });
+      };
+      const flossen = (t, plus) => Object.assign(t, mit(["flossen"]), hat("flossen") ? { tempo_plus: plus, text: t.text } : { text: t.text.replace(/^Mit Flossen: /, "").replace(/ \(Flossen\)$/, "") });
+      const m100 = anf ? 50 : 100, m200 = anf ? 100 : 200;
+      const PLAN = {
+        armkraft: (k) => [{ id: "serie1", titel: "Pull mit Paddles", teile: [pull(1 + k, m200, "z2", anf ? 30 : 20, "Pull: lang und kräftig ziehen, Ellbogen oben", false)] },
+          { id: "serie2", titel: "Zuggefühl", teile: [{ wdh: 4, m: kurzS, zone: "z2", pause_s: 15, text: "Kraul ohne Hilfsmittel: das Zuggefühl aus dem Pull mitnehmen" }] }],
+        armpower: (k) => [{ id: "serie1", titel: "Pull ruhig", teile: [pull(1 + Math.ceil(k / 2), m200, "z2", 20, "Pull: ruhig und gleichmässig", true)] },
+          { id: "serie2", titel: "Power", teile: [Object.assign(sp(6), { zone: "z3", pause_s: 30, text: "Power: wenige, kräftige Züge, zügig, mit Paddles" }, mit(["paddles"]))] },
+          { id: "serie3", titel: "Kraul locker", teile: [{ wdh: 2 + Math.floor(k / 2), m: m100, zone: "z2", pause_s: 15, text: "Kraul ohne Hilfsmittel, ruhig und lang" }] }],
+        ausdauer: (k) => [{ id: "serie1", titel: "Lange Wiederholungen", teile: [{ wdh: 1 + k, m: anf ? 200 : T >= 75 * 60 ? 800 : T >= 55 * 60 ? 600 : 400, zone: "z2", pause_s: anf ? 30 : 20,
+            text: "Lang und gleichmässig, Atmung alle 3 Züge, Länge für Länge gleich schnell" }] }, { id: "serie2", titel: "Schluss zügig", teile: [{ wdh: 1, m: anf ? 100 : 200, zone: "z3", pause_s: 0, text: "Die letzten Meter etwas zügiger" }] }],
+        tempo_atmung: (k) => [{ id: "serie1", titel: "Tempo mit Atmung", teile: [{ wdh: 2 + k, m: m100, zone: "z3", pause_s: 15, text: "Zügig, Atmung alle 3 Züge, nach jeder Länge die Seite wechseln" }] },
+          { id: "serie2", titel: "Atmung dichter", teile: [{ wdh: 4, m: kurzS, zone: "z3", pause_s: 15, text: "Atmung alle 2 Züge, Tempo halten" }] }],
+        tempo_flossen: (k) => [{ id: "serie1", titel: "Tempo mit Flossen", teile: [flossen({ wdh: 2 + k, m: m100, zone: "z3", pause_s: 20, text: "Mit Flossen: Beinschlag aus der Hüfte, das Tempo kommt aus den Beinen" }, -4)] },
+          { id: "serie2", titel: "Tempo ohne Flossen", teile: [{ wdh: 4, m: kurzS, zone: "z3", pause_s: 15, text: "Ohne Flossen: den Beinschlag und das Tempo halten" }] }],
+        tempo_int: (k) => [{ id: "serie1", titel: "Tempo 100er", teile: [{ wdh: 1 + Math.ceil(k / 2), m: m100, zone: "z3", pause_s: 15, text: "Zügig und gleichmässig, jede Wiederholung gleich schnell" }] },
+          { id: "serie2", titel: "Tempo 50er", teile: [{ wdh: 2 + k, m: kurzS, zone: "z3", pause_s: 10, text: "Kurz und zügig, nicht schneller starten als enden" }] },
+          { id: "serie3", titel: "Tempo 100er zum Schluss", teile: [{ wdh: 1 + Math.ceil(k / 2), m: m100, zone: "z3", pause_s: 15, text: "Zügig, die Technik halten, wenn es müde wird" }] }],
+        hit: (k) => [{ id: "serie1", titel: "HIT 50er", teile: [{ wdh: 3 + k, m: kurzS, zone: "z5", pause_s: anf ? 40 : 20, text: "Schnell (RPE 8), volle Konzentration auf den Zug" }] },
+          { id: "serie2", titel: "Erholung", teile: [{ wdh: 1, m: m200, zone: "z1", pause_s: 30, text: "Locker, Kraul" }] },
+          { id: "serie3", titel: "HIT 100er", teile: [{ wdh: 1 + Math.floor(k / 2), m: m100, zone: "z5", pause_s: anf ? 45 : 30, text: "Schnell, gleichmässig, nicht einbrechen" }] }],
+        hit_flossen: (k) => [{ id: "serie1", titel: "HIT mit Flossen", teile: [flossen({ wdh: 4 + 2 * k, m: kurzS, zone: "z5", pause_s: anf ? 40 : 25, text: "Mit Flossen: schnell, hohe Zugfrequenz, Beine tragen" }, -4)] },
+          { id: "serie2", titel: "Erholung", teile: [{ wdh: 1, m: m200, zone: "z1", pause_s: 30, text: "Locker, Kraul" }] },
+          { id: "serie3", titel: "HIT 100er ohne Flossen", teile: [{ wdh: 2 + Math.floor(k / 2), m: m100, zone: "z5", pause_s: anf ? 45 : 30, text: "Ohne Flossen: schnell, die Beinaktivität aus den Flossen behalten" }] }],
+        kraft_power: (k) => [{ id: "serie1", titel: "Sprint mit Paddles", teile: [Object.assign(sp(4 + 2 * k), { zone: "z5", pause_s: 40, text: "Sprint mit Paddles: wenige, kräftige Züge" }, mit(["paddles"]))] },
+          { id: "serie2", titel: "Pull kräftig", teile: [pull(2 + k, m100, "z3", 20, "Pull: kräftiger Zug, ganzer Arm", true)] },
+          { id: "serie3", titel: "Sprint ohne Hilfsmittel", teile: [Object.assign(sp(4 + k), { zone: "z5", pause_s: 40, text: "Sprint ohne Hilfsmittel: die Kraft in die Frequenz übersetzen" })] }],
+        vo2_int: (k) => [{ id: "serie1", titel: "VO2max 200er", teile: [{ wdh: 2 + Math.floor(k / 2), m: m200, zone: "z5", pause_s: anf ? 60 : 40, text: "Schnell und gleichmässig, die letzten 50 m nicht einbrechen" }] },
+          { id: "serie2", titel: "Erholung", teile: [{ wdh: 1, m: m200, zone: "z1", pause_s: 30, text: "Locker, Kraul" }] },
+          { id: "serie3", titel: "VO2max 50er", teile: [{ wdh: 2 + k, m: kurzS, zone: "z5", pause_s: anf ? 40 : 20, text: "Schnell (RPE 8–9), kurze Pausen" }] }],
+      };
+      const plan = PLAN[art], KMAX = SW.FORM_KMAX[art];
+      const groesse = (L) => dauerBloecke(L.map((b) => ({ teile: b.teile.map((t) => Object.assign({ stil: "kraul" }, t)) })));
+      let k = 1;
+      if (isNum(rest)) { for (let i = KMAX; i >= 1; i--) if (groesse(plan(i)) <= rest) { k = i; break; } }
+      else k = Math.max(1, Math.min(KMAX, Math.round((T / 60 - 25) / 6) + 1));
+      for (const b of plan(k)) add(b.id, b.titel, b.teile);
+      // bleibt mehr als ein Satz übrig (harte Formen sind nach oben begrenzt), füllt eine lockere Kraul-Serie die Zeit
+      const uebrig = isNum(rest) ? rest - groesse(plan(k)) : 0, rep = isNum(ref) ? m200 / 100 * (css ? css + 20 : ref) + 20 : null;
+      if (isNum(rep) && uebrig >= rep) add("serie9", "Locker dazu", [{ wdh: Math.min(8, Math.floor(uebrig / rep)), m: m200, zone: "z2", pause_s: 20, text: "Kraul ruhig und gleichmässig, auf die Übungen achten" }]);
+      add("aus", "Ausschwimmen", aus);
     } else {
       const lang = T >= 55 * 60, kurz = T < 35 * 60;
       // Beine-Block: mit Brett, sonst in Seitlage mit Flossen, ohne beides keiner; die Übung des Blocks kommt nicht nochmals unter den Technikübungen
@@ -423,7 +492,9 @@
       if (b.id === "ein") L.push(`Einschwimmen ${nm(sum(b))} m`);
       else if (b.id === "aus") L.push(`Ausschwimmen ${nm(sum(b))} m`);
       else if (b.id === "technik" || b.id === "technik2") L.push(`${b.titel}: ${b.teile.map((t) => t.text).filter(Boolean).join(", ")}`);
-      else if (b.id === "haupt") for (const t of b.teile) L.push(serie(t, t.zone === "css" ? `im CSS-Tempo${t.tempo ? ` (${t.tempo}/100 m)` : ""}` : `ruhig${t.tempo ? ` (${t.tempo}/100 m)` : ""}`));
+      // V9.99.126: t.tempo trägt «/100 m» schon (vorher stand «1:35/100 m/100 m»)
+      else if (b.id === "haupt") for (const t of b.teile) L.push(serie(t, t.zone === "css" ? `im CSS-Tempo${t.tempo ? ` (${t.tempo})` : ""}` : `ruhig${t.tempo ? ` (${t.tempo})` : ""}`));
+      else if (/^serie/.test(b.id)) for (const t of b.teile) L.push(`${(t.wdh || 1) > 1 ? `${t.wdh} × ` : ""}${nm(t.m)} m – ${t.text}${t.tempo && (t.zone === "z3" || t.zone === "z5") ? ` (${t.tempo})` : ""}${t.pause_s ? `, ${t.pause_s} s Pause` : ""}`);
       else for (const t of b.teile) L.push(serie(t, String(t.text || b.titel).replace(/^./, (c) => c.toLowerCase())));
     }
     return L;
@@ -431,7 +502,13 @@
   /** Ablauf als Sätze für den Coach-Text («Einschwimmen 400 m. 9 × 100 m im CSS-Tempo (1:25/100 m), 15 s Pause. …»). */
   SW.ablaufSatz = function (S) { const z = SW.ablaufZeilen(S); return z.length ? z.map((x) => (/[.!?]$/.test(x) ? x : x + ".")).join(" ") : ""; };
   /** Baustein-ID des Wochenvorschlags → Art der Schwimm-Einheit. */
-  SW.artVon = (id) => ({ schwimm_locker: "locker", schwimm_css: "css", schwimm_css_200: "css", schwimm_css_300: "css", test_css: "test", schwimm_kurs: "kurs" }[id] || "locker");
+  /** schwimmeinheit-1.5: die zehn neuen Formen (Art = Schlüssel in SW.einheit), je Stufe und höchste Serien-Stufe (14 Stufen = sehr lange Einheit; harte Formen sind früher am Ende, den Rest füllt eine lockere Serie). */
+  SW.FORMEN = ["armkraft", "armpower", "ausdauer", "tempo_atmung", "tempo_flossen", "tempo_int", "hit", "hit_flossen", "kraft_power", "vo2_int"];
+  SW.FORM_STUFE = { armkraft: "grundlage", armpower: "grundlage", ausdauer: "grundlage", tempo_atmung: "tempo", tempo_flossen: "tempo", tempo_int: "tempo", hit: "hart", hit_flossen: "hart", kraft_power: "hart", vo2_int: "hart" };
+  SW.FORM_KMAX = { armkraft: 14, armpower: 14, ausdauer: 9, tempo_atmung: 10, tempo_flossen: 10, tempo_int: 8, hit: 7, hit_flossen: 4, kraft_power: 6, vo2_int: 6 };
+  SW.artVon = (id) => ({ schwimm_locker: "locker", schwimm_css: "css", schwimm_css_200: "css", schwimm_css_300: "css", test_css: "test", schwimm_kurs: "kurs",
+    schwimm_armkraft: "armkraft", schwimm_armpower: "armpower", schwimm_ausdauer: "ausdauer", schwimm_tempo_atmung: "tempo_atmung", schwimm_tempo_flossen: "tempo_flossen", schwimm_tempo_int: "tempo_int",
+    schwimm_hit: "hit", schwimm_hit_flossen: "hit_flossen", schwimm_kraft_power: "kraft_power", schwimm_vo2_int: "vo2_int" }[id] || "locker");
   /** V8.4 abwechslung-1.0: Strecke der CSS-Wiederholungen je Form (100 m Vergleichseinheit, 200 m, 300 m). */
   SW.cssStrecke = (id) => ({ schwimm_css_200: 200, schwimm_css_300: 300 }[id] || null);
   /** Bahnen-Text: 25 m im 50-m-Becken = ½ L, 12,5 m = ¼ L, 100 m = 2 L. */

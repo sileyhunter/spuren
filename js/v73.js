@@ -209,7 +209,7 @@
   };
 
   /* ---------------- Schwimm-Einheit (schwimmeinheit-1.0) → Baum ---------------- */
-  const SW_KEY = { z1: "z1", z2: "z2", z3: "z3", css: "css", tech: "z2", max: "test" };
+  const SW_KEY = { z1: "z1", z2: "z2", z3: "z3", css: "css", z5: "vo2", tech: "z2", max: "test" };
   function swSchritte(t, pool, stil) {
     const L = [];
     const bahnen = (m) => V73.bahnenText(m / (pool || 25));                    // «¼ L», «½ L», «1½ L», «6 L»
