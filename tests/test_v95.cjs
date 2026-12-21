@@ -195,15 +195,17 @@ test("Zeit als Ziel nicht: aus (Erholung, Rennen, Taper, Neu), feste Tage, eigen
 });
 
 /* ---------------- Abnahme mit dem Simulator ---------------- */
+// V9.99.118 grundlage-rotation-1.0: die lockere Rad-Einheit am Mittwoch ist je nach Woche «Grundlage», «FatMax Intervalle» oder «Grundlage (Z1)»
+const RAD_MI = /^rad_(locker|fatmax_int|z1)$/;
 test("Abnahme W4 Zeit als Ziel (Simulator): Tag mit viel Zeit → längste lockere Einheit länger, nie über seine Zeit, Wochenlast ≤ Korridor; zurück = Ausgangswoche", async () => {
   const sim = await neu(), U = sim.win.V66UI;
   assert.equal(await eng(sim), null);
-  const k0 = K(sim), start = zeig(sim), mi0 = plan(sim, w(2)).find((x) => x.id === "rad_locker");
+  const k0 = K(sim), start = zeig(sim), mi0 = plan(sim, w(2)).find((x) => RAD_MI.test(x.id));
   assert.ok(k0.ziel && k0.ziel.tlMax > 0 && !k0.ziel.aus, JSON.stringify(k0.ziel && { aus: k0.ziel.aus, tlMax: k0.ziel.tlMax }));
   assert.ok(tlPlan(sim) < k0.ziel.tlMax, `Platz im Korridor (${tlPlan(sim)} < ${k0.ziel.tlMax})`);
   const nVf = (sim.D.plan_verfuegbarkeit || []).length + ((sim.S.inbox.data || {}).verfuegbarkeit || []).length;
   assert.equal(await planen(sim, { vf: [vf(sim, w(2), 180)] }), null);
-  const mi = plan(sim, w(2)), rad = mi.find((x) => x.id === "rad_locker");
+  const mi = plan(sim, w(2)), rad = mi.find((x) => RAD_MI.test(x.id));
   assert.ok(rad.dauer > mi0.dauer, `Mittwoch: Rad länger (${mi0.dauer} → ${rad.dauer})`);
   assert.ok(summe(mi) <= 180, "nie über die Zeit des Tages");
   assert.ok(tlPlan(sim) <= K(sim).ziel.tlMax, `Wochenlast ${tlPlan(sim)} ≤ Obergrenze ${K(sim).ziel.tlMax}`);

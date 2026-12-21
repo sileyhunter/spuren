@@ -67,7 +67,7 @@ test("Z1-Vorlage verlängert und ersetzt wie bisher: bleibt Z1, die Tagesform fa
   assert.match(R("js/v66.js"), /z1: e\.z1 === true/, "Verlängern gibt das Z1-Flag weiter");
 });
 
-test("Die Wochenplanung wählt Z1 nie von selbst (alle Modelle, alle Phasen)", () => {
+test("Die Wochenplanung wählt Z1 nur in der Grundlage-Rotation (Rad Mittwoch, Lauf Freitag, V9.99.118); ohne Abwechslung nie, nie in Erholungs- und Taperwochen", () => {
   for (const modell of Object.keys(V64.MODELLE).filter((k) => !V64.MODELLE[k].teile)) {
     for (const phase of ["Grundlage", "Aufbau", "Spezifisch", "Taper"]) {
       for (const stunden of [6, 10, 14]) {
@@ -76,10 +76,26 @@ test("Die Wochenplanung wählt Z1 nie von selbst (alle Modelle, alle Phasen)", (
       }
     }
   }
-  const quelle = ["js/v64.js", "js/v66.js", "js/v74.js", "js/v83.js", "js/v75.js"].map(R).join("\n");
-  const zeilen = quelle.split("\n").filter((z) => /["']rad_z1["']|["']lauf_z1["']/.test(z));
-  assert.equal(zeilen.length, 1, "die IDs stehen nur als Schlüssel (ohne Anführungszeichen) in den Tabellen, nie in einer Auswahlliste; einzige Ausnahme ist das Z1-Flag in V64.einheit");
-  assert.match(zeilen[0], /e\.z1 = true/);
+  let nZ1 = 0;
+  for (const modell of Object.keys(V64.MODELLE).filter((k) => !V64.MODELLE[k].teile)) {
+    for (const phase of ["Grundlage", "Aufbau", "Wettkampfspezifisch", "Taper"]) {
+      for (const stunden of [6, 10, 14]) {
+        for (let k = 0; k < 10; k++) {
+          const woche = new Date(Date.parse("2026-11-16") + 7 * k * 864e5).toISOString().slice(0, 10), erholung = k % 4 === 3;
+          const w = V64.woche({ woche, phase, stunden, modell, abwechslung: true, erholung });
+          for (const t of w.tage) for (const e of t.einheiten) {
+            if (!/_z1$/.test(e.id)) continue;
+            nZ1++;
+            assert.ok(!erholung && phase !== "Taper", `Z1 in Erholungs- oder Taperwoche: ${modell} ${phase} ${woche}`);
+            assert.equal(t.wt, e.id === "rad_z1" ? "Mi" : "Fr", `${e.id} am ${t.wt}`);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(nZ1 > 0, "die Rotation setzt Z1 tatsächlich");
+  const quelle = ["js/v74.js", "js/v83.js", "js/v75.js"].map(R).join("\n");
+  assert.ok(!/["']rad_z1["']|["']lauf_z1["']/.test(quelle), "Coach, Verfügbarkeit und Krankheit kennen die Z1-Vorlagen nicht als Auswahl");
 });
 
 test("Der Coach-Anlass «Tagesform» bleibt: Z1-Fassung von rad_locker wie bisher", () => {

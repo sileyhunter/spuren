@@ -514,7 +514,8 @@
     // Rad: etwas länger (Z1 ermüdet pro Minute weniger); Laufen: gleich lang (Sehnen und Muskeln tragen beim Laufen mehr Stoss, der Gewinn liegt im Tempo, nicht in Minuten).
     // Die harten Einheiten bleiben im Plan (sie sind der Reiz); nie, wenn die Ampel schon locker gemacht hat, nie über die Zeit laut Verfügbarkeit.
     const GANG = { rad_locker: { sport: "rad", art: "locker" }, rad_lang: { sport: "rad", art: "lang" }, lauf_locker: { sport: "lauf", art: "locker" },
-      lauf_lang: { sport: "lauf", art: "lang" }, lauf_fatmax: { sport: "lauf", art: "locker" } };
+      lauf_lang: { sport: "lauf", art: "lang" }, lauf_fatmax: { sport: "lauf", art: "locker" },
+      lauf_fatmax_int: { sport: "lauf", art: "locker" }, rad_fatmax: { sport: "rad", art: "locker" }, rad_fatmax_int: { sport: "rad", art: "locker" }, rad_fatmax_pyr: { sport: "rad", art: "locker" } };   // V9.99.118 grundlage-rotation-1.0
     const TW = L.readiness ? TF.wert(L.readiness) : null;
     out.tagesform = TW;
     out.geprueft.push(TW ? `Tagesform heute: ${TW.wort}` : "Tagesform nicht berechenbar");

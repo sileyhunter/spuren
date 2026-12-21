@@ -356,9 +356,11 @@
         const L = liste(a.date), i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
         if (L[i].gesperrt && !hand) { f = GESPERRT_E; break; }
         if (L[i].quelle === "bibliothek") { f = "Dauer wie im Enduco-Workout"; break; }
-        const B = V66.bereich(L[i].vorlage); if (!B || B.fest) { f = "feste Dauer"; break; }
+        let vor = L[i].vorlage, B = V66.bereich(vor); if (!B || B.fest) { f = "feste Dauer"; break; }
+        // V9.99.118 grundlage-rotation-1.0: eine Form der Grundlage, die du unter ihre Mindestdauer kürzt (FatMax-Intervalle unter 1 h …), wird die einfache lockere Einheit derselben Sportart – kein Fehler
+        if (isNum(a.dauer) && a.dauer < B.min && GRUND_BASIS[vor]) { const B2 = V66.bereich(GRUND_BASIS[vor]); if (B2 && a.dauer >= B2.min && a.dauer <= B2.max) { vor = GRUND_BASIS[vor]; B = B2; } }
         if (!isNum(a.dauer) || a.dauer < B.min || a.dauer > B.max) { f = `Dauer ${ZEIT.min(B.min)}–${ZEIT.min(B.max)}`; break; }
-        L[i] = Object.assign({}, L[i], { dauer: a.dauer, quelle: L[i].quelle === "vorschlag" ? "eigen" : L[i].quelle });
+        L[i] = Object.assign({}, L[i], { vorlage: vor, dauer: a.dauer, quelle: L[i].quelle === "vorschlag" ? "eigen" : L[i].quelle });
         break;
       }
       case "verschieben": {
@@ -606,8 +608,11 @@
   const TAG_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const wtK = (iso) => TAGW[V66.wtNr(iso) - 1];
   /** Kürzeste sinnvolle Dauer: lockere und lange Einheiten bis zur kürzesten Vorlage, Schlüsseleinheiten in der kurzen Fassung. */
+  // V9.99.118 grundlage-rotation-1.0: eine Form der Grundlage (FatMax-Intervalle, FatMax beim Laufen, Z1), die unter ihre Mindestdauer gekürzt werden müsste, wird zur einfachen lockeren Einheit derselben
+  // Sportart (Mindestdauer 30 bzw. 20 min) – sie entfällt nicht, nur weil die Form mehr Zeit braucht. Gilt nur für Vorschläge, nie für Einheiten, die du selbst gewählt hast.
+  const GRUND_BASIS = { rad_fatmax_int: "rad_locker", rad_z1: "rad_locker", lauf_fatmax_int: "lauf_locker", lauf_fatmax: "lauf_locker", lauf_z1: "lauf_locker" };
   function minDauer(e) {
-    const B = V66.bereich(e.vorlage || e.id);
+    const id0 = e.vorlage || e.id, B = V66.bereich(GRUND_BASIS[id0] && !istEigen(e) ? GRUND_BASIS[id0] : id0);
     if (!B || B.fest || istEigen(e)) return e.dauer;
     if (e.art === "schluessel") return Math.min(e.dauer, V64.einheit(e.id, { kurz: true }).dauer);
     // V9.11 tagesregel-1.0: eine lange Einheit bleibt lang – nicht unter drei Viertel ihrer Dauer (Aufnahme 22:36: «Lange Ausfahrt» von 3:40 auf 1:30 gekürzt)
@@ -616,12 +621,14 @@
   }
   /** Einheit kürzer neu bauen (gleiche Vorlage, Merkmale bleiben); null, wenn das nicht geht. */
   function kuerzer(e, d, o) {
-    const b = V64.BAUSTEINE[e.id]; if (!b || b.fix || istEigen(e)) return null;
+    const Bf = V66.bereich(e.vorlage || e.id), id = GRUND_BASIS[e.id] && !istEigen(e) && Bf && d < Bf.min ? GRUND_BASIS[e.id] : e.id;      // grundlage-rotation-1.0: unter der Mindestdauer der Form → einfache lockere Einheit
+    const b = V64.BAUSTEINE[id]; if (!b || b.fix || istEigen(e)) return null;
     let n;
-    if (b.art === "schluessel") { n = V64.einheit(e.id, Object.assign({}, o, { kurz: true })); if (!n || n.dauer > d) return null; }
-    else n = V64.einheit(e.id, Object.assign({}, o, { d: Math.max(5, Math.floor(d / 5) * 5) }));
+    if (b.art === "schluessel") { n = V64.einheit(id, Object.assign({}, o, { kurz: true })); if (!n || n.dauer > d) return null; }
+    else n = V64.einheit(id, Object.assign({}, o, { d: Math.max(5, Math.floor(d / 5) * 5) }));
     if (!n) return null;
     for (const k of ["check", "gekappt", "uid", "quelle", "vorlage", "drinnen", "vorTest", "spec", "statt"]) if (e[k] != null) n[k] = e[k];
+    if (id !== e.id && e.vorlage != null) n.vorlage = id;
     if (e.check) n.ablauf = n.ablauf.concat((e.ablauf || []).filter((x) => /Kurzcheck/.test(x)));
     if (e.drinnen && !/drinnen/.test(n.titel)) n.titel += " (drinnen)";
     return n;
@@ -1667,7 +1674,7 @@
   V66.ZIEL = { spanne: 0.075, toleranz: 0.1, maxDicht: 2, block: 10, pause: 5, anteil: 1 / 3, bloecke: { rad: 4, lauf: 3 }, zusatzAb: 45, schritt: 5, ueber: 15 };
   const DICHT_TITEL = { rad_locker: "Grundlage mit Tempo", rad_lang: "Lange Ausfahrt mit Tempo", lauf_locker: "Lauf locker mit Tempo", lauf_lang: "Langer Lauf mit Tempo" };
   /** Zeit als Ziel verlängert nur diese Vorlagen (lockeres Rad und Schwimmen; Laufen nicht – siehe plan.md; Renntempo-Varianten nicht, ihre Blöcke wüchsen mit). */
-  const LAENGER = new Set(["rad_locker", "rad_lang", "schwimm_locker"]);
+  const LAENGER = new Set(["rad_locker", "rad_lang", "schwimm_locker", "rad_fatmax_int", "rad_z1"]);      // V9.99.118: auch die Formen der Grundlage-Rotation am Mittwoch
   const ZUSATZ = { rad: "rad_locker", schwimm: "schwimm_locker", lauf: "lauf_locker" };
   const SPW_Z = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   const zaehltZ = (e) => !!e && (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen");

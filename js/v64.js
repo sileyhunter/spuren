@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -215,7 +215,7 @@
       zweck: "Lange Wiederholungen ruhig und sauber: Grundlage und Technik unter leichter Ermüdung.",
       teile: (o) => [["z2", o.d]], ablauf: (o) => ["lange Wiederholungen (300–400 m), 20–30 s Pause", isNum(o.css_s) ? `Tempo deutlich langsamer als CSS, etwa ${mmss(o.css_s + 8)}–${mmss(o.css_s + 12)}/100 m (CSS + 8–12 s, Annahme)` : "Tempo locker, nach Gefühl"] },
     /* V9.18.0 intensitaet-stufen-1.0: FatMax (obere Hälfte von Z2) und Sweet Spot (oberes Drittel von Z3, Abschnittsart z3o) als eigene Stufen in «Training planen».
-       Namen wie in den enduco-Einheiten, Aufbau und Texte eigen; die Zeiten richten sich nach der gewählten Dauer. Die automatische Wochenplanung wählt sie nicht von selbst. */
+       Namen wie in den enduco-Einheiten, Aufbau und Texte eigen; die Zeiten richten sich nach der gewählten Dauer. Seit V9.99.118 wechselt die Wochenplanung unter der Woche zwischen FatMax gleichmässig, FatMax Intervalle und Z1 (grundlage-rotation-1.0, V64.GRUND_REIHE); die Pyramide wählt sie nicht von selbst. */
     rad_fatmax: { sport: "rad", titel: "FatMax", art: "locker", wissen: "zonen", quellen: ["seiler2010"],
       zweck: "Lange gleichmässige Fahrt im oberen Teil von Z2, nahe an LT1: viel Zeit dort, wo der Körper viel Fett verbrennt, und trotzdem gut erholbar.",
       teile: (o) => [["z1", 5], ["z2", 5], ["fatmax", Math.max(10, o.d - 15)], ["z1", 5]],
@@ -232,7 +232,7 @@
       teile(o) { const f = this.form(o); return [["z1", 5], ["z2", 5]].concat(wdh(2, [["fatmax", f.A], ["z3", f.B], ["fatmax", f.A]], [["z2", 10]]), [["z2", 5 + f.rest], ["z1", 5]]); },
       ablauf(o) { const f = this.form(o); return ["5 min einrollen, 5 min Z2", `2 × (${f.A} min FatMax, ${f.B} min Tempo (Z3), ${f.A} min FatMax), 10 min Z2 dazwischen`, "locker ausfahren"]; } },
     /* V9.61.0 z1-stufe-1.0 (Silas 5.12.2026: «eine Z1-Einheit gibt es nicht»): Z1 als eigene Stufe in «Training planen». Gleicher Aufbau wie die Fassung, die die Tagesform setzt
-       (Abschnittsart z1b: Rad 80–100 % der Z1-Obergrenze, Laufen Beginn Z2 bis 30 s/km langsamer; Titel wie dort). Die Wochenplanung wählt sie nicht von selbst. */
+       (Abschnittsart z1b: Rad 80–100 % der Z1-Obergrenze, Laufen Beginn Z2 bis 30 s/km langsamer; Titel wie dort). Seit V9.99.118 setzt die Wochenplanung sie in der Grundlage-Rotation (Rad Mittwoch, Lauf Freitag), sonst nicht von selbst. */
     rad_z1: { sport: "rad", titel: "Grundlage (Z1)", art: "locker", wissen: "zonen", quellen: ["seiler2010"],
       zweck: "Sehr locker und gleichmässig im oberen Z1: die Beine spüren kaum etwas, der Körper erholt sich dabei weiter. Für müde Tage, nach harten Einheiten und vor einem Intervalltag.",
       teile: (o) => [["z1", 5], ["z1b", Math.max(5, o.d - 5)]],
@@ -411,6 +411,27 @@
     const nr = slot === 0 ? 0 : 1 + ((slot - 1) % (F.length - 1));
     return { id: F[nr], nr, n: F.length, vergleich: nr === 0, familie: f };
   };
+  /* ---------------- Rotation der Grundlage (grundlage-rotation-1.0, V9.99.118) ----------------
+   Silas 21.12.2026: «bei der Webseite gibt es fast einfach nur Grundlagen locker … Fettmax-Pyramiden, Fettmax-Blöcke, Z1 lockere Läufe». Die Vorlagen gab es seit V9.18/V9.19/V9.61, die Wochenplanung
+   wählte sie aber nie (nur die FatMax-Fahrt am Mittwoch). Jetzt wechselt die Form der beiden lockeren Einheiten unter der Woche (Rad Mittwoch, Lauf Freitag) in einer Fünfwochen-Reihe ab
+   V64.GRUND_START (fünf, weil die Erholungswoche alle vier Wochen kommt – so fällt keine Form dauernd in sie): Rad FatMax gleichmässig + Lauf Z1 · Rad FatMax-Intervalle + Lauf FatMax gleichmässig ·
+   Rad FatMax gleichmässig + Lauf FatMax-Intervalle · Rad Z1 + Lauf locker (breites Z2) · Rad FatMax-Intervalle + Lauf locker. Höchstens eine strukturierte Grundlage je Woche, nie in Erholungs-, Taper-, Lager- und Rückkehrwochen, nie nach einer Laufpause; alles bleibt «locker» (Art locker,
+   keine Schlüsseleinheit). Der Mittwoch liegt zwischen der Schlüsseleinheit am Dienstag (Lauf) und am Donnerstag (Rad), der Freitag danach: dort passt Z1 am besten, darum steht Z1 in der Reihe.
+   Die FatMax-Pyramide kommt bewusst NICHT von selbst: ihre Tempo-Mitte (Z3) gehört nicht zwischen zwei harte Tage (Hart-leicht-Regel); sie bleibt im Blatt «Training planen» wählbar.
+   Die lange Ausfahrt und der lange Lauf bleiben breites Z2. Eigene Festlegung, nicht aus einer Studie. Nur im Triathlon-Plan (nicht in den Plänen «nur Rad» oder «nur Lauf»). */
+  V64.GRUND_START = "2026-01-05";                                    // Montag, ab dem die Reihe zählt (wie V64.FORM_START; eigene Konstante, damit sich die beiden Reihen unabhängig verschieben lassen)
+  V64.GRUND_REIHE = [{ rad: "fatmax", lauf: "z1" }, { rad: "int", lauf: "fatmax" }, { rad: "fatmax", lauf: "int" }, { rad: "z1", lauf: "locker" }, { rad: "int", lauf: "locker" }];
+  V64.GRUND_GRENZE = { rad_fatmax_int: [60, 300], rad_z1: [30, 120], lauf_fatmax_int: [60, 150], lauf_fatmax: [30, 150], lauf_z1: [30, 60] };   // Minuten, wie die Vorlagen-Bereiche in js/v66.js
+  /** Form der lockeren Einheit unter der Woche → null (wie bisher: Rad FatMax gleichmässig am Mittwoch, Lauf locker) oder { form, id }. opt = { aktiv }. */
+  V64.grundFuer = function (sport, woche, d, opt) {
+    if (!(opt && opt.aktiv) || !isNum(d) || (sport !== "rad" && sport !== "lauf")) return null;
+    const k = Math.round((T(montag(woche)) - T(V64.GRUND_START)) / 6048e5), slot = ((k % V64.GRUND_REIHE.length) + V64.GRUND_REIHE.length) % V64.GRUND_REIHE.length, G = V64.GRUND_GRENZE;
+    const passt = (id) => d >= G[id][0] && d <= G[id][1];
+    const w = V64.GRUND_REIHE[slot][sport];
+    if (sport === "rad") return w === "int" && passt("rad_fatmax_int") ? { form: "int", id: "rad_fatmax_int" } : w === "z1" && passt("rad_z1") ? { form: "z1", id: "rad_z1" } : null;
+    if (w === "int") return passt("lauf_fatmax_int") ? { form: "int", id: "lauf_fatmax_int" } : passt("lauf_fatmax") ? { form: "fatmax", id: "lauf_fatmax" } : null;
+    return w === "fatmax" && passt("lauf_fatmax") ? { form: "fatmax", id: "lauf_fatmax" } : w === "z1" && passt("lauf_z1") ? { form: "z1", id: "lauf_z1" } : null;
+  };
   for (const F of Object.values(V64.FAMILIEN)) for (const id of F.slice(1)) {                // Varianten erben Stufe und Ersatz der Vergleichseinheit
     if (V64.STUFE_BAUSTEIN[F[0]]) V64.STUFE_BAUSTEIN[id] = V64.STUFE_BAUSTEIN[F[0]];
     if (V64.ERSATZ[F[0]]) V64.ERSATZ[id] = V64.ERSATZ[F[0]];
@@ -554,7 +575,7 @@
     // V9.52.0 z1-gang-1.0: Grundlage bzw. lange Ausfahrt gleichmässig im oberen Z1 (Abschnittsart z1b, z. B. Z1 bis 150 W → 120–150 W) statt Z2/FatMax – von der Seite gesetzt, wenn die
     // Tagesform es verlangt (Coach-Anlass «gang»); die Vorlage bleibt «rad_locker» bzw. «rad_lang», damit Verlängern, Coach und Ersatz sie weiter kennen
     // V9.54.0 z1-lauf-1.0: dasselbe beim Laufen (lauf_locker, lauf_lang, lauf_fatmax): oberes Z1-Band, Puls bis zum Beginn von Z2, gleich lang (kein Zuschlag, siehe V64.Z1_LAUF_PLUS)
-    const Z1_ID = { rad_locker: "rad", rad_lang: "rad", lauf_locker: "lauf", lauf_lang: "lauf", lauf_fatmax: "lauf" };
+    const Z1_ID = { rad_locker: "rad", rad_lang: "rad", lauf_locker: "lauf", lauf_lang: "lauf", lauf_fatmax: "lauf", lauf_fatmax_int: "lauf", rad_fatmax: "rad", rad_fatmax_int: "rad", rad_fatmax_pyr: "rad" };   // V9.99.118: auch die Formen der Grundlage-Rotation
     if (oo.z1 === true && Z1_ID[id] && isNum(oo.d) && oo.d >= 30) {
       const rad = Z1_ID[id] === "rad", lang = id === "rad_lang" || id === "lauf_lang", ein = lang ? 10 : 5, d = Math.round(oo.d);
       delete e.fatmax;
@@ -868,7 +889,11 @@
     laufLang = laufMax(add(woche, 6), langId, laufLang);
     let restL = min.lauf - laufK.dauer - laufL - koppel - laufLang;
     if (restL >= 10 && laufL) { const plus = Math.min(restL, 75 - laufL); laufL = r5(laufL + plus); }
-    if (laufL) laufL = laufMax(add(woche, 4), "lauf_locker", laufL);
+    // grundlage-rotation-1.0 (V9.99.118): Form des Freitags-Laufs; die Aufbau-Grenze wird mit der Form gerechnet, die dann läuft (FatMax ist etwas schneller als lockeres Z2)
+    const rotAktiv = !!c.abwechslung && !erh && !taper && !lagerW && !c.krank;
+    const grundL = () => (laufL && !pauseVor(add(woche, 4)) ? V64.grundFuer("lauf", woche, laufL, { aktiv: rotAktiv }) : null);
+    if (laufL) laufL = laufMax(add(woche, 4), (grundL() || { id: "lauf_locker" }).id, laufL);
+    const GL = grundL();
     restL = min.lauf - laufK.dauer - laufL - koppel - laufLang;
     if (restL >= 10) { gemeldet += r5(restL); wenig(`Laufen: ${ZEIT.min(r5(restL))} nicht verteilt (längster Lauf in dieser Phase höchstens ${ZEIT.min(LANG.lauf)}${aufbauGekappt ? "; Aufbau-Grenze" : ""})`); }
     // Schwimmen: Kurs (Di), CSS (Do), locker (So)
@@ -881,15 +906,22 @@
     tag("Di").einheiten.push(laufK, V64.einheit(kursDi ? "schwimm_kurs" : "schwimm_locker", o(sw)));
     // V9.21.0 fatmax-woche-1.0: die lockere Rad-Ausfahrt unter der Woche (mindestens 60 min) hat ihre Hauptstrecke in FatMax (obere Hälfte von Z2, nahe LT1); nicht in Erholungs- und Taperwochen. Gleiche Dauer, zählt weiter als locker.
     const mittwochFatmax = !!radL && radL >= 60 && !erh && !taper;
-    if (radL) tag("Mi").einheiten.push(V64.einheit("rad_locker", o(radL, mittwochFatmax ? { fatmax: true } : null)));
+    // grundlage-rotation-1.0 (V9.99.118): FatMax gleichmässig (wie bisher), FatMax-Intervalle oder Z1 im Wechsel (die Pyramide bleibt bewusst von Hand)
+    const GR = radL ? V64.grundFuer("rad", woche, radL, { aktiv: rotAktiv }) : null;
+    if (radL) tag("Mi").einheiten.push(GR ? V64.einheit(GR.id, o(radL)) : V64.einheit("rad_locker", o(radL, mittwochFatmax ? { fatmax: true } : null)));
     tag("Do").einheiten.push(radK);
     if (N.schwimm >= 2) tag("Do").einheiten.push(erh ? V64.einheit("schwimm_locker", o(sw)) : gewaehlt("schwimm", "schwimm_css", sw));   // B14: Erholung = eine Schlüsseleinheit
-    if (laufL) tag("Fr").einheiten.push(V64.einheit("lauf_locker", o(laufL)));
+    if (laufL) tag("Fr").einheiten.push(V64.einheit(GL ? GL.id : "lauf_locker", o(laufL)));
     tag("Sa").einheiten.push(V64.einheit(M.renntempo && !erh ? "rad_lang_rt" : "rad_lang", o(radLang)));
     if (koppel) tag("Sa").einheiten.push(V64.einheit("lauf_koppel", o(koppel)));
     tag("So").einheiten.push(V64.einheit(pauseVor(add(woche, 6)) ? "lauf_locker" : langId, o(laufLang)));
     if (N.schwimm >= 3) tag("So").einheiten.push(V64.einheit("schwimm_locker", o(sw)));
-    if (mittwochFatmax) hinweise.push("Mittwoch: Rad mit FatMax (oberes Z2, nahe LT1) statt breitem Z2 – gleiche Dauer, zählt weiter als locker");
+    if (GR) hinweise.push(GR.form === "int" ? "Mittwoch: Rad mit FatMax-Intervallen (Blöcke im oberen Z2, dazwischen Z2) – Abwechslung in der Grundlage, zählt als locker"
+      : "Mittwoch: Rad locker im oberen Z1 – Abwechslung in der Grundlage; der Tag liegt zwischen zwei Schlüsseleinheiten, darum ruhig");
+    else if (mittwochFatmax) hinweise.push("Mittwoch: Rad mit FatMax (oberes Z2, nahe LT1) statt breitem Z2 – gleiche Dauer, zählt weiter als locker");
+    if (GL) hinweise.push(GL.form === "int" ? "Freitag: Lauf mit FatMax-Intervallen (Blöcke im oberen Z2 mit kurzen Z2-Pausen) – Abwechslung in der Grundlage, zählt als locker"
+      : GL.form === "fatmax" ? "Freitag: Lauf gleichmässig im FatMax (oberes Z2, nahe LT1) – Abwechslung in der Grundlage, zählt als locker"
+      : "Freitag: Lauf locker im oberen Z1 (Tag nach der Rad-Schlüsseleinheit) – Abwechslung in der Grundlage");
     if (erh) hinweise.push("Erholungswoche: nur eine Schlüsseleinheit (Rad, gekürzt); Laufen und Schwimmen locker");
     }
     const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };

@@ -45,6 +45,8 @@ test("Karte bleibt, wo Silas etwas wissen oder entscheiden muss: «Anpassen» (V
 
 test("Coach-auto: der Umfang-Vorschlag (fehlender Lauf-Umfang nach ausgelassenem Dienstag) wird ohne Zutun angenommen; die Tagesform-Frage bleibt offen", async () => {
   const sim = await neu(W2, 7), di = addDays(W2, 1), mi = addDays(W2, 2);
+  // V9.99.118 grundlage-rotation-1.0: in W2 steht am Mittwoch nach der Reihe schon Z1 – dann fragt die Tagesform nichts mehr; der Test braucht die gewöhnliche Grundlage, darum beginnt die Reihe hier eine Woche später
+  sim.win.V64.GRUND_START = "2026-01-12";
   sim.win.V83.AUTO.push("ausgefallen", "nachholen", "zeit", "umfang");   // Mechanismus der stillen Annahme bleibt (Standard seit coach-auto-1.2: leer)
   let vorher = null, danach = null, ok = null, offen = null, zweites = null;
   await sim.tage(W2, 3, {

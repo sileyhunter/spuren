@@ -7,12 +7,12 @@
 
   V94.STUFEN = [
     /* V9.61.0 z1-stufe-1.0: Z1 ganz oben (Silas: «eine Z1-Einheit gibt es nicht»). Nur Rad und Lauf haben Vorlagen dafür (rad_z1, lauf_z1); beim Schwimmen bleibt die Stufe weg.
-       Die automatische Wochenplanung wählt sie nicht von selbst, die Tagesform (Coach) setzt Z1 weiter über das Flag z1 an der Einheit. */
+       Seit V9.99.118 setzt die Wochenplanung Z1 und FatMax in der Grundlage-Rotation (V64.GRUND_REIHE), sonst nicht von selbst; die Tagesform (Coach) setzt Z1 weiter über das Flag z1 an der Einheit. */
     { k: "z1", name: "Z1 · Regeneration", zone: "z1", arten: ["z1"],
       text: "Sehr locker, die Beine spüren kaum etwas. Hilft zwischen harten Tagen." },
     { k: "grundlage", name: "Grundlage", zone: "z2", arten: ["grundlage", "lang", "technik", "aktivierung", "kraft", "mobility"],
       text: "Locker und lang, unter der ersten Schwelle. Baut die Ausdauer auf." },
-    /* V9.18.0 intensitaet-stufen-1.0: Unterstufen wie in enduco; «unter» = Oberstufe (im Blatt eingerückt). Die automatische Wochenplanung wählt sie nicht von selbst. */
+    /* V9.18.0 intensitaet-stufen-1.0: Unterstufen wie in enduco; «unter» = Oberstufe (im Blatt eingerückt). Die Wochenplanung wählt sie nur in der Grundlage-Rotation (V64.GRUND_REIHE). */
     { k: "fatmax", name: "FatMax", zone: "fatmax", unter: "grundlage", arten: ["fatmax"],
       text: "Oberer Teil von Z2, nahe an LT1: viel Zeit im Fettstoffwechsel-Bereich und gut erholbar." },
     { k: "tempo", name: "Tempo · Schwelle", zone: "z4", arten: ["tempo", "schwelle", "renntempo", "koppel"],

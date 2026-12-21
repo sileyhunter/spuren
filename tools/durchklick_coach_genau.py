@@ -88,9 +88,11 @@ def main():
 
         # ---- 2) Z1 heute (Vorschlag eingeschleust): Garmin ----
         tag("2026-12-07")
-        # Tag der Woche mit einer lockeren Rad- oder Lauf-Einheit suchen
+        # V9.99.118: Reihe der Grundlage so schieben, dass der Mittwoch dieser Woche eine einfache lockere Rad-Einheit ist (sonst steht dort schon Z1)
+        s.evaluate("() => { window.V64.GRUND_START = '2026-12-07'; }")
+        # Tag der Woche mit einer lockeren Rad- oder Lauf-Einheit suchen (V9.99.118: auch die Formen der Grundlage-Rotation)
         tg = s.evaluate("""() => { const K = window.V64UI.kontextFuer('2026-12-07'), w = K.wPlan || K.w;
-          for (const t of w.tage) { const e = t.einheiten.find((x) => ['rad_locker', 'lauf_locker'].includes(x.vorlage || x.id) && !x.gesperrt && x.dauer >= 40); if (e) return { date: t.date, uid: e.uid, vorlage: e.vorlage || e.id, sport: e.sport, titel: e.titel }; } return null; }""")
+          for (const t of w.tage) { const e = t.einheiten.find((x) => ['rad_locker', 'lauf_locker', 'rad_fatmax_int', 'lauf_fatmax', 'lauf_fatmax_int'].includes(x.vorlage || x.id) && !x.gesperrt && x.dauer >= 40); if (e) return { date: t.date, uid: e.uid, vorlage: e.vorlage || e.id, sport: e.sport, titel: e.titel }; } return null; }""")
         pruefe("Demo-Woche hat eine lockere Rad- oder Lauf-Einheit", tg is not None, str(tg))
         tag(tg["date"])
         PATCH = """(a) => { const V = window.V83; if (!V.__orig) V.__orig = V.pruefen; const orig = V.__orig; V.__zaehl = a.suffix;
