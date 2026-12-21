@@ -131,7 +131,8 @@ test("halbdistanz-lang-1.0 und 1.1: bei einer Halbdistanz bleibt der Lange Lauf 
   const rtL = lang.W.flatMap((w) => P.einheiten(w).filter((e) => e.sport === "rad" && /Renntempo/.test(e.titel)).map((e) => e.dauer));
   assert.ok(Math.max(...rtL) > 240, `Langdistanz: Renntempo-Ausfahrt bleibt über 240 min (${rtL.join("/")})`);
   // Stunden: höchstens die Zeit der gekürzten Ausfahrt weniger (die Seite meldet sie als «nicht verteilt»), nie mehr
-  halb.h.forEach((x, i) => assert.ok(x <= lang.h[i] + 0.51 && x >= lang.h[i] - 0.76, `Wochenstunden fast gleich (${x.toFixed(1)} gegen ${lang.h[i].toFixed(1)} h)`));
+  // V9.99.120 (schwimm-luecke-1.0): Zeit als Ziel füllt nicht mehr mit langem Schwimmen; eine lockere Zusatz-Ausfahrt (45–50 min) kann in einer der beiden Wochen stehen und in der anderen nicht – daher 1,51 h nach unten
+  halb.h.forEach((x, i) => assert.ok(x <= lang.h[i] + 0.51 && x >= lang.h[i] - 1.51, `Wochenstunden fast gleich (${x.toFixed(1)} gegen ${lang.h[i].toFixed(1)} h)`));
   assert.ok(halb.W.some((w) => (w.hinweise || []).some((h) => /nicht verteilt \(längste Ausfahrt in dieser Phase höchstens 4h, mit Renntempo\)/.test(h))), "der Rest wird gemeldet, nie still verteilt");
   assert.match(R("js/v64.js"), /halbdistanz-lang-1\.1/, "Kennung im Code");
   assert.equal(V64.VERSIONS && V64.VERSIONS.halbdistanz, "halbdistanz-lang-1.1");

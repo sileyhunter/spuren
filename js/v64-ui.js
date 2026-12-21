@@ -191,7 +191,8 @@
       if (!D76 || !E75) return { roh, v: verteilt(roh) };
       // kraft-last-1.0 «abgelöst»: die erste in dieser Woche gemachte Krafteinheit (bis heute) ersetzt die geplante
       const FKm = window.FK, bisH = V.addDays(mo, 6), kg = FKm && FKm.istKraft ? (C.D.activities || []).filter((a) => a && a.date >= mo && a.date <= bisH && a.date <= h && FKm.istKraft(a)).map((a) => a.date).sort()[0] : null;
-      const o = { verf: vorbei ? null : verf, haupt: S && S.haupt ? S.haupt.date : null, ctxE, kraftGemacht: kg || null };
+      const gesperrt = E0 && E0.tage ? Object.keys(E0.tage).filter((d) => E0.tage[d] && E0.tage[d].gesperrt) : [];      // gesperrt-kraft-1.0: gesperrte Tage nimmt V76.einplanen nie
+      const o = { verf: vorbei ? null : verf, haupt: S && S.haupt ? S.haupt.date : null, ctxE, kraftGemacht: kg || null, gesperrt };
       if (vorbei) { const r = D76.einplanen(roh, E75, o); return { roh: r, v: r }; }
       const vw = verteilt(roh), kP = D76.einplanen(vw, E75, o), d = kP.kraft && kP.kraft.status === "geplant" ? kP.kraft.date : null;
       const r = D76.einplanen(roh, E75, Object.assign({}, o, d ? { tag: d } : {}));

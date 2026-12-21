@@ -161,7 +161,9 @@
     const testNah = (i) => [i, i + 1].some((k) => w.tage[k] && (w.tage[k].einheiten || []).some(istTest));
     // V7.7 aktivitaet-plan-1.0: nicht am Tag einer Aktivität draussen (der Tag gehört ihr)
     const akt = (i) => !!w.tage[i] && (w.tage[i].einheiten || []).some((e) => e.art === "draussen");
-    const moeglich = (i) => { const x = w.tage[i]; return !!x && !x.gesperrt && !testNah(i) && (!fenster || fenster.includes(i)) && !akt(i); };
+    // V9.99.120 gesperrt-kraft-1.0 (Prüfung 21.12.2026, Punkt 2.1): die Sperre steht im Plan-Eintrag, nicht in der Woche des Vorschlags – opt.gesperrt (Daten) gilt wie x.gesperrt
+    const gesperrtTag = (x) => !!x && (!!x.gesperrt || (t.auto && Array.isArray(opt.gesperrt) && opt.gesperrt.includes(x.date)));      // nur für den automatischen Tag; ein fester Termin von dir bleibt, wo du ihn gesetzt hast
+    const moeglich = (i) => { const x = w.tage[i]; return !!x && !gesperrtTag(x) && !testNah(i) && (!fenster || fenster.includes(i)) && !akt(i); };
     // kraft-plan-1.3: ein automatischer Tag, den die Seite nur mit Verdrängung der langen Einheit (oder mit Verlust von mehr als 1 h) finden würde – das Krafttraining fällt in dieser Woche aus
     if (t.auto && opt.ausgelassen) { hinweise.push("Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit (kraft-plan-1.3)"); return fertig("weg", "Verdrängung der langen Einheit"); }
     let i = -1;
@@ -188,7 +190,7 @@
       if (k0 < 0) return w;
       if (fenster && !fenster.includes(k0)) i = fenster.slice().sort((a, b) => Math.abs(a - k0) - Math.abs(b - k0) || a - b)[0];
       else if (moeglich(k0)) i = k0;
-      else if (k0 > 0 && moeglich(k0 - 1) && !w.tage[k0].gesperrt) { i = k0 - 1; hinweise.push(`Krafttraining einen Tag früher (${V76.TAGE[wtNr(w.tage[i].date) - 1]}): ${akt(k0) ? "Aktivität draussen an diesem Tag (aktivitaet-plan-1.0)" : "Test am Tag danach (kraft-plan-1.1)"}`); }
+      else if (k0 > 0 && moeglich(k0 - 1) && !gesperrtTag(w.tage[k0])) { i = k0 - 1; hinweise.push(`Krafttraining einen Tag früher (${V76.TAGE[wtNr(w.tage[i].date) - 1]}): ${akt(k0) ? "Aktivität draussen an diesem Tag (aktivitaet-plan-1.0)" : "Test am Tag danach (kraft-plan-1.1)"}`); }
       else { hinweise.push(akt(k0) ? "Krafttraining fällt diese Woche aus: Aktivität draussen an diesem Tag (aktivitaet-plan-1.0)" : "Krafttraining fällt diese Woche aus: Test am selben oder am nächsten Tag (kraft-plan-1.1)"); return fertig("weg", akt(k0) ? "Aktivität" : "Test"); }
       if (fenster && i !== k0) hinweise.push(`Taper: Krafttraining am ${V76.TAGE[wtNr(w.tage[i].date) - 1]} (7–10 Tage vor dem Rennen)`);
       if (keinTraining(opt.verf ? opt.verf(w.tage[i].date) : null)) hinweise.push(`Krafttraining am ${V76.TAGE[wtNr(w.tage[i].date) - 1]}: laut Verfügbarkeit kein Training an diesem Tag`);

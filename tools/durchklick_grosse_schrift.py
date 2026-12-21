@@ -6,7 +6,7 @@ Breiten: 393 pt (normal), 262 pt (Anzeigezoom ca. 150 %), 196 pt (ca. 200 %), du
  B. Kein Text ist abgeschnitten (vorher «AMPE», «STATU», «CHEC» in den Kacheln).
  C. Nichts steht über den rechten Rand, ausser in Bereichen, die absichtlich seitwärts wischen (Wochenleiste).
  D. Jedes Tippziel ist mindestens 24 pt breit und hoch (vorher Wochentage 23 und 14 pt breit).
- E. Bei 262 pt und 196 pt: «Heute nicht» und «Check-in» liegen innerhalb ihrer Karte.
+ E. Bei 262 pt und 196 pt: «Check-in überspringen» und «Check-in» liegen innerhalb ihrer Karte.
 Fehler: Exit-Code 1."""
 import importlib.util, pathlib, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
@@ -75,7 +75,7 @@ def lauf(pw, port, breite, schema, fehler, schritte, konsole):
     pruefe("C nichts über dem rechten Rand", not r["ueber"], str(r["ueber"][:4]))
     pruefe("D Tippziele mindestens 24 pt", not r["klein"], str(r["klein"][:4]))
     if breite < 393:
-        pruefe("E «Heute nicht» und «Check-in» innerhalb der Karte", all(k["ok"] for k in r["karteInnen"]), str(r["karteInnen"]))
+        pruefe("E «Check-in überspringen» und «Check-in» innerhalb der Karte", all(k["ok"] for k in r["karteInnen"]), str(r["karteInnen"]))
     s.screenshot(path=str(BILDER / f"heute-{schema}-{breite}.png"))
     br.close()
 

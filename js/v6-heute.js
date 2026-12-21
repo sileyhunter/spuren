@@ -410,15 +410,18 @@
     const bar = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
     const ring = (p, ic) => `<svg class="wl-ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle class="rg" cx="20" cy="20" r="16" pathLength="100"/><circle class="rv" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 20 20)"/></svg><span class="wl-ring-ic" aria-hidden="true">${ic}</span>`;
     box.classList.add("wl-e");
+    // V9.99.121 gestrichen-sicht-1.0: was die Seite in dieser Woche streicht (Schlüssel-, lange, Test- und Krafteinheiten), eine Zeile unter den Trainings; Antippen öffnet das Blatt
+    let gestr = ""; try { gestr = KK && window.V66UI && window.V66UI.gestrichenZeile ? window.V66UI.gestrichenZeile(mo, KK) : ""; } catch (e) { console.error(e); }
     box.innerHTML = `<div class="wl" role="group" aria-label="Diese Woche, Tag antippen für die Einheiten">${tage}</div>
       <div class="wl-fort">
         <div><span class="wl-ring-box">${ring(bar(w.n_ist, w.n_woche), W.icon("kalender", 16))}</span><div class="wl-fw"><span>Trainings</span><b>${w.n_ist}<small>/${w.n_woche}</small></b></div></div>
         <div><span class="wl-ring-box">${ring(bar(w.s_ist, w.s_woche), W.icon("uhr", 16))}</span><div class="wl-fw"><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : W.dauerText(0))} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b></div></div></div>
-      ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}</p>` : ""}`;
+      ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}</p>` : ""}${gestr}`;
     // V9.3.3 W2c (wie Enduco «Du bist in Woche …»): Phase der Woche unter dem Titel; die Erklärung der Zeichen steht im Wissen, nicht mehr hier
     const sub = document.querySelector("#woche-card .card-head [data-wl-sub]");
     if (sub) { let t = ""; try { const K = KK || (window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null); if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }
     box.querySelectorAll("[data-wltag]").forEach((b) => (b.onclick = () => { if (window.APP && window.APP.tagBlatt) window.APP.tagBlatt(b.dataset.wltag); }));   // V6.6
+    try { if (window.V66UI && window.V66UI.gestrichenBinden) window.V66UI.gestrichenBinden(box, mo); } catch (e) { console.error(e); }
     try { planZeile(box); } catch (e) { console.error(e); }
   }
   /* V9.99.80 heute-woche-1.0 (Auftrag Chat 5): «Du bist in Woche X von Y.» über der Wochenkarte und darin die Punktelinie als Fortschritt im Plan (wie bei enduco).

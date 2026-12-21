@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.121", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -454,7 +454,7 @@
       // V9.2 umplanen-1.0: «anpassen» (V9.1.1) entfällt – beide rechnen die ganze Woche aus ihren Eingaben neu; ohne Vorschlag (ctx.roh) wie bisher
       case "umplanen": case "anpassen":
         festhalten();
-        f = typeof ctx.roh === "function" ? (a.weiter ? weiterVorschlag(E, ctx) : umplanen(E, ctx, { ausgleichen: !!a.ausgleichen })) : anpassen(E, ctx);   // V9.27: weiter = nächster Wochenplan
+        f = typeof ctx.roh === "function" ? (a.weiter ? weiterVorschlag(E, ctx) : umplanen(E, ctx, { ausgleichen: !!a.ausgleichen, frei: Array.isArray(a.frei) ? new Set(a.frei) : null, keinNeu: Array.isArray(a.keinNeu) ? new Set(a.keinNeu) : null })) : anpassen(E, ctx);   // V9.27: weiter = nächster Wochenplan; V9.99.120: frei = Tage der Handänderung
         break;
       case "erholung": festhalten(); f = erholungRest(E, ctx, tag); break;   // V7.4 eigenplan-1.2: «Woche anpassen?» nach mehreren Tagen «vorsichtig»
       default: f = "unbekannte Aktion";
@@ -714,6 +714,7 @@
       if (k) { p.koppel = k.e; k.dran = true; }
     }
     const L = pool.filter((p) => !p.dran).sort((a, b) => PRIO(a.e) - PRIO(b.e) || b.e.dauer - a.e.dauer || a.von - b.von);
+    const HEIM = new Map(); for (const p of pool) { HEIM.set(p.e, p.von); if (p.koppel) HEIM.set(p.koppel, p.von); }      // hand-minimal-1.0: Heimattag jeder Einheit (vor dem Setzen; VON wird erst beim Setzen gefüllt)
     // Harte Einheiten stören sich, wenn es dieselbe Sportart ist oder beide an Land (Rad, Laufen); CSS im Wasser neben dem Rad-Schlüssel ist
     // die übliche Woche (Do). Lange Einheiten an Land vertragen keine harte am selben Tag.
     const land = (x) => x.sport === "rad" || x.sport === "lauf";
@@ -746,6 +747,8 @@
     const schwimmKette = (i, e) => { let n = 1; for (let j = i - 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j--) n++; for (let j = i + 1; schwimmTag(j) && !(B(j).length === 1 && B(j)[0] === e); j++) n++; return n; };
     const regelGrund = (i, e, hartOk, testOk, ohneHartLang) => {
       if (!e || e.art === "koppel") return null;
+      // V9.99.120 hand-minimal-1.0: an einem Tag, an dem du etwas gelöscht hast, setzt die Seite nichts Neues ein (nur was dort zu Hause ist, darf zurück)
+      if (opt.keinNeu && T[i] && opt.keinNeu.has(T[i].date) && HEIM.has(e) && HEIM.get(e) !== i) return "an diesem Tag hast du etwas gelöscht";
       if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
       if (!testOk) { const g = testGrund(i, e); if (g) return g; }                                                       // V9.73.0 testumfeld-1.0: ruhiges Umfeld um einen Rad-/Lauf-Test
       if (T[i].schutz && (hart(e) || e.art === "lang")) return "direkt um das Rennen nichts Hartes oder Langes";          // V9.91.1 rennwoche-2.0
@@ -1389,6 +1392,31 @@
     return { tage: out, protokoll: P, geaendert: geaendert || P.hinweise.length > 0 };
   };
   /** Meldungen in Worten (für die Hinweise der Woche). */
+  /**
+   * V9.99.121 gestrichen-sicht-1.0 (Prüfung 21.12.2026, 2.2: «was die Seite streicht, muss man sehen»): was in dieser Woche ENTFÄLLT, nur Schlüssel-, lange, Test- und
+   * Krafteinheiten (Lockeres und Aktivierung zählen nicht; was du selbst gelöscht hast, steht in E.gestrichen und zählt nicht).
+   * Quellen: E.verteilung.fehlt.einheiten (gespeicherte Woche) bzw. verteilung.weg (Vorschlag), Kraft aus w.kraft (Status «weg»; Rennwoche, Taper und «abgelöst» sind
+   * gewollt und stehen nicht hier). alt = die gespeicherte Woche ist nach älteren Plan-Regeln gerechnet (E.verteilung.regeln fehlt oder ist älter) UND es fehlt etwas –
+   * dann bietet die Seite «Neu verteilen» an (nie still). → { liste: [{ art: «einheit»|«kraft», titel, date, dauer, grund }], alt }
+   */
+  V66.gestrichen = function (w, E, kraft) {
+    const V = E && E.verteilung ? E.verteilung : null, SCH = new Set(["schluessel", "schluessel_s", "lang", "test", "koppel"]);
+    const roh = V && V.fehlt && Array.isArray(V.fehlt.einheiten) ? V.fehlt.einheiten
+      : w && w.verteilung && Array.isArray(w.verteilung.weg) ? w.verteilung.weg.filter((x) => x && !x.ortsfest && isNum(x.dauer)).map((x) => ({ titel: x.titel, vorlage: x.id || null, dauer: x.dauer, date: x.date || null, grund: x.grund || null })) : [];
+    const liste = [];
+    for (const x of roh) { const b = x && x.vorlage ? (EXTRA[x.vorlage] || V64.BAUSTEINE[x.vorlage]) : null; if (b && SCH.has(b.art)) liste.push({ art: "einheit", titel: x.titel, date: x.date || null, dauer: x.dauer, grund: x.grund || null }); }
+    const k = kraft || (w && w.kraft) || null;
+    if (k && k.status === "weg" && !/^(Rennwoche|Taper|abgelöst)/.test(String(k.grund || ""))) liste.push({ art: "kraft", titel: "Krafttraining", date: null, dauer: isNum(k.dauer) ? k.dauer : null, grund: k.grund || null });
+    liste.sort((a, b) => (a.art === "kraft") - (b.art === "kraft") || String(a.date || "9").localeCompare(String(b.date || "9")));   // nach Tag, Krafttraining zuletzt
+    const alt = !!(E && E.ganz && V && V.regeln !== V66.VERSIONS.regeln && liste.length);
+    return { liste, alt };
+  };
+  /** «Entfällt: lange Ausfahrt (Sa), Krafttraining» für die Zeile auf der Startseite und im Wochenkopf. dtag(date) → Kurzname des Tages. */
+  V66.gestrichenText = function (g, dtag) {
+    if (!g || !g.liste || !g.liste.length) return "";
+    const n = (x) => x.titel + (x.date && dtag ? ` (${dtag(x.date)})` : "");
+    return `Entfällt: ${g.liste.slice(0, 3).map(n).join(", ")}${g.liste.length > 3 ? ` und ${g.liste.length - 3} weitere` : ""}`;
+  };
   V66.verteilText = function (P) {
     if (!P) return [];
     const out = [];
@@ -1449,7 +1477,7 @@
       const used = new Set();
       E.tage[t.date].einheiten = t.einheiten.map((e, i) => { const s = spezVon(e, `v-${t.date}-${i}`); if (used.has(s.uid)) s.uid = `v-${t.date}-${i}-${used.size}`; used.add(s.uid); return s; });
     }
-    E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, art: "anpassen", am: ctx.jetzt || new Date().toISOString(), meldungen: V66.verteilText(r.protokoll).slice(0, 20) };
+    E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, regeln: V66.VERSIONS.regeln, art: "anpassen", am: ctx.jetzt || new Date().toISOString(), meldungen: V66.verteilText(r.protokoll).slice(0, 20) };
     return null;
   }
   /** «Neu berechnen» (auch «Änderungen verwerfen»): ab heute wieder der Vorschlag, gesperrte Tage bleiben. Ganz festgehaltene Wochen werden mit
@@ -1554,7 +1582,13 @@
     if (opt.ausgleichen) delete E.gestrichen;
     // V9.5 zeit-intensitaet-1.0: «Neu berechnen» nimmt Zeit als Ziel und Verdichten zurück – nur, bis sich die Eingaben ändern (Fingerabdruck)
     if (E.zielAus && !V66.zielAusGilt(E, ctx.verf)) delete E.zielAus;
-    const fest = (d) => d < ctx.heute || (!!ctx.heuteFest && d === ctx.heute) || festTag(E.tage[d]);
+    // V9.99.120 hand-minimal-1.0 (Prüfung 21.12.2026, Punkt 2.1): eine Änderung von Hand (Löschen, Dauer, Verschieben, Einheit) ändert nur, was sie berührt. opt.frei = die Tage, die die Änderung
+    // berühren (Löschen und Einheit: keiner, Dauer: der Tag, Verschieben: von und nach); alle anderen Tage mit gespeicherter Liste bleiben, wie sie gezeigt wurden (gelten für dieses Umplanen als fest,
+    // danach wieder frei – «Neu berechnen», Check-in und neue Zeiten rechnen weiter die ganze Woche). Was nirgends mehr Platz hat, steht in E.verteilung.fehlt (die Seite fragt), nichts rückt still auf.
+    const halten = opt.frei instanceof Set ? opt.frei : null;
+    // Tage mit Einheiten, die die Seite selbst gebaut hat (Ersatz «statt», Zusatz, Verdichtetes), rechnet sie weiter selbst: dort kommt zurück, was sie vorher wegen der Änderung ersetzt hat
+    const gehalten = (d) => !!halten && !halten.has(d) && !!E.tage[d] && Array.isArray(E.tage[d].einheiten) && E.tage[d].einheiten.every((x) => x && !x.statt && x.zusatz !== true && !x.dicht);
+    const fest = (d) => d < ctx.heute || (!!ctx.heuteFest && d === ctx.heute) || festTag(E.tage[d]) || gehalten(d);
     // Feste Tage ohne eigene Liste: so, wie sie gezeigt werden (automatischer Vorschlag), vergangene «eingefroren»
     for (const d of tageW) {
       const t = (E.tage[d] = E.tage[d] || { gesperrt: false, einheiten: null });
@@ -1585,11 +1619,11 @@
     const T = tageW.map((d, i) => ({ date: d, wt: wtK(d), ruhetag: !rohAm(d).length, fest: fest(d), rennen: ctx.rennen ? ctx.rennen(d) : undefined, vorRennen: ctx.vorRennen ? ctx.vorRennen(d) : undefined,
       einheiten: bleibt[i].map(bau).filter(Boolean).concat(fest(d) ? [] : pool.filter((p) => !p.weg && p.i === i).map((p) => Object.assign({}, p.e))) }));
     const extra = pool.filter((p) => !p.weg && fest(tageW[p.i]) && !istOrtsfest(p.e)).map((p) => ({ e: Object.assign({}, p.e), von: p.i }));
-    const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante, wetter: ctx.wetter });
+    const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante, wetter: ctx.wetter, keinNeu: opt.keinNeu });
     let tageR = r.tage;
     if (typeof ctx.abstimmen === "function") { try { tageR = ctx.abstimmen(tageR) || tageR; } catch (err) { tageR = r.tage; } }   // kraft-plan-1.1 Regel 2
     let zz = null;                                                                                  // V9.5: Zeit als Ziel nach dem Verteilen
-    if (ZZ) { zz = V66.zeitZiel(tageR, verf, Object.assign({}, ZZ, { tlMax: isNum(ZZ.tlMax) ? ZZ.tlMax - tlGestr : null, zielMin: isNum(ZZ.zielMin) ? ZZ.zielMin - minGestr : null, o: ctx.o || {} })); tageR = zz.tage; }
+    if (ZZ) { zz = V66.zeitZiel(tageR, verf, Object.assign({}, ZZ, { entfaellt: minGestr > 0 || (r.protokoll && r.protokoll.weg && r.protokoll.weg.length > 0), tlMax: isNum(ZZ.tlMax) ? ZZ.tlMax - tlGestr : null, zielMin: isNum(ZZ.zielMin) ? ZZ.zielMin - minGestr : null, o: ctx.o || {} })); tageR = zz.tage; }
     // Kennungen: eine Vorschlags-Einheit behält die Kennung (und Uhrzeit, Metrik, Bahnlänge) ihrer Vorgängerin derselben Vorlage – am selben Tag zuerst
     const vergeben = new Set(), alt = [];
     tageW.forEach((d, i) => { bleibt[i].forEach((s) => vergeben.add(s.uid)); if (!fest(d)) E.tage[d].einheiten.forEach((s) => { if (!istAnkerSpec(s) && s.uid) alt.push({ s, i, frei: true }); }); });
@@ -1615,12 +1649,12 @@
     });
     // Was nirgends in die Grenzen passt (ohne Ortsfestes wie den Schwimmkurs): fehlt – die Seite fragt, statt zu überziehen
     const fehltL = r.protokoll.weg.filter((x) => !x.ortsfest && isNum(x.dauer));
-    const fehlt = fehltL.length ? { min: fehltL.reduce((s, x) => s + x.dauer, 0), tl: null, einheiten: fehltL.map((x) => ({ titel: x.titel, vorlage: x.id || null, sport: x.sport || null, dauer: x.dauer, date: x.date, tl: x.tl == null ? null : x.tl })) } : null;
+    const fehlt = fehltL.length ? { min: fehltL.reduce((s, x) => s + x.dauer, 0), tl: null, einheiten: fehltL.map((x) => ({ titel: x.titel, vorlage: x.id || null, sport: x.sport || null, dauer: x.dauer, date: x.date, tl: x.tl == null ? null : x.tl, grund: x.grund || null })) } : null;
     if (fehlt && fehltL.every((x) => isNum(x.tl))) fehlt.tl = Math.round(fehltL.reduce((s, x) => s + x.tl, 0));
     const frage = E.verteilung && E.verteilung.frage ? E.verteilung.frage : null;
     const zp = { laenger: zz ? zz.protokoll.laenger : [], zusatz: zz ? zz.protokoll.zusatz : [], dicht: r.protokoll.dicht || [] };
     const zText = zp.laenger.map((x) => V66.zielText("laenger", x)).concat(zp.zusatz.map((x) => V66.zielText("zusatz", x)));
-    E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, art: "umplanen", am: ctx.jetzt || new Date().toISOString(), meldungen: zText.concat(V66.verteilText(r.protokoll)).slice(0, 20) };
+    E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, regeln: V66.VERSIONS.regeln, art: "umplanen", am: ctx.jetzt || new Date().toISOString(), meldungen: zText.concat(V66.verteilText(r.protokoll)).slice(0, 20) };   // V9.99.121 gestrichen-sicht-1.0: Regelstand mit speichern
     if (opt.variante) E.verteilung.variante = opt.variante;                                           // V9.27 anpassen-grenzen-1.0: Alternative Nr. (0 = der beste)
     if (isNum(r.protokoll.bewertung)) E.verteilung.bewertung = r.protokoll.bewertung;
     if (zp.laenger.length || zp.zusatz.length || zp.dicht.length) E.verteilung.ziel = Object.assign({ v: V66.VERSIONS.ziel }, zp);
@@ -1696,9 +1730,11 @@
   /** Festlegungen (eigene, trainingstechnisch begründet in docs/anleitung/plan.md, Abschnitt «Zeit und Intensität»): Korridor ± 7,5 % (wie zyklus-1.0),
    *  Verdichten mit TL ± 10 %, höchstens 2 je Woche, Tempo in 10-min-Blöcken mit 5 min Z2 dazwischen, höchstens ein Drittel der Einheit (Rad 4, Laufen 3 Blöcke);
    *  Zeit als Ziel in 5-min-Schritten, zusätzliche Einheit ab 45 min übriger Zeit, höchstens so lang wie die Vorlage im Standard. */
-  V66.ZIEL = { spanne: 0.075, toleranz: 0.1, maxDicht: 2, block: 10, pause: 5, anteil: 1 / 3, bloecke: { rad: 4, lauf: 3 }, zusatzAb: 45, schritt: 5, ueber: 15 };
+  V66.ZIEL = { spanne: 0.075, toleranz: 0.1, maxDicht: 2, block: 10, pause: 5, anteil: 1 / 3, bloecke: { rad: 4, lauf: 3 }, zusatzAb: 45, schritt: 5, ueber: 15, schwimmMax: 60 };
   const DICHT_TITEL = { rad_locker: "Grundlage mit Tempo", rad_lang: "Lange Ausfahrt mit Tempo", lauf_locker: "Lauf locker mit Tempo", lauf_lang: "Langer Lauf mit Tempo" };
   /** Zeit als Ziel verlängert nur diese Vorlagen (lockeres Rad und Schwimmen; Laufen nicht – siehe plan.md; Renntempo-Varianten nicht, ihre Blöcke wüchsen mit). */
+  /* V9.99.120 schwimm-luecke-1.0 (Prüfung 21.12.2026, Punkt 2.3): lockeres Schwimmen ist kein Lückenfüller – Zeit als Ziel verlängert es höchstens bis 60 min (V66.ZIEL.schwimmMax), nie neben einem Schwimmtag
+   * (nie an zwei Tagen hintereinander) und gar nicht, solange in der Woche etwas entfällt (Z.entfaellt). */
   const LAENGER = new Set(["rad_locker", "rad_lang", "schwimm_locker", "rad_fatmax_int", "rad_z1"]);      // V9.99.118: auch die Formen der Grundlage-Rotation am Mittwoch
   const ZUSATZ = { rad: "rad_locker", schwimm: "schwimm_locker", lauf: "lauf_locker" };
   const SPW_Z = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
@@ -1808,7 +1844,10 @@
     const rest = (i) => kap(i) - T[i].einheiten.reduce((x, e) => x + (e.dauer || 0), 0);
     const offen = (i) => !T[i].fest && !T[i].vorRennen && kap(i) > 0 && T[i].einheiten.some(zaehltZ);
     const testNah = (i) => [i, i + 1].some((j) => !!T[j] && T[j].einheiten.some(landTest));         // V9.73.0 testumfeld-1.0: am Testtag und am Tag davor nichts verlängern oder dazufügen
-    const laengerbar = (e, i) => !!e && LAENGER.has(e.id) && !istEigen(e) && !e.dicht && !e.zusatz && !testNah(i) && erlaubt(i, e.sport) && !!V66.bereich(e.id) && tlE(e) != null;
+    const schwimmNachbar = (i) => [i - 1, i + 1].some((j) => !!T[j] && T[j].einheiten.some((e) => e.sport === "schwimm"));
+    const schwimmFrei = (i) => !Z.entfaellt && !schwimmNachbar(i);      // schwimm-luecke-1.0
+    const maxFuer = (e, B) => (e.sport === "schwimm" ? Math.min(B.max, V66.ZIEL.schwimmMax) : B.max);
+    const laengerbar = (e, i) => !!e && LAENGER.has(e.id) && !istEigen(e) && !e.dicht && !e.zusatz && !testNah(i) && erlaubt(i, e.sport) && !!V66.bereich(e.id) && tlE(e) != null && (e.sport !== "schwimm" || schwimmFrei(i));
     const Zs = T.map((t, i) => {
       if (!offen(i)) return null;
       const L = t.einheiten.filter((e) => laengerbar(e, i)).sort((a, b) => b.dauer - a.dauer || (a.sport === b.sport ? 0 : a.sport === "rad" ? -1 : 1));
@@ -1821,7 +1860,7 @@
         if (!z || !z.e || z.zu) continue;
         const r = rest(z.i), B = V66.bereich(z.e.id);
         if (r < V66.ZIEL.schritt) { z.zu = true; continue; }
-        if (z.e.dauer + V66.ZIEL.schritt > B.max) { z.zu = true; z.rand = true; continue; }
+        if (z.e.dauer + V66.ZIEL.schritt > maxFuer(z.e, B)) { z.zu = true; z.rand = true; continue; }
         if (!best || r > best.r) best = { z, r };
       }
       if (!best) break;
@@ -1841,12 +1880,12 @@
       for (const t of T) for (const e of t.einheiten) if (plan[e.sport] != null) plan[e.sport] += e.dauer || 0;
       const total = plan.schwimm + plan.rad + plan.lauf;
       const rueck = (sp) => ((isNum(M[sp]) ? M[sp] : 0) / mSum) * total - plan[sp];
-      const L = ["rad", "schwimm", "lauf"].filter((sp) => erlaubt(z.i, sp) && !T[z.i].einheiten.some((e) => e.sport === sp) && rueck(sp) > 0
+      const L = ["rad", "schwimm", "lauf"].filter((sp) => erlaubt(z.i, sp) && !T[z.i].einheiten.some((e) => e.sport === sp) && rueck(sp) > 0 && (sp !== "schwimm" || schwimmFrei(z.i))
         && !(Z.keinZusatz || []).some((k) => k.date === T[z.i].date && k.sport === sp)
         && (sp !== "lauf" || plan.lauf < (M.lauf || 0))).sort((a, b) => rueck(b) - rueck(a));
       for (const sp of L) {
         const id = ZUSATZ[sp], B = V66.bereich(id);
-        let d = Math.floor(Math.min(rest(z.i), B.std, frei, sp === "lauf" ? (M.lauf || 0) - plan.lauf : Infinity) / 5) * 5, n = null, x = null;
+        let d = Math.floor(Math.min(rest(z.i), B.std, frei, sp === "lauf" ? (M.lauf || 0) - plan.lauf : Infinity, sp === "schwimm" ? V66.ZIEL.schwimmMax : Infinity) / 5) * 5, n = null, x = null;
         for (; d >= B.min; d -= 5) { n = V64.einheit(id, Object.assign({}, o, { d })); x = n ? tlE(n) : null; if (n && x != null && x <= raum + 1e-9) break; n = null; }
         if (!n) continue;
         n.zusatz = true;
@@ -1861,7 +1900,8 @@
   /** Zeit als Ziel für eine ganze Woche (V64.woche-Form, nach dem Verteilen): → neue Woche mit `ziel` (Protokoll) und Meldungen, sonst w. */
   V66.zielWoche = function (w, verf, Z) {
     if (!w || !Array.isArray(w.tage)) return w;
-    const r = V66.zeitZiel(w.tage, verf, Z);
+    const weg = w.verteilung && Array.isArray(w.verteilung.weg) ? w.verteilung.weg.length : 0;      // schwimm-luecke-1.0: entfällt etwas, füllt kein lockeres Schwimmen die Lücke
+    const r = V66.zeitZiel(w.tage, verf, weg > 0 && !(Z && Z.entfaellt) ? Object.assign({}, Z, { entfaellt: true }) : Z);
     if (!r.geaendert) return w;
     const out = Object.assign({}, w, { tage: r.tage, ziel: r.protokoll,
       hinweise: (w.hinweise || []).concat(r.protokoll.laenger.map((x) => V66.zielText("laenger", x)), r.protokoll.zusatz.map((x) => V66.zielText("zusatz", x))) });

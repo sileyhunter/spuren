@@ -431,7 +431,11 @@
     const vorE = P().planEintrag(mo);
     let E = vorE;
     for (const a of opt.aktionen || []) { const r = V66().aendern(E, a, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
-    if (!opt.ohneUmplanen && !(add(mo, 6) < heute())) { const r = V66().aendern(E, { art: "umplanen", ausgleichen: !!opt.ausgleichen, weiter: !!opt.weiter }, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
+    // V9.99.120 hand-minimal-1.0: eine Handänderung (nur diese Arten, nie mit neuer Zeit, «Ausgleichen» oder «Weiter») lässt alle Tage, die sie nicht berührt, wie sie sind
+    const FREI = { entfernen: (a) => [a.date], einheit: () => [], dauer: (a) => [a.date], verschieben: (a) => [a.date, a.nach] };
+    const ak = opt.aktionen || [], frei = ak.length && !vf.length && !opt.weiter && !opt.ausgleichen && ak.every((a) => a && a.hand === true && FREI[a.art]) ? [...new Set(ak.flatMap((a) => FREI[a.art](a)))] : null;
+    const keinNeu = frei ? ak.filter((a) => a.art === "entfernen").map((a) => a.date) : null;
+    if (!opt.ohneUmplanen && !(add(mo, 6) < heute())) { const r = V66().aendern(E, { art: "umplanen", ausgleichen: !!opt.ausgleichen, weiter: !!opt.weiter, frei, keinNeu }, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
     if (imEnt) EN.neu(mo, E, (opt.aktionen && opt.aktionen[0]) || { art: vf.length ? "verfuegbarkeit" : "umplanen" }, vfVor || undefined);
     else if (!(leerE(E) && !vorE)) {
       if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
@@ -1605,14 +1609,57 @@
   };
 
   /** V7.2: was die Verfügbarkeit in dieser Woche bewirkt hat (automatisch verteilt oder zuletzt angepasst/neu berechnet). */
-  function verteilHTML(mo, K) {
+  function verteilHTML(mo, K, offen) {
     const E = P().planEintrag ? P().planEintrag(mo) : null;
     const L = E && E.ganz ? (E.verteilung && E.verteilung.meldungen) || [] : K.w.verteilung ? V66().verteilText(K.w.verteilung) : [];
     if (!L.length) return E && E.ganz && E.verteilung && (E.verteilung.art === "anpassen" || E.verteilung.art === "umplanen")
       ? `<p class="hint kw-vt">Zuletzt angepasst: Es musste nichts verschoben werden, alle Einheiten passen schon zu deiner Verfügbarkeit. Für eine ganz neue Verteilung: «Neu berechnen» oder «Alles neu verteilen».</p>` : "";
     const titel = E && E.ganz ? (E.verteilung && E.verteilung.art === "neu" ? "Zuletzt neu berechnet" : E.verteilung && E.verteilung.art === "umplanen" ? "Zuletzt neu geplant" : "Zuletzt angepasst") : "Nach deiner Verfügbarkeit verteilt";
-    return `<details class="kw-vt"><summary class="hint">${esc(titel)}: ${L.length} ${L.length === 1 ? "Meldung" : "Meldungen"}</summary><ul class="mo-ablauf">${L.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
+    return `<details class="kw-vt"${offen ? " open" : ""}><summary class="hint">${esc(titel)}: ${L.length} ${L.length === 1 ? "Meldung" : "Meldungen"}</summary><ul class="mo-ablauf">${L.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
   }
+  /**
+   * V9.99.121 gestrichen-sicht-1.0 (Prüfung 21.12.2026, 2.2): was die Seite in dieser Woche streicht (Schlüssel-, lange, Test- und Krafteinheiten) steht als Zeile auf der
+   * Startseite und im Wochenkopf; Antippen öffnet das Blatt mit Grund je Einheit und den Meldungen. Ist die gespeicherte Woche nach älteren Regeln gerechnet und fehlt etwas,
+   * bietet das Blatt «Neu verteilen» an (↶ nimmt es zurück) – die Seite rechnet nie still neu.
+   */
+  function gestrichenVon(mo, K) {
+    try {
+      if (!K || !K.w || mo < montag(heute())) return { liste: [], alt: false };
+      const E = P().planEintrag ? P().planEintrag(mo) : null;
+      return V66().gestrichen(K.w, E, ((K.w0roh || K.w0 || K.w || {}).kraft) || null);
+    } catch (e) { console.error(e); return { liste: [], alt: false }; }
+  }
+  M.gestrichenZeile = function (mo, K) {
+    const g = gestrichenVon(mo, K); if (!g.liste.length) return "";
+    const W = V6(), t = V66().gestrichenText(g, wt);
+    return `<button type="button" class="kw-gestr" data-kwgestr="${esc(mo)}" aria-label="${esc(t)}. Antippen: Gründe und Meldungen">${W.icon("ausnahme", 16)}<span>${esc(t)}</span>${W.icon("weiter", 16)}</button>`;
+  };
+  M.gestrichenBinden = function (box, mo) {
+    if (!box) return;
+    box.querySelectorAll("[data-kwgestr]").forEach((b) => (b.onclick = () => M.gestrichenBlatt(b.dataset.kwgestr || mo, null)));
+  };
+  M.gestrichenBlatt = function (mo, zurueck) {
+    if (!bereit()) return;
+    const W = V6(), K = kontext(mo); if (!K) return;
+    const g = gestrichenVon(mo, K);
+    const wt = (d) => (d ? `${tagText(d)}` : "");
+    const li = g.liste.map((x) => `<li><b>${esc(x.titel)}</b>${x.date ? ` · ${esc(wt(x.date))}` : ""}${isNum(x.dauer) && x.dauer > 0 ? ` · ${esc(V6().dauerText(x.dauer * 60))}` : ""}<br><small>${esc(x.grund || (x.art === "kraft" ? "in dieser Woche kein möglicher Tag" : "kein Platz in dieser Woche"))}</small></li>`).join("");
+    const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Entfällt diese Woche</h2><p class="sub">KW ${V6().isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}</p></div>
+      ${g.liste.length ? `<ul class="mo-ablauf kw-gestr-liste">${li}</ul>` : `<p class="hint">In dieser Woche entfällt nichts Wichtiges.</p>`}
+      ${g.alt ? `<p class="hint">Diese Woche wurde nach älteren Plan-Regeln gerechnet. «Neu verteilen» rechnet sie mit den heutigen Regeln; deine Sperren, eigenen Einheiten und Streichungen bleiben, und ↶ nimmt es zurück.</p>
+        <button type="button" class="btn primary" data-gneu>Neu verteilen</button><p class="warn-t" data-gfehler hidden></p>` : ""}
+      ${verteilHTML(mo, K, true)}
+      ${fuss("data-x")}`;
+    const ov = V59().blatt("mp-gestrichen", html);
+    ov.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { V59().schliessen(); if (zurueck) zurueck(); }));
+    const n = ov.querySelector("[data-gneu]");
+    if (n) n.onclick = async () => {
+      n.disabled = true;
+      const f = await M.aendern(mo, { art: "umplanen" });
+      if (f) { n.disabled = false; const q = ov.querySelector("[data-gfehler]"); if (q) { q.textContent = f; q.hidden = false; } return; }
+      V59().schliessen(); neuZeichnen();
+    };
+  };
   /** Tage einer Woche, die sich senden lassen (morgen bis eine Woche voraus, mit sendbaren Einheiten oder schon gesendeten). */
   function wocheGarminTage(mo, K) {
     return K.w.tage.filter((t) => garminFenster(t.date) && !(t.date === add(heute(), 1) && nachtGelaufen()) && (!t.rennen && t.einheiten.some((e) => !V66().garminGrund(e))
@@ -1697,12 +1744,14 @@
         <button type="button" class="kw-tk" data-kwtag="${t.date}" aria-label="${esc(tagText(t.date))}${t.gesperrt ? ", gesperrt" : ""}: Tagesblatt öffnen"><b>${wt(t.date)}</b><small>${esc(dkurz(t.date))}</small>${t.gesperrt ? W.icon("schloss", 13) : ""}</button>
         <div class="kw-inh">${window.V74UI && gilt ? window.V74UI.kurz(t) : ""}${done}${meins}${tx}${!done && !meins && !tx ? `<p class="mp-leer">${t.gesperrt ? "gesperrt" : esc(t.notiz || "frei")}</p>` : ""}${vfZeile(t.date)}</div></li>`;
     }).join("");
-    if (opt && opt.nurAuswertung) return `${ausw}${gilt && mo >= montag(h) ? verteilHTML(mo, K) : ""}`;      // V7.9 zyklus-1.0: Auswertung unter den vier Karten
-    return `<div class="wl kw-leiste" role="group" aria-label="Tage der Woche">${leiste}</div>${ausw}${gilt && mo >= montag(h) ? verteilHTML(mo, K) : ""}
+    const gestr = gilt && mo >= montag(h) ? M.gestrichenZeile(mo, K) : "";                    // V9.99.121 gestrichen-sicht-1.0
+    if (opt && opt.nurAuswertung) return `${ausw}${gestr}${gilt && mo >= montag(h) ? verteilHTML(mo, K) : ""}`;      // V7.9 zyklus-1.0: Auswertung unter den vier Karten
+    return `<div class="wl kw-leiste" role="group" aria-label="Tage der Woche">${leiste}</div>${ausw}${gestr}${gilt && mo >= montag(h) ? verteilHTML(mo, K) : ""}
       <ol class="kw-tage">${tage}</ol>
       <p class="hint">Mein Plan = Wochenvorschlag mit deinen Änderungen (${esc(V66().VERSIONS.eigenplan)}); Tag antippen für Training hinzufügen, sperren oder ändern. Absolviert = Bewegungszeit laut Garmin, TL ≈ aus deinem Zonenprofil (${esc(window.V7 ? window.V7.VERSIONS.kalender : "")}).</p>`;
   };
   M.wocheBinden = function (box, mo, neu) {
+    M.gestrichenBinden(box, mo);                                                          // V9.99.121 gestrichen-sicht-1.0
     box.querySelectorAll("[data-kwtag]").forEach((b) => (b.onclick = () => window.APP && window.APP.tagBlatt && window.APP.tagBlatt(b.dataset.kwtag)));
     box.querySelectorAll("[data-mpe]").forEach((b) => { const ds = b.closest(".kw-tag").querySelector("[data-kwtag]").dataset.kwtag; b.onclick = () => M.einheit(ds, b.dataset.mpe, { zurueck: () => { V59().schliessen(); if (neu) neu(); } }); });
     const a = box.querySelector("[data-kwakt]"); if (a) a.onclick = () => M.wocheAktionen(mo, null);
