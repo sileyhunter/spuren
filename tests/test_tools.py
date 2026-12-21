@@ -2678,6 +2678,19 @@ check("Status (pe-status): Python prüft wie die Seite (V75.pruefen) – gleiche
 check("Status (pe-status): gültig sind Aktiv (ohne Datum) und Krank, Verletzt, Pause mit Datum", [x is None for x in _st_py[:6]] == [True, True, True, True, False, False] and all(x is not None for x in _st_py[6:11]))
 check("Status (pe-status): Krankheit (von … bis) gilt nur bei Aktiv, mit Datum, bis nicht vor von, höchstens 120 Tage",
       [x is None for x in _st_py[13:]] == [True, True, False, False, False, False, False, False, True, False, True, True, True, True, False], str(_st_py[13:]))
+# V9.99.122 status-sport-1.0: bei «Verletzt» die Sportarten, die noch gehen – Seite und Python prüfen gleich (erfundene Fälle)
+_SS = {"id": "pe-status", "art": "verletzt", "ab": "2026-12-21"}
+_SS_FAELLE = [dict(_SS, sport=["schwimm"]), dict(_SS, sport=["schwimm", "rad", "lauf"]), dict(_SS), dict(_SS, sport=None), dict(_SS, sport=[]), dict(_SS, sport=["schwimm", "schwimm"]),
+              dict(_SS, sport=["kraft"]), dict(_SS, sport="rad"), dict(_SS, sport=["rad", "lauf", "schwimm", "rad"]), dict(_SS, art="krank", sport=["rad"]), dict(_SS, art="pause", sport=["lauf"]),
+              {"id": "pe-status", "art": "aktiv", "sport": ["rad"]}]
+_rss = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V75.pruefen(e))));",
+                       json.dumps(_SS_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_ss_js = json.loads(_rss.stdout or "[]")
+_ss_py = [merge_daily.planeinstellung_pruefen(e) for e in _SS_FAELLE]
+check("Status mit Sportarten (status-sport-1.0): Python prüft wie die Seite – gleiche Entscheide in allen Fällen",
+      len(_ss_js) == len(_SS_FAELLE) and [x is None for x in _ss_js] == [x is None for x in _ss_py], _rss.stderr + str(list(zip(_ss_js, _ss_py))))
+check("Status mit Sportarten: gültig nur bei «Verletzt» (Schwimmen, Rad, Laufen, nicht leer, ohne Doppelte); ohne Angabe wie bisher",
+      [x is None for x in _ss_py] == [True, True, True, True, False, False, False, False, False, False, False, False], str(_ss_py))
 check("Trainingslager (pe-lager): gültig nur mit Datum, 3–28 Tage, Umfang 110–160 in 5er-Schritten (oder ohne Umfang); beide leer = kein Lager",
       [x is None for x in _lg_py] == [True, True, True, False, False, True, True, False, False, False, False, False, False, False, True, False] + [True, True, False, True, False, False, False, False, False, False], str(_lg_py))
 

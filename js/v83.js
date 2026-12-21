@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -82,6 +82,11 @@
   V83.ABBRUCH = { dauer: 0.6, dauer_ohne_last: 0.5, last: 0.4, min_dauer: 20 };
   /** V9.92.0 leichter-1.0 (eigene Festlegung): harte Rad- oder Laufeinheit, ganz gemacht (Dauer mindestens 60 %), aber mit höchstens 65 % der geplanten Last und mindestens 15 weniger. */
   V83.LEICHT = { dauer: 0.6, last: 0.65, min: 15 };
+  /** V9.99.122 andere-last-1.0 (Plan-Prüfung 21.12.2026, 3.6: eine ungeplante Skitour von 4–5 h änderte am Folgetag nichts): Skitour, Ski, Wandern und andere Sportarten ausser Schwimmen und Kraft zählen nach Last –
+   *  ab Last 120 (etwa 90 min hartes Rad) oder ab 3 h Dauer mit Last ab 80. Mit geplanter Einheit derselben Sportart gilt wie an Land: 1,3 × geplant und mindestens 15 mehr. Der Coach bietet dann für den Tag danach
+   *  «locker?» oder «verschieben» an (nie still). */
+  V83.ANDERE = { sport: ["ski", "wandern", "andere"], last: 120, dauer_s: 10800, last_lang: 80 };
+  V83.WORT_ANDERE = { ski: "Skitour", wandern: "Wanderung", andere: "Einheit" };
   V83.SCHMERZ = { orte: ["Fuss", "Achilles/Wade", "Schienbein", "Knie", "Hüfte/Leiste", "Oberschenkel"], leicht: 0.7, tage_leicht: 3, tage_deutlich: 2, anhaltend: 3, fenster: 5 };
   V83.ARTEN = ARTEN;
   const AKTIONEN = ["verschieben", "ersetzen", "dauer", "entfernen", "hinzufuegen"];
@@ -205,6 +210,7 @@
   /** Eine absolvierte Rad- oder Laufeinheit gegen ihre geplante: a = { date, sport, tss, dur_s, hart (nach Puls, oder null), plan: { stufe, tl, titel } | null }.
    *  → { urteil «haerter»|«wie geplant», faktor, grund } */
   V83.haerter = function (a) {
+    if (a && !land(a) && V83.ANDERE.sport.includes(a.sport)) return V83.andere(a);
     if (!a || !land(a)) return { urteil: "wie geplant" };
     const h = (isNum(a.dur_s) ? a.dur_s : 0) / 3600, tlh = h > 0 && isNum(a.tss) ? a.tss / h : null, L = V83.LAST;
     const hartPuls = a.hart === true || (a.hart == null && isNum(tlh) && tlh >= L.hart_tl_h && h * 60 >= L.hart_min);
@@ -215,6 +221,22 @@
     if (hartPuls && !geplantHart) return { urteil: "haerter", faktor: f != null ? Math.round(f * 10) / 10 : null,
       grund: p ? `«${p.titel || "Einheit"}» hart statt ${p.stufe === "mittel" ? "mittel" : "locker"} gefahren` : "eine harte Einheit ohne Plan" };
     return { urteil: "wie geplant", faktor: f != null ? Math.round(f * 10) / 10 : null };
+  };
+
+  /** andere-last-1.0: eine Einheit ohne Rad, Laufen, Schwimmen und Kraft (Skitour, Wandern, Langlauf …) nach ihrer Last. → { urteil «haerter»|«wie geplant», faktor, grund, nach } */
+  V83.andere = function (a) {
+    const K = V83.ANDERE, wort = V83.WORT_ANDERE[a && a.sport] || "Einheit", nach = `einer ${a && isNum(a.dur_s) && a.dur_s >= 7200 ? "langen" : "harten"} ${wort}`;
+    if (!a || !K.sport.includes(a.sport) || !isNum(a.tss)) return { urteil: "wie geplant" };
+    const s = isNum(a.dur_s) ? a.dur_s : 0, p = a.plan || null, L = V83.LAST;
+    const zeit = s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.round((s % 3600) / 60)).padStart(2, "0")} h` : `${Math.round(s / 60)} min`;
+    if (p && isNum(p.tl) && p.tl > 0) {
+      const f = a.tss / p.tl;
+      if (f >= L.faktor && a.tss - p.tl >= L.min) return { urteil: "haerter", faktor: Math.round(f * 10) / 10, nach, grund: `«${p.titel || wort}» (${zeit}) mit Last ≈ ${Math.round(a.tss)} gemacht, geplant ≈ ${Math.round(p.tl)}` };
+      return { urteil: "wie geplant", faktor: Math.round(f * 10) / 10 };
+    }
+    if (a.tss >= K.last || (s >= K.dauer_s && a.tss >= K.last_lang))
+      return { urteil: "haerter", faktor: null, nach, grund: `${wort} ${zeit} mit Last ≈ ${Math.round(a.tss)}${p ? "" : " (nicht geplant)"}` };
+    return { urteil: "wie geplant", faktor: null };
   };
 
   /* ---------------- Optionen ---------------- */
@@ -558,9 +580,9 @@
       const r = V83.haerter(a); if (r.urteil !== "haerter") continue;
       const t = T[idx.get(add(a.date, 1))]; if (!t) continue;
       for (const U of hartHeuteMorgen(t)) {
-        const gr = [`${a.date === h ? "Heute" : "Gestern"}: ${r.grund} – zwei harte Tage an Land hintereinander vermeiden (wie beim Verteilen, ${V66.VERSIONS.verfuegbarkeit || "verfuegbarkeit"}).`];
+        const gr = [`${a.date === h ? "Heute" : "Gestern"}: ${r.grund} – ${r.nach ? "am Tag danach keine harte Einheit an Land: die Beine tragen die Last mit, auch ohne Rad oder Lauf (andere-last-1.0)" : "zwei harte Tage an Land hintereinander vermeiden"} (wie beim Verteilen, ${V66.VERSIONS.verfuegbarkeit || "verfuegbarkeit"}).`];
         if (L.reaktion && isNum(L.reaktion.erholtTag)) gr.push(`In deinen Daten liegen HRV und Ruhepuls nach harten Einheiten meist ab Tag ${L.reaktion.erholtTag} wieder im Rahmen (Deine Reaktionen) – entscheide nach Gefühl.`);
-        vorschlag("last", t, U, `${t.date === h ? "Heute" : V83.wt(t.date)}: «${U.titel}» nach einer härteren Einheit`, gr, [tauschen(T, idx.get(t.date), U, h), locker(t, U, t.ctx)]);
+        vorschlag("last", t, U, `${t.date === h ? "Heute" : V83.wt(t.date)}: «${U.titel}» nach ${r.nach || "einer härteren Einheit"}`, gr, [tauschen(T, idx.get(t.date), U, h), locker(t, U, t.ctx)]);
       }
     }
     out.geprueft.push(akt ? `${akt} ${akt === 1 ? "Einheit" : "Einheiten"} von gestern und heute gegen den Plan` : "keine neue Einheit seit gestern");

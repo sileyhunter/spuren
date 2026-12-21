@@ -69,7 +69,10 @@ test("C-Rennen-Woche richtet sich weiter nach der Verfügbarkeit (auch direkt ne
 test("Rennen am Montag: am Wochenende davor Ruhetag und Aktivierung statt vollem Training", async () => {
   const sim = await mit([rennen("2026-12-21", "A")]);
   assert.deepEqual(einheiten(tag(sim, "2026-12-19")), []);
-  assert.deepEqual(einheiten(tag(sim, "2026-12-20")).map((e) => e.art), ["aktivierung"]);
+  const vor = einheiten(tag(sim, "2026-12-20"));
+  assert.equal(vor[0].art, "aktivierung");
+  assert.ok(vor.slice(1).every((e) => e.sport === "schwimm" && e.dauer <= 15), "höchstens dazu ein kurzes lockeres Schwimmen (V9.99.122 rennwoche-haeufigkeit-1.0)");
+  assert.ok(vor.length <= 2);
 });
 
 test("Umplanen in der Rennwoche schiebt nichts auf den Renntag", async () => {

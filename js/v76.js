@@ -66,7 +66,7 @@
   };
   /** Bleibt die Einheit e an Tag date (Sportart laut Verfügbarkeit erlaubt)? Ohne Verfügbarkeit immer. */
   const bleibt = (verf, date, e) => { const v = verf ? verf(date) : null; return !v || !Array.isArray(v.sport) || !["schwimm", "rad", "lauf"].includes(e.sport) || v.sport.includes(e.sport); };
-  const keinTraining = (v) => !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length));
+  const keinTraining = (v) => !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length) || v.status === "verletzt");   // status-sport-1.0: verletzt = auch kein Krafttraining
   /** Lockere Einheit an Land aus dem Vorschlag, die am Krafttag auf 60 min gekürzt wird (Regel 2). */
   const kuerzbar = (e) => land(e) && !hart(e) && e.art === "locker" && !e.gesperrt && e.quelle !== "eigen" && e.quelle !== "bibliothek" && (e.dauer || 0) > V76.LOCKER_MAX;
   /** Minuten eines Tages mit dem Krafttraining, die gekürzte lockere Einheit schon mit 60 min. */
@@ -79,12 +79,20 @@
   /** V9.99.119 kraft-tagesregel-1.0 (Prüfung 21.12.2026: Lauf 40' + Schwimmen 45' + Kraft 60'): an jedem Tag höchstens 2 Einheiten (V66.TAGESMAX, Koppellauf zählt zur Ausfahrt) –
    *  das automatische Krafttraining kommt nie als dritte dazu; ein von dir gesetzter fester Termin bleibt. Gezählt wird ohne die Kraft selbst. */
   V76.TAGESMAX = 2;
+  /** V9.99.122 kraft-vor-lang-1.0: lange Einheit im Renntempo (Vorlagen «…_lang_rt»). */
+  V76.renntempo = (e) => !!e && /_rt$/.test(String(e.id || e.vorlage || ""));
+  /** Liegt am Tag nach Tag i eine lange Einheit an Land (laut Verfügbarkeit)? → die Einheiten (leer: nein). */
+  V76.langDanach = (w, i, verf) => { const n = w && w.tage ? w.tage[i + 1] : null; return n ? (n.einheiten || []).filter((e) => e.art === "lang" && land(e) && bleibt(verf, n.date, e) && e.sport !== "kraft") : []; };
+  V76.VOR_LANG_MAX = 60;                                                 // kraft-vor-lang-1.0: Krafttraining am Tag vor einer langen Einheit höchstens 60 min …
+  V76.VOR_RENNTEMPO_MAX = 45;                                            // … vor der Renntempo-Ausfahrt höchstens 45 min
   V76.andereEinheiten = (t) => ((t && t.einheiten) || []).filter((e) => e.sport !== "kraft" && e.art !== "koppel").length;
   V76.bewerten = function (w, i, dauer, verf, uhr) {
     const t = w.tage[i], n = w.tage[i + 1], n2 = V76.beineZweiTage(uhr) ? w.tage[i + 2] : null, am = (x) => (x.einheiten || []).filter((e) => bleibt(verf, x.date, e) && e.sport !== "kraft");
     let s = 0;
     if (n && am(n).some((e) => hart(e) && land(e))) s -= 100;
-    else if (n && am(n).some((e) => e.art === "lang" && land(e))) s -= 10;
+    // V9.99.122 kraft-vor-lang-1.0 (Prüfung 21.12.2026, 3.1: 17 von 24 Krafttagen lagen vor einer langen Einheit, 12 davon vor Renntempo): vor einer langen Einheit stark abwerten
+    // (vorher nur −10), vor der Renntempo-Ausfahrt noch stärker; die Beine sollen für die Schlüsseleinheit frisch sein
+    else if (n && am(n).some((e) => e.art === "lang" && land(e))) s -= am(n).some((e) => e.art === "lang" && land(e) && V76.renntempo(e)) ? 90 : 60;
     if (n2 && am(n2).some((e) => hart(e) && land(e))) s -= 60;
     const E = am(t), lockerMin = E.filter((e) => land(e) && !hart(e) && e.art !== "lang").reduce((x, e) => x + (e.dauer || 0), 0);
     if (E.some((e) => e.art === "lang" && land(e))) s -= 50;
@@ -111,6 +119,9 @@
     if (hh(mit) > hh(ohne)) return "zwei harte Einheiten an Land am selben Tag";
     const min = (w) => w.tage.reduce((x, t) => x + (t.einheiten || []).filter((e) => ["schwimm", "rad", "lauf"].includes(e.sport)).reduce((y, e) => y + (e.dauer || 0), 0), 0);
     if (min(ohne) - min(mit) > V76.VERDRAENGT_MIN) return "mehr als 1 h weniger Wochenzeit";
+    // kraft-vor-lang-1.0: nie eine Schlüsseleinheit entschärfen – eine harte Einheit an Land, die mit Krafttraining locker würde (kraft-locker), gilt als Verdrängung
+    const hn = (w) => w.tage.reduce((x, t) => x + (t.einheiten || []).filter((e) => hart(e) && land(e)).length, 0);
+    if (hn(mit) < hn(ohne)) return "harte Einheit würde locker";
     return null;
   };
   /** Passt das eingeplante Krafttraining in die schon verteilte Woche w, ohne dass etwas umziehen muss? (Zeit am Tag laut Verfügbarkeit mit der gekürzten
@@ -150,6 +161,8 @@
     }
     // Regel 5: keine Kraft in Rennwochen (A und B)
     if (w.tage.some((x) => x.rennen)) { hinweise.push("Rennwoche: kein Krafttraining (kraft-plan-1.1)"); return fertig("weg", "Rennwoche"); }
+    // V9.99.122 nach-ironman-1.0 (Plan-Prüfung 21.12.2026, 3.4): in der Woche nach einer Langdistanz kein Krafttraining (opt.keinKraft = Grund, von js/v64-ui.js)
+    if (opt.keinKraft) { hinweise.push(`Krafttraining in dieser Woche ausgelassen: ${opt.keinKraft} (nach-ironman-1.0)`); return fertig("weg", String(opt.keinKraft)); }
     let dauer = t.dauer, fenster = null;
     // Regel 5: im Taper des A-Rennens nur 7–10 Tage davor, zwei Drittel der Dauer
     if (w.phase === "Taper" && opt.haupt) {
@@ -165,7 +178,7 @@
     const gesperrtTag = (x) => !!x && (!!x.gesperrt || (t.auto && Array.isArray(opt.gesperrt) && opt.gesperrt.includes(x.date)));      // nur für den automatischen Tag; ein fester Termin von dir bleibt, wo du ihn gesetzt hast
     const moeglich = (i) => { const x = w.tage[i]; return !!x && !gesperrtTag(x) && !testNah(i) && (!fenster || fenster.includes(i)) && !akt(i); };
     // kraft-plan-1.3: ein automatischer Tag, den die Seite nur mit Verdrängung der langen Einheit (oder mit Verlust von mehr als 1 h) finden würde – das Krafttraining fällt in dieser Woche aus
-    if (t.auto && opt.ausgelassen) { hinweise.push("Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit (kraft-plan-1.3)"); return fertig("weg", "Verdrängung der langen Einheit"); }
+    if (t.auto && opt.ausgelassen) { hinweise.push("Krafttraining in dieser Woche ausgelassen: kein Tag ohne Verdrängung der langen Einheit oder einer Schlüsseleinheit (kraft-plan-1.3)"); return fertig("weg", "Verdrängung der langen Einheit"); }
     let i = -1;
     if (t.auto && opt.tag) {
       i = w.tage.findIndex((x) => x.date === opt.tag);
@@ -194,6 +207,12 @@
       else { hinweise.push(akt(k0) ? "Krafttraining fällt diese Woche aus: Aktivität draussen an diesem Tag (aktivitaet-plan-1.0)" : "Krafttraining fällt diese Woche aus: Test am selben oder am nächsten Tag (kraft-plan-1.1)"); return fertig("weg", akt(k0) ? "Aktivität" : "Test"); }
       if (fenster && i !== k0) hinweise.push(`Taper: Krafttraining am ${V76.TAGE[wtNr(w.tage[i].date) - 1]} (7–10 Tage vor dem Rennen)`);
       if (keinTraining(opt.verf ? opt.verf(w.tage[i].date) : null)) hinweise.push(`Krafttraining am ${V76.TAGE[wtNr(w.tage[i].date) - 1]}: laut Verfügbarkeit kein Training an diesem Tag`);
+    }
+    // kraft-vor-lang-1.0: liegt am Tag danach eine lange Einheit (ihre Tage sind von der Wertung her die besten, die es noch gab), kürzt die Seite das automatische Krafttraining auf
+    // 60 min, vor der Renntempo-Ausfahrt auf 45 min (Prüfung 21.12.2026: «lieber 45–60 min oder ein anderer Tag»); ein fester Termin von dir bleibt, wie er ist
+    if (t.auto) {
+      const L = V76.langDanach(w, i, opt.verf), grenze = L.some(V76.renntempo) ? V76.VOR_RENNTEMPO_MAX : L.length ? V76.VOR_LANG_MAX : null;
+      if (grenze && dauer > grenze) { hinweise.push(`Krafttraining ${V76.dauerText(grenze)} statt ${V76.dauerText(dauer)}: am Tag danach ${L.some(V76.renntempo) ? "die Renntempo-Ausfahrt" : "eine lange Einheit"} (kraft-vor-lang-1.0)`); dauer = grenze; }
     }
     const ds = w.tage[i].date, k = V76.einheit(Object.assign({}, t, { date: ds, dauer }));
     if (!k) return w;

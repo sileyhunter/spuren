@@ -814,6 +814,12 @@ def planeinstellung_pruefen(e):
             return "Status: Aktiv, Krank, Verletzt oder Trainingspause"
         if e.get("art") != "aktiv" and _pe_datum(e.get("ab")) is None:
             return "Status: «ab» als Datum"
+        sp = e.get("sport")
+        if sp is not None:                               # V9.99.122 status-sport-1.0: bei «Verletzt» die Sportarten, die noch gehen (gleiche Regeln wie js/v75.js)
+            if e.get("art") != "verletzt":
+                return "Status: Sportarten nur bei «Verletzt»"
+            if not isinstance(sp, list) or not sp or len(sp) > 3 or len(set(sp)) != len(sp) or any(x not in ("schwimm", "rad", "lauf") for x in sp):
+                return "Status: Sportarten Schwimmen, Rad oder Laufen"
         k = e.get("krank")
         if k is not None:                                # V9.99.25 krank-rueckkehr-1.0: letzte Krankheit (von … bis), nur bei «Aktiv» (gleiche Regeln wie js/v75.js)
             if e.get("art") != "aktiv" or not isinstance(k, dict):

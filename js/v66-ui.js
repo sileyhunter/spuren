@@ -476,6 +476,24 @@
     neuZeichnen();
     return null;
   };
+  /** V9.99.122 status-absagen-1.0 (Plan-Prüfung 21.12.2026, 3.3): gesperrte Einheiten ab einem Tag in den nächsten Wochen (einzeln gesperrt oder an einem gesperrten Tag) – damit die Seite beim Wechsel
+   *  auf Krank, Verletzt oder Trainingspause fragen kann, ob sie abgesagt werden. → [{ mo, date, uid, titel, sport, dauer }] */
+  M.gesperrteAb = function (ab, wochen) {
+    const out = [];
+    if (!bereit() || !/^\d{4}-\d{2}-\d{2}$/.test(String(ab || ""))) return out;
+    for (let i = 0; i < (wochen || 6); i++) {
+      const mo = add(montag(ab), 7 * i); let K = null; try { K = kontext(mo); } catch (e) { K = null; }
+      if (!K || !K.w || !Array.isArray(K.w.tage)) continue;
+      for (const t of K.w.tage) if (t.date >= ab) for (const e of t.einheiten || []) if (e && e.uid && (e.gesperrt || t.gesperrt)) out.push({ mo, date: t.date, uid: e.uid, titel: e.titel, sport: e.sport, dauer: e.dauer });
+    }
+    return out;
+  };
+  /** status-absagen-1.0: die genannten gesperrten Einheiten von Hand entfernen (sperre-hand-1.0, ohne Ergebnisblatt). → Anzahl entfernt */
+  M.absagen = async function (liste) {
+    let n = 0;
+    for (const x of liste || []) { const f = await aendern(x.mo, { art: "entfernen", date: x.date, uid: x.uid, stumm: true }); if (!f) n++; }
+    return n;
+  };
   M.uhrNoch = (ds) => { const x = tagVon(ds); return x ? uhrNochListe(ds, x.t) : []; };   // V9.2: gesendet, aber heute nicht mehr im Plan
   /** Kurzer Grund einer Zeile aus dem Zielprotokoll für das Bild (ergebnis-bild-1.0). */
   const kurzGrund = (z) => (z.art === "laenger" ? "Die Zeit war da" : z.art === "zusatz" ? "Zusätzlich, die Zeit war da" : z.art === "dicht" ? "Kürzer, dafür mit Tempo-Anteilen: gleiche Last" : "");
@@ -707,7 +725,7 @@
     const kein = !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length));
     const sp = v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice();
     const offenI = Math.max(32, v && isNum(v.min) ? Math.ceil(v.min / 15) : 0) + 1, idx = !v || v.min == null ? offenI : kein ? 0 : Math.round(v.min / 15);
-    const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : v.quelle === "urlaub" ? "Urlaub – kein Training geplant" : v.quelle === "status" ? "Status – kein Training geplant" : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
+    const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : v.quelle === "urlaub" ? "Urlaub – kein Training geplant" : v.quelle === "status" ? (Array.isArray(v.statusSport) && v.statusSport.length ? `Verletzt – geplant nur ${v.statusSport.map((x) => ({ schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" }[x])).join(", ")}` : "Status – kein Training geplant") : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
     const text = idx >= offenI ? "offen" : idx === 0 ? "Kein Training" : W.dauerText(idx * 15 * 60);
     let re = "";
     if (TB_RE && TB_RE.ds === ds) {

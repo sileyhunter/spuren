@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.121", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.122", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -544,9 +544,20 @@
   V66.mitStatus = function (verf, st) {
     if (!st || st.art === "aktiv" || !ISO_RE.test(String(st.ab || ""))) return verf;
     const tag = (d) => ISO_RE.test(String(d || "")) && d >= st.ab;
-    const f = (d) => (tag(d) ? { min: 0, sport: [], quelle: "status", id: null, status: st.art } : verf ? verf(d) : null);
+    // V9.99.122 status-sport-1.0 (Plan-Prüfung 21.12.2026, 3.3: «Verletzt streicht auch das Schwimmen»): bei «Verletzt» kannst du die Sportarten wählen, die noch gehen – an diesen Tagen gilt die
+    // Verfügbarkeit des Tages nur für sie (Zeit wie sonst; war dort kein Training, bleibt es so). Ohne Auswahl: kein Training, wie bisher.
+    const geht = st.art === "verletzt" && Array.isArray(st.sport) ? st.sport.filter((x) => x === "schwimm" || x === "rad" || x === "lauf") : [];
+    const kein = { min: 0, sport: [], quelle: "status", id: null, status: st.art };
+    const f = (d) => {
+      if (!tag(d)) return verf ? verf(d) : null;
+      if (!geht.length) return Object.assign({}, kein);
+      const v = verf ? verf(d) : null;
+      if (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length))) return Object.assign({}, kein);
+      const sp = Array.isArray(v && v.sport) ? v.sport.filter((x) => geht.includes(x)) : geht.slice();
+      return sp.length ? Object.assign({}, v || {}, { sport: sp, quelle: "status", id: null, status: st.art, statusSport: geht.slice() }) : Object.assign({}, kein);
+    };
     f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined;
-    f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined; f.statusTag = tag; f.status = { art: st.art, ab: st.ab };
+    f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined; f.statusTag = tag; f.status = Object.assign({ art: st.art, ab: st.ab }, geht.length ? { sport: geht.slice() } : null);
     return f;
   };
   /** V9.99.21 urlaub-1.0 (Silas 10.12.2026: «Urlaub mit Von/Bis»): an Urlaubstagen { von, bis } ist kein Training möglich (Zeit 0, keine Sportart). Ein Tag, den Silas von Hand
@@ -654,6 +665,15 @@
     const T = (tage || []).map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).slice() }));
     if (!verf) return { tage: T, protokoll: P, geaendert: false };
     const V = T.map((t) => verf(t.date));
+    // V9.99.122 rennwoche-haeufigkeit-1.0: das zusätzliche Schwimmen vor und in der Rennwoche (Häufigkeit halten, kurz am Vortag) entfällt an Tagen, an denen laut Verfügbarkeit nicht geschwommen werden kann
+    // (Plan «nur Rad und Laufen»); Kurs, Eigenes und feste Einheiten bleiben. Feste Tage (Vortag zu Beginn der nächsten Woche) und die Rennwoche werden sonst nicht nach der Verfügbarkeit gefiltert.
+    const ohneSchwimmen = (tg, prot, nurVor) => tg.forEach((t, i) => {
+      const v = V[i]; if ((nurVor && !t.vorRennen) || !v || !Array.isArray(v.sport) || !v.sport.length || v.sport.includes("schwimm")) return;
+      const weg = t.einheiten.filter((e) => e.sport === "schwimm" && !istEigen(e) && !istOrtsfest(e));
+      if (!weg.length) return;
+      for (const e of weg) prot.weg.push({ titel: e.titel, date: t.date, grund: "Schwimmen nicht verfügbar", id: e.id, dauer: e.dauer, sport: e.sport });
+      t.einheiten = t.einheiten.filter((e) => !weg.includes(e)); if (!t.einheiten.length) t.ruhetag = true;
+    });
     // V9.91.1 rennwoche-2.0: die zwei Tage vor einem Rennen zu Beginn der nächsten Woche (vorRennen) bleiben, wie sie sind. Mit nur C-Rennen ist es sonst eine normale
     // Woche nach Verfügbarkeit: am Renntag ist nichts zu verteilen, direkt davor und danach kommt nichts Hartes, Langes oder Verdichtetes hin (schutz)
     const nurC = T.some((t) => t.rennen) && T.every((t) => !t.rennen || t.rennen.prio === "C");
@@ -663,9 +683,11 @@
       const verfR = renn.size ? (d) => (renn.has(d) ? { min: 0, sport: null, quelle: "rennen" } : verf ? verf(d) : null) : verf;
       const R = V66.verteilen(T.map((t, i) => Object.assign({}, t, { rennen: undefined, vorRennen: undefined, schutz: nah(i) || undefined }, t.vorRennen || (nurC && t.rennen) ? { fest: true } : {})), verfR, opt);
       R.tage = R.tage.map((t, i) => Object.assign({}, t, { rennen: T[i].rennen, vorRennen: T[i].vorRennen, schutz: undefined, fest: T[i].fest }));
+      ohneSchwimmen(R.tage, R.protokoll, true);
       return R;
     }
     if (T.some((t) => t.rennen)) {                                    // Rennwoche: fester Ablauf, nichts verschieben – nur melden
+      ohneSchwimmen(T, P);
       // V9.92.0 rennwoche-3.0: an einem Tag ohne Zeit entfallen die vorgeschlagenen Einheiten (auch Aktivierung und Kurs); Eigenes, Kraft, Tests und Aktivitäten bleiben
       let leer = 0;
       T.forEach((t, i) => {
@@ -715,6 +737,7 @@
     }
     const L = pool.filter((p) => !p.dran).sort((a, b) => PRIO(a.e) - PRIO(b.e) || b.e.dauer - a.e.dauer || a.von - b.von);
     const HEIM = new Map(); for (const p of pool) { HEIM.set(p.e, p.von); if (p.koppel) HEIM.set(p.koppel, p.von); }      // hand-minimal-1.0: Heimattag jeder Einheit (vor dem Setzen; VON wird erst beim Setzen gefüllt)
+    const erbe = (neu, alt) => { if (neu && alt && HEIM.has(alt)) HEIM.set(neu, HEIM.get(alt)); return neu; };      // eine Ersatz-Einheit (locker statt hart) gehört zum Heimtag der Einheit, die sie ersetzt
     // Harte Einheiten stören sich, wenn es dieselbe Sportart ist oder beide an Land (Rad, Laufen); CSS im Wasser neben dem Rad-Schlüssel ist
     // die übliche Woche (Do). Lange Einheiten an Land vertragen keine harte am selben Tag.
     const land = (x) => x.sport === "rad" || x.sport === "lauf";
@@ -748,7 +771,7 @@
     const regelGrund = (i, e, hartOk, testOk, ohneHartLang) => {
       if (!e || e.art === "koppel") return null;
       // V9.99.120 hand-minimal-1.0: an einem Tag, an dem du etwas gelöscht hast, setzt die Seite nichts Neues ein (nur was dort zu Hause ist, darf zurück)
-      if (opt.keinNeu && T[i] && opt.keinNeu.has(T[i].date) && HEIM.has(e) && HEIM.get(e) !== i) return "an diesem Tag hast du etwas gelöscht";
+      if (opt.keinNeu && T[i] && opt.keinNeu.has(T[i].date)) { let o = e; for (let g = 0; g < 6 && KURZ.has(o); g++) o = KURZ.get(o); if (HEIM.has(o) && HEIM.get(o) !== i) return "an diesem Tag hast du etwas gelöscht"; }   // auch gekürzte Fassungen (KURZ) gehören zu ihrem Heimtag
       if (landTest(e) && belegt[i].some((x) => landTest(x) && x !== e)) return "nie zwei Tests am Tag";                 // V9.27: Rad- und Lauf-Stufentest nie am selben Tag
       if (!testOk) { const g = testGrund(i, e); if (g) return g; }                                                       // V9.73.0 testumfeld-1.0: ruhiges Umfeld um einen Rad-/Lauf-Test
       if (T[i].schutz && (hart(e) || e.art === "lang")) return "direkt um das Rennen nichts Hartes oder Langes";          // V9.91.1 rennwoche-2.0
@@ -921,7 +944,7 @@
           const sc = score(p, j); if (!wz || sc > wz.sc) wz = { j, h, sc };
         });
         if (wz) {
-          const l = V66.einheit({ uid: wz.h.uid || "schwimm-" + T[wz.j].date, vorlage: "schwimm_locker", dauer: wz.h.dauer + p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {});
+          const l = erbe(V66.einheit({ uid: wz.h.uid || "schwimm-" + T[wz.j].date, vorlage: "schwimm_locker", dauer: wz.h.dauer + p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {}), p.e);
           if (l) {
             for (const k2 of ["uid", "quelle", "vorlage", "spec"]) if (wz.h[k2] != null) l[k2] = wz.h[k2];
             belegt[wz.j][belegt[wz.j].indexOf(wz.h)] = l;
@@ -971,7 +994,7 @@
         const jj = Bk ? waehle(p, (j) => freiL(j) && rest(j) >= Bk.min, true) : null;
         if (jj != null) {
           const d = Math.min(p.e.dauer, Math.floor(rest(jj) / 5) * 5);
-          const l = d >= V66.LANG_UMBENENNEN * p.e.dauer ? V66.einheit({ uid: p.e.uid || "lang-locker-" + T[p.von].date, vorlage: lk, dauer: d, quelle: "vorschlag" }, opt.ctxE || {}) : null;       // darunter fragt die Seite lieber (grosse Lücke)
+          const l = d >= V66.LANG_UMBENENNEN * p.e.dauer ? erbe(V66.einheit({ uid: p.e.uid || "lang-locker-" + T[p.von].date, vorlage: lk, dauer: d, quelle: "vorschlag" }, opt.ctxE || {}), p.e) : null;       // darunter fragt die Seite lieber (grosse Lücke)
           if (l && l.dauer <= rest(jj)) {
             if (ORD.has(p.e)) ORD.set(l, ORD.get(p.e));
             l.statt = p.e.statt || p.e.id;                                      // V9.26.3 loeschen-endgueltig-1.0: steht für die lange Einheit des Vorschlags (Löschen merkt sich diese)
@@ -987,7 +1010,7 @@
         const g = testGrund(p.von, p.e);
         if (g) {
           const lk = sp === "rad" ? "rad_locker" : "lauf_locker", dd = Math.min(p.e.dauer, rest(p.von), sp === "rad" ? 60 : 40);
-          const l = dd >= 30 ? V66.einheit({ uid: p.e.uid || "test-locker-" + T[p.von].date, vorlage: lk, dauer: Math.floor(dd / 5) * 5, quelle: "vorschlag" }, opt.ctxE || {}) : null;
+          const l = dd >= 30 ? erbe(V66.einheit({ uid: p.e.uid || "test-locker-" + T[p.von].date, vorlage: lk, dauer: Math.floor(dd / 5) * 5, quelle: "vorschlag" }, opt.ctxE || {}), p.e) : null;
           if (l && l.dauer <= rest(p.von)) {
             if (ORD.has(p.e)) ORD.set(l, ORD.get(p.e));
             l.statt = p.e.statt || p.e.id;
@@ -1000,7 +1023,7 @@
       }
       // kraft-plan-1.1: eine harte Einheit, die nur wegen des Krafttrainings am Vortag nirgends Platz hat, wird an ihrem Tag locker
       if (!T[p.von].fest && nachKraft(p.e, p.von) && !aktTag(p.von) && erlaubt(p.von, sp) && rest(p.von) >= p.e.dauer && !regelGrund(p.von, p.e)) {
-        const l = V66.einheit({ uid: p.e.uid || "kraft-locker-" + T[p.von].date, vorlage: sp === "rad" ? "rad_locker" : "lauf_locker", dauer: p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {});
+        const l = erbe(V66.einheit({ uid: p.e.uid || "kraft-locker-" + T[p.von].date, vorlage: sp === "rad" ? "rad_locker" : "lauf_locker", dauer: p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {}), p.e);
         if (l) {
           if (ORD.has(p.e)) ORD.set(l, ORD.get(p.e));
           l.statt = p.e.statt || p.e.id;                                        // V9.26.3: steht für die harte Einheit des Vorschlags
@@ -1039,7 +1062,7 @@
       // V9.99.115 hartlang-nie-1.0: eine harte Einheit, die nur wegen einer langen Einheit am Tag nirgends Platz hat (nie hart und lang an Land am selben Tag), entfällt nicht, sondern steht
       // locker (gleiche Dauer, «statt» merkt sie sich) auf dem besten Tag mit Zeit – mit Hinweis; erst wenn auch dafür kein Tag da ist, entfällt sie
       if (hart(p.e) && land(p.e) && !istEigen(p.e) && !istTest(p.e) && !k) {
-        const lk = V66.einheit({ uid: p.e.uid || "hartlang-locker-" + T[p.von].date, vorlage: sp === "rad" ? "rad_locker" : "lauf_locker", dauer: p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {});
+        const lk = erbe(V66.einheit({ uid: p.e.uid || "hartlang-locker-" + T[p.von].date, vorlage: sp === "rad" ? "rad_locker" : "lauf_locker", dauer: p.e.dauer, quelle: "vorschlag" }, opt.ctxE || {}), p.e);
         const jx = lk && lk.dauer <= p.e.dauer ? waehle({ e: lk, von: p.von }, (j) => erlaubt(j, sp) && !aktTag(j) && !regelGrund(j, lk) && rest(j) >= lk.dauer, true) : null;
         if (jx != null) {
           if (ORD.has(p.e)) ORD.set(lk, ORD.get(p.e));
@@ -1325,7 +1348,7 @@
           belegt[i].push(h);
           if (jh != null) { hlVerlegen(h, i, jh, h); continue; }
           // 3. die harte Einheit am Tag locker (gleiche Dauer)
-          const lk = V66.einheit({ uid: h.uid || "hartlang-locker-" + T[i].date, vorlage: h.sport === "rad" ? "rad_locker" : "lauf_locker", dauer: h.dauer, quelle: "vorschlag" }, opt.ctxE || {});
+          const lk = erbe(V66.einheit({ uid: h.uid || "hartlang-locker-" + T[i].date, vorlage: h.sport === "rad" ? "rad_locker" : "lauf_locker", dauer: h.dauer, quelle: "vorschlag" }, opt.ctxE || {}), h);
           if (lk && lk.dauer <= h.dauer) {
             if (ORD.has(h)) ORD.set(lk, ORD.get(h));
             lk.statt = h.statt || h.id;                                    // steht weiter für die harte Einheit des Vorschlags (Löschen merkt sie sich)

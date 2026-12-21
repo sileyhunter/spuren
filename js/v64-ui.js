@@ -182,7 +182,7 @@
     const ampelV = !vorbei && mo === V.montag(h) && (() => { try { const A = window.V74UI && window.V74UI.stand ? window.V74UI.stand(h) : null;
       return !!(A && (A.offen || !A.trotzdem) && (A.status === "vorsichtig" || A.status === "krank")); } catch (err) { return false; } })();
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
-      aus: vorbei ? "vergangen" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : null } : null;
+      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : null } : null;
     const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
       ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel,
       wetter: window.WP ? window.WP.karte() : null }) : w);                      // V9.78.0 wetter-plan-1.0: Noten der Tage (nur mit Zustimmung, nie in der Demo)
@@ -192,7 +192,8 @@
       // kraft-last-1.0 «abgelöst»: die erste in dieser Woche gemachte Krafteinheit (bis heute) ersetzt die geplante
       const FKm = window.FK, bisH = V.addDays(mo, 6), kg = FKm && FKm.istKraft ? (C.D.activities || []).filter((a) => a && a.date >= mo && a.date <= bisH && a.date <= h && FKm.istKraft(a)).map((a) => a.date).sort()[0] : null;
       const gesperrt = E0 && E0.tage ? Object.keys(E0.tage).filter((d) => E0.tage[d] && E0.tage[d].gesperrt) : [];      // gesperrt-kraft-1.0: gesperrte Tage nimmt V76.einplanen nie
-      const o = { verf: vorbei ? null : verf, haupt: S && S.haupt ? S.haupt.date : null, ctxE, kraftGemacht: kg || null, gesperrt };
+      const o = { verf: vorbei ? null : verf, haupt: S && S.haupt ? S.haupt.date : null, ctxE, kraftGemacht: kg || null, gesperrt,
+        keinKraft: nachR && nachR.a && nachR.klasse === "lang" && nachR.stufe === "frei" && !nachR.rennwoche ? `Woche nach ${nachR.name}` : null };   // nach-ironman-1.0
       if (vorbei) { const r = D76.einplanen(roh, E75, o); return { roh: r, v: r }; }
       const vw = verteilt(roh), kP = D76.einplanen(vw, E75, o), d = kP.kraft && kP.kraft.status === "geplant" ? kP.kraft.date : null;
       const r = D76.einplanen(roh, E75, Object.assign({}, o, d ? { tag: d } : {}));

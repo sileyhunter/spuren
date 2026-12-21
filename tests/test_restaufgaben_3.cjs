@@ -94,7 +94,8 @@ test("aktivierung-sportart-1.0: im reinen Lauf-Plan ist die Aktivierung vor dem 
   const V64 = require("../js/v64.js"), c = R("js/v64.js");
   assert.equal(V64.VERSIONS.aktivierungSportart, "aktivierung-sportart-1.0");
   assert.ok(!/\[V64\.einheit\("aktivierung", o\(null\)\)\]/.test(c), "keine direkte Rad-Aktivierung mehr in der Wochenplanung");
-  assert.equal((c.match(/\[aktivierung\(\)\]/g) || []).length, 2);
+  assert.equal((c.match(/\[aktivierung\(\)\]/g) || []).length, 1, "V9.99.122: nur noch in vortagEinheiten (Aktivierung + kurzes Schwimmen am Vortag eines A-Rennens)");
+  assert.equal((c.match(/vortagEinheiten\(/g) || []).length, 2, "zwei Stellen der Wochenplanung");
   assert.match(c, /if \(e && SA === "lauf"\) e\.sport = "lauf"/);
   assert.equal(V64.einheit("aktivierung", {}).sport, "rad", "der Baustein selbst bleibt Rad (Triathlon und Rad-Plan)");
 });

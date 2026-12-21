@@ -18,7 +18,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", nachKrank: "nach-krank-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
+  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", nachKrank: "nach-krank-1.0", kraftAmpel: "kraft-ampel-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
                                                                         // 1.2 (V8.3): Nachholen nur noch als Vorschlag (Tagescoach, js/v83.js), nie von selbst
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -165,6 +165,25 @@
     return n;
   };
 
+  /** V9.99.122 kraft-ampel-1.0 (Plan-Prüfung 21.12.2026, 3.2): bei «vorsichtig» blieben die 90 min Kraft stehen, obwohl Rad und Lauf locker wurden. Jetzt gehört die Kraft zum Vorschlag:
+   *  leichter = halbe Dauer (auf 15 min abgerundet, mindestens 30 min). Gleicher Tag, gleiche Uhrzeit; wie jede Ampel-Änderung wirkt es erst nach «Akzeptieren» (der Coach fragt immer). → neue Einheit oder null. */
+  V74.KRAFT_ANTEIL = 0.5; V74.KRAFT_MIN = 30;
+  V74.kraftLeichter = function (e, ctx) {
+    if (!e || e.gesperrt || e.sport !== "kraft" || e.ampel || !isNum(e.dauer)) return null;
+    const d = Math.max(V74.KRAFT_MIN, Math.floor((e.dauer * V74.KRAFT_ANTEIL) / 15) * 15);
+    if (d >= e.dauer) return null;
+    const spec = Object.assign({}, e.spec || { vorlage: "kraft" }, { uid: e.uid, vorlage: "kraft", dauer: d, quelle: e.quelle || "vorschlag" });
+    if (e.uhrzeit) spec.uhrzeit = e.uhrzeit;
+    const n = V66.einheit(spec, ctx || {});
+    if (!n) return null;
+    for (const k of ["kraft_plan", "kraft_auto", "notiz", "wissen", "zweck"]) if (e[k] !== undefined) n[k] = e[k];
+    n.spec = spec;
+    n.titel += " (Ampel)";
+    n.ablauf = [`Ampel: statt «${e.titel}» (${ZEIT.min(e.dauer)}) leichter – ${ZEIT.min(d)} (kraft-ampel-1.0)`].concat(n.ablauf || []);
+    n.ampel = { von: kurz(e), grund: [`leichter: halbe Dauer (${ZEIT.min(d)})`] };
+    return n;
+  };
+
   /* ---------------- Woche ---------------- */
   const land = (x) => x.sport === "rad" || x.sport === "lauf";
   const stoert = (a, b) => a.sport === b.sport || (land(a) && land(b));          // wie verfuegbarkeit-1.0: harte Einheiten an Land stören sich
@@ -261,7 +280,7 @@
       }
       t.einheiten = t.einheiten.map((e) => {
         if (e.gesperrt) { A.gesperrt.push(e.titel); return e; }
-        const n = V74.locker(e, ctx);
+        const n = e.sport === "kraft" ? V74.kraftLeichter(e, ctx) : V74.locker(e, ctx);        // kraft-ampel-1.0: Kraft in halber Dauer anbieten
         if (!n) return e;
         A.geaendert.push({ uid: e.uid, von: kurz(e), nach: kurz(n), grund: n.ampel.grund });
         if (V74.nachholbar(e)) {

@@ -135,6 +135,10 @@
       case "pe-status":                                                    // V9.99.1 status-1.0 (gleiche Regeln wie tools/merge_daily.py planeinstellung_pruefen)
         if (!V75.STATUS.includes(e.art)) return "Status: Aktiv, Krank, Verletzt oder Trainingspause";
         if (e.art !== "aktiv" && !istDatum(e.ab)) return "Status: «ab» als Datum";
+        if (e.sport != null) {                                               // V9.99.122 status-sport-1.0: bei «Verletzt» die Sportarten, die noch gehen (Schwimmen, Rad, Laufen); ohne Angabe: kein Training
+          if (e.art !== "verletzt") return "Status: Sportarten nur bei «Verletzt»";
+          if (!Array.isArray(e.sport) || !e.sport.length || e.sport.length > 3 || new Set(e.sport).size !== e.sport.length || !e.sport.every((x) => ["schwimm", "rad", "lauf"].includes(x))) return "Status: Sportarten Schwimmen, Rad oder Laufen";
+        }
         if (e.krank != null) {                                               // V9.99.25 krank-rueckkehr-1.0: die letzte Krankheit (von … bis), wird beim Wechsel Krank → Aktiv festgehalten
           if (e.art !== "aktiv" || typeof e.krank !== "object" || Array.isArray(e.krank)) return "Status: Krankheit nur bei «Aktiv» mit von und bis";
           if (!istDatum(e.krank.von) || !istDatum(e.krank.bis)) return "Status: Krankheit von und bis als Datum";
@@ -334,7 +338,7 @@
     for (const [id, x] of M) {
       if (id === "pe-start") E.start = x.art;
       else if (id === "pe-sportart") E.sportart = x.art;
-      else if (id === "pe-status") { E.status = x.art !== "aktiv" ? { art: x.art, ab: x.ab } : null; E.krank = x.art === "aktiv" && x.krank ? Object.assign({ von: x.krank.von, bis: x.krank.bis }, x.krank.grund === "verletzt" || x.krank.grund === "pause" ? { grund: x.krank.grund } : null) : null; }
+      else if (id === "pe-status") { E.status = x.art !== "aktiv" ? Object.assign({ art: x.art, ab: x.ab }, x.art === "verletzt" && Array.isArray(x.sport) && x.sport.length ? { sport: x.sport.slice() } : null) : null; E.krank = x.art === "aktiv" && x.krank ? Object.assign({ von: x.krank.von, bis: x.krank.bis }, x.krank.grund === "verletzt" || x.krank.grund === "pause" ? { grund: x.krank.grund } : null) : null; }
       else if (id === "pe-garmin") E.garmin = { modus: x.modus, ab: x.ab || V75.GARMIN.standard.ab };
       else if (id.startsWith("pe-basis-")) E.basis[id.slice(9)] = isNum(x.wert) ? x.wert : null;
       else if (id === "pe-steigerung") E.steigerung = x.wert;

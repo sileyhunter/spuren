@@ -736,7 +736,9 @@
     return erh ? { rad: r15(L.rad * 0.7), lauf: r5(L.lauf * 0.7) } : L;
   };
   /** Anzahl Einheiten je Sportart nach Wochenstunden. */
-  V64.anzahl = (H) => ({ schwimm: H < 7 ? 1 : H < 10 ? 2 : 3, rad: H < 7 ? 2 : 3, lauf: H < 7 ? 2 : 3 });
+  /** V9.99.122 rennwoche-haeufigkeit-1.0 (Plan-Prüfung 21.12.2026, 3.5): im Taper und in der Rennwoche sinkt der Umfang (um 41–60 %, Bosquet u. a. 2007), Häufigkeit und Intensität bleiben – das
+   *  Schwimmen darum 2 Mal (ab 5 h 3 Mal) statt einmal (rennnah = Taper oder Rennwoche); Rad und Lauf wie bisher. */
+  V64.anzahl = (H, rennnah) => ({ schwimm: rennnah ? (H >= 5 ? 3 : 2) : H < 7 ? 1 : H < 10 ? 2 : 3, rad: H < 7 ? 2 : 3, lauf: H < 7 ? 2 : 3 });
   const TAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
   /** V9.91.1 nach-rennen-1.0 (eigene Festlegung): Erholung nach Rennen, auch wenn kein weiteres Rennen mehr folgt oder das nächste schon in zwei Wochen ist.
@@ -748,7 +750,7 @@
     const rennwoche = R.some((r) => in_(r, 0, 6));
     const a1 = R.find((r) => r.prio === "A" && in_(r, -7, -1)), a2 = R.find((r) => r.prio === "A" && in_(r, -14, -8)), b1 = R.find((r) => r.prio === "B" && in_(r, -7, -1));
     const x = a1 || a2 || b1;
-    return x ? { stufe: a1 ? "frei" : "leicht", a: !!(a1 || a2), rennwoche, name: x.short || x.name } : null;
+    return x ? { stufe: a1 ? "frei" : "leicht", a: !!(a1 || a2), rennwoche, name: x.short || x.name, klasse: V64.rennKlasse(x), datum: x.date } : null;      // nach-ironman-1.0: Klasse und Tag des Rennens
   };
   /** V9.93.0 rhythmus-ohne-rennen-1.0 (eigene Festlegung): ohne kommendes A- oder B-Rennen (also ohne Saisonplan) bleibt der Rhythmus 3:1. Gezählt ab der Woche des
    *  letzten Rennens (Woche 1 danach ist die Erholung nach dem Rennen, dann jede vierte: 5, 9, …), ohne jedes Rennen ab einem festen Montag – so wandert die
@@ -771,7 +773,8 @@
     const lagerW = isNum(c.lager) && c.lager > 1 && !erh && !taper;
     const klasseA = V64.rennKlasse((c.rennen || []).filter((r) => r && r.prio === "A" && r.date >= woche).sort((x, y) => x.date.localeCompare(y.date))[0]);
     const LANG0 = langFuer(phase, erh, klasseA), LANG = lagerW ? { rad: r15(LANG0.rad * 1.25), lauf: r5(LANG0.lauf * 1.1) } : LANG0;
-    const A = c.aufteilung || V64.AUFTEILUNG, N = V64.anzahl(H), hinweise = [];
+    const rennNah = taper || (c.rennen || []).some((r) => r && r.prio !== "C" && r.date >= woche && r.date <= add(woche, 6));            // rennwoche-haeufigkeit-1.0
+    const A = c.aufteilung || V64.AUFTEILUNG, N = V64.anzahl(H, rennNah), hinweise = [];
     const min = { schwimm: H * 60 * A.schwimm, rad: H * 60 * A.rad, lauf: H * 60 * A.lauf };
     const o = (d, extra) => Object.assign({ d, phase, css_s: c.css_s, kurz: taper || erh, klasse: klasseA || null }, extra || {});
     const tage = TAG.map((wt, i) => ({ date: add(woche, i), wt, ruhetag: false, notiz: null, einheiten: [] }));
@@ -941,6 +944,8 @@
     if (gekappt.some((g) => g.sport !== "schwimm")) hinweise.push("Was du begrenzt, wird nicht auf eine andere Sportart verschoben.");
     if (taper && !erh) hinweise.push("Taper: Intensität bleibt, Schlüsseleinheiten mit einem Drittel bis der Hälfte weniger Wiederholungen");
 
+    // V9.99.122 rennwoche-haeufigkeit-1.0: am Vortag eines A-Rennens zur Aktivierung ein kurzes lockeres Schwimmen (15 min, mit der Aktivierung zusammen höchstens 45 min wie Q1) – das letzte Schwimmen 1 Tag vorher, die Häufigkeit bleibt (Plan-Prüfung 21.12.2026, 3.5)
+    const vortagEinheiten = (r) => { const L = [aktivierung()]; if (r && r.prio === "A" && SPs.includes("schwimm") && N.schwimm >= 2) L.push(V64.einheit("schwimm_locker", o(15))); return L; };
     // Rennen dieser Woche: Rennwoche (2 Tage vorher frei, Vortag Aktivierung, Renntag, danach frei). V9.91.1 rennwoche-2.0: jedes Rennen der Woche steht an seinem Tag
     // (vorher galt nur das erste – ein C-Rennen am Mittwoch leerte die ganze Woche samt A-Rennen am Sonntag); mit nur C-Rennen wird «aus dem Training heraus» gestartet.
     if (R.length) {
@@ -968,7 +973,7 @@
             t.ruhetag = !t.einheiten.length;
             t.notiz = t.einheiten.length ? "nach dem Rennen: nur locker, weglassen ist in Ordnung" : "nach dem Rennen: frei oder ganz locker nach Gefühl";
           }
-          else if (wichtig.some((x) => x.date === add(t.date, 1))) { t.einheiten = [aktivierung()]; t.ruhetag = false; }
+          else if (wichtig.some((x) => x.date === add(t.date, 1))) { t.einheiten = vortagEinheiten(wichtig.find((x) => x.date === add(t.date, 1))); t.ruhetag = false; }
           else if (t.date === add(erst, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; }
           else if (t.date > erst) t.einheiten = t.einheiten.map(leicht);
           else t.einheiten = R.some((x) => x.date === add(t.date, 1)) ? t.einheiten.map(leicht) : t.einheiten.map((e) => (e.art === "lang" ? leicht(e) : e));
@@ -990,7 +995,7 @@
     for (const r of (c.rennen || []).filter((x) => x && x.prio !== "C" && x.date > add(woche, 6) && x.date <= add(woche, 8))) {
       for (const t of tage) {
         if (t.rennen) continue;
-        if (t.date === add(r.date, -1)) { t.einheiten = [aktivierung()]; t.ruhetag = false; t.vorRennen = true; }
+        if (t.date === add(r.date, -1)) { t.einheiten = vortagEinheiten(r); t.ruhetag = false; t.vorRennen = true; }
         else if (t.date === add(r.date, -2)) { t.einheiten = []; t.ruhetag = true; t.notiz = "Ruhetag vor dem Rennen"; t.vorRennen = true; }
       }
       hinweise.push(`${r.short || r.name} gleich nach dieser Woche: zwei Tage vorher frei bzw. nur kurze Aktivierung`);
@@ -1007,7 +1012,33 @@
         return e;
       });
     }
-    if (NR && !NR.rennwoche) hinweise.push(NR.stufe === "frei" ? `Woche nach ${NR.name}: Erholung – nichts Hartes, nichts Langes; ganz weglassen ist in Ordnung` : `Nach ${NR.name}: leichte Woche, Belastung erst wieder aufbauen`);
+    // V9.99.122 nach-ironman-1.0 (Plan-Prüfung 21.12.2026, 3.4: «2 Tage danach Lauf 30' + Schwimmen 70', Sa Rad 90', So Lauf 45' + Kraft 60'; in Woche 2 schon Tempo, lange Ausfahrt und langer
+    // Lauf»; Muskelschaden- und Entzündungswerte sind nach einem Ironman mindestens 5 Tage erhöht, Neubauer u. a. 2008, Eur J Appl Physiol): nach einer Langdistanz (A-Rennen) in Woche 1 die ersten zwei
+    // Tage ganz frei, kein Laufen und kein Krafttraining, ab dem dritten Tag nur locker Schwimmen (höchstens 45 min) und Rad (höchstens 60 min); Woche 2 alles locker (kein Tempo, keine lange Einheit
+    // über 2 h Rad bzw. 45 min Lauf, kein Koppellauf, kein Test). Der Schwimmkurs bleibt, wie er ist. Nach einem 70.3 gilt die lockere Woche von nach-rennen-1.0.
+    const nachLang = !!(NR && NR.a && NR.klasse === "lang" && !NR.rennwoche && NR.datum);
+    if (nachLang) {
+      const w1 = NR.stufe === "frei", loc = (e, max) => V64.einheit(e.sport + "_locker", o(Math.max(e.sport === "schwimm" ? 20 : 30, Math.min(e.dauer, max))));
+      for (const t of tage) {
+        const n = Math.round((T(t.date) - T(NR.datum)) / 864e5);                  // Tage seit dem Rennen
+        t.einheiten = t.einheiten.map((e) => {
+          if (!["rad", "lauf", "schwimm"].includes(e.sport) || e.id === "schwimm_kurs") return e;
+          if (w1) {
+            if (n <= 2 || e.sport === "lauf") return null;
+            const max = e.sport === "rad" ? 60 : 45;
+            return e.id === e.sport + "_locker" && e.dauer <= max ? e : loc(e, max);
+          }
+          if (e.art === "koppel" || e.art === "test") return null;
+          if (e.schluessel || e.art === "schluessel_s") return loc(e, e.sport === "rad" ? 60 : e.sport === "lauf" ? 40 : 45);
+          const max = e.sport === "rad" ? 120 : e.sport === "lauf" ? 45 : 75;                // auch ein «lockerer» Sonntagslauf von 75 min ist nach einer Langdistanz noch zu lang
+          return e.art === "lang" || e.dauer > max ? loc(e, max) : e;
+        }).filter(Boolean);
+        if (!t.einheiten.length && !t.rennen) { t.ruhetag = true; if (w1 && n <= 2) t.notiz = "nach dem Ironman: ganz frei"; }
+      }
+      hinweise.push(w1 ? `Woche nach ${NR.name} (Langdistanz): die ersten zwei Tage ganz frei, kein Laufen und kein Krafttraining, ab dem dritten Tag nur locker Schwimmen und Rad; der Schwimmkurs bleibt, wie er ist (nach-ironman-1.0)`
+        : `Zweite Woche nach ${NR.name} (Langdistanz): alles locker – kein Tempo, keine lange Einheit, kein Koppellauf (nach-ironman-1.0)`);
+    }
+    if (NR && !NR.rennwoche && !(NR.a && NR.klasse === "lang" && NR.datum)) hinweise.push(NR.stufe === "frei" ? `Woche nach ${NR.name}: Erholung – nichts Hartes, nichts Langes; ganz weglassen ist in Ordnung` : `Nach ${NR.name}: leichte Woche, Belastung erst wieder aufbauen`);
     // V9.99.55 krank-rueckkehr-2.0 (Plan-Qualität 13.12.2026): die Rückkehrwoche nach einer Krankheit ist so locker, wie ihr Hinweis sagt – «nichts Hartes, nichts Langes». Vorher stand der
     // Hinweis über einer normalen Erholungswoche mit Schlüsseleinheit und langer Ausfahrt. Wie die Woche nach einem A-Rennen: Schlüsseleinheit → locker (Rad 60, Lauf 40 min), lange Einheit → locker
     // (Rad 90, Lauf 45 min); Tests (die zweite leichte Woche nach langer Krankheit) und der Schwimmkurs bleiben.
@@ -1038,7 +1069,7 @@
         hinweise.push(`${t.kind === "css" ? "CSS-Test" : t.kind === "check" ? "Laktat-Kurzcheck" : "Stufentest"} am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (${KR.aktuell ? "du bist krank" : "Rückkehr nach " + GW + ", Test frühestens ab " + (+KR.testAb.slice(8)) + "." + (+KR.testAb.slice(5, 7)) + "."}) – im Testkalender verschieben`);
         continue;
       }
-      if (NR && NR.stufe === "frei" && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (Woche nach ${NR.name}) – im Testkalender verschieben`); continue; }
+      if (NR && (NR.stufe === "frei" || nachLang) && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (${NR.stufe === "frei" ? "Woche" : "zweite Woche"} nach ${NR.name}) – im Testkalender verschieben`); continue; }
       const tg = tage.find((x) => x.date === t.date); if (!tg || tg.rennen) continue;
       if (t.kind === "check") {
         if (!SPs.includes("rad")) continue;                                     // sportart-1.0: Kurzcheck auf dem Rad

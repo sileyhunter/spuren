@@ -203,3 +203,34 @@ test("2.2 ohne Engpass: keine Zeile", async () => {
   const K = sim.win.V64UI.kontextFuer(W3);
   assert.equal(sim.win.V66UI.gestrichenZeile(W3, K), "");
 });
+
+test("2.1 Streutest: 600 Zufallswochen – am Löschtag steht nie etwas Fremdes, nie mehr als 2 Einheiten am Tag, gleiche Eingaben = gleiche Woche", () => {
+  const MO = "2026-11-16";
+  let z = 20261221; const rnd = () => { z |= 0; z = (z + 0x6D2B79F5) | 0; let t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const IDS = ["rad_locker", "lauf_locker", "schwimm_locker", "rad_lang", "rad_vo2", "lauf_vo2", "rad_fatmax", "lauf_tempo", "schwimm_css"];
+  let geprueft = 0, mitFremdem = 0;
+  for (let n = 0; n < 600; n++) {
+    const MIN = Array.from({ length: 7 }, () => [0, 0, 30, 45, 60, 90, 120, 180, 240][Math.floor(rnd() * 9)]);
+    const loesch = Math.floor(rnd() * 7), heim = new Map(), L = {};
+    const k = 3 + Math.floor(rnd() * 5), mische = IDS.slice().sort(() => rnd() - 0.5);          // jede Vorlage höchstens einmal je Woche: so ist der Heimtag eindeutig
+    for (let j = 0; j < k; j++) {
+      const id = mische[j], tag = Math.floor(rnd() * 7);
+      if (tag === loesch && rnd() < 0.5) continue;                                 // die Hälfte der Einheiten des Löschtags ist «gelöscht» (steht nicht mehr da)
+      let e; try { e = V64.einheit(id, { d: 60 }); } catch (err) { continue; }
+      if (!e) continue;
+      (L[tag] = L[tag] || []).push(e); heim.set(e, tag);
+    }
+    const T = () => Array.from({ length: 7 }, (_, i) => ({ date: addDays(MO, i), wt: "", ruhetag: false, fest: false, einheiten: (L[i] || []).slice() }));
+    const verf = (d) => ({ min: MIN[Math.round((Date.parse(d) - Date.parse(MO)) / 864e5)], sport: null });
+    const opt = { keinNeu: new Set([addDays(MO, loesch)]) };
+    const r = V66.verteilen(T(), verf, opt), r2 = V66.verteilen(T(), verf, opt);
+    assert.deepEqual(r.tage.map((t) => t.einheiten.map((e) => e.id + ":" + e.dauer)), r2.tage.map((t) => t.einheiten.map((e) => e.id + ":" + e.dauer)), "gleiche Eingaben, gleiche Woche (n=" + n + ")");
+    r.tage.forEach((t, i) => {
+      assert.ok(t.einheiten.length <= 2, `Tag ${i}: höchstens 2 Einheiten (n=${n}): ${t.einheiten.map((e) => e.id).join("+")}`);
+      if (i !== loesch) return;
+      for (const e of t.einheiten) { geprueft++; const h = [...heim].find(([x]) => x.id === e.id); if (!h || h[1] !== loesch) mitFremdem++; }   // gekürzte Fassungen tragen einen anderen Titel: über die Vorlage zuordnen
+    });
+  }
+  assert.equal(mitFremdem, 0, "am Löschtag nie eine Einheit mit anderem Heimtag");
+  assert.ok(geprueft > 50, "der Streutest hat den Löschtag wirklich belegt gesehen: " + geprueft);
+});

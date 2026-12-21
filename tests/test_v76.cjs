@@ -209,10 +209,14 @@ test("kraft-plan-1.1 Regel 5 und 6: keine Kraft in Rennwochen, im Taper nur 7–
   assert.equal(erh.tage[2].einheiten.find((e) => e.sport === "kraft").dauer, 60);
 });
 
-test("kraft-plan-1.1 Regel 7: bei «vorsichtig» bleibt das Krafttraining", () => {
+test("kraft-plan-1.1 Regel 7 (ab V9.99.122 kraft-ampel-1.0): bei «vorsichtig» bleibt das Krafttraining, die Ampel bietet es in halber Dauer an; mit «Trotzdem wie geplant» bleiben die 90 min", () => {
   const w = V76.einplanen(woche(), E([kraftEintrag({ wt: 2 })]));
   const a = V74.woche(w, (d) => (d === w.tage[1].date ? { status: "vorsichtig", ampel: "vorsichtig", gruende: ["erfunden"] } : null));
-  assert.equal(a.tage[1].einheiten.find((e) => e.sport === "kraft").dauer, 90);
+  const k = a.tage[1].einheiten.find((e) => e.sport === "kraft");
+  assert.ok(k, "Kraft bleibt im Plan"); assert.equal(k.dauer, 45, "halbe Dauer");
+  assert.equal(w.tage[1].einheiten.find((e) => e.sport === "kraft").dauer, 90, "Mein Plan selbst unverändert");
+  const t = V74.woche(w, (d) => (d === w.tage[1].date ? { status: "vorsichtig", ampel: "vorsichtig", gruende: ["erfunden"], trotzdem: true } : null));
+  assert.equal(t.tage[1].einheiten.find((e) => e.sport === "kraft").dauer, 90, "Trotzdem wie geplant");
 });
 
 test("verfuegbarkeit-1.1: lange Einheiten bevorzugt an den gewählten Tagen (Empfehlung)", () => {
