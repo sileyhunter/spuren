@@ -185,7 +185,7 @@
       if (pr && s.metrik === "puls") {
         const ruhe = window.ZA && window.ZA.ruhepuls ? window.ZA.ruhepuls(C.D.days || [], heute(), 14) : null;
         if (isNum(ruhe)) eck.push(`Ruhepuls ${ruhe} bpm`);
-        for (const w of ["lt1", "lt2"]) { const t = k.aktuell && k.aktuell[w]; if (t && isNum(t.lo)) eck.push(`${w.toUpperCase()} ${LA().schwelleText(t, s)}`); }
+        for (const w of ["lt1", "lt2"]) { const t = k.aktuell && k.aktuell[w]; if (t && isNum(t.lo)) { const g = LA().schwelleGrenze(w, s), sp = LA().schwelleText(t, s); eck.push(g != null ? `${w.toUpperCase()} ${Math.round(g)} ${s.unit || "bpm"} (Streuung ${sp.replace(/ (\/km|W|bpm)$/, "")})` : `${w.toUpperCase()} ${sp}`); } }
       }
       koerper = `${AB().zonenbalken(teile, `Zonen nach ${ST.zm}: ${Z.map((z) => `${z.z} ${z.bereich}`).join(", ")}`)}
         ${eck.length ? `<p class="ab-zeitzeile la-eck"><span class="td-zeit"><small>${esc(eck.join(" · "))}</small></span></p>` : ""}
@@ -247,8 +247,10 @@
       const s = k.skala, z = [];
       if (isNum(s.hfmax) && s.hfmax > 0) z.push(zk("Max. Puls", "laut Zonenprofil", LA().zahl(s.hfmax, 0), "bpm"));
       for (const w of ["lt1", "lt2"]) {
-        const t = k.aktuell && k.aktuell[w], x = t && isNum(t.lo) ? LA().schwelleText(t, s) : null;
-        z.push(zk(`Schwellenpuls ${w.toUpperCase()}`, t ? `Test ${LA().datum(t.datum)}` : "kein Test", x ? x.replace(/ (\/km|W|bpm)$/, "") : "–", x ? (x.match(/(\/km|W|bpm)$/) || [""])[0] : "", w === "lt1" ? "--lt1" : "--lt2"));
+        const t = k.aktuell && k.aktuell[w], x = t && isNum(t.lo) ? LA().schwelleText(t, s) : null, g = t && isNum(t.lo) ? LA().schwelleGrenze(w, s) : null;
+        const spanne = x ? x.replace(/ (\/km|W|bpm)$/, "") : "";
+        z.push(zk(`Schwellenpuls ${w.toUpperCase()}`, t ? `Test ${LA().datum(t.datum)}${g != null && spanne && spanne !== String(Math.round(g)) ? ` · Streuung der Methoden ${spanne}` : ""}` : "kein Test",
+          g != null ? String(Math.round(g)) : x ? spanne : "–", x ? (x.match(/(\/km|W|bpm)$/) || [""])[0] || s.unit || "" : "", w === "lt1" ? "--lt1" : "--lt2"));
       }
       teile.push(`<h3 class="abschnitt">${esc(NAMEN[sp])}</h3>${zkListe(z.join(""))}`);
     }

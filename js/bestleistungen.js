@@ -61,6 +61,22 @@
     return { top: pick.map(zeile), alle, distanzen: B.lauf.map((r) => r.label), quelle: B.quelle || "", erstellt: B.erstellt || "" };
   };
 
+  /** V9.99.123 bestleistungen-rennen-1.0 (Plan-Prüfung 4.5): Die offizielle Zeit eines Laufrennens aus «Rennen» gilt als offizielle Bestzeit der passenden Distanz
+   *  (10 km, Halbmarathon, Marathon; Streckenlänge der Aufzeichnung ±), sonst blieb die FIT-Schätzung allein stehen. Je Distanz gewinnt die schnellste offizielle Zeit, von Hand
+   *  eingetragene (manuell) und Rennen zusammen. rennen = RN.alle(…).rennen. → [{ dist: Name der Distanz, s, anlass, datum }] */
+  BL.RENN_DIST = [["10 km", 9.8, 10.5], ["Halbmarathon", 20.8, 21.7], ["Marathon", 41.8, 43.2]];
+  BL.offiziellMitRennen = function (manuell, rennen) {
+    const best = new Map();
+    const nimm = (dist, s, anlass, datum) => { if (isNum(s) && s > 0 && (!best.has(dist) || s < best.get(dist).s)) best.set(dist, { dist, s, anlass: anlass || "", datum: datum || "" }); };
+    for (const e of manuell || []) if (e && e.dist) nimm(e.dist, e.s, e.anlass, e.datum);
+    for (const r of rennen || []) {
+      if (!r || r.sport !== "lauf" || !r.offiziell || !isNum(r.offiziell.zeit_s) || !isNum(r.km) || (r.teile && r.teile.length !== 1)) continue;
+      const d = BL.RENN_DIST.find(([, lo, hi]) => r.km >= lo && r.km <= hi);
+      if (d) nimm(d[0], r.offiziell.zeit_s, r.name, r.datum);
+    }
+    return Array.from(best.values());
+  };
+
   /** Beste Ø-Watt je Dauer aus a.pdc im Zeitraum [von, bis] und im System sys (bikeSys: Aktivität → "rennrad" | "mtb" | "indoor").
    *  → { "300": { w, date, name, id }, … } (nur Dauern mit Wert). */
   BL.radBest = function (acts, von, bis, sys, bikeSys) {

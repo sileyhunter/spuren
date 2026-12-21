@@ -10,7 +10,7 @@
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : (typeof window !== "undefined" ? window : globalThis).ZEIT;   // V9.29.0 zeitformat-1.0
   const AN = {};
-  AN.VERSIONS = { explorer: "explorer-1.0", intervalle: "intervalle-1.0", plan: "plan-1.0", ermuedung: "ermuedung-1.0", rpe: "rpe-1.0", energie: "energie-1.0", saison: "saison-1.2", laktat_hf: "laktat-hf-1.0" };
+  AN.VERSIONS = { score: "score-ziel-1.0", explorer: "explorer-1.0", intervalle: "intervalle-1.0", plan: "plan-1.0", ermuedung: "ermuedung-1.0", rpe: "rpe-1.0", energie: "energie-1.0", saison: "saison-1.2", laktat_hf: "laktat-hf-1.0" };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const mean = (a) => { let s = 0, n = 0; for (const x of a) if (isNum(x)) { s += x; n++; } return n ? s / n : null; };
   const maxOf = (a) => { let m = null; for (const x of a) if (isNum(x) && (m == null || x > m)) m = x; return m; };
@@ -195,14 +195,29 @@
 
   /** Frühere Ausführungen desselben Workouts (gleicher Name): Hauptteil (längster aktiver Schritt) Ø W bzw. Pace und Puls. */
   AN.hauptteil = (W) => (W && W.schritte ? W.schritte.filter((r) => r.typ === "aktiv" || r.typ === "intervall").sort((x, y) => (y.ist_s || 0) - (x.ist_s || 0))[0] || null : null);
+  /** V9.99.123 score-ziel-1.0 (Plan-Prüfung 4.3; Auftrag claude/auftrag-score.md): Anteil der GEPLANTEN Zeit, die im Zielbereich lag = Summe je Schritt (Zeit im Ziel, höchstens die Schrittdauer) ÷ geplante Gesamtdauer.
+   *  Ein abgebrochenes Workout (8 von 50 Intervallminuten, Rest frei gelaufen) zeigt so einen tiefen Wert, nicht «95 % im Ziel»; Überlänge gibt keinen Bonus. Schritte ohne Zielwert zählen mit ihrer gemachten Zeit
+   *  (höchstens die Plandauer), nicht gemachte Schritte mit 0. Ohne bekannte Plandauer (Schritte nach Distanz oder «bis Taste») oder ohne Schritte: null («kein Score», nie eine falsche Zahl).
+   *  → { score 0–100, ziel_s, plan_s, ist_s, abgebrochen (weniger als 90 % der Plandauer gemacht) } | null */
+  AN.wkScore = function (W) {
+    if (!W || !Array.isArray(W.schritte) || !W.schritte.length || !isNum(W.plan_s) || W.plan_s <= 0) return null;
+    let ziel = 0, ist = 0;
+    for (const r of W.schritte) {
+      if (!isNum(r.ist_s) || r.ist_s < 0 || !isNum(r.plan_s) || r.plan_s <= 0) return null;
+      const im = isNum(r.im_ziel) ? Math.max(0, Math.min(100, r.im_ziel)) / 100 : 1;
+      ziel += Math.min(r.ist_s * im, r.plan_s); ist += Math.min(r.ist_s, r.plan_s);
+    }
+    return { score: Math.min(100, Math.round((100 * ziel) / W.plan_s)), ziel_s: Math.round(ziel), plan_s: W.plan_s, ist_s: Math.round(ist), abgebrochen: ist < 0.9 * W.plan_s };
+  };
   AN.gleicheEinheiten = function (acts, a) {
     const norm = (x) => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
     if (!a || !a.wk || !a.wk.name) return [];
     return (acts || []).filter((b) => b !== a && b.wk && b.sport === a.sport && norm(b.wk.name) === norm(a.wk.name) && b.date < a.date)
       .sort((x, y) => y.date.localeCompare(x.date)).map((b) => {
         const h = AN.hauptteil(b.wk);
-        const wert = h ? (isNum(h.w) && b.sport === "rad" ? `${Math.round(h.w)} W` : isNum(h.v) && h.v > 0 ? `${Math.floor(1000 / h.v / 60)}:${String(Math.round((1000 / h.v) % 60)).padStart(2, "0")} /km` : null) : null;
-        return { id: b.id, date: b.date, haupt: h, text: h ? `${wert || "–"} bei ${isNum(h.hr) ? h.hr + " bpm" : "– bpm"}${isNum(h.im_ziel) ? `, ${h.im_ziel} % im Ziel` : ""}` : "ohne Hauptteil" };
+        const mss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+        const wert = h ? (isNum(h.w) && b.sport === "rad" ? `${Math.round(h.w)} W` : isNum(h.v) && h.v > 0 ? (b.sport === "schwimm" ? `${mss(100 / h.v)} /100 m` : `${mss(1000 / h.v)} /km`) : null) : null;   // V9.99.123: Schwimmen je 100 m, nie «–»
+        return { id: b.id, date: b.date, haupt: h, text: h ? [wert ? `${wert}${isNum(h.hr) ? " bei " + h.hr + " bpm" : ""}` : isNum(h.hr) ? `Ø ${h.hr} bpm` : "ohne Messwerte", isNum(h.im_ziel) ? `${h.im_ziel} % im Ziel` : null].filter(Boolean).join(", ") : "ohne Hauptteil" };
       });
   };
 

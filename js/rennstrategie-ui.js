@@ -62,7 +62,7 @@
     const fehlt = S.luecken.length ? `<p class="warn-t">${esc(S.luecken.join(" "))}</p>` : "";
     let kopf = "";
     if (S.summe_s != null) {
-      const res = S.reserve_s, resText = res == null ? "–" : window.ZEIT.diff(res);
+      const res = S.reserve_s, resText = res == null ? "–" : res < 0 ? window.ZEIT.hms(-res) : window.ZEIT.diff(res);   // «Zu langsam um 11m» (der Titel sagt schon «zu langsam», kein zweites Minus)
       kopf = `<div class="rn-kacheln">${kachel("Prognose", R.zeit(S.summe_s))}${kachel("Zielzeit", S.ziel_s ? R.zeit(S.ziel_s) : "–")}
         ${kachel("Spanne", `${R.zeit(S.summe_von_s)}–${R.zeit(S.summe_bis_s)}`)}${kachel(res != null && res < 0 ? "Zu langsam um" : "Reserve", resText)}</div>`;
     } else if (S.ziel_s) kopf = `<div class="rn-kacheln">${kachel("Zielzeit", R.zeit(S.ziel_s))}${kachel("Strecke", S.rad ? `${kommaZahl(S.rad.strecke_km, 0)} km` : S.lauf ? `${kommaZahl(S.lauf.strecke_km, 1)} km` : S.schwimm ? `${S.schwimm.strecke_m} m` : "–")}</div>`;

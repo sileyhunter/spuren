@@ -210,7 +210,7 @@
       rechts: z.proto && isNum(z.kh_g_h) ? `${zahl(z.kh_g_h, 0)} g/h` : "–", chip: z.proto ? "" : AB().chip("nicht protokolliert", "muted"), attr: `data-ad-g="${esc(z.id)}"` }));
     const ov = unter("ad-gut", "Train your Gut", `${schalter([["", "Alle"], ["rad", "Rad"], ["lauf", "Laufen"]], SD.sport, "data-ad-s", "Sportart")}
       ${statisch([
-        { name: "Protokolliert", sub: "Fehlende Einträge zählen nie als 0 g", wert: `${g.nProto} von ${g.n}` },
+        { name: "Protokolliert", sub: g.nEinh ? "Alle Rad- und Laufeinheiten ab 60 Min.; fehlende Einträge zählen nie als 0 g" : "Fehlende Einträge zählen nie als 0 g", wert: g.nEinh ? `${g.nMit} von ${g.nEinh}` : `${g.nProto} von ${g.n}` },
         { name: "Ø Kohlenhydrate", sub: "Median der protokollierten Einheiten", wert: isNum(g.medianKH) ? zahl(g.medianKH, 0) : "–", einheit: isNum(g.medianKH) ? "g/h" : "" },
         ...(g.ziel ? [{ name: "Planungsbereich", sub: "von dir festgelegt", wert: g.ziel, einheit: "g/h" }] : []),
         { name: "Magen", sub: g.maxGI == null ? "keine Beschwerden erfasst" : `Beschwerden in ${g.nGI} von ${g.nProto} Einheiten`, wert: g.maxGI == null ? "–" : `bis ${g.maxGI}/5` }])}

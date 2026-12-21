@@ -209,6 +209,24 @@ def fenster_ab(t, xs=None):
     return None
 
 
+def protokoll_von(sport, xs, test_id=None):
+    """protokoll-ableiten-1.0 (V9.99.123, Plan-Prüfung 4.2): Protokoll eines bestätigten Stufentests ohne Angabe aus Sportart und Stufen ableiten
+    (wie js/formkurve.js `FK.protokollAus`): Laufen «lauf-stufen»; Rad mit Stufen alle 20 W ab 120–160 W «rad-stufen-120-20-5», alle 40 W «labor-3min-40»; sonst «unbekannt»."""
+    if sport == "lauf":
+        return "lauf-stufen"
+    if str(test_id or "").startswith("labor"):
+        return "labor-3min-40"
+    a = sorted(x for x in (xs or []) if isinstance(x, (int, float)))
+    if sport != "rad" or len(a) < 3:
+        return "unbekannt"
+    d = [round(b - c, 2) for c, b in zip(a, a[1:])]
+    if all(x == 40 for x in d):
+        return "labor-3min-40"
+    if all(x == 20 for x in d) and 120 <= a[0] <= 160:
+        return "rad-stufen-120-20-5"
+    return "unbekannt"
+
+
 def tests_from(D):
     """Stufentests mit Laktat: bestätigte zuerst, sonst Vorschau. Stufen aufsteigend."""
     out = []
@@ -220,7 +238,7 @@ def tests_from(D):
         out.append({"id": t.get("id") or f"lactate-{t['date']}-{t['sport']}", "datum": t["date"], "sport": t["sport"],
                     "datenstatus": "bestätigt", "stufen": [{"x": x, "la": s.get("la"), "hf_tab": s.get("hr"), "hf": s.get("hr")}
                                                          for x, s in zip(xs, t["stages"])], "aktivitaet": t.get("activity"),
-                    "protokoll": t.get("protokoll"), "ausbelastet": bool(t.get("ausbelastet"))})
+                    "protokoll": t.get("protokoll") or protokoll_von(t.get("sport"), xs, t.get("id")), "ausbelastet": bool(t.get("ausbelastet"))})
         seen.add((t["date"], t["sport"]))
     stufen_by_act = {s["id"]: s for s in D.get("stufen", [])}
     for v in D.get("laktat_vorschau") or []:

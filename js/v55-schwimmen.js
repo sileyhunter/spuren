@@ -23,21 +23,34 @@
   const mmss = (s) => { if (!isNum(s)) return "–"; const r = Math.round(s * 10) / 10, m = Math.floor(r / 60), x = r - m * 60; return `${m}:${(x < 10 ? "0" : "") + (Number.isInteger(x) ? x : x.toFixed(1))}`; };
   V.mmss = mmss;
 
-  /** Prüfung eines CSS-Tests: Fehler verhindern das Speichern, Hinweise nicht. */
-  V.pruefe = function (t400, t200) {
-    const fehler = [], hinweise = [];
+  /** Prüfung eines CSS-Tests: Fehler verhindern das Speichern, Hinweise nicht; «frage» verlangt eine Bestätigung (nochmal «Speichern»).
+   *  V9.99.123 css-plausibel-1.0 (Plan-Prüfung 4.6): Die 400 m müssen MEHR als doppelt so lang dauern wie die 200 m (sonst wäre das Tempo auf 400 m schneller als auf 200 m: 400 m in 6:00 und
+   *  200 m in 4:00 ergaben «CSS 1:00» und wurden gespeichert). Weicht die CSS um mehr als 10 % von der letzten CSS ab (letzteCss in s/100 m), fragt die Seite nach. */
+  V.pruefe = function (t400, t200, letzteCss) {
+    const fehler = [], hinweise = []; let frage = null;
     if (!isNum(t400) || !isNum(t200)) fehler.push("Beide Zeiten eingeben (mm:ss).");
     else {
       if (t400 <= t200) fehler.push("Die 400-m-Zeit muss länger sein als die 200-m-Zeit.");
-      else if (t400 / 4 < t200 / 2) hinweise.push("Die 400 m sind pro 100 m schneller als die 200 m – Zeiten vertauscht oder Distanz falsch?");
+      else if (t400 <= 2 * t200) fehler.push(`Die 400 m müssen länger als doppelt so lang dauern wie die 200 m (mehr als 2 × ${mmss(t200)} = ${mmss(2 * t200)}). Zeiten vertauscht, falsch gestoppt oder die 200 m nicht maximal?`);
       const css = window.FK.css(t400, t200);
       if (isNum(css) && (css < 55 || css > 300)) hinweise.push(`CSS ${mmss(css)} /100 m liegt ausserhalb von 0:55–5:00 – Zeiten prüfen.`);
+      if (!fehler.length && isNum(css) && isNum(letzteCss) && letzteCss > 0) {
+        const ab = (css - letzteCss) / letzteCss;
+        if (Math.abs(ab) > 0.10) frage = `CSS ${mmss(css)} /100 m liegt ${Math.round(Math.abs(ab) * 100)} % ${ab > 0 ? "langsamer" : "schneller"} als deine letzte CSS (${mmss(letzteCss)}). Stimmen die Zeiten? Zum Bestätigen noch einmal «Speichern» tippen.`;
+      }
     }
-    return { fehler, hinweise, css: fehler.length ? null : window.FK.css(t400, t200) };
+    return { fehler, hinweise, frage, css: fehler.length ? null : window.FK.css(t400, t200) };
   };
+  /** Letzte CSS (s/100 m) aus den echten (nicht geschätzten) Tests, ohne den Test, der gerade geändert wird; null ohne Test. */
+  V.letzteCss = function (ausserId) {
+    const L = (tests() || []).filter((t) => t && !t.geschaetzt && t.id !== ausserId && isNum(window.FK.css(t.t400, t.t200)));
+    return L.length ? window.FK.css(L[L.length - 1].t400, L[L.length - 1].t200) : null;
+  };
+  /** Voreingestellte Bahnlänge der neuen Eingabe: aus den Planeinstellungen (SWUI.becken), sonst 25. */
+  V.standardBecken = function () { try { const b = window.SWUI && window.SWUI.becken ? window.SWUI.becken() : 25; return b === 50 ? "50" : "25"; } catch (e) { return "25"; } };
 
   const tests = () => (UI() ? UI().merged("css_tests", "css") : []).slice().sort((a, b) => (a.datum || "").localeCompare(b.datum || "") || (a.id || "").localeCompare(b.id || ""));
-  let EDIT = null, MSG = null;
+  let EDIT = null, MSG = null, BESTAETIGT = null;
   const wtag = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
   const gesendet = (t) => !!(window.EG && UI() && UI().Inbox && window.EG.istGesendet(UI().Inbox.data, "css", t));
   V.status = (t) => (t.geschaetzt ? pill("geschätzt", "noch nicht geschwommen") : t._lokal ? (gesendet(t) ? pill("gesendet", "kommt mit dem nächsten Update") : pill("entwurf", "auf dem Gerät")) : pill(t.validiert === false ? "vorschau" : "bestätigt"));
@@ -59,7 +72,7 @@
     if (window.V55 && V55.refresh) V55.refresh();
   };
   /** Meldung nach dem Speichern. */
-  V.meldung = (C, item, css) => `Gespeichert: CSS <b>${mmss(css)} /100 m</b> vom ${C.esc(C.dateCH(item.datum))}${window.EG && window.EG.aktiv && window.EG.aktiv() && window.EG.hatSchluessel() ? " – wird direkt gesendet und kommt mit dem nächsten Update in die Daten." : " – auf diesem Gerät; mit «Direkt speichern» oder «Exportieren» in die Daten."}`;
+  V.meldung = (C, item, css) => `Gespeichert: CSS <b>${mmss(css)} /100 m</b> vom ${C.esc(C.dateCH(item.datum))}${window.EG && window.EG.aktiv && window.EG.aktiv() && window.EG.hatSchluessel() ? " – wird direkt gesendet und kommt mit dem nächsten Update in die Daten." : " – auf diesem Gerät; mit «Direkt speichern» oder «Exportieren» in die Daten."} Das Tempo aller Schwimmeinheiten richtet sich ab sofort nach dieser CSS (Vorschau, bis der Test in den Daten ist).`;
   V.tests = () => tests();
   V.wtag = (iso) => wtag(iso);
 
@@ -81,7 +94,7 @@
         </div>
         <details class="more css-mehr"${e ? " open" : ""}><summary><span>Mehr Angaben<small class="css-std">sonst: 25-m-Becken, 400 → 200, 10 min Pause, von Hand gestoppt</small></span></summary>
         <div class="css-grid">
-          <label>Becken<select name="becken">${[["25", "25 m"], ["50", "50 m"], ["frei", "Freiwasser"]].map(([k, l]) => `<option value="${k}" ${String(e ? e.becken : "25") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          <label>Becken<select name="becken">${[["25", "25 m"], ["50", "50 m"], ["frei", "Freiwasser"]].map(([k, l]) => `<option value="${k}" ${String(e ? e.becken : V.standardBecken()) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
           <label>Reihenfolge<select name="reihenfolge">${[["400 zuerst, dann 200", "400 → 200"], ["200 zuerst, dann 400", "200 → 400"]].map(([x, l]) => `<option value="${x}" ${pr.reihenfolge === x ? "selected" : ""}>${l}</option>`).join("")}</select></label>
           <label>Pause dazwischen (min)<input name="pause" type="number" min="0" max="60" step="1" value="${C.esc(pr.pause_min ?? 10)}"></label>
           <label>Wassertemperatur (°C)<input name="wtemp" type="number" min="10" max="35" step="0.5" value="${C.esc(e && e.wasser && e.wasser.temp_c != null ? e.wasser.temp_c : "")}" placeholder="optional"></label>
@@ -97,17 +110,19 @@
       <div id="css-list"></div>`;
     const f = $("css-form");
     const live = () => {
-      const t4 = V.parseZeit(f.t400.value), t2 = V.parseZeit(f.t200.value), p = V.pruefe(t4, t2);
+      const t4 = V.parseZeit(f.t400.value), t2 = V.parseZeit(f.t200.value), p = V.pruefe(t4, t2, V.letzteCss(e && e.id));
       $("css-live").innerHTML = !f.t400.value && !f.t200.value ? `<span class="hint">CSS = (Zeit 400 m − Zeit 200 m) ÷ 2, als Pace pro 100 m.</span>`
         : p.fehler.length ? `<span class="hint">${C.esc(p.fehler[0])}</span>`
-        : `<b>CSS ${mmss(p.css)} /100 m</b> <span class="hint">= (${mmss(t4)} − ${mmss(t2)}) ÷ 2</span>${p.hinweise.map((h) => `<br><span class="down">${C.esc(h)}</span>`).join("")}`;
+        : `<b>CSS ${mmss(p.css)} /100 m</b> <span class="hint">= (${mmss(t4)} − ${mmss(t2)}) ÷ 2</span>${p.hinweise.concat(p.frage ? [p.frage] : []).map((h) => `<br><span class="down">${C.esc(h)}</span>`).join("")}`;
     };
     f.addEventListener("input", live); live();
     if ($("css-cancel")) $("css-cancel").onclick = () => { EDIT = null; V.css(C); };
     f.onsubmit = async (ev) => {
       ev.preventDefault();
-      const t4 = V.parseZeit(f.t400.value), t2 = V.parseZeit(f.t200.value), p = V.pruefe(t4, t2);
+      const t4 = V.parseZeit(f.t400.value), t2 = V.parseZeit(f.t200.value), p = V.pruefe(t4, t2, V.letzteCss(e && e.id));
       if (p.fehler.length) { live(); f.t400.focus(); return; }
+      if (p.frage && BESTAETIGT !== t4 + "|" + t2) { BESTAETIGT = t4 + "|" + t2; live(); return; }      // css-plausibel-1.0: bei mehr als 10 % Abweichung einmal nachfragen
+      BESTAETIGT = null;
       const item = V.itemAus({ datum: f.datum.value, becken: f.becken.value, reihenfolge: f.reihenfolge.value, pause: f.pause.value, wtemp: f.wtemp.value, einschwimmen: f.einschwimmen.value,
         geschaetzt: f.geschaetzt.checked, quelle: f.quelle.value, notiz: f.notiz.value }, e || {}, t4, t2, p.css);
       await V.sichern(item);

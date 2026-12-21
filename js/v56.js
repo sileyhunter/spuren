@@ -47,7 +47,7 @@
     const A = C.D.activities.filter((a) => (a.mv || a.dur || 0) >= 1200).slice(-6).reverse();
     const R = new Map(rpeListe(C).map((r) => [r.id, r]));
     box.innerHTML = `<ul class="v56-acts">${A.map((a) => { const r = R.get(a.id);
-      return `<li><span class="dot" style="background:${(C.SPORTS[a.sport] || C.SPORTS.andere).color}"></span><span class="v56-an"><b>${C.dateCH(a.date)}</b> ${C.esc(a.name)}<small>${C.hmm(a.mv || a.dur)}${isNum(a.tss) ? ` · TL ${Math.round(a.tss)}` : ""}${a.wk ? ` · Plan «${C.esc(a.wk.name || "")}»${isNum(a.wk.im_ziel) ? ` ${a.wk.im_ziel} % im Ziel` : ""}` : ""}</small></span>
+      return `<li><span class="dot" style="background:${(C.SPORTS[a.sport] || C.SPORTS.andere).color}"></span><span class="v56-an"><b>${C.dateCH(a.date)}</b> ${C.esc(a.name)}<small>${C.hmm(a.mv || a.dur)}${isNum(a.tss) ? ` · TL ${Math.round(a.tss)}` : ""}${a.wk ? ` · Plan «${C.esc(a.wk.name || "")}»${AN.wkScore(a.wk) ? ` ${AN.wkScore(a.wk).score} % der Plan-Zeit im Ziel` : ""}` : ""}</small></span>
         <span class="v56-r">${r ? `<span class="badge ok">RPE ${r.rpe}</span>` : `<span class="badge next">offen</span>`}</span><button class="btn" data-ex="${C.esc(a.id)}" ${r ? "" : 'data-ex-rpe="1"'}>${r ? "Analysieren" : "Bewerten"}</button></li>`; }).join("")}</ul>`;
     kalibrierung(C);
   };
@@ -97,11 +97,11 @@
     const plan = (C.D.planned || []).filter((p) => p.date >= von && p.date <= C.iso(C.today));      // V6.0.2: nur bis heute (Zukunft steht im Kalender)
     const ist = (p) => C.D.activities.find((a) => a.date === p.date && (a.sport === p.sport || (p.sport === "rad" && a.sport === "rad")));
     el.innerHTML = `<p class="hint">Quelle der Pläne: das Workout, das auf der Uhr lief (aus der FIT-Datei), und der Garmin-Kalender. Enduco-Einheiten kommen über Garmin auf die Uhr; eine direkte Enduco-Schnittstelle gibt es hier nicht, und welcher Dienst ein Workout erstellt hat, steht nicht in der FIT-Datei. Zwift-Dateien enthalten keine Workout-Schritte. ${A.length ? `${A.length} ${A.length === 1 ? "Einheit" : "Einheiten"} mit Workout-Struktur seit ${C.dateCH(A[A.length - 1].date)}.` : "Noch keine Einheit mit Workout-Struktur."}</p>
-      <div class="tablewrap"><table class="t v56-pt"><tr><th>Datum</th><th>Workout</th><th>Plan</th><th>Ist</th><th>im Ziel</th><th>Hauptteil</th><th>RPE</th><th></th></tr>${A.slice(0, 12).map((a) => {
+      <div class="tablewrap"><table class="t v56-pt"><tr><th>Datum</th><th>Workout</th><th>Plan</th><th>Ist</th><th title="Anteil der geplanten Zeit im Zielbereich">im Ziel</th><th>Hauptteil</th><th>RPE</th><th></th></tr>${A.slice(0, 12).map((a) => {
         const h = AN.hauptteil(a.wk), r = V.rpeVon(C, a.id), g = AN.gleicheEinheiten(C.D.activities, a)[0];
-        const ht = h ? (a.sport === "rad" ? `${h.w ?? "–"} W` : h.v ? `${Math.floor(1000 / h.v / 60)}:${String(Math.round((1000 / h.v) % 60)).padStart(2, "0")}` : "–") + ` · ${h.hr ?? "–"} bpm` : "–";
+        const ht = h ? (a.sport === "rad" ? `${h.w ?? "–"} W` : h.v ? (() => { const t = Math.round((a.sport === "schwimm" ? 100 : 1000) / h.v); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}${a.sport === "schwimm" ? " /100 m" : ""}`; })() : "–") + ` · ${h.hr ?? "–"} bpm` : "–";
         return `<tr><td>${C.dateCH(a.date)}</td><td class="wrap">${C.esc(a.wk.name || "")}${g ? `<br><small>früher ${C.dateCH(g.date)}: ${C.esc(g.text)}</small>` : ""}</td><td>${a.wk.plan_s ? C.hmm(a.wk.plan_s) : a.wk.plan_m ? (a.wk.plan_m >= 2000 ? C.fmt(a.wk.plan_m / 1000, 1) + " km" : a.wk.plan_m + " m") : "offen"}</td><td>${C.hmm(a.wk.ist_s)}</td>
-          <td>${isNum(a.wk.im_ziel) ? a.wk.im_ziel + " %" : "–"}</td><td>${ht}</td><td>${r ? r.rpe : "–"}</td><td><button class="btn" data-ex="${C.esc(a.id)}">Details</button></td></tr>`; }).join("")}</table></div>
+          <td>${AN.wkScore(a.wk) ? AN.wkScore(a.wk).score + " %" : "–"}</td><td>${ht}</td><td>${r ? r.rpe : "–"}</td><td><button class="btn" data-ex="${C.esc(a.id)}">Details</button></td></tr>`; }).join("")}</table></div>
       ${plan.length ? `<p class="hint">Garmin-Kalender, letzte 4 Wochen: ${plan.map((p) => `${C.dateCH(p.date)} «${C.esc(p.title)}» ${(() => { const d = window.V6H ? window.V6H.planDauer(p) : p.dur_s; return d ? C.hmm(d) : "Dauer offen"; })()} → ${ist(p) ? "absolviert" : p.date === C.iso(C.today) ? "heute geplant" : "keine Einheit gefunden"}`).join(" · ")}</p>` : ""}`;
   };
 

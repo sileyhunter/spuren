@@ -26,6 +26,8 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const V64 = { VERSIONS: { grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
+  /** V9.99.123 schwimmzonen-quelle-1.0: Tempo-Band der Zone i (0 = Z1 … 4 = Z5) aus der einen Quelle SW.cssZonen, «m:ss–m:ss»; null ohne gültigen CSS. */
+  const swBand = (css_s, i) => { try { const S = typeof module === "object" && module.exports ? require("./schwimmen.js") : (typeof window !== "undefined" ? window.SW : null), Z = S && isNum(css_s) ? S.cssZonen(css_s) : null; return Z ? `${mmss(Z[i].bis)}–${mmss(Z[i].von)}` : null; } catch (e) { return null; } };
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
   const montag = (iso) => add(iso, -((new Date(T(iso)).getUTCDay() + 6) % 7));
@@ -213,7 +215,7 @@
       ablauf(o) { const n = this.n(o); return ["10 min einschwimmen", n ? `${n} × 100 m in ${mmss(o.css_s)} (dein CSS), 15 s Pause` : "8–12 × 100 m zügig, 15 s Pause (noch kein CSS-Test: Tempo nach Gefühl)", "Rest locker, 200 m ausschwimmen"]; } },
     schwimm_locker: { sport: "schwimm", titel: "Schwimmen locker", art: "locker", wissen: "schwimmen", quellen: ["dekerle2005"],
       zweck: "Lange Wiederholungen ruhig und sauber: Grundlage und Technik unter leichter Ermüdung.",
-      teile: (o) => [["z2", o.d]], ablauf: (o) => ["lange Wiederholungen (300–400 m), 20–30 s Pause", isNum(o.css_s) ? `Tempo deutlich langsamer als CSS, etwa ${mmss(o.css_s + 8)}–${mmss(o.css_s + 12)}/100 m (CSS + 8–12 s, Annahme)` : "Tempo locker, nach Gefühl"] },
+      teile: (o) => [["z2", o.d]], ablauf: (o) => ["lange Wiederholungen (300–400 m), 20–30 s Pause", swBand(o.css_s, 1) ? `Tempo deutlich langsamer als CSS, etwa ${swBand(o.css_s, 1)}/100 m (Zone 2: 105–115 % der CSS-Zeit)` : "Tempo locker, nach Gefühl"] },
     /* V9.18.0 intensitaet-stufen-1.0: FatMax (obere Hälfte von Z2) und Sweet Spot (oberes Drittel von Z3, Abschnittsart z3o) als eigene Stufen in «Training planen».
        Namen wie in den enduco-Einheiten, Aufbau und Texte eigen; die Zeiten richten sich nach der gewählten Dauer. Seit V9.99.118 wechselt die Wochenplanung unter der Woche zwischen FatMax gleichmässig, FatMax Intervalle und Z1 (grundlage-rotation-1.0, V64.GRUND_REIHE); die Pyramide wählt sie nicht von selbst. */
     rad_fatmax: { sport: "rad", titel: "FatMax", art: "locker", wissen: "zonen", quellen: ["seiler2010"],
@@ -651,7 +653,7 @@
     const S = skalen || {};
     if (sport === "schwimm") {
       if (key === "css") return isNum(css_s) ? `${mmss(css_s)}/100 m (CSS)` : null;
-      if (key === "z2") return isNum(css_s) ? `${mmss(css_s + 8)}–${mmss(css_s + 12)}/100 m (CSS + 8–12 s, Annahme)` : null;
+      if (key === "z2") return swBand(css_s, 1) ? `${swBand(css_s, 1)}/100 m (Zone 2: 105–115 % der CSS-Zeit)` : null;
       return null;
     }
     const sk = sport === "rad" ? S.rad_w : sport === "lauf" ? S.lauf_pace : null, hf = sport === "rad" ? S.rad_hf : sport === "lauf" ? S.lauf_hf : null;

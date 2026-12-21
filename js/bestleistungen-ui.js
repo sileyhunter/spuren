@@ -15,7 +15,15 @@
   const heute = () => (C && C.iso && C.today ? C.iso(C.today) : new Date().toISOString().slice(0, 10));
   const SD = { o: {}, tab: "lauf", sys: "draussen", form: null, fehler: "", melde: "" };
   const bikeSys = (a) => (window.FK && window.FK.bikeSys ? window.FK.bikeSys(a) : a.indoor ? "indoor" : "rennrad");
-  const offiziell = () => (UI() && UI().merged ? UI().merged("pb_offiziell", "pb") : []);
+  const offiziell = () => {
+    const manuell = UI() && UI().merged ? UI().merged("pb_offiziell", "pb") : [];
+    // V9.99.123 bestleistungen-rennen-1.0: offizielle Zeiten aus «Rennen» zählen mit (nicht nur die von Hand eingetragenen Bestzeiten)
+    try {
+      const RNm = window.RN, RNUm = window.RNUI;
+      if (!RNm || !RNUm || !RNUm.liste || !BL().offiziellMitRennen) return manuell;
+      return BL().offiziellMitRennen(manuell, RNm.alle(Object.assign({}, C.D, { rennen_ergebnisse: RNUm.liste() }), null).rennen);
+    } catch (e) { console.error(e); return manuell; }
+  };
 
   function unter(art, titel, inner, zurueckFn, fuss) {
     const ov = V59().blatt(art, `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2></div>

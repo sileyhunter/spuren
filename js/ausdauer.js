@@ -65,7 +65,7 @@
   /* ------------------------------------------------------------ Lange Ausfahrt */
   /** LT1 auf der Rolle (Watt) aus dem jüngsten Stufentest auf Zwift, sonst null (wie js/v5-ausdauer.js). */
   AD.lt1Indoor = function (D) {
-    const t = ((D && D.schwellen || {}).tests || []).filter((x) => x.sport === "rad" && x.protokoll === "rad-stufen-120-20-5" && x.lt1 && x.lt1.lo != null).sort((a, b) => b.datum.localeCompare(a.datum))[0];
+    const t = ((D && D.schwellen || {}).tests || []).filter((x) => x.sport === "rad" && dep().FK.protokollVon(x) === "rad-stufen-120-20-5" && x.lt1 && x.lt1.lo != null).sort((a, b) => b.datum.localeCompare(a.datum))[0];
     return t ? t.lt1.lo : null;
   };
   /** Band für eine Dauer und ein System. opt = { h, system, zweck, heute, fuelLogs (protokollierte Einträge, für den Satz zur Verpflegung) }.
@@ -141,13 +141,17 @@
         gi: g.length ? Math.max(...g) : null, status: t.status, e, t, a };
     });
     const proto = zeilen.filter((z) => z.proto), mitRate = proto.filter((z) => isNum(z.kh_g_h)), gis = proto.map((z) => z.gi).filter(isNum), bereich = AD.zielBereich(ziel);
-    return { zeilen, n: zeilen.length, nProto: proto.length, nRate: mitRate.length, medianKH: median(mitRate.map((z) => z.kh_g_h)), maxGI: gis.length ? Math.max(...gis) : null, nGI: gis.filter((x) => x > 0).length, bereich, ziel: ziel || null };
+    // V9.99.123 (Plan-Prüfung 4.4, anteil-alle-60-1.0): «protokolliert» zählt gegen ALLE Rad- und Laufeinheiten ab 60 Minuten, nicht nur gegen die mit Eintrag («11 von 11»).
+    const einh = Array.from(A && A.values ? A.values() : []).filter((a) => a && ["rad", "lauf"].includes(a.sport) && (a.mv || a.dur || 0) >= 3600 && (!sport || a.sport === sport));
+    const mit = new Set(proto.map((z) => String(z.e.activity_id)));
+    const nEinh = einh.length, nMit = einh.filter((a) => mit.has(String(a.id))).length;
+    return { zeilen, n: zeilen.length, nProto: proto.length, nEinh, nMit, nRate: mitRate.length, medianKH: median(mitRate.map((z) => z.kh_g_h)), maxGI: gis.length ? Math.max(...gis) : null, nGI: gis.filter((x) => x > 0).length, bereich, ziel: ziel || null };
   };
   AD.zeileGut = function (g) {
     if (!g || !g.n) return { wort: "Noch nichts", ton: "muted", sub: "Noch keine Einträge zur Verpflegung. Fehlende Einträge zählen nie als 0 g", rechts: "" };
     if (!g.nProto) return { wort: "Nicht protokolliert", ton: "muted", sub: `${g.n} Einheiten ohne Eintrag zu Kohlenhydraten`, rechts: "" };
     const m = g.medianKH, gi = g.maxGI == null ? "" : g.nGI ? ` · Magen: Beschwerden in ${g.nGI} von ${g.nProto}` : " · keine Magenbeschwerden";
-    const sub = `${g.nProto} von ${g.n} Einheiten protokolliert${gi}`, b = g.bereich;
+    const sub = `${g.nEinh ? `${g.nMit} von ${g.nEinh} Einheiten ab 60 Min.` : `${g.nProto} von ${g.n} Einheiten`} protokolliert${gi}`, b = g.bereich;
     if (!isNum(m)) return { wort: "Ohne Rate", ton: "muted", sub, rechts: "" };
     const wort = b ? (m < b[0] ? "Unter deinem Bereich" : m > b[1] ? "Über deinem Bereich" : "Im Bereich") : "Protokolliert", ton = b ? (m < b[0] || m > b[1] ? "warn" : "good") : "good";
     return { wort, ton, sub, rechts: `Ø ${zahl(m, 0)} g/h` };

@@ -127,11 +127,25 @@
     };
   };
 
+  /** V9.99.123 protokoll-ableiten-1.0 (Plan-Prüfung 4.2): bestätigte Stufentests tragen oft kein Protokoll («Laktat bei 200 W (Protokoll null)», kein LT1-Deckel für die Rolle). Das Protokoll wird dann aus Sportart und
+   *  Stufen abgeleitet (wie tools/schwellen.py `protokoll_von`): Laufen = «lauf-stufen»; Rad mit Stufen alle 20 W ab 120–160 W = «rad-stufen-120-20-5», alle 40 W = «labor-3min-40»; sonst «unbekannt». */
+  FK.protokollAus = function (sport, xs, id) {
+    if (sport === "lauf") return "lauf-stufen";
+    if (/^labor/.test(String(id || ""))) return "labor-3min-40";
+    const a = (xs || []).filter((x) => typeof x === "number" && isFinite(x)).sort((p, q) => p - q);
+    if (sport !== "rad" || a.length < 3) return "unbekannt";
+    const d = a.slice(1).map((x, i) => Math.round((x - a[i]) * 100) / 100);
+    if (d.every((x) => x === 40)) return "labor-3min-40";
+    if (d.every((x) => x === 20) && a[0] >= 120 && a[0] <= 160) return "rad-stufen-120-20-5";
+    return "unbekannt";
+  };
+  FK.protokollVon = (t) => (t && t.protokoll) || FK.protokollAus(t && t.sport, ((t && t.stufen) || []).map((s) => s.x), t && (t.test || t.id));
+
   /* ---------------- Laktat: Stufenpunkte und Einzelmessungen ---------------- */
   /** Testkurven aus D.schwellen.tests, Einzelmessungen aus D.lactate (check) und der Vorschau (check). Nie verbunden. */
   FK.lactateData = function (D) {
     const tests = ((D.schwellen && D.schwellen.tests) || []).map((t) => ({
-      id: t.test, datum: t.datum, sport: t.sport, protokoll: t.protokoll, datenstatus: t.datenstatus, ausbelastet: t.ausbelastet,
+      id: t.test, datum: t.datum, sport: t.sport, protokoll: FK.protokollVon(t), datenstatus: t.datenstatus, ausbelastet: t.ausbelastet,
       ende: t.ende, aktivitaet: t.aktivitaet, unit: t.unit,
       punkte: (t.stufen || []).map((s, i) => ({ nr: s.stufe || i + 1, fit_nr: s.fit_nr ?? null, x: s.x, x_fit: s.x_fit, la: s.la, hf: s.hf, hf_tab: s.hf_tab, hf_quelle: s.hf_quelle, quelle: s.quelle })),
     }));
@@ -1337,7 +1351,7 @@
   /** Antwortfelder aus den Ergebnissen: deterministisch, keine Diagnose, keine Trainingsanweisung. */
   FK.entwicklungAntworten = function (ergebnisse) {
     const a1 = [], a2 = [], a3 = [], nb = [];
-    const fx = (r, v) => { const M = FK.EW_METRIKEN[r.metric] || { dec: 0 }; const k = 10 ** M.dec, x = Math.round(v * k) / k; return { s: x > 0 ? "+" : x < 0 ? "−" : "±", v: Math.abs(x).toFixed(M.dec) }; };
+    const fx = (r, v) => { const M = FK.EW_METRIKEN[r.metric] || { dec: 0 }; const k = 10 ** M.dec, x = Math.round(v * k) / k; return { s: x > 0 ? "+" : x < 0 ? "−" : "±", v: Math.abs(x).toFixed(M.dec).replace(".", ",") }; };   // V9.99.123 zahlenformat-komma-1.0: Komma, nie «−7.9 bpm»
     for (const r of ergebnisse) {
       const lab = r.label || r.name, vl = r.vorlaeufig ? ", vorläufig" : "", d = r.diff != null ? fx(r, r.diff) : null;
       const M = FK.EW_METRIKEN[r.metric] || {}, zv = ` Zuverlässigkeit: ${FK.zuverlaessigkeit(r)}.`;

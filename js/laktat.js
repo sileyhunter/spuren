@@ -98,6 +98,13 @@
   /** Vergleich jetzt/vorher für LT1 und LT2 aus einer Cockpit-Skala; Bereiche in der Einheit der Skala. */
   LA.vergleich = (k) => ["lt1", "lt2"].map((w) => ({ which: w, jetzt: (k && k.aktuell && k.aktuell[w]) || null, vorher: (k && k.vorher && k.vorher[w]) || null }));
   /** Bereich einer Schwelle in der Einheit der Skala (Pace in s/km, sonst Zahl). */
+  /** V9.99.123 (Plan-Prüfung 4.5, schwelle-wert-1.0): der Wert der Schwelle im Zonenprofil (Grenze Z2/Z3 = LT1, Z3/Z4 = LT2; Puls und Leistung), sonst null. Die Streuung der Methoden
+   *  (schwelleText) steht klein daneben: «LT1 154 bpm, Streuung 145–165» statt nur der Spanne, die zwei Zahlen weit von der Zonengrenze liegen kann. */
+  LA.schwelleGrenze = (w, skala) => {
+    if (!skala || skala.metrik === "pace") return null;
+    const Z = skala.zonen || [], a = w === "lt1" ? Z[2] && Z[2].von : Z[3] && Z[3].von, b = w === "lt1" ? Z[1] && Z[1].bis : Z[2] && Z[2].bis;
+    return isNum(a) ? a : isNum(b) ? b : null;
+  };
   LA.schwelleText = (s, skala) => {
     if (!s || !isNum(s.lo)) return "nicht bestimmbar";
     const pace = skala.metrik === "pace", f = (v) => (pace ? LA.pace(v) : String(Math.round(v))), a = Math.min(s.lo, s.hi == null ? s.lo : s.hi), b = Math.max(s.lo, s.hi == null ? s.lo : s.hi);

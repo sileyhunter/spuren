@@ -217,7 +217,7 @@
     const e0 = () => AIMP.eintrag(z, S);
     const zeigen = () => {
       const e = e0(), fehl = AIMP.pruefen(e), da = AIMP.vorhanden(D.activities, e), lokal = AIMP.vorhanden(I && I.data && I.data.datei_aktivitaet, e);
-      const zeilen = [["Datum", AIMP.datumText(z.date)], ["Start", z.start + " Uhr"], ["Dauer", AIMP.dauerText(z.dur)], ["Distanz", z.km ? z.km.toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km" : "–"],
+      const zeilen = [["Datum", AIMP.datumText(z.date)], ["Start", z.start + " Uhr"], ["Dauer", AIMP.dauerText(z.dur)], ["Distanz", z.km ? z.km.toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, ",") + " km" : "–"],
         ["Höhenmeter", z.hm ? z.hm + " m" : "–"], ["Ø Puls", z.hr ? z.hr + " bpm" : "–"], ["Ø Leistung", z.watt ? z.watt + " W" : "–"]];
       const hinweis = fehl ? `<p class="ai-hinweis ai-fehler" role="alert">Nicht importierbar: ${esc(fehl)}.</p>`
         : da ? `<p class="ai-hinweis" role="status" data-aimp-doppelt>Diese Einheit ist schon da (${esc(da.name || da.typ || "Aktivität")}). Sie wird nicht doppelt gezählt.</p>`

@@ -635,7 +635,7 @@ test("Entwicklung: Lauf 168 → 156 bpm bei 5:30/km = verbessert, aber vorläufi
   const r = FK.entwicklung("lauf330", pts, per("2026-01-01", "2026-12-31"), per("2023-01-01", "2023-12-31"));
   assert.equal(r.status, "verbessert"); assert.equal(r.diff, -13); assert.equal(r.vorlaeufig, true);   // Median 155.5 gegen 168.5
   assert.deepEqual(r.n, { P: 4, R: 4 });
-  assert.match(FK.entwicklungAntworten([r]).verbessert[0], /−13.0 bpm \(n 4 gegen 4, vorläufig\)/);
+  assert.match(FK.entwicklungAntworten([r]).verbessert[0], /−13,0 bpm \(n 4 gegen 4, vorläufig\)/);
 });
 test("Entwicklung: Rennrad 143 → 143 bpm bei 200 W = stabil, nicht «besser»", () => {
   const pts = [141, 143, 145, 143, 142].map((h, i) => blk(`2025-0${i + 4}-10`, h)).concat([142, 144, 143, 143, 145].map((h, i) => blk(`2026-0${i + 4}-10`, h)));
@@ -719,7 +719,7 @@ test("A06: CSS-Formular – 9:00 und 4:20 ergeben 2:20/100 m, Eingaben in mm:ss,
   assert.deepEqual(p.fehler, []); assert.equal(p.css, 140); assert.equal(S.mmss(p.css), "2:20");
   assert.match(S.pruefe(260, 540).fehler[0], /400-m-Zeit muss länger/);
   assert.match(S.pruefe(null, 260).fehler[0], /Beide Zeiten/);
-  assert.match(S.pruefe(500, 260).hinweise[0], /pro 100 m schneller/, "400 m schneller als 200 m pro 100 m: Hinweis");
+  assert.match(S.pruefe(500, 260).fehler[0], /länger als doppelt so lang/, "400 m schneller als 200 m pro 100 m: abgelehnt (css-plausibel-1.0, früher nur Hinweis)");
   // Gespeicherte Tests sind Messpunkte für «Meine Entwicklung»; validiert:false bleibt Vorschau
   const D = { css_tests: [{ id: "c1", datum: "2026-10-01", t400: 540, t200: 260, becken: 25, validiert: true }] };
   const pts = FK.entwicklungPunkte(D, "css", { lokal: [{ id: "c2", datum: "2026-11-01", t400: 530, t200: 258, becken: 25, validiert: false }] });

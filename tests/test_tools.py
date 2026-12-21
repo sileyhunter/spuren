@@ -505,6 +505,28 @@ _D12 = {"activities": [_ACT], "fueling": []}
 GE.einlesen(_D12, [_TAG]); GE.fueling_ableiten(_D12)
 GE.einlesen(_D12, [dict(_TAG, items=_IT[3:], dailyCarbs=170, dailyCalories=1000)]); GE.fueling_ableiten(_D12)
 check("Garmin-Ernährung: Einträge in Garmin gelöscht → abgeleiteter Eintrag entfernt (Audit)", not _D12["fueling"] and any(a.get("was") == "Fueling aus Garmin entfernt" for a in _D12["audit"]))
+# V9.99.123 mahlzeit-nie-verpflegung-1.0 (Plan-Prüfung 4.4): ein Abendessen im Zeitfenster der Einheit ist nie Verpflegung
+def _mz(lid, name, meal, zeit, kh=90.0, kc=700):
+    return dict(_it(lid, name, 1.0, kh, kc, zeit, "2026-03-01T20:00:00.000Z"), mealName=meal)
+_ITM = [_IT[0], _IT[1], _mz("m1", "Abendessen Pasta", "DINNER", "10:20:00")]                    # Gel + Pulver (SNACKS) und ein Abendessen mitten in der Einheit, später erfasst
+_TM = {"date": "2026-03-01", "dailyCalories": 200 + 200 + 700, "dailyCarbs": 50 + 50 + 90, "items": _ITM}
+_D14 = {"activities": [_ACT], "fueling": []}
+GE.einlesen(_D14, [_TM]); _n14, _h14 = GE.fueling_ableiten(_D14)
+_e14 = _D14["fueling"][0] if _D14["fueling"] else {}
+check("Garmin-Ernährung 4.4: Abendessen im Zeitfenster zählt nie als Verpflegung (nur Gel und Pulver), Hinweis nennt die Mahlzeit",
+      [x["garmin_log_id"] for x in _e14.get("events", [])] == ["a", "b"] and sum(x["kh_g"] for x in _e14["events"]) == 100.0
+      and not any(x["garmin_log_id"] == "m1" for x in _e14.get("unsicher", [])) and any("1 Mahlzeit" in h["text"] for h in _h14), json.dumps(_e14)[:300])
+for _mn in ("BREAKFAST", "LUNCH", "Abendessen", "Frühstück", "Mittagessen"):
+    check(f"Garmin-Ernährung 4.4: «{_mn}» ist eine Mahlzeit", GE.ist_mahlzeit({"mealName": _mn}))
+check("Garmin-Ernährung 4.4: «SNACKS», fehlender Name und Zwischenverpflegung sind keine Mahlzeit", not any(GE.ist_mahlzeit({"mealName": m}) for m in ("SNACKS", None, "", "Snacks", "Sport")))
+_D15 = {"activities": [_ACT], "fueling": []}                                                    # nur ein Abendessen in der Einheit → kein Eintrag, kein Hinweis auf Verpflegung
+GE.einlesen(_D15, [dict(date="2026-03-01", dailyCalories=700, dailyCarbs=90, items=[_ITM[2]])]); _n15, _h15 = GE.fueling_ableiten(_D15)
+check("Garmin-Ernährung 4.4: nur ein Abendessen in der Einheit → kein Fueling-Eintrag (nie 145 g/h aus einer Mahlzeit)", not _D15["fueling"] and _n15 == 0 and any("Mahlzeit" in h["text"] for h in _h15))
+# alter Stand: der Eintrag enthält das Abendessen als Einnahme (vor der Regel abgeleitet) → beim nächsten Update entfernt (Audit), Gel und Pulver bleiben
+_D16 = {"activities": [_ACT], "fueling": [{"id": "fg-g77", "v": "fueling-1.0", "activity_id": "g77", "date": "2026-03-01", "sport": "rad", "status": "protokolliert", "quelle": GE.QUELLE,
+                                         "events": [{"t_min": 80, "kh_g": 90.0, "garmin_log_id": "m1", "produkt": "Abendessen Pasta"}], "unsicher": [], "gi": [], "notiz": ""}]}
+GE.einlesen(_D16, [dict(date="2026-03-01", dailyCalories=700, dailyCarbs=90, items=[_ITM[2]])]); GE.fueling_ableiten(_D16)
+check("Garmin-Ernährung 4.4: früher aus einem Abendessen abgeleiteter Eintrag verschwindet beim nächsten Update (Audit)", not _D16["fueling"] and any("nur Mahlzeiten" in a.get("was", "") for a in _D16["audit"]))
 _t13 = tempfile.mkdtemp()
 json.dump({"activities": [], "days": [], "config": {}}, open(os.path.join(_t13, "d.json"), "w"))
 json.dump({"activities": [{"garmin_id": 77, "name": "Runde", "type": "road_biking", "start_local": "2026-03-01T09:00:00", "duration_s": 7000, "distance_m": 60000,
@@ -2193,6 +2215,15 @@ check("V9.62.0 Fenster ab 160 W: der Eintrag des Tests bleibt mit allen Stufen g
       and abs(_f["fenster"]["methoden"]["loglog"]["x"] - _f["methoden"]["loglog"]["x"]) <= 15, str(_f.get("fenster")))
 check("V9.62.0 Fenster: bestätigter Test ohne Protokollangabe wird an Stufen von 20 W erkannt; Labor-Protokoll, Stufen von 40 W und Laufen ohne Fenster",
       "fenster" in _ohne and "fenster" not in _o and "fenster" not in _vier and "fenster" not in schwellen.rechne(_fenster_daten("lauf-stufen", "lauf", 10))["tests"][0], str((_ohne.get("fenster"), _vier.get("fenster"))))
+check("V9.99.123 protokoll-ableiten-1.0: bestätigter Test ohne Protokoll bekommt es aus Sportart und Stufen (Rad 20 W ab 120 = rad-stufen-120-20-5, 40 W = labor-3min-40, Laufen = lauf-stufen, sonst unbekannt); eine Angabe im Test gewinnt",
+      _ohne["protokoll"] == "rad-stufen-120-20-5" and _vier["protokoll"] == "labor-3min-40"
+      and schwellen.rechne(_fenster_daten(None, "lauf", 10))["tests"][0]["protokoll"] == "lauf-stufen"
+      and schwellen.rechne(_fenster_daten(None, von=200))["tests"][0]["protokoll"] == "unbekannt"
+      and _o["protokoll"] == "labor-3min-40" and _f["protokoll"] == "rad-stufen-120-20-5",
+      str((_ohne["protokoll"], _vier["protokoll"])))
+check("V9.99.123 protokoll_von: zu wenige Stufen oder kein Rad/Lauf = unbekannt; Kennung «labor…» = Labor",
+      schwellen.protokoll_von("rad", [120, 140]) == "unbekannt" and schwellen.protokoll_von("ski", [1, 2, 3, 4]) == "unbekannt"
+      and schwellen.protokoll_von("rad", [100, 200, 300], "labor-1") == "labor-3min-40" and schwellen.protokoll_von("rad", [None, 120, 140, 160, 180]) == "rad-stufen-120-20-5")
 _zwei = _fenster_daten("rad-stufen-120-20-5"); _zwei["lactate"].append(_fenster_daten("rad-stufen-120-20-5", datum="2026-03-10", nr="2")["lactate"][0])
 _v = schwellen.rechne(_zwei)["vergleiche"]
 check("V9.62.0 Vergleiche werden ab dem Fenster gerechnet (fenster_ab 160); gleiche Reihe zweimal → Unterschied 0",

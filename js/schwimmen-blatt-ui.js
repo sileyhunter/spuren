@@ -78,14 +78,14 @@
     const p = ov.querySelector("[data-sb-live]"), fm = ov.querySelector("[data-sb-form]"); if (!p || !fm) return null;
     const a = fm.elements.t400.value.trim(), b = fm.elements.t200.value.trim();
     if (!a && !b) { p.textContent = ""; p.className = "td-hinweis sb-live"; return null; }
-    const t4 = stunde(fm.elements.t400.value), t2 = stunde(fm.elements.t200.value), r = V55S().pruefe(t4, t2);
+    const t4 = stunde(fm.elements.t400.value), t2 = stunde(fm.elements.t200.value), r = V55S().pruefe(t4, t2, V55S().letzteCss(SD.edit));
     if (r.fehler.length) { p.textContent = r.fehler[0]; p.className = "td-hinweis sb-live sb-bad"; return null; }
-    p.textContent = `CSS ${SB().mmss(r.css)} /100 m${r.hinweise && r.hinweise.length ? " – " + r.hinweise[0] : ""}`; p.className = "td-hinweis sb-live"; return r;
+    p.textContent = `CSS ${SB().mmss(r.css)} /100 m${r.hinweise && r.hinweise.length ? " – " + r.hinweise[0] : ""}${r.frage ? " – " + r.frage : ""}`; p.className = "td-hinweis sb-live"; return r;
   }
   U.eingabe = function (id) {
     if (!bereit()) return;
     const L = tests(), t = id ? L.find((x) => x.id === id) : null;
-    if (!SD.eingabe || SD.edit !== id) { SD.edit = t ? id : null; SD.fehler = ""; SD.eingabe = SB().eingabeStart(heute(), t); }
+    if (!SD.eingabe || SD.edit !== id) { SD.edit = t ? id : null; SD.fehler = ""; SD.eingabe = SB().eingabeStart(heute(), t, V55S().standardBecken ? V55S().standardBecken() : "25"); }
     const e = SD.eingabe, mehrOffen = !!t;
     const chips = (liste, aktiv, attr, label) => AB().seg(liste, aktiv, { attr, label });
     const inner = `<form class="sb-form" data-sb-form novalidate>
@@ -118,10 +118,12 @@
   /** Speichern wie auf der bisherigen Seite: prüfen, Eintrag bauen (V55S.itemAus), in den Eingang dieses Geräts, Entwicklung neu rechnen. */
   U.speichern = async function (ov) {
     lies(ov);
-    const e = SD.eingabe, fm = ov.querySelector("[data-sb-form]"), t4 = stunde(e.t400), t2 = stunde(e.t200), r = V55S().pruefe(t4, t2);
+    const e = SD.eingabe, fm = ov.querySelector("[data-sb-form]"), t4 = stunde(e.t400), t2 = stunde(e.t200), r = V55S().pruefe(t4, t2, V55S().letzteCss(SD.edit));
     const zeigen = (m) => { SD.fehler = m; const p = ov.querySelector("[data-sb-fehler]"); if (p) { p.textContent = m; p.hidden = false; p.scrollIntoView({ block: "nearest" }); } };
     if (r.fehler.length) { zeigen(r.fehler[0]); if (fm.elements.t400 && stunde(e.t400) == null) fm.elements.t400.focus(); return; }
     if (!e.datum) { zeigen("Bitte ein Datum wählen."); return; }
+    if (r.frage && SD.bestaetigt !== t4 + "|" + t2) { SD.bestaetigt = t4 + "|" + t2; zeigen(r.frage); return; }      // css-plausibel-1.0: bei mehr als 10 % Abweichung einmal nachfragen
+    SD.bestaetigt = null;
     const alt = SD.edit ? tests().find((x) => x.id === SD.edit) : null;
     const item = V55S().itemAus({ datum: e.datum, becken: e.becken, reihenfolge: e.reihenfolge, pause: e.pause, wtemp: e.wtemp, einschwimmen: e.einschwimmen, geschaetzt: e.geschaetzt, quelle: e.quelle, notiz: e.notiz }, alt || {}, t4, t2, r.css);
     await V55S().sichern(item);

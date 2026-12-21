@@ -130,7 +130,7 @@ test("schwimmeinheit-1.1: CSS-Einheit mit Tempo aus dem Test, ohne Tempo bleibt 
   assert.equal(h.zone, "css"); assert.equal(h.m, 100); assert.equal(h.tempo, "1:40/100 m");
   assert.ok(h.wdh >= 6 && h.wdh <= 16);
   const ein = e.bloecke[0].teile[0];
-  assert.equal(ein.tempo, "1:55–2:00/100 m");   // locker = CSS + 15–20 s
+  assert.equal(ein.tempo, "1:55–2:05/100 m");   // locker = 115–125 % der CSS-Zeit (schwimmzonen-quelle-1.0; vorher CSS + 15–20 s)
   assert.equal(e.umfang_quelle, "CSS-Test");
   const o = SW.einheit("css", { min: 45, pool: 25, woche: 7 });
   assert.equal(o.dauer_s, null); assert.ok(o.meter > 0);
@@ -149,7 +149,7 @@ test("schwimmeinheit-1.1: CSS-Test 400 m und 200 m maximal, Kurs ohne Meter", ()
 test("Bahnen, Tempo und Referenz aus Becken-Einheiten", () => {
   assert.equal(SW.bahnen(25, 50), "½ L"); assert.equal(SW.bahnen(100, 50), "2 L"); assert.equal(SW.bahnen(200, 25), "8 L"); assert.equal(SW.bahnen(0, 25), "");
   assert.equal(SW.bahnen(12.5, 50), "¼ L"); assert.equal(SW.bahnen(37.5, 50), "¾ L"); assert.equal(SW.bahnen(75, 50), "1½ L");
-  assert.deepEqual(SW.tempo("z2", 100), [108, 112]); assert.equal(SW.tempo("z2", null), null);
+  assert.deepEqual(SW.tempo("z2", 100), [105, 115]);   // Band der Zone Z2 aus SW.cssZonen (105–115 % der CSS-Zeit; vorher CSS + 8–12 s) assert.equal(SW.tempo("z2", null), null);
   const acts = [1, 2, 3, 4].map((i) => ({ sport: "schwimm", date: `2026-01-0${i}`, km: 2, mv: 2 * 10 * (140 + i) }));
   assert.equal(SW.refTempo(acts), 143);   // Median von 141…144 s/100 m
   assert.equal(SW.refTempo(acts.slice(0, 2)), null);

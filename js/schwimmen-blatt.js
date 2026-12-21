@@ -81,8 +81,8 @@
   SB.REIHENFOLGE = [["400 zuerst, dann 200", "400 → 200"], ["200 zuerst, dann 400", "200 → 400"]];
   SB.QUELLE = [["von Hand gestoppt", "Von Hand"], ["Uhr: manuelle Runde", "Uhr (Runde)"], ["Trainer/Begleitung", "Begleitung"]];
   /** Anfangswerte der Eingabe: leer oder aus einem vorhandenen Test. */
-  SB.eingabeStart = function (heute, t) {
-    if (!t) return { datum: heute, t400: "", t200: "", becken: "25", reihenfolge: SB.REIHENFOLGE[0][0], pause: "10", wtemp: "", einschwimmen: "", geschaetzt: false, quelle: SB.QUELLE[0][0], notiz: "" };
+  SB.eingabeStart = function (heute, t, standardBecken) {
+    if (!t) return { datum: heute, t400: "", t200: "", becken: standardBecken === "50" ? "50" : "25", reihenfolge: SB.REIHENFOLGE[0][0], pause: "10", wtemp: "", einschwimmen: "", geschaetzt: false, quelle: SB.QUELLE[0][0], notiz: "" };
     const pr = t.protokoll || {};
     return { datum: t.datum, t400: mmss(t.t400), t200: mmss(t.t200), becken: t.becken ? String(t.becken) : "frei", reihenfolge: pr.reihenfolge || SB.REIHENFOLGE[0][0], pause: pr.pause_min != null ? String(pr.pause_min) : "10",
       wtemp: t.wasser && t.wasser.temp_c != null ? String(t.wasser.temp_c) : "", einschwimmen: pr.einschwimmen || "", geschaetzt: !!t.geschaetzt, quelle: t.quelle && t.quelle !== "Schätzung" ? t.quelle : SB.QUELLE[0][0], notiz: t.notiz || "" };

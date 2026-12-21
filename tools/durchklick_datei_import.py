@@ -192,8 +192,8 @@ def main():
             fit.write_bytes(fit_bytes(dt.datetime(tag2.year, tag2.month, tag2.day, 6, 0, tzinfo=ZRH).astimezone(dt.timezone.utc)))
             datei_waehlen(fit)
             blatt = s.locator("#v59-ov").inner_text()
-            pruefe(f"{m}: .fit → Vorschau mit Dauer 21:40, Distanz 6.50 km, Puls 140, Leistung 200 W, Datum",
-                   all(w in blatt for w in ("21:40", "6.50 km", "140 bpm", "200 W", tag2.strftime("%d.%m.%Y"))), blatt)
+            pruefe(f"{m}: .fit → Vorschau mit Dauer 21:40, Distanz 6,50 km, Puls 140, Leistung 200 W, Datum",
+                   all(w in blatt for w in ("21:40", "6,50 km", "140 bpm", "200 W", tag2.strftime("%d.%m.%Y"))), blatt)
             pruefe(f"{m}: Vorschau passt in die Breite, nichts läuft über", s.evaluate("() => { const b = document.querySelector('#v59-ov .te-box, #v59-ov'); return b.scrollWidth <= b.clientWidth + 1; }"))
             h = s.evaluate("() => [...document.querySelectorAll('#v59-ov button')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height)")
             pruefe(f"{m}: alle Knöpfe der Vorschau mindestens 24 px hoch", all(x >= 24 for x in h), str(h))

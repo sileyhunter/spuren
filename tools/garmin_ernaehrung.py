@@ -9,6 +9,10 @@ Regeln (fueling-garmin-1.0)
 - Zuordnung zu einer Aktivität nur über die Uhrzeit des Eintrags: zwischen Start und Ende (Startzeit + Gesamtzeit inkl. Pausen).
   Nachgewiesen = erst nach dieser Uhrzeit erfasst (nachträglich protokolliert). Vorher erfasst (geplant) oder ohne Uhrzeit = unsicher,
   wird angezeigt, aber nie mitgezählt. Tages- oder Mahlzeitensummen werden nie einer Aktivität zugeordnet.
+- Mahlzeiten sind nie Verpflegung (V9.99.123 mahlzeit-nie-verpflegung-1.0): Einträge der Garmin-Mahlzeiten Frühstück, Mittag- und Abendessen
+  zählen nicht zur Einheit, auch wenn ihre Uhrzeit im Zeitfenster liegt und sie später erfasst wurden (ein Abendessen um 19 Uhr während einer
+  Rolleneinheit ist kein Gel). Nur «Snacks» (und Einträge ohne Mahlzeitenname) kommen als Einnahme infrage. Ein früher abgeleiteter Eintrag
+  aus einer Mahlzeit verschwindet beim nächsten Update (Audit).
 - Nur Rad und Laufen ab 40 min (wie das Fueling-Protokoll); z. B. ein Proteinshake am Ende eines Krafttrainings ist kein Fueling.
 - Ergebnis: Fueling-Eintrag «fg-<Aktivität>» (Quelle Garmin). Ein manueller Eintrag zur selben Aktivität hat Vorrang: der Garmin-Eintrag
   wird dann nicht angelegt (Hinweis). Ein auf der Seite bearbeiteter Garmin-Eintrag («geaendert») wird nie überschrieben.
@@ -22,7 +26,15 @@ ZRH = zoneinfo.ZoneInfo("Europe/Zurich")
 QUELLE = "Garmin Connect (Ernährungsprotokoll)"
 SPORTARTEN, MIN_DAUER_S = ("rad", "lauf"), 2400       # wie das Fueling-Protokoll der Seite (Train your Gut): Rad und Laufen ab 40 min
 V = "fueling-garmin-1.0"
+VERSION_MAHLZEIT = "mahlzeit-nie-verpflegung-1.0"
+_MAHLZEITEN = {"breakfast", "lunch", "dinner", "fruehstueck", "mittagessen", "abendessen", "zmorge", "zmittag", "znacht"}    # Garmin: BREAKFAST, LUNCH, DINNER, SNACKS
 FELDER = ("logId", "foodName", "brandName", "servingQty", "numberOfUnits", "servingUnit", "calories", "carbs", "sodium", "mealName", "mealTime", "logTimestamp")
+
+
+def ist_mahlzeit(i):
+    """True, wenn der Eintrag zu Frühstück, Mittag- oder Abendessen gehört (Garmin-«mealName»); «Snacks» und fehlender Name sind keine Mahlzeit."""
+    n = str(i.get("mealName") or "").strip().lower().replace("ü", "ue").replace("ä", "ae").replace("ö", "oe").replace("ß", "ss")
+    return n in _MAHLZEITEN
 
 
 def _rund(x):
@@ -152,18 +164,23 @@ def fueling_ableiten(D):
         if not w:
             continue
         start, ende = w
-        drin, unsicher = [], []
+        drin, unsicher, mahlzeiten = [], [], 0
         for i in tag.get("items") or []:
             t = _zeit(a["date"], i.get("mealTime"))
             if t is None or not (start <= t <= ende):
+                continue
+            if ist_mahlzeit(i):                       # mahlzeit-nie-verpflegung-1.0: Frühstück/Mittag/Abendessen sind nie Verpflegung der Einheit
+                mahlzeiten += 1
                 continue
             erf = _utc(i.get("logTimestamp"))
             (drin if erf and erf >= t else unsicher).append(_ereignis(i, t, start, erf))
         eid, alt = "fg-" + str(a["id"]), next((e for e in fu if e.get("id") == "fg-" + str(a["id"])), None)
         if not drin and not unsicher:
-            if alt and not alt.get("geaendert"):        # Einträge in Garmin gelöscht → abgeleiteten Eintrag entfernen (Audit)
-                D.setdefault("audit", []).append({"zeit": dt.datetime.now(ZRH).isoformat(timespec="seconds"), "was": "Fueling aus Garmin entfernt", "id": eid, "alt": alt})
+            if alt and not alt.get("geaendert"):        # Einträge in Garmin gelöscht oder nur noch Mahlzeiten → abgeleiteten Eintrag entfernen (Audit)
+                D.setdefault("audit", []).append({"zeit": dt.datetime.now(ZRH).isoformat(timespec="seconds"), "was": "Fueling aus Garmin entfernt" + (" (nur Mahlzeiten)" if mahlzeiten else ""), "id": eid, "alt": alt})
                 fu.remove(alt)
+            if mahlzeiten:
+                hinweise.append({"date": a["date"], "activity_id": a["id"], "text": f"{mahlzeiten} Mahlzeit(en) (Frühstück, Mittag- oder Abendessen) mit Uhrzeit in der Einheit – nie als Verpflegung gezählt ({VERSION_MAHLZEIT})"})
             continue
         if tag.get("pruefung") != "ok":
             hinweise.append({"date": a["date"], "activity_id": a["id"], "text": f"Garmin-Einträge während der Einheit, aber Tag nicht vollständig ({tag.get('pruefung_text')}) – nicht übernommen"})
@@ -176,7 +193,12 @@ def fueling_ableiten(D):
             continue
         if unsicher:
             hinweise.append({"date": a["date"], "activity_id": a["id"], "text": f"{len(unsicher)} Eintrag/Einträge mit Uhrzeit in der Einheit, aber vorher erfasst (geplant) – nicht mitgezählt"})
+        if mahlzeiten:
+            hinweise.append({"date": a["date"], "activity_id": a["id"], "text": f"{mahlzeiten} Mahlzeit(en) (Frühstück, Mittag- oder Abendessen) mit Uhrzeit in der Einheit – nie als Verpflegung gezählt ({VERSION_MAHLZEIT})"})
         if not drin:
+            if alt and not alt.get("geaendert"):        # früher abgeleiteter Eintrag besteht nur noch aus nicht mehr zählenden Einträgen → entfernen (Audit)
+                D.setdefault("audit", []).append({"zeit": dt.datetime.now(ZRH).isoformat(timespec="seconds"), "was": "Fueling aus Garmin entfernt (nur Mahlzeiten oder geplant)", "id": eid, "alt": alt})
+                fu.remove(alt)
             continue
         neu = {"id": eid, "v": "fueling-1.0", "regel": V, "activity_id": a["id"], "date": a["date"], "sport": a.get("sport"), "status": "protokolliert",
                "quelle": QUELLE, "zuordnung": "Uhrzeit des Eintrags zwischen Start und Ende, nachträglich erfasst",

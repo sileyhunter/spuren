@@ -40,7 +40,7 @@ function umgebung(extra) {
     V6: W, V7: { profilAusTeile: (t) => ({ balken: t && t.length ? [{}] : [], fokus: [] }) },
     V78: { tagText: (d) => (d === "2026-12-11" ? "Freitag, 11. Dez." : d) },
     TR: { polyDecode, polyEncode },
-    V5UI: { C: { iso: () => "2026-12-11", today: 0, D: {} } }, addEventListener() {},
+    V5UI: { C: { iso: () => "2026-12-11", today: 0, D: {} } }, AN: require("../js/analyse.js"), addEventListener() {},
   }, extra || {});
   const sandbox = { window, document: { getElementById: () => null, querySelector: () => null, documentElement: { style: { setProperty() {} } } }, console, setTimeout: () => 0 };
   vm.createContext(sandbox);
@@ -68,13 +68,13 @@ test("Kartenspur: Linie aus a.poly als eigenes SVG, ohne Spur leer, kaputte Spur
 
 test("Aktivität: kleines Zeichen vor dem Titel (seit heute-karte-ruhig-1.0), Datum mit Uhrzeit, leise Zeile, Chip nur mit echter Zahl", () => {
   const U = umgebung();
-  const mit = U.aktKarte(akt({ poly: polyEncode(SCHLEIFE), wk: { im_ziel: 60 } }), null);
+  const mit = U.aktKarte(akt({ poly: polyEncode(SCHLEIFE), wk: { im_ziel: 60, plan_s: 1000, schritte: [{ typ: "intervall", plan_s: 1000, ist_s: 1000, im_ziel: 60 }] } }), null);
   assert.ok(/class="card ek-karte v7-akt ek-e ek-ruhig"/.test(mit));
   assert.ok(/<b><span class="ek-ik" style="--sp:var\(--sp-lauf\)" aria-hidden="true"><svg data-sport="lauf">/.test(mit) && !/ek-spur/.test(mit), "kleines Zeichen der Sportart vor dem Titel, keine Kachel mit Spur mehr");
   assert.ok(/<span class="ek-wann">Fr\., 11\. Dez\. 12:05<\/span>/.test(mit), "kurzer Wochentag, Datum, Uhrzeit");
   assert.ok(/<span class="ek-met"><span>8,2 km<\/span><span>43 min<\/span><span>53 TL<\/span><span class="ek-via">Garmin<\/span><\/span>/.test(mit), "km, Dauer, TL, Quelle");
-  assert.ok(/class="v7-erledigt ek-ziel"[^>]*>60 % <svg data-icon="haken">/.test(mit), "«60 % ✓» aus a.wk.im_ziel");
-  assert.ok(/aria-label="erledigt, 60 Prozent der Workout-Zeit im Zielbereich"/.test(mit));
+  assert.ok(/class="v7-erledigt ek-ziel"[^>]*>60 % <svg data-icon="haken">/.test(mit), "«60 % ✓» = Score aus den Workout-Schritten (score-ziel-1.0)");
+  assert.ok(/aria-label="erledigt, 60 Prozent der geplanten Zeit im Zielbereich"/.test(mit));
   assert.ok(/data-ex="a1"/.test(mit) && /aria-label="Aktivität analysieren: Lockerer Lauf"/.test(mit), "Antippen öffnet die Aktivität wie bisher");
   const ohne = U.aktKarte(akt(), null);
   assert.ok(/class="ek-ik"[^>]*><svg data-sport="lauf">/.test(ohne), "auch ohne Spur das kleine Zeichen der Sportart");
@@ -82,6 +82,8 @@ test("Aktivität: kleines Zeichen vor dem Titel (seit heute-karte-ruhig-1.0), Da
   assert.ok(!/ek-ziel/.test(ohne) && !/ %/.test(ohne.replace(/<[^>]+>/g, "")));
   const nan = U.aktKarte(akt({ wk: { im_ziel: null } }), null);
   assert.ok(!/ek-ziel/.test(nan), "null ist keine Zahl");
+  const nurIm = U.aktKarte(akt({ wk: { im_ziel: 95, schritte: [{ typ: "intervall", ist_s: 480, im_ziel: 95 }] } }), null);
+  assert.ok(!/ek-ziel/.test(nurIm), "ohne bekannte Plandauer kein Score (nie die Zahl «95 %» aus dem gemachten Teil allein)");
 });
 
 test("Aktivität mit passender Einheit: Zeile mit Titel, «Passt zu deinem Plan» und Balkenprofil", () => {

@@ -272,7 +272,13 @@
   /** Tempo je Bereich in s/100 m: mit CSS aus dem Test (Annahmen wie im Wochenvorschlag: Z2 = CSS + 8–12 s, locker = CSS + 15–20 s), sonst null. */
   SW.tempo = function (zone, css) {
     if (!isNum(css)) return null;
-    return { z1: [css + 15, css + 20], z2: [css + 8, css + 12], css: [css, css], z3: [css + 2, css + 5], tech: null, max: null }[zone] || null;
+    // V9.99.123 schwimmzonen-quelle-1.0 (Plan-Prüfung 4.5): EINE Quelle für CSS-Seite und Einheit. Vorher hatte die Einheit eigene Abstände (Z2 = CSS + 8–12 s: 2:13–2:17), die CSS-Seite
+    // die Zonen nach Anteil (Z2 2:11–2:24); dazwischen klafften Lücken. Jetzt gilt für Einheit und Garmin-Ziel das Band der Zone aus SW.cssZonen; «locker» (Z1) ist nach unten offen
+    // und wird für das Ziel auf 115–125 % der CSS-Zeit begrenzt; der CSS-Teil ist das CSS-Tempo selbst.
+    const Z = SW.cssZonen(css);
+    if (!Z) return null;
+    const band = (i) => [Z[i].bis, Z[i].von];                              // schnellere Grenze, langsamere Grenze (s/100 m)
+    return { z1: [Z[0].bis, Math.round(css * 1.25)], z2: band(1), css: [css, css], z3: band(2), tech: null, max: null }[zone] || null;
   };
   const RPE = { z1: "locker, RPE 2–3/10", z2: "ruhig und gleichmässig, RPE 4–5/10", z3: "zügig, RPE 6/10", css: "hart, aber gleichmässig haltbar, RPE 7/10", tech: "langsam und sauber, RPE 2–3/10", max: "maximal gleichmässig, RPE 9–10/10" };
   const ZONE_NAME = { z1: "Z1 locker", z2: "Z2 Grundlage", z3: "Z3 zügig", css: "CSS", tech: "Technik", max: "Test" };
@@ -424,7 +430,7 @@
     return Math.round(m);
   };
   /**
-   * V9.12 schwimmzonen-1.0 (Auftrag 3.3): Tempo-Zonen im Wasser aus dem CSS (Sekunden pro 100 m). Eigene Festlegung, keine Studienvorgabe:
+   * V9.12 schwimmzonen-1.0 (Auftrag 3.3; ab V9.99.123 auch die Quelle der Einheit, schwimmzonen-quelle-1.0): Tempo-Zonen im Wasser aus dem CSS (Sekunden pro 100 m). Eigene Festlegung, keine Studienvorgabe:
    * Z1 locker über 115 % der CSS-Zeit, Z2 Grundlage 105–115 %, Z3 Tempo 100–105 %, Z4 Schwelle (CSS-Bereich) 96–100 %, Z5 schneller als 96 %.
    * → [{ z, name, von, bis }] mit von = langsamere Grenze, bis = schnellere Grenze (s/100 m, ganze Sekunden; null = offen); null ohne gültigen CSS.
    */

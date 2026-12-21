@@ -44,7 +44,7 @@
     return `<div class="kv ek-kv">${kv.map(([w, l]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join("")}</div>
       ${S.hilfsmittel.length || S.frei.length ? `<p class="sw-mit">Mitnehmen: ${S.hilfsmittel.map((h) => geraet(h)).join("")}${S.frei.map((h) => geraet(h, true)).join("")}</p>` : ""}
       ${S.bloecke.map(blk).join("")}
-      <p class="hint">${esc(SW().VERSIONS.einheit)}: Becken ${S.pool} m (Standard in den Planeinstellungen, je Einheit auf ihrer Seite). ${S.umfang_quelle ? `Umfang ${esc(S.umfang_quelle)}` : "ohne CSS-Test und ohne Becken-Einheiten: Meter als Richtwert, Dauer offen"}. Tempo nur aus dem CSS-Test (locker CSS + 15–20 s, Grundlage CSS + 8–12 s, Annahmen); ohne Test nach Anstrengung (RPE). Jede Woche drei andere Übungen aus deinen Enduco-Einheiten, Strecke und Pause (5 s) wie dort. «i» erklärt eine Übung.</p>`;
+      <p class="hint">${esc(SW().VERSIONS.einheit)}: Becken ${S.pool} m (Standard in den Planeinstellungen, je Einheit auf ihrer Seite). ${S.umfang_quelle ? `Umfang ${esc(S.umfang_quelle)}` : "ohne CSS-Test und ohne Becken-Einheiten: Meter als Richtwert, Dauer offen"}. Tempo nur aus dem CSS-Test (Zonen der CSS-Seite: Grundlage 105–115 %, zügig 100–105 %, locker 115–125 % der CSS-Zeit; eigene Festlegung); ohne Test nach Anstrengung (RPE). Jede Woche drei andere Übungen aus deinen Enduco-Einheiten, Strecke und Pause (5 s) wie dort. «i» erklärt eine Übung.</p>`;
   };
   /** Knöpfe binden: Übung erklären (zurueck = Funktion, die das vorige Blatt wieder öffnet). Die Bahnlänge wählst du seit V7.5 in den Planeinstellungen bzw.
    *  auf der Einheit-Seite (neu bleibt als Parameter für ältere Aufrufe). */

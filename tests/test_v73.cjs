@@ -239,12 +239,12 @@ test("garmin-senden-1.1: Schwimmen wie Enduco – Bahnlänge, ganze Bahnen, Übu
 });
 
 test("garmin-senden-1.1: Schwimmen mit CSS-Test – Nebenziel swim.css.offset wie Enduco, Tempo im Text; RPE gewählt oder ohne Test: nur Text", () => {
-  const css = 110, e = V66.einheit({ uid: "c", vorlage: "schwimm_css", dauer: 50, quelle: "eigen" });
+  const css = 110, e = V66.einheit({ uid: "c", vorlage: "schwimm_css", dauer: 50, quelle: "eigen" });   // locker = 115–125 % der CSS-Zeit (schwimmzonen-quelle-1.0)
   const g = V66.garminWorkout(e, SK, Object.assign({ uid: "c" }, swOpt(50, css))), F = flachG(g.workout.workoutSegments[0].workoutSteps);
   const haupt = F.find((s) => /Hauptserie/.test(s.description || ""));
   assert.deepEqual(haupt.secondaryTargetType, { workoutTargetTypeId: 17, workoutTargetTypeKey: "swim.css.offset" });
   assert.equal(haupt.secondaryTargetValueOne, 0, "CSS-Tempo = Abstand 0"); assert.match(haupt.description, /1:50\/100 m/);
-  const ein = F[0], mitte = css + 17.5;
+  const ein = F[0], mitte = (Math.round(css * 1.15) + Math.round(css * 1.25)) / 2;
   assert.equal(ein.secondaryTargetValueOne, Math.round((100 / css - 100 / mitte) * 10000) / 10000, "Abstand = CSS-Geschwindigkeit − Zielgeschwindigkeit (m/s)");
   assert.ok(ein.secondaryTargetValueOne > 0, "langsamer als CSS = positiv");
   assert.ok(F.filter((s) => s.stepType && s.stepType.stepTypeKey === "other").every((s) => !s.secondaryTargetType && /RPE/.test(s.description)), "Übungen nach Gefühl");

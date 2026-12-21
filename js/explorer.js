@@ -225,7 +225,7 @@
     const pausen = isNum(s.bewegt) && s.dauer - s.bewegt >= 60;
     const r = [["Dauer <small class=\"klein10\">(von–bis)</small>", dur(s.dauer)], ["Bewegungszeit", pausen ? dur(s.bewegt) : null], ["Strecke", isNum(s.strecke) ? `${f1(s.strecke / 1000)} km` : null]];
     if (isNum(s.w)) r.push(["Ø Leistung <small class=\"klein10\">(2-s-Werte)</small>", `${f0(s.w)} W`], ["NP", `${f0(s.np)} W`], ["Max", `${f0(s.wmax)} W`]);
-    if (isNum(s.hr)) r.push(["Ø Puls", `${f0(s.hr)} bpm`], ["Puls Anfang → Ende", `${f0(s.hrA)} → ${f0(s.hrE)} bpm`], ["Max Puls", `${f0(s.hrmax)} bpm`]);
+    if (isNum(s.hr)) r.push(["Ø Puls", `${f0(s.hr)} bpm`], ["Puls Anfang → Ende", `${f0(s.hrA)} → ${f0(s.hrE)} bpm`], ["Max Puls", `${f0(s.hrmax)} bpm${s.hrmax >= 205 ? `<br><small class="klein10">Spitzen über 205 bpm sind oft Messfehler (Handgelenk, Wasser, Kälte); Ø Puls und Verlauf zählen mehr.</small>` : ""}`]);
     if (isNum(s.drift)) r.push(["Drift", `${f1(s.drift)} %`]); else if (s.driftGrund) r.push(["Drift", `<small>${s.driftGrund}</small>`]);
     if (isNum(s.wproschlag)) r.push(["W pro Schlag", (Math.round(s.wproschlag * 100) / 100).toFixed(2)]);
     if (isNum(s.v)) r.push(sport === "lauf" ? ["Ø Pace", `${pace(s.pace)} /km`] : ["Ø Tempo", `${f1(s.v * 3.6)} km/h`]);
@@ -341,9 +341,9 @@
     const W = a.wk; if (!W) return "";
     const c = C(), fr = (r) => r.einheit === "W" ? `${f0(r.lo)}–${f0(r.hi)} W` : r.einheit === "m/s" ? `${pace(1000 / r.hi)}–${pace(1000 / r.lo)} /km` : r.einheit === "bpm" ? `${f0(r.lo)}–${f0(r.hi)} bpm` : esc(r.einheit || "offen");
     const ist = (r) => (r.ziel === "leistung" ? `${f0(r.w)} W` : r.ziel === "tempo" ? `${pace(r.v ? 1000 / r.v : null)} /km` : r.ziel === "puls" ? `${f0(r.hr)} bpm` : isNum(r.w) ? `${f0(r.w)} W` : "–");
-    const gleich = AN.gleicheEinheiten ? AN.gleicheEinheiten(c.D.activities, a) : [];
+    const gleich = AN.gleicheEinheiten ? AN.gleicheEinheiten(c.D.activities, a) : [], sc = AN.wkScore ? AN.wkScore(W) : null;
     return `<h3 class="mini-h">Geplant gegenüber absolviert: «${esc(W.name || "Workout")}»</h3>
-      <p class="hint">Plan ${W.plan_s ? c.hmm(W.plan_s) : W.plan_m ? meter(W.plan_m) + " (Dauer offen)" : "Dauer offen"} · absolviert ${c.hmm(W.ist_s)}${isNum(W.im_ziel) ? ` · ${W.im_ziel} % der Intervallzeit im Zielbereich` : ""}. Quelle: ${esc(W.quelle)}.</p>
+      <p class="hint">Plan ${W.plan_s ? c.hmm(W.plan_s) : W.plan_m ? meter(W.plan_m) + " (Dauer offen)" : "Dauer offen"} · absolviert ${c.hmm(W.ist_s)}${sc ? ` · ${sc.score} % der geplanten Zeit im Zielbereich${sc.abgebrochen ? " (Workout vor dem Ende beendet)" : ""}` : ""}. Quelle: ${esc(W.quelle)}.</p>
       <div class="tablewrap"><table class="t ex-pt"><tr><th>Schritt</th><th>Plan</th><th>Ist</th><th>Ziel</th><th>Ø Ist</th><th>im Ziel</th><th>Ø Puls</th></tr>${W.schritte.map((r) =>
         `<tr><td>${esc(r.typ)}</td><td>${r.plan_s ? hms(r.plan_s) : r.plan_m ? meter(r.plan_m) : "offen"}</td><td>${hms(r.ist_s)}</td><td>${fr(r)}</td><td>${ist(r)}</td><td>${isNum(r.im_ziel) ? r.im_ziel + " %" : "–"}</td><td>${f0(r.hr)}</td></tr>`).join("")}</table></div>
       ${W.schritte.some((r) => r.bezug) ? `<p class="hint">${esc(W.schritte.find((r) => r.bezug).bezug)}.</p>` : ""}
