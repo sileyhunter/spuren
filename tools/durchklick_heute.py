@@ -107,16 +107,19 @@ def main():
             eh = {"ds": tag.isoformat(), "uid": e["uid"], "titel": e["titel"]}
             export_oeffnen(seite, eh)
             ov = seite.locator("#v59-ov")
-            if sport == "rad":
-                pruefe(f"{sport}: Wahl Garmin | Zwift, Garmin ist vorgewählt (Garmin geht heute)", ov.locator("[data-v73z]").count() == 2 and seite.locator("#v59-ov [data-v73pan='garmin']").is_visible())
-            else:
-                pruefe(f"{sport}: Lauf heisst «An Garmin senden» ohne Wahl", ov.locator("h2").first.inner_text().strip() == "An Garmin senden" and ov.locator("[data-v73z]").count() == 0)
-            pruefe(f"{sport}: Knopf «Heute senden» ist da", ov.locator("[data-v73gs]").count() == 1 and "Heute senden" in ov.locator("[data-v73gs]").inner_text(), ov.inner_text()[:200])
+            pruefe(f"{sport}: Zeile «Garmin Connect», Zwift nur beim Rad", "Garmin Connect" in ov.locator("[data-v73gs]").inner_text() and ov.locator("[data-v73zw]").count() == (1 if sport == "rad" else 0), ov.inner_text()[:200])
+            pruefe(f"{sport}: Garmin-Zeile nennt die Uhrzeit des nächsten Updates", ov.locator("[data-v73gs]").count() == 1 and "um 14:15 Uhr" in ov.locator("[data-v73gs]").inner_text(), ov.inner_text()[:200])
             pruefe(f"{sport}: keine Wahl «Nacht-Update / Vortag» für heute", ov.locator("input[name=v73g]").count() == 0)
             pruefe(f"{sport}: Hinweis nennt das stündliche Update (um :15 von 08:15 bis 22:15)", "stündlich um :15 von 08:15 bis 22:15" in ov.text_content(), ov.text_content()[:300])   # V9.70.0 texte-kurz-1.0: der lange Hinweis liegt hinter dem «i» (im Text, nicht sichtbar)
             pruefe(f"{sport}: kein «nur noch im Chat» vor 22:30", "nur noch im Chat" not in ov.inner_text())
             seite.screenshot(path=str(BILDER / f"{sport}-1-heute-senden.png"))
             ov.locator("[data-v73gs]").click()
+            seite.wait_for_function("document.querySelector('.meldung-oben.da')", timeout=3000)
+            pruefe(f"{sport}: Blatt ist zu und oben steht die Meldung mit der Uhrzeit", not seite.locator("#v59-ov").is_visible() and "14:15 Uhr an Garmin" in seite.locator(".meldung-oben").inner_text(), seite.locator(".meldung-oben").inner_text())
+            seite.wait_for_timeout(350)
+            oben = seite.evaluate("(() => { const r = document.querySelector('.meldung-oben').getBoundingClientRect(); return [r.top, r.left, innerWidth - r.right]; })()")
+            pruefe(f"{sport}: Meldung ganz oben und mittig", 0 <= oben[0] < 40 and abs(oben[1] - oben[2]) < 3, str(oben))
+            seite.screenshot(path=str(BILDER / f"{sport}-1b-meldung.png"))
             seite.wait_for_function("(window.V5UI.Inbox && window.V5UI.Inbox.data && (window.V5UI.Inbox.data.garmin_senden || []).length) > 0", timeout=8000)
             auf = seite.evaluate(INBOX)
             a = auf[-1] if auf else {}
@@ -125,6 +128,7 @@ def main():
             seite.wait_for_timeout(400)
             export_oeffnen(seite, eh)
             ov = seite.locator("#v59-ov")
+            ov.locator("[data-v73mehr]").click()
             pruefe(f"{sport}: danach steht «Wird gesendet: mit dem nächsten Update …»", "Wird gesendet: mit dem nächsten Update" in ov.locator(".v73-stand").first.inner_text(), ov.inner_text()[:300])
             pruefe(f"{sport}: «Nicht senden» ist da", ov.locator("[data-v73gweg]").count() == 1)
             seite.screenshot(path=str(BILDER / f"{sport}-2-wartet.png"))
@@ -139,9 +143,7 @@ def main():
             ctx, seite = neue_seite(390, 844, uhr(tag, 23, 0))
             export_oeffnen(seite, eh)
             ov = seite.locator("#v59-ov")
-            if sport == "rad":
-                ov.locator("[data-v73z='garmin']").click()
-            pruefe(f"{sport}: um 23:00 kein Knopf mehr, nur der Hinweis auf den Chat", ov.locator("[data-v73gs]").count() == 0 and "jetzt nur noch im Chat" in ov.inner_text(), ov.inner_text()[:300])
+            pruefe(f"{sport}: um 23:00 ist die Garmin-Zeile gesperrt, nur der Hinweis auf den Chat", ov.locator("[data-v73gs]").is_disabled() and "jetzt nur noch im Chat" in ov.inner_text(), ov.inner_text()[:300])
             seite.screenshot(path=str(BILDER / f"{sport}-3-zu-spaet.png"))
             ctx.close()
 
@@ -152,8 +154,9 @@ def main():
             eh = {"ds": tag0.isoformat(), "uid": fund["rad"]["uid"], "titel": fund["rad"]["titel"]}
             export_oeffnen(seite, eh)
             ov = seite.locator("#v59-ov")
-            ov.locator("[data-v73z='garmin']").click()
-            pruefe("morgen: weiter «Senden» mit der Wahl Nacht-Update / Vortag", ov.locator("input[name=v73g]").count() == 2 and "Heute senden" not in ov.inner_text(), ov.inner_text()[:300])
+            pruefe("morgen: die Zeile nennt «gegen 23 Uhr»", "gegen 23 Uhr" in ov.locator("[data-v73gs]").inner_text(), ov.locator("[data-v73gs]").inner_text())
+            ov.locator("[data-v73mehr]").click()
+            pruefe("morgen: unter «Mehr Optionen» weiter mit der Wahl Nacht-Update / Vortag", ov.locator("input[name=v73g]").count() == 2 and "Heute senden" not in ov.inner_text(), ov.inner_text()[:300])
             ctx.close()
         br.close()
     srv.shutdown()

@@ -1127,6 +1127,13 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .pe-check input:disabled + span { cursor: default; }
 .pe-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: min(92vw, 440px); margin: 0;
   padding: 11px 16px; border-radius: 12px; background: var(--sheet); border: 1px solid var(--ok-line); color: var(--fg); font-weight: 600; font-size: 0.875rem; }
+/* V9.99.128 meldung-oben-1.0 (wie enduco): Pille oben am Bildschirm, über Blättern und der Einheit-Seite */
+.meldung-oben { position: fixed; z-index: 120; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(92vw, 440px); box-sizing: border-box; padding: 9px 18px 9px 9px; border-radius: 999px;
+  background: var(--fg); color: var(--bg); font: 600 0.875rem/1.3 var(--f-body); box-shadow: var(--shadow); transform: translate(-50%, -180%); opacity: 0; pointer-events: none; transition: transform .28s ease, opacity .2s; }
+.meldung-oben.da { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.meldung-oben .mo-zeichen { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--good); color: var(--bg); }
+.meldung-oben.fehler { border-radius: 22px; } .meldung-oben.fehler .mo-zeichen { background: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .meldung-oben { transition: none; } }
 .v56-start { margin: 10px 0 6px; font-size: 0.875rem; line-height: 1.45; }
 /* V9.74.0 wochenstunden-kacheln-1.0: Start und Umfang als Kacheln, Wochenkarten mit Kopfzeile und «Details» */
 .v56-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 8px; }
@@ -3915,3 +3922,23 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 /* kurs-frage: gleich dicht wie die übrigen Karten auf «Heute» */
 .kurs-frage p { margin: 0; line-height: 1.45; }
 .kurs-frage .row { gap: 8px; margin-top: 12px; }
+
+/* ===== V9.99.128 export-blatt-2.0, meldung-oben-1.0 (Silas 22.12.2026, wie enduco): Geräte als Zeilen, Einzelheiten hinter «Mehr Optionen»; Meldung als Pille oben. Nur Variablen. ===== */
+#v59-ov[data-art="v73-export"] .v73-ex-titel svg { width: 40px; height: 40px; padding: 0; background: none; border-radius: 0; color: var(--fg); }
+#v59-ov[data-art="v73-export"] .v73-stand svg { flex: none; }
+#v59-ov[data-art="v73-export"] .v73-ex-titel h2 { margin-top: 10px; font-size: 1.25rem; line-height: 1.25; text-wrap: balance; }
+#v59-ov[data-art="v73-export"] .v73-ex-titel p { margin: 6px 0 0; font-size: 0.8125rem; color: var(--muted); }
+#v59-ov[data-art="v73-export"] > .te-box > .abschnitt { margin: 18px 0 8px; }
+.v73-exl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.v73-exz { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 11px 16px; border: 0; border-radius: 18px; background: var(--surface-2); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.v73-exz[disabled] { cursor: default; color: var(--muted); }
+.v73-exz:active:not([disabled]) { filter: brightness(1.15); }
+.v73-exz:focus-visible, .v73-mehr:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.v73-exz b { font-size: 0.9375rem; font-weight: 600; }
+.v73-exz small { font-size: 0.8125rem; line-height: 1.35; white-space: normal; }
+.v73-gk { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--btn-2); }
+.v73-gok { flex: none; color: var(--ok-text); display: inline-flex; }
+.v73-mehr { display: block; margin: 18px auto 4px; min-height: 44px; padding: 8px 18px; border: 0; background: none; color: var(--fg); font: 600 0.9375rem/1.2 var(--f-body); cursor: pointer; }
+.v73-mehr-b { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.v73-mehr-b[hidden] { display: none; }
+.v73-mehr-b > * { margin: 0; }

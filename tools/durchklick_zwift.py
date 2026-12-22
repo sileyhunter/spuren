@@ -104,6 +104,8 @@ def main():
                 seite.locator(".v73-export[data-v73='export']").click()
                 seite.wait_for_selector("#v59-ov .v73-export, #v59-ov [data-zwabschnitt], #v59-ov h2", timeout=8000)
                 seite.wait_for_timeout(250)
+                seite.locator("#v59-ov [data-v73mehr]").click()          # V9.99.128 export-blatt-2.0: Einrichten, Stand und Text hinter «Mehr Optionen»
+                seite.wait_for_timeout(100)
 
             def status():
                 p = seite.locator("#v59-ov [data-zwstatus]")
@@ -111,12 +113,8 @@ def main():
 
             export_oeffnen(rad)
             ov = seite.locator("#v59-ov")
-            pruefe(f"{name}: Export-Blatt heisst «Export» und bietet oben nur Garmin | Zwift an", ov.locator("h2").first.inner_text().strip() == "Export" and ov.locator("[data-v73z]").count() == 2 and ov.locator("[data-zwabschnitt]").count() == 1, ov.inner_text()[:120])
-            pruefe(f"{name}: genau ein Teil ist sichtbar", seite.locator("#v59-ov [data-v73pan]:not([hidden])").count() == 1)
-            ov.locator("[data-v73z='garmin']").click()
-            pruefe(f"{name}: Wahl Garmin zeigt Garmin und blendet Zwift aus", seite.locator("#v59-ov [data-v73pan='garmin']").is_visible() and not seite.locator("#v59-ov [data-v73pan='zwift']").is_visible())
-            ov.locator("[data-v73z='zwift']").click()
-            pruefe(f"{name}: Wahl Zwift zeigt Zwift und blendet Garmin aus", seite.locator("#v59-ov [data-v73pan='zwift']").is_visible() and not seite.locator("#v59-ov [data-v73pan='garmin']").is_visible())
+            pruefe(f"{name}: Export-Blatt: Garmin Connect und Zwift als Zeilen, Einzelheiten hinter «Mehr Optionen»", ov.locator("[data-v73gs]").count() == 1 and ov.locator("[data-v73zw]").count() == 1 and ov.locator("[data-zwabschnitt]").count() == 1, ov.inner_text()[:200])
+            pruefe(f"{name}: Zwift ohne Einrichtung sagt es in der Zeile", "einrichten" in ov.locator("[data-v73zw]").inner_text(), ov.locator("[data-v73zw]").inner_text())
             pruefe(f"{name}: ohne Einrichtung kein «An Zwift senden»-Knopf, nur das Einrichten (offen)", ov.locator("[data-zwsend]").count() == 0 and ov.locator("details.mp-zw").get_attribute("open") is not None and "Einmal einrichten" in ov.locator("[data-zwabschnitt]").inner_text())
             seite.screenshot(path=str(BILDER / f"{name}-1-export-ungesetzt.png"))
 
@@ -154,13 +152,28 @@ def main():
             seite.keyboard.press("Escape")
             seite.wait_for_timeout(300)
             export_oeffnen(rad)
-            pruefe(f"{name}: die Wahl Zwift bleibt beim Neuöffnen", seite.locator("#v59-ov [data-v73z='zwift']").get_attribute("aria-pressed") == "true" and seite.locator("#v59-ov [data-v73pan='zwift']").is_visible())
+            pruefe(f"{name}: Zeile Zwift zeigt «Schon in Zwift»", "Schon in Zwift" in ov.locator("[data-v73zw]").inner_text(), ov.locator("[data-v73zw]").inner_text())
             pruefe(f"{name}: nach dem Neuöffnen steht noch «Gesendet»", "Gesendet" in seite.locator("#v59-ov [data-zwz]").first.inner_text())
 
             # zweites Senden: gleicher external_id (ersetzt statt doppelt)
             seite.locator("#v59-ov [data-zwsend]").click()
             seite.wait_for_timeout(500)
             pruefe(f"{name}: zweites Senden = gleicher external_id", len(anfragen) == 2 and anfragen[1]["body"][0]["external_id"] == x["external_id"], str(len(anfragen)))
+
+            # V9.99.128 export-blatt-2.0: ein Tippen auf die Zeile «Zwift» schliesst das Blatt, sendet und meldet oben
+            n0 = len(anfragen)
+            seite.locator("#v59-ov [data-v73zw]").click()
+            seite.wait_for_function("/bereit/.test((document.querySelector('.meldung-oben.da') || {}).textContent || '')", timeout=8000)
+            pruefe(f"{name}: Zeile Zwift: Blatt zu, gesendet, Meldung oben", len(anfragen) == n0 + 1 and not seite.locator("#v59-ov").is_visible(), str(len(anfragen)))
+            modus["m"] = "netz"
+            export_oeffnen(rad)
+            seite.locator("#v59-ov [data-v73zw]").click()
+            seite.wait_for_selector(".meldung-oben.da.fehler", timeout=8000)
+            pruefe(f"{name}: ohne Netz eine Fehlermeldung oben, kein falsches «gesendet»", "kommt nicht" in seite.locator(".meldung-oben").inner_text(), seite.locator(".meldung-oben").inner_text())
+            seite.screenshot(path=str(BILDER / f"{name}-2b-fehler.png"))
+            del anfragen[2:]
+            modus["m"] = "ok"
+            export_oeffnen(rad)
 
             # Intervals.icu lehnt «indoor» ab → ohne Feld, mit Hinweis
             modus["m"] = "indoor400"
@@ -193,7 +206,7 @@ def main():
             seite.wait_for_timeout(300)
             if fund["lauf"]:
                 export_oeffnen(fund["lauf"])
-                pruefe(f"{name}: Lauf hat keine Wahl und keinen Zwift-Abschnitt und heisst weiter «An Garmin senden»", seite.locator("#v59-ov [data-zwabschnitt]").count() == 0 and seite.locator("#v59-ov [data-v73z]").count() == 0 and "An Garmin senden" in seite.locator("#v59-ov h2").first.inner_text())
+                pruefe(f"{name}: Lauf hat nur die Zeile Garmin Connect, kein Zwift", seite.locator("#v59-ov [data-v73gs]").count() == 1 and seite.locator("#v59-ov [data-v73zw]").count() == 0 and seite.locator("#v59-ov [data-zwabschnitt]").count() == 0)
                 seite.keyboard.press("Escape")
                 seite.wait_for_timeout(300)
 

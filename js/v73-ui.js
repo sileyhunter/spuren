@@ -65,7 +65,6 @@
     el.id = "v73-seite"; el.className = "v73-seite"; el.hidden = true;
     el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "v73-titel");
     el.innerHTML = `<div class="v73-mini" aria-hidden="true"><b></b></div><div class="v73-scroll"></div>
-      <p class="v73-meldung" role="status" aria-live="polite" hidden></p>
       <div class="v73-fuss"><button type="button" class="v73-zurueck" aria-label="Zurück">${ic("zurueck", 24)}</button><span class="v73-haupt"></span></div>`;
     document.body.appendChild(el);
     el.querySelector(".v73-zurueck").onclick = () => M.schliessen();
@@ -168,12 +167,7 @@
         <span class="v73-ph" style="height:64px;border-radius:16px"></span><span class="v73-ph" style="height:120px;border-radius:16px"></span>
         <span class="v73-ph" style="height:56px;border-radius:14px"></span><span class="v73-ph" style="height:56px;border-radius:14px"></span></div>`;
   }
-  function melden(text, ok) {
-    if (!SEITE) return;
-    const p = SEITE.querySelector(".v73-meldung");
-    p.textContent = text || ""; p.hidden = !text; p.classList.toggle("ok", !!ok);
-    clearTimeout(MELD); if (text) MELD = setTimeout(() => { p.hidden = true; }, 4200);
-  }
+  function melden(text, ok) { V59().meldung(text, { fehler: !ok }); }      // meldung-oben-1.0 (V9.99.128): bis dahin ein Kasten unten auf der Seite
 
   /* ---------- Einstiege ---------- */
   /** Einheit aus Mein Plan (ds, uid); opt.zurueck() öffnet danach z. B. das Tagesblatt wieder. → true, wenn die Seite aufging. */
@@ -928,37 +922,44 @@
       hinweis = `${V.VERSIONS.garmin}: ${was}. Andere Einheiten des Tages bleiben, wie sie in Garmin sind. Enduco bleibt unberührt.`;
       cssHinweis = cssT;
     }
-    const kann = !grund && ((fenster && !zuSpaet) || heuteOk);
-    // zwift-export-2.1: Rad-Einheiten (Rolle) haben im Export-Blatt oben nur die Wahl «Garmin | Zwift», darunter steht nur das Gewählte
-    const zwift = e.sport === "rad" && U66().zwiftAbschnitt && U66().zwiftTauglich(e) ? U66().zwiftAbschnitt(ds, [e], { ohneKopf: true }) : "";
-    const haupt = kann && (stand !== "wartet" || (a && a.modus === "auto")) ? `<button type="button" class="btn primary gross" data-v73gs>${heuteOk ? (stand === "gesendet" ? "Nochmals heute senden" : "Heute senden") : stand === "gesendet" ? "Nochmals senden" : "Senden"} ${ic("play", 18)}</button>` : "";
-    const weg = kann && (g || stand === "wartet") ? `<button type="button" class="btn" data-v73gweg>${g ? "Aus Garmin austragen" : "Nicht senden"}</button>` : "";
-    const gKnoepfe = `${weg}${haupt}`;
-    const gemerkt = (() => { try { return localStorage.getItem("in-export-ziel"); } catch (err) { return null; } })();
-    const ziel = zwift && (!kann || gemerkt === "zwift") ? "zwift" : "garmin";
-    const gTeil = `${zeilen.join("")}${knoepfe}<p class="hint">${esc(hinweis)}</p>${cssHinweis ? `<p class="hint keep">${esc(cssHinweis)}</p>` : ""}<p class="warn-t" data-v73f hidden></p>${zwift && gKnoepfe ? `<div class="row mp-akt">${gKnoepfe}</div>` : ""}`;
-    const wahl = zwift ? `<div class="v73-ziel" role="group" aria-label="Wohin exportieren">${[["garmin", "Garmin"], ["zwift", "Zwift"]].map(([k, l]) => `<button type="button" data-v73z="${k}" aria-pressed="${ziel === k}">${l}</button>`).join("")}</div>` : "";
-    const ov = blatt("v73-export", `<div class="blatt-titel">${ic("play", 34)}<h2 id="v59-ov-h" tabindex="-1">${zwift ? "Export" : "An Garmin senden"}</h2><p class="sub">${esc(e.titel)} · ${esc(tagText(ds))}</p></div>
-      ${wahl}${zwift ? `<div data-v73pan="garmin" ${ziel === "garmin" ? "" : "hidden"}>${gTeil}</div><div data-v73pan="zwift" ${ziel === "zwift" ? "" : "hidden"}>${zwift}</div>` : gTeil}
-      ${fuss(zwift ? "" : gKnoepfe)}`);
-    if (zwift) {
-      U66().zwiftBinden(ov, ds, [e], { ohneKopf: true });
-      ov.querySelectorAll("[data-v73z]").forEach((b) => (b.onclick = () => {
-        const z = b.getAttribute("data-v73z");
-        ov.querySelectorAll("[data-v73z]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        ov.querySelectorAll("[data-v73pan]").forEach((p) => { p.hidden = p.getAttribute("data-v73pan") !== z; });
-        try { localStorage.setItem("in-export-ziel", z); } catch (err) { /* nur eine Erinnerung */ }
-      }));
-    }
-    const los = async (weg) => {
-      const modus = heuteOk ? "heute" : weg ? (a && a.modus === "auto" ? "auto" : "senden") : ((ov.querySelector("input[name=v73g]:checked") || {}).value || "senden");
-      const f = await U66().einheitSenden(ds, e.uid, modus, !!weg);
-      if (f) return fehlerIn(ov, f);
-      V59().schliessen(); zeichnen();
-      melden(modus === "heute" ? (weg ? "Wird aus Garmin ausgetragen (nächstes Update)." : `Wird ${U66().heuteWann} gesendet.`) : weg ? "Wird aus Garmin ausgetragen (nächstes Nacht-Update)." : modus === "auto" ? "Wird am Vortag um 23 Uhr gesendet." : "Wird mit dem nächsten Nacht-Update gesendet.", true);
+    const kann = !grund && ((fenster && !zuSpaet) || heuteOk), unterwegs = stand === "wartet";
+    /* export-blatt-2.0 (V9.99.128, Silas 22.12.2026, wie enduco): die Geräte als Zeilen; Tippen schliesst das Blatt und sendet, die Meldung kommt oben. Alles andere (Zeitpunkt, was gesendet wird,
+       austragen, Zwift einrichten) steht hinter «Mehr Optionen». Die Seite hat keine direkte Verbindung zu Garmin: gesendet wird mit dem nächsten Update, und genau das sagt die Meldung. */
+    const zwift = e.sport === "rad" && G.zwiftAbschnitt && G.zwiftTauglich(e) ? G.zwiftAbschnitt(ds, [e], { ohneKopf: true }) : "", zw = zwift ? G.zwiftBereit(e, ds) : null;
+    const auto = a && a.modus === "auto", ab23 = window.V66UI && window.V66UI.garminAuto ? window.V66UI.garminAuto().ab : "23:00";
+    const wann = heuteOk ? `um ${V.naechstesUpdate(new Date())} Uhr` : G.nachtGelaufen() ? "morgen gegen 23 Uhr" : "heute gegen 23 Uhr";
+    const gText = grund ? `geht nicht: ${grund}` : !kann ? hinweis : unterwegs ? `Ist unterwegs: ${auto ? `am Vortag um ${ab23} Uhr` : wann}` : stand === "gesendet" ? "Schon in Garmin – antippen sendet nochmals" : stand === "geaendert" ? `Geändert – neue Fassung ${wann}` : `Wird ${wann} gesendet`;
+    const zeile = (attr, icon, titel, text, aus, ok) => `<li><button type="button" class="v73-exz" ${attr}${aus ? " disabled" : ""}><span class="v73-gk" aria-hidden="true">${ic(icon, 24)}</span><span class="mp-vt"><b>${esc(titel)}</b><small>${esc(text)}</small></span>${ok ? `<span class="v73-gok">${ic("haken", 18)}</span>` : ""}</button></li>`;
+    const geraete = zeile("data-v73gs", "geraet", "Garmin Connect", gText, !kann, stand === "gesendet")
+      + (zw ? zeile("data-v73zw", "rad", "Zwift", !zw.bereit ? "Einmal einrichten" : zw.stand && zw.stand.art === "gesendet" ? "Schon in Zwift – antippen sendet nochmals" : zw.stand ? "Geändert – antippen sendet die neue Fassung" : "Sofort, über Intervals.icu", false, !!(zw.bereit && zw.stand && zw.stand.art === "gesendet")) : "");
+    const weg = kann && (g || unterwegs) ? `<div class="row mp-akt"><button type="button" class="btn" data-v73gweg>${g ? "Aus Garmin austragen" : "Nicht senden"}</button></div>` : "";
+    const ov = blatt("v73-export", `<div class="blatt-titel v73-ex-titel">${ic("senden", 38)}<h2 id="v59-ov-h" tabindex="-1">Training auf dein Gerät senden</h2><p>${esc(e.titel)} · ${esc(tagText(ds))}</p></div>
+      ${zeilen.filter((z) => /warn-t/.test(z)).join("")}
+      <h3 class="abschnitt">Geräte</h3><ul class="v73-exl">${geraete}</ul>
+      <button type="button" class="v73-mehr" data-v73mehr aria-expanded="false">Mehr Optionen</button>
+      <div class="v73-mehr-b" data-v73pan="mehr" hidden>${zeilen.filter((z) => !/warn-t/.test(z)).join("")}${knoepfe}${kann ? `<p class="hint">${esc(hinweis)}</p>` : ""}${cssHinweis ? `<p class="hint keep">${esc(cssHinweis)}</p>` : ""}${weg}
+        ${zwift ? `<h3 class="abschnitt">Zwift</h3>${zwift}` : ""}</div>
+      ${fuss("")}`);
+    const mehr = ov.querySelector("[data-v73mehr]"), pan = ov.querySelector("[data-v73pan='mehr']");
+    const auf = (an) => { pan.hidden = !an; mehr.setAttribute("aria-expanded", String(an)); mehr.textContent = an ? "Weniger" : "Mehr Optionen"; };
+    mehr.onclick = () => auf(pan.hidden);
+    if (zwift) G.zwiftBinden(ov, ds, [e], { ohneKopf: true });
+    const los = async (austragen) => {
+      const modus = heuteOk ? "heute" : austragen ? (auto ? "auto" : "senden") : ((ov.querySelector("input[name=v73g]:checked") || {}).value || (auto ? "auto" : "senden"));
+      V59().schliessen();
+      const f = await U66().einheitSenden(ds, e.uid, modus, !!austragen);
+      if (f) { V59().meldung(`Nicht gesendet: ${f}`, { fehler: true }); return; }
+      zeichnen();
+      const w = modus === "auto" ? `am Vortag um ${ab23} Uhr` : wann;
+      V59().meldung(austragen ? (g ? `Wird ${w} aus Garmin ausgetragen` : "Wird nicht gesendet") : `Wird ${w} an Garmin gesendet`);
     };
     const b1 = ov.querySelector("[data-v73gs]"); if (b1) b1.onclick = () => los(false);
     const b2 = ov.querySelector("[data-v73gweg]"); if (b2) b2.onclick = () => los(true);
+    const b3 = ov.querySelector("[data-v73zw]"); if (b3) b3.onclick = async () => {
+      if (!G.zwiftBereit(e, ds).bereit) { auf(true); const d = ov.querySelector("[data-zwabschnitt]"); if (d) d.scrollIntoView({ block: "start" }); return; }
+      V59().schliessen(); V59().meldung("Sende an Zwift …", { ms: 12000 });
+      const r = await G.zwiftSchnell(e, ds); V59().meldung(r.text, { fehler: !r.ok });
+    };
   }
 
   // Die Seite folgt Änderungen aus anderen Teilen (z. B. «Direkt speichern» im Hintergrund)

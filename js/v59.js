@@ -499,6 +499,18 @@
   // V9.2 umplanen-1.0: einmal nach dem nächsten Schliessen (z. B. die Frage «Darf an einem Tag mehr trainiert werden?» beim Verlassen des Tagesblatts)
   const NACH_ZU = new Map();
   V.nachSchliessen = function (key, fn) { if (typeof fn === "function") NACH_ZU.set(String(key), fn); };
+  /** V9.99.128 meldung-oben-1.0 (Silas 22.12.2026, wie enduco): kurze Meldung als Pille oben am Bildschirm, über Blättern und der Einheit-Seite. o = { fehler, ms }. Antippen schliesst sie. */
+  V.meldung = function (text, o) {
+    o = o || {};
+    let el = document.getElementById("meldung-oben");
+    if (!text) { if (el) el.classList.remove("da"); return; }
+    if (!el) { el = document.createElement("div"); el.id = "meldung-oben"; el.className = "meldung-oben"; el.onclick = () => el.classList.remove("da"); document.body.appendChild(el); }
+    el.setAttribute("role", o.fehler ? "alert" : "status"); el.classList.toggle("fehler", !!o.fehler);
+    el.innerHTML = `<span class="mo-zeichen" aria-hidden="true">${o.fehler ? "!" : window.V6 ? window.V6.icon("haken", 15) : ""}</span><span></span>`;
+    el.lastChild.textContent = text;
+    void el.offsetWidth; el.classList.add("da");
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("da"), o.ms || (o.fehler ? 7000 : 3800));
+  };
   V.schliessen = function () {
     const ov = $("v59-ov"); if (ov) { ov.hidden = true; ov.innerHTML = ""; } V._ovArt = null; document.body.classList.remove("noscroll"); if (ov) V.modalZu(ov);
     if (NACH_ZU.size) { const L = [...NACH_ZU.values()]; NACH_ZU.clear(); setTimeout(() => { for (const f of L) { try { f(); } catch (e) { console.error(e); } } }, 0); }

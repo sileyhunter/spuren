@@ -26,16 +26,16 @@ test("heute-senden-1.0: Seite – garminHeute gilt nur für heute und nur bis 22
 test("heute-senden-1.0: Export-Blatt – für heute der Knopf «Heute senden» mit Modus «heute», ohne Wahl «Nacht-Update oder Vortag»", () => {
   const e = R("js/v73-ui.js");
   assert.ok(e.includes("const heuteOk = !grund && !!(G.garminHeute && G.garminHeute(ds));"));
-  assert.ok(e.includes("const kann = !grund && ((fenster && !zuSpaet) || heuteOk);"));
-  assert.ok(e.includes('heuteOk ? (stand === "gesendet" ? "Nochmals heute senden" : "Heute senden")'));
+  assert.ok(e.includes("const kann = !grund && ((fenster && !zuSpaet) || heuteOk)"));
+  assert.ok(e.includes("heuteOk ? `um ${V.naechstesUpdate(new Date())} Uhr`"), "die Garmin-Zeile nennt die Uhrzeit (export-blatt-2.0, V9.99.128)");
   assert.ok(e.includes('const modus = heuteOk ? "heute" :'));
   assert.ok(e.includes("Für heute geht es jetzt nur noch im Chat"), "nach 22:30 weiter der Hinweis auf den Chat");
   assert.ok(e.includes('a.modus === "heute" ? U66().heuteWann'));
 });
 
-test("heute-senden-1.0: Einheit-Seite und Zwift – Garmin ist für heute Voreinstellung (kann), Zwift nur wenn Garmin nicht geht", () => {
+test("heute-senden-1.0: Einheit-Seite und Zwift – Garmin Connect ist gesperrt, wenn es nicht geht, Zwift steht daneben (export-blatt-2.0, V9.99.128)", () => {
   const e = R("js/v73-ui.js");
-  assert.match(e, /const ziel = zwift && \(!kann \|\| gemerkt === "zwift"\) \? "zwift" : "garmin"/);
+  assert.ok(e.includes('zeile("data-v73gs", "geraet", "Garmin Connect", gText, !kann'));
 });
 
 test("heute-senden-1.0: Werkzeug und Anleitung – Tag-Update sendet nur Aufträge «heute»", () => {

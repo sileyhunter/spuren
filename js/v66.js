@@ -282,6 +282,12 @@
     if (isNum(km) && km > g.km) return `≈ ${kmT(km)} km, über deiner Aufbau-Grenze von ${kmT(g.km)} km (10 % über dem längsten Lauf der 30 Tage davor, ${V64.VERSIONS.aufbau}). Gemeldet, nicht verhindert.`;
     return null;
   };
+  /** V9.99.128 naechstes-update-1.0: wann das nächste Update einen Auftrag für heute sendet – stündlich um :15 von 08:15 bis 22:15, danach um 23:00. Ab zwei Minuten vorher gilt der nächste Lauf. */
+  V66.naechstesUpdate = function (jetzt) {
+    const m = jetzt.getHours() * 60 + jetzt.getMinutes();
+    for (let h = 8; h <= 22; h++) if (h * 60 + 15 - m >= 2) return `${String(h).padStart(2, "0")}:15`;
+    return "23:00";
+  };
   /** Prüft eine gespeicherte Einheit; Fehlertext oder null. */
   V66.einheitPruefen = function (s) {
     if (!s || typeof s !== "object") return "keine Einheit";

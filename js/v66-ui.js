@@ -1199,6 +1199,14 @@
       status("Der Browser kommt nicht an Intervals.icu heran (Netz oder Sperre). Ersatz: «Text kopieren» und in Intervals.icu am " + ds + " als Workout einfügen.");
     }
   }
+  /** V9.99.128 export-blatt-2.0: ist Zwift auf diesem Gerät eingerichtet, und wie steht diese Einheit? → { bereit, stand } */
+  M.zwiftBereit = (e, ds) => { const c = zwiftCfg(), x = zwiftEintraege(ds, [e])[0]; return { bereit: !!(c.key && +c.ftp > 0 && x && x.r.eintrag), stand: x ? zwiftStand(x) : null }; };
+  /** Eine Rad-Einheit mit einem Tippen an Zwift (Intervals.icu). → { ok, text } */
+  M.zwiftSchnell = async function (e, ds) {
+    let r = null;
+    await zwiftSenden(ds, [e], (t) => { if (t !== "Sende …") r = { ok: false, text: t }; }, (t) => { r = { ok: true, text: /Ohne Indoor/.test(t) ? "Zwift: gesendet, aber ohne Indoor-Markierung – in Intervals.icu auf «Indoor» stellen" : "Liegt in Zwift bereit (Custom → Intervals.icu)" }; });
+    return r || { ok: false, text: "Zwift: nicht gesendet." };
+  };
   /** Abschnitt «Garmin» im Tagesblatt: Stand des Auftrags, «An Garmin senden», «am Vortag um 23 Uhr automatisch». */
   function garminHTML(ds, t) {
     if (ds < heute()) return "";

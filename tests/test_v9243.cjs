@@ -5,17 +5,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const R = (p) => fs.readFileSync(require.resolve("../" + p), "utf8");
 
-test("zwift-export-2.1: Rad-Einheit hat im Export-Blatt oben die Wahl Garmin | Zwift, darunter nur das Gewählte", () => {
-  const e = R("js/v73-ui.js");
-  for (const m of ['class="v73-ziel"', 'data-v73z="${k}"', 'data-v73pan="garmin"', 'data-v73pan="zwift"', '[["garmin", "Garmin"], ["zwift", "Zwift"]]', "ov.querySelectorAll(\"[data-v73pan]\")"]) assert.ok(e.includes(m), m);
-  assert.ok(!e.includes('<h3 class="abschnitt">Garmin</h3>'), "keine Doppel-Überschrift mehr");
-  assert.match(e, /fuss\(zwift \? "" : gKnoepfe\)/, "mit Wahl stehen die Garmin-Knöpfe im Garmin-Teil, sonst wie bisher im Fuss");
-});
-
-test("zwift-export-2.1: Voreinstellung – Zwift, wenn Garmin nicht geht oder zuletzt Zwift gewählt war; Wahl wird nur im Gerät gemerkt", () => {
-  const e = R("js/v73-ui.js");
-  assert.match(e, /const ziel = zwift && \(!kann \|\| gemerkt === "zwift"\) \? "zwift" : "garmin"/);
-  assert.ok(e.includes('localStorage.getItem("in-export-ziel")') && e.includes('localStorage.setItem("in-export-ziel", z)'));
+// V9.99.128 export-blatt-2.0 (Silas 22.12.2026, wie enduco): statt der Umschalter «Garmin | Zwift» (zwift-export-2.1) stehen beide Ziele als Zeilen; einrichten und Einzelheiten hinter «Mehr Optionen»
+test("export-blatt-2.0: Rad-Einheit hat die Zeilen Garmin Connect und Zwift, der Zwift-Abschnitt steht unter «Mehr Optionen»", () => {
+  const e = R("js/v73-ui.js"), b = e.slice(e.indexOf("function exportBlatt()"));
+  for (const m of ['"data-v73gs", "geraet", "Garmin Connect"', '"data-v73zw", "rad", "Zwift"', 'data-v73pan="mehr" hidden', '<h3 class="abschnitt">Zwift</h3>${zwift}']) assert.ok(b.includes(m), m);
+  assert.ok(!b.includes("in-export-ziel"), "keine gemerkte Wahl mehr nötig");
 });
 
 test("zwift-export-2.1: Zwift-Teil ohne Einrichtung zeigt nur das Einrichten (kein grauer Knopf); mit Einrichtung zwei Knöpfe und zugeklapptes Einrichten", () => {

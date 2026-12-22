@@ -22,7 +22,7 @@ test("zwift-export-2.0: Eintrag für Intervals.icu ist als Indoor markiert (Zwif
 test("zwift-export-2.0: Einheit-Seite → Export zeigt für Rad-Einheiten «Zwift (Rolle)» über denselben Abschnitt wie das Tagesblatt", () => {
   const ui = R("js/v66-ui.js"), e = R("js/v73-ui.js");
   for (const m of ["M.zwiftTauglich = zwiftTauglich", "M.zwiftAbschnitt = zwiftAbschnitt", "M.zwiftBinden = zwiftBinden", "data-zwabschnitt", "function zwiftHTML(ds, t)", "zwiftAbschnitt(ds, zwiftListe(t))"]) assert.ok(ui.includes(m), m);
-  for (const m of ["U66().zwiftAbschnitt(ds, [e], { ohneKopf: true })", "U66().zwiftBinden(ov, ds, [e], { ohneKopf: true })", `"Export" : "An Garmin senden"`, "zwiftTauglich(e)"]) assert.ok(e.includes(m), m);
+  for (const m of ["G.zwiftAbschnitt(ds, [e], { ohneKopf: true })", "G.zwiftBinden(ov, ds, [e], { ohneKopf: true })", `data-v73zw`, "zwiftTauglich(e)"]) assert.ok(e.includes(m), m);
   assert.ok(e.includes('e.sport === "rad"'), "nur Rad");
 });
 
