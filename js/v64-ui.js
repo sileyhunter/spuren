@@ -230,11 +230,11 @@
     // V9.99.132 verfuegbarkeit-draussen-1.0: an Tagen «nur Skitour, Langlauf …» plant die Seite das Training selbst (V77.ausVerfuegbarkeit); von dir Geplantes geht vor. AUTO = was sie geplant hat (letzte Rechnung)
     const AKweg = AK && window.V77.entfernte ? window.V77.entfernte(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
     const mitAktA = (w, o) => {
-      if (!AK) return { w, auto: [] };
+      if (!AK) return { w, auto: [], akts: [] };
       if (o && o.tausch) w = window.V77.tauschen(w, o.tausch);
       const R = verf && window.V77.ausVerfuegbarkeit ? window.V77.ausVerfuegbarkeit(w, verf, AK, Object.assign({ weg: AKweg }, o || {})) : { akts: AK, auto: [], hinweise: [] };
       const x = R.akts.size ? window.V77.einplanen(w, R.akts, { ctxE }) : w;
-      return { w: R.hinweise.length ? Object.assign({}, x, { hinweise: (x.hinweise || []).concat(R.hinweise) }) : x, auto: R.auto };
+      return { w: R.hinweise.length ? Object.assign({}, x, { hinweise: (x.hinweise || []).concat(R.hinweise) }) : x, auto: R.auto, akts: [...R.akts.values()].filter((a) => a.date >= mo && a.date <= V.addDays(mo, 6)) };
     };
     const mitAkt = (w) => mitAktA(w).w;
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
@@ -243,13 +243,13 @@
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;
-    // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Tage draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
-    // übernimmt sie, oder zwei Tage tauschen vorher) und nimmt den, der am wenigsten verliert – zwei Runden; nur in Wochen mit einem Tag «nur draussen»
-    if (akAuto.length && window.V77.varianten && !W0.erholung && !W0.taper) {
-      let best = window.V77.verlust(W0, X0.v, akAuto), o0 = null;
+    // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Aktivitäten draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
+    // übernimmt die lange Einheit, oder zwei Tage tauschen vorher) und nimmt den, der am wenigsten verliert – zwei Runden; nur in Wochen mit einer Aktivität draussen (aus der Verfügbarkeit oder von Hand)
+    if (A0.akts.length && window.V77.varianten && !W0.erholung && !W0.taper && !W0.tage.some((t) => t.rennen && t.rennen.prio !== "C")) {
+      let best = window.V77.verlust(W0, X0.v), o0 = null;
       for (let n = 0; n < 2 && best >= 8; n++) {
         let neu = null;
-        for (const o of window.V77.varianten(W0, X0.v, akAuto, verf, o0)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v, A1.auto); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
+        for (const o of window.V77.varianten(W0, X0.v, A0.akts, o0)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
         if (!neu) break;
         o0 = neu.o; X0 = neu.X1; akAuto = neu.A1.auto;
       }

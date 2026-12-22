@@ -51,7 +51,7 @@
         return { date: d, vorbei: false, rennen: false, zustand: "standard", hand: false, gesperrt: false, gesperrt0: false, einheitGesperrt: false,
           min: kein0 ? 0 : s0 && isNum(s0.min) ? s0.min : null, sport: dr0.length ? [] : !kein0 && s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice(), draussen: dr0, geaendert: false, zurueck: false };
       }
-      const v = verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null, kw = (K.w.tage.find((x) => x.date === d) || {});
+      const v = M().vfNachHand ? M().vfNachHand(d, verf ? verf(d) : null) : verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null, kw = (K.w.tage.find((x) => x.date === d) || {});
       const kein = V66().vfKein(v), dr = (V66().vfDraussen(v) || []).slice();
       const te = verf && verf.eintrag ? verf.eintrag("vf-" + d) : null;
       return { date: d, vorbei: d < h, rennen: !!kw.rennen, zustand: V92().zustand(verf, d, t), hand: !!(te && !te.entfernt), gesperrt: !!(t && t.gesperrt), gesperrt0: !!(t && t.gesperrt), einheitGesperrt: !!(t && Array.isArray(t.einheiten) && t.einheiten.some((s) => s && s.gesperrt)),
@@ -60,11 +60,14 @@
     const S = { modus: stdM ? "standard" : "woche", ansicht: opt.ansicht === "sport" ? "sport" : "tag" };
     const nVorbei = zeilen.filter((z) => z.vorbei).length;
     const maxI = (z) => Math.max(STD_MAX, z.min != null ? Math.ceil(z.min / 15) : 0), idx = (z) => (z.min == null ? maxI(z) + 1 : Math.round(z.min / 15));
+    // verfuegbarkeit-draussen-2.0 (Silas 22.12.2026): bei Skitour, Langlauf, Traillauf, Wandern ist der Regler deine Dauer (1 bis 8 h, ohne «offen»); ganz links weiter «Kein Training»
+    const DR_MAX = 32, maxR = (z) => (z.draussen.length ? Math.max(DR_MAX, z.min ? Math.ceil(z.min / 15) : 0) : maxI(z) + 1);
+    for (const z of zeilen) if (z.draussen.length && X77) { const a = X77.verfArt(z.draussen, z.min); z.draussen = a ? [a] : []; if (z.min !== 0) z.min = X77.verfDauer(a, z.min); }
     const leerT = (z) => z.min === 0 || (!z.sport.length && !z.draussen.length);
     const wert = (z) => (leerT(z) ? "Kein Training" : z.min == null ? "offen" : V92().dauer(z.min));
     // Zustand des Tages (Silas 22.11.: «gleiche dort ab, wie es dargestellt ist»): gesperrt · von Hand · Standard – so, wie er nach dem Speichern gilt
     const zustandText = (z) => (z.gesperrt || z.einheitGesperrt ? "gesperrt" : z.zurueck || S.modus === "standard" ? "Standard" : z.geaendert || z.hand ? "von Hand" : "Standard");
-    const drHinweis = (z) => (z.draussen.length ? X77.verfHinweis(z.draussen, z.min) : "Wähle, was an diesem Tag geht. Schwimmen, Rad und Laufen fallen dann dort weg und rücken auf andere Tage.");
+    const drHinweis = (z) => (z.draussen.length ? X77.verfHinweis(z.draussen, z.min) : "Wähle, was du an diesem Tag machst, und stell die Dauer ein. Alles andere rückt auf andere Tage.");
     const zeile = (z, i) => {
       const aus = z.vorbei || z.rennen;
       return `<li class="we-tag${z.min === 0 ? " aus" : ""}${aus ? " vorbei" : ""}" data-we="${i}">
@@ -73,7 +76,7 @@
           ${stdM ? "" : `<button type="button" class="we-lock" data-welock aria-pressed="${z.gesperrt}" aria-label="${esc(V92().tag(z.date))} sperren" ${aus || z.einheitGesperrt ? "disabled" : ""}>${W.icon("schloss", 16)}</button>`}</div>
         ${aus ? (z.rennen ? `<p class="hint we-hint">Renntag – bleibt, wie er ist.</p>` : "") : `<div class="we-zeile">
           <span class="we-sp" role="group" aria-labelledby="we-t${i}">${SP.map((x) => `<button type="button" class="vw-chip" data-wesp="${x}" aria-pressed="${z.sport.includes(x)}" aria-label="${SPW[x]}" style="--sp:${spFarbe(x)}" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon(x, 17)}<i aria-hidden="true">${W.icon("haken", 11)}</i></button>`).join("")}${DR.length ? `<button type="button" class="vw-chip we-dr-auf" data-wedr aria-expanded="${z.draussen.length > 0}" aria-label="Nur draussen: Skitour, Langlauf, Traillauf, Wandern" style="--sp:var(--sp-ski)" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon("ski", 17)}</button>` : ""}</span>
-          <input type="range" class="we-r" min="0" max="${maxI(z) + 1}" step="1" value="${idx(z)}" data-wer aria-label="${esc(V92().tag(z.date))}: Trainingszeit, ganz links kein Training, ganz rechts offen" aria-valuetext="${esc(wert(z))}"></div>
+          <input type="range" class="we-r" min="0" max="${maxR(z)}" step="1" value="${idx(z)}" data-wer aria-label="${esc(V92().tag(z.date))}: ${z.draussen.length ? "Dauer, ganz links kein Training" : "Trainingszeit, ganz links kein Training, ganz rechts offen"}" aria-valuetext="${esc(wert(z))}"></div>
           ${DR.length ? `<div class="we-dr" data-wedrz ${z.draussen.length ? "" : "hidden"}><span class="we-dr-c" role="group" aria-label="${esc(V92().tag(z.date))}: nur draussen">${DR.map((x) => `<button type="button" class="chip" data-wedrx="${x}" aria-pressed="${z.draussen.includes(x)}">${esc(drT(x))}</button>`).join("")}</span>
             <p class="hint we-hint" data-wedrh aria-live="polite">${esc(drHinweis(z))}</p></div>` : ""}
           <button type="button" class="btn klein we-std" data-westd ${z.hand && S.modus === "woche" && !z.zurueck ? "" : "hidden"}>Zurück auf Standard</button>`}</li>`;
@@ -100,7 +103,7 @@
       <div class="we-wunsch" data-wewunsch ${S.ansicht === "sport" ? "" : "hidden"}></div>
       <ul class="we-liste" ${S.ansicht === "sport" ? "hidden" : ""}>${zeilen.map((z, i) => ({ z, i })).filter(({ z }) => stdM || !(z.vorbei && !z.rennen) || zeilen.every((x) => x.vorbei && !x.rennen)).map(({ z, i }) => zeile(z, i)).join("")}</ul>
       ${stdM ? "" : `<button type="button" class="btn klein we-alle" data-wealle hidden>Alle Tage zurücksetzen</button>`}
-      <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort. Mit dem Skifahrer wählst du statt der Sportarten Skitour, Langlauf, Traillauf oder Wandern: Die Seite plant das Training dazu, zieht die Stunden bei Rad oder Laufen ab und verteilt den Rest auf die anderen Tage.
+      <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort. Mit dem Skifahrer wählst du statt der Sportarten Skitour, Langlauf, Traillauf oder Wandern; der Regler ist dann deine Dauer, geplant wird Grundlage. Die Seite zieht die Stunden bei Rad oder Laufen ab und verteilt den Rest auf die anderen Tage.
         ${stdM ? `«Standard» ist deine Zeit für diesen Wochentag; ein Tag, den du von Hand gesetzt hast, geht vor. Gespeichert wird einmal über die nächste Woche (${esc(V66().VERSIONS.umplanen)}), alle späteren Wochen folgen von selbst.`
         : `«Von Hand» gilt nur an diesem Tag und bleibt, bis du ihn «Zurück auf Standard» stellst; «Standard» ist deine Zeit für diesen Wochentag. Das Schloss hält einen Tag fest: dort ändert sich beim Umplanen nichts.
         Beim Speichern rechnet die Seite die ganze Woche einmal neu (${esc(V66().VERSIONS.umplanen)}); was nicht mehr passt, kommt an einen anderen Tag – fehlt Zeit, fragt sie.`}</p></details>
@@ -162,9 +165,10 @@
         da.disabled = z.min === 0; if (z.min === 0) dz.hidden = true; else if (z.draussen.length) dz.hidden = false;
         da.setAttribute("aria-expanded", String(!dz.hidden)); da.classList.toggle("an", z.draussen.length > 0 && z.min !== 0);
         dz.querySelectorAll("[data-wedrx]").forEach((b) => b.setAttribute("aria-pressed", String(z.draussen.includes(b.dataset.wedrx))));
-        const hi = dz.querySelector("[data-wedrh]"), eng = z.draussen.length && z.min != null && z.min < V66().VF_DRAUSSEN_MIN; hi.textContent = drHinweis(z); hi.classList.toggle("warn-t", !!eng);
+        dz.querySelector("[data-wedrh]").textContent = drHinweis(z);
       }
-      const r = li.querySelector("[data-wer]"); if (r) r.setAttribute("aria-valuetext", wert(z));
+      const r = li.querySelector("[data-wer]");
+      if (r) { const m = String(maxR(z)); if (r.max !== m) { r.max = m; r.setAttribute("aria-label", `${V92().tag(z.date)}: ${z.draussen.length ? "Dauer, ganz links kein Training" : "Trainingszeit, ganz links kein Training, ganz rechts offen"}`); } r.value = String(idx(z)); r.setAttribute("aria-valuetext", wert(z)); }
       const st = li.querySelector("[data-westd]"); if (st) st.hidden = !(z.hand && S.modus === "woche" && !z.zurueck);
       const lk = li.querySelector("[data-welock]"); if (lk) lk.setAttribute("aria-pressed", String(z.gesperrt));
       summen();
@@ -174,24 +178,26 @@
     ov.querySelectorAll("[data-we]").forEach((li) => {
       const z = zeilen[+li.dataset.we]; if (z.vorbei || z.rennen) return;
       const r = li.querySelector("[data-wer]");
-      r.oninput = () => { const i = +r.value, m = maxI(z); z.min = i > m ? null : i * 15; z.geaendert = true; z.zurueck = false; zeig(li, z); };
+      r.oninput = () => { const i = +r.value, m = maxI(z); if (z.draussen.length) { z.min = i === 0 ? 0 : Math.max(V66().VF_DRAUSSEN_MIN, i * 15); if (i > 0 && i < 4) r.value = "4"; } else z.min = i > m ? null : i * 15; z.geaendert = true; z.zurueck = false; zeig(li, z); };
       li.querySelectorAll("[data-wesp]").forEach((b) => (b.onclick = () => {
         const x = b.dataset.wesp, drin = z.sport.includes(x);
-        z.draussen = [];                                                    // eine Sportart gewählt: nicht mehr «nur draussen»
+        if (z.draussen.length) { z.draussen = []; if (z.minVor !== undefined) z.min = z.minVor; }      // eine Sportart gewählt: nicht mehr «nur draussen», die Zeit von vorher gilt wieder
         if (drin && z.sport.length === 1) { fehler("Mindestens eine Sportart – für keinen Sport den Regler ganz nach links."); return; }
         z.sport = drin ? z.sport.filter((y) => y !== x) : SP.filter((y) => y === x || z.sport.includes(y)); z.geaendert = true; z.zurueck = false; fehler(""); zeig(li, z);
       }));
       const da = li.querySelector("[data-wedr]"); if (da) da.onclick = () => { const dz = li.querySelector("[data-wedrz]"); if (z.draussen.length) return; dz.hidden = !dz.hidden; da.setAttribute("aria-expanded", String(!dz.hidden)); };
       li.querySelectorAll("[data-wedrx]").forEach((b) => (b.onclick = () => {
-        const x = b.dataset.wedrx, neu = z.draussen.includes(x) ? z.draussen.filter((y) => y !== x) : DR.filter((y) => y === x || z.draussen.includes(y));
-        if (!z.draussen.length && neu.length) z.sportVor = z.sport.slice();                 // beim Abwählen kommen die Sportarten von vorher zurück
+        const x = b.dataset.wedrx, neu = z.draussen.includes(x) ? [] : [x], s0 = std(V66().wtNr(z.date));
+        if (!z.draussen.length) { z.sportVor = z.sport.slice(); z.minVor = z.min; }          // beim Abwählen kommen Sportarten und Zeit von vorher zurück
+        const zeit = z.minVor !== undefined ? z.minVor : s0 && !s0.draussen ? s0.min : null;
+        if (neu.length) z.min = X77.dauerStart(x, zeit); else z.min = zeit;
         z.draussen = neu; z.sport = neu.length ? [] : z.sportVor && z.sportVor.length ? z.sportVor.slice() : SP.slice(); z.geaendert = true; z.zurueck = false; fehler(""); zeig(li, z);
       }));
       const lk = li.querySelector("[data-welock]"); if (lk) lk.onclick = () => { z.gesperrt = !z.gesperrt; zeig(li, z); };
       const st = li.querySelector("[data-westd]"); if (st) st.onclick = () => {
         const s0 = std(V66().wtNr(z.date)); z.zurueck = true; z.geaendert = false;
         z.min = s0 ? (V66().vfKein(s0) ? 0 : s0.min) : null; z.draussen = s0 && s0.draussen ? s0.draussen.slice() : []; z.sport = z.draussen.length ? [] : s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice();
-        const r2 = li.querySelector("[data-wer]"), m = maxI(z); if (r2) { r2.max = String(m + 1); r2.value = String(z.min == null ? m + 1 : Math.round(z.min / 15)); }
+        const r2 = li.querySelector("[data-wer]"), m = maxI(z); if (r2) { r2.max = String(z.draussen.length ? maxR(z) : m + 1); r2.value = String(idx(z)); }
         zeig(li, z);
       };
     });
@@ -216,7 +222,6 @@
       const L = S.modus === "standard" ? offen : offen.filter((z) => z.geaendert || z.zurueck);
       const alt = (id) => (verf && verf.eintrag ? verf.eintrag(id) : null), jetzt = new Date().toISOString();
       const eintr = V92().eintraege(L.map((z) => ({ date: z.date, min: z.min, sport: z.min === 0 ? [] : z.sport.length === 3 ? null : z.sport.slice(), draussen: z.draussen, zurueck: z.zurueck })), S.modus, alt, std);
-      const eng = offen.find((z) => z.draussen.length && z.min != null && z.min > 0 && z.min < V66().VF_DRAUSSEN_MIN); if (eng) { fehler(`${V92().tag(eng.date)}: Draussen braucht mindestens 1 h.`); return; }
       const vf = [], doppelt = new Set(), zeigen = !stdM && (S.ansicht === "sport" || L.some((z) => z.draussen.length));
       for (const x of eintr) { const e = V66().vfEintrag(x.ziel, x.wert, jetzt); if (doppelt.has(e.id)) continue; doppelt.add(e.id); vf.push(e); }
       const aktionen = stdM ? [] : offen.filter((z) => z.gesperrt !== z.gesperrt0).map((z) => ({ art: z.gesperrt ? "sperren" : "entsperren", date: z.date }));

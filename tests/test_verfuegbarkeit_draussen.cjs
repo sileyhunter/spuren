@@ -1,6 +1,7 @@
 /* V9.99.132 verfuegbarkeit-draussen-1.0 (Silas 22.12.2026: «dass ich am Dienstag zum Beispiel bei Verfügbarkeit nur Langlauf, Skitour oder so eingeben kann und danach machst du ein Training …
    meistens sind Skitouren dann lange Einheiten und Trail und Langlauf nicht so lang» – «das Ziel ist, dass auch an den Tagen die richtigen Trainings vorgeschlagen werden und die Woche trotzdem aufgeht»).
-   Alles erfunden. */
+   2.0 (V9.99.133, Silas 22.12.2026: «für die Sportarten nur Grundlagen … wenn ich eine Skitour auswähle, die 3 h geht, dann ist es automatisch 3 h Grundlage … dann muss die Seite aufgrund dessen die Trainings anpassen»):
+   die Zeit des Tages ist die Dauer, immer Grundlage; dieselbe Wirkung, wenn man die Aktivität von Hand einträgt. Alles erfunden. */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -43,36 +44,25 @@ test("Kurs, Lager, Status, Urlaub: am Kurstag gewinnt «nur Langlauf»; im Train
 const E = (id, dauer) => V66.einheit({ vorlage: id, dauer, quelle: "vorschlag" }, { phase: "Aufbau", css_s: 120 });
 const woche = (extra) => Object.assign({ stunden: 10, tage: [[], [["lauf_vo2_5x3", 50]], [["rad_locker", 85]], [["rad_vo2_4x5", 60]], [["lauf_locker", 45]], [["rad_lang", 210]], [["lauf_lang", 80]]].map((L, i) => ({ date: D(i), ruhetag: !L.length, einheiten: L.map(([a, b]) => E(a, b)) })) }, extra || {});
 const auto = (w, ...L) => { const r = V77.ausVerfuegbarkeit(w, V66.verfuegbarkeit(L), new Map(), {}); return r.auto.map((a) => [[0, 1, 2, 3, 4, 5, 6].find((i) => D(i) === a.date), a.art, a.min, a.zone]); };
-test("Skitour lang wie die lange Ausfahrt (3–5 h, höchstens die Zeit des Tages); Langlauf 1 h 30, Traillauf 1 h (am Tag des langen Laufs so lang wie dieser), Wandern bis 3 h", () => {
-  assert.deepEqual(auto(woche(), vf(5, ["skitour"])), [[5, "skitour", 210, "z2"]]);
-  assert.deepEqual(auto(woche(), vf(5, ["skitour"], 200)), [[5, "skitour", 195, "z2"]], "auf 15 min abgerundet, nie über der Zeit");
-  assert.deepEqual(auto(woche(), vf(4, ["langlauf"])), [[4, "langlauf", 90, "z2"]]);
-  assert.deepEqual(auto(woche(), vf(4, ["trail"])), [[4, "trail", 60, "z2"]]); assert.deepEqual(auto(woche(), vf(6, ["trail"])), [[6, "trail", 75, "z2"]]);
-  assert.deepEqual(auto(woche(), vf(4, ["wandern"])), [[4, "wandern", 180, "z2"]]);
-  assert.deepEqual(auto(woche(), vf(4, ["langlauf"], 70)), [[4, "langlauf", 60, "z2"]]);
+test("Die eingestellte Zeit ist die Dauer: 3 h Skitour sind 3 h Grundlage; ohne Zeit die übliche Dauer (Skitour und Wandern 3 h, Langlauf 1 h 30, Traillauf 1 h)", () => {
+  for (const a of ["skitour", "langlauf", "trail", "wandern"]) for (const m of [60, 90, 180, 300, 480]) for (const i of [1, 3, 5, 6]) assert.deepEqual(auto(woche(), vf(i, [a], m)), [[i, a, m, "z2"]], `${a} ${m} ${i}`);
+  assert.deepEqual(["skitour", "langlauf", "trail", "wandern"].map((a) => auto(woche(), vf(4, [a]))[0][2]), [180, 90, 60, 180]);
+  assert.deepEqual(auto(woche(), vf(5, ["skitour"], 200)), [[5, "skitour", 195, "z2"]], "in 15-min-Schritten"); assert.equal(auto(woche(), vf(5, ["skitour"], 720))[0][2], 600);
+  assert.deepEqual(auto(woche(), vf(3, ["langlauf"], 60)), [[3, "langlauf", 60, "z2"]], "auch statt einer harten Einheit: Grundlage");
+  assert.deepEqual(auto(woche(), vf(5, ["skitour"], 240), vf(6, ["skitour"], 240)).map((x) => x[2]), [240, 240], "zwei Tage: beide genau so lang");
 });
-test("Mehrere erlaubt: mit viel Zeit die Skitour, mit wenig der Langlauf; die zweite lange Skitour der Woche ist kürzer", () => {
-  assert.deepEqual(auto(woche(), vf(1, ["skitour", "langlauf"], 240)), [[1, "skitour", 210, "z2"]]);
-  assert.deepEqual(auto(woche(), vf(2, ["skitour", "langlauf"], 100)), [[2, "langlauf", 90, "z2"]]);
-  const zwei = auto(woche(), vf(5, ["skitour"]), vf(6, ["skitour"])); assert.equal(zwei.length, 2); assert.ok(zwei.some((x) => x[2] === 210) && zwei.some((x) => x[2] <= 150), JSON.stringify(zwei));
+test("Ältere Einträge mit mehreren Aktivitäten: viel Zeit = Skitour, sonst die andere; Vorschlag beim Antippen höchstens die Zeit des Tages", () => {
+  assert.deepEqual(auto(woche(), vf(1, ["skitour", "langlauf"], 240)), [[1, "skitour", 240, "z2"]]); assert.deepEqual(auto(woche(), vf(2, ["skitour", "langlauf"], 100)), [[2, "langlauf", 90, "z2"]]);
+  assert.deepEqual([["skitour", null], ["skitour", 300], ["skitour", 90], ["langlauf", 300], ["trail", 45], ["trail", 0]].map(([a, z]) => V77.dauerStart(a, z)), [180, 180, 90, 90, 60, 60]);
 });
-test("Steht an dem Tag eine harte Einheit der ersetzten Sportart, wird die kurze Aktivität hart (VO2max bleibt VO2max); lange Skitour und Wandern nie", () => {
-  assert.deepEqual(auto(woche(), vf(3, ["langlauf"], 120)), [[3, "langlauf", 90, "z5"]]);
-  assert.deepEqual(auto(woche(), vf(1, ["trail"])), [[1, "trail", 60, "z5"]]);
-  assert.deepEqual(auto(woche(), vf(1, ["langlauf"])), [[1, "langlauf", 90, "z2"]], "harter Lauf gehört nicht zum Langlauf (ersetzt Rad)");
-  assert.deepEqual(auto(woche(), vf(3, ["skitour"])), [[3, "skitour", 210, "z2"]]);
-  assert.deepEqual(auto(woche(), vf(3, ["skitour"], 105)), [[3, "skitour", 105, "z5"]]);
-  assert.equal(auto(woche(), vf(3, ["wandern"]))[0][3], "z2");
-  const w = woche(); w.tage[2].einheiten = [E("lauf_vo2_5x3", 50)]; w.tage[1].einheiten = [];
-  assert.equal(auto(w, vf(2, ["trail"], 90), vf(3, ["langlauf"], 90)).filter((x) => x[3] !== "z2").length, 1, "nie zwei harte Aktivitäten hintereinander");
-});
-test("Erholung und Taper: kurz und locker; A-Rennwoche und der Tag neben einem C-Rennen: nichts, mit Hinweis; unter 1 h nichts", () => {
-  assert.deepEqual(auto(woche({ erholung: true }), vf(3, ["skitour"])), [[3, "skitour", 120, "z2"]]);
-  assert.deepEqual(auto(woche({ taper: true }), vf(3, ["langlauf"])), [[3, "langlauf", 60, "z1"]]);
+test("Erholung und Rennen: von Hand gesetzt gilt deine Dauer (mit Hinweis); aus der Standardwoche in Erholung höchstens 2 h, in der Rennwoche und neben einem C-Rennen nichts", () => {
+  const wt = (i, a, m) => V66.vfEintrag({ wt: i + 1 }, { min: m, sport: [], draussen: [a] }, JETZT), R = (w, e) => V77.ausVerfuegbarkeit(w, V66.verfuegbarkeit([e]), new Map(), {});
+  let r = R(woche({ erholung: true }), vf(3, ["skitour"], 240)); assert.equal(r.auto[0].min, 240); assert.match(r.hinweise.join(" "), /Erholungswoche/);
+  r = R(woche({ erholung: true }), wt(3, "skitour", 240)); assert.equal(r.auto[0].min, 120); assert.match(r.hinweise.join(" "), /2\s?h/);
   const mitRennen = (i, prio) => { const w = woche(); w.tage[i].rennen = { prio, name: "Test" }; return w; };
-  const A = V77.ausVerfuegbarkeit(mitRennen(6, "A"), V66.verfuegbarkeit([vf(2, ["langlauf"])]), new Map(), {}); assert.equal(A.auto.length, 0); assert.match(A.hinweise.join(" "), /Rennwoche/);
-  const C1 = V77.ausVerfuegbarkeit(mitRennen(6, "C"), V66.verfuegbarkeit([vf(5, ["langlauf"])]), new Map(), {}); assert.equal(C1.auto.length, 0); assert.match(C1.hinweise.join(" "), /neben dem Rennen/);
-  assert.equal(auto(mitRennen(6, "C"), vf(2, ["skitour"]))[0][2], 120, "C-Rennen: kurz");
+  r = R(mitRennen(6, "A"), vf(2, ["langlauf"], 90)); assert.equal(r.auto.length, 1); r = R(mitRennen(6, "A"), wt(2, "langlauf", 90)); assert.equal(r.auto.length, 0); assert.match(r.hinweise.join(" "), /Rennwoche/);
+  r = R(mitRennen(6, "C"), wt(5, "langlauf", 90)); assert.equal(r.auto.length, 0); assert.match(r.hinweise.join(" "), /neben dem Rennen/); r = R(mitRennen(6, "C"), vf(5, ["langlauf"], 90)); assert.equal(r.auto.length, 1); assert.match(r.hinweise.join(" "), /neben dem Rennen/);
+  assert.equal(R(mitRennen(5, "C"), vf(5, ["skitour"], 180)).auto.length, 0, "am Renntag nie");
 });
 test("Von dir geplante Aktivität gewinnt; nach «Entfernen» kommt sie erst mit einer neuen Einstellung zurück", () => {
   const verf = V66.verfuegbarkeit([vf(5, ["langlauf"])]), hand = V77.eintrag(D(5), { art: "skitour", min: 300, zone: "z2" }, JETZT);
@@ -82,7 +72,7 @@ test("Von dir geplante Aktivität gewinnt; nach «Entfernen» kommt sie erst mit
 });
 test("In die Woche: die Aktivität steht an ihrem Tag (Quelle Vorschlag, nie Anker) und ersetzt Stunden der Sportart – die Woche wird nicht länger", () => {
   const w = woche(), r = V77.ausVerfuegbarkeit(w, V66.verfuegbarkeit([vf(1, ["skitour"], 240)]), new Map(), {}), x = V77.einplanen(w, r.akts, { ctxE: {} });
-  const u = x.tage[1].einheiten.find((e) => e.art === "draussen"); assert.deepEqual([u.draussen, u.dauer, u.quelle], ["skitour", 210, "vorschlag"]); assert.equal(V66.istAnker(u.spec), false);
+  const u = x.tage[1].einheiten.find((e) => e.art === "draussen"); assert.deepEqual([u.draussen, u.dauer, u.quelle], ["skitour", 240, "vorschlag"]); assert.equal(V66.istAnker(u.spec), false);
   const min = (y) => y.tage.reduce((s, t) => s + t.einheiten.reduce((a, e) => a + e.dauer, 0), 0); assert.ok(Math.abs(min(x) - min(w)) <= 15, `${min(w)} → ${min(x)}`);
   assert.ok(x.draussen[0].auto); assert.ok(!x.tage[5].einheiten.some((e) => e.id === "rad_lang"), "die lange Ausfahrt ist jetzt die Skitour");
 });
@@ -93,8 +83,8 @@ test("Schwimmkurs am Tag «nur Langlauf»: fällt aus, dafür eine gewöhnliche 
   assert.equal(S.length, 1); assert.notEqual(S[0].id, "schwimm_kurs"); assert.equal(S[0].dauer, 45); assert.match(x.hinweise.join(" "), /Schwimmkurs am Di fällt aus/);
   const y = V77.einplanen(w, V77.liste([V77.eintrag(D(1), { art: "langlauf", min: 90, zone: "z2" }, JETZT)], []), { ctxE: {} }); assert.ok(y.tage[1].einheiten.some((e) => e.id === "schwimm_kurs"));
 });
-test("Satz unter der Auswahl passt zu dem, was geplant wird", () => {
-  assert.match(V77.verfHinweis(["skitour", "langlauf"], null), /lange, lockere Skitour/); assert.match(V77.verfHinweis(["skitour", "langlauf"], 120), /Langlauf, etwa/); assert.match(V77.verfHinweis(["trail"], 45), /mindestens 1 h/); assert.equal(V77.verfHinweis([], 60), "");
+test("Satz unter der Auswahl: Aktivität, Dauer, Grundlage", () => {
+  assert.match(V77.verfHinweis(["skitour"], 180), /Skitour, 3\s?h Grundlage/); assert.match(V77.verfHinweis(["trail"], null), /Traillauf, 1\s?h Grundlage/); assert.equal(V77.verfHinweis([], 60), "");
 });
 
 /* ---------------- Blatt «Woche einstellen» ---------------- */
@@ -127,11 +117,11 @@ test("Seite: jeder Tag × jede Auswahl – das Training steht, sonst nichts an d
   const min = () => TG.reduce((a, d) => a + plan(d).reduce((b, x) => b + (["rad", "lauf", "schwimm"].includes(x.sport) || x.art === "draussen" ? x.dauer : 0), 0), 0);
   const harte = () => TG.flatMap(plan).filter(hart).length;
   let vor = text(), vorMin = min(), vorHart = harte(); const klagen = [];
-  for (const gespeichert of [false, true]) { if (gespeichert) { await eigene(sim); vor = text(); vorMin = min(); } for (const [arten, z] of [[["skitour"], 300], [["skitour", "langlauf"], 120], [["langlauf"], 120], [["trail"], 90], [["wandern"], null]]) for (let i = 0; i < 7; i++) {
+  for (const gespeichert of [false, true]) { if (gespeichert) { await eigene(sim); vor = text(); vorMin = min(); } for (const [arten, z] of [[["skitour"], 180], [["skitour"], 300], [["langlauf"], 90], [["langlauf"], 120], [["trail"], 60], [["trail"], 90], [["wandern"], 180]]) for (let i = 0; i < 7; i++) {
     const e = V.vfEintrag({ date: TG[i] }, { min: z, sport: [], draussen: arten }, new sim.win.Date().toISOString()); assert.equal(V.vfPruefen(e), null);
     assert.equal(await U.planen(W3, { vf: [e] }), null); sim.S.neu();
     const L = plan(TG[i]).filter((x) => !V.istAnker(x.spec || x)), was = `${gespeichert ? "gespeichert " : ""}${arten} ${z} ${i}: ${text()}`;
-    assert.equal(L.length, 1, was); assert.ok(arten.includes(L[0].draussen), was); if (z) assert.ok(L[0].dauer <= z, was);
+    assert.equal(L.length, 1, was); assert.ok(arten.includes(L[0].draussen), was); assert.equal(L[0].dauer, z, was); assert.equal(L[0].zone, "z2", was);
     assert.equal(TG.flatMap(plan).filter((x) => x.art === "draussen").length, 1, was);
     assert.ok(TG.every((d) => plan(d).length <= 2), was);
     if (harte() < vorHart || min() < vorMin - 60 || min() > vorMin + 60) klagen.push(`${was} · hart ${harte()}/${vorHart} · min ${min()}/${vorMin}`);
@@ -139,15 +129,15 @@ test("Seite: jeder Tag × jede Auswahl – das Training steht, sonst nichts an d
   } }
   assert.equal(klagen.length, 0, klagen.join("\n"));
 });
-test("Seite: knappe Standardwoche – Traillauf am Samstag übernimmt den langen Lauf, damit die lange Ausfahrt am Sonntag Platz hat; Langlauf am Montag übernimmt den harten Lauf", async () => {
+test("Seite: knappe Standardwoche – Traillauf am Samstag übernimmt den langen Lauf, damit die lange Ausfahrt am Sonntag Platz hat; Langlauf am Montag kostet höchstens eine harte Einheit", async () => {
   const sim = await seite(), U = sim.win.V66UI, V = sim.win.V66, jetzt = () => new sim.win.Date().toISOString(), nach = (k) => TG.map((d) => addDays(d, k)), alle = (T) => T.flatMap((d) => sim.plan(d).plan);
   assert.equal(await U.planen(addDays(W3, 7), { vf: [60, 90, 90, 90, 60, 300, 240].map((m, i) => V.vfEintrag({ wt: i + 1 }, { min: m, sport: null }, jetzt())) }), null); sim.S.neu();
   let T = nach(21); assert.ok(alle(T).some((x) => x.id === "rad_lang"));
   assert.equal(await U.planen(T[0], { vf: [V.vfEintrag({ date: T[5] }, { min: 90, sport: [], draussen: ["trail"] }, jetzt())] }), null); sim.S.neu();
   assert.equal(liste(sim, T[5]), "trail"); assert.ok(alle(T).some((x) => x.id === "rad_lang" && x.dauer >= 150), "die lange Ausfahrt bleibt: " + alle(T).map((x) => x.id + x.dauer)); assert.ok(!alle(T).some((x) => x.id === "lauf_lang"));
-  T = nach(14); const n0 = alle(T).filter(hart).length; assert.ok(sim.plan(T[0]).plan.some((x) => x.sport === "lauf" && hart(x)));
-  assert.equal(await U.planen(T[0], { vf: [V.vfEintrag({ date: T[0] }, { min: 120, sport: [], draussen: ["langlauf"] }, jetzt())] }), null); sim.S.neu();
-  assert.equal(liste(sim, T[0]), "langlauf"); assert.ok(sim.plan(T[0]).plan[0].dauer <= 120, "Langlauf bleibt kurz"); assert.equal(alle(T).filter(hart).length, n0, "gleich viele harte Einheiten: " + alle(T).map((x) => x.id + (x.zone || "")));
+  T = nach(14); const n0 = alle(T).filter(hart).length, m0 = alle(T).reduce((a, x) => a + x.dauer, 0); assert.ok(sim.plan(T[0]).plan.some((x) => x.sport === "lauf" && hart(x)));
+  assert.equal(await U.planen(T[0], { vf: [V.vfEintrag({ date: T[0] }, { min: 90, sport: [], draussen: ["langlauf"] }, jetzt())] }), null); sim.S.neu();
+  assert.equal(liste(sim, T[0], (x) => `${x.draussen} ${x.dauer} ${x.zone}`), "langlauf 90 z2"); assert.ok(alle(T).filter(hart).length >= n0 - 1 && Math.abs(alle(T).reduce((a, x) => a + x.dauer, 0) - m0) <= 45, alle(T).map((x) => x.id + x.dauer).join());
 });
 test("Seite: Standardwoche «Dienstag Langlauf» gilt auch in den Wochen danach; in der Vergangenheit bleibt, was war", async () => {
   const sim = await seite(), U = sim.win.V66UI, V = sim.win.V66; sim.S.tag(TG[3], "07:00");
@@ -165,8 +155,8 @@ test("Seite: eigene Aktivität in einer gespeicherten Woche – ändern ersetzt 
   assert.equal(await U.aendern(W3, { art: "festhalten" }), null); sim.S.neu(); const vor = rad();
   sim.S.uhr(W3, "08:00"); assert.equal(await N.speichern(X.eintrag(sa, { art: "skitour", min: 240, zone: "z2" }, "2026-12-14T07:00:00.000Z"), null), null); sim.S.neu();
   assert.equal(liste(sim, sa), "skitour"); assert.equal(rad(), radFrei, "ersetzt gleich viel Rad wie in einer freien Woche");
-  sim.S.uhr(W3, "09:00"); assert.equal(await N.speichern(X.eintrag(sa, { art: "langlauf", min: 90, zone: "z5" }, "2026-12-14T08:00:00.000Z"), N.am(sa)), null); sim.S.neu();
-  assert.equal(liste(sim, sa, (x) => `${x.draussen} ${x.zone}`), "langlauf z5");
+  sim.S.uhr(W3, "09:00"); assert.equal(await N.speichern(X.eintrag(sa, { art: "langlauf", min: 90, zone: "z2" }, "2026-12-14T08:00:00.000Z"), N.am(sa)), null); sim.S.neu();
+  assert.equal(liste(sim, sa, (x) => `${x.draussen} ${x.zone}`), "langlauf z2");
   sim.S.uhr(W3, "10:00"); assert.equal(await N.entfernen(sa), null); sim.S.neu();
   assert.ok(!TG.flatMap(plan).some((x) => x.art === "draussen")); assert.equal(rad(), vor);
 });
@@ -176,9 +166,36 @@ test("Seite: Aktivität aus der Verfügbarkeit öffnen und ändern oder entferne
     if (fest) await eigene(sim);
     sim.S.uhr(W3, fest ? "09:00" : "07:30"); assert.equal(await U.planen(W3, { vf: [V.vfEintrag({ date: TG[1] }, { min: 150, sport: [], draussen: ["langlauf"] }, new sim.win.Date().toISOString())] }), null); sim.S.neu();
     assert.equal(N.am(TG[1]).art, "langlauf"); assert.equal(N.am(TG[1]).auto, true);
-    sim.S.uhr(W3, fest ? "09:10" : "07:40"); assert.equal(await N.speichern(X.eintrag(TG[1], { art: "langlauf", min: 120, zone: "z3" }, new sim.win.Date().toISOString()), N.am(TG[1])), null); sim.S.neu();
-    assert.equal(liste(sim, TG[1], (x) => `${x.draussen} ${x.dauer} ${x.zone}`), "langlauf 120 z3");
+    sim.S.uhr(W3, fest ? "09:10" : "07:40"); assert.equal(await N.speichern(X.eintrag(TG[1], { art: "langlauf", min: 120, zone: "z2" }, new sim.win.Date().toISOString()), N.am(TG[1])), null); sim.S.neu();
+    assert.equal(liste(sim, TG[1], (x) => `${x.draussen} ${x.dauer} ${x.zone}`), "langlauf 120 z2");
     sim.S.uhr(W3, fest ? "09:20" : "07:50"); assert.equal(await N.entfernen(TG[1]), null); sim.S.neu();
     assert.equal(plan(TG[1]).length, 0);
+  }
+});
+test("Seite: in der Verfügbarkeit einstellen oder als Aktivität eintragen – dieselbe Woche danach, mit Bericht und Rückgängig (freie und gespeicherte Woche)", async () => {
+  for (const [art, min, i] of [["skitour", 240, 5], ["langlauf", 90, 1], ["trail", 90, 6], ["skitour", 180, 2]]) for (const fest of [false, true]) {
+    const sim = await seite(), U = sim.win.V66UI, V = sim.win.V66, N = sim.win.V77UI, X = sim.win.V77; if (fest) await eigene(sim);
+    const text = () => JSON.stringify(TG.map((d) => sim.plan(d).plan.map((x) => `${x.id}/${x.dauer}/${x.zone || ""}`).sort().join("+"))), vor = text(), was = `${art} ${min} ${i} ${fest}`;
+    assert.equal(await U.planen(W3, { vf: [V.vfEintrag({ date: TG[i] }, { min, sport: [], draussen: [art] }, new sim.win.Date().toISOString())] }), null); sim.S.neu(); const a = text(); assert.notEqual(a, vor, was);
+    assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), vor, was);
+    sim.S.uhr(W3, "08:00"); assert.equal(await N.speichern(X.eintrag(TG[i], { art, min, zone: "z2" }, new sim.win.Date().toISOString()), null), null); sim.S.neu();
+    const kurs = (t) => JSON.parse(t).map((x) => x.split("+").filter((y) => !/^schwimm/.test(y)).join("+")).join("|"); assert.equal(kurs(text()), kurs(a), was);
+    const B = U.bericht(); assert.ok(B && B.zeilen.length && B.undo, "Bericht: " + was);
+    sim.S.uhr(W3, "08:10"); assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), vor, "zurück: " + was);
+  }
+});
+test("Training hinzufügen: keine Intensitätswahl mehr, gleich die Dauer", () => {
+  const q = fs.readFileSync(path.join(__dirname, "..", "js", "v77-ui.js"), "utf8");
+  assert.doesNotMatch(q, /data-akst|data-akzonew|Intensität wählen/); assert.match(q, /Grundlage/); assert.doesNotMatch(q, /Runden-Taste/, "auf Skitour schaltet LAP zwischen Aufstieg und Abfahrt um");
+});
+test("Seite: neue Einstellung gilt vor der älteren Aktivität von Hand (nie zwei am Tag, nie die alte Dauer); Rückgängig bringt sie zurück", async () => {
+  for (const fest of [false, true]) {
+    const sim = await seite(), U = sim.win.V66UI, V = sim.win.V66, N = sim.win.V77UI, X = sim.win.V77, sa = TG[5], jetzt = () => new sim.win.Date().toISOString(); if (fest) await eigene(sim);
+    sim.S.uhr(W3, "08:00"); assert.equal(await N.speichern(X.eintrag(sa, { art: "skitour", min: 300, zone: "z2" }, jetzt())), null); sim.S.neu(); assert.equal(liste(sim, sa, (x) => x.draussen + x.dauer), "skitour300");
+    for (const [a, m] of [["langlauf", 90], ["skitour", 180]]) {
+      sim.S.uhr(W3, a === "skitour" ? "09:00" : "08:30"); assert.equal(await U.planen(W3, { vf: [V.vfEintrag({ date: sa }, { min: m, sport: [], draussen: [a] }, jetzt())] }), null); sim.S.neu();
+      assert.equal(liste(sim, sa, (x) => x.draussen + x.dauer), a + m, `${fest}`); assert.equal(TG.flatMap((d) => sim.plan(d).plan).filter((x) => x.art === "draussen").length, 1);
+      sim.S.uhr(W3, a === "skitour" ? "09:10" : "08:40"); assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(liste(sim, sa, (x) => x.draussen + x.dauer), "skitour300", `zurück ${fest}`);
+    }
   }
 });

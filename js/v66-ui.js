@@ -447,10 +447,21 @@
       if (!ENT_LISTE.has(m1)) { const f = stand(m1); if (f) ENT_LISTE.set(m1, f.liste); }
     }
     // V9.2.1 umplanen-1.1 (Folgewoche): Stand der Woche danach vor der Änderung (Bericht, Garmin-Zuordnung, ↶)
-    const vorFolge = !imEnt && !opt.ohneFolge && !(add(mo, 13) < heute()) ? stand(add(mo, 7)) : null;
+    const vorFolge = !imEnt && !opt.ohneFolge && !(add(mo, 13) < heute()) ? opt.vorFolge || stand(add(mo, 7)) : null;
     const verf0 = (kontext(mo) || {}).verf || (P().verfuegbarkeit ? P().verfuegbarkeit() : null);
     const vf = (opt.vf || []).filter(Boolean);
     for (const e of vf) { const f = V66().vfPruefen(e); if (f) return f; }
+    // V9.99.133: stellst du für einen Tag eine Aktivität draussen ein, an dem schon eine von Hand geplante steht, gilt die neue Einstellung (sonst bliebe die alte Dauer stehen); nicht an gesperrten Tagen
+    const akWeg = [];
+    if (!imEnt && window.V77 && I && I.data) {
+      const AL = vf.some((e) => e.date && e.draussen) ? window.V77.liste(C.D.plan_aktivitaeten || [], I.data.aktivitaet || []) : new Map(), Em = P().planEintrag(mo);
+      for (const e of vf) if (e.date && e.draussen && AL.has(e.date) && !(Em && Em.tage && Em.tage[e.date] && Em.tage[e.date].gesperrt)) akWeg.push({ date: e.date, alt: AL.get(e.date), am: new Date(Date.parse(e.geaendert) - 1).toISOString() });
+      if (akWeg.length) {
+        if (!Array.isArray(I.data.aktivitaet)) I.data.aktivitaet = [];
+        for (const x of akWeg) await I.upsert("aktivitaet", { id: "ak-" + x.date, date: x.date, entfernt: true, v: window.V77.VERSIONS.aktivitaet, geaendert: x.am });
+        opt = Object.assign({}, opt, { ak: (opt.ak || []).concat(akWeg.map((x) => ({ date: x.date, alt: x.alt }))), aktionen: (Em && Em.ganz ? akWeg.map((x) => ({ art: "aktivitaet_weg", date: x.date })) : []).concat(opt.aktionen || []) });
+      }
+    }
     const vfAlt = vf.map((e) => ({ id: e.id, alt: verf0 && verf0.eintrag ? verf0.eintrag(e.id) : null }));
     let vfVor = null;
     if (vf.length) {
@@ -493,7 +504,7 @@
     let folge = [];
     if (vorFolge && !wt) { try { folge = await folgeWoche(mo, vorFolge); } catch (e) { console.error(e); } }
     if (!opt.still) BERICHT = berichtBauen(mo, vor, stand(mo), P().planEintrag(mo) || E, {   // V9.5: ohne Eigenes nicht gespeichert – das Protokoll des Umplanens zählt
-       vfAlt, akAlt: (opt.aktionen || []).filter((a) => a && a.akVor !== undefined).map((a) => ({ date: a.date, alt: a.akVor })), grund: opt.grund, bestaetigt: opt.bestaetigt, entwurf: imEnt, folge, vorFolge });
+       vfAlt, akAlt: opt.ak || [], grund: opt.grund, bestaetigt: opt.bestaetigt, entwurf: imEnt, folge, vorFolge });
     neuZeichnen();
     return null;
   }
@@ -762,13 +773,16 @@
     const E = P().planEintrag(mo), B = BERICHT && BERICHT.mo === mo ? BERICHT : null;
     return { f, angepasst: !f && !!((E && E.ganz) || (E0 && !leerE(E0))), meldungen: !f && B ? B.zeilen.slice() : [] };
   };
+  /** Tag «nur draussen», an dem du die Aktivität danach von Hand geändert hast: angezeigt wird, was gilt (Art und Dauer deiner Fassung). */
+  const nachHand = (ds, v) => { const a = v && V66().vfDraussen(v) && window.V77UI && window.V77UI.am ? window.V77UI.am(ds) : null; return a && !a.auto ? Object.assign({}, v, { draussen: [a.art], min: a.min }) : v; };
+  M.vfNachHand = (ds, v) => (bereit() ? nachHand(ds, v) : v);
   function vfInline(ds, K) {
-    const verf = K.verf || (P().verfuegbarkeit ? P().verfuegbarkeit() : null), v = verf ? verf(ds) : null, W = V6(), SP = V66().VF_SPORT;
+    const verf = K.verf || (P().verfuegbarkeit ? P().verfuegbarkeit() : null), v = nachHand(ds, verf ? verf(ds) : null), W = V6(), SP = V66().VF_SPORT;
     // V9.2 woche-einstellen-1.0: auch im Bearbeiten-Modus – die Änderung gehört zum Entwurf (✓ speichert sie mit der Woche, ✕ verwirft sie)
     const imEnt = !!(P().entwurf && P().entwurf.aktiv());
     const kein = V66().vfKein(v), dr = V66().vfDraussen(v);                             // verfuegbarkeit-draussen-1.0
     const sp = dr ? [] : v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice();
-    const offenI = Math.max(32, v && isNum(v.min) ? Math.ceil(v.min / 15) : 0) + 1, idx = !v || v.min == null ? offenI : kein ? 0 : Math.round(v.min / 15);
+    const offenI = Math.max(32, v && isNum(v.min) ? Math.ceil(v.min / 15) : 0) + 1, idx = dr ? Math.round(window.V77.verfDauer(window.V77.verfArt(dr, v.min), v.min) / 15) : !v || v.min == null ? offenI : kein ? 0 : Math.round(v.min / 15);
     const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : v.quelle === "urlaub" ? "Urlaub – kein Training geplant" : v.quelle === "status" ? (Array.isArray(v.statusSport) && v.statusSport.length ? `Verletzt – geplant nur ${v.statusSport.map((x) => ({ schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" }[x])).join(", ")}` : "Status – kein Training geplant") : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
     const text = idx >= offenI ? "offen" : idx === 0 ? "Kein Training" : W.dauerText(idx * 15 * 60);
     let re = "";
@@ -790,10 +804,10 @@
     return `<div class="tb-vf" data-tbvf data-offen="${offenI}">
       <div class="tb-vf-k"><span class="abschnitt">${W.icon("kalender", 14)}Verfügbarkeit</span><small>${esc(quelle)}</small></div>
       <div class="tb-vf-z"><button type="button" class="tb-vf-sp" data-tbvfsp aria-expanded="${TB_CHIPS}" aria-label="${dr ? "Nur draussen" : "Sportarten"}: ${esc((dr ? dr.map((x) => window.V77.ARTEN[x].titel) : sp.map((x) => VW_SPW[x])).join(", "))} – ändern">${dr ? [...new Set(dr.map((x) => window.V77.ARTEN[x].sport))].map((x) => `<i style="--sp:var(--sp-${x})">${W.sportIcon(x, 15)}</i>`).join("") : sp.map((x) => `<i style="--sp:${spFarbe(x)}">${W.sportIcon(x, 15)}</i>`).join("")}</button>
-        <input type="range" min="0" max="${offenI}" step="1" value="${idx}" data-tbvfmin aria-label="Trainingszeit an diesem Tag, ganz rechts offen" aria-valuetext="${esc(text)}">
+        <input type="range" min="0" max="${dr ? offenI - 1 : offenI}" step="1" value="${idx}" data-tbvfmin aria-label="${dr ? "Dauer an diesem Tag" : "Trainingszeit an diesem Tag, ganz rechts offen"}" aria-valuetext="${esc(text)}">
         <output data-tbvfout>${esc(text)}</output></div>
       <div class="tb-vf-chips" data-tbvfchips${TB_CHIPS ? "" : " hidden"}>${SP.map((x) => `<button type="button" class="chip" data-tbvfc="${x}" aria-pressed="${sp.includes(x)}"><span class="mo-sp" style="--sp:${spFarbe(x)}">${W.sportIcon(x, 14)}</span>${esc(VW_SPW[x])}</button>`).join("")}
-        ${window.V77 && window.V77.verfHinweis ? `<div class="tb-vf-dr"><span class="tb-vf-drt" id="tb-vf-drt">oder nur draussen</span><span class="tb-vf-drc" role="group" aria-labelledby="tb-vf-drt">${V66().VF_DRAUSSEN.map((x) => `<button type="button" class="chip dr" data-tbvfd="${x}" aria-pressed="${!!dr && dr.includes(x)}">${esc(window.V77.ARTEN[x].titel)}</button>`).join("")}</span></div>` : ""}</div>
+        ${window.V77 && window.V77.verfHinweis ? `<div class="tb-vf-dr"><span class="tb-vf-drt" id="tb-vf-drt">oder nur draussen</span><span class="tb-vf-drc" role="group" aria-labelledby="tb-vf-drt">${V66().VF_DRAUSSEN.map((x) => `<button type="button" class="chip dr" data-tbvfd="${x}" aria-pressed="${!!dr && window.V77.verfArt(dr, v.min) === x}">${esc(window.V77.ARTEN[x].titel)}</button>`).join("")}</span></div>` : ""}</div>
       ${dr ? `<p class="hint tb-vf-drh">${esc(window.V77.verfHinweis(dr, v.min))}</p>` : ""}${re}<button type="button" class="mp-vf-woche" data-mpvfw>${W.icon("kalender", 14)}Woche einstellen – Zeiten, Sportarten, Sperren ${W.icon("weiter", 14)}</button></div>`;
   }
   /** Abschnitt «Mein Plan» im Tagesblatt (Einheiten, Sperre, Aktionen). */
@@ -1322,7 +1336,6 @@
       clearTimeout(t);
       t = setTimeout(async () => {
         const i = +sl.value, s = sports(), dr = i === 0 ? [] : draus(), wert = Object.assign({ min: i >= offenI ? null : i * 15, sport: s.length === V66().VF_SPORT.length ? null : s }, dr.length ? { sport: [], draussen: dr } : null);
-        if (dr.length && wert.min != null && wert.min < V66().VF_DRAUSSEN_MIN) { fehler("Draussen braucht mindestens 1 h."); return; }
         const K = kontext(montag(ds)), verf = K && K.verf, wt = verf && verf.eintrag ? verf.eintrag("vf-wt-" + V66().wtNr(ds)) : null, tg = verf && verf.eintrag ? verf.eintrag("vf-" + ds) : null;
         const wtW = wt && !wt.entfernt ? { min: wt.min == null ? null : wt.min, sport: wt.sport == null ? null : wt.sport, draussen: wt.draussen } : { min: null, sport: null };
         const gleich = wtW.min === wert.min && JSON.stringify(wtW.sport) === JSON.stringify(wert.sport) && JSON.stringify(wtW.draussen || null) === JSON.stringify(wert.draussen || null);
@@ -1337,7 +1350,8 @@
         neuHalten();
       }, 450);
     };
-    sl.oninput = () => { out.textContent = text(+sl.value); sl.setAttribute("aria-valuetext", out.textContent); };
+    // verfuegbarkeit-draussen-2.0: bei Skitour, Langlauf, Traillauf, Wandern ist der Regler die Dauer (mindestens 1 h, ganz links weiter «Kein Training»)
+    sl.oninput = () => { if (draus().length && +sl.value > 0 && +sl.value < 4) sl.value = "4"; out.textContent = text(+sl.value); sl.setAttribute("aria-valuetext", out.textContent); };
     sl.onchange = speichern;
     vf.querySelector("[data-tbvfsp]").onclick = (e) => { const c = vf.querySelector("[data-tbvfchips]"); c.hidden = !c.hidden; e.currentTarget.setAttribute("aria-expanded", String(!c.hidden)); };
     vf.querySelectorAll("[data-tbvfc]").forEach((b) => (b.onclick = () => {
@@ -1345,10 +1359,13 @@
       if (!an && sports().length <= 1) { fehler("Mindestens eine Sportart – für keinen Sport den Regler ganz nach links."); return; }
       b.setAttribute("aria-pressed", String(an)); vf.querySelectorAll("[data-tbvfd]").forEach((x) => x.setAttribute("aria-pressed", "false")); fehler(""); speichern();
     }));
-    vf.querySelectorAll("[data-tbvfd]").forEach((b) => (b.onclick = () => {                  // V9.99.132 verfuegbarkeit-draussen-1.0: statt der Sportarten nur draussen; die letzte weg = wieder alle Sportarten
-      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
-      const an = draus().length > 0; vf.querySelectorAll("[data-tbvfc]").forEach((x) => x.setAttribute("aria-pressed", String(!an)));
-      fehler(""); speichern();
+    vf.querySelectorAll("[data-tbvfd]").forEach((b) => (b.onclick = async () => {            // eine Aktivität statt der Sportarten, dazu gleich ihre übliche Dauer; nochmals antippen = wieder Standard dieses Wochentags
+      const an = b.getAttribute("aria-pressed") !== "true", vorher = draus().length > 0, i = +sl.value;
+      vf.querySelectorAll("[data-tbvfd]").forEach((x) => x.setAttribute("aria-pressed", String(an && x === b))); fehler("");
+      if (an) { sl.value = String(window.V77.dauerStart(b.dataset.tbvfd, vorher || i >= offenI || i === 0 ? null : i * 15) / 15); out.textContent = text(+sl.value); vf.querySelectorAll("[data-tbvfc]").forEach((x) => x.setAttribute("aria-pressed", "false")); speichern(); return; }
+      const K = kontext(montag(ds)), VE = K && K.verf && K.verf.eintrag ? K.verf.eintrag : null, wt = VE ? VE("vf-wt-" + V66().wtNr(ds)) : null, wtDr = !!(wt && !wt.entfernt && V66().vfDraussen(wt));
+      const f = await vfSpeichern(ds, { date: ds }, wtDr ? { min: null, sport: null } : null); if (f) { fehler(f); return; }
+      TB_RE = { ds, bericht: BERICHT }; TB_CHIPS = true; neuHalten();
     }));
     const mehr = vf.querySelector("[data-tbvfmehr]");
     if (mehr) mehr.onclick = () => M.reaktionBlatt(ds, zurueck, `Verfügbarkeit ${tagText(ds)}: Wie soll sich der Plan neu verteilen?`);
@@ -1367,7 +1384,7 @@
       <h3 class="abschnitt">Sportart</h3>
       <div class="row mp-vf-wahl" role="radiogroup" aria-label="Sportart">${EIGEN_SP.map(([k, n], i) => `<button type="button" class="chip" role="radio" data-easp="${k}" aria-checked="${i === 0}" aria-pressed="${i === 0}"><span class="mo-sp" style="--sp:${spFarbe(k)}">${W.sportIcon(k, 14)}</span>${esc(n)}</button>`).join("")}</div>
       <div class="row mp-vf-wahl" aria-label="Draussen">${DRAUSSEN_SP.map(([k, n, s]) => `<button type="button" class="chip" data-eadr="${k}"><span class="mo-sp" style="--sp:${spFarbe(s)}">${W.sportIcon(s, 14)}</span>${esc(n)} ${W.icon("weiter", 12)}</button>`).join("")}</div>
-      <p class="hint">Skitour, Wandern, Langlauf und Traillauf haben ein eigenes Blatt: Dauer und Zone nach Puls, der Tag gehört dann der Aktivität (aktivitaet-plan-1.0).</p>
+      <p class="hint">Skitour, Wandern, Langlauf und Traillauf haben ein eigenes Blatt: du bestimmst die Dauer, geplant wird Grundlage, der Tag gehört der Aktivität (aktivitaet-plan-1.0).</p>
       <div class="tb-2"><label class="tb-feld"><span>Datum</span><input type="date" data-eadatum min="${h}" value="${d0}"></label>
         <label class="tb-feld"><span>Uhrzeit</span><input type="time" step="300" data-eazeit></label></div>
       <h3 class="abschnitt">Wiederholen</h3>

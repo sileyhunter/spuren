@@ -1,10 +1,10 @@
-"""Durchklick «Skitour, Langlauf, Traillauf in der Verfügbarkeit» (V9.99.132, verfuegbarkeit-draussen-1.0): Chrome gegen demo.html, iPhone-Format, dunkel und hell, erfundene Daten
+"""Durchklick «Skitour, Langlauf, Traillauf in der Verfügbarkeit» (V9.99.133, verfuegbarkeit-draussen-2.0): Chrome gegen demo.html, iPhone-Format, dunkel und hell, erfundene Daten
 
 Aufruf im Repository: python3 -I tools/durchklick_verfuegbarkeit_draussen.py [Ordner für Bilder]
- 1. «Woche einstellen»: Skifahrer am Dienstag klappt Skitour, Langlauf, Traillauf, Wandern auf; Langlauf wählen → Sportarten aus, Satz zum Training; nichts läuft über.
- 2. Unter 1 h geht nicht (Meldung); speichern → Ergebnisliste; am Dienstag steht genau ein Langlauf, höchstens zwei Einheiten je Tag; «Verwerfen» stellt alles her.
+ 1. «Woche einstellen»: Skifahrer am Dienstag klappt Skitour, Langlauf, Traillauf, Wandern auf; Langlauf wählen → Sportarten aus, Regler = Dauer; nichts läuft über.
+ 2. Unter 1 h bleibt der Regler auf 1 h, eine Aktivität je Tag; speichern → Ergebnisliste; am Dienstag steht genau die eingestellte Dauer in Grundlage, höchstens zwei Einheiten je Tag; «Verwerfen» stellt alles her.
  3. Tagesblatt: Langlauf wählen speichert sofort, die Seite der Einheit nennt die Verfügbarkeit, «Entfernen» nimmt ihn weg; Rad antippen hebt «nur draussen» auf.
- 4. Standardwoche: Samstag Skitour; die Wochen danach haben samstags eine Skitour ab 2 h 30.
+ 4. Standardwoche: Samstag Skitour; die Wochen danach haben samstags genau diese Skitour (Erholungswoche höchstens 2 h).
 Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
@@ -80,10 +80,14 @@ def main():
             bild("1-zu")
             li.locator("[data-wedr]").click()
             pruefe(f"{wo}: Auswahl offen mit vier Aktivitäten", li.locator("[data-wedrx]:visible").all_inner_texts() == ["Skitour", "Langlauf", "Traillauf", "Wandern"], str(li.locator("[data-wedrx]").all_inner_texts()))
+            li.locator("[data-wedrx='skitour']").click()
+            pruefe(f"{wo}: Skitour schlägt 3 h vor", li.locator("[data-wer]").input_value() == "12" and "3" in li.locator("[data-wewert]").inner_text(), li.inner_text())
             li.locator("[data-wedrx='langlauf']").click()
-            regler(li, 8)
             t = li.inner_text()
-            pruefe(f"{wo}: Langlauf gewählt, Sportarten aus, Satz zum Training", li.locator("[data-wesp][aria-pressed='true']").count() == 0 and "Langlauf, etwa 1" in t and "2 h" in t.replace("\u202f", " ").replace("2h", "2 h"), t)
+            pruefe(f"{wo}: nur eine Aktivität, Langlauf 1 h 30, Sportarten aus, Satz dazu", li.locator("[data-wedrx][aria-pressed='true']").count() == 1 and li.locator("[data-wesp][aria-pressed='true']").count() == 0 and li.locator("[data-wer]").input_value() == "6" and "Grundlage" in t, t)
+            regler(li, 2)
+            pruefe(f"{wo}: nicht unter 1 h", li.locator("[data-wer]").input_value() == "4" and "1" in li.locator("[data-wewert]").inner_text())
+            regler(li, 7)
             L = s.evaluate(LAYOUT, "#v59-ov [data-wedrx], #v59-ov [data-wedr], #v59-ov [data-wesp]")
             pruefe(f"{wo}: nichts läuft über", gut(L), str(L)[:500])
             li.scroll_into_view_if_needed()
@@ -91,10 +95,7 @@ def main():
             li.locator("[data-wesp='rad']").click()
             pruefe(f"{wo}: Rad antippen hebt «nur draussen» auf", li.locator("[data-wedrx][aria-pressed='true']").count() == 0 and li.locator("[data-wesp='rad'][aria-pressed='true']").count() == 1)
             li.locator("[data-wedrx='langlauf']").click()
-            regler(li, 3)
-            s.locator("[data-weok]").click()
-            pruefe(f"{wo}: unter 1 h: Meldung, nichts gespeichert", "mindestens 1 h" in s.locator("[data-wefehler]").inner_text() and s.evaluate(KURZ, woche()) == vor)
-            regler(li, 8)
+            regler(li, 7)
             s.locator("[data-weans='sport']").click()
             pruefe(f"{wo}: «Nach Sportart» nennt den Tag und sperrt ihn", "Di: nur Langlauf" in s.locator("[data-wewunsch]").inner_text() and s.locator(f"[data-wewd='{di}']:not([disabled])").count() == 0)
             s.locator("[data-weans='tag']").click()
@@ -103,7 +104,7 @@ def main():
             s.wait_for_timeout(300)
             bild("3-ergebnis")
             W1 = woche()
-            pruefe(f"{wo}: am Dienstag genau ein Langlauf", [e["dr"] for e in W1[1]["e"]] == ["langlauf"] and 60 <= W1[1]["e"][0]["dauer"] <= 120, str(W1[1]))
+            pruefe(f"{wo}: am Dienstag genau 1 h 45 Langlauf in Grundlage", [(e["dr"], e["dauer"], e["zone"]) for e in W1[1]["e"]] == [("langlauf", 105, "z2")], str(W1[1]))
             pruefe(f"{wo}: höchstens zwei Einheiten je Tag, sonst nichts draussen", all(len([e for e in x["e"] if e["art"] != "koppel"]) <= 2 for x in W1) and sum(1 for x in W1 for e in x["e"] if e["dr"]) == 1, str(W1)[:600])
             s.locator("#v59-ov [data-k4ev]").click()
             s.wait_for_timeout(700)
@@ -119,7 +120,7 @@ def main():
             s.wait_for_function("(d) => window.V64UI.kontextFuer(window.V64.montag(d)).verf(d)?.draussen", arg=di, timeout=8000)
             s.wait_for_timeout(700)
             t = s.locator("#v59-ov").inner_text()
-            pruefe(f"{wo}: Tagesblatt – Langlauf steht da, Satz dazu", [e["dr"] for e in woche()[1]["e"]] == ["langlauf"] and "Geplant wird Langlauf" in t and "Gespeichert" in t, t[:600])
+            pruefe(f"{wo}: Tagesblatt – Langlauf steht da, Satz dazu", [e["dr"] for e in woche()[1]["e"]] == ["langlauf"] and "Langlauf, 1" in t and "Grundlage" in t and "Gespeichert" in t, t[:600])
             s.locator("#v59-ov [data-tbvf]").scroll_into_view_if_needed()
             bild("4-tagesblatt")
             s.evaluate("(d) => { const t = window.V64UI.kontextFuer(window.V64.montag(d)).w.tage.find((x) => x.date === d); window.V59.schliessen(); window.V73UI.plan(d, t.einheiten[0].uid, {}); }", di)
@@ -146,7 +147,7 @@ def main():
             ls = s.locator("#v59-ov [data-we='5']")
             ls.locator("[data-wedr]").click()
             ls.locator("[data-wedrx='skitour']").click()
-            regler(ls, 20)
+            regler(ls, 16)
             ls.scroll_into_view_if_needed()
             bild("6-standard")
             s.locator("[data-weok]").click()
@@ -154,7 +155,7 @@ def main():
             for k in (0, 7, 14, 21):
                 m = s.evaluate("([m, k]) => window.V64.addDays(m, k)", [mo, k])
                 x = s.evaluate("(m) => { const K = window.V64UI.kontextFuer(m); return { r: K.w.tage.some((t) => t.rennen || t.vorRennen), kurz: !!(K.w.erholung || K.w.taper), e: (K.wPlan || K.w).tage[5].einheiten.map((e) => [e.draussen || e.id, e.dauer]) }; }", m)
-                pruefe(f"{wo}: Standardwoche + {k} Tage: samstags Skitour", x["r"] or (len([e for e in x["e"] if e[0] == "skitour"]) == 1 and x["e"][0][1] >= (60 if x["kurz"] else 150)), str(x))
+                pruefe(f"{wo}: Standardwoche + {k} Tage: samstags Skitour", x["r"] or [e for e in x["e"] if e[0] == "skitour"] == [["skitour", 120 if x["kurz"] else 240]], str(x))
             s.evaluate("(m) => window.V92UI.wocheEinstellen(m, {})", mo)
             s.wait_for_selector("#v59-ov [data-wedr]", timeout=8000)
             pruefe(f"{wo}: Einzelne Woche zeigt den Standard", s.locator("#v59-ov [data-we='5'] [data-wedrx='skitour'][aria-pressed='true']:visible").count() == 1)

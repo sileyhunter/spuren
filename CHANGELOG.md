@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.133 · 22.12.2026 · Skitour, Langlauf, Traillauf, Wandern: immer Grundlage, die Dauer bestimmst du (verfuegbarkeit-draussen-2.0, aktivitaet-grundlage-1.0)
+Silas am 22.12.2026: «für die Sportarten nur Grundlagen … wenn ich eine Skitour auswähle, die 3 h geht, dann ist es automatisch 3 h Grundlage … dann muss die Seite aufgrund dessen die Trainings anpassen». Grund: Garmin hat für Skitour und Langlauf keinen Workout-Typ, die Uhr könnte nicht durch Blöcke führen.
+- **Dauer (`js/v77.js` `V77.ausVerfuegbarkeit`, `js/v92-ui.js`, `js/v66-ui.js`):** beim Skifahrer in «Woche einstellen» und im Tagesblatt wählst du eine Aktivität, der Regler ist ihre Dauer (1 bis 8 h; vorgeschlagen 3 h für Skitour und Wandern, 1 h 30 für Langlauf, 1 h für Traillauf, höchstens die Zeit des Tages). Geplant wird genau diese Dauer, die Seite ändert sie nie; Ausnahme: aus der Standardwoche in Erholungs- und Taperwochen höchstens 2 h, in der Rennwoche nichts (mit Hinweis).
+- **Keine Intensität mehr (`js/v77-ui.js`):** *aktivitaet-grundlage-1.0:* «Training hinzufügen» → Skitour führt direkt zur Dauer. Aktivitäten mit Blöcken aus V9.99.129 bleiben lesbar.
+- **Ein Weg, eine Wirkung:** In der Verfügbarkeit einstellen oder als Aktivität eintragen ergibt dieselbe Woche. Auch nach dem Eintragen kommt jetzt die Ergebnisliste mit «Verwerfen», und die Auswege (Aktivität übernimmt die lange Einheit, zwei Tage tauschen) gelten für beide. Eine neue Einstellung ersetzt eine ältere, von Hand geplante Aktivität am selben Tag.
+- **Behoben:** Der Hinweis «Blöcke mit der Runden-Taste trennen» war für Skitour falsch (dort schaltet die Taste zwischen Aufstieg und Abfahrt um) und ist weg.
+- **Tests:** `tests/test_verfuegbarkeit_draussen.cjs` (19 Fälle, neu gefasst, vorher rot), `tools/durchklick_verfuegbarkeit_draussen.py`, `tools/durchklick_draussen_grundlage.py` (ersetzt `durchklick_draussen_intensitaet.py`).
+
 ## V9.99.132 · 22.12.2026 · Verfügbarkeit: ein Tag nur für Skitour, Langlauf, Traillauf oder Wandern, die Seite plant das Training (verfuegbarkeit-draussen-1.0)
 Silas am 22.12.2026: am Dienstag nur Langlauf oder Skitour eingeben können, «und danach machst du ein Training»; «das Ziel ist, dass auch an den Tagen die richtigen Trainings vorgeschlagen werden und die Woche trotzdem aufgeht».
 - **Eingabe (`js/v92-ui.js`, `js/v66-ui.js`, `css/v6.css`):** *verfuegbarkeit-draussen-1.0:* in «Woche einstellen» (einzelne Woche und Standardwoche) steht neben Schwimmen, Rad und Laufen ein Skifahrer; er klappt Skitour, Langlauf, Traillauf und Wandern auf. Im Tagesblatt stehen sie unter den Sportarten. Mehrere sind möglich, Sportarten und draussen schliessen sich am selben Tag aus. Nach dem Speichern kommt die Ergebnisliste mit «Verwerfen».

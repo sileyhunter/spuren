@@ -51,81 +51,49 @@
   }
   const ersatzText = (art, min, zone) => {
     const A = V77().ARTEN[art], m = V77().ersatzMin({ art, min, zone }), sp = A.ersetzt === "rad" ? "Rad" : "Laufen";
-    if (V66().DRAUSSEN_HART[zone]) return `Zählt als harte Einheit und steht für eine harte ${A.ersetzt === "rad" ? "Radeinheit" : "Laufeinheit"} dieser Woche. Am Tag davor und danach kommt nichts Hartes an Land.`;
     return `Ersetzt bis ${V77().dauerText(m)} ${sp} dieser Woche${zone === "z1" ? " (Z1 zählt halb)" : ""}: ${min >= V77().LANG ? `zuerst die lange ${A.ersetzt === "rad" ? "Ausfahrt" : "Einheit"}, dann lockere` : "zuerst lockere, dann die lange Einheit"}.`;
   };
-  /** V9.99.129 aktivitaet-intensitaet-1.0: die Intensitäten im Aufbau von «Training planen» (planen-layout-2.0) – Zeichen, Farbe (V6.ZONEN), Name, ein Satz. */
-  const STUFEN = {
-    z1: { name: "Z1 · Regeneration", kurz: "Z1", icon: "st_z1", farbe: "z1", text: "Ganz locker, reden geht mühelos." },
-    z2: { name: "Grundlage", kurz: "Z2", icon: "st_grundlage", farbe: "z2", text: "Locker und lang, unter der ersten Schwelle." },
-    z3: { name: "Tempo", kurz: "Z3", icon: "st_tempo", farbe: "z3", text: "Längere, zügige Blöcke." },
-    z4: { name: "Schwelle", kurz: "Z4", icon: "st_sweet", farbe: "z4", text: "Harte Blöcke um die zweite Schwelle." },
-    z5: { name: "VO2max", kurz: "Z5", icon: "st_vo2", farbe: "vo2", text: "Kurze, sehr harte Blöcke mit Pausen." },
-  };
-  const zf = (k) => (V6().ZONEN[k] || V6().ZONEN.offen).farbe;
-  const blockText = (z, d) => { const F = V66().DRAUSSEN_HART[z]; if (!F) return ""; const n = V66().draussenTeile(z, d).filter((t) => t[0] === F.key).length; return `${n} × ${F.block} min`; };
   const spVarA = (A) => `--sp:var(--sp-${["ski", "wandern", "lauf"].includes(A.sport) ? A.sport : "andere"})`;
 
   /* ---------------- Blatt «Draussen planen» ---------------- */
   /** Blatt für Tag ds; art = vorgewählte Aktivität (ohne: die schon geplante oder Skitour); zurueck() führt zurück (z. B. «Training hinzufügen»). */
   /** nach (V9.1.1 kalender-direkt-1.0, optional): wird nach dem Speichern oder Entfernen statt zurueck aufgerufen (z. B. gleich in den Kalender). */
-  N.stufen = function (ds, art, zurueck, nach, w) {
-    const W = V6(), A = V77().ARTEN[art], d0 = Math.min(A.std, 90);
-    const zeilen = V66().draussenZonen(art).map((z) => { const S = STUFEN[z], p = puls(z), bl = blockText(z, w && w.min ? w.min : d0);
-      return `<li><button type="button" class="mp-zeile mp-stufe" data-akst="${z}"><span class="mp-st-kachel" style="--zc:${zf(S.farbe)}" aria-hidden="true">${W.icon(S.icon, 21)}</span>
-        <span class="mp-vt"><span class="mp-kz"><b>${esc(S.name)}</b><span class="zmarke" style="--zc:${zf(S.farbe)}">${esc(p ? `Puls ${p}` : S.kurz)}</span></span><small>${esc(S.text)}${bl ? ` <span class="ak-bl">${esc(bl)}</span>` : ""}</small></span>${W.icon("weiter", 18)}</button></li>`; }).join("");
-    const ov = V59().blatt("mp-neu", `${M().kopfKachel(W.sportIcon(A.sport, 23), A.titel, `${tagText(ds)} · Intensität wählen`, spVarA(A))}<ul class="mp-wahl mp-stufen">${zeilen}</ul>${M().fuss("data-mpz")}`);
-    ov.querySelector("[data-mpz]").onclick = () => (w ? N.blatt(ds, art, zurueck, nach, w) : M().hinzufuegen(ds, zurueck));
-    ov.querySelectorAll("[data-akst]").forEach((b) => (b.onclick = () => N.blatt(ds, art, zurueck, nach, Object.assign({}, w, { zone: b.dataset.akst }))));
-  };
-  N.blatt = function (ds, art, zurueck, nach, wahl) {
+  /* V9.99.133 aktivitaet-grundlage-1.0 (Silas 22.12.2026): keine Intensitätswahl mehr – Sportart, Dauer, fertig; immer Grundlage nach Puls. */
+  N.blatt = function (ds, art, zurueck, nach) {
     if (!bereit() || (window.V66UI && window.V66UI.entwurfSperre && window.V66UI.entwurfSperre())) return;   // V7.9: speichert direkt – nicht im Bearbeiten-Modus
     const W = V6(), D = V77(), alt = N.am(ds), a0 = art || (alt && alt.art) || "skitour", gleich = !!alt && alt.art === a0;
-    if (!wahl && !gleich) return N.stufen(ds, a0, zurueck, nach);              // V9.99.129: zuerst die Intensität, wie bei Rad, Laufen und Schwimmen
-    const A = D.ARTEN[a0], w = Object.assign({ art: a0, min: gleich ? alt.min : null, zone: gleich ? alt.zone : "z2", uhrzeit: gleich && alt.uhrzeit ? alt.uhrzeit : "", notiz: gleich && alt.notiz ? alt.notiz : "" }, wahl || {});
-    const harteZone = () => !!V66().DRAUSSEN_HART[w.zone];
-    if (!isNum(w.min)) w.min = harteZone() ? 90 : A.std;                       // hart: 1 h 30 als Vorschlag, Grundlage wie bisher (Skitour 5 h)
-    const S0 = STUFEN[w.zone];
+    const A = D.ARTEN[a0], w = { art: a0, min: gleich ? alt.min : A.std, zone: "z2", uhrzeit: gleich && alt.uhrzeit ? alt.uhrzeit : "", notiz: gleich && alt.notiz ? alt.notiz : "" };
     const html = `${M().kopfKachel(W.sportIcon(A.sport, 23), A.titel, `${tagText(ds)}${alt ? " · schon geplant" : ""}`, spVarA(A))}
-      <button type="button" class="mp-zeile mp-stufe ak-stufe" data-akzonew><span class="mp-st-kachel" style="--zc:${zf(S0.farbe)}" aria-hidden="true">${W.icon(S0.icon, 21)}</span><span class="mp-vt"><b>${esc(S0.name)}</b><small data-akk="puls"></small></span>${W.icon("weiter", 18)}</button>
-      <div class="mp-kacheln"><div><span>Training Load</span><b data-akk="tl"></b></div><div><span>Blöcke</span><b data-akk="bl"></b></div></div>
-      <div class="mp-prof gross" data-akprof></div><div class="mp-achse" data-akachse aria-hidden="true"></div>
       <p class="mp-gross mp-gross-uhr">${W.icon("uhr", 22)}<span data-akk="dauer"></span></p>
       <label class="mp-dauer mp-regler v73-regler"><input type="range" min="${D.MIN}" max="${D.MAX}" step="${D.SCHRITT}" value="${w.min}" data-akdauer aria-label="Dauer in Minuten"></label>
-      <ul class="mo-ablauf" data-akablauf></ul>
+      <div class="mp-kacheln"><div><span>Grundlage, Puls</span><b data-akk="puls"></b></div><div><span>Training Load</span><b data-akk="tl"></b></div></div>
       <p class="ek-text" data-akersatz></p>
       <div class="css-grid"><label>Uhrzeit (optional)<input type="time" step="300" data-akzeit value="${esc(w.uhrzeit)}"></label>
         <label>Notiz<input type="text" maxlength="300" data-aknotiz value="${esc(w.notiz)}" placeholder="z. B. Route, mit wem"></label></div>
-      <p class="hint">Der Tag gehört der Aktivität: andere Einheiten ziehen auf andere Tage. Puls aus deinen Lauf-Pulszonen. TL ≈ aus deinen eigenen Aktivitäten dieser Art; ohne mindestens drei ab einer Stunde steht keine Zahl. An Garmin geht nichts: als ${esc(A.titel)} aufzeichnen und die Blöcke mit der Runden-Taste trennen (${esc(D.VERSIONS.intensitaet)}).</p>
+      <p class="hint">Der Tag gehört der Aktivität, die Woche passt sich nach dem Speichern an. Puls aus deinen Lauf-Pulszonen. An Garmin geht nichts: einfach als ${esc(A.titel)} aufzeichnen (${esc(D.VERSIONS.intensitaet)}).</p>
       <p class="warn-t" data-akfehler hidden></p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-akz aria-label="Zurück">${W.icon("zurueck", 22)}</button>
         ${alt ? `<button type="button" class="btn" data-akweg>Entfernen</button>` : ""}<button type="button" class="btn primary gross" data-akok>${alt ? "Speichern" : "Planen"} ${W.icon("haken", 18)}</button></div>`;
     const ov = V59().blatt("mp-neu", html);
     const q = (s) => ov.querySelector(s), k = (n) => q(`[data-akk="${n}"]`), sl = q("[data-akdauer]");
     const fehler = (t) => { const p = q("[data-akfehler]"); p.textContent = t; p.hidden = !t; };
-    const felder = () => { w.uhrzeit = q("[data-akzeit]").value || ""; w.notiz = q("[data-aknotiz]").value.trim(); };
     const zeig = () => {
       w.min = +sl.value;
-      const e = D.einheit(D.eintrag(ds, w, "2000-01-01T00:00:00Z"), {}), S = e ? V66().schaetzung(e, {}) : {}, p = puls(w.zone);
-      k("dauer").textContent = D.dauerText(w.min);
+      const e = D.einheit(D.eintrag(ds, w, "2000-01-01T00:00:00Z"), {}), S = e ? V66().schaetzung(e, {}) : {};
+      k("dauer").textContent = D.dauerText(w.min); sl.setAttribute("aria-valuetext", D.dauerText(w.min));
       k("tl").textContent = isNum(S.tl) ? `≈ ${S.tl}` : "–";
-      k("bl").textContent = blockText(w.zone, w.min) || "am Stück";
-      k("puls").textContent = `${S0.kurz}${p ? ` · Puls ${p}` : " · nach Puls"}`;
-      q("[data-akprof]").innerHTML = e && M().profilBild ? M().profilBild(e, { ds, gross: true, h: 120, px: 350 }) : "";
-      if (window.V94) q("[data-akachse]").innerHTML = window.V94.achse(w.min).map((t) => `<span style="left:${t.pct}%">${t.min}</span>`).join("");
-      q("[data-akablauf]").innerHTML = harteZone() && e ? e.ablauf.concat(a0 === "skitour" ? ["Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan"] : []).map((x) => `<li>${esc(x)}</li>`).join("") : "";
-      q("[data-akersatz]").textContent = ersatzText(a0, w.min, w.zone) + (isNum(S.tl) ? "" : ` TL ≈: ${S.grund || "offen"}.`);
+      k("puls").textContent = puls("z2") || "Z2";
+      q("[data-akersatz]").textContent = ersatzText(a0, w.min, "z2") + (isNum(S.tl) ? "" : ` TL ≈: ${S.grund || "offen"}.`);
     };
     sl.oninput = zeig;
     zeig();
-    q("[data-akzonew]").onclick = () => { felder(); N.stufen(ds, a0, zurueck, nach, w); };
-    q("[data-akz]").onclick = () => (gleich ? (zurueck ? zurueck() : V59().schliessen()) : N.stufen(ds, a0, zurueck, nach));
+    q("[data-akz]").onclick = () => (zurueck ? zurueck() : V59().schliessen());
     q("[data-akok]").onclick = async () => {
-      felder();
+      w.uhrzeit = q("[data-akzeit]").value || ""; w.notiz = q("[data-aknotiz]").value.trim();
       if (ds < heute()) { fehler("Vergangene Tage nur lesen."); return; }
       const e = D.eintrag(ds, w), f = D.pruefen(e);
       if (f) { fehler(f); return; }
-      const g = await N.speichern(e, alt);
+      const g = await N.speichern(e);
       if (g) { fehler(g); return; }
       V59().schliessen();
       if (nach) nach(); else if (zurueck) zurueck();
@@ -133,23 +101,24 @@
     const wb = q("[data-akweg]");
     if (wb) wb.onclick = async () => { const g = await N.entfernen(ds); if (g) { fehler(g); return; } V59().schliessen(); if (nach) nach(); else if (zurueck) zurueck(); };
   };
-  /** V9.99.132: eine schon gespeicherte Woche mit dem neuen Eintrag e rechnen. Der Wochenvorschlag muss ihn dabei schon kennen – vorher rechnete er noch mit der alten Fassung: beim Ändern standen
-   *  danach beide Aktivitäten am Tag, «Entfernen» nahm sie nicht weg und die ersetzten Rad- bzw. Laufstunden kamen zurück. Geht es nicht (z. B. gesperrter Tag), bleibt alles wie vorher. */
+  /** V9.99.132/133: die Woche mit dem neuen Eintrag e rechnen – sie passt sich gleich an und zeigt die Ergebnisliste mit «Verwerfen», egal ob sie schon gespeichert ist oder dem Vorschlag folgt.
+   *  Der Wochenvorschlag muss den Eintrag dabei schon kennen: vorher rechnete er noch mit der alten Fassung, beim Ändern standen danach beide Aktivitäten am Tag und «Entfernen» nahm sie nicht weg.
+   *  Geht es nicht (z. B. gesperrter Tag), bleibt alles wie vorher. aktion = Änderung für eine gespeicherte Woche (V66.aendern). */
   async function inWoche(ds, e, aktion) {
-    const mo = montag(ds), E = P() && P().planEintrag ? P().planEintrag(mo) : null, I = UI().Inbox;
-    if (!(E && E.ganz && M() && M().aendern)) return null;
-    const vorher = I.data.aktivitaet, akVor = vorher.find((x) => x && x.id === e.id) || (C.D.plan_aktivitaeten || []).find((x) => x && x.id === e.id) || null;
+    const mo = montag(ds), ganz = !!((P() && P().planEintrag ? P().planEintrag(mo) : null) || {}).ganz, I = UI().Inbox;
+    if (!(M() && M().planen && M().stand)) return null;
+    const vor = M().stand(mo), vorFolge = M().stand(V64().addDays(mo, 7)), vorher = I.data.aktivitaet, alt = vorher.find((x) => x && x.id === e.id) || (C.D.plan_aktivitaeten || []).find((x) => x && x.id === e.id) || null;
     I.data.aktivitaet = vorher.filter((x) => !x || x.id !== e.id).concat([e]);
-    const f = await M().aendern(mo, aktion(akVor));
-    if (f) I.data.aktivitaet = vorher;
-    return f;
+    const f = await M().planen(mo, { vor, vorFolge, aktionen: ganz ? [aktion] : [], ak: [{ date: ds, alt }], grund: "aktivitaet", zeigen: true });
+    if (f && ganz) { I.data.aktivitaet = vorher; return f; }                          // ohne gespeicherte Woche rechnet der Vorschlag den Eintrag von selbst ein
+    return null;
   }
-  /** Speichern: Eintrag ins Gerät («Direkt speichern»); eine schon gespeicherte Woche gleich anpassen. → null oder Fehlertext. */
-  N.speichern = async function (e, alt) {
+  /** Speichern: Eintrag ins Gerät («Direkt speichern»), die Woche passt sich an. → null oder Fehlertext. */
+  N.speichern = async function (e) {
     if (!bereit()) return "Seite noch nicht bereit";
     const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
     if (!Array.isArray(I.data.aktivitaet)) I.data.aktivitaet = [];
-    const f = await inWoche(e.date, e, (akVor) => ({ art: "aktivitaet", date: e.date, einheit: V77().einheit(e, {}).spec, akt: e, akVor })); if (f) return f;
+    const f = await inWoche(e.date, e, { art: "aktivitaet", date: e.date, einheit: V77().einheit(e, {}).spec, akt: e }); if (f) return f;
     await I.upsert("aktivitaet", e);
     neuZeichnen();
     return null;
@@ -160,7 +129,7 @@
     const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
     if (!Array.isArray(I.data.aktivitaet)) I.data.aktivitaet = [];
     const e = { id: "ak-" + ds, date: ds, entfernt: true, v: V77().VERSIONS.aktivitaet, geaendert: new Date().toISOString() };
-    const f = await inWoche(ds, e, (akVor) => ({ art: "aktivitaet_weg", date: ds, akVor })); if (f) return f;
+    const f = await inWoche(ds, e, { art: "aktivitaet_weg", date: ds }); if (f) return f;
     await I.upsert("aktivitaet", e);
     neuZeichnen();
     return null;
@@ -170,7 +139,7 @@
     if (!V77() || !V6()) return "";
     const W = V6();
     return `<h3 class="abschnitt">Draussen – blockiert den Tag</h3><ul class="mp-wahl mp-sporte">${Object.entries(V77().ARTEN).map(([k, A]) => `<li><button type="button" class="mp-zeile" data-akneu="${k}">
-      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>${k === "wandern" ? "Regeneration, Grundlage oder Tempo" : "Grundlage bis VO2max"}, nach Puls</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
+      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>Grundlage nach Puls, du bestimmst die Dauer</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
   };
 
   /* ---------------- Einheit-Seite (js/v73-ui.js) ---------------- */
@@ -187,7 +156,7 @@
     const ablauf = hartA ? `<h3 class="abschnitt">Ablauf</h3>${bild}<ul class="mo-ablauf ak-liste">${e.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}${puls("z1") ? `<li>Pausen: Puls ${esc(puls("z1"))} oder so weit er sinkt</li>` : ""}<li>Der Puls hinkt ein bis zwei Minuten nach: den Block nach Gefühl beginnen, ab der dritten Minute nach Puls.</li></ul>` : "";
     const regeln = `<ul class="mo-ablauf"><li>Der Tag gehört der Aktivität – andere Einheiten ziehen auf andere Tage.</li>${e.dauer >= D.LANG || hartA ? "<li>Am Vortag und am Tag danach keine harte Rad- oder Laufeinheit.</li>" : ""}
       <li>Ampel «vorsichtig»: höchstens zwei Drittel der Dauer, nur Z1.</li><li>Laktat messen? Im Explorer «Puls aus den 10–20 min vor der Messung» wählen – die Karte «Zonen nach Puls prüfen» vergleicht mit deinem Stufentest.</li>
-      <li>Nicht an Garmin: einfach als ${esc(A.titel)} aufzeichnen${hartA ? ", Blöcke mit der Runden-Taste trennen" : ""}.</li>${hartA && e.draussen === "skitour" ? "<li>Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan.</li>" : ""}</ul>`;
+      <li>Nicht an Garmin: einfach als ${esc(A.titel)} aufzeichnen.</li>${hartA && e.draussen === "skitour" ? "<li>Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan.</li>" : ""}</ul>`;
     const knopf = X.vorbei ? "" : `<div class="row"><button type="button" class="btn" data-akaendern>Ändern</button><button type="button" class="btn" data-akentf>Entfernen</button></div>`;
     return `<section class="v73-abschnitt"><h2 class="abschnitt">${esc(A.titel)} · nach Puls</h2>${kv}${plan && plan.notiz ? `<p>${esc(plan.notiz)}</p>` : ""}${ablauf}
       <h3 class="abschnitt">Was sich in der Woche ändert</h3>${ersatz}<h3 class="abschnitt">Regeln</h3>${regeln}${knopf}
