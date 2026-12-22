@@ -134,12 +134,14 @@
   /** SVG des Profils (gross in der Einheit, klein in Karten). */
   V6.profilSVG = function (p, opt) {
     opt = opt || {};
-    const H = opt.h || 46, W = 1000, gap = opt.gross ? 3 : 2, r = opt.gross ? 3 : 2;
+    /* profil-form-1.0 (V9.99.127, wie enduco): runde Ecken und 1 Bildpunkt Lücke. Das Bild wird in der Breite gestreckt, darum rechnet opt.px (Breite in Bildpunkten, Standard volle Karte) Ecke und
+       Lücke zurück. Höhen für die Anzeige flacher abgestuft (0,22 + 0,78 × h; bis V9.99.126 nur in der Kalenderliste, kalender-zeile-1.0), damit Lockeres kein dünner Strich ist. */
+    const H = opt.h || 46, W = 1000, px = opt.px || 330, eins = W / px, r = opt.gross ? 3 : 1.6;
     if (!p || !p.balken.length) return "";
     const total = p.breite_s || p.dauer_s || 1;
     const rects = p.balken.map((b) => {
-      const x = (b.x0 / total) * W, w = Math.max(1, (b.w / total) * W - gap), h = b.h * (H - 2);
-      return `<rect x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" fill="${V6.ZONEN[b.key].farbe}"${b.ohneDauer ? ' fill-opacity=".45"' : ""}/>`;
+      const x = (b.x0 / total) * W, w = Math.max(eins, (b.w / total) * W - eins), h = (0.22 + 0.78 * b.h) * (H - 2), rr = Math.min(r, w / eins / 2);
+      return `<rect x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(rr * eins).toFixed(2)}" ry="${rr.toFixed(2)}" fill="${V6.ZONEN[b.key].farbe}"${b.ohneDauer ? ' fill-opacity=".45"' : ""}/>`;
     }).join("");
     // stufentest-vorlage-1.0 (V9.62.0): rote senkrechte Striche an den Laktat-Messungen (p.marken = [{ x_s }])
     const lak = (p.marken || []).map((m) => { const x = Math.max(1, Math.min(W - 1, (m.x_s / total) * W)); return `<line class="profil-lak" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="1" y2="${H}"/>`; }).join("");
@@ -364,12 +366,12 @@
     becken: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.7h18M3 14.3h18"/>',
     // V9.61.0 intensitaet-symbole-1.0: eigene Symbole für die Kacheln der Intensitätsliste in «Training planen» (weiss auf der Zonenfarbe)
     st_z1: '<path d="M5 19c0-8.5 5-13.5 14-14.5 0 9.500-5 14.500-14 14.500z"/><path d="M5 19 13.500 10.500"/>',
-    st_grundlage: '<path d="M3 12c2-3.500 4-3.500 6 0s4 3.500 6 0 4-3.500 6 0"/><path d="M3 17h18"/>',
+    st_grundlage: '<path d="M2.5 12.5h4L9 5.500l5.5 13.5 2.6-6.500h4.4"/>',
     st_fatmax: '<path d="M12 21c3.600 0 6-2.300 6-5.600 0-3.500-2.700-4.800-3.700-8.400-2.300 1.500-3.200 3.300-3.400 5.200-1-.6-1.700-1.600-1.900-3.100C7.500 10.400 6 12.700 6 15.400 6 18.700 8.400 21 12 21z"/>',
-    st_tempo: '<path d="M4.500 16.500a7.500 7.500 0 1 1 15 0"/><path d="m12 16.500 3.400-4.800M7 16.500h.5M16.500 16.500h.5"/>',
+    st_tempo: '<path fill="currentColor" d="M13.4 3 5.8 13.300h5.500L10.2 21l8-10.700h-5.700z"/>',
     st_sweet: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8"/>',
-    st_vo2: '<path d="M13 2.500 5 13.500h6l-1 8 8-11h-6l1-8z"/>',
-    st_test: '<path d="M9.500 3.500h5M10.500 3.500v6L5.500 19a1.500 1.500 0 0 0 1.300 2.200h10.400A1.500 1.500 0 0 0 18.500 19l-5-9.500v-6M8 15h8"/>',
+    st_vo2: '<path d="M3 8.500h10.300a2.6 2.6 0 1 0-2.5-3.400M3 12.500h14.800a2.7 2.7 0 1 1-2.6 3.500M3 16.500h7.300a2.3 2.3 0 1 1-2.2 2.9"/>',
+    st_test: '<circle cx="12" cy="13.9" r="7.1"/><path d="M12 10.300v3.800M9.6 2.900h4.800M12 2.900v3.900M17.9 7.200l1.4-1.4"/>',
     haken: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     // V7.6 kraft-plan-1.0: eigene Symbole für die Notiz der Übungen und eine Ausnahme in einer Woche
     notiz: '<path d="M6 3.5h8.5L18.5 7.5v13H6z"/><path d="M14.5 3.5v4h4M9 11.5h6M9 14.5h6M9 17.5h3.5"/>',

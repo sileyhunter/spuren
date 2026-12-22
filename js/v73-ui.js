@@ -57,7 +57,6 @@
     pause: "Pause oder lockere Erholung zwischen zwei Abschnitten.",
     offen: "Für diesen Abschnitt ist kein Zielbereich bekannt.",
   };
-  const POS6 = { pause: 0.25, z1: 0.5, z2: 1.5, fatmax: 1.85, z3: 2.5, sweet: 2.85, z4: 3.5, z5: 4.3, vo2: 4.3, anaerob: 4.6, neuro: 4.8, sprint: 5, offen: 0.9 };
 
   /* ---------- Rahmen: ganze Seite, schiebt von rechts herein ---------- */
   function rahmen() {
@@ -358,6 +357,7 @@
   /** Balkenprofil aus den Schritten (Breite = Dauer, ohne Dauer nach Strecke), Höhe = Intensität, Farbe = Zone. */
   function profil() {
     if (X.wo && X.pr) return { p: X.pr, zeit: !X.pr.ohneDauer };
+    if (X.swim && V73().balken) return { p: V73().balken(X.baum, { px: 330 }), zeit: V73().flach(X.baum).every((s) => (isNum(s.s) && s.s > 0) || s.art === "bahn") };      // V9.99.127 schwimm-profil-1.0
     let t = 0, zeit = true; const balken = [], marken = [];
     const L = V73().flach(X.baum), stufen = L.filter((s) => s.test).length;
     for (let i = 0; i < L.length; i++) {
@@ -365,7 +365,7 @@
       const k = v6Key(s), w = isNum(s.s) && s.s > 0 ? s.s : isNum(s.m) && s.m > 0 ? s.m * 1.4 : 20;
       if (!(isNum(s.s) && s.s > 0) && s.art !== "bahn") zeit = false;
       // stufentest-vorlage-1.0: Stufen steigen von Schritt zu Schritt, rote Striche am Ende jeder Stufe (Laktat)
-      const h = stufen ? (s.test ? 0.3 + 0.7 * ((s.stufe || 1) / stufen) : s.art === "erholung" ? 0.12 : 0.22) : Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((POS6[k] ?? 1) / 5)));
+      const h = stufen ? (s.test ? 0.3 + 0.7 * ((s.stufe || 1) / stufen) : s.art === "erholung" ? 0.12 : 0.22) : Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((V73().LAGE[k] ?? 1) / 5)));
       balken.push({ x0: t, w, d: w, key: k, h });
       if (s.lak) marken.push({ x_s: t + w - Math.min(15, w / 4) });
       t += w;
@@ -795,7 +795,7 @@
       const S = V66().schaetzung(n, V66().bezug(X.sk, X.css), X.ds);
       kz("tl").textContent = isNum(S.tl) ? `${S.vollstaendig ? "" : "mind. "}${S.tl}` : "–";
       kz("km").textContent = isNum(S.km) && S.km > 0 ? `${komma(S.km)} km` : "–";
-      const prof = n.teile && n.teile.length && n.teile[0][0] !== "ohne" && P() && P().profil ? W.profilSVG(P().profil(n, skalen()), { gross: true, h: 90 }) : "";
+      const prof = U66() && U66().profilBild ? U66().profilBild(n, { ds: X.ds, K: X.K, gross: true, h: 120, px: 350 }) : "";
       ov.querySelector("[data-v73rp]").innerHTML = prof;
       const V94 = window.V94; ov.querySelector("[data-v73ra]").innerHTML = V94 && V94.achse ? V94.achse(n.dauer).map((t) => `<span style="left:${t.pct}%">${t.min}</span>`).join("") : "";
       const p = (n.teile || []).filter(([kk], i, T) => (kk === "pause" || kk === "z1") && i > 0 && i < T.length - 1 && T.slice(0, i).some(([q]) => ["z3", "z3o", "vo2", "css", "renntempo"].includes(q)) && T.slice(i + 1).some(([q]) => ["z3", "z3o", "vo2", "css", "renntempo"].includes(q)));

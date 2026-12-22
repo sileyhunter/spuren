@@ -34,7 +34,7 @@ test("css/v6.css: --tx-titel, --pille, --pille-fg, --nav-aus je einmal in dunkel
 test("Liste: Phasenzeile flach in einer Reihe, Profil mit Stufen (0,22 + 0,78 · Höhe)", () => {
   assert.match(block, /#view-kalender \.k4-wbar \{ flex-direction: row;/);
   assert.match(block, /#view-kalender \.k4-prof \{ width: 108px; \}/);
-  assert.match(js, /0\.22 \+ 0\.78 \* b\.h/);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "js/v6.js"), "utf8"), /0\.22 \+ 0\.78 \* b\.h/, "seit V9.99.127 in V6.profilSVG für alle Orte"); assert.match(js, /profilBild\(e, \{ ds: d\.ds/);
   assert.match(block, /\.k4-tk \.k4-mehr svg[^{]*\{ width: 15px; height: 15px;/);
 });
 

@@ -234,7 +234,7 @@ nav.unter button[aria-pressed="true"] { background: var(--fg); border: 0; color:
 
 .gruss h2 { margin: 0; font: 650 1.5rem/1.2 var(--f-body); }
 .gr-lage { margin: 6px 0 0; color: var(--muted); font-size: 0.90625rem; line-height: 1.45; }
-.gr-knoepfe { display: flex; gap: 10px; margin-top: 14px; } .gr-knoepfe .btn { flex: 1 1 0; }
+.gr-knoepfe { display: flex; gap: 10px; margin-top: 14px; } .gr-knoepfe .btn { flex: 1 1 0; min-height: 44px; padding: 8px 14px; font-size: 0.9375rem; }   /* checkin-knopf-1.0 (V9.99.127): so hoch wie «Optionen» */
 .gr-knoepfe .btn.primary svg { margin-right: 2px; }
 .gr-zeile { margin: 10px 0 0; color: var(--muted); }
 .gruss .ci-done { margin-top: 12px; }
@@ -1972,13 +1972,17 @@ label.css-schaetz { display: flex; gap: 8px; align-items: flex-start; font-size:
 .mp-kz b { font-weight: 600; }
 .mp-kopf { gap: 6px; margin: 2px 0 12px; }
 .mp-kopf > p:not(.mp-marke-zeile) { margin: 0; }
-.mp-kopf-kachel { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--sp, var(--fg)); background: color-mix(in srgb, var(--sp, var(--accent)) 20%, var(--surface-2)); }
+.mp-kopf-kachel { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: color-mix(in srgb, var(--sp, var(--fg)) 68%, var(--wk-weiss)); background: color-mix(in srgb, var(--sp, var(--accent)) 20%, var(--surface-2)); }
 .blatt-titel .mp-kopf-kachel svg { width: 30px; height: 30px; }
-.mp-kopf-kachel.zone { color: var(--wk-weiss); background: color-mix(in srgb, var(--zc) 80%, var(--wk-schwarz)); }
+:root[data-theme="light"] .mp-kopf-kachel { color: color-mix(in srgb, var(--sp, var(--fg)) 58%, var(--wk-schwarz)); }
+/* V9.99.127 (planen-layout-2.0, wie enduco): Kachel dunkel getönt, das Zeichen in der Zonenfarbe (bis V9.99.126 weiss auf der vollen Farbe) */
+.mp-kopf-kachel.zone { color: color-mix(in srgb, var(--zc) 72%, var(--wk-weiss)); background: color-mix(in srgb, var(--zc) 24%, var(--sheet)); }
+:root[data-theme="light"] .mp-kopf-kachel.zone { color: color-mix(in srgb, var(--zc) 62%, var(--wk-schwarz)); background: color-mix(in srgb, var(--zc) 18%, var(--wk-weiss)); }
 .mp-marke-zeile { margin: 2px 0 0; }
 .mp-marke-zeile:empty { display: none; }
-.mp-st-kachel { display: inline-grid; place-items: center; color: var(--wk-weiss); background: color-mix(in srgb, var(--zc) 80%, var(--wk-schwarz)); }
-.mp-st-kachel.bib { color: var(--fg); background: var(--surface-2, var(--btn-2)); }
+.mp-st-kachel { display: inline-grid; place-items: center; color: color-mix(in srgb, var(--zc) 72%, var(--wk-weiss)); background: color-mix(in srgb, var(--zc) 24%, var(--sheet)); }
+:root[data-theme="light"] .mp-st-kachel { color: color-mix(in srgb, var(--zc) 62%, var(--wk-schwarz)); background: color-mix(in srgb, var(--zc) 18%, var(--wk-weiss)); }
+.mp-st-kachel.bib, :root[data-theme="light"] .mp-st-kachel.bib { color: var(--fg); background: var(--surface-2, var(--btn-2)); }
 .mp-trenner { list-style: none; height: 1px; margin: 6px 4px; background: var(--line); }
 .mp-ueber-karte { margin: 14px 0 10px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; }
 .mp-ueber-karte .abschnitt { margin: 0 0 6px; }
@@ -3877,3 +3881,37 @@ html[data-ts] .ag-leg { flex-wrap: wrap; white-space: normal; }
 .rn-aus-daten { margin: -6px 0 14px; }
 .rn-prio button { grid-template-columns: 40px minmax(0, 1fr) 26px; align-items: center; }
 .rn-buchst { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--race-bg); color: var(--race-on); font: 700 1.0625rem/1 var(--f-body); font-style: normal; }
+
+/* ===== V9.99.127 planen-layout-2.0 (Silas 22.12.2026: «kannst du das Layout der Einheit wie bei enduco machen? … die Symbole für Grundlage usw., es sieht nicht so schön aus»):
+   «Training planen» für alle Sportarten ohne Rahmen und Trennlinien; Kachel dunkel getönt mit dem Zeichen in der Zonenfarbe; Vorlage = kleines Sportzeichen und Name, darunter Dauer und Zone
+   als ruhiger Text, rechts das Profil der Einheit. Nur Variablen, hell und dunkel. ===== */
+#v59-ov[data-art="mp-neu"] .mp-kopf { gap: 6px; }
+#v59-ov[data-art="mp-neu"] .mp-kopf h2 { font-size: 1.25rem; line-height: 1.25; }
+#v59-ov[data-art="mp-neu"] .blatt-titel p { font-size: 0.8125rem; color: var(--muted); }
+#v59-ov[data-art="mp-neu"] .mp-kopf-kachel { width: 44px; height: 44px; border-radius: 12px; }
+#v59-ov[data-art="mp-neu"] .mp-kopf-kachel svg { width: 23px; height: 23px; }
+#v59-ov[data-art="mp-neu"] .mp-wahl { gap: 0; margin: 6px 0 12px; }
+#v59-ov[data-art="mp-neu"] .mp-sporte .mp-zeile { border: 0; min-height: 58px; padding: 8px 2px; }
+#v59-ov[data-art="mp-neu"] .mp-sporte .mp-zeile b { font-size: 0.9375rem; }
+#v59-ov[data-art="mp-neu"] .mp-stufe, #v59-ov[data-art="mp-neu"] [data-mpbibl] { border: 0; background: none; border-radius: 14px; min-height: 66px; padding: 11px 2px; gap: 14px; }
+#v59-ov[data-art="mp-neu"] .mp-stufe .mp-vt, #v59-ov[data-art="mp-neu"] [data-mpbibl] .mp-vt { gap: 3px; }
+#v59-ov[data-art="mp-neu"] .mp-stufe b, #v59-ov[data-art="mp-neu"] [data-mpbibl] b { font-size: 0.9375rem; font-weight: 600; line-height: 1.25; }
+#v59-ov[data-art="mp-neu"] .mp-stufe small, #v59-ov[data-art="mp-neu"] [data-mpbibl] small { font-size: 0.78125rem; line-height: 1.4; }
+#v59-ov[data-art="mp-neu"] .mp-stufen .mp-unter { margin-left: 0; }
+#v59-ov[data-art="mp-neu"] .mp-stufen .mp-st-kachel { width: 42px; height: 42px; border-radius: 12px; }
+#v59-ov[data-art="mp-neu"] .mp-st-kachel svg { width: 21px; height: 21px; }
+#v59-ov[data-art="mp-neu"] .mp-trenner { margin: 8px 0; }
+#v59-ov[data-art="mp-neu"] .mp-vorlage { border: 0; background: none; border-radius: 14px; min-height: 68px; padding: 10px 2px; gap: 14px; }
+#v59-ov[data-art="mp-neu"] .mp-vorlage .mp-vt { gap: 5px; }
+#v59-ov[data-art="mp-neu"] .mp-vorlage .mp-kz { flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+#v59-ov[data-art="mp-neu"] .mp-vorlage .mp-kz b { font-size: 0.90625rem; font-weight: 600; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+#v59-ov[data-art="mp-neu"] .mp-sp-i { flex: none; display: inline-flex; margin-top: 1px; color: var(--fg); }
+#v59-ov[data-art="mp-neu"] .mp-vorlage small { font-size: 0.8125rem; line-height: 1.3; }
+#v59-ov[data-art="mp-neu"] .mp-vp { width: 110px; }
+#v59-ov[data-art="mp-neu"] .mp-vp svg.profil { height: 24px; }
+#v59-ov[data-art="mp-neu"] .mp-wahl .zmarke { padding: 0; background: none; font-size: 0.78125rem; font-weight: 600; line-height: 1.3; }
+#v59-ov[data-art="mp-neu"] .mp-zeile:active { background: var(--surface-2); }
+html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
+/* kurs-frage: gleich dicht wie die übrigen Karten auf «Heute» */
+.kurs-frage p { margin: 0; line-height: 1.45; }
+.kurs-frage .row { gap: 8px; margin-top: 12px; }

@@ -153,7 +153,7 @@
     if (b) unten = `<div class="ci-done ci-kurz" role="status"><span class="ci-ok" aria-hidden="true">✓</span><div><b>Check-in erledigt</b>${b.schmerz ? ` · <b class="${b.schmerz.stufe === "deutlich" ? "down" : "warn-t"}">Schmerzen ${esc(b.schmerz.stufe)}${b.schmerz.ort && b.schmerz.ort.length ? ": " + esc(b.schmerz.ort.join(", ")) : ""}</b>` : ""}${b.krank ? ` · <b class="down">${esc(b.krank.join(", "))}</b>` : ""}
         <div class="ci-meta">${syncText(b)}</div></div><button class="btn klein" type="button" data-ci="blatt">Ändern</button></div>`;
     else if (lsGet("sf.ci.aus") === day) unten = `<p class="gr-zeile">Check-in heute übersprungen.</p><div class="gr-knoepfe"><button class="btn" type="button" data-ci="neu">Doch eintragen</button></div>`;
-    else unten = `<div class="gr-knoepfe"><button class="btn gross" type="button" data-ci="aus">Check-in überspringen</button><button class="btn primary gross" type="button" data-ci="blatt">${ico("check", 20)} Check-in</button></div>`;
+    else unten = `<div class="gr-knoepfe"><button class="btn" type="button" data-ci="aus" aria-label="Check-in überspringen">Überspringen</button><button class="btn primary" type="button" data-ci="blatt">${ico("check", 18)} Check-in</button></div>`;
     box.innerHTML = `<div class="gruss"><h2>${esc(gruss)}</h2><p class="gr-lage">${lageSatz()}</p>${unten}${wartenHinweis()}</div>`;
     bindKarte(box);
     if (window.V59_CI_AUF) { window.V59_CI_AUF = false; if (!b) V.checkinBlatt(); }

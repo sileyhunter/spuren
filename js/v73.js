@@ -246,6 +246,33 @@
     return out;
   };
 
+  /* ---------------- schwimm-profil-1.0 (V9.99.127, Silas 22.12.2026): Balkenprofil aus den echten Schritten ---------------- */
+  /** Abschnittsart → Farbe (V6.ZONEN) und Lage 0–5 (Höhe) der Balken; dieselben Werte wie auf der Einheit-Seite. */
+  V73.BALKEN_KEY = { z1: "z1", z1b: "z1", pause: "z1", abc: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", css: "z4", vo2: "vo2", test: "offen" };
+  V73.LAGE = { pause: 0.25, z1: 0.5, z2: 1.5, fatmax: 1.85, z3: 2.5, sweet: 2.85, z4: 3.5, z5: 4.3, vo2: 4.3, anaerob: 4.6, neuro: 4.8, sprint: 5, offen: 0.9 };
+  V73.hoehe = (key) => Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((V73.LAGE[key] ?? 1) / 5)));
+  /** Baum → { balken: [{ x0, w, d, key, h }], breite_s, dauer_s }: je Schritt ein Balken (Breite = Dauer, ohne Dauer nach Strecke). Mit opt.px (Breite des Bilds in Bildpunkten) wird vereinfacht,
+   *  damit jeder Balken zu sehen ist: zu schmale lockere Teile (Pausen) gehen im Nachbarn auf, zu schmale harte (Sprints) nehmen sich den fehlenden Platz bei der Pause daneben. Die Gesamtbreite bleibt. */
+  V73.balken = function (baum, opt) {
+    const px = opt && opt.px, L = V73.flach(baum).map((s) => ({ w: isNum(s.s) && s.s > 0 ? s.s : isNum(s.m) && s.m > 0 ? s.m * 1.4 : 20, key: V73.BALKEN_KEY[s.key] || "offen" }));
+    const total = L.reduce((a, b) => a + b.w, 0), min = px > 0 ? (1.5 * total) / px : 0, rang = (b) => V73.LAGE[b.key] ?? 1;
+    for (let i; min > 0 && L.length > 1; ) {
+      i = -1; L.forEach((b, j) => { if (b.w < min - 1e-6 && (i < 0 || b.w < L[i].w)) i = j; });
+      if (i < 0) break;
+      const b = L[i], N = [i + 1, i - 1].filter((j) => L[j]);
+      if (rang(b) >= 2.5) {                                                    // hart: Platz beim weicheren Nachbarn holen (Pause), nie die Farbe verlieren
+        const j = N.sort((x, y) => rang(L[x]) - rang(L[y]) || L[y].w - L[x].w)[0], n = L[j], fehlt = min - b.w;
+        if (n.key !== b.key && n.w - fehlt >= min) { b.w += fehlt; n.w -= fehlt; continue; }
+        b.w += n.w; if (rang(n) > rang(b)) b.key = n.key; L.splice(j, 1);
+      } else {                                                                 // locker: im ähnlichsten Nachbarn aufgehen (gleiche Zone zuerst, sonst der vorige)
+        const j = N.sort((x, y) => Math.abs(rang(L[x]) - rang(b)) - Math.abs(rang(L[y]) - rang(b)) || x - y)[0];
+        L[j].w += b.w; L.splice(i, 1);
+      }
+    }
+    let t = 0; const balken = L.map((b) => { const r = { x0: t, w: b.w, d: b.w, key: b.key, h: V73.hoehe(b.key) }; t += b.w; return r; });
+    return { balken, breite_s: t, dauer_s: t };
+  };
+
   /* ---------------- Workout aus Garmin (Bibliothek, workout-1.1) → Baum ---------------- */
   /** Felder einer Enduco-Schwimmbeschreibung «½Lanes | Hunde-Paddeln | Endurance | 04:44min/100m | Finish Lane: Recovery»:
    *  Name (ohne Bahnen-, Intensitäts- und Tempofeld), Bahnen, Bahn beenden. */

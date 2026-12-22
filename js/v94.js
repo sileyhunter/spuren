@@ -15,13 +15,13 @@
     /* V9.18.0 intensitaet-stufen-1.0: Unterstufen wie in enduco; «unter» = Oberstufe (im Blatt eingerückt). Die Wochenplanung wählt sie nur in der Grundlage-Rotation (V64.GRUND_REIHE). */
     { k: "fatmax", name: "FatMax", zone: "fatmax", unter: "grundlage", arten: ["fatmax"],
       text: "Oberer Teil von Z2, nahe an LT1: viel Zeit im Fettstoffwechsel-Bereich und gut erholbar." },
-    { k: "tempo", name: "Tempo · Schwelle", zone: "z4", arten: ["tempo", "schwelle", "renntempo", "koppel"],
+    { k: "tempo", name: "Tempo · Schwelle", zone: "z3", arten: ["tempo", "schwelle", "renntempo", "koppel"],
       text: "Längere Blöcke bis knapp unter LT2 und im Renntempo." },
     { k: "sweet", name: "Sweet Spot", zone: "sweet", unter: "tempo", arten: ["sweet"],
       text: "Oberes Drittel von Z3, knapp unter LT2: viel Schwellenzeit bei überschaubarer Ermüdung." },
     { k: "vo2max", name: "VO2max", zone: "vo2", arten: ["vo2max"],
       text: "Kurze, harte Intervalle über der Schwelle." },
-    { k: "test", name: "Test", zone: "neuro", arten: ["test"],
+    { k: "test", name: "Test", zone: "z4", arten: ["test"],
       text: "Stufentest oder CSS-Test für deine Zonen." },
   ];
   /* V9.61.0 intensitaet-marke-1.0: Zone des Hauptteils einer Vorlage, abgeleitet aus ihren Abschnitten (teile = [[art, min], …]), nie geraten.

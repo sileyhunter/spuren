@@ -201,12 +201,12 @@ test("Layout: Kopf zentriert mit Kachel, Symbole in den Kacheln, Trennlinie vor 
   assert.match(ui, /mp-dauer-titel mp-kopf/, "Dauerblatt");
   assert.match(ui, /st\.k === "test" \? '<li class="mp-trenner"/, "Trennlinie vor Test");
   assert.match(ui, /W\.icon\(STUFEN_SYMBOL\[st\.k\] \|\| "st_grundlage"/, "Symbol in der Kachel");
-  assert.match(ui, /<span class="mp-sp-w"[^>]*>\$\{W\.sportIcon\(basis, 20\)\}<\/span>\s*<span class="mp-vt">/, "Sport-Symbol vor dem Vorlagennamen");
+  assert.match(ui, /<span class="mp-sp-i"[^>]*>\$\{W\.sportIcon\(basis, 16\)\}<\/span><b>/, "kleines Sport-Symbol vor dem Vorlagennamen (V9.99.127 planen-layout-2.0)");
   assert.match(ui, /<section class="mp-ueber-karte"><h3 class="abschnitt">Über<\/h3>/);
   for (const k of ["st_z1", "st_grundlage", "st_fatmax", "st_tempo", "st_sweet", "st_vo2", "st_test"]) assert.match(ic, new RegExp(`${k}: '<`), `Symbol ${k}`);
   for (const k of ["z1", "grundlage", "fatmax", "tempo", "sweet", "vo2max", "test"]) assert.match(ui, new RegExp(`${k}: "st_`), `Zuordnung ${k}`);
   for (const sel of [".zmarke", ".mp-kz", ".mp-kopf-kachel", ".mp-kopf-kachel.zone", ".mp-trenner", ".mp-ueber-karte", ".mp-grenzen"]) assert.ok(css.includes(sel + " {"), sel);
-  assert.match(css, /\.mp-st-kachel \{[^}]*color: var\(--wk-weiss\)/, "Symbol in der Kachel weiss");
+  assert.match(css, /\.mp-st-kachel \{[^}]*color: color-mix\(in srgb, var\(--zc\)/, "Symbol in der Kachel in der Zonenfarbe (V9.99.127)");
 });
 
 test("Stil: neue CSS ohne feste Farben, hell und dunkel über Variablen; Version und Abnahme nachgeführt", () => {

@@ -132,8 +132,8 @@
   N.wahlZeilen = function () {
     if (!V77() || !V6()) return "";
     const W = V6();
-    return `<h3 class="abschnitt">Draussen – blockiert den Tag</h3><ul class="mp-wahl">${Object.entries(V77().ARTEN).map(([k, A]) => `<li><button type="button" class="mp-zeile" data-akneu="${k}">
-      <span class="mo-sp" style="--sp:var(--sp-${["ski", "wandern", "lauf"].includes(A.sport) ? A.sport : "andere"})">${W.sportIcon(A.sport, 18)}</span><b>${esc(A.titel)}</b><small>nach Puls, Z1 oder Z2</small>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
+    return `<h3 class="abschnitt">Draussen – blockiert den Tag</h3><ul class="mp-wahl mp-sporte">${Object.entries(V77().ARTEN).map(([k, A]) => `<li><button type="button" class="mp-zeile" data-akneu="${k}">
+      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>nach Puls, Z1 oder Z2</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
   };
 
   /* ---------------- Einheit-Seite (js/v73-ui.js) ---------------- */

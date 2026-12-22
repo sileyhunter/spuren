@@ -56,6 +56,8 @@
   };
   /** Balkenprofil einer eigenen Einheit (profil-teile-1.0). */
   M.profil = function (e) { return V7().profilAusTeile(e && e.teile, V6().ZONEN); };
+  /** V9.99.127 schwimm-profil-1.0: dasselbe Bild wie im Kalender und in «Training planen» (V66UI.profilBild), sonst wie bisher aus den Abschnitten. */
+  const bild = (e, ds, pr, o) => { let b = ""; try { b = window.V66UI && window.V66UI.profilBild ? window.V66UI.profilBild(e, Object.assign({ ds }, o)) : ""; } catch (err) { console.error(err); } return b || V6().profilSVG(pr, o); };
   /** Karte einer eigenen Einheit (Heute und Kalender, Aufbau wie «Heutiges Training»). */
   M.einheitKarte = function (e, ds, klein) {
     const W = V6(), pr = M.profil(e), hk = e.teile && e.teile.length && P() && P().hauptKey ? P().hauptKey(e) : null;
@@ -75,14 +77,14 @@
     if (!klein) return `<div class="card ek-karte v7-ek ek-e ek-ruhig">
       <div class="ek-oben"><div class="ek-titel"><b>${e.gesperrt ? `<span class="mp-schloss" title="Einheit gesperrt">${W.icon("schloss", 14)}</span>` : ""}${ik}${esc(e.titel)}</b><span class="ek-met">${zahlen.map(([w, l]) => `<span>${esc(w)}${l === "TL" ? " TL" : ""}</span>`).join("")}</span></div>
         <div class="ek-chips">${chips}</div></div>
-      ${pr.balken.length ? W.profilSVG(pr, { h: 36, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
+      ${pr.balken.length ? bild(e, ds, pr, { h: 36, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
       <p class="ek-quelle">${quelle}</p>
       <button type="button" class="ek-auf" data-v7ek="${esc(ds)}|${esc(e.uid)}" aria-label="Einheit öffnen: ${esc(e.titel)}"></button></div>`;
     return `<div class="card ek-karte v7-ek klein">
       <div class="ek-oben"><span class="ek-sport" style="--sp:${spVar(e.sport)}">${W.sportIcon(e.sport, 18)}</span>
         <div class="ek-titel">${titel}<span>${quelle}</span></div>
         <div class="ek-chips">${chips}</div></div>
-      ${pr.balken.length ? W.profilSVG(pr, { h: 26, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
+      ${pr.balken.length ? bild(e, ds, pr, { h: 26, label: "Ablauf: Breite = Dauer, Höhe und Farbe = Zone" }) : `<p class="ek-ohne">Ohne Zielzonen.</p>`}
       <button type="button" class="ek-auf" data-v7ek="${esc(ds)}|${esc(e.uid)}" aria-label="Einheit öffnen: ${esc(e.titel)}"></button></div>`;
   };
   /** V9.99.41 heute-enduco-1.0: die Spur einer Aktivität als kleine Vorschau (nur die Linie aus a.poly, ohne Karte und ohne Netz); ohne Spur leer. */
@@ -114,7 +116,7 @@
     const chip = pct != null ? `<span class="v7-erledigt ek-ziel" title="Anteil der geplanten Zeit, die im Zielbereich lag" aria-label="erledigt, ${pct} Prozent der geplanten Zeit im Zielbereich">${pct} % ${W.icon("haken", 14)}</span>`
       : `<span class="v7-erledigt">erledigt ${W.icon("haken", 14)}</span>`;
     let passt = "";
-    if (plan) { const pr = M.profil(plan); passt = `<div class="ek-passt"><div><b>${esc(plan.titel)}</b><small>Passt zu deinem Plan · Mein Plan</small></div>${pr.balken.length ? W.profilSVG(pr, { h: 22, label: "Ablauf der geplanten Einheit" }) : ""}</div>`; }
+    if (plan) { const pr = M.profil(plan); passt = `<div class="ek-passt"><div><b>${esc(plan.titel)}</b><small>Passt zu deinem Plan · Mein Plan</small></div>${pr.balken.length ? bild(plan, a.date, pr, { h: 22, label: "Ablauf der geplanten Einheit" }) : ""}</div>`; }
     return `<div class="card ek-karte v7-akt ek-e ek-ruhig">
       <div class="ek-akt"><div class="ek-titel"><b><span class="ek-ik" style="--sp:${spVar(sp)}" aria-hidden="true">${W.sportIcon(a.sport, 16)}</span>${esc(a.name || SPW[sp])}</b>${wann ? `<span class="ek-wann">${esc(wann)}</span>` : ""}<span class="ek-met">${z.map((w) => `<span>${esc(w)}</span>`).join("")}<span class="ek-via">Garmin</span></span></div>
         <div class="ek-rechts">${chip}${window.TE ? window.TE.klein(a) : ""}</div></div>

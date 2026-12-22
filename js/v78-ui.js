@@ -210,9 +210,8 @@
     const W = V6(), S = V66().schaetzung(e, w.bz, d.ds);
     const q = e.kraft_plan ? "Krafttraining" : e.art === "draussen" ? "draussen" : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
     let prof = ""; try {
-      // V9.3 woche-look-1.0: in der Liste flacher abgestuft wie die Vorlage (lockere Teile nicht als dünne Linie); V9.99.58 kalender-zeile-1.0: h' = 0,22 + 0,78 × h – Einlaufen etwa 0,37, Z2 0,51, Z3 0,65, VO2max 0,91 wie die Höhen der enduco-Profile (Bilder 027, 039 gemessen)
-      const pr = e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P().profil ? P().profil(e) : null;
-      prof = pr ? W.profilSVG(Object.assign({}, pr, { balken: pr.balken.map((b) => Object.assign({}, b, { h: 0.22 + 0.78 * b.h })) }), { h: 28 }) : "";
+      // V9.3 woche-look-1.0: flacher abgestuft wie die Vorlage (seit V9.99.127 in V6.profilSVG für alle Orte); schwimm-profil-1.0: Schwimmen aus den echten Serien
+      prof = window.V66UI && window.V66UI.profilBild ? window.V66UI.profilBild(e, { ds: d.ds, K: w.K, h: 28, px: 108 }) : "";
     } catch (err) { prof = ""; }
     // V9.3 woche-look-1.0: Schloss und weisses Sportsymbol vor dem Titel, darunter Dauer, Distanz ≈ und TL ≈ mit Abstand; die Quelle steht im Tagesblatt
     const dt = isNum(e.dauer) ? window.ZEIT.min(Math.round(e.dauer)) : "";

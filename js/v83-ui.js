@@ -229,9 +229,10 @@
   const tagK = (d) => (window.V78 && window.V78.tagText ? window.V78.tagText(d).replace(/^([A-Za-zÄÖÜäöü]{2})[A-Za-zÄÖÜäöü]*,/, "$1.,") : d);   // «Mittwoch, 9. Dez.» → «Mi., 9. Dez.»
   const NB = "\u00a0";   // geschütztes Leerzeichen: «1 h 5 min» und «a →» brechen nicht mitten in der Angabe um (bild-umbruch-1.0)
   const dauerK = (m) => (V6() && V6().dauerText ? V6().dauerText(m * 60) : `${m} min`).replace(/ /g, NB);
-  function profilBild(e, h) {
+  function profilBild(e, h, ds) {
     try {
       const sk = window.TR && window.TR.zonen && C && C.D ? window.TR.zonen(C.D.zonen).skalen : null;
+      if (window.V66UI && window.V66UI.profilBild) return window.V66UI.profilBild(e, { ds, h, px: 110 });       // V9.99.127 schwimm-profil-1.0: dasselbe Bild wie überall
       return e && e.teile && e.teile.length && e.teile[0][0] !== "ohne" && P() && P().profil ? V6().profilSVG(P().profil(e, sk), { h }) : "";
     } catch (err) { return ""; }
   }
@@ -239,7 +240,7 @@
     const ziel = (b.ziele && b.ziele[0]) || "";
     return `<div class="co-z${alt ? " alt" : ""}"><span class="mo-sp" style="--sp:${SPK(b.sport)}">${V6().sportIcon(b.sport, 18)}</span>
       <div class="co-zt"><b>${alt ? `<s>${esc(b.name)}</s>` : esc(b.name)}</b><small>${info}</small>${ziel ? `<small class="co-ziel">${esc(ziel)}</small>` : ""}</div>
-      <div class="co-zb" aria-hidden="true">${profilBild(b.e, 30)}</div></div>`;
+      <div class="co-zb" aria-hidden="true">${profilBild(b.e, 30, b.nach || b.date)}</div></div>`;
   }
   function bildHTML(p, o) {
     const D = (o && o.detail) || []; if (!D.length || !V6() || !V6().sportIcon) return "";

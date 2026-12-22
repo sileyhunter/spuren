@@ -119,7 +119,8 @@ test("Profil: Stufen steigen, Einfahren und Ausfahren niedrig, rote Striche am E
 
 test("Planen-Blatt: Profil der Test-Vorlagen mit dem Zonenprofil der Seite (Liste, Dauerblatt, Vorlagenblatt)", () => {
   const ui = R("js/v66-ui.js");
-  assert.equal((ui.match(/P\(\)\.profil\(e, skalen\(\)\)/g) || []).length, 3, "alle drei Stellen reichen das Zonenprofil durch");
+  assert.equal((ui.match(/P\(\)\.profil\(e, skalen\(\)\)/g) || []).length, 1, "eine Stelle (M.profilBild, V9.99.127) reicht das Zonenprofil durch");
+  assert.ok((ui.match(/M\.profilBild\(e, /g) || []).length >= 3, "Tagesblatt, Liste und Dauerblatt nehmen M.profilBild");
   assert.ok(!/P\(\)\.profil\(e\)/.test(ui), "keine Stelle ohne Zonenprofil");
 });
 

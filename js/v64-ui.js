@@ -614,6 +614,7 @@
     if (swim) window.SWUI.binden(ov, () => M.einheitE(e, date, opt), () => M.einheitE(e, date, opt));
     if (opt.nachher) opt.nachher(ov);
   };
+  M.cssAktuell = (bis) => { C = C || (UI() && UI().C); return C ? cssAktuell(bis) : null; };   // V9.99.127: für das Schwimm-Profil, ohne die ganze Woche zu rechnen
   M.profil = (e, sk) => profil(e, sk); M.chip = (k) => chip(k); M.hauptKey = (e) => hauptKey(e);
 
   /* V9.99.39 plan-unter-1.0: Trainingsmodell als Liste (Name und eine Zeile), Einzelheiten im Blatt dahinter; die Auswahl gilt erst nach «Übernehmen» */
