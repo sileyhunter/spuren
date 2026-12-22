@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.137 · 22.12.2026 · Score in Farbe, Schritte hinter «Details» (score-farbe-1.0)
+Rest des Auftrags `claude/auftrag-score.md` vom 26.11.2026: die Zahl gab es seit V9.99.123, Farbe und Aufteilung fehlten.
+- **Farbe (`js/analyse.js` `AN.scoreStufe`):** *score-farbe-1.0:* grün ab 70 %, gelb 40–69 %, grau darunter. Nie rot, weil ein tiefer Wert kein Fehler ist. Gilt für den Chip auf der Startseite und in der Aktivitätenliste.
+- **Aktivität (`js/explorer.js`):** Pille «77 % im Ziel» neben dem Datum. Antippen erklärt die Zahl: «Sagt nichts über die Form des Tages.» Die Tabelle steht jetzt oben hinter «Details: geplant und gemacht», ist beim Öffnen zu, und «im Ziel» kommt vor den Zielwerten, damit man es ohne Wischen sieht.
+- **Reine Anzeige:** Ampel, Coach, Plan, Formkurve und Trainingslast lesen den Score nicht (Test). Freie Einheit ohne Workout: keine Pille.
+- **Tests:** `tests/test_score_farbe.cjs` (neu, 4 Fälle, vorher rot), `tools/durchklick_score.py` (neu, dunkel und hell, Kontrast mindestens 4,5 : 1). `tools/durchklick_heute_enduco.py` war seit V9.99.123 rot, weil sein erfundenes Workout keine Plandauer hatte; jetzt hat es eine.
+
 ## V9.99.136 · 22.12.2026 · «Warum diese Einheit?» mit Gründen aus der Woche und Studien (warum-1.0)
 Silas am 20.12.2026: bei jeder Einheit sehen, warum sie im Plan steht, mit Quelle.
 - **Blatt «Warum diese Einheit?» (`js/warum.js`, `js/v73-ui.js`):** *warum-1.0:* sichtbarer Knopf in der Karte «Coach» (vorher nur ein «i»), auch bei Aktivitäten draussen und Krafttraining. Vier Teile: was sie bringt, warum diese Woche (Phase, Wochen bis zum Rennen, harte und lockere Anteile), warum an diesem Tag (Abstand zu den schweren Einheiten, deine Zeit, ein Umzug mit Grund), wie sicher das ist.

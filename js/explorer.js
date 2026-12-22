@@ -72,13 +72,14 @@
     let ov = $("ex"); if (!ov) { ov = document.createElement("div"); ov.id = "ex"; ov.className = "v5-overlay ex-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); document.body.appendChild(ov); }
     ov.hidden = false; document.body.classList.add("ex-offen"); if (window.V59 && window.V59.modalAuf) window.V59.modalAuf(ov);   // V6.4.4 (Audit D22)
     Object.assign(ST, { a, S: null, sel: null, cur: null, ints: null, vor: opt && opt.laktat ? opt.laktat : null });
-    ov.innerHTML = `<div class="te-box ex">${kopfHtml(c, a)}${window.V81UI && window.V81UI.passtZu ? window.V81UI.passtZu(a) : ""}${window.TE ? window.TE.karte(a, c.D) : ""}<div id="ex-nt"></div><div id="ex-rpe"></div>${notizHtml(c, a)}<div id="ex-body"><p class="hint"><span class="spin" aria-hidden="true"></span> Sekundenwerte werden geladen …</p></div></div>`;
+    ov.innerHTML = `<div class="te-box ex">${kopfHtml(c, a)}${window.V81UI && window.V81UI.passtZu ? window.V81UI.passtZu(a) : ""}<div id="ex-plan">${planHtml(a)}</div>${window.TE ? window.TE.karte(a, c.D) : ""}<div id="ex-nt"></div><div id="ex-rpe"></div>${notizHtml(c, a)}<div id="ex-body"><p class="hint"><span class="spin" aria-hidden="true"></span> Sekundenwerte werden geladen …</p></div></div>`;
+    const sp = ov.querySelector(".ex-score"); if (sp) sp.onclick = () => { const p = $("ex-score-i"); p.hidden = !p.hidden; sp.setAttribute("aria-expanded", String(!p.hidden)); };
     $("ex-close").onclick = EX.close; ov.setAttribute("aria-labelledby", "ex-h"); $("ex-h").focus({ preventScroll: true });
     ov.onclick = (e) => { if (e.target === ov) EX.close(); };
     if (window.RPE) RPE.karte($("ex-rpe"), a, !!(opt && opt.rpe));
     if (window.V81UI && window.V81UI.karte) V81UI.karte($("ex-nt"), a, !!(opt && opt.rpe));      // V9.71.0 nachher-in-aktivitaet-1.0: RPE, Gefühl und Notiz in der Aktivität
     try { ST.S = await laden(a); }
-    catch (e) { $("ex-body").innerHTML = `<p class="verdict ${e.art === "fehlt" ? "unsure" : "warn"}">${esc(e.message)}</p>${planHtml(a)}`; return; }
+    catch (e) { $("ex-body").innerHTML = `<p class="verdict ${e.art === "fehlt" ? "unsure" : "warn"}">${esc(e.message)}</p>`; return; }
     if (ST.a !== a) return;
     ST.sel = [0, ST.S.n - 1];
     aufbauen();
@@ -103,9 +104,14 @@
     if (isNum(a.tss) && a.tss > 0) kpi.push([String(Math.round(a.tss)), "TL", ""]);
     return `<div class="te-head ex-head"><div class="ex-kopf"><span class="ex-etikett">${ic}Aktivität · ${esc(sp)}</span>
         <h2 id="ex-h" tabindex="-1">${esc(a.name)}</h2>
-        <div class="ex-chips"><span class="ex-chip">${esc(tag)}</span><span class="ex-chip">${a.indoor ? "Indoor · " : ""}Garmin</span>${lv.chip}</div>${lv.grund}</div>
+        <div class="ex-chips"><span class="ex-chip">${esc(tag)}</span><span class="ex-chip">${a.indoor ? "Indoor · " : ""}Garmin</span>${scorePille(a)}${lv.chip}</div>${a.wk && AN.wkScore(a.wk) ? `<p class="hint ex-score-i" id="ex-score-i" hidden>Anteil der geplanten Zeit, die im Zielbereich lag. Sagt nichts über die Form des Tages.</p>` : ""}${lv.grund}</div>
       <button class="btn icon" id="ex-close" aria-label="Schliessen">×</button></div>
       <div class="card ex-kpi" role="group" aria-label="Kennzahlen">${kpi.map(([w, l, z]) => `<div><b>${esc(w)}</b><span>${esc(l)}</span>${z ? `<small>${esc(z)}</small>` : ""}</div>`).join("")}</div>`;
+  }
+  /** V9.99.137 score-farbe-1.0 (Auftrag claude/auftrag-score.md): Pille mit dem Score in den Chips des Kopfs; Antippen klappt die Erklärung auf. Ohne geplante Einheit oder ohne Plandauer keine Pille. */
+  function scorePille(a) {
+    const sc = a.wk ? AN.wkScore(a.wk) : null; if (!sc) return "";
+    return `<button type="button" class="ex-chip ex-score" data-score="${AN.scoreStufe(sc.score)}" aria-expanded="false" aria-controls="ex-score-i" aria-label="${sc.score} Prozent der geplanten Zeit im Zielbereich, Erklärung">${sc.score} % im Ziel ${window.V6 ? window.V6.icon("info", 13) : ""}</button>`;
   }
   function notizHtml(c, a) {
     const n = a.gid && (c.D.garmin_notizen || {})[a.gid];
@@ -134,7 +140,6 @@
       <p class="hint ex-tip">Waagrecht über die Grafik ziehen markiert einen Abschnitt; tippen zeigt die Werte an dieser Stelle.</p>
       <div class="ex-read" id="ex-read" aria-live="polite"></div>
       <div class="ex-charts" id="ex-charts">${ST.kan.map((k) => `<div class="ex-ch"><span class="ex-lab">${k.label} <small>${k.unit}</small></span><canvas data-k="${k.k}" aria-label="${k.label} über die Zeit"></canvas></div>`).join("")}<div class="ex-x" id="ex-x"></div></div>
-      <div id="ex-plan">${planHtml(a)}</div>
       <h3 class="mini-h">Intervalle und Pausen <small id="ex-int-q"></small></h3><div id="ex-int"></div>
       <div id="ex-lak"></div>
       <details class="layer"><summary>Daten &amp; Methode</summary><div class="hint">${methode(S)}</div></details>`;
@@ -337,16 +342,18 @@
   }
 
   /* ---------------- Geplant gegenüber Ist (plan-1.0) ---------------- */
+  const SCHRITTNAME = { aktiv: "Aktiv", intervall: "Intervall", pause: "Pause", einlaufen: "Einlaufen", auslaufen: "Auslaufen", erholung: "Erholung", anderes: "Anderes" };
+  /** V9.99.137: die Tabelle steht oben hinter «Details» (zu) – sichtbar ist nur die Pille. */
   function planHtml(a) {
     const W = a.wk; if (!W) return "";
     const c = C(), fr = (r) => r.einheit === "W" ? `${f0(r.lo)}–${f0(r.hi)} W` : r.einheit === "m/s" ? `${pace(1000 / r.hi)}–${pace(1000 / r.lo)} /km` : r.einheit === "bpm" ? `${f0(r.lo)}–${f0(r.hi)} bpm` : esc(r.einheit || "offen");
     const ist = (r) => (r.ziel === "leistung" ? `${f0(r.w)} W` : r.ziel === "tempo" ? `${pace(r.v ? 1000 / r.v : null)} /km` : r.ziel === "puls" ? `${f0(r.hr)} bpm` : isNum(r.w) ? `${f0(r.w)} W` : "–");
     const gleich = AN.gleicheEinheiten ? AN.gleicheEinheiten(c.D.activities, a) : [], sc = AN.wkScore ? AN.wkScore(W) : null;
-    return `<h3 class="mini-h">Geplant gegenüber absolviert: «${esc(W.name || "Workout")}»</h3>
-      <p class="hint">Plan ${W.plan_s ? c.hmm(W.plan_s) : W.plan_m ? meter(W.plan_m) + " (Dauer offen)" : "Dauer offen"} · absolviert ${c.hmm(W.ist_s)}${sc ? ` · ${sc.score} % der geplanten Zeit im Zielbereich${sc.abgebrochen ? " (Workout vor dem Ende beendet)" : ""}` : ""}. Quelle: ${esc(W.quelle)}.</p>
-      <div class="tablewrap"><table class="t ex-pt"><tr><th>Schritt</th><th>Plan</th><th>Ist</th><th>Ziel</th><th>Ø Ist</th><th>im Ziel</th><th>Ø Puls</th></tr>${W.schritte.map((r) =>
-        `<tr><td>${esc(r.typ)}</td><td>${r.plan_s ? hms(r.plan_s) : r.plan_m ? meter(r.plan_m) : "offen"}</td><td>${hms(r.ist_s)}</td><td>${fr(r)}</td><td>${ist(r)}</td><td>${isNum(r.im_ziel) ? r.im_ziel + " %" : "–"}</td><td>${f0(r.hr)}</td></tr>`).join("")}</table></div>
+    return `<details class="ex-score-mehr"><summary>Details: geplant und gemacht ${window.V6 ? window.V6.icon("weiter", 14) : ""}</summary>
+      <p class="hint"><b>«${esc(W.name || "Workout")}»</b> · Plan ${W.plan_s ? c.hmm(W.plan_s) : W.plan_m ? meter(W.plan_m) + " (Dauer offen)" : "Dauer offen"} · absolviert ${c.hmm(W.ist_s)}${sc ? ` · ${sc.score} % der geplanten Zeit im Zielbereich${sc.abgebrochen ? " (Workout vor dem Ende beendet)" : ""}` : ""}. Quelle: ${esc(W.quelle)}.</p>
+      <div class="tablewrap"><table class="t ex-pt"><tr><th>Schritt</th><th>Plan</th><th>Ist</th><th>im Ziel</th><th>Ziel</th><th>Ø Ist</th><th>Ø Puls</th></tr>${W.schritte.map((r) =>
+        `<tr><td>${esc(a.sport === "rad" && r.typ === "einlaufen" ? "Einfahren" : a.sport === "rad" && r.typ === "auslaufen" ? "Ausfahren" : SCHRITTNAME[r.typ] || r.typ)}</td><td>${r.plan_s ? hms(r.plan_s) : r.plan_m ? meter(r.plan_m) : "offen"}</td><td>${hms(r.ist_s)}</td><td>${isNum(r.im_ziel) ? r.im_ziel + " %" : "–"}</td><td>${fr(r)}</td><td>${ist(r)}</td><td>${f0(r.hr)}</td></tr>`).join("")}</table></div>
       ${W.schritte.some((r) => r.bezug) ? `<p class="hint">${esc(W.schritte.find((r) => r.bezug).bezug)}.</p>` : ""}
-      ${gleich.length ? `<p class="hint"><b>Gleiche Einheit früher:</b> ${gleich.slice(0, 4).map((g) => `${c.dateCH(g.date)}: ${g.text}`).join(" · ")}</p>` : ""}`;
+      ${gleich.length ? `<p class="hint"><b>Gleiche Einheit früher:</b> ${gleich.slice(0, 4).map((g) => `${c.dateCH(g.date)}: ${g.text}`).join(" · ")}</p>` : ""}</details>`;
   }
 })();

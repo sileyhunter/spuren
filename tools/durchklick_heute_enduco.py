@@ -29,7 +29,7 @@ SPUR = """([mitZiel]) => {
   const pts = []; for (let i = 0; i <= 60; i++) { const t = (i / 60) * 2 * Math.PI; pts.push([8.0 + 0.012 * Math.cos(t), 47.0 + 0.007 * Math.sin(t)]); }
   a.poly = window.TR.polyEncode(pts, 5);
   if (!window.__wk0) window.__wk0 = { hatte: Object.prototype.hasOwnProperty.call(a, 'wk'), wk: a.wk };
-  if (mitZiel) { a.wk = Object.assign({}, a.wk || {}, { im_ziel: 60, schritte: (a.wk && a.wk.schritte) || [] }); }
+  if (mitZiel) { a.wk = Object.assign({}, a.wk || {}, { im_ziel: 60, plan_s: 1000, schritte: [{ typ: 'intervall', plan_s: 1000, ist_s: 1000, im_ziel: 60 }] }); }
   else if (window.__wk0.hatte) { a.wk = window.__wk0.wk; } else { delete a.wk; }
   window.V6H.zeichnen();
   return true;

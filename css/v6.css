@@ -4012,3 +4012,15 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .wa-mehr > summary svg { transition: transform .15s; } .wa-mehr[open] > summary svg { transform: rotate(90deg); }
 .wa-mehr > summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
 .wa-mehr > ul { margin-bottom: 8px; }
+/* V9.99.137 score-farbe-1.0: Score grün ab 70 %, gelb 40–69 %, grau darunter (nie rot); Tabelle hinter «Details» */
+.ek-e .v7-erledigt[data-score="gut"], .ex-chip.ex-score[data-score="gut"] { color: var(--ok-text); }
+.ek-e .v7-erledigt[data-score="mittel"], .ex-chip.ex-score[data-score="mittel"] { color: var(--warn-text); }
+.ek-e .v7-erledigt[data-score="tief"], .ex-chip.ex-score[data-score="tief"] { color: var(--muted); }
+.ex-chip.ex-score { position: relative; display: inline-flex; align-items: center; gap: 4px; border: 0; font-family: var(--f-body); font-weight: 700; cursor: pointer; }
+.ex-chip.ex-score::after { content: ""; position: absolute; left: 0; right: 0; top: -9px; bottom: -9px; }
+.ex-chip.ex-score:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.ex-score-i { margin: 8px 0 0; }
+.ex-score-mehr > summary { list-style: none; display: flex; align-items: center; gap: 4px; min-height: 44px; color: var(--muted); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.ex-score-mehr > summary::-webkit-details-marker { display: none; }
+.ex-score-mehr > summary svg { transition: transform .15s; } .ex-score-mehr[open] > summary svg { transform: rotate(90deg); }
+.ex-score-mehr > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 8px; }

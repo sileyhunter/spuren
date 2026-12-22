@@ -113,7 +113,7 @@
     if (isNum(a.tss) && a.tss > 0) z.push(`${Math.round(a.tss)} TL`);
     const tag = a.date && window.V78 && window.V78.tagText ? window.V78.tagText(a.date).replace(/^(\p{L}{2})\p{L}*,/u, "$1.,") : "", wann = [tag, /^\d{1,2}:\d{2}$/.test(a.start || "") ? a.start : ""].filter(Boolean).join(" ");
     const sc = a.wk && AN() && AN().wkScore ? AN().wkScore(a.wk) : null, pct = sc ? sc.score : null;               // score-ziel-1.0: Anteil der GEPLANTEN Zeit im Ziel, nicht nur des gemachten Teils
-    const chip = pct != null ? `<span class="v7-erledigt ek-ziel" title="Anteil der geplanten Zeit, die im Zielbereich lag" aria-label="erledigt, ${pct} Prozent der geplanten Zeit im Zielbereich">${pct} % ${W.icon("haken", 14)}</span>`
+    const chip = pct != null ? `<span class="v7-erledigt ek-ziel" data-score="${AN().scoreStufe(pct)}" title="Anteil der geplanten Zeit, die im Zielbereich lag" aria-label="erledigt, ${pct} Prozent der geplanten Zeit im Zielbereich">${pct} % ${W.icon("haken", 14)}</span>`
       : `<span class="v7-erledigt">erledigt ${W.icon("haken", 14)}</span>`;
     let passt = "";
     if (plan) { const pr = M.profil(plan); passt = `<div class="ek-passt"><div><b>${esc(plan.titel)}</b><small>Passt zu deinem Plan · Mein Plan</small></div>${pr.balken.length ? bild(plan, a.date, pr, { h: 22, label: "Ablauf der geplanten Einheit" }) : ""}</div>`; }

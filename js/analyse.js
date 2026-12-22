@@ -10,7 +10,7 @@
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : (typeof window !== "undefined" ? window : globalThis).ZEIT;   // V9.29.0 zeitformat-1.0
   const AN = {};
-  AN.VERSIONS = { score: "score-ziel-1.0", explorer: "explorer-1.0", intervalle: "intervalle-1.0", plan: "plan-1.0", ermuedung: "ermuedung-1.0", rpe: "rpe-1.0", energie: "energie-1.0", saison: "saison-1.2", laktat_hf: "laktat-hf-1.0" };
+  AN.VERSIONS = { score: "score-ziel-1.0", score_farbe: "score-farbe-1.0", explorer: "explorer-1.0", intervalle: "intervalle-1.0", plan: "plan-1.0", ermuedung: "ermuedung-1.0", rpe: "rpe-1.0", energie: "energie-1.0", saison: "saison-1.2", laktat_hf: "laktat-hf-1.0" };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const mean = (a) => { let s = 0, n = 0; for (const x of a) if (isNum(x)) { s += x; n++; } return n ? s / n : null; };
   const maxOf = (a) => { let m = null; for (const x of a) if (isNum(x) && (m == null || x > m)) m = x; return m; };
@@ -209,6 +209,8 @@
     }
     return { score: Math.min(100, Math.round((100 * ziel) / W.plan_s)), ziel_s: Math.round(ziel), plan_s: W.plan_s, ist_s: Math.round(ist), abgebrochen: ist < 0.9 * W.plan_s };
   };
+  /** V9.99.137 score-farbe-1.0: Farbstufe des Scores für die Anzeige – ab 70 «gut» (grün), 40–69 «mittel» (gelb), darunter «tief» (grau, nie rot: ein tiefer Wert ist kein Fehler). Reine Anzeige, keine Rechenregel liest sie. */
+  AN.scoreStufe = (s) => (typeof s === "number" && isFinite(s) ? (s >= 70 ? "gut" : s >= 40 ? "mittel" : "tief") : null);
   AN.gleicheEinheiten = function (acts, a) {
     const norm = (x) => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
     if (!a || !a.wk || !a.wk.name) return [];
