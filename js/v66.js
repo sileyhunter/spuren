@@ -718,6 +718,23 @@
    * eigenen Tag stand); geht das nicht, bleibt es und die Woche meldet es.
    */
   V66.verteilen = function (tage, verf, opt) {
+    const r = verteilenKern(tage, verf, opt);
+    /* V9.99.131 wochenwunsch-1.0 (Silas 20.12.2026: «nur donnerstags schwimmen»): Darf eine Sportart nur an bestimmten Tagen stehen und hat sie dort keinen Platz bekommen, weil andere Einheiten schon da waren
+       (z. B. «Rad nur am Di», dort steht ein harter Lauf), rechnet die Seite nochmals und setzt zuerst eine Einheit dieser Sportart auf einen ihrer Tage; die anderen weichen nach den üblichen Regeln aus.
+       Nur, wenn die Sportart sonst in der ganzen Woche fehlte. */
+    if (!verf || (opt && opt.zuerst) || !r || !Array.isArray(r.tage)) return r;
+    const heute = (opt && opt.heute) || "", fehlt = V66.VF_SPORT.filter((sp) => {
+      const da = (L) => (L || []).some((e) => e && e.sport === sp && !istEigen(e) && !istOrtsfest(e) && e.art !== "koppel");
+      if (!tage.some((t) => !t.fest && da(t.einheiten)) && !da(((opt && opt.extra) || []).map((x) => x.e))) return false;      // nichts vorgesehen
+      if (r.tage.some((t) => (t.einheiten || []).some((e) => e.sport === sp))) return false;                                   // steht schon
+      const V = tage.map((t) => ({ t, v: verf(t.date) }));
+      return V.some(({ v }) => v && Array.isArray(v.sport) && !v.sport.includes(sp)) && V.some(({ t, v }) => !t.fest && !t.rennen && t.date >= heute && !(v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.includes(sp)))));
+    });
+    if (!fehlt.length) return r;
+    const r2 = verteilenKern(tage, verf, Object.assign({}, opt, { zuerst: fehlt }));
+    return fehlt.some((sp) => r2.tage.some((t) => (t.einheiten || []).some((e) => e.sport === sp))) ? r2 : r;
+  };
+  function verteilenKern(tage, verf, opt) {
     opt = opt || {};
     const P = { verschoben: [], gekuerzt: [], weg: [], hinweise: [], zweiHart: [], zusammen: [], dritte: [], tausch: [], umfeld: [] };
     const T = (tage || []).map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).slice() }));
@@ -948,6 +965,21 @@
       }
     };
     const kurz = (p, i, grenze) => { const lim = isNum(grenze) ? grenze : rest(i), n = kuerzer(p.e, Math.min(p.e.dauer, lim), opt.o || {}); if (n && ORD.has(p.e)) ORD.set(n, ORD.get(p.e)); return n && n.dauer < p.e.dauer && n.dauer <= lim ? n : null; };
+    // wochenwunsch-1.0: eine Einheit einer Sportart mit wenigen erlaubten Tagen zuerst (nur im zweiten Durchgang, siehe V66.verteilen): die wichtigste, die auf einen dieser Tage passt
+    for (const sp of opt.zuerst || []) {
+      let best = null;
+      for (const p of L) {
+        if (p.e.sport !== sp || istEigen(p.e) || istTest(p.e)) continue;
+        T.forEach((t, i) => {
+          if (t.fest || !erlaubt(i, sp) || aktTag(i) || nachKraft(p.e, i) || regelGrund(i, p.e) || kap(i) === 0) return;
+          if (hart(p.e) && land(p.e) && [i - 1, i + 1].some((j) => !!B(j) && B(j).some((x) => hart(x) && land(x)))) return;      // nie hart neben hart (auch nicht am Montag nach einem harten Sonntag): dann eine lange oder lockere
+          const n = rest(i) >= p.e.dauer ? p.e : rest(i) >= minDauer(p.e) ? kurz(p, i) : null; if (!n) return;
+          const sc = -1000 * PRIO(p.e) + score(p, i) - (p.e.dauer - n.dauer) / 5;
+          if (!best || sc > best.sc) best = { p, i, n, sc };
+        });
+      }
+      if (best) { best.p.grund = "nur an diesem Tag möglich"; setzen(best.p, best.i, best.n, !!best.p.koppel && erlaubt(best.i, "lauf") && rest(best.i) >= best.n.dauer + best.p.koppel.dauer); L.splice(L.indexOf(best.p), 1); }
+    }
     // 1. Runde: jede Einheit bleibt an ihrem Tag, wenn die Sportart dort geht und Zeit da ist (wenn nötig gekürzt)
     const offen = [];
     for (const p of L) {
@@ -1503,7 +1535,7 @@
       return Object.assign({}, t, { einheiten: belegt[i], ruhetag: leer, notiz: leer ? (keinT ? "kein Training (Verfügbarkeit)" : t.notiz || null) : null });
     });
     return { tage: out, protokoll: P, geaendert: geaendert || P.hinweise.length > 0 };
-  };
+  }
   /** Meldungen in Worten (für die Hinweise der Woche). */
   /**
    * V9.99.121 gestrichen-sicht-1.0 (Prüfung 21.12.2026, 2.2: «was die Seite streicht, muss man sehen»): was in dieser Woche ENTFÄLLT, nur Schlüssel-, lange, Test- und
@@ -1986,7 +2018,8 @@
       P.laenger.push({ date: T[z.i].date, id: z.e.id, titel: z.e.titel, sport: z.e.sport, uid: z.e.uid || null, von: z.e0.dauer, nach: z.e.dauer });
     // eine zusätzliche lockere Einheit (wie Enduco den Lauf zur Ausfahrt): die längste stösst an ihren Bereich, ≥ 45 min übrig
     const M = Z.minuten || {}, mSum = ["schwimm", "rad", "lauf"].reduce((x, k) => x + (isNum(M[k]) ? M[k] : 0), 0);
-    const reihe = Zs.filter((z) => z && z.rand && !testNah(z.i) && rest(z.i) >= V66.ZIEL.zusatzAb).sort((a, b) => rest(b.i) - rest(a.i) || a.i - b.i);
+    const reihe = Zs.filter((z) => z && z.rand && !testNah(z.i) && rest(z.i) >= V66.ZIEL.zusatzAb && T[z.i].einheiten.filter((e) => e.art !== "koppel").length < V66.TAGESMAX)      // V9.99.131: auch die zusätzliche Einheit ist nie die dritte am Tag (tagesregel-2.0)
+     .sort((a, b) => rest(b.i) - rest(a.i) || a.i - b.i);
     for (const z of reihe) {
       if (raum <= 0 || !mSum) break;
       const plan = { schwimm: 0, rad: 0, lauf: 0 };

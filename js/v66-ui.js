@@ -497,7 +497,7 @@
     neuZeichnen();
     return null;
   }
-  M.planen = (mo, opt) => planen(mo, opt);
+  M.planen = async (mo, opt) => { const f = await planen(mo, opt); if (!f && opt && opt.zeigen) ergebnisAnfrage(mo, "woche"); return f; };      // zeigen: danach die Ergebnisliste mit «Verwerfen» (wochenwunsch-1.0)
   /** V9.99.1 status-1.0: nach einem Wechsel des Status (Krank, Verletzt, Trainingspause, wieder Aktiv) die laufende und die späteren gespeicherten Wochen neu rechnen.
    *  Vergangene Tage der laufenden Woche bleiben, wie sie gezeigt wurden (wie bei einer neuen Verfügbarkeit, V7.2); später nicht gespeicherte Wochen folgen von selbst.
    *  → Fehlertext oder null. */
@@ -1687,6 +1687,7 @@
     const ganzVorbei = add(mo, 6) < heute();
     const html = `<div class="blatt-titel"><h2 id="v59-ov-h" tabindex="-1">Woche bearbeiten</h2><p class="sub">KW ${V6().isoWoche(mo)} · ${esc(dkurz(mo))}–${esc(dkurz(add(mo, 6)))}</p></div>
       ${ganzVorbei ? `<p class="hint">Vergangene Wochen nur lesen.</p>` : `<ul class="mp-wahl">
+        ${window.V92UI ? `<li><button type="button" class="mp-zeile" data-mpwunsch><span class="mp-vt"><b>Wünsche für diese Woche</b><small>Welche Sportart an welchem Tag, zum Beispiel nur am Donnerstag schwimmen.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}
         ${window.V92UI ? `<li><button type="button" class="mp-zeile" data-mpwe><span class="mp-vt"><b>Woche einstellen</b><small>Zeiten, Sportarten und Sperren aller Tage in einem Blatt (${esc(window.V92 ? window.V92.VERSIONS.woche : "")}).</small></span>${W.icon("weiter", 18)}</button></li>` : ""}
         <li><button type="button" class="mp-zeile" data-mpwa="anpassen"><span class="mp-vt"><b>Anpassen</b><small>Der nächste zulässige Wochenplan, der trainingsrelevanteste zuerst; deine Zeiten und Sportarten je Tag, gesperrte Tage, eigene Einheiten und Streichungen bleiben.</small></span></button></li>
         <li><button type="button" class="mp-zeile" data-mpwa="neu"><span class="mp-vt"><b>Neu</b><small>Diese Woche ganz zurück: Sperren und deine Tageseinstellungen dieser Woche fallen weg, die Woche geht auf die Grundeinstellung und zeigt den besten Plan. ↶ stellt alles wieder her.</small></span></button></li>
@@ -1701,6 +1702,7 @@
       ${fuss("data-x")}`;
     const ov = V59().blatt("mp-woche", html);
     if (zurueck) ov.querySelectorAll("[data-x]").forEach((b) => (b.onclick = zurueck));
+    const wu = ov.querySelector("[data-mpwunsch]"); if (wu) wu.onclick = () => window.V92UI.wocheEinstellen(mo, { zurueck, ansicht: "sport" });      // wochenwunsch-1.0
     const we = ov.querySelector("[data-mpwe]"); if (we) we.onclick = () => window.V92UI.wocheEinstellen(mo, { zurueck });
     const wg = ov.querySelector("[data-mpwgs]");
     if (wg) wg.onclick = async () => {

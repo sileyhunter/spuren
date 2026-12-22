@@ -55,10 +55,10 @@
       return { date: d, vorbei: d < h, rennen: !!kw.rennen, zustand: V92().zustand(verf, d, t), hand: !!(te && !te.entfernt), gesperrt: !!(t && t.gesperrt), gesperrt0: !!(t && t.gesperrt), einheitGesperrt: !!(t && Array.isArray(t.einheiten) && t.einheiten.some((s) => s && s.gesperrt)),
         min: kein ? 0 : v && isNum(v.min) ? v.min : null, sport: !kein && v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice(), geaendert: false, zurueck: false };
     });
-    const S = { modus: stdM ? "standard" : "woche" };
+    const S = { modus: stdM ? "standard" : "woche", ansicht: opt.ansicht === "sport" ? "sport" : "tag" };
     const nVorbei = zeilen.filter((z) => z.vorbei).length;
     const maxI = (z) => Math.max(STD_MAX, z.min != null ? Math.ceil(z.min / 15) : 0), idx = (z) => (z.min == null ? maxI(z) + 1 : Math.round(z.min / 15));
-    const wert = (z) => (z.min == null ? "offen" : z.min === 0 ? "Kein Training" : V92().dauer(z.min));
+    const wert = (z) => (z.min === 0 || !z.sport.length ? "Kein Training" : z.min == null ? "offen" : V92().dauer(z.min));
     // Zustand des Tages (Silas 22.11.: «gleiche dort ab, wie es dargestellt ist»): gesperrt · von Hand · Standard – so, wie er nach dem Speichern gilt
     const zustandText = (z) => (z.gesperrt || z.einheitGesperrt ? "gesperrt" : z.zurueck || S.modus === "standard" ? "Standard" : z.geaendert || z.hand ? "von Hand" : "Standard");
     const zeile = (z, i) => {
@@ -79,7 +79,7 @@
     const tabsHTML = `<div class="row we-modus" role="tablist" aria-label="Verfügbarkeit">
         <button type="button" class="chip" role="tab" data-wetab="standard" aria-selected="${stdM}" aria-pressed="${stdM}">Standardwoche</button>
         <button type="button" class="chip" role="tab" data-wetab="woche" aria-selected="${!stdM}" aria-pressed="${!stdM}">Einzelne Woche</button></div>
-      <p class="hint we-modustxt">${esc(TAB_TXT[stdM ? "standard" : "woche"])}</p>`;
+      <p class="hint we-modustxt" ${S.ansicht === "sport" ? "hidden" : ""}>${esc(TAB_TXT[stdM ? "standard" : "woche"])}</p>`;
     const kopfHTML = stdM
       ? `<div class="blatt-titel">${W.icon("kalender", 30)}<h2 id="v59-ov-h" tabindex="-1">Trainingsverfügbarkeit</h2>
         <p class="sub">Standard je Wochentag – gilt ab der nächsten Woche.</p></div>`
@@ -89,8 +89,10 @@
           <button type="button" class="we-nb" data-wenav="1" aria-label="Nächste Woche">${W.icon("weiter", 18)}</button></div></div>`;
     const html = `${kopfHTML}
       ${tabsHTML}${!stdM && nVorbei && nVorbei < 7 ? `<p class="hint we-hint">Vergangene Tage sind ausgeblendet.</p>` : !stdM && nVorbei ? `<p class="hint we-hint">Diese Woche ist vorbei – nur lesbar. Mit › stellst du die nächste ein.</p>` : ""}
-      ${stdM ? "" : `<div class="we-bal" data-webal role="group" aria-label="Workout-Dauer gegen Trainingsverfügbarkeit"></div>`}
-      <ul class="we-liste">${zeilen.map((z, i) => ({ z, i })).filter(({ z }) => stdM || !(z.vorbei && !z.rennen) || zeilen.every((x) => x.vorbei && !x.rennen)).map(({ z, i }) => zeile(z, i)).join("")}</ul>
+      <div class="row we-ansicht" role="group" aria-label="Ansicht"><button type="button" class="chip" data-weans="tag" aria-pressed="${S.ansicht === "tag"}">Nach Tag</button><button type="button" class="chip" data-weans="sport" aria-pressed="${S.ansicht === "sport"}">Nach Sportart</button></div>
+      ${stdM ? "" : `<div class="we-bal" ${S.ansicht === "sport" ? "hidden " : ""}data-webal role="group" aria-label="Workout-Dauer gegen Trainingsverfügbarkeit"></div>`}
+      <div class="we-wunsch" data-wewunsch ${S.ansicht === "sport" ? "" : "hidden"}></div>
+      <ul class="we-liste" ${S.ansicht === "sport" ? "hidden" : ""}>${zeilen.map((z, i) => ({ z, i })).filter(({ z }) => stdM || !(z.vorbei && !z.rennen) || zeilen.every((x) => x.vorbei && !x.rennen)).map(({ z, i }) => zeile(z, i)).join("")}</ul>
       ${stdM ? "" : `<button type="button" class="btn klein we-alle" data-wealle hidden>Alle Tage zurücksetzen</button>`}
       <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort.
         ${stdM ? `«Standard» ist deine Zeit für diesen Wochentag; ein Tag, den du von Hand gesetzt hast, geht vor. Gespeichert wird einmal über die nächste Woche (${esc(V66().VERSIONS.umplanen)}), alle späteren Wochen folgen von selbst.`
@@ -111,18 +113,50 @@
         ${zu ? `<p class="hint we-bal-h">Mehr Training geplant als verfügbar – «Anpassen» verteilt es neu.</p>` : ""}`;
     };
     summen();
+    /* V9.99.131 wochenwunsch-1.0: «Nach Sportart» – je Sportart die Tage zum Antippen («nur Do»), «gar nicht»; dieselben Zeilen wie «Nach Tag» */
+    const wunschZeichnen = () => {
+      const box = ov.querySelector("[data-wewunsch]"); if (!box) return;
+      const TK = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], geht = (z) => !z.vorbei && !z.rennen && z.min !== 0;
+      const teil = (sp) => {
+        const Wu = V92().wunschVon(zeilen, sp), nie = !!Wu && !Wu.length, anker = [];
+        if (Wu && !stdM) for (const z of zeilen) if (geht(z) && !Wu.includes(z.date)) for (const x of (E && E.tage && E.tage[z.date] && E.tage[z.date].einheiten) || []) if (V66().istAnker(x)) { const e = V66().einheit(x, K.ctxE || {}); if (e && e.sport === sp) anker.push(`«${e.titel}» am ${V92().kurz(z.date)}`); }
+        const n = stdM ? 0 : K.w.tage.reduce((a, t) => a + (t.date >= h && !t.rennen ? (t.einheiten || []).filter((e) => e.sport === sp && e.art !== "koppel").length : 0), 0);
+        const hin = [];
+        if (anker.length) hin.push(`Von dir gesetzt und bleibt: ${anker.join(", ")}.`);
+        if (Wu && Wu.length && n > Wu.length && sp === "schwimm") hin.push(`Im Plan stehen ${n} Schwimmeinheiten; an einem Tag hat nur eine Platz.`);
+        return `<section class="we-w"><div class="we-w-k"><span class="we-w-i" style="--sp:${spFarbe(sp)}" aria-hidden="true">${W.sportIcon(sp, 19)}</span><b id="we-w-${sp}">${SPW[sp]}</b><em aria-live="polite">${esc(V92().wunschText(Wu, S.modus))}</em></div>
+          <div class="we-w-t" role="group" aria-labelledby="we-w-${sp}">${zeilen.map((z, i) => `<button type="button" data-wew="${sp}" data-wewd="${z.date}" aria-pressed="${!!Wu && Wu.includes(z.date)}" aria-label="${esc(V92().tag(z.date))}" ${geht(z) ? "" : "disabled"}>${TK[i]}</button>`).join("")}</div>
+          <button type="button" class="we-w-nie" data-wewnie="${sp}" aria-pressed="${nie}">${nie ? W.icon("haken", 14) + " " : ""}${stdM ? "Gar nicht" : "Diese Woche nicht"}</button>
+          ${hin.length ? `<p class="hint we-hint">${esc(hin.join(" "))}</p>` : ""}</section>`;
+      };
+      const ohne = V92().wunschOhne(zeilen);
+      box.innerHTML = `<p class="hint we-hint">Tippe den Tag an, an dem du die Sportart machen willst; weitere Tage kommen dazu. Ohne Auswahl wählt die Seite den Tag selbst.</p>${SP.map(teil).join("")}
+        ${ohne.length ? `<p class="warn-t">${esc(ohne.map((d) => V92().kurz(d)).join(", "))}: keine Sportart mehr übrig – dort plant die Seite nichts.</p>` : ""}`;
+      const danach = () => { ov.querySelectorAll("[data-we]").forEach((li) => { const z = zeilen[+li.dataset.we]; if (!z.vorbei && !z.rennen) zeig(li, z); }); };
+      const fokus = (sel) => { const b = box.querySelector(sel); if (b) b.focus({ preventScroll: true }); };
+      box.querySelectorAll("[data-wew]").forEach((b) => (b.onclick = () => { const q = `[data-wew="${b.dataset.wew}"][data-wewd="${b.dataset.wewd}"]`; V92().wunschTipp(zeilen, b.dataset.wew, b.dataset.wewd); fehler(""); danach(); wunschZeichnen(); fokus(q); }));
+      box.querySelectorAll("[data-wewnie]").forEach((b) => (b.onclick = () => { const q = `[data-wewnie="${b.dataset.wewnie}"]`; V92().wunschNie(zeilen, b.dataset.wewnie); fehler(""); danach(); wunschZeichnen(); fokus(q); }));
+    };
+    ov.querySelectorAll("[data-weans]").forEach((b) => (b.onclick = () => {
+      S.ansicht = b.dataset.weans;
+      ov.querySelectorAll("[data-weans]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.weans === S.ansicht)));
+      ov.querySelector(".we-liste").hidden = S.ansicht === "sport"; ov.querySelector("[data-wewunsch]").hidden = S.ansicht !== "sport";
+      ov.querySelectorAll(".we-modustxt, .we-bal").forEach((x) => { x.hidden = S.ansicht === "sport"; });
+      if (S.ansicht === "sport") wunschZeichnen();
+    }));
     const zeig = (li, z) => {
       li.querySelector("[data-wewert]").textContent = wert(z);
       li.classList.toggle("aus", z.min === 0);
       const zs = li.querySelector("[data-wezst]"); if (zs) zs.textContent = zustandText(z);
       li.querySelectorAll("[data-wesp]").forEach((b) => { b.disabled = z.min === 0; b.setAttribute("aria-pressed", String(z.sport.includes(b.dataset.wesp))); });
+      li.classList.toggle("aus", z.min === 0 || !z.sport.length);
       const r = li.querySelector("[data-wer]"); if (r) r.setAttribute("aria-valuetext", wert(z));
       const st = li.querySelector("[data-westd]"); if (st) st.hidden = !(z.hand && S.modus === "woche" && !z.zurueck);
       const lk = li.querySelector("[data-welock]"); if (lk) lk.setAttribute("aria-pressed", String(z.gesperrt));
       summen();
       const al = ov.querySelector("[data-wealle]"); if (al) al.hidden = !ov.querySelector("[data-westd]:not([hidden])");
     };
-    { const al = ov.querySelector("[data-wealle]"); if (al) { al.hidden = !ov.querySelector("[data-westd]:not([hidden])"); al.onclick = () => ov.querySelectorAll("[data-westd]:not([hidden])").forEach((b) => b.click()); } }
+    { const al = ov.querySelector("[data-wealle]"); if (al) { al.hidden = !ov.querySelector("[data-westd]:not([hidden])"); al.onclick = () => { ov.querySelectorAll("[data-westd]:not([hidden])").forEach((b) => b.click()); if (S.ansicht === "sport") wunschZeichnen(); }; } }
     ov.querySelectorAll("[data-we]").forEach((li) => {
       const z = zeilen[+li.dataset.we]; if (z.vorbei || z.rennen) return;
       const r = li.querySelector("[data-wer]");
@@ -141,17 +175,18 @@
       };
     });
     const fehler = (t) => { const p = ov.querySelector("[data-wefehler]"); p.textContent = t || ""; p.hidden = !t; };
+    if (S.ansicht === "sport") wunschZeichnen();
     const weiter = () => (opt.zurueck ? opt.zurueck() : V59().schliessen());
     // Wochenwechsel ‹ › und Reiter: nur ohne ungespeicherte Änderungen (das Blatt wird neu aufgebaut)
     const ungespeichert = () => zeilen.some((z) => z.geaendert || z.zurueck || z.gesperrt !== z.gesperrt0);
     ov.querySelectorAll("[data-wenav]").forEach((b) => (b.onclick = () => {
       if (ungespeichert()) { fehler("Erst speichern oder abbrechen, dann die Woche wechseln."); return; }
-      N.wocheEinstellen(add(mo, 7 * +b.dataset.wenav), { zurueck: opt.zurueck });
+      N.wocheEinstellen(add(mo, 7 * +b.dataset.wenav), { zurueck: opt.zurueck, ansicht: S.ansicht });
     }));
     ov.querySelectorAll("[data-wetab]").forEach((b) => (b.onclick = () => {
       const std = b.dataset.wetab === "standard"; if (std === stdM) return;
       if (ungespeichert()) { fehler("Erst speichern oder abbrechen, dann wechseln."); return; }
-      N.wocheEinstellen(std ? mo : N.startWoche(), { zurueck: opt.zurueck, standard: std });
+      N.wocheEinstellen(std ? mo : N.startWoche(), { zurueck: opt.zurueck, standard: std, ansicht: S.ansicht });
     }));
     ov.querySelector("[data-wez]").onclick = weiter;
     ov.querySelector("[data-weok]").onclick = async (ev) => {
@@ -165,9 +200,10 @@
       const aktionen = stdM ? [] : offen.filter((z) => z.gesperrt !== z.gesperrt0).map((z) => ({ art: z.gesperrt ? "sperren" : "entsperren", date: z.date }));
       if (!vf.length && !aktionen.length) { weiter(); return; }
       ev.currentTarget.disabled = true;
-      const f = await M().planen(mo, { vf, aktionen, grund: "woche" });
-      if (f) { ev.currentTarget.disabled = false; fehler(f); return; }
+      const knopf = ev.currentTarget, f = await M().planen(mo, { vf, aktionen, grund: "woche", zeigen: !stdM && S.ansicht === "sport" });      // wochenwunsch-1.0: danach die Ergebnisliste mit «Verwerfen»
+      if (f) { knopf.disabled = false; fehler(f); return; }
       V59().schliessen();
+      if (!stdM && S.ansicht === "sport") { const B = M().bericht ? M().bericht() : null; if (B && (B.leer || !B.zeilen.length) && V59().meldung) V59().meldung("Gespeichert – an der Woche ändert sich nichts"); }
       if (!imEnt()) M().frageWennNoetig(mo);
     };
   };

@@ -506,6 +506,7 @@ Tests, Eigenes, Gesperrtes) bleibt, wie es ist. Entschieden von Claude nach «ja
 Die lockere Rad-Ausfahrt am Mittwoch (≥ 60 min, nicht in Erholungs- und Taperwochen) hat ihre Hauptstrecke in FatMax (obere Hälfte von Z2); gleiche Dauer, zählt als locker. Id bleibt `rad_locker`, Merkmal `fatmax` (V64.einheit, Spec in v66). Lange Ausfahrt, langer Lauf, Freitags-Lauf bleiben breites Z2. Zahlen kommen nur aus dem aktiven Zonenprofil. Tests `tests/test_v9210.cjs`.
 
 ### Senden sichtbar und Renntempo je Rennklasse (V9.99.120)
+- **Wochenwünsche (V9.99.131, 22.12.2026):** *wochenwunsch-1.0:* nur eine andere Sicht auf die Verfügbarkeit (Sportarten je Tag): kein neues Datenfeld, `tools/merge_daily.py` unverändert. `V66.verteilen` rechnet ein zweites Mal mit `opt.zuerst`, wenn eine eingeschränkte Sportart sonst in der ganzen Woche fehlte.
 - **Intensität ändern (V9.99.130, 22.12.2026):** *intensitaet-aendern-1.0:* `V66.aendern` «wechseln» (gleiche Kennung, gleiche Sportart, Festlegungen bleiben, `statt` merkt sich die Einheit des Vorschlags). `V83.wechsel` rechnet die Folgen und liefert alle Aktionen für einen Schritt
   (ein Bericht, ein «Verwerfen»): 1. Tausch mit der nächsten harten derselben Sportart, 2. nichts Hartes an Land am Nachbartag (Tausch wie beim Coach, sonst locker), 3. Festes bleibt mit Hinweis. Hand-minimal gilt: nur berührte Tage rechnen neu. *uhr-akzeptieren-1.0:* «Akzeptieren»
   im Ergebnisblatt ruft `heuteNachfuehren` (Auftrag «heute»), «Verwerfen» oder Schliessen nicht.

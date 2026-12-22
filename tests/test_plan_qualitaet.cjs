@@ -313,7 +313,8 @@ test("Streutest (hartlang-nie-1.0, kraft-plan-1.3): 100 zufällige Tageswert-Mus
         if (x.schwere !== "fehler") continue;
         const wk = W.find((q) => q.mo === x.woche);
         if (x.regel === "V2" || x.regel === "V4") { Z[x.regel]++; if (bsp.length < 5) bsp.push(`${mitKraft ? "mit" : "ohne"} Kraft, Muster ${m}: ${x.regel} ${x.woche} ${x.text}`); }
-        if (x.regel === "V1") { Z.V1++; if (!(wk.hinweise || []).some((h) => MELDUNG_V1.test(h))) { Z.V1still++; if (bsp.length < 5) bsp.push(`${mitKraft ? "mit" : "ohne"} Kraft, Muster ${m}: V1 ohne Meldung ${x.woche} ${x.text}`); } }
+        if (x.regel === "V1") {                                                         // Sonntag und Montag: die Seite meldet es in der Woche danach («So, Woche davor»)
+          Z.V1++; if (![wk, W[W.indexOf(wk) + 1]].some((q) => q && (q.hinweise || []).some((h) => MELDUNG_V1.test(h)))) { Z.V1still++; if (bsp.length < 5) bsp.push(`${mitKraft ? "mit" : "ohne"} Kraft, Muster ${m}: V1 ohne Meldung ${x.woche} ${x.text}`); } }
       }
       for (const wk of W) for (const h of wk.hinweise || []) {
         if (/locker statt hart \(«.*hartlang-nie-1\.0\)/.test(h)) Z.locker++;

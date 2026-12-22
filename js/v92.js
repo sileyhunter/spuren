@@ -16,7 +16,7 @@
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V92 = { VERSIONS: { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0" } };
+  const V92 = { VERSIONS: { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0", wunsch: "wochenwunsch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const TAG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const KURZ = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -236,6 +236,31 @@
     return e && !e.entfernt ? "hand" : "standard";
   };
   V92.ZUSTAND = { standard: "Standard", hand: "von Hand", gesperrt: "gesperrt" };
+  /* ---------- V9.99.131 wochenwunsch-1.0 (Silas 20.12.2026: «nur donnerstags schwimmen»): Wünsche je Sportart – an welchen Tagen. Dieselben Zeilen wie «Woche einstellen» (Sportarten je Tag), nur von
+     der Sportart her gelesen; gespeichert wird die Verfügbarkeit, darum hält sich alles daran (Planer, Coach, Zeit als Ziel). zeilen = [{ date, vorbei, rennen, min, sport, geaendert, zurueck }] ---------- */
+  const SPORT3 = ["schwimm", "rad", "lauf"], waehlbar = (z) => !z.vorbei && !z.rennen && z.min !== 0;
+  /** Wunsch einer Sportart: null = jeden Tag möglich, [] = gar nicht, sonst die gewählten Tage. Tage ohne Zeit, vergangene und Renntage zählen nicht. */
+  V92.wunschVon = function (zeilen, sp) {
+    const L = zeilen.filter(waehlbar), D = L.filter((z) => z.sport.includes(sp)).map((z) => z.date);
+    return D.length === L.length ? null : D;
+  };
+  const wunschSetzen = (zeilen, sp, an) => { for (const z of zeilen.filter(waehlbar)) { const soll = an(z); if (z.sport.includes(sp) === soll) continue; z.sport = SPORT3.filter((x) => (x === sp ? soll : z.sport.includes(x))); z.geaendert = true; z.zurueck = false; } };
+  /** Tag antippen: ohne Wunsch wird es «nur dieser Tag», sonst kommt er dazu oder fällt weg; fällt der letzte weg, geht wieder jeder Tag. */
+  V92.wunschTipp = function (zeilen, sp, date) {
+    const z = zeilen.find((x) => x.date === date); if (!z || !waehlbar(z)) return;
+    const W = V92.wunschVon(zeilen, sp), neu = W == null ? [date] : W.includes(date) ? W.filter((x) => x !== date) : W.concat([date]);
+    wunschSetzen(zeilen, sp, (x) => !neu.length || neu.includes(x.date));
+  };
+  /** «Gar nicht» an oder aus (aus = wieder jeden Tag). */
+  V92.wunschNie = function (zeilen, sp) { const W = V92.wunschVon(zeilen, sp), aus = !!W && !W.length; wunschSetzen(zeilen, sp, () => aus); };
+  /** Tage, an denen nach den Wünschen keine Sportart mehr übrig ist (dort plant die Seite nichts; die Zeit bleibt eingestellt). */
+  V92.wunschOhne = (zeilen) => zeilen.filter((z) => waehlbar(z) && !z.sport.length).map((z) => z.date);
+  V92.wunschText = function (W, modus) {
+    if (W == null) return "jeden Tag möglich";
+    if (!W.length) return modus === "standard" ? "nie" : "diese Woche nicht";
+    const T = W.slice().sort().map((d) => V92.kurz(d));
+    return `nur ${T.length > 1 ? `${T.slice(0, -1).join(", ")} und ${T[T.length - 1]}` : T[0]}`;
+  };
   /**
    * Einträge aus dem Blatt «Woche einstellen». zeilen = [{ date, min (null = offen, 0 = kein Training), sport (null = alle), zurueck: true }],
    * modus «woche» (nur diese Woche: vf-<Datum>) oder «standard» (jede Woche so: vf-wt-N, dazu die Tageseinträge dieser Woche weg).

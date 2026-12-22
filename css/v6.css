@@ -3959,3 +3959,20 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .mp-folge-l.ruhig li { color: var(--muted); font-size: 0.875rem; }
 .k4-uhr { color: var(--muted); font-size: 0.875rem; margin: 10px 0 0; }
 .k4-uhr[hidden] { display: none; }
+
+/* V9.99.131 wochenwunsch-1.0: «Nach Sportart» – je Sportart die Tage als Pillen */
+.we-ansicht { display: flex; gap: 8px; margin: 10px 0 6px; }
+.we-bal[hidden], .we-modustxt[hidden] { display: none; }
+.we-w { padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+.we-w:last-of-type { border-bottom: 0; }
+.we-w-k { display: grid; grid-template-columns: 24px auto minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 10px; }
+.we-w-k b { font-size: 1rem; }
+.we-w-k em { font-style: normal; font-weight: 600; font-size: 0.875rem; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+.we-w-i { color: var(--sp); display: grid; place-items: center; }
+.we-w-t { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.we-w-t button { min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--fg); font: 600 0.9375rem/1 var(--f-body); cursor: pointer; }
+.we-w-t button[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
+.we-w-t button:disabled { opacity: .35; cursor: default; }
+.we-w-t button:focus-visible, .we-w-nie:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.we-w-nie { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; margin-top: 2px; border: 0; background: none; color: var(--muted); font: 600 0.875rem/1 var(--f-body); cursor: pointer; }
+.we-w-nie[aria-pressed="true"] { color: var(--fg); }

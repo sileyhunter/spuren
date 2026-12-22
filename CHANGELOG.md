@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.131 · 22.12.2026 · Wochenwünsche: welche Sportart an welchem Tag (wochenwunsch-1.0)
+Silas am 20.12.2026: Wochenwünsche wie «nur donnerstags schwimmen».
+- **Ansicht «Nach Sportart» (`js/v92-ui.js`, `js/v92.js` `V92.wunschVon`, `wunschTipp`, `wunschNie`):** *wochenwunsch-1.0:* in «Woche einstellen» je Sportart die Tage als Pillen. Der erste Tipp heisst «nur dieser Tag», weitere kommen dazu, «Diese Woche nicht» lässt sie weg. Gleiche Daten wie «Nach Tag» (Verfügbarkeit), darum halten sich Planer, Coach und «Zeit als Ziel» daran. In der Standardwoche gilt der Wunsch für jede Woche.
+- **Einstieg:** «Woche bearbeiten» → «Wünsche für diese Woche». Nach dem Speichern steht die Ergebnisliste mit «Verwerfen».
+- **Vorrang (`js/v66.js` `V66.verteilen`):** Fände eine Sportart an ihren wenigen Tagen keinen Platz, weil dort schon anderes steht (vorher fiel sie dann ganz weg), setzt die Seite zuerst eine ihrer Einheiten; die anderen weichen nach den üblichen Regeln aus. Nur, wenn die Sportart sonst in der ganzen Woche fehlte.
+- **Nebenbei behoben:** «Zeit als Ziel» konnte eine zusätzliche Einheit als dritte an einen Tag mit zwei Einheiten legen (tagesregel-2.0 gilt jetzt auch dort).
+- **Hilfe:** zwei neue Fragen (Wunschtage, Intensität ändern).
+- **Tests:** `tests/test_wochenwunsch.cjs` (neu, 5 Fälle, vorher rot; jeder Wunsch je Sportart und Tag im Simulator, mit Rückgängig), `tools/durchklick_wochenwunsch.py` (neu, 29 Schritte, 393 und 360 px, dunkel und hell).
+
 ## V9.99.130 · 22.12.2026 · Intensität einer Einheit ändern, auch heute; Löschen heute wirkt auf der Uhr (intensitaet-aendern-1.0, uhr-akzeptieren-1.0)
 Silas am 20.12.2026: Intensität einer heutigen Einheit ändern können, die Woche soll reagieren; Löschen soll sofort wirken.
 - **«Workout bearbeiten» → «Intensität» (`js/v73-ui.js`, `js/v66-ui.js` `V66UI.wechselBlatt`):** *intensitaet-aendern-1.0:* dieselben Blätter wie «Training planen» (Intensität → Workout → Dauer), die jetzige ist mit «Jetzt geplant» bezeichnet, die Dauer bleibt, soweit die neue Vorlage sie zulässt. Uhrzeit, Metrik, Indoor, Bahnlänge und Sperre bleiben. Nicht bei Tests, Schwimmkurs, Koppellauf, Aktivierung und eigenen Aktivitäten.
