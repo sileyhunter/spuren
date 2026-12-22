@@ -1328,6 +1328,10 @@ def main(data_path, new_path, fit_path=None):
     if "planned" in N:
         lo, hi = N.get("planned_range") or [None, None]
         keep = [p for p in D.get("planned", []) if lo and hi and not (lo <= p["date"] <= hi)]
+        # enduco-gesichert-1.0 (V9.99.128, Silas 22.12.2026): von Hand importierte Enduco-Einheiten sind in Garmin gelöscht und fehlen darum im Kalender – für den Planvergleich bleiben sie stehen;
+        # steht dieselbe Einheit doch wieder im Kalender (gleiche Workout-ID am gleichen Tag), gilt die neue Fassung
+        neu = {(p.get("date"), str(p.get("wid"))) for p in N["planned"]}
+        keep += [p for p in D.get("planned", []) if p.get("gesichert") and p not in keep and (p.get("date"), str(p.get("wid"))) not in neu]
         D["planned"] = sorted(keep + N["planned"], key=lambda p: p["date"])
     if isinstance(N.get("workouts_neu"), list):             # V5.7: neue Enduco-Workouts ohne Kalenderdatum (ersetzt die Liste)
         D["workouts_neu"] = N["workouts_neu"][:8]

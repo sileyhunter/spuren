@@ -1928,6 +1928,20 @@ check("kraft-plan-1.1 / verfuegbarkeit-1.1: Python prüft Tag automatisch, mögl
 check("kraft-plan-1.1 / verfuegbarkeit-1.1: gültig automatisch mit möglichen Tagen 1–7 (jeder einmal) oder fest mit Wochentag; lange Einheiten je Sportart 1–7, "
       "leer = keine Vorliebe, vorher erlaubt",
       [x is None for x in _k11_py] == [True, True, False, False, False, False, False, False, True, True, True, True, False, False, False, True, False], str(_k11_py))
+# V9.99.128 enduco-gesichert-1.0 (Silas 22.12.2026: «du kannst die Trainings von enduco importieren auf der Webseite und sie auf Garmin löschen»): ein von Hand importierter Eintrag bleibt für den
+# Planvergleich stehen, auch wenn er in Garmin (und damit im Kalender der nächsten Updates) nicht mehr steht; steht er wieder im Kalender, gilt der neue, nie doppelt
+_EG = {"audit": [], "planned": [{"date": "2026-12-22", "title": "Lauf A", "sport": "lauf", "wid": 11, "quelle": "Enduco über Garmin", "gesichert": True},
+                               {"date": "2026-12-23", "title": "Lauf B", "sport": "lauf", "wid": 12, "quelle": "Enduco über Garmin", "gesichert": True},
+                               {"date": "2026-12-23", "title": "Alt", "sport": "rad", "wid": 13, "quelle": "Enduco über Garmin"},
+                               {"date": "2026-12-01", "title": "Früher", "sport": "rad", "wid": 14, "quelle": "Enduco über Garmin"}]}
+with tempfile.TemporaryDirectory() as _teg:
+    json.dump(_EG, open(os.path.join(_teg, "d.json"), "w"))
+    json.dump({"planned": [{"date": "2026-12-23", "title": "Lauf B neu", "sport": "lauf", "wid": 12}, {"date": "2026-12-24", "title": "Mein Plan", "sport": "rad", "wid": 15}],
+               "planned_range": ["2026-12-22", "2027-01-05"]}, open(os.path.join(_teg, "n.json"), "w"))
+    merge_daily.main(os.path.join(_teg, "d.json"), os.path.join(_teg, "n.json"))
+    _egp = json.load(open(os.path.join(_teg, "d.json")))["planned"]
+check("enduco-gesichert-1.0: importierte Einträge bleiben, neue Fassung gewinnt, andere wie bisher ersetzt",
+      [(p["date"], p["wid"], p["title"]) for p in _egp] == [("2026-12-01", 14, "Früher"), ("2026-12-22", 11, "Lauf A"), ("2026-12-23", 12, "Lauf B neu"), ("2026-12-24", 15, "Mein Plan")], json.dumps(_egp, ensure_ascii=False))
 # V7.7 aktivitaet-plan-1.0: Python prüft Aktivitäten draussen wie die Seite (V77.pruefen) und spielt sie ein (ältere Fassung nie)
 _AK = {"id": "ak-2026-12-05", "date": "2026-12-05", "art": "skitour", "min": 300, "zone": "z2", "geaendert": "2026-11-18T07:00:00.000Z"}
 _AK_FAELLE = [dict(_AK), dict(_AK, min=305), dict(_AK, min=45), dict(_AK, min=615), dict(_AK, zone="z3"), dict(_AK, art="velo"), dict(_AK, id="ak-2026-12-06"),

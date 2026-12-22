@@ -149,6 +149,10 @@
    Höchstens ein Lauf je Nacht, höchstens 10 Löschungen. Sind `offen` (Workouts ohne Schritte) noch nicht fertig, trotzdem aufräumen: es trifft nur,
    was schon gesichert ist. Meldung an Silas nur bei einem Fehler; sonst keine.
 
+   **Enduco von Hand importieren (enduco-gesichert-1.0, 22.12.2026, Silas im Chat):** Einträge in `planned` mit `"gesichert": true` sind auf der Seite gesichert und in Garmin gelöscht. `merge_daily.py` behält
+   sie beim Ersetzen des Zeitraums (für den Planvergleich); nur dieselbe Workout-ID am gleichen Tag aus dem Kalender ersetzt sie. Reihenfolge immer: Schritte und Volltext in die Bibliothek (`enduco_schritte`), pushen,
+   erst dann in Garmin löschen (Liste zeigen, Ja von Silas), danach `bibliothek.py geloescht`.
+
 ### Format `work/new.json`
 ```json
 {
