@@ -132,12 +132,12 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
   await t.test("B3 für die 45 min schlägt der Coach eine Kurzfassung derselben Sportart vor, ohne zwei lange Einheiten auf einen Tag zu legen (tagescoach-1.0)", async () => {
     // Verfügbarkeit gespeichert, ohne «Woche anpassen»: der Coach sieht den Tag zu voll und schlägt die Kurzfassung vor; angenommen bleibt der Sonntag, wie er war
     const sim = await vorlauf(), sa = tag(W3, 5), soD = tag(W3, 6);
-    let soVorher = null;
+    let soVorher = null, langVorher = null;
     // V9.5 zeit-intensitaet-1.0: am Sonntag darf Zeit als Ziel eine zusätzliche lockere Einheit setzen (Rad lag nach dem kurzen Samstag zurück) – das Übrige bleibt
     // V9.92.0 zeit-intensitaet-1.1: mit dem Zeit-Deckel steht eine lockere Einheit vorher kürzer da und darf nach dem knappen Samstag wieder wachsen – darum Sportart und Titel
     const kern = (L) => (L || []).filter((e) => !e.zusatz).map((e) => `${e.sport}:${e.titel}`).join(" | ");
     await sim.tage(W3, 7, {
-      vorher: async (x) => { if (x !== sa) return; soVorher = kern(sim.plan(soD).einheiten); assert.equal(await sim.verfuegbarkeit({ date: sa }, { min: 45, sport: null }), null); },
+      vorher: async (x) => { if (x !== sa) return; soVorher = kern(sim.plan(soD).einheiten); langVorher = sim.plan(soD).einheiten.find((e) => e.art === "lang" && e.sport === "lauf").dauer; assert.equal(await sim.verfuegbarkeit({ date: sa }, { min: 45, sport: null }), null); },
       coach: (d, V) => (d === sa ? V.filter((p) => p.anlass === "zeit" && p.date === sa).map((p) => p.id) : []),
     });
     const s = sim.log.get(sa), so = sim.log.get(soD);
@@ -148,7 +148,7 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
     assert.ok(so.einheiten.filter((e) => e.art === "lang").length <= 1, `Sonntag: ${kurz(so.einheiten)}`);
     assert.equal(kern(sim.plan(soD).einheiten), soVorher, "Sonntag unverändert (ausser einer zusätzlichen lockeren Einheit, V9.5)");
     assert.ok(sim.plan(soD).einheiten.filter((e) => e.zusatz).every((e) => !e.schluessel && e.art === "locker"), "höchstens locker dazu");
-    assert.equal(sim.plan(soD).einheiten.find((e) => e.art === "lang" && e.sport === "lauf").dauer, 80, "der lange Lauf wird nicht länger");
+    assert.equal(sim.plan(soD).einheiten.find((e) => e.art === "lang" && e.sport === "lauf").dauer, langVorher, "der lange Lauf wird nicht länger");
   });
 });
 
@@ -289,7 +289,9 @@ test("E · Mehrere Einheiten ausgelassen", async (t) => {
     for (let i = 1; i <= 3; i++) assert.equal(sim.log.get(tag(W3, i)).absolviert.length, 0);
     for (let i = 4; i < 7; i++) assert.equal(kurz(sim.log.get(tag(W3, i)).einheiten), kurz(kontrolle.log.get(tag(W3, i)).einheiten), tag(W3, i));
     const nW = addDays(W3, 7);
-    assert.ok(sim.wochenMinuten(nW) <= kontrolle.wochenMinuten(nW), `nächste Woche ${sim.wochenMinuten(nW)} gegen ${kontrolle.wochenMinuten(nW)} min`);
+    // erholung-ist-1.0: war die Woche wegen des Ausfalls sehr leicht, entfällt die Erholungswoche danach (höchstens 90 % der normalen Woche) – das ist kein Nachholen
+    const Kn = sim.S.kontext(nW), grenze = !Kn.w.erholung && kontrolle.S.kontext(nW).w.erholung ? Kn.w.stunden * 60 + 20 : 0;
+    assert.ok(sim.wochenMinuten(nW) <= Math.max(grenze, kontrolle.wochenMinuten(nW)), `nächste Woche ${sim.wochenMinuten(nW)} gegen ${kontrolle.wochenMinuten(nW)} min`);
   });
   await t.test("E2 eine von der Ampel gelockerte Schlüsseleinheit wird nur vorgeschlagen, nicht von selbst verschoben (ampel-plan-1.2, tagescoach-1.0)", async () => {
     const doD = tag(W3, 3), ci = (d) => (d === doD ? { schlaf: 3, muede: 5, muskel: 6, stress: 3 } : null);

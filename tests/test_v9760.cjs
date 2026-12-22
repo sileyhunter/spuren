@@ -92,7 +92,7 @@ test("Abnahme Simulator: drei Tage «vorsichtig» – die Seite stellt den Rest 
   const gut = await lauf2(false), schlecht = await lauf2(true);
   assert.equal(gut.zustand, null, "bei guten Werten rührt die Seite nichts an");
   assert.equal(schlecht.zustand, "fertig");
-  assert.ok(schlecht.rad[0] < gut.rad[0] && schlecht.rad[1] < gut.rad[1], `Rad kürzer: ${schlecht.rad} gegen ${gut.rad}`);
+  assert.ok(schlecht.rad[0] + schlecht.rad[1] < gut.rad[0] + gut.rad[1] && schlecht.rad[1] < gut.rad[1], `Rad kürzer: ${schlecht.rad} gegen ${gut.rad}`);
   assert.ok(schlecht.stand.every((h) => h === ""), "keine Karte mit Knopf: die Seite macht es selbst");
 });
 

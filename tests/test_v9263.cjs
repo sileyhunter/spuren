@@ -19,23 +19,24 @@ const vf = (sim, d, min) => sim.win.V66.vfEintrag({ date: d }, { min, sport: nul
 const planen = async (sim, opt) => { const f = await sim.win.V66UI.planen(W3, opt); sim.S.neu(); return f; };
 const anzahl = (sim, id, quelle) => T.reduce((s, d) => s + plan(sim, d).filter((x) => x.id === id && (!quelle || x.quelle === quelle)).length, 0);
 
-/* Samstag frei, Sonntag 5:30 h mit zwei eigenen Einheiten: die lange Ausfahrt des Vorschlags hat nirgends zu drei Vierteln Platz und wird «Grundlage» (105 min). */
+/* Samstag und Sonntag je 2 h: die lange Ausfahrt des Vorschlags hat nirgends zu drei Vierteln Platz und wird «Grundlage» (120 min). (Bis V9.99.141 mit zwei eigenen langen Einheiten am Sonntag; seit
+   lange-tage-1.0 gilt eine eigene lange Ausfahrt statt der des Vorschlags.) */
 async function aufbau() {
   const sim = simulator({ start: START }); await sim.tage(START, 14); sim.S.tag(W3, "07:00");
   const U = sim.win.V66UI;
-  assert.equal(await planen(sim, { vf: [vf(sim, SA, 0), vf(sim, SO, 330)] }), null);
-  assert.equal(await U.aendern(W3, { art: "hinzufuegen", date: SO, einheit: { vorlage: "rad_lang", dauer: 150 } }), null); sim.S.neu();
-  assert.equal(await U.aendern(W3, { art: "hinzufuegen", date: SO, einheit: { vorlage: "lauf_lang", dauer: 75 } }), null); sim.S.neu();
-  const tag = T.find((d) => plan(sim, d).some((x) => x.id === "rad_locker" && x.dauer === 105 && x.quelle === "vorschlag"));
-  assert.ok(tag, "Ausgangslage: eine umbenannte «Grundlage» 105 min steht in der Woche: " + wocheText(sim));
-  return { sim, U, tag, x: plan(sim, tag).find((y) => y.id === "rad_locker" && y.dauer === 105) };
+  assert.equal(await planen(sim, { vf: [vf(sim, SA, 120), vf(sim, SO, 120)] }), null);
+  // eine eigene Einheit, damit die Woche gespeichert ist
+  assert.equal(await U.aendern(W3, { art: "hinzufuegen", date: W3, einheit: { vorlage: "schwimm_locker", dauer: 30 } }), null); sim.S.neu();
+  const tag = T.find((d) => plan(sim, d).some((x) => x.id === "rad_locker" && x.dauer === 120 && x.quelle === "vorschlag"));
+  assert.ok(tag, "Ausgangslage: eine umbenannte «Grundlage» 120 min steht in der Woche: " + wocheText(sim));
+  return { sim, U, tag, x: plan(sim, tag).find((y) => y.id === "rad_locker" && y.dauer === 120) };
 }
 
 test("Ursache 1: die umbenannte Grundlage merkt sich, für welche Einheit des Vorschlags sie steht", async () => {
   const { sim, tag, x } = await aufbau();
   const s = E(sim).tage[tag].einheiten.find((y) => y.uid === x.uid);
   assert.equal(s.statt, "rad_lang", "gespeichert: steht für die lange Ausfahrt des Vorschlags: " + JSON.stringify(s));
-  assert.match(E(sim).verteilung.meldungen.join(" | "), /als «Grundlage» 1h 45m statt/);
+  assert.match(E(sim).verteilung.meldungen.join(" | "), /als «Grundlage» 2h statt/);
 });
 
 test("Löschen wirkt: die umbenannte Grundlage ist weg, keine lange Ausfahrt und keine andere Grundlage als Ersatz, sonst ändert sich nichts", async () => {

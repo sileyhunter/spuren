@@ -65,22 +65,20 @@ const vfE = (sim, d, min) => sim.win.V66.vfEintrag({ date: d }, { min, sport: nu
 async function aufbau() {
   const sim = simulator({ start: START }); await sim.tage(START, 14); sim.S.tag(W3, "07:00");
   const U = sim.win.V66UI;
-  assert.equal(await U.planen(W3, { vf: [vfE(sim, TG[5], 0), vfE(sim, TG[6], 330)] }), null); sim.S.neu();
-  assert.equal(await U.aendern(W3, { art: "hinzufuegen", date: TG[6], einheit: { vorlage: "rad_lang", dauer: 150 } }), null); sim.S.neu();
-  assert.equal(await U.aendern(W3, { art: "hinzufuegen", date: TG[6], einheit: { vorlage: "lauf_lang", dauer: 75 } }), null); sim.S.neu();
+  assert.equal(await U.planen(W3, { vf: [vfE(sim, TG[5], 120), vfE(sim, TG[6], 120)] }), null); sim.S.neu();
   return { sim, U };
 }
 
 test("2.1 Löschen: am Löschtag steht danach nichts Neues, alle anderen Tage bleiben genau, wie sie waren", async () => {
   const { sim, U } = await aufbau();
   const vor = woText(sim);
-  const i = TG.findIndex((d) => planTag(sim, d).some((x) => x.id === "rad_locker" && x.dauer === 105));
-  assert.ok(i >= 0, "Ausgangslage: eine Grundlage 105 min: " + vor.join(" | "));
-  const x = planTag(sim, TG[i]).find((y) => y.id === "rad_locker" && y.dauer === 105);
+  const i = TG.findIndex((d) => planTag(sim, d).some((x) => x.id === "rad_locker" && x.dauer === 120));
+  assert.ok(i >= 0, "Ausgangslage: eine Grundlage 120 min: " + vor.join(" | "));
+  const x = planTag(sim, TG[i]).find((y) => y.id === "rad_locker" && y.dauer === 120);
   assert.equal(await U.aendern(W3, { art: "entfernen", date: TG[i], uid: x.uid }), null); sim.S.neu();
   const nach = woText(sim);
   nach.forEach((t, k) => { if (k !== i) assert.equal(t, vor[k], `Tag ${TG[k]} bleibt: ${vor[k]} → ${t}`); });
-  assert.equal(nach[i], vor[i].split("+").filter((z) => z !== `rad_locker/105`).join("+"), "am Löschtag nur das Gelöschte weniger, nichts Neues: " + nach[i]);
+  assert.equal(nach[i], vor[i].split("+").filter((z) => z !== `rad_locker/120`).join("+"), "am Löschtag nur das Gelöschte weniger, nichts Neues: " + nach[i]);
 });
 
 test("2.1 Dauer ändern: nur der berührte Tag ändert sich", async () => {

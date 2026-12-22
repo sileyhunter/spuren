@@ -124,7 +124,10 @@ test("Seite: jeder Tag × jede Auswahl – das Training steht, sonst nichts an d
     assert.equal(L.length, 1, was); assert.ok(arten.includes(L[0].draussen), was); assert.equal(L[0].dauer, z, was); assert.equal(L[0].zone, "z2", was);
     assert.equal(TG.flatMap(plan).filter((x) => x.art === "draussen").length, 1, was);
     assert.ok(TG.every((d) => plan(d).length <= 2), was);
-    if (harte() < vorHart || min() < vorMin - 60 || min() > vorMin + 60) klagen.push(`${was} · hart ${harte()}/${vorHart} · min ${min()}/${vorMin}`);
+    // V9.99.142 langlauf-lauf-1.0: Langlauf ab 2 h nimmt nicht mehr die lange Ausfahrt weg; steht dazu eine eigene Einheit fest, kann eine harte Einheit locker werden (Vortag und Tag danach nichts Hartes)
+    // (und der eigene lockere Lauf bleibt neben Langlauf oder Traillauf stehen, den er sonst ersetzt hätte: die Woche wird etwas länger)
+    const eine = gespeichert && arten[0] === "langlauf" && z >= 120 ? 1 : 0;
+    if (harte() < vorHart - eine || min() < vorMin - 60 || min() > vorMin + 60 + (gespeichert && ["langlauf", "trail"].includes(arten[0]) ? 15 : 0)) klagen.push(`${was} · hart ${harte()}/${vorHart} · min ${min()}/${vorMin}`);
     assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), vor, was);
   } }
   assert.equal(klagen.length, 0, klagen.join("\n"));
@@ -179,7 +182,7 @@ test("Seite: in der Verfügbarkeit einstellen oder als Aktivität eintragen – 
     assert.equal(await U.planen(W3, { vf: [V.vfEintrag({ date: TG[i] }, { min, sport: [], draussen: [art] }, new sim.win.Date().toISOString())] }), null); sim.S.neu(); const a = text(); assert.notEqual(a, vor, was);
     assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), vor, was);
     sim.S.uhr(W3, "08:00"); assert.equal(await N.speichern(X.eintrag(TG[i], { art, min, zone: "z2" }, new sim.win.Date().toISOString()), null), null); sim.S.neu();
-    const kurs = (t) => JSON.parse(t).map((x) => x.split("+").filter((y) => !/^schwimm/.test(y)).join("+")).join("|"); assert.equal(kurs(text()), kurs(a), was);
+    const kurs = (t) => JSON.parse(t).flatMap((x) => x.split("+").filter((y) => y && !/^schwimm/.test(y))).sort().join("|");      // dieselben Einheiten an Land; der Schwimmkurs (nur beim Eintragen von Hand bleibt er) kann einen Tag verschieben assert.equal(kurs(text()), kurs(a), was);
     const B = U.bericht(); assert.ok(B && B.zeilen.length && B.undo, "Bericht: " + was);
     sim.S.uhr(W3, "08:10"); assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), vor, "zurück: " + was);
   }

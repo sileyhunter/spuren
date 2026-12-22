@@ -71,7 +71,7 @@ def main():
                 if art == "langlauf":
                     s.locator("#v59-ov [data-akzone='z4']").click()
                     s.wait_for_timeout(120)
-                    pruefe(f"{wo} langlauf Schwelle: Blöcke ohne «bergauf», ersetzt eine harte Radeinheit", "× 8 min, dazwischen" in s.locator("#v59-ov").inner_text() and "harte Radeinheit" in s.locator("#v59-ov").inner_text(), s.locator("#v59-ov").inner_text()[:400])
+                    pruefe(f"{wo} langlauf Schwelle: Blöcke ohne «bergauf», ersetzt eine harte Laufeinheit", "× 8 min, dazwischen" in s.locator("#v59-ov").inner_text() and "harte Laufeinheit" in s.locator("#v59-ov").inner_text(), s.locator("#v59-ov").inner_text()[:400])
             s.evaluate("(d) => window.V77UI.blatt(d, 'trail')", ds)
             ov = s.locator("#v59-ov")
             t, L = ov.text_content(), s.evaluate(BREIT)      # der Hinweis steckt hinter «i»

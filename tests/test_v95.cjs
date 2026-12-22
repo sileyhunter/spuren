@@ -168,7 +168,7 @@ test("Zeit als Ziel: zusätzliche lockere Einheit nur, wenn die längste an ihre
   assert.equal(mi[1].id, "rad_locker", "Rad lag am weitesten hinter seinem Anteil");
   assert.ok(mi[1].zusatz && !V66.hart(mi[1]));
   assert.ok(summe(mi) <= 200);
-  assert.match(V66.zielText("zusatz", r.protokoll.zusatz[0]), /^Mittwoch: zusätzlich Rad locker .+, die Zeit war da \(Rad lag hinter der Wochenverteilung\)$/);
+  assert.match(V66.zielText("zusatz", r.protokoll.zusatz[0]), /^Mittwoch: zusätzlich Rad locker .+, die Zeit war da$/);
   // weniger als 45 min übrig: keine zusätzliche Einheit
   const r2 = V66.zeitZiel(T, verfAus([0, 0, 130, 0, 0, 180, 0]), { tl, tlMax: vor + 100, minuten: { schwimm: 90, rad: 300, lauf: 90 } });
   assert.equal(r2.tage[2].einheiten.length, 1);
@@ -254,7 +254,7 @@ test("Abnahme W4 Verdichten (Simulator): knappe Woche → Bericht nennt die Verd
   const sim = await neu(), U = sim.win.V66UI;
   const start = zeig(sim);
   const ZEIT = K(sim).w0roh.tage[5].einheiten.find((x) => x.id === "rad_lang").dauer - 30;   // V9.21.0: knapp = 30 min unter der geplanten langen Ausfahrt (deren Länge hängt vom Plan der Woche ab)
-  assert.equal(await planen(sim, { vf: [vf(sim, w(5), ZEIT)] }), null);
+  assert.equal(await planen(sim, { vf: [vf(sim, w(5), ZEIT), vf(sim, w(6), 120)] }), null);      // V9.99.142: auch der Sonntag knapp, sonst zieht die lange Ausfahrt auf den Tag mit mehr Zeit
   const sa = plan(sim, w(5)), lang = sa.find((x) => x.id === "rad_lang");
   assert.ok(lang && lang.dicht, zeig(sim));
   assert.ok(summe(sa) <= ZEIT, "nie über die Zeit des Tages");
@@ -270,7 +270,7 @@ test("Abnahme W4 Verdichten (Simulator): knappe Woche → Bericht nennt die Verd
   assert.equal(await U.rueckgaengig(), null); sim.S.neu();
   assert.equal(zeig(sim), start, "↶: Ausgangswoche");
   // wieder knapp, dann «Neu berechnen»: ohne Verdichten und ohne Zeit als Ziel, bis sich die Eingaben ändern
-  assert.equal(await planen(sim, { vf: [vf(sim, w(5), ZEIT)] }), null);
+  assert.equal(await planen(sim, { vf: [vf(sim, w(5), ZEIT), vf(sim, w(6), 120)] }), null);
   assert.equal(zeig(sim), mitDicht, "gleiche Eingaben, gleiche Woche");
   assert.equal(await planen(sim, { aktionen: [{ art: "neuberechnen" }], ohneUmplanen: true }), null);
   assert.ok(!plan(sim, w(5)).some((x) => x.dicht), "nach «Neu berechnen» nicht verdichtet: " + zeig(sim));

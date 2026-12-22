@@ -279,13 +279,13 @@ test("Abnahme 11: heute – eine gesendete Einheit, die nicht mehr im Plan steht
   assert.deepEqual(U.uhrNoch(addDays(h, 1)), [], "nur heute");
 });
 
-test("Abnahme 14: Frage – Di–Fr je 1 h (Sa/So wie üblich): fehlende Zeit und Vorschläge; «Ja» erhöht die Zeit (von Hand), ↶ nimmt Woche und Zeit zurück; «Nein» gilt bis zur nächsten Änderung", async () => {
+test("Abnahme 14: Frage – Di–Fr je 1 h, Sa 2 h, So 1 h 30: fehlende Zeit und Vorschläge; «Ja» erhöht die Zeit (von Hand), ↶ nimmt Woche und Zeit zurück; «Nein» gilt bis zur nächsten Änderung", async () => {
   const sim = await neu(); sim.S.tag(W3, "07:00");
   const U = sim.win.V66UI, T = tageW(W3), sa = T[5], so = T[6];
   const vor = sim.plan(sa).K.verf(sa);
   assert.equal(U.frageDaten(W3), null, "beim blossen Öffnen keine Frage");
   // V9.99.117 tagesregel-2.0: mit höchstens 2 Einheiten je Tag hilft mehr Zeit nur, wo die Zeit fehlt (nicht mehr bei «Mo–Fr 0, Sa/So 3 h»: dort sind die Tage voll)
-  assert.equal(await U.planen(W3, { vf: T.slice(1, 5).map((d) => vf(sim, d, 60)), grund: "woche" }), null); sim.S.neu();
+  assert.equal(await U.planen(W3, { vf: T.slice(1, 5).map((d) => vf(sim, d, 60)).concat(vf(sim, sa, 120), vf(sim, so, 90)), grund: "woche" }), null); sim.S.neu();
   const D = U.frageDaten(W3); assert.ok(D && D.fehlt.min > 0, "es fehlt Last");
   const L = V92.vorschlaege(D.kand, D.fehlt.min, U.probe(W3));
   assert.ok(L.length >= 1, "mindestens ein Vorschlag");

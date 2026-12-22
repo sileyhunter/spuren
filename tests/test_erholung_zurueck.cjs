@@ -54,12 +54,12 @@ test("Seite: Erholungswoche der Ampel steht auch im Wochentitel und im Kalender;
 
 /* ---------------- lang-am-tag-1.0 ---------------- */
 const w0 = () => ({ stunden: 11, tage: [[], [["lauf_vo2_5x3", 50]], [["rad_locker", 85]], [["rad_vo2_4x5", 60]], [["lauf_locker", 45]], [["rad_lang", 180]], [["lauf_lang", 95]]].map((L, i) => ({ date: D(i), ruhetag: !L.length, einheiten: L.map(([a, b]) => EH(a, b)) })) });
-test("Ersatz «locker»: 2 h Langlauf ersetzen zuerst die lockeren Rad-Stunden, die lange Ausfahrt bleibt lang; ohne die Wahl wie bisher zuerst die lange", () => {
-  const ak = (x) => new Map([[D(4), Object.assign(V77.eintrag(D(4), { art: "langlauf", min: 120, zone: "z2" }, "2027-02-07T08:00:00.000Z"), x || {})]]), lang = (w) => Math.max(0, ...w.tage.flatMap((t) => t.einheiten).filter((e) => e.id === "rad_lang").map((e) => e.dauer));
+test("Ersatz «locker»: 2 h Skitour ersetzen zuerst die lockeren Rad-Stunden, die lange Ausfahrt bleibt lang; ohne die Wahl wie bisher zuerst die lange", () => {
+  const ak = (x) => new Map([[D(4), Object.assign(V77.eintrag(D(4), { art: "skitour", min: 120, zone: "z2" }, "2027-02-07T08:00:00.000Z"), x || {})]]), lang = (w) => Math.max(0, ...w.tage.flatMap((t) => t.einheiten).filter((e) => e.id === "rad_lang").map((e) => e.dauer));
   const summe = (w) => w.tage.reduce((n, t) => n + t.einheiten.reduce((m, e) => m + e.dauer, 0), 0), a = V77.einplanen(w0(), ak(), { ctxE: {} }), b = V77.einplanen(w0(), ak({ statt: "locker" }), { ctxE: {} });
   assert.equal(lang(a), 0); assert.ok(lang(b) >= 140, String(lang(b))); assert.ok(Math.abs(summe(a) - summe(b)) <= 10, "gleich viele Stunden");
 });
-test("Langen Lauf kürzen, damit er an einen kürzeren Tag passt: höchstens auf 60 %, nie unter 45 min, mit Hinweis; sonst unverändert", () => {
+test("Langen Lauf kürzen, damit er an einen kürzeren Tag passt: höchstens auf 55 %, nie unter 45 min, mit Hinweis; sonst unverändert", () => {
   const w = V77.laufKuerzen(w0(), 60, {}), l = w.tage[6].einheiten[0]; assert.deepEqual([l.id, l.dauer], ["lauf_lang", 60]); assert.match(w.hinweise.join(" "), /Langer Lauf/);
   for (const m of [40, 50, 95, 120, null]) assert.equal(V77.laufKuerzen(w0(), m, {}).tage[6].einheiten[0].dauer, 95, String(m));
 });

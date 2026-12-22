@@ -185,6 +185,7 @@
       return !!(A && (A.offen || !A.trotzdem) && (A.status === "vorsichtig" || A.status === "krank")); } catch (err) { return false; } })();
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
       aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : E0 && E0.erholung_aus ? "Rückkehr aus der Erholung" : null } : null;   // erholung-zurueck-1.0: nach der Rückkehr nichts verlängern
+    if (ziel && V.LANG && V.LANG[phase]) ziel.langMax = V.LANG[phase].rad;                                    // lange-tage-1.0
     const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
       ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel,
       wetter: window.WP ? window.WP.karte() : null }) : w);                      // V9.78.0 wetter-plan-1.0: Noten der Tage (nur mit Zustimmung, nie in der Demo)
@@ -235,6 +236,7 @@
       if (!AK) return { w, auto: [], akts: [] };
       if (o && o.laufKurz) w = window.V77.laufKuerzen(w, o.laufKurz, ctxE);                // lang-am-tag-1.0
       if (o && o.langAuf) w = window.V77.tauschen(w, o.langAuf);
+      if (o && o.laufAuf) w = window.V77.tauschen(w, o.laufAuf);
       if (o && o.tausch) w = window.V77.tauschen(w, o.tausch);
       const R = verf && window.V77.ausVerfuegbarkeit ? window.V77.ausVerfuegbarkeit(w, verf, AK, Object.assign({ weg: AKweg }, o || {})) : { akts: AK, auto: [], hinweise: [] };
       const x = R.akts.size ? window.V77.einplanen(w, R.akts, { ctxE }) : w;
@@ -243,19 +245,21 @@
     const mitAkt = (w) => mitAktA(w).w;
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
-    const W0 = V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
+    const halten = V.laufHalten ? V.laufHalten(laeufe, mo, h) : null;                        // lauf-halten-1.0
+    const W0 = V.woche({ laufKm: halten ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;
     // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Aktivitäten draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
     // übernimmt die lange Einheit, oder zwei Tage tauschen vorher) und nimmt den, der am wenigsten verliert – drei Runden; nur in Wochen mit einer Aktivität draussen (aus der Verfügbarkeit oder von Hand)
-    if (A0.akts.length && window.V77.varianten && !W0.erholung && !W0.taper && !W0.tage.some((t) => t.rennen && t.rennen.prio !== "C")) {
+    if (AK && window.V77.varianten && !W0.erholung && !W0.taper && !W0.tage.some((t) => t.rennen && t.rennen.prio !== "C")) {
       const belegt = new Set(A0.akts.map((a) => a.date)), geht = (v, sp) => !v.sport || v.sport.includes(sp);          // lang-am-tag-1.0: Tage mit bekannter Zeit, an denen nichts draussen steht
       const zeiten = verf ? W0.tage.filter((t) => !belegt.has(t.date) && !t.rennen).map((t) => ({ date: t.date, v: verf(t.date) })).filter((x) => x.v && isNum(x.v.min) && !window.V66.vfKein(x.v) && !window.V66.vfDraussen(x.v)).map((x) => ({ date: x.date, min: x.v.min, lauf: geht(x.v, "lauf"), rad: geht(x.v, "rad") })) : [];
-      let best = window.V77.verlust(W0, X0.v), o0 = null;
-      for (let n = 0; n < 3 && best >= 8; n++) {
+      let best = window.V77.verlust(W0, X0.v, zeiten), o0 = null;
+      const suchen = A0.akts.length > 0 || window.V77.langFehlt(W0, X0.v, zeiten);              // lange-tage-1.0: ohne Aktivität nur, wenn die lange Ausfahrt leidet oder der Tag mit viel Zeit halb leer steht
+      for (let n = 0; suchen && n < 3 && best >= 8; n++) {
         let neu = null;
-        for (const o of window.V77.varianten(W0, X0.v, A0.akts, o0, zeiten)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
+        for (const o of window.V77.varianten(W0, X0.v, A0.akts, o0, zeiten)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v, zeiten); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
         if (!neu) break;
         o0 = neu.o; X0 = neu.X1; akAuto = neu.A1.auto;
       }
@@ -271,9 +275,10 @@
     // V9.5 Zeit als Ziel: Obergrenze = Korridor der Woche (zyklus-1.0: TL ≈ des verteilten Vorschlags + 7,5 %), Wochenverteilung = Minuten je Sportart im Vorschlag
     let basis = basis0, zielK = null;
     if (ziel && !teilweise) {
-      let tlV = 0;                                                            // wie zyklusDaten (js/v78-ui.js): Einheiten ohne TL ≈ zählen nicht mit
-      for (const t of basis0.tage || []) if (!t.rennen) for (const e of t.einheiten || []) if (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen") { const x = tlZ(e); if (isNum(x)) tlV += x; }
-      tlV = Math.round(tlV);
+      // wie zyklusDaten (js/v78-ui.js): Einheiten ohne TL ≈ zählen nicht mit. zeit-nutzen-1.0: gemessen am Vorschlag, bevor beim Verteilen etwas entfiel – sonst sänke die Grenze mit jeder entfallenen Einheit
+      // und die freie Zeit bliebe leer
+      const tlSumme = (L) => { let n = 0; for (const t of L || []) if (!t.rennen) for (const e of t.einheiten || []) if (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen") { const x = tlZ(e); if (isNum(x)) n += x; } return Math.round(n); };
+      const tlV = Math.max(tlSumme(basis0.tage), tlSumme(w0.tage));
       const BR = window.V78 && window.V78.bereich ? window.V78.bereich(tlV) : tlV > 0 ? [Math.round(tlV * 0.925), Math.round(tlV * 1.075)] : null;
       const minuten = { schwimm: 0, rad: 0, lauf: 0 };
       for (const t of w0.tage || []) for (const e of t.einheiten || []) if (minuten[e.sport] != null) minuten[e.sport] += e.dauer || 0;

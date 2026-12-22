@@ -42,7 +42,7 @@ test("Aufbau: Einlaufen, Blöcke mit Pausen, Rest locker – Summe = Dauer, Blö
 });
 
 test("Ersatz: eine harte Aktivität ersetzt genau eine harte Einheit der Sportart – die Zahl der harten Einheiten steigt nicht; Tests und eigene nie", () => {
-  for (const [a, sp] of [["skitour", "rad"], ["langlauf", "rad"], ["trail", "lauf"]]) for (const ds of ["2026-12-01", "2026-12-03", "2026-12-05"]) for (const z of ["z3", "z4", "z5"]) for (const h of [8, 10, 13]) {
+  for (const [a, sp] of [["skitour", "rad"], ["langlauf", "lauf"], ["trail", "lauf"]]) for (const ds of ["2026-12-01", "2026-12-03", "2026-12-05"]) for (const z of ["z3", "z4", "z5"]) for (const h of [8, 10, 13]) {
     const w = W(h), H = w.tage.flatMap((t) => t.einheiten).filter((e) => e.sport === sp && V66.hart(e) && !e.test && e.art !== "test"), x = V77.einplanen(w, V77.liste([ak(ds, a, 90, z)], []), {});
     const H2 = x.tage.flatMap((t) => t.einheiten).filter((e) => e.sport === sp && V66.hart(e) && !e.test && e.art !== "test");
     if (H.length) { assert.equal(H2.length, H.length - 1, `${a} ${ds} ${z} ${h}h`); assert.equal(hartN(x), hartN(w)); assert.match(x.draussen[0].text, /statt der harten Einheit/); }

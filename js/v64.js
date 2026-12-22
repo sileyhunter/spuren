@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { trittfrequenz: "trittfrequenz-1.0", vo2lang: "vo2max-lang-1.0", schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { laufHalten: "lauf-halten-1.0", trittfrequenz: "trittfrequenz-1.0", vo2lang: "vo2max-lang-1.0", schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   /** V9.99.123 schwimmzonen-quelle-1.0: Tempo-Band der Zone i (0 = Z1 … 4 = Z5) aus der einen Quelle SW.cssZonen, «m:ss–m:ss»; null ohne gültigen CSS. */
   const swBand = (css_s, i) => { try { const S = typeof module === "object" && module.exports ? require("./schwimmen.js") : (typeof window !== "undefined" ? window.SW : null), Z = S && isNum(css_s) ? S.cssZonen(css_s) : null; return Z ? `${mmss(Z[i].bis)}–${mmss(Z[i].von)}` : null; } catch (e) { return null; } };
@@ -961,6 +961,20 @@
       if (uebrig >= 15) { gemeldet += r5(uebrig); wenig(`${SA === "rad" ? "Rad" : "Laufen"}: ${ZEIT.min(r5(uebrig))} nicht verteilt (lockere Einheiten höchstens ${ZEIT.min(EZ.locker[1])}, längste Einheit in dieser Phase höchstens ${ZEIT.min(LANG[SA])}${aufbauGekappt ? "; Aufbau-Grenze" : ""})`); }
       if (erh) hinweise.push(SA === "rad" ? "Erholungswoche: eine Schlüsseleinheit (gekürzt), sonst locker" : "Erholungswoche: alle Läufe locker");
     } else {
+    // lauf-halten-1.0 (V9.99.142): die Verteilung 20/50/30 ist ein Richtwert – reichen die Lauf-Minuten nicht für die Kilometer, die du üblicherweise läufst (c.laufKm, V64.laufHalten), bekommt das Laufen
+    // so viel Zeit vom Rad, wie dafür nötig ist (höchstens 40 % der Woche). Vorab gerechnet mit denselben Grenzen wie unten (Dauer je Lauf, Aufbau-Grenze); nicht in Erholung, Taper, Renn- und Krankheitswochen.
+    if (isNum(c.laufKm) && c.laufKm > 0 && !erh && !taper && !rennNah && !c.krank && N.lauf === 3) {
+      const n0 = hinweise.length, g0 = aufbauGekappt, kmE = (id, m) => V64.kmSchaetzung(V64.einheit(id, o(m)), c.skalen), idK = V64.kappen(M.schluessel.lauf, I.lauf), langId0 = M.renntempo ? "lauf_lang_rt" : "lauf_lang", dK = V64.einheit(idK, o(null)).dauer, kp = M.koppel ? (phase === "Wettkampfspezifisch" ? 30 : 20) : 0;
+      const probe = (m) => { let l = clamp(r5(0.25 * m), 30, 60); const L = laufMax(add(woche, 6), langId0, r5(Math.min(Math.max(30, m - dK - l - kp), LANG.lauf))); l = laufMax(add(woche, 4), "lauf_locker", r5(l + clamp(m - dK - l - kp - L, 0, 75 - l)));
+        const k = [kmE(idK, null), kmE(langId0, L), kmE("lauf_locker", l), kp ? kmE("lauf_locker", kp) : 0]; return { min: dK + kp + L + l, km: k.every(isNum) ? k.reduce((x, y) => x + y, 0) : null }; };
+      const p0 = probe(min.lauf); let best = null;
+      if (isNum(p0.km) && p0.km < c.laufKm - 0.5) for (let m = min.lauf + 5; m <= V64.LAUF_HALTEN.max_anteil * H * 60; m += 5) { const p = probe(m); if (p.km > (best ? best.p.km : p0.km) + 0.2) best = { m, p }; if (p.km >= c.laufKm) break; }
+      hinweise.length = n0; aufbauGekappt = g0;
+      if (best && best.p.min - p0.min >= 5) {
+        const plus = r5(best.p.min - p0.min); min.lauf = best.m; min.rad -= plus;
+        hinweise.push(`Laufen ${ZEIT.min(plus)} mehr und Rad so viel weniger: so kommst du auf etwa ${Math.round(best.p.km)} km, nah an deinen üblichen Laufwochen (lauf-halten-1.0)`);
+      }
+    }
     // Rad: Schlüssel (Do), lang (Sa), locker (Mi bei 3 Einheiten)
     const vo2E = M.vo2erhalt && !erh && !taper && !lagerW && !c.krank && !c.ohneVo2 ? V64.vo2Erhalt(woche, phase) : null;       // vo2-erhalt-1.0
     if (vo2E) hinweise.push(`VO2max-Erhalt: diese Woche auf dem Rad ein kurzer VO2max-Reiz statt Tempo – hält die obere Leistungsgrenze, ohne den Umfang zu erhöhen`);
@@ -1297,6 +1311,22 @@
     let ref = null;
     for (const r of laeufe || []) if (r.date >= von && r.date <= (r.geplant ? bisPlan : bis) && (!ref || r.km >= ref.km)) ref = r;
     return ref ? { km: km1(ref.km * 1.1), ref } : null;
+  };
+  /**
+   * lauf-halten-1.0 (Silas 22.12.2026: «die letzten Wochen bin ich ca. 35–45 km gelaufen und das würde ich gerne weiter beibehalten»): Laufkilometer, die eine normale Woche mindestens haben soll.
+   * Üblich = Mittel der stärkeren Hälfte der letzten zehn vollen Wochen vor der Woche von «heute» (Krankheit, Reisen und Erholungswochen drücken es nicht), Ziel = 95 % davon. Nach schwachen Wochen steigt es
+   * sanft: höchstens 30 % über dem Mittel der letzten vier Wochen, je Woche voraus 10 % mehr. Je Lauf gilt weiter die Aufbau-Grenze. Eigene Festlegungen. laeufe = V64.laeufe(...) (geplante zählen nicht).
+   * → { km, ueblich, vier, wochen [km] } oder null (weniger als sechs Wochen mit Läufen oder üblich unter 15 km).
+   */
+  V64.LAUF_HALTEN = { wochen: 10, min_wochen: 6, min_km: 15, anteil: 0.95, sprung: 1.3, je_woche: 1.1, max_anteil: 0.4 };
+  V64.laufHalten = function (laeufe, woche, heute) {
+    const H = V64.LAUF_HALTEN, mo0 = montag(heute || woche), W = [];
+    for (let k = H.wochen; k >= 1; k--) { const von = add(mo0, -7 * k), bis = add(von, 6); W.push((laeufe || []).filter((r) => !r.geplant && r.date >= von && r.date <= bis).reduce((n, r) => n + r.km, 0)); }
+    if (W.filter((x) => x > 0).length < H.min_wochen) return null;
+    const S = W.slice().sort((a, b) => b - a).slice(0, Math.ceil(W.length / 2)), ueblich = S.reduce((n, x) => n + x, 0) / S.length, vier = W.slice(-4).reduce((n, x) => n + x, 0) / 4;
+    if (ueblich < H.min_km) return null;
+    const voraus = Math.max(0, Math.round((T(montag(woche)) - T(mo0)) / 6048e5));
+    return { km: Math.round(Math.min(ueblich * H.anteil, vier * H.sprung * Math.pow(H.je_woche, voraus)) * 10) / 10, ueblich, vier, wochen: W };
   };
   /** Geschätzte Distanz einer vorgeschlagenen Laufeinheit aus dem Zonenprofil (Pace je Abschnitt; Z1 und Trab mit dem langsamen Rand von Z2,
    *  also eher zu viel). Ohne Lauf-Pace-Zonen: null. */

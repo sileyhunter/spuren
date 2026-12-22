@@ -6,7 +6,7 @@
      oder Z2 (Standard Z2), Pulszonen vom Laufen (wie beim Wandern in V6.SKALA). Eintrag «ak-JJJJ-MM-TT» (einer je Tag), über «Direkt speichern».
    - Der Tag gehört der Aktivität: andere Einheiten des Vorschlags ziehen auf andere Tage (V66.verteilen). Ab 2 h am Vortag und am Tag danach keine
      harte Rad- oder Laufeinheit (wie nach dem Krafttraining; passt sie nirgends, wird sie an ihrem Tag locker – gemeldet).
-   - Ersatz: Skitour, Langlauf und Wandern ersetzen Rad-Stunden, Traillauf Lauf-Stunden. Laufen bleibt sonst unberührt: es ist für das Hauptrennen am
+   - Ersatz: Skitour und Wandern ersetzen Rad-Stunden, Traillauf Lauf-Stunden, Langlauf seit V9.99.142 zuerst einen lockeren Lauf, dann lockere Rad-Stunden (langlauf-lauf-1.0). Laufen bleibt sonst unberührt: es ist für das Hauptrennen am
      spezifischsten und sein Aufbau am heikelsten (Aufbau-Check); Skitour ersetzt wie die Rolle Ausdauer an Land ohne Schläge. Z2-Stunden zählen
      ganz, Z1-Stunden halb. Ab 2 h zuerst die lange Einheit der Sportart, dann lockere Einheiten (die nächste zuerst); unter 2 h umgekehrt.
      Schlüsseleinheiten, Tests, eigene und gesperrte Einheiten nie. Was übrig bleibt, kommt dazu (gemeldet) – Skitouren sind auch Freude, kein Abzug.
@@ -38,7 +38,7 @@
   V77.ARTEN = {
     skitour: { titel: "Skitour", sport: "ski", ersetzt: "rad", std: 180, bild: "skitour", akt: (a) => a.sport === "ski" && /skitour/i.test(a.typ || "") },
     wandern: { titel: "Wandern", sport: "wandern", ersetzt: "rad", std: 180, bild: "wandern", akt: (a) => a.sport === "wandern" && !/^gehen$/i.test(a.typ || "") },
-    langlauf: { titel: "Langlauf", sport: "ski", ersetzt: "rad", std: 90, bild: "skitour", akt: (a) => a.sport === "ski" && /langl|cross/i.test(a.typ || "") },
+    langlauf: { titel: "Langlauf", sport: "ski", ersetzt: "lauf", dann: "rad", std: 90, bild: "skitour", akt: (a) => a.sport === "ski" && /langl|cross/i.test(a.typ || "") },
     trail: { titel: "Traillauf", sport: "lauf", ersetzt: "lauf", std: 60, bild: "wandern", akt: (a) => a.sport === "lauf" && /trail/i.test(a.typ || "") },
   };
   V77.MIN = 60; V77.MAX = 600; V77.SCHRITT = 15;
@@ -52,6 +52,10 @@
      Ohne Wahl bleibt es Grundlage in deiner Dauer (aktivitaet-grundlage-1.0). */
   V77.VERSIONS.uhr = "draussen-uhr-1.0";
   V77.VERSIONS.langTag = "lang-am-tag-1.0";
+  /* V9.99.142 langlauf-lauf-1.0 (Silas 22.12.2026: «Langlauf und Trailrun würde ich zu Laufen zählen, Skitouren und Wandern eher Radfahren»): Langlauf ersetzt lockere Läufe, was länger dauert, lockere Rad-Zeit, zuletzt die
+     lange Ausfahrt. Der lange Lauf bleibt, ebenso mindestens zwei echte Läufe: auf der Loipe fehlt der Aufprall, an den sich Sehnen und Knochen nur beim Laufen gewöhnen (eigene Festlegung). */
+  V77.VERSIONS.langlauf = "langlauf-lauf-1.0";
+  V77.LAEUFE_MIN = 2;
   V77.sendbar = (art) => !!(V77.ARTEN[art] && V66.DRAUSSEN_UHR && V66.DRAUSSEN_UHR[art]);
   const WEG = { trail: "Auf der Uhr Traillauf öffnen und das Training starten.", langlauf: "Auf der Uhr Langlauf Freistil öffnen und das Training starten.", wandern: "Auf der Uhr Wandern öffnen und das Training starten.",
     skitour: "Auf der Uhr deine eigene Aktivität «Skitour» öffnen und das Training starten; die eingebaute Skitour kann keine Trainings." };
@@ -128,15 +132,16 @@
       H.sort((x, y) => Math.abs(x.ti - di) - Math.abs(y.ti - di) || y.ti - x.ti);
       if (H.length) { const k = H[0]; k.t.einheiten.splice(k.t.einheiten.indexOf(k.e), 1); if (!k.t.einheiten.length) k.t.ruhetag = true; hartWeg = { titel: k.e.titel, date: k.t.date, dauer: k.e.dauer || 0 }; R = Math.max(0, R - hartWeg.dauer); }
     }
-    const K = [];
+    const K = [], nL = tage.reduce((n, t) => n + (t.einheiten || []).filter((e) => e.sport === "lauf" && e.art !== "koppel").length, 0);
     tage.forEach((t, ti) => (t.einheiten || []).forEach((e) => {
-      if (e.sport !== sp || e.aktivitaet || e.art === "draussen" || hart(e) || e.test || e.art === "test" || e.gesperrt || e.quelle === "eigen" || e.quelle === "bibliothek") return;
+      if ((e.sport !== sp && e.sport !== A.dann) || e.aktivitaet || e.art === "draussen" || hart(e) || e.test || e.art === "test" || e.gesperrt || e.quelle === "eigen" || e.quelle === "bibliothek") return;
       if (e.art === "lang" || e.art === "locker") K.push({ t, ti, e });
     }));
     const naehe = (k) => Math.abs(k.ti - di) * 10 + (k.ti < di ? 1 : 0);          // die nächste zuerst, bei gleichem Abstand der Tag danach
-    const lange = K.filter((k) => k.e.art === "lang").sort((x, y) => y.e.dauer - x.e.dauer || naehe(x) - naehe(y));
-    const lockere = K.filter((k) => k.e.art === "locker").sort((x, y) => naehe(x) - naehe(y));
-    const folge = a.statt !== "locker" && (a.min >= V77.LANG || a.statt === "lang") ? lange.concat(lockere) : lockere.concat(lange);
+    const lange = K.filter((k) => k.e.art === "lang" && (!A.dann || k.e.sport === A.dann)).sort((x, y) => y.e.dauer - x.e.dauer || naehe(x) - naehe(y));
+    let lockere = K.filter((k) => k.e.art === "locker").sort((x, y) => naehe(x) - naehe(y));
+    if (A.dann) lockere = lockere.filter((k) => k.e.sport === sp).slice(0, Math.max(0, nL - V77.LAEUFE_MIN)).concat(lockere.filter((k) => k.e.sport === A.dann));      // langlauf-lauf-1.0
+    const folge = a.statt === "lang" || (a.statt !== "locker" && !A.dann && a.min >= V77.LANG) ? lange.concat(lockere) : lockere.concat(lange);
     for (const k of folge) {
       if (R <= 0) break;
       const e = k.e, d = e.dauer || 0, rest = d - R, i = k.t.einheiten.indexOf(e);
@@ -144,14 +149,14 @@
       const B = V66.bereich(e.id) || { min: d };
       let neu = null;
       if (rest >= B.min) neu = V66.einheit({ vorlage: e.id, dauer: Math.max(B.min, r5(rest)), quelle: "vorschlag" }, ctxE || {});
-      else if (e.art === "lang" && rest >= (V66.bereich(LOCKER_ID[sp]) || { min: Infinity }).min) neu = V66.einheit({ vorlage: LOCKER_ID[sp], dauer: r5(rest), quelle: "vorschlag" }, ctxE || {});
+      else if (e.art === "lang" && rest >= (V66.bereich(LOCKER_ID[e.sport]) || { min: Infinity }).min) neu = V66.einheit({ vorlage: LOCKER_ID[e.sport], dauer: r5(rest), quelle: "vorschlag" }, ctxE || {});
       if (neu) {
         if (e.drinnen && !neu.drinnen) neu.drinnen = e.drinnen;
         delete neu.uid;
         k.t.einheiten[i] = neu; kurz.push({ titel: e.titel, date: k.t.date, von: d, nach: neu.dauer, zu: neu.titel !== e.titel ? neu.titel : null }); R -= d - neu.dauer;
       } else {
         k.t.einheiten.splice(i, 1); weg.push({ titel: e.titel, date: k.t.date, dauer: d }); R -= d;
-        if (e.art === "lang" && sp === "rad") {                                           // der Koppellauf gehört zur langen Ausfahrt
+        if (e.art === "lang" && e.sport === "rad") {                                           // der Koppellauf gehört zur langen Ausfahrt
           const j = k.t.einheiten.findIndex((x) => x.art === "koppel");
           if (j >= 0) { const [x] = k.t.einheiten.splice(j, 1); weg.push({ titel: x.titel, date: k.t.date, dauer: x.dauer, grund: "gehört zur langen Ausfahrt" }); }
         }
@@ -162,13 +167,13 @@
   }
   /** Text zum Ersatz (Hinweis in der Woche und auf der Einheit-Seite). */
   V77.ersatzText = function (a, r) {
-    const A = V77.ARTEN[a.art], sp = A.ersetzt === "rad" ? "Rad" : "Laufen", T = [];
+    const A = V77.ARTEN[a.art], sp = A.dann ? "Laufen und Rad" : A.ersetzt === "rad" ? "Rad" : "Laufen", T = [];
     for (const w of r.weg || []) T.push(`«${w.titel}» ${wtK(w.date)} entfällt`);
     for (const k of r.kurz || []) T.push(`«${k.titel}» ${wtK(k.date)} ${V77.dauerText(k.von)} → ${V77.dauerText(k.nach)}${k.zu ? ` (${k.zu})` : ""}`);
     const kopf = `${A.titel} am ${wtK(a.date)} (${V77.dauerText(a.min)}, ${a.zone.toUpperCase()})`;
     const teil = r.ersetzt > 0 ? `ersetzt ${V77.dauerText(r.ersetzt)} ${sp}${T.length ? ": " + T.join(", ") : ""}` : `ersetzt kein ${sp} (keine lockere oder lange Einheit übrig)`;
     if (r.hartWeg) return `${kopf} steht statt der harten Einheit «${r.hartWeg.titel}» ${wtK(r.hartWeg.date)}${T.length ? `, dazu: ${T.join(", ")}` : ""}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.trail})`;
-    if (V66.DRAUSSEN_HART[a.zone]) return `${kopf} zählt als harte Einheit; keine harte ${sp === "Rad" ? "Rad" : "Lauf"}-Einheit zum Ersetzen, ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.trail})`;
+    if (V66.DRAUSSEN_HART[a.zone]) return `${kopf} zählt als harte Einheit; keine harte ${A.ersetzt === "rad" ? "Rad" : "Lauf"}-Einheit zum Ersetzen, ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.trail})`;
     return `${kopf} ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.aktivitaet})`;
   };
   /**
@@ -262,8 +267,8 @@
     return { akts: alle, auto, hinweise };
   };
   /** lang-am-tag-1.0: der lange Lauf der (unverteilten) Woche höchstens min Minuten, damit er an einen kürzeren Tag passt und der Tag mit viel Zeit der langen Ausfahrt gehört.
-   *  Nur wenn mindestens 60 % und 45 min bleiben (eigene Festlegung); sonst unverändert. */
-  V77.LAUF_KURZ = { anteil: 0.6, min: 45 };
+   *  Nur wenn mindestens 55 % und 45 min bleiben (eigene Festlegung); sonst unverändert. */
+  V77.LAUF_KURZ = { anteil: 0.55, min: 45 };
   const kurzOk = (d, min) => isNum(min) && min < d && min >= V77.LAUF_KURZ.min && min >= V77.LAUF_KURZ.anteil * d, langerLauf = (e) => e.sport === "lauf" && e.art === "lang" && !e.test && !e.gesperrt && e.quelle !== "eigen" && e.quelle !== "bibliothek";
   V77.laufKuerzen = function (w, min, ctxE) {
     const m = isNum(min) ? r5(min) : null, H = [];
@@ -275,18 +280,26 @@
     return H.length ? Object.assign({}, w, { tage, hinweise: (w.hinweise || []).concat(H) }) : w;
   };
   const istHart = (e) => hart(e) || !!e.hart_draussen, land = (e) => e.sport === "rad" || e.sport === "lauf" || e.art === "draussen", alleE = (w) => (w && w.tage ? w.tage : []).flatMap((t) => t.einheiten || []);
-  /* lang-am-tag-1.0: als lange Einheit zählen Skitour, Langlauf und Wandern drei Viertel ihrer Dauer (Ausdauer ja, aber nicht auf dem Rad; eigene Festlegung), ein Traillauf ganz */
-  V77.LANG_ANTEIL = 0.75;
+  /* lang-am-tag-1.0: als lange Rad-Einheit zählen Skitour und Wandern drei Viertel ihrer Dauer, Langlauf die Hälfte (Ausdauer ja, aber nicht auf dem Rad; eigene Festlegung); als langer Lauf nur ein Traillauf */
+  V77.LANG_ANTEIL = { skitour: 0.75, wandern: 0.75, langlauf: 0.5 };
   const langMin = (w, sp) => Math.max(0, ...alleE(w).map((e) => (e.sport === sp && (e.art === "lang" || e.art === "locker") ? e.dauer || 0
-    : e.art === "draussen" && !e.hart_draussen && V77.ARTEN[e.draussen] && V77.ARTEN[e.draussen].ersetzt === sp ? (e.dauer || 0) * (e.draussen === "trail" ? 1 : V77.LANG_ANTEIL) : 0)));
+    : e.art === "draussen" && !e.hart_draussen && V77.ARTEN[e.draussen] ? (e.dauer || 0) * (sp === "lauf" ? (e.draussen === "trail" ? 1 : 0) : V77.LANG_ANTEIL[e.draussen] || 0) : 0)));
   const summe = (w) => alleE(w).reduce((a, e) => a + (land(e) || e.sport === "schwimm" ? e.dauer || 0 : 0), 0);
-  /** Wie viel verliert die verteilte Woche wv gegenüber dem Vorschlag w0? Harte Einheit an Land 100, im Wasser 40, die lange Einheit je Stunde 20, fehlende Stunde 12, zwei harte Tage hintereinander 50. */
-  V77.verlust = function (w0, wv) {
+  /** Wie viel verliert die verteilte Woche wv gegenüber dem Vorschlag w0? Harte Einheit an Land 100, im Wasser 40, die lange Einheit je Stunde 20, fehlende Stunde 12, zwei harte Tage hintereinander 50, lange Ausfahrt und langer Lauf am selben Tag 20, Tag mit viel Zeit halb leer bis 15. */
+  /** lange-tage-1.0: der Tag mit der meisten Zeit (ab 3 h, Rad möglich) steht halb leer – ab 90 min freier Zeit, höchstens 15 Punkte. zeiten wie bei V77.varianten. */
+  V77.ungenutzt = function (wv, zeiten) {
+    const z = (zeiten || []).filter((x) => x && isNum(x.min) && x.rad && x.min >= 180).sort((x, y) => y.min - x.min)[0], t = z && wv && wv.tage ? wv.tage.find((x) => x.date === z.date) : null;
+    return t ? Math.max(0, Math.min(240, z.min - (t.einheiten || []).reduce((n, e) => n + (e.dauer || 0), 0)) - 90) / 10 : 0;
+  };
+  V77.verlust = function (w0, wv, zeiten) {
     if (!w0 || !wv) return 0;
     const n = (w, f) => alleE(w).filter((e) => istHart(e) && f(e)).length, v = wv.verteilung || {};
     return 100 * Math.max(0, n(w0, land) - n(wv, land)) + 40 * Math.max(0, n(w0, (e) => !land(e)) - n(wv, (e) => !land(e))) + ["rad", "lauf"].reduce((a, sp) => a + Math.max(0, langMin(w0, sp) - langMin(wv, sp)) / 3, 0)
-      + Math.max(0, summe(w0) - summe(wv)) / 5 + 50 * ((v.zweiHart || []).length);
+      + Math.max(0, summe(w0) - summe(wv)) / 5 + 50 * ((v.zweiHart || []).length) + V77.ungenutzt(wv, zeiten)
+      + 20 * (wv.tage || []).filter((t) => (t.einheiten || []).filter((e) => e.art === "lang" && (e.sport === "rad" || e.sport === "lauf")).length >= 2).length;
   };
+  /** Lohnt sich die Suche nach Auswegen auch ohne Aktivität draussen? Wenn die lange Ausfahrt beim Verteilen kürzer wurde oder wegfiel oder der Tag mit der meisten Zeit halb leer steht. */
+  V77.langFehlt = (w0, wv, zeiten) => langMin(wv, "rad") < langMin(w0, "rad") - 15 || V77.ungenutzt(wv, zeiten) > 0;
   /** Einheiten an Land zweier Tage tauschen (nur vor dem Verteilen): { a, b } = Daten. */
   V77.tauschen = function (w, x) {
     const fest = (e) => !(e.sport === "rad" || e.sport === "lauf") || e.test || e.art === "test" || e.aktivitaet, A = w.tage.find((t) => t.date === x.a), B = w.tage.find((t) => t.date === x.b); if (!A || !B) return w;
@@ -301,30 +314,38 @@
   V77.varianten = function (w0, wv, akts, opt, zeiten) {
     const out = [], o = opt || {}, T = w0.tage, Zt = (zeiten || []).filter((z) => z && isNum(z.min)), L = (akts || []).filter((a) => a && T.some((t) => t.date === a.date));
     const harte = (w) => alleE(w).filter((e) => (e.sport === "rad" || e.sport === "lauf") && istHart(e)).length;
+    const kuerzer = (lauf) => [...new Set(Zt.filter((z) => z.lauf).map((z) => r5(z.min)))].filter((x) => kurzOk(lauf, x)).sort((x, y) => y - x).slice(0, 2);
     for (const a of L) {
       if (V66.DRAUSSEN_HART[a.zone]) continue;                                        // ein harter Traillauf steht für die harte, nie für die lange Einheit
-      const lang = Math.max(0, ...alleE(w0).filter((e) => e.sport === V77.ARTEN[a.art].ersetzt && e.art === "lang").map((e) => e.dauer || 0));
-      if (a.min < V77.LANG && !(o.statt && o.statt.has(a.date)) && lang && a.min >= 0.6 * lang) out.push(Object.assign({}, o, { statt: new Set([...(o.statt || []), a.date]) }));
+      const A = V77.ARTEN[a.art], lang = Math.max(0, ...alleE(w0).filter((e) => e.sport === (A.dann || A.ersetzt) && e.art === "lang").map((e) => e.dauer || 0));
+      if ((a.min < V77.LANG || A.dann) && !(o.statt && o.statt.has(a.date)) && lang && a.min >= 0.6 * lang) out.push(Object.assign({}, o, { statt: new Set([...(o.statt || []), a.date]) }));
     }
     // lang-am-tag-1.0 (Silas 22.12.2026: «warum haut mir die Seite am Donnerstag, wenn ich schon Zeit habe, keine lange Einheit rein?»): eine Aktivität ab 2 h kann statt der langen Ausfahrt die lockeren
     // Rad-Stunden ersetzen; dazu der lange Lauf so kurz, dass er an einen Tag mit weniger Zeit passt, und die lange Ausfahrt vorab auf den Tag mit der meisten Zeit (langAuf). zeiten = [{ date, min, lauf, rad }]: Tage ohne Aktivität mit deiner Zeit
     // und ob Laufen bzw. Rad dort geht. Ob es sich lohnt, entscheidet der Verlust.
     for (const a of L) {
-      if (V66.DRAUSSEN_HART[a.zone] || a.min < V77.LANG || V77.ARTEN[a.art].ersetzt !== "rad") continue;
-      if (!alleE(w0).some((e) => e.sport === "rad" && e.art === "lang" && e.dauer > a.min * V77.LANG_ANTEIL)) continue;
-      const v = Object.assign({}, o, { locker: new Set([...(o.locker || []), a.date]) }), lauf = Math.max(0, ...alleE(w0).filter(langerLauf).map((e) => e.dauer || 0));
-      if (!(o.locker && o.locker.has(a.date))) out.push(v);
-      if (!o.laufKurz) for (const m of [...new Set(Zt.filter((z) => z.lauf).map((z) => r5(z.min)))].filter((x) => kurzOk(lauf, x)).sort((x, y) => y - x).slice(0, 2)) out.push(Object.assign({}, v, { laufKurz: m }));
+      const anteil = V77.LANG_ANTEIL[a.art], schon = !!V77.ARTEN[a.art].dann || !!(o.locker && o.locker.has(a.date));      // Langlauf nimmt ohnehin zuerst lockere Einheiten
+      if (V66.DRAUSSEN_HART[a.zone] || a.min < V77.LANG || !anteil || (o.statt && o.statt.has(a.date))) continue;
+      if (!alleE(w0).some((e) => e.sport === "rad" && e.art === "lang" && e.dauer > a.min * anteil)) continue;
+      const v = schon ? o : Object.assign({}, o, { locker: new Set([...(o.locker || []), a.date]) }), lauf = Math.max(0, ...alleE(w0).filter(langerLauf).map((e) => e.dauer || 0));
+      if (!schon) out.push(v);
+      if (!o.laufKurz) for (const m of kuerzer(lauf)) out.push(Object.assign({}, v, { laufKurz: m }));
     }
+    if (!L.length && !o.laufKurz) for (const m of kuerzer(Math.max(0, ...alleE(w0).filter(langerLauf).map((e) => e.dauer || 0)))) out.push(Object.assign({}, o, { laufKurz: m }));      // lange-tage-1.0: auch ohne Aktivität
     if (!o.langAuf) {
       const von = T.find((t) => !t.rennen && (t.einheiten || []).some((e) => e.sport === "rad" && e.art === "lang" && !e.test)), z = Zt.filter((x) => x.rad).sort((x, y) => y.min - x.min)[0], hier = von && Zt.find((x) => x.date === von.date);
       if (von && z && z.date !== von.date && z.min >= 120 && (!hier || !hier.rad || hier.min < z.min)) out.push(Object.assign({}, o, { langAuf: { a: von.date, b: z.date } }));
+    }
+    // langer Lauf vorab auf den Tag mit der zweitmeisten Zeit, wenn er sonst mit der langen Ausfahrt am selben Tag landet
+    if (!o.laufAuf && wv && (wv.tage || []).some((t) => (t.einheiten || []).filter((e) => e.art === "lang" && (e.sport === "rad" || e.sport === "lauf")).length >= 2)) {
+      const von = T.find((t) => !t.rennen && (t.einheiten || []).some(langerLauf)), d = von ? Math.max(...von.einheiten.filter(langerLauf).map((e) => e.dauer || 0)) : 0;
+      for (const z of Zt.filter((x) => von && x.lauf && x.date !== von.date && x.min >= d).sort((x, y) => y.min - x.min).slice(0, 3)) out.push(Object.assign({}, o, { laufAuf: { a: von.date, b: z.date } }));
     }
     if (!o.tausch && harte(wv) < harte(w0)) {
       const da = L.map((a) => T.findIndex((t) => t.date === a.date)), nah = (i) => da.some((k) => Math.abs(k - i) <= 1), hL = (i) => T[i] && (T[i].einheiten || []).some((e) => (e.sport === "rad" || e.sport === "lauf") && istHart(e));
       T.forEach((t, i) => { if (!hL(i) || !nah(i)) return; T.forEach((u, j) => { if (j === i || nah(j) || hL(j) || t.rennen || u.rennen) return; if ([j - 1, j + 1].some((k) => k !== i && hL(k))) return; out.push(Object.assign({}, o, { tausch: { a: t.date, b: u.date } })); }); });
     }
-    return out.slice(0, 10);
+    return out.slice(0, 12);
   };
   /** Ersatz für eine gespeicherte Woche (Mein Plan, Listen mit Specs): gleiche Regeln auf die Einheiten des Vorschlags ab heute.
    *  E = Eintrag aus V66 (montag, tage{datum: {einheiten: [spec]}}), heute, ctxE. Verändert E. → Ergebnis wie ersetzen, plus Text. */

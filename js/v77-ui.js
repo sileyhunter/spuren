@@ -53,6 +53,7 @@
   const ersatzText = (art, min, zone) => {
     const A = V77().ARTEN[art], m = V77().ersatzMin({ art, min, zone }), sp = A.ersetzt === "rad" ? "Rad" : "Laufen";
     if (V66().DRAUSSEN_HART[zone]) return `Zählt als harte Einheit und steht für eine harte ${A.ersetzt === "rad" ? "Radeinheit" : "Laufeinheit"} dieser Woche. Am Tag davor und danach kommt nichts Hartes an Land.`;
+    if (A.dann) return `Zählt zum Laufen und ersetzt bis ${V77().dauerText(m)} dieser Woche${zone === "z1" ? " (Z1 zählt halb)" : ""}: zuerst einen lockeren Lauf, dann lockere Rad-Zeit. Der lange Lauf bleibt.`;
     return `Ersetzt bis ${V77().dauerText(m)} ${sp} dieser Woche${zone === "z1" ? " (Z1 zählt halb)" : ""}: ${min >= V77().LANG ? `zuerst die lange ${A.ersetzt === "rad" ? "Ausfahrt" : "Einheit"}, dann lockere` : "zuerst lockere, dann die lange Einheit"}.`;
   };
   const spVarA = (A) => `--sp:var(--sp-${["ski", "wandern", "lauf"].includes(A.sport) ? A.sport : "andere"})`;
