@@ -136,7 +136,7 @@
       stich: "intensitaet aendern einheit haerter lockerer grundlage tempo vo2max heute tauschen optionen", ziele: [{ art: "tab", id: "plan", text: "Plan öffnen" }], kapitel: "coach",
       belegDatei: "js/v73-ui.js", beleg: ["zum Beispiel Grundlage, Tempo oder VO2max"] },
     { id: "krank", chip: "Krank melden", frage: "Ich bin krank oder verletzt – wie sage ich es der Seite?",
-      antwort: "Tippe im Profil auf den Chip «Aktiv ›» und wähle Krank, Verletzt oder Trainingspause. Ab heute plant die Seite dann kein Training; mit «Aktiv» rechnet sie die laufende und die nächsten Wochen neu.",
+      antwort: "Tippe im Profil auf den Chip «Aktiv ›» und wähle Krank, Verletzt oder Trainingspause. Ab heute plant die Seite dann kein Training; mit «Aktiv» rechnet sie die laufende und die nächsten Wochen neu. Bei Fieber oder Magen-Darm im Check-in bietet sie es auf der Startseite selbst an, ebenso «Wieder aktiv», wenn ein Check-in ohne Krankheitszeichen ist.",
       stich: "krank verletzt pause trainingspause status aktiv melden ferien urlaub", ziele: [P("status", "Status ändern")], kapitel: "",
       belegDatei: "js/v75-ui.js", beleg: ["Krank, Verletzt, Trainingspause: ab heute plant die Seite kein Training", "Wählst du wieder «Aktiv», rechnet die Seite die laufende und die nächsten Wochen neu"] },
     { id: "darstellung", frage: "Wie stelle ich hell oder dunkel ein?",

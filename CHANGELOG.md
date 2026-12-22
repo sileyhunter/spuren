@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.139 · 22.12.2026 · Krank: Pause im Voraus, sanfter Einstieg danach (krank-voraus-1.0, rueckkehr-sanft-1.0)
+Rest aus der Plan-Prüfung vom 21.12.2026 (1.1): Nach einem Check-in mit Fieber fiel nur der heutige Tag weg, der Kalender zeigte für morgen weiter die harte Einheit.
+- **«Auch die nächsten Tage pausieren?» (`js/v74.js` `V74.krankFrage`, `js/v74-ui.js` `krankKarte`):** *krank-voraus-1.0:* Karte auf der Startseite bei Fieber oder Magen-Darm, mit den geplanten Einheiten der nächsten drei Tage. «Krank melden» setzt den Status, «Nur heute» lässt alles, wie es ist.
+- **«Wieder gesund?»:** Ist der Status «Krank» und der Check-in ohne Krankheitszeichen, bietet die Seite «Wieder aktiv» an. Von selbst wechselt sie den Status nie.
+- **Ein Weg für den Status (`js/v75-ui.js` `M.statusSetzen`):** Blatt «Status ändern» und Karte nutzen dieselben Rückfragen (gesperrte Einheiten).
+- **Sanfter Einstieg (`V75.sanftTage`, `V66.mitRueckkehr`):** *rueckkehr-sanft-1.0:* nach 3 bis 6 Tagen krank höchstens 45, 45 und 60 min an den ersten Tagen, ab 7 Tagen 30, 45, 45, 60 und 60 min. Vorher standen am ersten Wochenende nach drei Fiebertagen 120 und 95 min in je zwei Einheiten. Ein von Hand gesetzter Tag gilt weiter. Minuten: eigene Festlegung, Grundlage «schrittweise zurück» (Schwellnus u. a. 2022).
+- **Fehler behoben:** Hattest du heute schon trainiert, blieb der Rest des Tages (z. B. der Schwimmkurs am Abend) nach «Krank» im Plan stehen.
+- **Tests:** `tests/test_krank_voraus.cjs` (neu, 8 Fälle, vorher rot), `tools/durchklick_krank_voraus.py` (neu, 31 Schritte, dunkel und hell).
+
 ## V9.99.138 · 22.12.2026 · Bevor etwas wegfällt, macht eine andere Einheit Platz (tausch-vor-streichen-1.0)
 Rest aus der Plan-Prüfung vom 21.12.2026 (1.4, Punkt 408): FatMax, lockerer Lauf und Schwimmen entfielen, während ein Tag nur für Schwimmen leer blieb.
 - **Tausch vor dem Streichen (`js/v66.js` `platzSchaffen`):** *tausch-vor-streichen-1.0:* ganz am Schluss der Verteilung sucht die Seite für jede Einheit, die sonst entfällt, bis zu zwei andere, die auf einen anderen Tag passen. Es gelten alle Regeln wie beim Verschieben (Zeit, Sportart, höchstens 2 Einheiten am Tag, nie drei Schwimmtage, hart und lang nie zusammen, Kraft, Tests). Dazu: nie mehr harte Tage hintereinander als vorher, mindestens ein ganz freier Tag, nichts bis und mit heute, nichts Eigenes oder Gesperrtes.

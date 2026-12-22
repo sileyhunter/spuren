@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -634,6 +634,16 @@
     };
     f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined;
     f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined; f.statusTag = tag; f.status = Object.assign({ art: st.art, ab: st.ab }, geht.length ? { sport: geht.slice() } : null);
+    return f;
+  };
+  /** V9.99.139 rueckkehr-sanft-1.0: an den ersten Tagen nach einer Krankheit (V75.sanftTage) höchstens so viele Minuten; ein von dir gesetzter Tag gilt weiter, weniger Zeit bleibt weniger. */
+  V66.mitRueckkehr = function (verf, L) {
+    if (!Array.isArray(L) || !L.length) return verf;
+    const M = new Map(L.map((x) => [x.date, x.max])), hand = (v) => !!v && (v.art === "tag" || v.quelle === "tag");
+    const f = (d) => { const v = verf ? verf(d) : null; if (!M.has(d) || hand(v) || V66.vfKein(v) || (v && isNum(v.min) && v.min <= M.get(d))) return v; return Object.assign({ sport: null, id: null }, v || {}, { min: M.get(d), quelle: "rueckkehr" }); };
+    const st = verf && verf.statusTag ? verf.statusTag : null;
+    f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined; f.lagerTag = verf && verf.lagerTag ? verf.lagerTag : undefined;
+    f.statusTag = (d) => M.has(d) || (st ? st(d) : false); if (verf && verf.status) f.status = verf.status;
     return f;
   };
   /** V9.99.21 urlaub-1.0 (Silas 10.12.2026: «Urlaub mit Von/Bis»): an Urlaubstagen { von, bis } ist kein Training möglich (Zeit 0, keine Sportart). Ein Tag, den Silas von Hand
@@ -1849,7 +1859,12 @@
       if (!Array.isArray(t.einheiten)) { t.einheiten = fest(d) ? vorschlagGespeichert(d, ctx.vorschlag ? ctx.vorschlag(d) : []) : []; if (d < ctx.heute) t.eingefroren = true; }
     }
     const bau = (s) => { const e = V66.einheit(s, ctx.ctxE || {}); return e ? Object.assign(e, { spec: s }) : null; };
-    const bleibt = tageW.map((d) => (fest(d) ? E.tage[d].einheiten.slice() : E.tage[d].einheiten.filter(istAnkerSpec)));
+    // V9.99.139 krank-voraus-1.0: ab heute krank gemeldet und heute schon etwas gemacht – der Tag ist fest, aber was heute noch offen wäre (z. B. der Schwimmkurs am Abend), entfällt trotzdem.
+    // Es bleiben Eigenes und Gesperrtes und die Sportarten, die heute schon gemacht sind (die Aktivität gehört zu ihrer Einheit).
+    const offenWeg = (d) => { if (d !== ctx.heute || !ctx.heuteFest || festTag(E.tage[d])) return false; const v = verf(d); return !!v && v.quelle === "status" && V66.vfKein(v); };
+    const gemacht = new Set(Array.isArray(ctx.heuteSport) ? ctx.heuteSport : []), sportSpec = (s) => { const x = bau(s); return x ? x.sport : null; };
+    const bleibt = tageW.map((d) => (offenWeg(d) ? E.tage[d].einheiten.filter((s) => istAnkerSpec(s) || gemacht.has(sportSpec(s))) : fest(d) ? E.tage[d].einheiten.slice() : E.tage[d].einheiten.filter(istAnkerSpec)));
+    tageW.forEach((d, i) => { if (offenWeg(d)) E.tage[d].einheiten = bleibt[i].slice(); });
     // Vorschlag der Woche (ab dem Start einer Erholungswoche nach der Ampel deren Einheiten, eigenplan-1.2)
     const erh = E.erholung && E.erholung.ab && typeof ctx.erholung === "function" ? E.erholung.ab : null;
     const rohAm = (d) => (erh && d >= erh ? ctx.erholung(d) : ctx.roh(d)) || [];

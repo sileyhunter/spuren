@@ -18,7 +18,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", nachKrank: "nach-krank-1.0", kraftAmpel: "kraft-ampel-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
+  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", nachKrank: "nach-krank-1.0", krankVoraus: "krank-voraus-1.0", kraftAmpel: "kraft-ampel-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
                                                                         // 1.2 (V8.3): Nachholen nur noch als Vorschlag (Tagescoach, js/v83.js), nie von selbst
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,6 +60,19 @@
     if (!sym.length) return null;
     const L = sym[0], freiAb = B.filter((x) => x.date > L.date && x.date <= d && !zeichen(x).length).map((x) => x.date).sort()[0] || null;
     return { date: L.date, tage: tageZw(L.date, d), schwer: sym.some((x) => zeichen(x).some((z) => V74.SCHWER.includes(z))), frei: !!freiAb, freiAb, zeichen: zeichen(L).slice() };
+  };
+  /** V9.99.139 krank-voraus-1.0 (Rest aus der Plan-Prüfung 21.12.2026, 1.1): bis dahin galt die Pause nur von Tag zu Tag, der Kalender zeigte für morgen weiter die harte Einheit.
+   *  → { art: "melden", seit, liste } – Fieber oder Magen-Darm, noch kein beschwerdefreier Check-in, Status «Aktiv» und in den nächsten Tagen ist etwas geplant: die Seite bietet den Status «Krank» an;
+   *  → { art: "gesund", seit } – Status «Krank» und der Check-in von heute ist ohne Krankheitszeichen: die Seite bietet «Aktiv» an; sonst null. Nur eine Frage, sie ändert nichts.
+   *  o = { heute, status: { art, ab }, befinden, naechste: [{ date, titel, dauer }], nein (Tag, an dem mit Nein geantwortet wurde) } */
+  V74.krankFrage = function (o) {
+    if (!o || !ISO_RE.test(String(o.heute)) || o.nein === o.heute) return null;
+    const art = (o.status && o.status.art) || "aktiv", b = (o.befinden || []).find((x) => x && x.date === o.heute) || null, Z = b && Array.isArray(b.krank) ? b.krank : [];
+    if (art === "krank") return b && !Z.length ? { art: "gesund", seit: o.status.ab || null } : null;
+    if (art !== "aktiv" || !Array.isArray(o.naechste) || !o.naechste.length) return null;
+    if (Z.some((z) => V74.SCHWER.includes(z))) return { art: "melden", seit: o.heute, liste: o.naechste };
+    const ks = V74.krankSeit(o.befinden, o.heute);
+    return ks && ks.schwer && !ks.frei ? { art: "melden", seit: ks.date, liste: o.naechste } : null;
   };
   V74.entscheid = function (r, opt) {
     const o = opt || {}, mw = !!o.morgenwerte;

@@ -81,7 +81,7 @@ test("Oberfläche: Zeile «Urlaub» in den Planeinstellungen, Blatt «Urlaub pla
   for (const t of ["Urlaub planen", "data-ur-neu", "Füg eine Notiz hinzu, wenn du möchtest", 'speichernUnd(ov, i, "pe-urlaub"', "Urlaub entfernt."]) assert.ok(A.includes(t), t);
   assert.match(B, /data-sp="urlaub"/); assert.match(B, /V75UI\.urlaub\(/);
   assert.match(C, /sonne: '<circle/); assert.match(D, /\.sp-k\.urlaub \{ background: var\(--pl-saeule\)/);
-  assert.match(R("js/v64-ui.js"), /window\.V66\.mitUrlaub\(verfS, E75\.urlaub\)/);
+  assert.match(R("js/v64-ui.js"), /window\.V66\.mitUrlaub\(verfK, E75\.urlaub\)/);
   assert.match(R("js/v66-ui.js"), /v\.quelle === "urlaub" \? "Urlaub – kein Training geplant"/);
 });
 

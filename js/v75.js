@@ -567,7 +567,8 @@
    *    Test erst danach;
    *  lang (ab 7 Tagen): Rückkehrwoche, dann eine zweite leichte Woche, in der der Test möglich ist; die Woche danach mit etwas weniger Umfang (Aufbau).
    *  Solange du krank bist, gilt der Test bis in drei Tage als gesperrt (die Rückkehr ist offen). Verpasste Wochen werden nicht nachgeholt. */
-  V75.KRANK = { kurz_bis: 2, mittel_bis: 6, test_kurz_tage: 2, vorlauf_tage: 3, aufbau_faktor: 0.85, folge_wochen: 2, folge_faktor: 0.92, pause_mittel_ab: 7, pause_lang_ab: 14 };
+  V75.KRANK = { kurz_bis: 2, mittel_bis: 6, test_kurz_tage: 2, vorlauf_tage: 3, aufbau_faktor: 0.85, folge_wochen: 2, folge_faktor: 0.92, pause_mittel_ab: 7, pause_lang_ab: 14,
+    sanft: { mittel: [45, 45, 60], lang: [30, 45, 45, 60, 60] } };      // V9.99.139 rueckkehr-sanft-1.0: Minuten an den ersten Tagen nach der Krankheit
   /* V9.99.77 pause-rueckkehr-1.0 (Plan-Qualität, Befund 13.12.2026, Punkt 2): auch nach einer Verletzung oder einer Trainingspause ein sanfter Wiedereinstieg – vorher kam der Plan nach 10 Tagen
    *  Pause fast so lang zurück wie vorher. Gleiche Stufen und gleiche Mechanik wie nach einer Krankheit, nur später: unter 7 Tagen wie bisher (weiter nach Plan), 7–13 Tage = «mittel»
    *  (eine lockere Rückkehrwoche, Test erst danach), ab 14 Tagen = «lang» (zwei lockere Wochen, Test in der zweiten, danach etwas weniger Umfang). Grund: nach rund 1–2 Wochen ohne Training
@@ -597,6 +598,9 @@
     }
     return { aktuell: false, von: z.von, bis: z.bis, tage, art, grund, rueckkehr: r, erholung, aufbau, folge, sperreVon: z.von, sperreBis, testAb: add(sperreBis, 1) };
   };
+  /** V9.99.139 rueckkehr-sanft-1.0: nach einer Krankheit von drei oder mehr Tagen steigen die ersten Tage sanft an (Minuten am Tag, eigene Festlegung nach «stufenweise zurück», IOC-Konsens 2022). Vorher
+   *  standen am ersten Wochenende nach drei Fiebertagen zwei Einheiten am Tag (90 + 30 min). Nicht nach Verletzung oder Pause. → [{ date, max }] */
+  V75.sanftTage = (P) => (P && !P.aktuell && (P.grund || "krank") === "krank" && P.rueckkehr && V75.KRANK.sanft[P.art] ? V75.KRANK.sanft[P.art].map((max, i) => ({ date: add(P.rueckkehr, i), max })) : []);
   /** Was für die Woche mit dem Montag mo gilt: { erholung, aufbau, art, tage, testSperreVon, testSperreBis, testAb, aktuell } oder null. */
   V75.krankWoche = function (P, mo) {
     if (!P) return null;

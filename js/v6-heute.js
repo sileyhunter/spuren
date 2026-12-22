@@ -120,7 +120,7 @@
     const karten = Z ? Z.offen.map((e) => ({ e, erledigt: false })) : E.map((e) => ({ e, erledigt: false }));
     const leer = !A.length && !E.length && !rennen;
     // V7.4 ampel-plan-1.0: Anpassung durch die Ampel (Gründe, ursprüngliche Einheit, «Trotzdem wie geplant») und «Woche anpassen?»
-    let ampel = ""; try { ampel = window.V74UI && X ? window.V74UI.banner(day, X.t) + window.V74UI.erholungKarte(day, X.K) : ""; } catch (e) { console.error(e); }
+    let ampel = ""; try { ampel = window.V74UI && X ? window.V74UI.banner(day, X.t) + (window.V74UI.krankKarte ? window.V74UI.krankKarte(day) : "") + window.V74UI.erholungKarte(day, X.K) : ""; } catch (e) { console.error(e); }
     let nau = ""; try { nau = window.V66UI && window.V66UI.nichtAufUhr && X ? window.V66UI.nichtAufUhr(day, X.t) : ""; } catch (e) { console.error(e); }          // V9.99.120 senden-sichtbar-1.0: gescheitertes Senden gehört auf die Startseite
     let kurs = ""; try { kurs = window.V75UI && window.V75UI.kursFrage && day === heuteISO() ? window.V75UI.kursFrage() : ""; } catch (e) { console.error(e); }          // V9.99.124 kurs-bloecke-1.0: einmalige Frage nach dem letzten Kurstag
     let wetter = ""; try { wetter = window.WP && day === heuteISO() ? window.WP.karteHTML() : ""; } catch (e) { console.error(e); }          // V9.78.0 wetter-plan-1.0: einmalige Frage

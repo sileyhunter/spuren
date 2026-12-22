@@ -232,6 +232,25 @@
       <div class="row aa-knoepfe"><button type="button" class="btn primary" data-aa="erholung">Woche anpassen</button><button type="button" class="btn" data-aa="nein">Nicht jetzt</button></div>
       <p class="warn-t" data-aafehler hidden></p></div>`;
   };
+  /** krank-voraus-1.0: Karte auf der Startseite – «Auch morgen pausieren?» bei Fieber oder Magen-Darm, «Wieder gesund?» bei Status «Krank» und beschwerdefreiem Check-in. Beim Zeichnen ändert sich nichts. */
+  M.krankKarte = function (ds) {
+    if (!bereit() || ds !== heute() || !V74().krankFrage || !window.V75UI || !window.V75UI.statusSetzen) return "";
+    const status = window.V75UI.statusJetzt(), naechste = [], bef = UI().befinden(), nein = lsGet("sf.aa.krank");
+    if (!V74().krankFrage({ heute: ds, status, befinden: bef, naechste: [{}], nein })) return "";          // zuerst die billige Prüfung, dann erst die Wochen
+    if (status.art === "aktiv") for (let i = 1; i <= 3; i++) {                 // was in den nächsten drei Tagen steht (ohne die Ampel-Schicht, die kennt nur heute)
+      const d = V64().addDays(ds, i), K = window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(V64().montag(d)) : null, t = K && (K.wPlan || K.w) ? (K.wPlan || K.w).tage.find((x) => x.date === d) : null;
+      if (t && !t.rennen) for (const e of t.einheiten || []) naechste.push({ date: d, titel: e.titel, dauer: e.dauer });
+    }
+    const F = V74().krankFrage({ heute: ds, status, befinden: bef, naechste, nein });
+    if (!F) return "";
+    const W = V6(), morgen = V64().addDays(ds, 1), karte = (titel, text, liste, nein, ja, art) => `<div class="card aa-banner aa-krankfrage" role="status"><div class="aa-kopf">${W.icon(art === "krank" ? "warm" : "haken", 16)}<b>${titel}</b></div>
+      ${liste}<p class="aa-text">${text}</p>
+      <div class="row aa-knoepfe"><button type="button" class="btn" data-aa="krankwarten">${nein}</button><button type="button" class="btn primary" data-aa="krankja" data-aast="${art}">${ja}</button></div>
+      <p class="warn-t" data-aakf hidden></p></div>`;
+    if (F.art === "gesund") return karte("Wieder gesund?", "Dein Check-in ist ohne Krankheitszeichen. Mit «Wieder aktiv» rechnet die Seite deine Wochen neu und beginnt locker.", "", "Noch nicht", "Wieder aktiv", "aktiv");
+    const L = F.liste.slice(0, 4).map((x) => `<li>${x.date === morgen ? "Morgen" : esc(wt(x.date))}: «${esc(x.titel)}» ${esc(dauer(x.dauer))}</li>`).join("") + (F.liste.length > 4 ? `<li>und ${F.liste.length - 4} weitere</li>` : "");
+    return karte("Auch die nächsten Tage pausieren?", "Mit «Krank melden» plant die Seite kein Training, bis du wieder gesund bist. Sonst entscheidet jeden Tag dein Check-in.", `<ul class="aa-liste">${L}</ul>`, "Nur heute", "Krank melden", "krank");
+  };
   /** Knöpfe im Banner und in der Karte binden. nachher() zeichnet die Ansicht neu (optional). */
   M.binden = function (box, nachher) {
     if (!box) return;
@@ -243,6 +262,13 @@
       b.disabled = true; const f = await M.trotzdem(true); b.disabled = false; if (f) fehler(f); if (nachher) nachher();
     }));
     box.querySelectorAll('[data-aa="pruefen"]').forEach((b) => (b.onclick = () => M.ueberpruefen(heute())));
+    box.querySelectorAll('[data-aa="krankwarten"]').forEach((b) => (b.onclick = () => { lsSet("sf.aa.krank", heute()); neuZeichnen(); if (nachher) nachher(); }));
+    box.querySelectorAll('[data-aa="krankja"]').forEach((b) => (b.onclick = async () => {
+      b.disabled = true; const f = await window.V75UI.statusSetzen(b.dataset.aast); b.disabled = false;
+      if (f !== null && V59() && V59().schliessen) V59().schliessen();            // Rückfrage «Gesperrte Einheiten» abgebrochen oder Speichern gescheitert: Blatt zu, die Karte bleibt
+      if (typeof f === "string") { const p = box.querySelector("[data-aakf]"); if (p) { p.textContent = f; p.hidden = false; } return; }
+      if (f === null) { neuZeichnen(); if (nachher) nachher(); }
+    }));
     box.querySelectorAll('[data-aa="nein"]').forEach((b) => (b.onclick = () => { lsSet("sf.aa.nein", V64().montag(heute())); neuZeichnen(); if (nachher) nachher(); }));
     box.querySelectorAll('[data-aa="erholung"]').forEach((b) => (b.onclick = async () => {
       if (!U66() || !U66().aendern) return;

@@ -167,8 +167,10 @@
     const verfL = !vorbei && E75 && E75.lager && E75.lager.some((l) => l.von <= V.addDays(mo, 6) && l.bis >= mo) && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
     // V9.99.1 status-1.0: Krank, Verletzt, Trainingspause – ab dem gewählten Tag kein Training (Planeinstellungen «pe-status», Profil → Status)
     const verfS = !vorbei && E75 && E75.status && window.V66 && window.V66.mitStatus ? window.V66.mitStatus(verfL, E75.status) : verfL;
+    // V9.99.139 rueckkehr-sanft-1.0: die ersten Tage nach einer Krankheit sind kurz (gilt auch im Trainingslager)
+    const sanft = krankP && P75.sanftTage ? P75.sanftTage(krankP).filter((x) => x.date >= mo && x.date <= V.addDays(mo, 6)) : [], verfK = sanft.length && window.V66 && window.V66.mitRueckkehr ? window.V66.mitRueckkehr(verfS, sanft) : verfS;
     // V9.99.21 urlaub-1.0: an Urlaubstagen (Planeinstellungen «pe-urlaub», Sonderphase → Urlaub) kein Training, ausser du hast den Tag von Hand gesetzt
-    const verf = !vorbei && E75 && E75.urlaub && window.V66 && window.V66.mitUrlaub ? window.V66.mitUrlaub(verfS, E75.urlaub) : verfS;
+    const verf = !vorbei && E75 && E75.urlaub && window.V66 && window.V66.mitUrlaub ? window.V66.mitUrlaub(verfK, E75.urlaub) : verfK;
     // V7.6 kraft-plan-1.1 (js/v76.js): das Krafttraining aus den Planeinstellungen am passenden Tag. Den Tag wählt es an der schon verteilten Woche
     // (so steht jede Einheit an ihrem Tag); passt es dort (V76.passt), bleibt diese Woche, sonst wird mit dem Krafttraining neu verteilt (es belegt seine
     // Zeit, am Tag danach keine harte Einheit an Land). Regel 2 danach (V76.abstimmen). → { roh: unverteilt mit Krafttraining, v: verteilt }
@@ -307,7 +309,8 @@
       });
       return geaendert ? Object.assign({}, x, { hinweise: h }) : x;
     };
-    const wH = krankFest(lagerHinweis && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: [lagerHinweis].concat(wa.hinweise) }) : wa);
+    const wa1 = sanft.length && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: wa.hinweise.concat(`Sanfter Einstieg nach der Krankheit: ${sanft.map((x) => `${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][Math.round((Date.parse(x.date) - Date.parse(mo)) / 864e5)]} höchstens ${x.max} min`).join(", ")}. Mit 10 bis 20 Minuten ganz locker beginnen und spüren, wie es geht. Mehr Zeit setzt du beim Tag selbst.`) }) : wa;
+    const wH = krankFest(lagerHinweis && wa1 && Array.isArray(wa1.hinweise) ? Object.assign({}, wa1, { hinweise: [lagerHinweis].concat(wa1.hinweise) }) : wa1);
     return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
       vorher, vorherDatum, akAuto,                                           // verfuegbarkeit-draussen-1.0: Aktivitäten aus der Verfügbarkeit (Einträge wie V77.eintrag, auto: true)
       rueckkehr: krankW ? { grund: krankW.grund || "krank", erholung: !!krankW.erholung, aufbau: !!krankW.aufbau, folge: !!krankW.folge, aktuell: !!krankW.aktuell } : null,   // rueckkehr-coach-1.0: Woche nach Krankheit, Verletzung oder Pause

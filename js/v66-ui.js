@@ -286,7 +286,8 @@
     const abstimmen = window.V76 && window.V76.abstimmen && K.w0roh && K.w0roh.kraft ? (tage) => { const w = window.V76.abstimmen({ kraft: K.w0roh.kraft, tage, hinweise: [] }, { ctxE: K.ctxE }); return w && w.tage ? w.tage : tage; } : null;
     const rennen = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || {}).rennen || undefined;
     const vorRennen = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || {}).vorRennen || undefined;
-    return { heute: h, montag: mo, vorschlag, roh, rennen, vorRennen, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
+    const heuteSport = heuteFest ? (C.D.activities || []).filter((x) => x && x.date === h).map((x) => (V6() && V6().sportVon ? V6().sportVon(x) : x.sport)) : [];          // krank-voraus-1.0
+    return { heute: h, heuteSport, montag: mo, vorschlag, roh, rennen, vorRennen, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
       vorher: K.vorher || null, vorherDatum: K.vorherDatum || null,                     // V9.2.1 umplanen-1.1: Sonntag davor bindet den Montag
       ziel: K.ziel || null,                                                              // V9.5 zeit-intensitaet-1.0: Verdichten und Zeit als Ziel wie im Vorschlag
       wetter: window.WP ? window.WP.karte() : null,                                      // V9.78.0 wetter-plan-1.0
@@ -783,7 +784,7 @@
     const kein = V66().vfKein(v), dr = V66().vfDraussen(v);                             // verfuegbarkeit-draussen-1.0
     const sp = dr ? [] : v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice();
     const offenI = Math.max(32, v && isNum(v.min) ? Math.ceil(v.min / 15) : 0) + 1, idx = dr ? Math.round(window.V77.verfDauer(window.V77.verfArt(dr, v.min), v.min) / 15) : !v || v.min == null ? offenI : kein ? 0 : Math.round(v.min / 15);
-    const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : v.quelle === "urlaub" ? "Urlaub – kein Training geplant" : v.quelle === "status" ? (Array.isArray(v.statusSport) && v.statusSport.length ? `Verletzt – geplant nur ${v.statusSport.map((x) => ({ schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" }[x])).join(", ")}` : "Status – kein Training geplant") : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
+    const quelle = (!v ? "nicht festgelegt – der Vorschlag plant frei" : v.quelle === "tag" ? "von Hand gesetzt (nur an diesem Tag)" : v.quelle === "urlaub" ? "Urlaub – kein Training geplant" : v.quelle === "rueckkehr" ? "sanfter Einstieg nach der Krankheit" : v.quelle === "status" ? (Array.isArray(v.statusSport) && v.statusSport.length ? `Verletzt – geplant nur ${v.statusSport.map((x) => ({ schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" }[x])).join(", ")}` : "Status – kein Training geplant") : `Standard (wie jeden ${WT_LANG[V66().wtNr(ds) - 1]})`) + (imEnt ? " · im Entwurf" : "");
     const text = idx >= offenI ? "offen" : idx === 0 ? "Kein Training" : W.dauerText(idx * 15 * 60);
     let re = "";
     if (TB_RE && TB_RE.ds === ds) {

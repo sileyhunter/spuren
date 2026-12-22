@@ -223,38 +223,51 @@
       const art = b.dataset.peSt;
       if (art === jetzt.art) { V59().schliessen(); return; }
       ov.querySelectorAll("button").forEach((x) => (x.disabled = true));
-      // V9.99.122 status-sport-1.0 / status-absagen-1.0 (Plan-Prüfung 21.12.2026, 3.3): beim Wechsel auf «Verletzt» zuerst fragen, welche Sportarten noch gehen; auf Krank, Verletzt oder Pause
-      // danach fragen, ob die gesperrten Einheiten ab dann abgesagt werden (sonst bleiben sie mit ihrer Sperre stehen, sperre-hand-1.0). Der Coach fragt immer – nichts davon geschieht von selbst.
-      let sport = null, absagen = [];
-      if (art !== "aktiv") {
-        const ab0 = jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute();
-        if (art === "verletzt") { sport = await frageSport(); if (sport === null) { M.status(zur, zurueck); return; } }
-        const G = (U66() && U66().gesperrteAb ? U66().gesperrteAb(ab0) : []).filter((x) => !(art === "verletzt" && sport && sport.includes(x.sport)));
-        if (G.length) { const j = await frageGesperrt(G); if (j === null) { M.status(zur, zurueck); return; } if (j) absagen = G; }
-        ov.querySelectorAll("button").forEach((x) => (x.disabled = true));
-      }
-      // V9.99.25 krank-rueckkehr-1.0: von «Krank» zurück auf «Aktiv» hält die Seite die Krankheit fest (von = «Krank ab», bis = gestern); daraus folgen die lockere Rückkehrwoche und die Testsperre
-      // V9.99.77 pause-rueckkehr-1.0: ebenso von «Verletzt» oder «Trainingspause» nach mindestens 7 Tagen (mit dem Grund; kürzere Pausen ändern den Plan nicht)
-      const tageAb = jetzt.ab ? Math.round((Date.parse(heute() + "T12:00:00Z") - Date.parse(jetzt.ab + "T12:00:00Z")) / 864e5) : 0, K = V75().KRANK;
-      const krankVon = art === "aktiv" && jetzt.ab && jetzt.ab < heute() && (jetzt.art === "krank" || ((jetzt.art === "verletzt" || jetzt.art === "pause") && tageAb >= K.pause_mittel_ab))
-        ? { krank: Object.assign({ von: jetzt.ab, bis: V64().addDays(heute(), -1) }, jetzt.art === "krank" ? null : { grund: jetzt.art }) } : null;
-      const felder = art === "aktiv" ? Object.assign({ art }, krankVon) : Object.assign({ art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() }, art === "verletzt" && sport && sport.length ? { sport } : null);
-      let f = await sichern("pe-status", felder, true);
-      if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();
+      const f = await M.statusSetzen(art);
+      if (f === false) { M.status(zur, zurueck); return; }                               // in einer Rückfrage «Zurück» getippt
       if (f) {
         if (!ov.querySelector("[data-pef]")) M.status(zur, zurueck);                      // status-sport-1.0: eine Rückfrage hat das Blatt ersetzt – das Status-Blatt wieder öffnen
         const o2 = V59().blatt ? document.getElementById("v59-ov") : ov; if (o2) o2.querySelectorAll("button").forEach((x) => (x.disabled = false));
         const p = o2 && o2.querySelector("[data-pef]"); if (p) { p.textContent = f; p.hidden = false; }
         return;
       }
-      let weg = 0;
-      if (absagen.length && U66() && U66().absagen) { try { weg = await U66().absagen(absagen); } catch (e) { console.error(e); } }
-      V59().schliessen();
-      try { document.dispatchEvent(new CustomEvent("sf-status", { detail: { art } })); } catch (e) { /* Leiste bleibt */ }   // V9.99.80 leiste-profil-1.0: Punkt an der Leiste nachführen
-      const rk = krankVon && V75().krankText ? V75().krankText(V75().krankPlan(M.einstellungen(), heute())) : "";
-      toast(art === "aktiv" ? `Status: Aktiv. Der Plan wurde neu gerechnet.${rk ? " " + rk : ""}` : `Status: ${V75().STATUS_TXT[art]}. ${sport && sport.length ? `Ab heute plant die Seite nur ${sport.map((x) => SP_NAME[x]).join(", ")}.` : "Ab heute ist kein Training geplant."}${weg ? ` ${weg} gesperrte ${weg === 1 ? "Einheit" : "Einheiten"} abgesagt.` : ""}`, rk ? 11000 : undefined);
       if (typeof zur === "function") zur();
     }));
+  };
+  /** V9.99.139 krank-voraus-1.0: Status wechseln (Blatt «Status ändern» und die Karte auf der Startseite, ein einziger Weg) mit den Rückfragen (Verletzt: Sportarten; gesperrte Einheiten absagen).
+   *  → null (gespeichert, Bestätigung gezeigt), false (in einer Rückfrage abgebrochen, nichts geändert) oder ein Fehlertext. */
+  M.statusSetzen = async function (art) {
+    C = C || (UI() && UI().C);
+    if (!bereit() || !V75().STATUS.includes(art)) return "Seite noch nicht bereit";
+    if (U66() && U66().entwurfSperre && U66().entwurfSperre()) return false;
+    const jetzt = M.statusJetzt();
+    if (art === jetzt.art) return null;
+    // V9.99.122 status-sport-1.0 / status-absagen-1.0 (Plan-Prüfung 21.12.2026, 3.3): beim Wechsel auf «Verletzt» zuerst fragen, welche Sportarten noch gehen; auf Krank, Verletzt oder Pause
+    // danach fragen, ob die gesperrten Einheiten ab dann abgesagt werden (sonst bleiben sie mit ihrer Sperre stehen, sperre-hand-1.0). Der Coach fragt immer – nichts davon geschieht von selbst.
+    let sport = null, absagen = [];
+    if (art !== "aktiv") {
+      const ab0 = jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute();
+      if (art === "verletzt") { sport = await frageSport(); if (sport === null) return false; }
+      const G = (U66() && U66().gesperrteAb ? U66().gesperrteAb(ab0) : []).filter((x) => !(art === "verletzt" && sport && sport.includes(x.sport)));
+      if (G.length) { const j = await frageGesperrt(G); if (j === null) return false; if (j) absagen = G; }
+      const o1 = document.getElementById("v59-ov"); if (o1) o1.querySelectorAll("button").forEach((x) => (x.disabled = true));
+    }
+    // V9.99.25 krank-rueckkehr-1.0: von «Krank» zurück auf «Aktiv» hält die Seite die Krankheit fest (von = «Krank ab», bis = gestern); daraus folgen die lockere Rückkehrwoche und die Testsperre
+    // V9.99.77 pause-rueckkehr-1.0: ebenso von «Verletzt» oder «Trainingspause» nach mindestens 7 Tagen (mit dem Grund; kürzere Pausen ändern den Plan nicht)
+    const tageAb = jetzt.ab ? Math.round((Date.parse(heute() + "T12:00:00Z") - Date.parse(jetzt.ab + "T12:00:00Z")) / 864e5) : 0, K = V75().KRANK;
+    const krankVon = art === "aktiv" && jetzt.ab && jetzt.ab < heute() && (jetzt.art === "krank" || ((jetzt.art === "verletzt" || jetzt.art === "pause") && tageAb >= K.pause_mittel_ab))
+      ? { krank: Object.assign({ von: jetzt.ab, bis: V64().addDays(heute(), -1) }, jetzt.art === "krank" ? null : { grund: jetzt.art }) } : null;
+    const felder = art === "aktiv" ? Object.assign({ art }, krankVon) : Object.assign({ art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() }, art === "verletzt" && sport && sport.length ? { sport } : null);
+    let f = await sichern("pe-status", felder, true);
+    if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();
+    if (f) return f;
+    let weg = 0;
+    if (absagen.length && U66() && U66().absagen) { try { weg = await U66().absagen(absagen); } catch (e) { console.error(e); } }
+    V59().schliessen();
+    try { document.dispatchEvent(new CustomEvent("sf-status", { detail: { art } })); } catch (e) { /* Leiste bleibt */ }   // V9.99.80 leiste-profil-1.0: Punkt an der Leiste nachführen
+    const rk = krankVon && V75().krankText ? V75().krankText(V75().krankPlan(M.einstellungen(), heute())) : "";
+    toast(art === "aktiv" ? `Status: Aktiv. Der Plan wurde neu gerechnet.${rk ? " " + rk : ""}` : `Status: ${V75().STATUS_TXT[art]}. ${sport && sport.length ? `Ab heute plant die Seite nur ${sport.map((x) => SP_NAME[x]).join(", ")}.` : "Ab heute ist kein Training geplant."}${weg ? ` ${weg} gesperrte ${weg === 1 ? "Einheit" : "Einheiten"} abgesagt.` : ""}`, rk ? 11000 : undefined);
+    return null;
   };
   /** Kurze Bestätigung unten am Bildschirm (nach «Fertig ✓», wenn das Blatt schon zu ist). */
   function toast(t, ms) {
