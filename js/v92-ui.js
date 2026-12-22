@@ -41,26 +41,30 @@
     if (stdM) { const nae = add(montag(heute()), 7); if (P().kontextFuer(nae)) mo = nae; }       // Bezugswoche: die nächste, damit kein Tag «vergangen» ist
     const W = V6(), K = P().kontextFuer(mo); if (!K) return;
     const verf = K.verf || (P().verfuegbarkeit ? P().verfuegbarkeit() : null), E = P().planEintrag(mo), h = heute();
-    const std = (wt) => { const e = verf && verf.eintrag ? verf.eintrag("vf-wt-" + wt) : null; return e && !e.entfernt ? { min: e.min == null ? null : e.min, sport: Array.isArray(e.sport) ? e.sport.slice() : null } : null; };
+    const std = (wt) => { const e = verf && verf.eintrag ? verf.eintrag("vf-wt-" + wt) : null; return e && !e.entfernt ? { min: e.min == null ? null : e.min, sport: Array.isArray(e.sport) ? e.sport.slice() : null, draussen: V66().vfDraussen(e) } : null; };
+    // V9.99.132 verfuegbarkeit-draussen-1.0 (Silas 22.12.2026): statt der drei Sportarten nur Skitour, Langlauf, Traillauf oder Wandern an einem Tag – die Seite plant das Training dazu
+    const X77 = window.V77 && window.V77.verfHinweis ? window.V77 : null, DR = X77 ? V66().VF_DRAUSSEN : [], drT = (x) => X77.ARTEN[x].titel;
     const zeilen = Array.from({ length: 7 }, (_, i) => {
       const d = add(mo, i);
       if (stdM) {                                                            // Standard des Wochentags (vf-wt-N), nie ein Tageseintrag
-        const s0 = std(V66().wtNr(d)), kein0 = !!s0 && (s0.min === 0 || (Array.isArray(s0.sport) && !s0.sport.length));
+        const s0 = std(V66().wtNr(d)), kein0 = V66().vfKein(s0), dr0 = s0 && s0.draussen ? s0.draussen.slice() : [];
         return { date: d, vorbei: false, rennen: false, zustand: "standard", hand: false, gesperrt: false, gesperrt0: false, einheitGesperrt: false,
-          min: kein0 ? 0 : s0 && isNum(s0.min) ? s0.min : null, sport: !kein0 && s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice(), geaendert: false, zurueck: false };
+          min: kein0 ? 0 : s0 && isNum(s0.min) ? s0.min : null, sport: dr0.length ? [] : !kein0 && s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice(), draussen: dr0, geaendert: false, zurueck: false };
       }
       const v = verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null, kw = (K.w.tage.find((x) => x.date === d) || {});
-      const kein = !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length));
+      const kein = V66().vfKein(v), dr = (V66().vfDraussen(v) || []).slice();
       const te = verf && verf.eintrag ? verf.eintrag("vf-" + d) : null;
       return { date: d, vorbei: d < h, rennen: !!kw.rennen, zustand: V92().zustand(verf, d, t), hand: !!(te && !te.entfernt), gesperrt: !!(t && t.gesperrt), gesperrt0: !!(t && t.gesperrt), einheitGesperrt: !!(t && Array.isArray(t.einheiten) && t.einheiten.some((s) => s && s.gesperrt)),
-        min: kein ? 0 : v && isNum(v.min) ? v.min : null, sport: !kein && v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice(), geaendert: false, zurueck: false };
+        min: kein ? 0 : v && isNum(v.min) ? v.min : null, sport: dr.length ? [] : !kein && v && Array.isArray(v.sport) && v.sport.length ? SP.filter((x) => v.sport.includes(x)) : SP.slice(), draussen: dr, geaendert: false, zurueck: false };
     });
     const S = { modus: stdM ? "standard" : "woche", ansicht: opt.ansicht === "sport" ? "sport" : "tag" };
     const nVorbei = zeilen.filter((z) => z.vorbei).length;
     const maxI = (z) => Math.max(STD_MAX, z.min != null ? Math.ceil(z.min / 15) : 0), idx = (z) => (z.min == null ? maxI(z) + 1 : Math.round(z.min / 15));
-    const wert = (z) => (z.min === 0 || !z.sport.length ? "Kein Training" : z.min == null ? "offen" : V92().dauer(z.min));
+    const leerT = (z) => z.min === 0 || (!z.sport.length && !z.draussen.length);
+    const wert = (z) => (leerT(z) ? "Kein Training" : z.min == null ? "offen" : V92().dauer(z.min));
     // Zustand des Tages (Silas 22.11.: «gleiche dort ab, wie es dargestellt ist»): gesperrt · von Hand · Standard – so, wie er nach dem Speichern gilt
     const zustandText = (z) => (z.gesperrt || z.einheitGesperrt ? "gesperrt" : z.zurueck || S.modus === "standard" ? "Standard" : z.geaendert || z.hand ? "von Hand" : "Standard");
+    const drHinweis = (z) => (z.draussen.length ? X77.verfHinweis(z.draussen, z.min) : "Wähle, was an diesem Tag geht. Schwimmen, Rad und Laufen fallen dann dort weg und rücken auf andere Tage.");
     const zeile = (z, i) => {
       const aus = z.vorbei || z.rennen;
       return `<li class="we-tag${z.min === 0 ? " aus" : ""}${aus ? " vorbei" : ""}" data-we="${i}">
@@ -68,8 +72,10 @@
           ${stdM ? "" : `<span class="we-zst" data-wezst>${esc(zustandText(z))}</span>`}<em data-wewert>${esc(wert(z))}</em>
           ${stdM ? "" : `<button type="button" class="we-lock" data-welock aria-pressed="${z.gesperrt}" aria-label="${esc(V92().tag(z.date))} sperren" ${aus || z.einheitGesperrt ? "disabled" : ""}>${W.icon("schloss", 16)}</button>`}</div>
         ${aus ? (z.rennen ? `<p class="hint we-hint">Renntag – bleibt, wie er ist.</p>` : "") : `<div class="we-zeile">
-          <span class="we-sp" role="group" aria-labelledby="we-t${i}">${SP.map((x) => `<button type="button" class="vw-chip" data-wesp="${x}" aria-pressed="${z.sport.includes(x)}" aria-label="${SPW[x]}" style="--sp:${spFarbe(x)}" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon(x, 17)}<i aria-hidden="true">${W.icon("haken", 11)}</i></button>`).join("")}</span>
+          <span class="we-sp" role="group" aria-labelledby="we-t${i}">${SP.map((x) => `<button type="button" class="vw-chip" data-wesp="${x}" aria-pressed="${z.sport.includes(x)}" aria-label="${SPW[x]}" style="--sp:${spFarbe(x)}" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon(x, 17)}<i aria-hidden="true">${W.icon("haken", 11)}</i></button>`).join("")}${DR.length ? `<button type="button" class="vw-chip we-dr-auf" data-wedr aria-expanded="${z.draussen.length > 0}" aria-label="Nur draussen: Skitour, Langlauf, Traillauf, Wandern" style="--sp:var(--sp-ski)" ${z.min === 0 ? "disabled" : ""}>${W.sportIcon("ski", 17)}</button>` : ""}</span>
           <input type="range" class="we-r" min="0" max="${maxI(z) + 1}" step="1" value="${idx(z)}" data-wer aria-label="${esc(V92().tag(z.date))}: Trainingszeit, ganz links kein Training, ganz rechts offen" aria-valuetext="${esc(wert(z))}"></div>
+          ${DR.length ? `<div class="we-dr" data-wedrz ${z.draussen.length ? "" : "hidden"}><span class="we-dr-c" role="group" aria-label="${esc(V92().tag(z.date))}: nur draussen">${DR.map((x) => `<button type="button" class="chip" data-wedrx="${x}" aria-pressed="${z.draussen.includes(x)}">${esc(drT(x))}</button>`).join("")}</span>
+            <p class="hint we-hint" data-wedrh aria-live="polite">${esc(drHinweis(z))}</p></div>` : ""}
           <button type="button" class="btn klein we-std" data-westd ${z.hand && S.modus === "woche" && !z.zurueck ? "" : "hidden"}>Zurück auf Standard</button>`}</li>`;
     };
     // V9.74.0 zwei-felder-1.0 (Silas 6.12.2026): zwei Reiter in einem Blatt – «Standardwoche» (gilt für jede Woche) und «Einzelne Woche» (eine Kalenderwoche wählen und von Hand ändern;
@@ -94,7 +100,7 @@
       <div class="we-wunsch" data-wewunsch ${S.ansicht === "sport" ? "" : "hidden"}></div>
       <ul class="we-liste" ${S.ansicht === "sport" ? "hidden" : ""}>${zeilen.map((z, i) => ({ z, i })).filter(({ z }) => stdM || !(z.vorbei && !z.rennen) || zeilen.every((x) => x.vorbei && !x.rennen)).map(({ z, i }) => zeile(z, i)).join("")}</ul>
       ${stdM ? "" : `<button type="button" class="btn klein we-alle" data-wealle hidden>Alle Tage zurücksetzen</button>`}
-      <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort.
+      <details class="we-info"><summary>ⓘ So gilt es</summary><p class="hint">${esc(V92().VERSIONS.woche)}: Zeit = höchstens so viel trainiert die Seite an diesem Tag (harte Grenze), Sportarten = nur diese plant sie dort. Mit dem Skifahrer wählst du statt der Sportarten Skitour, Langlauf, Traillauf oder Wandern: Die Seite plant das Training dazu, zieht die Stunden bei Rad oder Laufen ab und verteilt den Rest auf die anderen Tage.
         ${stdM ? `«Standard» ist deine Zeit für diesen Wochentag; ein Tag, den du von Hand gesetzt hast, geht vor. Gespeichert wird einmal über die nächste Woche (${esc(V66().VERSIONS.umplanen)}), alle späteren Wochen folgen von selbst.`
         : `«Von Hand» gilt nur an diesem Tag und bleibt, bis du ihn «Zurück auf Standard» stellst; «Standard» ist deine Zeit für diesen Wochentag. Das Schloss hält einen Tag fest: dort ändert sich beim Umplanen nichts.
         Beim Speichern rechnet die Seite die ganze Woche einmal neu (${esc(V66().VERSIONS.umplanen)}); was nicht mehr passt, kommt an einen anderen Tag – fehlt Zeit, fragt sie.`}</p></details>
@@ -116,7 +122,7 @@
     /* V9.99.131 wochenwunsch-1.0: «Nach Sportart» – je Sportart die Tage zum Antippen («nur Do»), «gar nicht»; dieselben Zeilen wie «Nach Tag» */
     const wunschZeichnen = () => {
       const box = ov.querySelector("[data-wewunsch]"); if (!box) return;
-      const TK = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], geht = (z) => !z.vorbei && !z.rennen && z.min !== 0;
+      const TK = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], geht = (z) => !z.vorbei && !z.rennen && z.min !== 0 && !z.draussen.length;
       const teil = (sp) => {
         const Wu = V92().wunschVon(zeilen, sp), nie = !!Wu && !Wu.length, anker = [];
         if (Wu && !stdM) for (const z of zeilen) if (geht(z) && !Wu.includes(z.date)) for (const x of (E && E.tage && E.tage[z.date] && E.tage[z.date].einheiten) || []) if (V66().istAnker(x)) { const e = V66().einheit(x, K.ctxE || {}); if (e && e.sport === sp) anker.push(`«${e.titel}» am ${V92().kurz(z.date)}`); }
@@ -131,6 +137,7 @@
       };
       const ohne = V92().wunschOhne(zeilen);
       box.innerHTML = `<p class="hint we-hint">Tippe den Tag an, an dem du die Sportart machen willst; weitere Tage kommen dazu. Ohne Auswahl wählt die Seite den Tag selbst.</p>${SP.map(teil).join("")}
+        ${zeilen.some((z) => z.draussen.length && !z.vorbei) ? `<p class="hint we-hint">${esc(zeilen.filter((z) => z.draussen.length && !z.vorbei).map((z) => `${V92().kurz(z.date)}: nur ${z.draussen.map(drT).join(", ")}`).join(" · "))} (ändern unter «Nach Tag»)</p>` : ""}
         ${ohne.length ? `<p class="warn-t">${esc(ohne.map((d) => V92().kurz(d)).join(", "))}: keine Sportart mehr übrig – dort plant die Seite nichts.</p>` : ""}`;
       const danach = () => { ov.querySelectorAll("[data-we]").forEach((li) => { const z = zeilen[+li.dataset.we]; if (!z.vorbei && !z.rennen) zeig(li, z); }); };
       const fokus = (sel) => { const b = box.querySelector(sel); if (b) b.focus({ preventScroll: true }); };
@@ -149,7 +156,14 @@
       li.classList.toggle("aus", z.min === 0);
       const zs = li.querySelector("[data-wezst]"); if (zs) zs.textContent = zustandText(z);
       li.querySelectorAll("[data-wesp]").forEach((b) => { b.disabled = z.min === 0; b.setAttribute("aria-pressed", String(z.sport.includes(b.dataset.wesp))); });
-      li.classList.toggle("aus", z.min === 0 || !z.sport.length);
+      li.classList.toggle("aus", leerT(z));
+      const da = li.querySelector("[data-wedr]"), dz = li.querySelector("[data-wedrz]");
+      if (da && dz) {                                                       // verfuegbarkeit-draussen-1.0: gewählt = immer offen; sonst zu, bis man es aufklappt
+        da.disabled = z.min === 0; if (z.min === 0) dz.hidden = true; else if (z.draussen.length) dz.hidden = false;
+        da.setAttribute("aria-expanded", String(!dz.hidden)); da.classList.toggle("an", z.draussen.length > 0 && z.min !== 0);
+        dz.querySelectorAll("[data-wedrx]").forEach((b) => b.setAttribute("aria-pressed", String(z.draussen.includes(b.dataset.wedrx))));
+        const hi = dz.querySelector("[data-wedrh]"), eng = z.draussen.length && z.min != null && z.min < V66().VF_DRAUSSEN_MIN; hi.textContent = drHinweis(z); hi.classList.toggle("warn-t", !!eng);
+      }
       const r = li.querySelector("[data-wer]"); if (r) r.setAttribute("aria-valuetext", wert(z));
       const st = li.querySelector("[data-westd]"); if (st) st.hidden = !(z.hand && S.modus === "woche" && !z.zurueck);
       const lk = li.querySelector("[data-welock]"); if (lk) lk.setAttribute("aria-pressed", String(z.gesperrt));
@@ -163,13 +177,20 @@
       r.oninput = () => { const i = +r.value, m = maxI(z); z.min = i > m ? null : i * 15; z.geaendert = true; z.zurueck = false; zeig(li, z); };
       li.querySelectorAll("[data-wesp]").forEach((b) => (b.onclick = () => {
         const x = b.dataset.wesp, drin = z.sport.includes(x);
+        z.draussen = [];                                                    // eine Sportart gewählt: nicht mehr «nur draussen»
         if (drin && z.sport.length === 1) { fehler("Mindestens eine Sportart – für keinen Sport den Regler ganz nach links."); return; }
         z.sport = drin ? z.sport.filter((y) => y !== x) : SP.filter((y) => y === x || z.sport.includes(y)); z.geaendert = true; z.zurueck = false; fehler(""); zeig(li, z);
+      }));
+      const da = li.querySelector("[data-wedr]"); if (da) da.onclick = () => { const dz = li.querySelector("[data-wedrz]"); if (z.draussen.length) return; dz.hidden = !dz.hidden; da.setAttribute("aria-expanded", String(!dz.hidden)); };
+      li.querySelectorAll("[data-wedrx]").forEach((b) => (b.onclick = () => {
+        const x = b.dataset.wedrx, neu = z.draussen.includes(x) ? z.draussen.filter((y) => y !== x) : DR.filter((y) => y === x || z.draussen.includes(y));
+        if (!z.draussen.length && neu.length) z.sportVor = z.sport.slice();                 // beim Abwählen kommen die Sportarten von vorher zurück
+        z.draussen = neu; z.sport = neu.length ? [] : z.sportVor && z.sportVor.length ? z.sportVor.slice() : SP.slice(); z.geaendert = true; z.zurueck = false; fehler(""); zeig(li, z);
       }));
       const lk = li.querySelector("[data-welock]"); if (lk) lk.onclick = () => { z.gesperrt = !z.gesperrt; zeig(li, z); };
       const st = li.querySelector("[data-westd]"); if (st) st.onclick = () => {
         const s0 = std(V66().wtNr(z.date)); z.zurueck = true; z.geaendert = false;
-        z.min = s0 ? (s0.min === 0 || (Array.isArray(s0.sport) && !s0.sport.length) ? 0 : s0.min) : null; z.sport = s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice();
+        z.min = s0 ? (V66().vfKein(s0) ? 0 : s0.min) : null; z.draussen = s0 && s0.draussen ? s0.draussen.slice() : []; z.sport = z.draussen.length ? [] : s0 && Array.isArray(s0.sport) && s0.sport.length ? SP.filter((x) => s0.sport.includes(x)) : SP.slice();
         const r2 = li.querySelector("[data-wer]"), m = maxI(z); if (r2) { r2.max = String(m + 1); r2.value = String(z.min == null ? m + 1 : Math.round(z.min / 15)); }
         zeig(li, z);
       };
@@ -194,16 +215,17 @@
       // im Modus «jede Woche so» gelten alle Zeilen der Woche als Standard (auch unveränderte), sonst nur die geänderten
       const L = S.modus === "standard" ? offen : offen.filter((z) => z.geaendert || z.zurueck);
       const alt = (id) => (verf && verf.eintrag ? verf.eintrag(id) : null), jetzt = new Date().toISOString();
-      const eintr = V92().eintraege(L.map((z) => ({ date: z.date, min: z.min, sport: z.min === 0 ? [] : z.sport.length === 3 ? null : z.sport.slice(), zurueck: z.zurueck })), S.modus, alt, std);
-      const vf = [], doppelt = new Set();
+      const eintr = V92().eintraege(L.map((z) => ({ date: z.date, min: z.min, sport: z.min === 0 ? [] : z.sport.length === 3 ? null : z.sport.slice(), draussen: z.draussen, zurueck: z.zurueck })), S.modus, alt, std);
+      const eng = offen.find((z) => z.draussen.length && z.min != null && z.min > 0 && z.min < V66().VF_DRAUSSEN_MIN); if (eng) { fehler(`${V92().tag(eng.date)}: Draussen braucht mindestens 1 h.`); return; }
+      const vf = [], doppelt = new Set(), zeigen = !stdM && (S.ansicht === "sport" || L.some((z) => z.draussen.length));
       for (const x of eintr) { const e = V66().vfEintrag(x.ziel, x.wert, jetzt); if (doppelt.has(e.id)) continue; doppelt.add(e.id); vf.push(e); }
       const aktionen = stdM ? [] : offen.filter((z) => z.gesperrt !== z.gesperrt0).map((z) => ({ art: z.gesperrt ? "sperren" : "entsperren", date: z.date }));
       if (!vf.length && !aktionen.length) { weiter(); return; }
       ev.currentTarget.disabled = true;
-      const knopf = ev.currentTarget, f = await M().planen(mo, { vf, aktionen, grund: "woche", zeigen: !stdM && S.ansicht === "sport" });      // wochenwunsch-1.0: danach die Ergebnisliste mit «Verwerfen»
+      const knopf = ev.currentTarget, f = await M().planen(mo, { vf, aktionen, grund: "woche", zeigen });      // wochenwunsch-1.0, verfuegbarkeit-draussen-1.0: danach die Ergebnisliste mit «Verwerfen»
       if (f) { knopf.disabled = false; fehler(f); return; }
       V59().schliessen();
-      if (!stdM && S.ansicht === "sport") { const B = M().bericht ? M().bericht() : null; if (B && (B.leer || !B.zeilen.length) && V59().meldung) V59().meldung("Gespeichert – an der Woche ändert sich nichts"); }
+      if (zeigen) { const B = M().bericht ? M().bericht() : null; if (B && (B.leer || !B.zeilen.length) && V59().meldung) V59().meldung("Gespeichert – an der Woche ändert sich nichts"); }
       if (!imEnt()) M().frageWennNoetig(mo);
     };
   };
@@ -255,7 +277,7 @@
     // entscheiden oder wissen muss (es fehlt Zeit, ein Hinweis wie «Testumfeld: …») oder wenn er selbst «Anpassen» gedrückt hat (Vorschlag n von m)
     if (!B.fehlt && !(B.hinweise && B.hinweise.length) && !(B.wahl && B.wahl.von > 0)) return "";
     const W = V6(), lst = B.zeilen.slice(0, 3), mehr = B.zeilen.length - lst.length;
-    const tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "", hm = (m) => window.ZEIT.min(Math.round(m));
+    const tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.offen ? "mind. " : ""}${B.nachher.tl} TL` : "", hm = (m) => window.ZEIT.min(Math.round(m));
     const st = isNum(B.vorher.min) && isNum(B.nachher.min) ? `${hm(B.vorher.min)} → ${hm(B.nachher.min)}` : "";
     // V9.27 anpassen-grenzen-1.0: «Anpassen» nennt den Vorschlag (n von m); gibt es nur einen zulässigen Plan, sagt die Seite das statt «nichts verschoben»
     const wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null;

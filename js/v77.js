@@ -28,7 +28,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V77 = { VERSIONS: { aktivitaet: "aktivitaet-plan-1.0", intensitaet: "aktivitaet-intensitaet-1.0", zonenpruefung: "zonenpruefung-hf-1.0" } };
+  const V77 = { VERSIONS: { aktivitaet: "aktivitaet-plan-1.0", intensitaet: "aktivitaet-intensitaet-1.0", zonenpruefung: "zonenpruefung-hf-1.0", verfuegbar: "verfuegbarkeit-draussen-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
   const TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -90,7 +90,7 @@
   /** Eintrag → Einheit wie in Mein Plan (V66.einheit mit der Vorlage der Aktivität), uid «akt-<Datum>». */
   V77.einheit = function (a, ctxE) {
     if (!a || V77.pruefen(a) || a.entfernt) return null;
-    const spec = { uid: "akt-" + a.date, vorlage: a.art, dauer: a.min, zone: a.zone, quelle: "eigen" };
+    const spec = { uid: "akt-" + a.date, vorlage: a.art, dauer: a.min, zone: a.zone, quelle: a.auto ? "vorschlag" : "eigen" };      // verfuegbarkeit-draussen-1.0: aus der Verfügbarkeit = Vorschlag (kein Anker, folgt der Einstellung)
     if (a.uhrzeit) spec.uhrzeit = a.uhrzeit;
     const e = V66.einheit(spec, ctxE || {});
     if (!e) return null;
@@ -111,7 +111,7 @@
        Nie Tests, eigene, gesperrte und Bibliothek; schonHart: die bisherige Fassung hat in dieser gespeicherten Woche schon eine ersetzt. */
     if (V66.DRAUSSEN_HART[a.zone] && !schonHart) {
       const H = [];
-      tage.forEach((t, ti) => (t.einheiten || []).forEach((e) => { if (e.sport === sp && hart(e) && !e.test && e.art !== "test" && !e.gesperrt && !["eigen", "bibliothek"].includes(e.quelle)) H.push({ t, ti, e }); }));
+      tage.forEach((t, ti) => (t.einheiten || []).forEach((e) => { if (e.sport === (a.fuer || sp) && hart(e) && !e.test && e.art !== "test" && !e.gesperrt && !["eigen", "bibliothek"].includes(e.quelle)) H.push({ t, ti, e }); }));
       H.sort((x, y) => Math.abs(x.ti - di) - Math.abs(y.ti - di) || y.ti - x.ti);
       if (H.length) { const k = H[0]; k.t.einheiten.splice(k.t.einheiten.indexOf(k.e), 1); if (!k.t.einheiten.length) k.t.ruhetag = true; hartWeg = { titel: k.e.titel, date: k.t.date, dauer: k.e.dauer || 0 }; R = Math.max(0, R - hartWeg.dauer); }
     }
@@ -123,7 +123,7 @@
     const naehe = (k) => Math.abs(k.ti - di) * 10 + (k.ti < di ? 1 : 0);          // die nächste zuerst, bei gleichem Abstand der Tag danach
     const lange = K.filter((k) => k.e.art === "lang").sort((x, y) => y.e.dauer - x.e.dauer || naehe(x) - naehe(y));
     const lockere = K.filter((k) => k.e.art === "locker").sort((x, y) => naehe(x) - naehe(y));
-    const folge = a.min >= V77.LANG ? lange.concat(lockere) : lockere.concat(lange);
+    const folge = a.min >= V77.LANG || a.statt === "lang" ? lange.concat(lockere) : lockere.concat(lange);
     for (const k of folge) {
       if (R <= 0) break;
       const e = k.e, d = e.dauer || 0, rest = d - R, i = k.t.einheiten.indexOf(e);
@@ -167,14 +167,19 @@
     opt = opt || {};
     if (!w || !Array.isArray(w.tage) || !akts || !akts.size) return w;
     const tage = w.tage.map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).slice() }));
-    const hinweise = (w.hinweise || []).slice(), info = [], renn = tage.some((t) => t.rennen);
+    const hinweise = (w.hinweise || []).slice(), info = [], rennT = tage.some((t) => t.rennen), rennAB = tage.some((t) => t.rennen && t.rennen.prio !== "C");
     for (const t of tage) {
       const a = akts.get(t.date); if (!a) continue;
       const u = V77.einheit(a, opt.ctxE); if (!u) continue;
+      if (a.auto) {                                                                 // der Schwimmkurs an diesem Tag fällt aus (nur draussen eingestellt): dafür eine gewöhnliche Schwimmeinheit an einem anderen Tag
+        const ki = t.einheiten.findIndex((e) => e.id === "schwimm_kurs"), kurs = ki >= 0 ? t.einheiten[ki] : null, s = kurs ? V66.einheit({ vorlage: V64.schwimmGrund(t.date, 0, kurs.dauer, { aktiv: !w.erholung && !w.taper }), dauer: kurs.dauer, quelle: "vorschlag" }, opt.ctxE || {}) : null;
+        if (s) { delete s.uid; t.einheiten[ki] = s; hinweise.push(`Schwimmkurs am ${wtK(t.date)} fällt aus (nur ${V77.ARTEN[a.art].titel} eingestellt), dafür «${s.titel}» an einem anderen Tag (${V77.VERSIONS.verfuegbar})`); }
+      }
+      const renn = a.auto ? rennAB : rennT;                                         // aus der Verfügbarkeit: eine Woche mit nur C-Rennen ist sonst eine normale Woche
       t.einheiten.unshift(u); t.ruhetag = false;
       if (renn) { hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)} in einer Rennwoche: eingetragen, sonst nichts geändert – bitte selbst prüfen (${V77.VERSIONS.aktivitaet})`); info.push({ date: t.date, art: a.art, min: a.min, zone: a.zone, renn: true }); continue; }
       const r = ersetzen(tage, t.date, a, opt.ctxE);
-      const txt = V77.ersatzText(a, r);
+      const txt = `${a.auto ? "Aus deiner Verfügbarkeit: " : ""}${V77.ersatzText(a, r)}`;
       hinweise.push(txt);
       // Tests werden nie verschoben: am selben Tag oder am Tag danach nur melden (wie beim Krafttraining)
       const i = tage.indexOf(t), test = (x) => x && (x.einheiten || []).filter((e) => e.art === "test" || e.test).map((e) => e.titel);
@@ -182,9 +187,121 @@
       if (T0 && T0.length) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am selben Tag ${T0.join(", ")} – Test im Testkalender verschieben oder die Aktivität an einen anderen Tag (${V77.VERSIONS.aktivitaet})`);
       else if (T1 && T1.length && (a.min >= V77.LANG || V66.DRAUSSEN_HART[a.zone])) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am Tag danach ${T1.join(", ")} – müde gemessen gibt falsche Werte, Test verschieben (${V77.VERSIONS.aktivitaet})`);
       if (V66.DRAUSSEN_HART[a.zone] && (w.erholung || w.taper)) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: hart in einer ${w.erholung ? "Erholungswoche" : "Taperwoche"} – besser Z1 oder Z2 (${V77.VERSIONS.intensitaet})`);
-      info.push(Object.assign({ date: t.date, art: a.art, min: a.min, zone: a.zone, text: txt }, r));
+      info.push(Object.assign({ date: t.date, art: a.art, min: a.min, zone: a.zone, text: txt }, a.auto ? { auto: true } : {}, r));
     }
     return Object.assign({}, w, { tage, draussen: info, hinweise });
+  };
+  /* ---------------- Training aus der Verfügbarkeit (verfuegbarkeit-draussen-1.0, V9.99.132, Silas 22.12.2026) ---------------- */
+  /** Satz unter der Auswahl: was die Seite an diesem Tag plant. arten = Auswahl, min = Zeit des Tages (null = offen). */
+  V77.verfHinweis = function (arten, min) {
+    const hat = (x) => (arten || []).includes(x); if (!arten || !arten.length) return "";
+    if (min != null && min < V77.MIN) return "Draussen braucht mindestens 1 h.";
+    const viel = min == null || min >= V77.AUTO.lang, z = min == null ? Infinity : min, d = (x) => V77.dauerText(r15(Math.min(x, z)));
+    if (viel && hat("skitour")) return `Geplant wird eine lange, lockere Skitour, etwa so lang wie deine lange Ausfahrt (3 bis 5 h${min != null && min < 300 ? `, höchstens ${V77.dauerText(min)}` : ""}).`;
+    if (viel && hat("wandern")) return `Geplant wird eine Wanderung, etwa ${d(180)}.`;
+    const x = hat("langlauf") ? "langlauf" : hat("trail") ? "trail" : hat("skitour") ? "skitour" : "wandern";
+    if (x === "wandern") return `Geplant wird eine kurze Wanderung, höchstens ${d(180)}.`;
+    return `Geplant wird ${{ langlauf: `Langlauf, etwa ${d(90)}`, trail: `ein Traillauf, etwa ${d(60)}`, skitour: `eine kurze Skitour, höchstens ${d(180)}` }[x]}: locker, oder mit harten Blöcken, wenn die Woche sie dort braucht.`;
+  };
+  /** «Entfernen» je Tag: Datum → Zeitpunkt (neueste Fassung ist «entfernt»). Eine Aktivität aus der Verfügbarkeit kommt danach erst mit einer neueren Einstellung wieder. */
+  V77.entfernte = function (gespeichert, inbox) {
+    const M = new Map(), out = new Map();
+    for (const e of [].concat(gespeichert || [], inbox || [])) { if (V77.pruefen(e)) continue; const alt = M.get(e.id); if (!alt || String(e.geaendert) >= String(alt.geaendert)) M.set(e.id, e); }
+    for (const e of M.values()) if (e.entfernt) out.set(e.date, String(e.geaendert));
+    return out;
+  };
+  /** Dauer in Minuten (eigene Festlegungen): Skitour so lang wie die lange Ausfahrt der Woche, 3 bis 5 h; Wandern 3 h; Langlauf 1 h 30; Traillauf 1 h, am Tag des langen
+   *  Laufs so lang wie dieser (höchstens 2 h) – sonst kürzte er den langen Lauf der Woche weg.
+   *  kurz = Erholung, Taper oder Woche mit C-Rennen; zweite = eine lange steht in dieser Woche schon; ab lang (2 h 30) gilt ein Tag als «viel Zeit». */
+  V77.AUTO = { lang: 150, skitour: { min: 180, max: 300, kurz: 120, zweite: 150 }, wandern: { std: 180, kurz: 120, zweite: 120 }, langlauf: { std: 90, kurz: 60, max: 150 }, trail: { std: 60, kurz: 60, max: 120 } };
+  const r15 = (x) => Math.floor(x / 15) * 15;
+  const zoneAus = (e) => { const z = new Set((e.teile || []).map((t) => t[0])); return z.has("vo2") ? "z5" : z.has("z3o") ? "z4" : "z3"; };
+  /**
+   * Aktivitäten für Tage, an denen laut Verfügbarkeit nur draussen trainiert wird (v.draussen). w = unverteilte Woche (V64.woche), verf(Datum), akts = V77.liste (von dir geplant – geht vor),
+   * opt = { weg: V77.entfernte(…), hart: Map Datum → { zone, fuer }, lang: Map Datum → Minuten } (hart, lang: aus V77.varianten). → { akts (Map mit allen), auto [Einträge], hinweise }
+   */
+  V77.ausVerfuegbarkeit = function (w, verf, akts, opt) {
+    opt = opt || {};
+    const alle = new Map(akts || []), auto = [], hinweise = [];
+    if (!w || !Array.isArray(w.tage) || typeof verf !== "function") return { akts: alle, auto, hinweise };
+    const TT = w.tage, kand = [];
+    TT.forEach((t, i) => {
+      const v = verf(t.date), L = V66.vfDraussen(v); if (!L || alle.has(t.date) || t.rennen) return;
+      const weg = opt.weg && opt.weg.get(t.date); if (weg && weg >= String(v.am || "")) return;
+      kand.push({ i, date: t.date, arten: L, zeit: v.min == null ? Infinity : v.min, am: v.am });
+    });
+    if (!kand.length) return { akts: alle, auto, hinweise };
+    const A = V77.AUTO, wann = (k) => `${V77.ARTEN[k.arten[0]].titel} am ${wtK(k.date)}`, v0 = V77.VERSIONS.verfuegbar;
+    if (TT.some((t) => t.rennen && t.rennen.prio !== "C")) { for (const k of kand) hinweise.push(`${wann(k)}: in der Rennwoche plant die Seite nichts draussen (${v0})`); return { akts: alle, auto, hinweise }; }
+    const rennC = TT.some((t) => t.rennen), kurz = !!(w.erholung || w.taper || rennC), minW = isNum(w.stunden) ? w.stunden * 60 : 600;
+    const E = TT.flatMap((t) => t.einheiten || []), frei = (sp) => E.filter((e) => e.sport === sp && !hart(e) && (e.art === "lang" || e.art === "locker"));
+    const laengste = (sp) => Math.max(0, ...frei(sp).filter((e) => e.art === "lang").map((e) => e.dauer || 0)), rest = { rad: 0, lauf: 0 };
+    for (const sp of ["rad", "lauf"]) rest[sp] = frei(sp).reduce((s, e) => s + (e.dauer || 0), 0);
+    // Tage mit mehr Zeit zuerst, dann Sa/So, dann der Reihe nach: dort kommt die lange Aktivität der Woche hin
+    kand.sort((a, b) => (b.zeit === a.zeit ? 0 : b.zeit > a.zeit ? 1 : -1) || (b.i >= 5) - (a.i >= 5) || a.i - b.i);
+    let langDa = [...alle.values()].some((a) => TT.some((t) => t.date === a.date) && a.min >= A.lang), n = 0;
+    for (const k of kand) {
+      const nah = rennC && [k.i - 1, k.i + 1].some((j) => TT[j] && TT[j].rennen);
+      if (nah || TT[k.i].vorRennen) { hinweise.push(`${wann(k)}: direkt neben dem Rennen plant die Seite nichts draussen (${v0})`); continue; }
+      const H = (sp) => (TT[k.i].einheiten || []).find((e) => e.sport === sp && hart(e) && !e.test && e.art !== "test"), hat = (x) => k.arten.includes(x), viel = k.zeit >= A.lang && !kurz;
+      const art = viel && !langDa && hat("skitour") ? "skitour" : viel && !langDa && hat("wandern") ? "wandern" : hat("trail") && H("lauf") ? "trail" : hat("langlauf") ? "langlauf" : hat("trail") ? "trail" : hat("skitour") ? "skitour" : "wandern";
+      const sp = V77.ARTEN[art].ersetzt, F = A[art];
+      let min = kurz ? F.kurz : art === "skitour" ? (langDa ? F.zweite : Math.min(Math.max(F.min, Math.min(F.max, laengste("rad"))), Math.max(A.lang, r15(minW / 2)))) : art === "wandern" && langDa ? F.zweite : F.std;
+      const LL = art === "trail" && !kurz ? (TT[k.i].einheiten || []).find((e) => e.sport === "lauf" && e.art === "lang") : null;
+      if (LL) min = Math.max(min, Math.min(F.max, r15(LL.dauer || 0)));
+      if (n > 0 && !kurz) min = Math.min(min, Math.max(V77.MIN, r15(rest[sp])));             // mehrere Tage draussen: nicht mehr, als es zu ersetzen gibt
+      // am Tag der langen Ausfahrt darf der Langlauf 2 h dauern; opt.lang: er übernimmt die lange Einheit ganz (V77.varianten)
+      if (art === "langlauf" && !kurz && (TT[k.i].einheiten || []).some((e) => e.sport === "rad" && e.art === "lang")) min = Math.max(min, V77.LANG);
+      const wahlLang = !kurz && opt.lang ? opt.lang.get(k.date) : null; if (wahlLang) min = Math.max(min, Math.min(wahlLang, F.max || 300));
+      min = r15(Math.min(min, k.zeit));
+      if (min < V77.MIN) { hinweise.push(`${V77.ARTEN[art].titel} am ${wtK(k.date)}: braucht mindestens 1 h (${v0})`); continue; }
+      // hart nur kurz: steht an diesem Tag im Vorschlag eine harte Einheit der ersetzten Sportart, übernimmt sie die Aktivität – der Tag behält seinen Reiz
+      const h0 = H(sp), h1 = opt.hart ? opt.hart.get(k.date) : null, z = wahlLang ? null : h1 ? h1.zone : h0 ? zoneAus(h0) : null;
+      const hartNah = [-1, 1].some((n2) => { const a = alle.get(add(k.date, n2)); return !!a && !!V66.DRAUSSEN_HART[a.zone]; });      // nie zwei harte Aktivitäten an Tagen hintereinander
+      const zone = w.taper ? "z1" : z && !hartNah && !kurz && art !== "wandern" && min <= V77.LANG ? z : "z2";
+      const e = Object.assign(V77.eintrag(k.date, { art, min, zone }, k.am || "2000-01-01T00:00:00.000Z"), { auto: true }, (LL || wahlLang) && zone === "z2" ? { statt: "lang" } : {}, h1 && h1.fuer && h1.fuer !== sp && V66.DRAUSSEN_HART[zone] ? { fuer: h1.fuer } : {});
+      if (V77.pruefen(e)) continue;
+      alle.set(k.date, e); auto.push(e); n++; if (min >= A.lang) langDa = true; rest[sp] = Math.max(0, rest[sp] - min);
+    }
+    return { akts: alle, auto, hinweise };
+  };
+  const istHart = (e) => hart(e) || !!e.hart_draussen, land = (e) => e.sport === "rad" || e.sport === "lauf" || e.art === "draussen", alleE = (w) => (w && w.tage ? w.tage : []).flatMap((t) => t.einheiten || []);
+  const langMin = (w, sp) => Math.max(0, ...alleE(w).filter((e) => (e.sport === sp && (e.art === "lang" || e.art === "locker")) || (e.art === "draussen" && !e.hart_draussen && V77.ARTEN[e.draussen] && V77.ARTEN[e.draussen].ersetzt === sp)).map((e) => e.dauer || 0));
+  const summe = (w) => alleE(w).reduce((a, e) => a + (land(e) || e.sport === "schwimm" ? e.dauer || 0 : 0), 0);
+  /** Wie viel verliert die verteilte Woche wv gegenüber dem Vorschlag w0? Harte Einheit an Land 100, im Wasser 40, die lange Einheit je Stunde 20, fehlende Stunde 12, zwei harte Tage hintereinander 50;
+   *  Langlauf und Traillauf sollen kurz bleiben («nicht so lang»): je Stunde über der üblichen Dauer 20. auto = V77.ausVerfuegbarkeit(…).auto */
+  V77.verlust = function (w0, wv, auto) {
+    if (!w0 || !wv) return 0;
+    const n = (w, f) => alleE(w).filter((e) => istHart(e) && f(e)).length, v = wv.verteilung || {};
+    return 100 * Math.max(0, n(w0, land) - n(wv, land)) + 40 * Math.max(0, n(w0, (e) => !land(e)) - n(wv, (e) => !land(e))) + ["rad", "lauf"].reduce((a, sp) => a + Math.max(0, langMin(w0, sp) - langMin(wv, sp)) / 3, 0)
+      + (auto || []).reduce((a, e) => a + (V77.AUTO[e.art].std && e.art !== "wandern" ? Math.max(0, e.min - V77.AUTO[e.art].std) / 3 : 0), 0) + Math.max(0, summe(w0) - summe(wv)) / 5 + 50 * ((v.zweiHart || []).length);
+  };
+  /** Einheiten an Land zweier Tage tauschen (nur vor dem Verteilen): { a, b } = Daten. */
+  V77.tauschen = function (w, x) {
+    const fest = (e) => !(e.sport === "rad" || e.sport === "lauf") || e.test || e.art === "test" || e.aktivitaet, A = w.tage.find((t) => t.date === x.a), B = w.tage.find((t) => t.date === x.b); if (!A || !B) return w;
+    const neu = (t, von) => { const L = t.einheiten.filter(fest).concat(von.einheiten.filter((e) => !fest(e))); return Object.assign({}, t, { einheiten: L, ruhetag: !L.length }); };
+    return Object.assign({}, w, { tage: w.tage.map((t) => (t === A ? neu(A, B) : t === B ? neu(B, A) : t)) });
+  };
+  /**
+   * «Die Woche soll trotzdem aufgehen» (Silas 22.12.2026): Wege, wie die Tage draussen weniger kosten – zum Durchrechnen mit dem echten Planer, der beste gilt (js/v64-ui.js).
+   * hart: die kurze Aktivität übernimmt eine harte Einheit, die sonst entfiele oder locker würde (Langlauf und kurze Skitour für Rad oder Laufen, Traillauf nur für Laufen); lang: sie übernimmt die lange
+   * Einheit ihrer Sportart; tausch: zwei Tage an Land tauschen vorher ihre Einheiten, damit die harte weit genug von der langen Aktivität weg liegt. → [opt]
+   */
+  V77.varianten = function (w0, wv, auto, verf, opt) {
+    const out = [], o = opt || {}, mit = (k, d, x) => Object.assign({}, o, { [k]: new Map([...(o[k] || new Map()), [d, x]]) });
+    const harteVon = (w, sp) => alleE(w).filter((e) => e.sport === sp && istHart(e) && e.art !== "draussen"), fehltL = ["lauf", "rad"].filter((sp) => harteVon(wv, sp).length < harteVon(w0, sp).length);
+    const alsHart = alleE(wv).filter((e) => e.hart_draussen).length, nL = (w) => harteVon(w, "rad").length + harteVon(w, "lauf").length, verl = nL(w0) - nL(wv) - alsHart;
+    for (const a of auto || []) {
+      const v = verf ? verf(a.date) : null, zeit = v && v.min != null ? v.min : Infinity, A = V77.ARTEN[a.art], F = V77.AUTO[a.art];
+      if (a.art !== "wandern" && a.zone === "z2" && a.min <= V77.LANG && verl > 0) for (const sp of fehltL) { if (a.art === "trail" && sp !== "lauf") continue; const e = harteVon(w0, sp)[0]; out.push(mit("hart", a.date, { zone: zoneAus(e), fuer: sp })); }
+      const L = Math.max(0, ...alleE(w0).filter((e) => e.sport === A.ersetzt && e.art === "lang").map((e) => e.dauer || 0));
+      if ((a.art === "langlauf" || a.art === "trail") && a.zone === "z2" && L && !a.statt) { const m = r15(Math.min(zeit, L, F.max)); if (m >= V77.MIN) out.push(mit("lang", a.date, m)); }
+    }
+    if (verl > 0 && !o.tausch) {
+      const T = w0.tage, da = (auto || []).map((a) => T.findIndex((t) => t.date === a.date)), nah = (i) => da.some((k) => Math.abs(k - i) <= 1), hL = (i) => T[i] && (T[i].einheiten || []).some((e) => (e.sport === "rad" || e.sport === "lauf") && istHart(e));
+      T.forEach((t, i) => { if (!hL(i) || !nah(i)) return; T.forEach((u, j) => { if (j === i || nah(j) || hL(j) || t.rennen || u.rennen) return; if ([j - 1, j + 1].some((k) => k !== i && hL(k))) return; out.push(Object.assign({}, o, { tausch: { a: t.date, b: u.date } })); }); });
+    }
+    return out.slice(0, 8);
   };
   /** Ersatz für eine gespeicherte Woche (Mein Plan, Listen mit Specs): gleiche Regeln auf die Einheiten des Vorschlags ab heute.
    *  E = Eintrag aus V66 (montag, tage{datum: {einheiten: [spec]}}), heute, ctxE. Verändert E. → Ergebnis wie ersetzen, plus Text. */

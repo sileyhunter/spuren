@@ -933,6 +933,7 @@ def planwahl_pruefen(w):
 
 
 VF_SPORT = ("schwimm", "rad", "lauf")
+VF_DRAUSSEN = ("skitour", "langlauf", "trail", "wandern")      # V9.99.132 verfuegbarkeit-draussen-1.0 (wie V66.VF_DRAUSSEN)
 
 
 AKTIVITAET_ARTEN = ("skitour", "wandern", "langlauf", "trail")
@@ -1041,7 +1042,8 @@ def datei_aktivitaet_pruefen(a, heute=None):
 
 def verfuegbarkeit_pruefen(v):
     """V7.2 verfuegbarkeit-1.0 (wie V66.vfPruefen): je Tag {id «vf-JJJJ-MM-TT», art «tag», date} oder je Wochentag {id «vf-wt-1…7», art
-    «wochentag», wt}; min None oder 0–720 in 5-min-Schritten, sport None oder Liste aus schwimm/rad/lauf ohne Doppel; oder entfernt: true."""
+    «wochentag», wt}; min None oder 0–720 in 5-min-Schritten, sport None oder Liste aus schwimm/rad/lauf ohne Doppel; draussen (V9.99.132) Liste aus skitour/langlauf/trail/wandern
+    mit sport []; oder entfernt: true."""
     if not isinstance(v, dict):
         return "kein Eintrag"
     if v.get("art") == "wochentag":
@@ -1069,6 +1071,14 @@ def verfuegbarkeit_pruefen(v):
     sp = v.get("sport")
     if sp is not None and (not isinstance(sp, list) or any(x not in VF_SPORT for x in sp) or len(set(sp)) != len(sp)):
         return "unbekannte Sportart"
+    if "draussen" in v:                                  # V9.99.132 verfuegbarkeit-draussen-1.0: nur Aktivitäten draussen an diesem Tag (sport leer), mindestens 1 h
+        dr = v.get("draussen")
+        if not isinstance(dr, list) or not dr or any(x not in VF_DRAUSSEN for x in dr) or len(set(dr)) != len(dr):
+            return "unbekannte Aktivität draussen"
+        if sp != []:
+            return "entweder Sportarten oder Aktivitäten draussen"
+        if m is not None and m < 60:
+            return "Draussen braucht mindestens 1 h"
     return None
 
 

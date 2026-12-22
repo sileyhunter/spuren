@@ -1225,6 +1225,11 @@ _VFB = [dict(_VF[0], wt=8, id="vf-wt-8"), dict(_VF[0], id="vf-wt-3"), dict(_VF[1
         dict(_VF[1], sport=["rad", "rad"]), dict(_VF[1], date="2026-02-30", id="vf-2026-02-30"), dict(_VF[1], art="monat"), dict(_VF[1], min=True)]
 check("Verfügbarkeit: falscher Wochentag, ID, Zeit, Sportart, Datum und Art abgelehnt",
       all(merge_daily.verfuegbarkeit_pruefen(v) for v in _VFB), str([merge_daily.verfuegbarkeit_pruefen(v) for v in _VFB]))
+# V9.99.132 verfuegbarkeit-draussen-1.0: nur Aktivitäten draussen an einem Tag (gleiche Entscheide wie V66.vfPruefen)
+_VFD = dict(_VF[1], min=180, sport=[], draussen=["langlauf", "skitour"])
+check("Verfügbarkeit: nur draussen (Skitour, Langlauf, Traillauf, Wandern) je Tag und Wochentag; unbekannte, doppelte, leere Auswahl, dazu Sportarten oder unter 1 h abgelehnt",
+      merge_daily.verfuegbarkeit_pruefen(_VFD) is None and merge_daily.verfuegbarkeit_pruefen(dict(_VF[0], min=None, sport=[], draussen=["trail"])) is None
+      and all(merge_daily.verfuegbarkeit_pruefen(dict(_VFD, **x)) for x in ({"draussen": ["golf"]}, {"draussen": []}, {"draussen": ["trail", "trail"]}, {"draussen": "trail"}, {"sport": ["rad"]}, {"sport": None}, {"min": 45}, {"min": 0})))
 merge_daily.v5_merge(_DV, {"verfuegbarkeit_add": [{"id": "vf-2026-03-05", "art": "tag", "date": "2026-03-05", "entfernt": True, "v": "verfuegbarkeit-1.0", "geaendert": "2026-03-05T07:00:00Z"}]})
 check("Verfügbarkeit: zurücksetzen ersetzt mit Audit", next(v for v in _DV["plan_verfuegbarkeit"] if v["id"] == "vf-2026-03-05").get("entfernt") is True
       and any(a.get("was") == "Verfügbarkeit ersetzt" for a in _DV.get("audit", [])))

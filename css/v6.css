@@ -3976,3 +3976,21 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .we-w-t button:focus-visible, .we-w-nie:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .we-w-nie { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; margin-top: 2px; border: 0; background: none; color: var(--muted); font: 600 0.875rem/1 var(--f-body); cursor: pointer; }
 .we-w-nie[aria-pressed="true"] { color: var(--fg); }
+/* V9.99.132 verfuegbarkeit-draussen-1.0 (Silas 22.12.2026): Tag «nur draussen» – Skifahrer neben den drei Sportarten klappt Skitour, Langlauf, Traillauf, Wandern auf (Woche einstellen, Tagesblatt) */
+.we-dr-auf[aria-expanded="true"] { border-color: var(--line); color: var(--fg); }
+.we-dr-auf.an { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.we-sp { gap: 5px; }
+.we-zeile .we-r { flex-basis: 110px; min-width: 100px; }
+.we-sp .vw-chip { position: relative; min-width: 42px; padding: 0; justify-content: center; }
+.we-sp .vw-chip i { position: absolute; top: -5px; right: -5px; }
+.we-dr { margin-top: 8px; }
+.we-dr[hidden] { display: none; }
+.we-dr-c, .tb-vf-drc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.we-dr-c .chip, .tb-vf-drc .chip { min-width: 0; min-height: 40px; padding: 0 4px; justify-content: center; text-align: center; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.we-dr-c .chip[aria-pressed="true"], .tb-vf-drc .chip[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); border-color: var(--sel); }
+.we-dr-c .chip:focus-visible, .tb-vf-drc .chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.tb-vf-dr { flex: 1 1 100%; display: grid; gap: 6px; }
+.tb-vf-drt { font-size: 0.8125rem; color: var(--muted); }
+.tb-vf-chips .chip.dr[aria-pressed="false"] { color: var(--fg); text-decoration: none; }
+.tb-vf-chips .chip.dr[aria-pressed="true"]::after { content: none; }
+.tb-vf-drh { margin: 6px 0 0; }

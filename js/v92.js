@@ -156,7 +156,7 @@
   /** Fingerabdruck der Eingaben einer Woche: Grenzen je Tag, Sperren, Anker, Streichungen. Die Antwort «Nein» gilt, bis er sich ändert. */
   V92.fingerabdruck = function (E, verf, tage) {
     const T = (tage || []).map((d) => { const v = verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null;
-      return [d, v ? [v.min == null ? null : v.min, v.sport || null] : null, !!(t && t.gesperrt), t && Array.isArray(t.einheiten) ? t.einheiten.filter((s) => s && (s.quelle !== "vorschlag" || s.gesperrt || s.anker)).map((s) => [s.uid, s.vorlage || s.wid || null, s.dauer]) : null]; });
+      return [d, v ? [v.min == null ? null : v.min, v.sport || null].concat(v.draussen ? [v.draussen] : []) : null, !!(t && t.gesperrt), t && Array.isArray(t.einheiten) ? t.einheiten.filter((s) => s && (s.quelle !== "vorschlag" || s.gesperrt || s.anker)).map((s) => [s.uid, s.vorlage || s.wid || null, s.dauer]) : null]; });
     const s = JSON.stringify([T, (E && E.gestrichen) || []]);
     let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return "fp-" + h.toString(36);
@@ -238,7 +238,7 @@
   V92.ZUSTAND = { standard: "Standard", hand: "von Hand", gesperrt: "gesperrt" };
   /* ---------- V9.99.131 wochenwunsch-1.0 (Silas 20.12.2026: «nur donnerstags schwimmen»): Wünsche je Sportart – an welchen Tagen. Dieselben Zeilen wie «Woche einstellen» (Sportarten je Tag), nur von
      der Sportart her gelesen; gespeichert wird die Verfügbarkeit, darum hält sich alles daran (Planer, Coach, Zeit als Ziel). zeilen = [{ date, vorbei, rennen, min, sport, geaendert, zurueck }] ---------- */
-  const SPORT3 = ["schwimm", "rad", "lauf"], waehlbar = (z) => !z.vorbei && !z.rennen && z.min !== 0;
+  const SPORT3 = ["schwimm", "rad", "lauf"], waehlbar = (z) => !z.vorbei && !z.rennen && z.min !== 0 && !(z.draussen && z.draussen.length);      // verfuegbarkeit-draussen-1.0: ein Tag «nur Langlauf» hat keine Sportart zu wählen
   /** Wunsch einer Sportart: null = jeden Tag möglich, [] = gar nicht, sonst die gewählten Tage. Tage ohne Zeit, vergangene und Renntage zählen nicht. */
   V92.wunschVon = function (zeilen, sp) {
     const L = zeilen.filter(waehlbar), D = L.filter((z) => z.sport.includes(sp)).map((z) => z.date);
@@ -268,21 +268,22 @@
    */
   V92.eintraege = function (zeilen, modus, alt, std) {
     const out = [], gleich = (a, b) => (a == null ? null : a) === (b == null ? null : b);
-    const sp = (x) => (Array.isArray(x) && x.length < 3 ? x.slice().sort().join(",") : null);
+    const sp = (x) => (Array.isArray(x) && x.length < 3 ? x.slice().sort().join(",") : null), dr = (x) => (Array.isArray(x) && x.length ? x.slice().sort().join(",") : "");
     for (const z of zeilen || []) {
       const tagE = alt ? alt("vf-" + z.date) : null, hatTag = !!(tagE && !tagE.entfernt);
       const wert = { min: z.min == null ? null : z.min, sport: Array.isArray(z.sport) && z.sport.length < 3 ? z.sport.slice() : z.min === 0 ? [] : null };
       if (z.min === 0) wert.sport = [];
+      if (z.min !== 0 && dr(z.draussen)) { wert.sport = []; wert.draussen = z.draussen.slice(); }   // verfuegbarkeit-draussen-1.0
       if (modus === "standard") {
         const wt = wtNr(z.date), s0 = std ? std(wt) : null, offen = wert.min == null && wert.sport == null;
-        const gleichStd = s0 ? gleich(s0.min, wert.min) && sp(s0.sport) === sp(wert.sport) : offen;
+        const gleichStd = s0 ? gleich(s0.min, wert.min) && sp(s0.sport) === sp(wert.sport) && dr(s0.draussen) === dr(wert.draussen) : offen;
         if (!gleichStd) out.push({ ziel: { wt }, wert: offen ? null : wert });
         if (hatTag) out.push({ ziel: { date: z.date }, wert: null });
         continue;
       }
       if (z.zurueck) { if (hatTag) out.push({ ziel: { date: z.date }, wert: null }); continue; }
-      const jetzt = hatTag ? { min: tagE.min, sport: tagE.sport } : std ? std(wtNr(z.date)) : null;
-      const unv = jetzt ? gleich(jetzt.min, wert.min) && sp(jetzt.sport) === sp(wert.sport) : wert.min == null && wert.sport == null;
+      const jetzt = hatTag ? { min: tagE.min, sport: tagE.sport, draussen: tagE.draussen } : std ? std(wtNr(z.date)) : null;
+      const unv = jetzt ? gleich(jetzt.min, wert.min) && sp(jetzt.sport) === sp(wert.sport) && dr(jetzt.draussen) === dr(wert.draussen) : wert.min == null && wert.sport == null;
       if (!unv) out.push({ ziel: { date: z.date }, wert });
     }
     return out;

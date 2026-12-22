@@ -227,11 +227,34 @@
     // V7.7 aktivitaet-plan-1.0 (js/v77.js): geplante Aktivitäten draussen dieser Woche in den unverteilten Vorschlag (Einheit an ihrem Tag, Ersatz von Rad- bzw.
     // Lauf-Stunden); verteilt wird danach wie immer (der Tag gehört der Aktivität, Vortag und Tag danach ohne harte Einheit an Land). Vergangene Wochen nicht.
     const AK = !vorbei && window.V77 ? window.V77.liste(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
-    const mitAkt = (w) => (AK && AK.size ? window.V77.einplanen(w, AK, { ctxE }) : w);
+    // V9.99.132 verfuegbarkeit-draussen-1.0: an Tagen «nur Skitour, Langlauf …» plant die Seite das Training selbst (V77.ausVerfuegbarkeit); von dir Geplantes geht vor. AUTO = was sie geplant hat (letzte Rechnung)
+    const AKweg = AK && window.V77.entfernte ? window.V77.entfernte(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
+    const mitAktA = (w, o) => {
+      if (!AK) return { w, auto: [] };
+      if (o && o.tausch) w = window.V77.tauschen(w, o.tausch);
+      const R = verf && window.V77.ausVerfuegbarkeit ? window.V77.ausVerfuegbarkeit(w, verf, AK, Object.assign({ weg: AKweg }, o || {})) : { akts: AK, auto: [], hinweise: [] };
+      const x = R.akts.size ? window.V77.einplanen(w, R.akts, { ctxE }) : w;
+      return { w: R.hinweise.length ? Object.assign({}, x, { hinweise: (x.hinweise || []).concat(R.hinweise) }) : x, auto: R.auto };
+    };
+    const mitAkt = (w) => mitAktA(w).w;
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
-    const X0 = mitKraft(mitAkt(V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
-      intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund }))), w0 = X0.roh;
+    const W0 = V.woche({ lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
+      intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund });
+    const A0 = mitAktA(W0);
+    let X0 = mitKraft(A0.w), akAuto = A0.auto;
+    // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Tage draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
+    // übernimmt sie, oder zwei Tage tauschen vorher) und nimmt den, der am wenigsten verliert – zwei Runden; nur in Wochen mit einem Tag «nur draussen»
+    if (akAuto.length && window.V77.varianten && !W0.erholung && !W0.taper) {
+      let best = window.V77.verlust(W0, X0.v, akAuto), o0 = null;
+      for (let n = 0; n < 2 && best >= 8; n++) {
+        let neu = null;
+        for (const o of window.V77.varianten(W0, X0.v, akAuto, verf, o0)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v, A1.auto); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
+        if (!neu) break;
+        o0 = neu.o; X0 = neu.X1; akAuto = neu.A1.auto;
+      }
+    }
+    const w0 = X0.roh;
     // V7.2 verfuegbarkeit-1.0 / eigenplan-1.1: ab der laufenden Woche nach deiner Verfügbarkeit verteilt (ganze Woche, unabhängig vom heutigen Tag).
     // Wochen ohne eigene Änderungen folgen ihr von selbst; ganz festgehaltene Wochen zeigen das Gespeicherte; ältere, nur teilweise gespeicherte
     // Wochen (eigenplan-1.0) bleiben beim unverteilten Vorschlag, bis du «Anpassen» wählst. w0 = Vorschlag, auf dem Mein Plan aufbaut; w0roh = unverteilt.
@@ -286,7 +309,7 @@
     };
     const wH = krankFest(lagerHinweis && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: [lagerHinweis].concat(wa.hinweise) }) : wa);
     return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
-      vorher, vorherDatum,
+      vorher, vorherDatum, akAuto,                                           // verfuegbarkeit-draussen-1.0: Aktivitäten aus der Verfügbarkeit (Einträge wie V77.eintrag, auto: true)
       rueckkehr: krankW ? { grund: krankW.grund || "krank", erholung: !!krankW.erholung, aufbau: !!krankW.aufbau, folge: !!krankW.folge, aktuell: !!krankW.aktuell } : null,   // rueckkehr-coach-1.0: Woche nach Krankheit, Verletzung oder Pause
       sportart: SA, aufteilung75: AUF, auto, autoIn, modell };
   }

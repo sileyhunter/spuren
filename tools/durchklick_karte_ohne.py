@@ -107,7 +107,7 @@ def main():
                 if s.locator("#v59-ov:visible").count():
                     s.click("#v59-ov [data-x]")
                     s.wait_for_timeout(300)
-            s.evaluate('() => window.APP && window.APP.tagBlatt("2026-12-18")')
+            s.evaluate('() => { const d = new Date(); d.setDate(d.getDate() + 3); const p = (x) => String(x).padStart(2, "0"); window.APP && window.APP.tagBlatt(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`); }')
             warte(s, "#v59-ov [data-tbvfmin]")
             t = s.locator("#v59-ov").inner_text() if s.locator("#v59-ov:visible").count() else ""
             pruefe(f"{titel}: Tagesblatt eines künftigen Tags mit Prognose (Fitness, Ermüdung, Status)", all(x in t for x in ("FITNESS", "ERMÜDUNG", "STATUS")), t[:80])

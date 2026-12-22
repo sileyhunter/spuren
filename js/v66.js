@@ -42,7 +42,7 @@
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.124", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
-    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0" } };
+    umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
 
@@ -262,8 +262,11 @@
 
   /* ---------------- Mein Plan (eigenplan-1.0) ---------------- */
   V66.leer = (montag) => ({ id: "wo-" + montag, v: V66.VERSIONS.eigenplan, montag, tage: {} });
-  const vorschlagGespeichert = (d, L) => (L || []).map((e, i) => ({ uid: `v-${d}-${i}`, vorlage: e.id, dauer: e.dauer, quelle: "vorschlag" }));
-  const kern = (s) => `${s.quelle}:${s.vorlage || s.wid}:${s.dauer}`;
+  // V9.99.132: eine Aktivität draussen behält ihre Intensität (vorher wurde aus «Skitour VO2max» beim Festhalten der Woche «Skitour Z2»)
+  const vorschlagGespeichert = (d, L) => (L || []).map((e, i) => Object.assign({ uid: `v-${d}-${i}`, vorlage: e.id, dauer: e.dauer, quelle: "vorschlag" }, e.art === "draussen" && e.zone && e.zone !== "z2" ? { zone: e.zone } : null));
+  const kern = (s) => `${s.quelle}:${s.vorlage || s.wid}:${s.dauer}${s.zone && s.zone !== "z2" ? ":" + s.zone : ""}`;
+  /** Gespeicherte Einheit, die eine Aktivität draussen ist (eine je Tag). */
+  const aktSpec = (s) => !!s && !!(EXTRA[s.vorlage] && EXTRA[s.vorlage].draussen);
   /** Mein Plan einer Woche: w = V64.woche(...), eintrag = plan_woche-Eintrag dieser Woche (oder null). Tage mit eigener Liste ersetzen den
    *  Vorschlag; gesperrte Tage tragen «gesperrt». Liefert eine neue Woche (w bleibt unverändert); jede Einheit hat uid und quelle. */
   V66.meinPlan = function (w, eintrag, ctx) {
@@ -469,9 +472,10 @@
         f = V66.einheitPruefen(s); if (f) break;
         if (!(EXTRA[s.vorlage] && EXTRA[s.vorlage].draussen)) { f = "keine Aktivität draussen"; break; }
         festhalten();
-        for (const d of wochenTage()) if (E.tage[d] && Array.isArray(E.tage[d].einheiten)) E.tage[d].einheiten = E.tage[d].einheiten.filter((x) => x.uid !== s.uid);   // bisherige Fassung
+        for (const d of wochenTage()) if (E.tage[d] && Array.isArray(E.tage[d].einheiten)) E.tage[d].einheiten = E.tage[d].einheiten.filter((x) => x.uid !== s.uid && !(d === a.date && aktSpec(x)));   // bisherige Fassung
         liste(a.date).unshift(s);
-        if (typeof ctx.ersetzen === "function") ctx.ersetzen(E, a);   // Ersatz von Rad- bzw. Lauf-Einheiten ab heute (V77.ersetzenGespeichert)
+        // V9.99.132: mit dem unverteilten Vorschlag (ctx.roh) ersetzt schon dieser die Rad- bzw. Lauf-Stunden (V77.einplanen); hier nochmals zu ersetzen hätte die Woche doppelt gekürzt bzw. wieder aufgefüllt
+        if (typeof ctx.ersetzen === "function" && typeof ctx.roh !== "function") ctx.ersetzen(E, a);   // Ersatz von Rad- bzw. Lauf-Einheiten ab heute (V77.ersetzenGespeichert)
         // der Tag gehört der Aktivität, Vortag und Tag danach ohne harte Einheit an Land; V9.2: umplanen statt anpassen (mit Vorschlag), sonst wie bisher
         if (ctx.verf) f = typeof ctx.roh === "function" ? umplanen(E, ctx) : anpassen(E, ctx);
         break;
@@ -479,7 +483,7 @@
       case "aktivitaet_weg": {                                         // V7.7: Aktivität aus der gespeicherten Woche nehmen (Ersetztes kommt mit «Neu berechnen» zurück)
         f = darfAuto(a.date); if (f) break;
         const uid = "akt-" + a.date;
-        for (const d of wochenTage()) if (E.tage[d] && Array.isArray(E.tage[d].einheiten)) E.tage[d].einheiten = E.tage[d].einheiten.filter((x) => x.uid !== uid);
+        for (const d of wochenTage()) if (E.tage[d] && Array.isArray(E.tage[d].einheiten)) E.tage[d].einheiten = E.tage[d].einheiten.filter((x) => x.uid !== uid && !(d === a.date && aktSpec(x)));
         break;
       }
       case "sperren": f = !inWoche(a.date) ? "nicht in dieser Woche" : a.date < ctx.heute ? "vergangen – nur lesen" : null; if (!f) tag(a.date).gesperrt = true; break;
@@ -529,6 +533,14 @@
 
   /* ---------------- Verfügbarkeit (verfuegbarkeit-1.0) ---------------- */
   V66.VF_SPORT = ["schwimm", "rad", "lauf"];
+  /* V9.99.132 verfuegbarkeit-draussen-1.0 (Silas 22.12.2026: «am Dienstag nur Langlauf, Skitour … und danach machst du ein Training»): ein Tag kann statt der drei Sportarten nur Aktivitäten draussen
+     erlauben – draussen: [Arten], sport: [] –, die Seite plant das Training dazu (V77.ausVerfuegbarkeit) und legt den Rest der Woche auf die anderen Tage. */
+  V66.VF_DRAUSSEN = ["skitour", "langlauf", "trail", "wandern"];
+  V66.VF_DRAUSSEN_MIN = 60;
+  /** Aktivitäten draussen, die an einem Tag allein gehen (Liste) oder null. */
+  V66.vfDraussen = (v) => (v && Array.isArray(v.draussen) && v.draussen.length && v.min !== 0 ? v.draussen : null);
+  /** «Kein Training» laut Verfügbarkeit: keine Zeit oder keine Sportart – und auch nichts draussen. */
+  V66.vfKein = (v) => !!v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length && !V66.vfDraussen(v)));
   V66.VF_MAX = 720;                                                     // höchstens 12 h an einem Tag
   const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
   /** Wochentag 1 = Montag … 7 = Sonntag. */
@@ -548,6 +560,11 @@
     if (e.entfernt === true) return null;
     if (e.min != null && !(Number.isInteger(e.min) && e.min >= 0 && e.min <= V66.VF_MAX && e.min % 5 === 0)) return "Zeit 0–12 h in 5-min-Schritten";
     if (e.sport != null && !(Array.isArray(e.sport) && e.sport.every((x) => V66.VF_SPORT.includes(x)) && new Set(e.sport).size === e.sport.length)) return "unbekannte Sportart";
+    if (e.draussen !== undefined) {                                      // verfuegbarkeit-draussen-1.0
+      if (!(Array.isArray(e.draussen) && e.draussen.length && e.draussen.every((x) => V66.VF_DRAUSSEN.includes(x)) && new Set(e.draussen).size === e.draussen.length)) return "unbekannte Aktivität draussen";
+      if (!(Array.isArray(e.sport) && !e.sport.length)) return "entweder Sportarten oder Aktivitäten draussen";
+      if (e.min != null && e.min < V66.VF_DRAUSSEN_MIN) return "Draussen braucht mindestens 1 h";
+    }
     return null;
   };
   /** Verfügbarkeit je Datum aus den Einträgen (mehrere Listen: Daten, darüber die noch nicht eingespielten auf dem Gerät; spätere gewinnen).
@@ -558,7 +575,7 @@
     const f = (date) => {
       if (!ISO_RE.test(String(date || ""))) return null;
       const t = m.get("vf-" + date), w = m.get("vf-wt-" + V66.wtNr(date)), e = t && !t.entfernt ? t : w && !w.entfernt ? w : null;
-      return e ? { min: e.min == null ? null : e.min, sport: Array.isArray(e.sport) ? e.sport.slice() : null, quelle: e.art, id: e.id } : null;
+      return e ? Object.assign({ min: e.min == null ? null : e.min, sport: Array.isArray(e.sport) ? e.sport.slice() : null, quelle: e.art, id: e.id }, e && e.draussen ? { draussen: e.draussen.slice(), am: e.geaendert || null } : null) : null;
     };
     f.leer = ![...m.values()].some((e) => !e.entfernt);
     f.eintrag = (id) => m.get(id) || null;
@@ -567,7 +584,7 @@
   /** Eintrag bauen: ziel = { date } oder { wt }; wert = { min, sport } oder null (= zurücksetzen). */
   V66.vfEintrag = function (ziel, wert, jetzt) {
     const base = ziel && ziel.date ? { id: "vf-" + ziel.date, art: "tag", date: ziel.date } : { id: "vf-wt-" + ziel.wt, art: "wochentag", wt: ziel.wt };
-    return Object.assign(base, wert ? { min: wert.min == null ? null : wert.min, sport: wert.sport == null ? null : wert.sport.slice() } : { entfernt: true },
+    return Object.assign(base, wert ? { min: wert.min == null ? null : wert.min, sport: wert.sport == null ? null : wert.sport.slice() } : { entfernt: true }, wert && Array.isArray(wert.draussen) && wert.draussen.length ? { sport: [], draussen: wert.draussen.slice() } : null,
       { v: V66.VERSIONS.verfuegbarkeit, geaendert: jetzt || new Date().toISOString() });
   };
   /** V7.6.2 kurs-1.0: an Kurstagen (Dienstag, bis zum letzten Kurstag; ohne Datum jeder Dienstag) nur Schwimmen, wenn so eingestellt. Die Zeit bleibt
@@ -591,8 +608,8 @@
     const lagerTag = (d) => ISO_RE.test(String(d || "")) && L.some((l) => d >= l.von && d <= l.bis);
     const f = (d) => {
       const v = verf ? verf(d) : null;
-      if (!lagerTag(d) || (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length) || v.art === "tag" || v.quelle === "tag"))) return v;
-      return Object.assign({ quelle: null, id: null }, v || {}, { min: null, sport: null, lager: true });
+      if (!lagerTag(d) || (v && (V66.vfKein(v) || v.art === "tag" || v.quelle === "tag"))) return v;
+      return Object.assign({ quelle: null, id: null }, v || {}, { min: null, sport: null, lager: true, draussen: undefined });
     };
     f.leer = false; f.eintrag = verf && verf.eintrag ? verf.eintrag : () => null; f.kursTag = verf && verf.kursTag ? verf.kursTag : undefined; f.lagerTag = lagerTag;
     return f;
@@ -637,7 +654,9 @@
   const SPW = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
   V66.vfText = function (v) {
     if (!v) return "nicht festgelegt";
-    if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return "kein Training";
+    if (V66.vfKein(v)) return "kein Training";
+    const dr = V66.vfDraussen(v);
+    if (dr) return `${v.min == null ? "Zeit offen" : ZEIT.min(v.min)} · nur ${dr.map((x) => EXTRA[x].titel).join(", ")}`;
     const z = v.min == null ? "Zeit offen" : ZEIT.min(v.min);
     return `${z} · ${v.sport ? v.sport.map((x) => SPW[x]).join(", ") : "alle Sportarten"}${v.kurs ? " (Schwimmkurs)" : ""}`;
   };
@@ -909,7 +928,7 @@
     // ohnehin nie Zeit hat, behält seine Schlüsseleinheiten am Wochenende; gibt es einen anderen Tag, geht die harte Einheit dorthin.
     // 1.1 (V9.93.0): die Pause darf über den Montag reichen (Ferien übers Wochenende). Tage der Woche davor zählen nur, wenn Silas sie selbst auf «keine Zeit» gesetzt hat
     // (quelle «tag») – freie Tage der Standardwoche sind keine Pause, sonst begänne jede Woche locker
-    const ohneZeit = (v) => !!v && (v.min === 0 || (Array.isArray(v.sport) && v.sport.length === 0));
+    const ohneZeit = (v) => V66.vfKein(v);                                // verfuegbarkeit-draussen-1.0: ein Tag «nur Langlauf» ist keine Pause
     const keinTraining = (j) => {
       if (j >= 0) return j < T.length && ohneZeit(V[j]);
       if (j === -1 && VOR.length) return false;
@@ -1531,7 +1550,7 @@
       const alt = t.einheiten.map((e) => `${e.id}:${e.dauer}`).join("|"), neu = belegt[i].map((e) => `${e.id}:${e.dauer}`).join("|");
       if (alt === neu) return t;
       geaendert = true;
-      const leer = !belegt[i].length, keinT = V[i] && (V[i].min === 0 || (Array.isArray(V[i].sport) && !V[i].sport.length));
+      const leer = !belegt[i].length, keinT = V66.vfKein(V[i]);
       return Object.assign({}, t, { einheiten: belegt[i], ruhetag: leer, notiz: leer ? (keinT ? "kein Training (Verfügbarkeit)" : t.notiz || null) : null });
     });
     return { tage: out, protokoll: P, geaendert: geaendert || P.hinweise.length > 0 };
@@ -1785,7 +1804,8 @@
         if (e.z1 === true) s.z1 = true;                                                           // V9.52.0 z1-gang-1.0: ebenso die Fassung im oberen Z1
         if (e.dicht && isNum(e.dicht.z3)) s.dicht = { z3: e.dicht.z3 };                          // V9.5: verdichtet bzw. zusätzlich (von der Seite gesetzt)
         if (e.zusatz === true) s.zusatz = true;
-        const v = altFuer(e.id, i);
+        const akt = /^akt-/.test(String((e.spec && e.spec.uid) || ""));                            // Aktivität draussen: Kennung nach ihrem Datum, nie von einem anderen Tag
+        const v = akt ? null : altFuer(e.id, i);
         if (v) { v.frei = false; s.uid = v.s.uid; for (const k2 of FELD_MIT) if (v.s[k2] != null && s[k2] == null) s[k2] = v.s[k2]; }
         else s.uid = e.spec && e.spec.uid && !vergeben.has(e.spec.uid) ? e.spec.uid : neuUid(t.date, k);
         vergeben.add(s.uid);
@@ -1951,7 +1971,7 @@
    *  ohne eigene Liste zählt wie einer mit nur Vorschlags-Einheiten (sonst änderte das Umplanen selbst den Abdruck). */
   V66.zielFp = function (E, verf, tage) {
     const T = (tage || []).map((d) => { const v = verf ? verf(d) : null, t = E && E.tage ? E.tage[d] : null;
-      return [d, v ? [v.min == null ? null : v.min, v.sport || null] : null, !!(t && t.gesperrt),
+      return [d, v ? [v.min == null ? null : v.min, v.sport || null].concat(v.draussen ? [v.draussen] : []) : null, !!(t && t.gesperrt),
         (t && Array.isArray(t.einheiten) ? t.einheiten : []).filter((x) => x && istAnkerSpec(x)).map((x) => [x.uid, x.vorlage || x.wid || null, x.dauer])]; });
     const str = JSON.stringify([T, (E && E.gestrichen) || []]);
     let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;

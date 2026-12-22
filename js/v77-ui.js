@@ -34,7 +34,11 @@
     if (!C || !C.D || !V77()) return new Map();
     return V77().liste(C.D.plan_aktivitaeten || [], ((UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []);
   };
-  N.am = (ds) => N.liste().get(ds) || null;
+  N.am = (ds) => N.liste().get(ds) || N.ausVerf(ds);
+  /** V9.99.132 verfuegbarkeit-draussen-1.0: Aktivität, die die Seite an einem Tag «nur draussen» selbst geplant hat (auto: true) – so, wie sie im Plan steht – oder null. */
+  N.ausVerf = function (ds) {
+    try { if (!C || !P() || !P().kontextFuer) return null; const K = P().kontextFuer(montag(ds)); return ((K && K.akAuto) || []).find((a) => a.date === ds) || null; } catch (e) { return null; }
+  };
   /** Pulsbereich einer Zone aus den Lauf-Pulszonen des aktiven Profils (wie beim Wandern in V6.SKALA). */
   function puls(z) {
     try {
@@ -129,17 +133,23 @@
     const wb = q("[data-akweg]");
     if (wb) wb.onclick = async () => { const g = await N.entfernen(ds); if (g) { fehler(g); return; } V59().schliessen(); if (nach) nach(); else if (zurueck) zurueck(); };
   };
+  /** V9.99.132: eine schon gespeicherte Woche mit dem neuen Eintrag e rechnen. Der Wochenvorschlag muss ihn dabei schon kennen – vorher rechnete er noch mit der alten Fassung: beim Ändern standen
+   *  danach beide Aktivitäten am Tag, «Entfernen» nahm sie nicht weg und die ersetzten Rad- bzw. Laufstunden kamen zurück. Geht es nicht (z. B. gesperrter Tag), bleibt alles wie vorher. */
+  async function inWoche(ds, e, aktion) {
+    const mo = montag(ds), E = P() && P().planEintrag ? P().planEintrag(mo) : null, I = UI().Inbox;
+    if (!(E && E.ganz && M() && M().aendern)) return null;
+    const vorher = I.data.aktivitaet, akVor = vorher.find((x) => x && x.id === e.id) || (C.D.plan_aktivitaeten || []).find((x) => x && x.id === e.id) || null;
+    I.data.aktivitaet = vorher.filter((x) => !x || x.id !== e.id).concat([e]);
+    const f = await M().aendern(mo, aktion(akVor));
+    if (f) I.data.aktivitaet = vorher;
+    return f;
+  }
   /** Speichern: Eintrag ins Gerät («Direkt speichern»); eine schon gespeicherte Woche gleich anpassen. → null oder Fehlertext. */
   N.speichern = async function (e, alt) {
     if (!bereit()) return "Seite noch nicht bereit";
     const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
     if (!Array.isArray(I.data.aktivitaet)) I.data.aktivitaet = [];
-    const mo = montag(e.date), E = P() && P().planEintrag ? P().planEintrag(mo) : null;
-    if (E && E.ganz && M() && M().aendern) {
-      const u = V77().einheit(e, {});
-      const f = await M().aendern(mo, { art: "aktivitaet", date: e.date, einheit: u.spec, akt: e, schon: alt && montag(alt.date) === mo ? V77().ersatzMin(alt) : 0, schonHart: !!(alt && montag(alt.date) === mo && V66().DRAUSSEN_HART[alt.zone]) });
-      if (f) return f;
-    }
+    const f = await inWoche(e.date, e, (akVor) => ({ art: "aktivitaet", date: e.date, einheit: V77().einheit(e, {}).spec, akt: e, akVor })); if (f) return f;
     await I.upsert("aktivitaet", e);
     neuZeichnen();
     return null;
@@ -149,9 +159,9 @@
     if (ds < heute()) return "Vergangene Tage nur lesen.";
     const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
     if (!Array.isArray(I.data.aktivitaet)) I.data.aktivitaet = [];
-    const mo = montag(ds), E = P() && P().planEintrag ? P().planEintrag(mo) : null;
-    if (E && E.ganz && M() && M().aendern) { const f = await M().aendern(mo, { art: "aktivitaet_weg", date: ds }); if (f) return f; }
-    await I.upsert("aktivitaet", { id: "ak-" + ds, date: ds, entfernt: true, v: V77().VERSIONS.aktivitaet, geaendert: new Date().toISOString() });
+    const e = { id: "ak-" + ds, date: ds, entfernt: true, v: V77().VERSIONS.aktivitaet, geaendert: new Date().toISOString() };
+    const f = await inWoche(ds, e, (akVor) => ({ art: "aktivitaet_weg", date: ds, akVor })); if (f) return f;
+    await I.upsert("aktivitaet", e);
     neuZeichnen();
     return null;
   };

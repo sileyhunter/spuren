@@ -213,7 +213,7 @@
     const v = typeof verf === "function" ? verf(d) : null;
     if (!v) return null;
     const sp = V62.testSporten(t);
-    if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return "an diesem Tag ist kein Training eingestellt";
+    if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return Array.isArray(v.draussen) && v.draussen.length && v.min !== 0 ? "an diesem Tag ist nur Training draussen eingestellt" : "an diesem Tag ist kein Training eingestellt";
     if (Array.isArray(v.sport) && sp.some((x) => !v.sport.includes(x))) return `nur ${v.sport.map((x) => SPN[x] || x).join(" und ")} eingestellt`;
     const noetig = t.kind === "check" ? 0 : Math.max(0, ...sp.map((x) => BRAUCHT[x] || 0));
     if (v.min != null && isFinite(v.min) && v.min < noetig) return `nur ${v.min} min Zeit eingestellt (der Test braucht ${noetig} min)`;

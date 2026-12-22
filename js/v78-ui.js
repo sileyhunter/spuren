@@ -67,7 +67,7 @@
   /** Zeit, die an einem von Hand gesetzten Tag gilt («1:30 h», «kein Training», «offen»). */
   function handZeit(d) {
     const v = d && d.v; if (!v) return "";
-    if (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length)) return "kein Training";
+    if (V66().vfKein(v)) return "kein Training";
     return v.min == null ? "offen" : window.ZEIT.min(v.min);
   }
 
@@ -513,7 +513,7 @@
   /** V9.98.0: Ergebnisblatt «Woche angepasst» (V9.99.106 enduco: Haken-Kreis, «Trainingswoche angepasst», «Folgende Änderungen wurden vorgenommen», «Trainings getauscht:») – Änderungen als alt (durchgestrichen) → neu, Verwerfen / Akzeptieren. */
   function ergebnisBlatt(mo, B, was) {
     const imEnt = !!(EN() && EN().aktiv && EN().aktiv()), titel = was === "Woche neu" ? "Trainingswoche neu berechnet" : was === "Woche angepasst" ? "Trainingswoche angepasst" : was;   // V9.99.19: auch ausserhalb des Bearbeitens (gespeichert, «Verwerfen» nimmt zurück); V9.99.106: Titel wie enduco
-    const W = V6(), wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null, tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.tl} TL` : "";
+    const W = V6(), wahl = B.wahl && B.wahl.von > 0 ? B.wahl : null, tl = isNum(B.vorher.tl) && isNum(B.nachher.tl) ? `${B.vorher.tl} → ${B.nachher.offen ? "mind. " : ""}${B.nachher.tl} TL` : "";
     // ergebnis-bild-1.0 (Silas 11.12.2026): wie die Coach-Karte und enduco «Überprüfen» – Zeilen mit Symbol, Profil-Bild, Abschnitte statt Text; ohne Bild-Einträge bleibt die Textliste
     let bild = ""; try { bild = B.detail && B.detail.length && window.V83UI && window.V83UI.bildHTML ? window.V83UI.bildHTML(B.detail, { kopf: "enduco" }) : ""; } catch (e) { console.error(e); }
     const zeile = (z) => { const k = String(z).indexOf(" → "); return k < 0 ? `<li class="k4-erg-z">${esc(z)}</li>` : `<li class="k4-erg-z"><s>${esc(z.slice(0, k))}</s><span class="k4-erg-pf" aria-hidden="true">→</span><b>${esc(z.slice(k + 3))}</b></li>`; };
@@ -636,7 +636,7 @@
     let vf = 0, offen = 0; const alle = [];
     for (const t of K.w.tage) {
       const v = K.verf ? K.verf(t.date) : null;
-      if (!v || v.min == null) { if (!(v && Array.isArray(v.sport) && !v.sport.length)) offen++; } else vf += v.min;
+      if (!v || v.min == null) { if (!V66().vfKein(v)) offen++; } else vf += v.min;
       if (w.gilt && !t.rennen) for (const e of t.einheiten || []) alle.push(e);
     }
     return { w, k, gilt: w.gilt, plan: w.gilt ? { tl: k.planTl || 0, offen: !!k.tlOffen } : null, ist: mo <= h ? Math.round(k.istTl || 0) : null,

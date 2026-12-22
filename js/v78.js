@@ -139,7 +139,7 @@
   /** Was ein leerer Tag ist: Kein Training laut Verfügbarkeit, sonst Ruhetag (vergangene Tage ohne Plan: frei). */
   V78.leer = function (v, vorbei) {
     if (vorbei) return { art: "frei", text: "frei" };
-    if (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length))) return { art: "kein", text: "Kein Training" };
+    if (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.length && !(v.draussen && v.draussen.length)))) return { art: "kein", text: "Kein Training" };
     return { art: "ruhe", text: "Ruhetag" };
   };
 
