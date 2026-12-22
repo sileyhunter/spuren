@@ -2240,6 +2240,7 @@
   V66.GARMIN_NAMEN = {
     "Lauf locker": "Locker", "Schwimmen locker": "Locker", "Langer Lauf": "Lang", "Langer Lauf, Schluss im Renntempo": "Lang, Schluss im Renntempo",
     "Lange Ausfahrt": "Lang", "Lange Ausfahrt mit Renntempo": "Lang mit Renntempo", "Koppellauf": "Koppel", "Traillauf": "Trail",
+    "Traillauf Z1": "Traillauf locker", "Traillauf Z2": "Traillauf Grundlage",      // traillauf-uhr-1.0 (V9.99.134)
     "Lauf-Stufentest": "Stufentest", "Rad-Stufentest": "Stufentest", "Schwimmkurs": "Kurs", "Krafttraining": "Kraft",
   };
   V66.garminName = function (e) {
@@ -2259,7 +2260,7 @@
   V66.METRIK_JE = { rad: ["leistung", "puls", "rpe"], lauf: ["pace", "puls", "rpe"], schwimm: ["pace", "rpe"] };
   V66.metrikVon = (e) => { const L = V66.METRIK_JE[e && e.sport] || ["rpe"]; return e && L.includes(e.metrik) ? e.metrik : L[0]; };
   /** RPE je Abschnitt (rpe-zonen-1.0, gleich wie V73.RPE). */
-  V66.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
+  V66.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", z4: "RPE 7", css: "RPE 7", vo2: "RPE 8–9" };
   /** Zielbereich eines Abschnitts für Garmin → { art: "watt"|"tempo", lo, hi, offen } oder null (ohne Ziel). Tempo in m/s, lo < hi. */
   V66.garminZiel = function (key, sport, skalen, klasse) {
     const S = skalen || {}, W5 = (x) => Math.round(x / 5) * 5;
@@ -2304,6 +2305,7 @@
       case "fatmax": return voll(z2) ? p(z2.von + (z2.bis - z2.von) / 2, z2.bis) : null;
       case "z3": return voll(z3) ? p(z3.von, z3.bis) : null;
       case "z3o": return voll(z3) ? p(z3.von + (2 / 3) * (z3.bis - z3.von), z3.bis) : null;
+      case "z4": { const z4 = gz(L, 4); return voll(z4) ? p(z4.von, z4.bis) : null; }                       // V9.99.134: Schwellen-Blöcke draussen
       case "renntempo": return voll(z2) && z3 && isNum(z3.von) ? p(z2.von + (2 / 3) * (z2.bis - z2.von), z3.von) : null;
       case "vo2": {
         if (!(z5 && isNum(z5.von))) return null;
@@ -2349,11 +2351,22 @@
     if (!e) return "keine Einheit";
     if (e.art === "bibliothek") return null;
     if (e.art === "test" && !(Array.isArray(e.stufen) && e.stufen.length && (e.sport === "rad" || e.sport === "lauf"))) return "Tests über die Test-Workouts (Testkalender)";   // V9.64.0 tests-automatisch-1.0: Rad- und Lauf-Stufentest gehen wie jede Einheit
-    if (e.art === "draussen") return "Aktivität draussen: nach Puls, ohne Workout (aktivitaet-plan-1.0)";
+    if (e.art === "draussen" && e.draussen !== "trail") return "Aktivität draussen: nach Puls, ohne Workout (aktivitaet-plan-1.0)";      // traillauf-uhr-1.0: der Traillauf geht als Lauf-Workout nach Puls
     if (e.sport === "schwimm") return e.art === "kurs" || e.id === "schwimm_kurs" ? "Schwimmkurs: Inhalt laut Kurs" : null;
     if (!GSPORT[e.sport]) return "nur Rad, Laufen und Schwimmen";
     if (!Array.isArray(e.teile) || !e.teile.length || e.teile[0][0] === "ohne") return "ohne Ablauf";
     return null;
+  };
+  /* V9.99.134 traillauf-uhr-1.0 (Silas 22.12.2026: «bei Trailläufen geht es auf der Uhr»): Traillauf als Lauf-Workout nach Puls, nie nach Tempo (im Gelände sagt es nichts).
+     Grundlage: Obergrenze wie Z2, Untergrenze 15 % unter Z2 (eigene Festlegung) – bergab fällt der Puls, die Uhr soll dann nicht dauernd melden. Blöcke: bergauf und nach Gefühl beginnen, weil der Puls nachhinkt. */
+  V66.VERSIONS.trail = "traillauf-uhr-1.0";
+  V66.TRAIL = { unten: 0.85, block: " · bergauf, nach Gefühl beginnen", ab: ", bergab darf er sinken",
+    zweck: (e) => (e.hart_draussen ? "Blöcke am besten bergauf: nach Gefühl beginnen, ab der dritten Minute nach Puls. Pausen ganz locker." : "Locker im Gelände: steil bergauf gehen, damit der Puls nicht über Z2 steigt.") };
+  /** Traillauf: Ziel und Text eines Schritts anpassen → { z, text }. */
+  const trailSchritt = (key, z, text) => {
+    if (!z || z.art !== "puls") return { z, text };
+    if (key === "z2") return { z: Object.assign({}, z, { lo: Math.round(z.lo * V66.TRAIL.unten) }), text: `${V64.ZNAME.z2}: Puls bis ${z.hi}${V66.TRAIL.ab}` };
+    return ["z3", "z4", "vo2"].includes(key) ? { z, text: text + V66.TRAIL.block } : { z, text };
   };
   /** Text eines Rad- oder Lauf-Schritts für die Uhr: Zone und Ziel in der gewählten Metrik (höchstens 100 Zeichen). */
   function garminText(key, sport, skalen, metrik, klasse) {
@@ -2613,17 +2626,18 @@
       if (!notiz) notiz = "Stufentest";
       return { workout: Object.assign({ workoutName: name, description: notiz.slice(0, 440) + tag(fassung) }, { sportType: sport, workoutSegments: kern.workoutSegments }), fassung, schritte: t.schritte, ohneZiel: 0, offen: false };
     }
-    const folge = V66.rampenFolge(V66.garminFolge(e.teile));            // rampen-1.0: Einfahren und Ausfahren als Rampe
+    const folge = V66.rampenFolge(V66.garminFolge(e.teile)), trail = e.draussen === "trail";            // rampen-1.0: Einfahren und Ausfahren als Rampe
     let nr = 0, ohneZiel = 0, offen = false, n = 0;
     const flachN = folge.reduce((s, x) => s + (x.wdh ? x.teile.length : 1), 0);
     let pos = 0;
     const schritt = (x, typ) => {
       const ramp = x.ramp ? V66.garminRampe(x.ramp, e.sport, metrik, skalen) : null;                    // rampen-1.0: Bereich und Richtung im Text
       const ohne = x.key === "z1" || x.key === "pause" || x.key === "test" || x.key === "abc" || metrik === "rpe";
-      const z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, e.sport, skalen) : V66.garminZiel(x.key, e.sport, skalen, e.klasse);
+      let z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, e.sport, skalen) : V66.garminZiel(x.key, e.sport, skalen, e.klasse);
       if (!ramp && !z && x.key !== "z1" && x.key !== "pause" && x.key !== "abc" && metrik !== "rpe") ohneZiel++;
       if (z && z.offen) offen = true;
-      const text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik, e.klasse);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
+      let text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik, e.klasse);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
+      if (trail && !ramp) { const q = trailSchritt(x.key, z, text); z = q.z; text = q.text.slice(0, 100); }
       const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text,
         endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: x.s };
       if (!z) st.targetType = KEIN_ZIEL;
@@ -2660,7 +2674,8 @@
     // notiz-1.0 (V9.24.5): Notiz wie bei Enduco – zuerst der Zweck der Einheit, dann der Ablauf mit den Zielen (Watt, Puls oder Pace) je Schritt in einer Zeile;
     // zu lang: ganze Zeilen weglassen («…»). Die Fassung (Prüfsumme der Schritte) bleibt gleich, schon gesendete Einheiten gelten nicht als geändert.
     const dau = (s) => (s >= 120 ? `${Math.round(s / 60)} min` : `${s} s`);
-    const zeile = (st) => `${dau(st.endConditionValue)} ${st.description || ""}`.trim();
+    const zusatz = trail ? [V66.TRAIL.block, V66.TRAIL.ab] : [];                                            // traillauf-uhr-1.0: in der Notiz steht der Rat einmal im Zweck, nicht in jeder Zeile
+    const zeile = (st) => `${dau(st.endConditionValue)} ${zusatz.reduce((t, x) => t.replace(x, ""), st.description || "")}`.trim();
     const zeilen = [];
     let abcZeile = false;
     for (const st of steps) {
@@ -2670,7 +2685,7 @@
       }
       if (st.workoutSteps) { zeilen.push(`${st.numberOfIterations}×`); for (const y of st.workoutSteps) zeilen.push(`  ${zeile(y)}`); } else zeilen.push(zeile(st));
     }
-    let notiz = [mt, e.zweck || ""].filter(Boolean).join(" ").slice(0, 300), abgeschnitten = false;
+    let notiz = [mt, trail ? V66.TRAIL.zweck(e) : e.zweck || ""].filter(Boolean).join(" ").slice(0, 300), abgeschnitten = false;
     if (!zeilen.length) notiz = [notiz, ablauf ? ablauf + "." : ""].filter(Boolean).join(" ");
     else {
       notiz += (notiz ? "\n" : "") + "Ablauf:";

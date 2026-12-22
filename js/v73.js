@@ -20,13 +20,13 @@
 
   /* ---------------- Zonen der Abschnitte ---------------- */
   /** Zone 1–5 je Abschnittsart (Pause = Erholung = Zone 1); Test und «ohne» haben keine Zone. */
-  V73.ZNR = { pause: 1, z1: 1, z1b: 1, z2: 2, fatmax: 2, renntempo: 2, z3: 3, z3o: 3, css: 4, vo2: 5, abc: 1 };
+  V73.ZNR = { pause: 1, z1: 1, z1b: 1, z2: 2, fatmax: 2, renntempo: 2, z3: 3, z3o: 3, z4: 4, css: 4, vo2: 5, abc: 1 };      // z4: Blöcke draussen nach Puls (traillauf-uhr-1.0)
   /** Farbe/Chip (Schlüssel aus V6.ZONEN) je Abschnittsart, wie profil-1.0 (V64.FARBE). */
   V73.FARBE = Object.assign({ ohne: "offen" }, V64.FARBE);
-  const ARBEIT = new Set(["z3", "z3o", "vo2", "css", "renntempo", "fatmax"]);
-  const STUFE = { test: 0, ohne: 0, pause: 0, z1: 1, z1b: 1.1, z2: 2, fatmax: 2.4, renntempo: 2.5, z3: 3, z3o: 3.5, css: 4, vo2: 5, abc: 1 };
+  const ARBEIT = new Set(["z3", "z3o", "z4", "vo2", "css", "renntempo", "fatmax"]);
+  const STUFE = { test: 0, ohne: 0, pause: 0, z1: 1, z1b: 1.1, z2: 2, fatmax: 2.4, renntempo: 2.5, z3: 3, z3o: 3.5, z4: 4, css: 4, vo2: 5, abc: 1 };
   /** RPE je Abschnittsart (rpe-zonen-1.0, eigene Festlegung auf der CR-10-Skala nach Foster). */
-  V73.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", css: "RPE 7", vo2: "RPE 8–9" };
+  V73.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", z4: "RPE 7", css: "RPE 7", vo2: "RPE 8–9" };
 
   /* ---------------- Texte (eigene Worte) ---------------- */
   const T = {
@@ -35,7 +35,7 @@
       vo2: "Hart – alle Wiederholungen gleich stark", renntempo: "Renntempo, Verpflegung wie im Rennen", test: "Test laut Protokoll", nach_z2: "Locker weiterfahren",
       ramp_ein: "Langsam aufwärmen", ramp_aus: "Locker ausrollen" },
     lauf: { ein_z1: "Locker einlaufen", ein_z2: "Ruhig weiterlaufen", z2: "Locker und gleichmässig", z1b: "Ruhig und locker im oberen Z1, Puls vor Pace", erh_z1: "Traben", erh_pause: "Locker traben", fatmax: "Gleichmässig im oberen Z2, nahe an LT1",
-      aus: "Locker auslaufen", z3: "Zügig und gleichmässig", z3o: "Knapp unter der Schwelle, nicht darüber", vo2: "Hart, aber kontrolliert",
+      aus: "Locker auslaufen", z3: "Zügig und gleichmässig", z3o: "Knapp unter der Schwelle, nicht darüber", z4: "Hart, nur noch einzelne Wörter", vo2: "Hart, aber kontrolliert",
       renntempo: "Renntempo", test: "Test laut Protokoll", nach_z2: "Locker weiterlaufen", ramp_ein: "Langsam einlaufen", ramp_aus: "Langsam auslaufen" },
     schwimm: { ein_z1: "Locker einschwimmen", ein_z2: "Ruhig schwimmen", z2: "Ruhig und gleichmässig", erh_z1: "Locker schwimmen", erh_pause: "Pause",
       aus: "Locker ausschwimmen", css: "CSS-Tempo halten", test: "Test laut Protokoll", nach_z2: "Locker weiterschwimmen" },
@@ -45,6 +45,7 @@
   V73.BLOCK_TEXT = {
     vo2: "Kurze harte Abschnitte nahe der maximalen Sauerstoffaufnahme. Hart heisst: so stark, dass alle Wiederholungen gleich bleiben – die letzte nicht langsamer als die erste. Die Pausen sind kurz, die Atmung beruhigt sich nur teilweise.",
     z3o: "Knapp unter der Schwelle (LT2): anstrengend, aber über die ganze Dauer haltbar. Nicht darüber gehen – sonst steigt das Laktat weiter und die Erholung dauert länger.",
+    z4: "Um die Schwelle (LT2): hart, sprechen geht nur noch in einzelnen Wörtern. Nach Gefühl beginnen – der Puls braucht ein bis zwei Minuten, bis er stimmt.",
     z3: "Zwischen LT1 und LT2: zügig und gleichmässig, nahe am Tempo langer Rennen. Die Atmung ist tiefer, Sprechen geht nur noch in kurzen Sätzen.",
     fatmax: "Oberer Teil von Z2, nahe an LT1: gleichmässig und gut erholbar. Wer hier anfängt, über die Zone zu steigen, verliert den Zweck – lieber etwas ruhiger bleiben. Die Pausen dazwischen sind Z2 und locker.",
     renntempo: "Knapp unter LT1, so wie du im Rennen fahren bzw. laufen willst. Gleichmässig bleiben und die Verpflegung wie im Rennen üben.",
@@ -109,7 +110,7 @@
       const w = b.schritte.find((x) => x.key === "vo2"), r = b.schritte.find((x) => istRuhe(x));
       return w && w.s <= 60 && r ? `${dauerKurz(w.s)} hart / ${dauerKurz(r.s)} locker` : "VO2max-Intervalle";
     }
-    if (k === "z3o") return /laktat/.test(id) ? "Schwelle mit Laktat" : "Schwellen-Intervalle";
+    if (k === "z3o" || k === "z4") return /laktat/.test(id) ? "Schwelle mit Laktat" : "Schwellen-Intervalle";
     if (k === "z3") return id === "aktivierung" ? "Kurz zügig" : e.sport === "lauf" ? "Tempo-Abschnitte" : "Tempo-Blöcke";
     if (k === "renntempo") return "Renntempo-Blöcke";
     if (k === "css") return "CSS-Wiederholungen";
@@ -412,7 +413,7 @@
      Drei bis fünf Zeilen mit der Reihenfolge und den Zielwerten einer Einheit (Silas 2.12.: heute beim Lauf nicht gewusst, was zu tun ist). Aus dem Baum:
      Einlaufen/Einfahren zusammengefasst, Lauf-ABC, jede Serie «n × …», Dauerabschnitte, Auslaufen. ziel(s) liefert den Zielwert eines Schritts in der gewählten
      Metrik (oder null). Höchstens fünf Zeilen: bei mehr werden die mittleren in einer Zeile zusammengezogen. */
-  const KURZ_WORT = { z1: "locker", z1b: "locker und gleichmässig", z2: "Grundlage", z3: "zügig", z3o: "knapp unter der Schwelle", vo2: "hart", css: "CSS-Tempo", renntempo: "Renntempo", fatmax: "FatMax", pause: "Pause", test: "Test" };
+  const KURZ_WORT = { z1: "locker", z1b: "locker und gleichmässig", z2: "Grundlage", z3: "zügig", z3o: "knapp unter der Schwelle", z4: "an der Schwelle", vo2: "hart", css: "CSS-Tempo", renntempo: "Renntempo", fatmax: "FatMax", pause: "Pause", test: "Test" };
   V73.wasMache = function (baum, sport, ziel) {
     const verb = (art) => (sport === "rad" ? { ein: "einfahren", aus: "ausfahren" } : { ein: "einlaufen", aus: "auslaufen" })[art];
     const dk = V73.dauerKurz, zt = (s) => { try { return (ziel && s ? ziel(s) : null) || null; } catch (e) { return null; } };
@@ -472,7 +473,7 @@
   /** Pulsziel je Abschnittsart aus den Pulszonen (rad_hf bzw. lauf_hf) des aktiven Zonenprofils, gleiche Lage wie die Leistungs- bzw. Pace-Ziele. */
   function pulsZiel(key, sport, skalen) {
     const L = (skalen || {})[sport === "rad" ? "rad_hf" : sport === "lauf" ? "lauf_hf" : ""], z = (n) => (Array.isArray(L) ? L.find((x) => x && x.z === "Z" + n) : null);
-    const ok = (x) => x && isNum(x.von) && isNum(x.bis), z2 = z(2), z3 = z(3), z5 = z(5), r = Math.round;
+    const ok = (x) => x && isNum(x.von) && isNum(x.bis), z2 = z(2), z3 = z(3), z4 = z(4), z5 = z(5), r = Math.round;
     switch (key) {
       case "z1": return z2 && isNum(z2.von) ? `Puls unter ${r(z2.von)}` : null;
       case "z1b": return z2 && isNum(z2.von) ? `Puls bis ${r(z2.von)}` : null;      // V9.52.0 z1-gang-1.0: bis zum Beginn von Z2
@@ -481,6 +482,7 @@
       case "renntempo": return z3 && isNum(z3.von) ? `Puls bis ${r(z3.von)}` : null;
       case "z3": return ok(z3) ? `Puls ${r(z3.von)}–${r(z3.bis)}` : null;
       case "z3o": return ok(z3) ? `Puls ${r(z3.von + (2 / 3) * (z3.bis - z3.von))}–${r(z3.bis)}` : null;
+      case "z4": return ok(z4) ? `Puls ${r(z4.von)}–${r(z4.bis)}` : null;
       case "vo2": return z5 && isNum(z5.von) ? (isNum(L.hfmax) && L.hfmax > z5.von ? `Puls ${r(z5.von)}–${r(L.hfmax)} (Max)` : `Puls über ${r(z5.von)}`) : null;   // V9.9.2: Z5 «bis Max»
       default: return null;
     }

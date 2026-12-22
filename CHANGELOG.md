@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.134 · 22.12.2026 · Traillauf mit Intervallen, als Lauf-Training auf die Uhr (traillauf-uhr-1.0)
+Silas am 22.12.2026: «bei Trailläufen geht es auf der Uhr». Nur dort spielt die Uhr ein Workout ab (Typ Laufen); Skitour, Langlauf und Wandern bleiben Grundlage ohne Workout.
+- **Blatt «Traillauf» (`js/v77-ui.js`, `js/v77.js` `V77.stufen`, `V77.sendbar`):** *traillauf-uhr-1.0:* Grundlage, Tempo, Schwelle und VO2max auf demselben Blatt wie die Dauer, bei Blöcken mit Profil und Aufbau. Aus der Verfügbarkeit kommt der Traillauf als Grundlage, «Ändern» macht Intervalle daraus.
+- **Export (`js/v66.js` `V66.garminGrund`, `garminWorkout`, `V66.TRAIL`, `js/v73-ui.js`):** die Einheit-Seite hat «Export», Häkchen, Ampel-Fassung und «Heute senden» gelten wie bei jedem Lauf. Ziele nur nach Puls, nie Tempo. Blöcke mit dem Rat «bergauf, nach Gefühl beginnen»; in der Grundlage liegt die untere Grenze 15 % unter Z2, weil der Puls bergab fällt (eigene Festlegungen). Namen auf der Uhr: «Traillauf Grundlage», «Traillauf Schwelle» usw.
+- **Behoben:** Schwellen-Blöcke (Z4) hatten kein Pulsziel und auf der Einheit-Seite keinen Namen und keine Erklärung (`V66.garminPuls`, `js/v73.js`). Ein harter Traillauf übernimmt nie die lange Einheit (`V77.varianten`).
+- **Wissen und Hilfe:** Abschnitt «Traillauf mit Intervallen auf der Uhr», Frage «Wie bekomme ich ein Traillauf-Training auf die Uhr?».
+- **Tests:** `tests/test_traillauf_uhr.cjs` (neu, 11 Fälle, vorher rot; jede Dauer 1–10 h und Intensität, jeder Wochentag im Simulator mit Rückgängig), `tests/test_tools.py` (Prüfung des Senders), `tools/durchklick_traillauf.py` (neu, 55 Schritte), Streutest über 300 erfundene Wochen ohne Fund.
+
 ## V9.99.133 · 22.12.2026 · Skitour, Langlauf, Traillauf, Wandern: immer Grundlage, die Dauer bestimmst du (verfuegbarkeit-draussen-2.0, aktivitaet-grundlage-1.0)
 Silas am 22.12.2026: «für die Sportarten nur Grundlagen … wenn ich eine Skitour auswähle, die 3 h geht, dann ist es automatisch 3 h Grundlage … dann muss die Seite aufgrund dessen die Trainings anpassen». Grund: Garmin hat für Skitour und Langlauf keinen Workout-Typ, die Uhr könnte nicht durch Blöcke führen.
 - **Dauer (`js/v77.js` `V77.ausVerfuegbarkeit`, `js/v92-ui.js`, `js/v66-ui.js`):** beim Skifahrer in «Woche einstellen» und im Tagesblatt wählst du eine Aktivität, der Regler ist ihre Dauer (1 bis 8 h; vorgeschlagen 3 h für Skitour und Wandern, 1 h 30 für Langlauf, 1 h für Traillauf, höchstens die Zeit des Tages). Geplant wird genau diese Dauer, die Seite ändert sie nie; Ausnahme: aus der Standardwoche in Erholungs- und Taperwochen höchstens 2 h, in der Rennwoche nichts (mit Hinweis).

@@ -26,7 +26,7 @@ test("aktivitaet-plan-1.0: Eintrag prüfen, neueste Fassung gilt, entfernt = weg
   assert.equal(V77.liste([Object.assign({}, alt, { min: 7 })], []).size, 0, "ungültige Einträge zählen nicht");
 });
 
-test("aktivitaet-plan-1.0: Einheit nach Puls, Vorlage in Mein Plan gültig, nicht über «Training hinzufügen» und nicht an Garmin", () => {
+test("aktivitaet-plan-1.0: Einheit nach Puls, Vorlage in Mein Plan gültig, nicht über «Training hinzufügen»; Skitour nicht an Garmin", () => {
   const e = V77.einheit(ak("2026-12-05", "skitour", 300, "z2", { uhrzeit: "07:30" }), {});
   assert.deepEqual([e.uid, e.art, e.draussen, e.sport, e.zone, e.metrik, e.dauer, e.uhrzeit], ["akt-2026-12-05", "draussen", "skitour", "ski", "z2", "puls", 300, "07:30"]);
   assert.deepEqual(e.teile, [["z2", 300]]);
@@ -34,7 +34,7 @@ test("aktivitaet-plan-1.0: Einheit nach Puls, Vorlage in Mein Plan gültig, nich
   assert.equal(V66.einheitPruefen(e.spec), null);
   assert.equal(V66.einheitPruefen(Object.assign({}, e.spec, { zone: "z6" })), "Intensität passt nicht zur Aktivität");
   assert.ok(!V66.vorlagen("lauf").some((v) => v.id === "trail"), "Traillauf nur über «Draussen planen»");
-  assert.match(V66.garminGrund(V77.einheit(ak("2026-12-05", "trail", 120, "z2"), {})), /ohne Workout/);
+  assert.match(V66.garminGrund(e), /ohne Workout/); assert.equal(V66.garminGrund(V77.einheit(ak("2026-12-05", "trail", 120, "z2"), {})), null, "seit V9.99.134 geht der Traillauf auf die Uhr");
   assert.equal(V77.einheit(ak("2026-12-05", "langlauf", 120, "z1"), {}).titel, "Langlauf Z1");
 });
 

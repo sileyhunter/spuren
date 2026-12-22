@@ -1,6 +1,7 @@
 /* V9.99.129 aktivitaet-intensitaet-1.0 (Silas 22.12.2026: «bei Skitouren und anderen Sportarten könnte man ja auch solche Trainings machen, nicht nur Grundlage … halt einfach nach Puls»):
    Tempo, Schwelle und VO2max nach Puls für Skitour, Langlauf und Traillauf, Tempo für Wandern. Alle Werte erfunden.
-   Seit V9.99.133 (aktivitaet-grundlage-1.0) plant die Seite draussen nur noch Grundlage; diese Tests halten ältere Einträge mit Blöcken lesbar und richtig gerechnet. */
+   Seit V9.99.133 (aktivitaet-grundlage-1.0) plant die Seite Skitour, Langlauf und Wandern nur noch als Grundlage; diese Tests halten ältere Einträge mit Blöcken lesbar und richtig gerechnet.
+   Für den Traillauf gelten die Blöcke seit V9.99.134 wieder (tests/test_traillauf_uhr.cjs). */
 const test = require("node:test"), assert = require("node:assert/strict");
 const V64 = require("../js/v64.js"), V66 = require("../js/v66.js"), V73 = require("../js/v73.js"), V74 = require("../js/v74.js"), V76 = require("../js/v76.js"), V77 = require("../js/v77.js"), V94 = require("../js/v94.js");
 const T0 = "2026-11-18T07:00:00Z", MO = "2026-11-30";

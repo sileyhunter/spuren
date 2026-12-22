@@ -203,7 +203,7 @@
 - Skitour, Wandern, Langlauf und Traillauf im Voraus planen (Tagesblatt → «Training planen» → «Draussen – blockiert den Tag», Blatt `V77UI.blatt`): Dauer 1–10 h in
   15-min-Schritten, Z1 oder Z2 nach Puls (Pulszonen vom Laufen, wie Wandern in `V6.SKALA`), Uhrzeit und Notiz optional; ein Eintrag je Tag. Der Rest von Etappe 4 (Kalender,
   Zyklus, Bearbeiten, Tagesblatt wie enduco) erst nach Silas' Okay.
-- **(Seit V9.99.133 nur noch Grundlage, dieser Punkt gilt für ältere Einträge.) Mit Intensität (V9.99.129, aktivitaet-intensitaet-1.0, Wunsch von Silas 22.12.2026):** Skitour, Langlauf, Traillauf auch in Z3 (12 min × 2/3/4), Z4 (8 min × 3/4/5) und Z5 (4 min × 4/5/5), Pausen 4 min in Z1,
+- **(Seit V9.99.133 für Skitour, Langlauf und Wandern nur noch Grundlage; für den Traillauf seit V9.99.134 wieder wählbar, traillauf-uhr-1.0; sonst gilt dieser Punkt für ältere Einträge.) Mit Intensität (V9.99.129, aktivitaet-intensitaet-1.0, Wunsch von Silas 22.12.2026):** Skitour, Langlauf, Traillauf auch in Z3 (12 min × 2/3/4), Z4 (8 min × 3/4/5) und Z5 (4 min × 4/5/5), Pausen 4 min in Z1,
   Zahl nach Dauer unter 90 min / unter 150 min / ab 150 min; Wandern höchstens Z3. `V66.draussenTeile` baut die Abschnitte (Summe = Dauer), Feld `hart_draussen`. Steht für genau eine harte Einheit der ersetzten
   Sportart (`V77.ersetzen` `hartWeg`; gespeicherte Woche: `schonHart`, damit eine Änderung nicht eine zweite ersetzt). `V66.draussenBindet` (ab 2 h oder hart) gilt für Vortag und Folgetag im Wochenplan, beim Nachholen
   der Ampel und beim Coach. TL: Minuten der Blöcke × 1,3 / 1,6 / 1,8. `tools/merge_daily.py` `aktivitaet_pruefen` prüft dieselben Zonen.
@@ -216,7 +216,7 @@
   (`ganz`): beim Speichern `V66.aendern` «aktivitaet» (Einheit «akt-<Datum>» rein, Ersatz ab heute mit `schon` = was die bisherige Fassung schon ersetzt hat, dann «Anpassen»);
   entfernen = «aktivitaet_weg» (Ersetztes kommt mit «Neu berechnen» zurück).
 - TL ≈ aus den eigenen Aktivitäten derselben Art (`V77.tlProStunde`: Median Last pro Stunde, zwei Jahre, mind. drei ab 1 h; Z1 × 0,8), sonst keine Zahl. Zählt in Fitness,
-  Form und Ampel wie absolvierte Skitouren. Ampel «vorsichtig»: zwei Drittel (ab 90 min) und Z1 (`V74.locker`). Nie an Garmin (`V66.garminGrund`). Traillauf erhöht die
+  Form und Ampel wie absolvierte Skitouren. Ampel «vorsichtig»: zwei Drittel (ab 90 min) und Z1 (`V74.locker`). An Garmin geht nur der Traillauf (V9.99.134, `V66.garminGrund`, `docs/anleitung/garmin.md`). Traillauf erhöht die
   Aufbau-Grenze im Voraus nicht (Distanz unbekannt), absolvierte Trailläufe zählen wie jeder Lauf. Kopfbilder: Skitour, Wandern; Langlauf mit dem Skitour-, Traillauf mit dem
   Wanderbild.
 - **Zonen nach Puls prüfen (zonenpruefung-hf-1.0, Karte `#zp-card` unter Laktat):** bestätigte Kurzchecks mit Puls-Fenster ab 10 min (laktat-hf-1.0) und Pulsanstieg bis 5 %

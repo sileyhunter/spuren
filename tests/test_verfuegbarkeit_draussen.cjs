@@ -184,7 +184,7 @@ test("Seite: in der Verfügbarkeit einstellen oder als Aktivität eintragen – 
     sim.S.uhr(W3, "08:10"); assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), vor, "zurück: " + was);
   }
 });
-test("Training hinzufügen: keine Intensitätswahl mehr, gleich die Dauer", () => {
+test("Training hinzufügen: kein eigener Schritt für die Intensität, gleich die Dauer (Stufen nur beim Traillauf, auf demselben Blatt: tests/test_traillauf_uhr.cjs)", () => {
   const q = fs.readFileSync(path.join(__dirname, "..", "js", "v77-ui.js"), "utf8");
   assert.doesNotMatch(q, /data-akst|data-akzonew|Intensität wählen/); assert.match(q, /Grundlage/); assert.doesNotMatch(q, /Runden-Taste/, "auf Skitour schaltet LAP zwischen Aufstieg und Abfahrt um");
 });

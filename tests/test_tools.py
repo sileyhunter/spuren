@@ -1332,12 +1332,22 @@ const SKH = Object.assign({}, SK, { rad_hf: [{ z: "Z1", von: null, bis: 120 }, {
   lauf_hf: [{ z: "Z1", von: null, bis: 125 }, { z: "Z2", von: 125, bis: 145 }, { z: "Z3", von: 145, bis: 160 }, { z: "Z4", von: 160, bis: 170 }, { z: "Z5", von: 170, bis: null }] });
 for (const id of ["rad_vo2", "rad_tempo", "lauf_vo2", "lauf_laktat"]) for (const m of ["puls", "rpe"])
   out[`${m}_${id}`] = V66.garminAuftrag("2026-03-05", [E({ uid: `m-${id}`, vorlage: id, dauer: V66.bereich(id).std, quelle: "eigen", metrik: m })], SKH, "senden", "2026-03-02T19:00:00Z");
+// V9.99.134 traillauf-uhr-1.0: Traillauf als Lauf-Workout nach Puls, mit lockerer Fassung; Skitour ohne Workout
+const V77 = require("./js/v77.js"), V74 = require("./js/v74.js");
+const AK = (art, min, zone) => V77.einheit(V77.eintrag("2026-03-05", { art, min, zone }, "2026-03-02T18:00:00Z"), {});
+for (const z of ["z1", "z2", "z3", "z4", "z5"]) for (const d of [60, 105, 240, 600]) out[`trail_${z}_${d}`] = V66.garminAuftrag("2026-03-05", [AK("trail", d, z)], SKH, "auto", "2026-03-02T19:00:00Z", { ampel: (e) => V74.locker(e, {}) });
+out.skitour = V66.garminAuftrag("2026-03-05", [AK("skitour", 180, "z2")], SKH, "senden", "2026-03-02T19:00:00Z");
 console.log(JSON.stringify(out));"""
 _rg = subprocess.run(["node", "-e", _js_gs], cwd=ROOT, capture_output=True, text=True)
 _GA = json.loads(_rg.stdout)
-_einzel = {k: v for k, v in _GA.items() if k not in ("mix", "mix2", "weiter", "teil", "kurs")}
+_einzel = {k: v for k, v in _GA.items() if k not in ("mix", "mix2", "weiter", "teil", "kurs", "skitour")}
 check("Garmin senden: jedes Workout der Seite (alle Rad- und Lauf-Vorlagen, Schwimmen 25/50 m mit und ohne CSS, Puls, RPE) besteht die Prüfung des Werkzeugs",
       all(GS.pruefen(a) is None and len(a["einheiten"]) == 1 for a in _einzel.values()), str({k: GS.pruefen(a) for k, a in _einzel.items()}))
+check("Garmin senden (traillauf-uhr-1.0): Traillauf in jeder Intensität und Dauer besteht als Lauf nach Puls, nie mit Tempo-Ziel; Skitour bleibt draussen, mit Grund",
+      all(GS.pruefen(_GA[f"trail_{z}_{d}"]) is None and "pace.zone" not in json.dumps(_GA[f"trail_{z}_{d}"]) and _GA[f"trail_{z}_{d}"]["einheiten"][0]["workout"]["sportType"]["sportTypeKey"] == "running"
+          for z in ("z1", "z2", "z3", "z4", "z5") for d in (60, 105, 240, 600))
+      and _GA["trail_z5_105"]["einheiten"][0]["ampel"]["titel"] == "Traillauf Z1 (Ampel)" and _GA["skitour"]["einheiten"] == [] and "ohne Workout" in _GA["skitour"]["ohne"][0]["grund"],
+      str({k: GS.pruefen(a) for k, a in _GA.items() if k.startswith("trail")}))
 check("Garmin senden: gemischter Tag – Rad als Workout, Bibliothek nur mit ID, Schwimmen mit Grund nicht gesendet",
       GS.pruefen(_GA["mix"]) is None and [u["quelle"] for u in _GA["mix"]["einheiten"]] == ["eigen", "bibliothek"] and [x["uid"] for x in _GA["mix"]["ohne"]] == ["e-c"])
 _w0 = _GA["rad_vo2"]["einheiten"][0]["workout"]

@@ -11,7 +11,7 @@
      ganz, Z1-Stunden halb. Ab 2 h zuerst die lange Einheit der Sportart, dann lockere Einheiten (die nächste zuerst); unter 2 h umgekehrt.
      Schlüsseleinheiten, Tests, eigene und gesperrte Einheiten nie. Was übrig bleibt, kommt dazu (gemeldet) – Skitouren sind auch Freude, kein Abzug.
    - TL ≈ aus den eigenen Aktivitäten derselben Art (Median Last pro Stunde der letzten zwei Jahre, mindestens drei ab 1 h; Z1 × 0,8); ohne sie
-     keine Zahl. Zählt in Fitness, Form und Ampel wie absolvierte Skitouren und Wanderungen (Entscheid vom 9.11.2026). Nicht an Garmin.
+     keine Zahl. Zählt in Fitness, Form und Ampel wie absolvierte Skitouren und Wanderungen (Entscheid vom 9.11.2026). An Garmin geht nur der Traillauf (traillauf-uhr-1.0).
    - Ampel «vorsichtig»: höchstens zwei Drittel der Dauer und nur Z1 (V74.locker); Krankheitszeichen: Ruhetag (wie jede Einheit).
 
    zonenpruefung-hf-1.0 – jede bestätigte Messung mit Puls-Fenster ab 10 min (laktat-hf-1.0) und Pulsanstieg bis 5 % gegen das Laktat an der LT1 des
@@ -47,6 +47,12 @@
   V77.TL_Z1 = 0.8;             // TL ≈ in Z1 (eigene Festlegung, ohne genaue Grundlage)
   V77.ANSTIEG_MAX = 5;         // zonenpruefung-hf-1.0: Pulsanstieg im Fenster höchstens 5 %
   V77.WOCHEN = 8;              // Hinweis erst nach drei gleichen Urteilen in acht Wochen
+  /* V9.99.134 traillauf-uhr-1.0 (Silas 22.12.2026: «bei Trailläufen geht es auf der Uhr»): Trainings kann die Uhr nur beim Traillauf abspielen (Garmin: Workout-Typ Laufen). Darum ist nur dort eine Intensität wählbar
+     und nur er geht als Workout nach Garmin; Skitour, Langlauf und Wandern bleiben Grundlage. */
+  V77.VERSIONS.trail = "traillauf-uhr-1.0";
+  V77.sendbar = (art) => art === "trail";
+  /** Wählbare Intensitäten → [{ zone, name }]; leer = immer Grundlage. */
+  V77.stufen = (art) => (V77.sendbar(art) ? [{ zone: "z2", name: "Grundlage" }].concat(["z3", "z4", "z5"].map((z) => ({ zone: z, name: V66.DRAUSSEN_HART[z].name }))) : []);
   V77.dauerText = (min) => ZEIT.min(min);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   const istDatum = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
 
@@ -154,8 +160,8 @@
     for (const k of r.kurz || []) T.push(`«${k.titel}» ${wtK(k.date)} ${V77.dauerText(k.von)} → ${V77.dauerText(k.nach)}${k.zu ? ` (${k.zu})` : ""}`);
     const kopf = `${A.titel} am ${wtK(a.date)} (${V77.dauerText(a.min)}, ${a.zone.toUpperCase()})`;
     const teil = r.ersetzt > 0 ? `ersetzt ${V77.dauerText(r.ersetzt)} ${sp}${T.length ? ": " + T.join(", ") : ""}` : `ersetzt kein ${sp} (keine lockere oder lange Einheit übrig)`;
-    if (r.hartWeg) return `${kopf} steht statt der harten Einheit «${r.hartWeg.titel}» ${wtK(r.hartWeg.date)}${T.length ? `, dazu: ${T.join(", ")}` : ""}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.intensitaet})`;
-    if (V66.DRAUSSEN_HART[a.zone]) return `${kopf} zählt als harte Einheit; keine harte ${sp === "Rad" ? "Rad" : "Lauf"}-Einheit zum Ersetzen, ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.intensitaet})`;
+    if (r.hartWeg) return `${kopf} steht statt der harten Einheit «${r.hartWeg.titel}» ${wtK(r.hartWeg.date)}${T.length ? `, dazu: ${T.join(", ")}` : ""}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.trail})`;
+    if (V66.DRAUSSEN_HART[a.zone]) return `${kopf} zählt als harte Einheit; keine harte ${sp === "Rad" ? "Rad" : "Lauf"}-Einheit zum Ersetzen, ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.trail})`;
     return `${kopf} ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.aktivitaet})`;
   };
   /**
@@ -186,21 +192,22 @@
       const T0 = test(t), T1 = test(tage[i + 1]);
       if (T0 && T0.length) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am selben Tag ${T0.join(", ")} – Test im Testkalender verschieben oder die Aktivität an einen anderen Tag (${V77.VERSIONS.aktivitaet})`);
       else if (T1 && T1.length && (a.min >= V77.LANG || V66.DRAUSSEN_HART[a.zone])) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am Tag danach ${T1.join(", ")} – müde gemessen gibt falsche Werte, Test verschieben (${V77.VERSIONS.aktivitaet})`);
-      if (V66.DRAUSSEN_HART[a.zone] && (w.erholung || w.taper)) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: hart in einer ${w.erholung ? "Erholungswoche" : "Taperwoche"} – besser Z1 oder Z2 (${V77.VERSIONS.intensitaet})`);
+      if (V66.DRAUSSEN_HART[a.zone] && (w.erholung || w.taper)) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: hart in einer ${w.erholung ? "Erholungswoche" : "Taperwoche"} – besser Z1 oder Z2 (${V77.VERSIONS.trail})`);
       info.push(Object.assign({ date: t.date, art: a.art, min: a.min, zone: a.zone, text: txt }, a.auto ? { auto: true } : {}, r));
     }
     return Object.assign({}, w, { tage, draussen: info, hinweise });
   };
   /* ---------------- Training aus der Verfügbarkeit (verfuegbarkeit-draussen-2.0, Silas 22.12.2026) ----------------
      Deine Zeit ist die Dauer («wenn ich eine Skitour auswähle, die 3 h geht, dann ist es automatisch 3 h Grundlage»), immer Grundlage nach Puls: für Skitour und Langlauf gibt es auf der Uhr keinen
-     Workout-Typ, harte Blöcke liessen sich dort nicht führen. Aktivitäten mit Tempo, Schwelle oder VO2max aus V9.99.129 bleiben lesbar (V66.DRAUSSEN_HART), neue gibt es nicht mehr. */
+     Workout-Typ, harte Blöcke liessen sich dort nicht führen. Aktivitäten mit Tempo, Schwelle oder VO2max aus V9.99.129 bleiben lesbar (V66.DRAUSSEN_HART), neue gibt es seit V9.99.134 nur beim Traillauf
+     (V77.stufen), von Hand gewählt: aus der Verfügbarkeit kommt auch er als Grundlage. */
   const r15 = (x) => Math.floor(x / 15) * 15;
   /** Dauer beim Antippen: die übliche (ARTEN.std), höchstens die Zeit des Tages, mindestens 1 h; danach stellst du sie am Regler ein. */
   V77.dauerStart = (art, zeit) => Math.max(V77.MIN, zeit == null ? V77.ARTEN[art].std : Math.min(V77.ARTEN[art].std, r15(zeit)));
   /** Satz unter der Auswahl: Aktivität, Dauer, Grundlage. arten = Auswahl, min = Zeit des Tages (null = offen). */
   V77.verfHinweis = function (arten, min) {
     const art = V77.verfArt(arten, min); if (!art) return "";
-    return `${V77.ARTEN[art].titel}, ${V77.dauerText(V77.verfDauer(art, min))} Grundlage. Der Regler ist deine Dauer, der Rest der Woche passt sich an.`;
+    return `${V77.ARTEN[art].titel}, ${V77.dauerText(V77.verfDauer(art, min))} Grundlage. Der Regler ist deine Dauer, der Rest der Woche passt sich an.${V77.sendbar(art) ? " Intervalle wählst du danach in der Einheit mit «Ändern»." : ""}`;
   };
   V77.verfDauer = (art, min) => (min == null ? V77.ARTEN[art].std : Math.max(V77.MIN, Math.min(V77.MAX, r15(min))));
   /** Welche Aktivität gilt? Eine Auswahl; ältere Einträge mit mehreren: ab 2 h 30 die Skitour, sonst die erste andere. */
@@ -272,6 +279,7 @@
     const out = [], o = opt || {}, T = w0.tage, L = (akts || []).filter((a) => a && T.some((t) => t.date === a.date));
     const harte = (w) => alleE(w).filter((e) => (e.sport === "rad" || e.sport === "lauf") && istHart(e)).length;
     for (const a of L) {
+      if (V66.DRAUSSEN_HART[a.zone]) continue;                                        // ein harter Traillauf steht für die harte, nie für die lange Einheit
       const lang = Math.max(0, ...alleE(w0).filter((e) => e.sport === V77.ARTEN[a.art].ersetzt && e.art === "lang").map((e) => e.dauer || 0));
       if (a.min < V77.LANG && !(o.statt && o.statt.has(a.date)) && lang && a.min >= 0.6 * lang) out.push(Object.assign({}, o, { statt: new Set([...(o.statt || []), a.date]) }));
     }

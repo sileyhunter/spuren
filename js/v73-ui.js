@@ -254,7 +254,7 @@
     if (abcOffen) sc.querySelectorAll("details[data-v73abc]").forEach((d) => { d.open = true; });
     sc.scrollTop = oben;
     SEITE.querySelector(".v73-mini b").textContent = X.titel;
-    SEITE.querySelector(".v73-haupt").innerHTML = X.art === "plan" && !X.vorbei && !kraft && !drau ? `<button type="button" class="btn primary v73-export" data-v73="export">Export ${ic("play", 18)}</button>` : "";
+    SEITE.querySelector(".v73-haupt").innerHTML = X.art === "plan" && !X.vorbei && !kraft && (!drau || !V66().garminGrund(X.e)) ? `<button type="button" class="btn primary v73-export" data-v73="export">Export ${ic("play", 18)}</button>` : "";
     binden();
     if (kraft) kraftBinden(sc);
     if (drau) window.V77UI.binden(sc, X, () => zeichnen());

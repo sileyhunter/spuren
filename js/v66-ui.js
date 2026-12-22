@@ -1384,7 +1384,7 @@
       <h3 class="abschnitt">Sportart</h3>
       <div class="row mp-vf-wahl" role="radiogroup" aria-label="Sportart">${EIGEN_SP.map(([k, n], i) => `<button type="button" class="chip" role="radio" data-easp="${k}" aria-checked="${i === 0}" aria-pressed="${i === 0}"><span class="mo-sp" style="--sp:${spFarbe(k)}">${W.sportIcon(k, 14)}</span>${esc(n)}</button>`).join("")}</div>
       <div class="row mp-vf-wahl" aria-label="Draussen">${DRAUSSEN_SP.map(([k, n, s]) => `<button type="button" class="chip" data-eadr="${k}"><span class="mo-sp" style="--sp:${spFarbe(s)}">${W.sportIcon(s, 14)}</span>${esc(n)} ${W.icon("weiter", 12)}</button>`).join("")}</div>
-      <p class="hint">Skitour, Wandern, Langlauf und Traillauf haben ein eigenes Blatt: du bestimmst die Dauer, geplant wird Grundlage, der Tag gehört der Aktivität (aktivitaet-plan-1.0).</p>
+      <p class="hint">Skitour, Wandern, Langlauf und Traillauf haben ein eigenes Blatt: du bestimmst die Dauer, geplant wird Grundlage (beim Traillauf auf Wunsch Intervalle), der Tag gehört der Aktivität (aktivitaet-plan-1.0).</p>
       <div class="tb-2"><label class="tb-feld"><span>Datum</span><input type="date" data-eadatum min="${h}" value="${d0}"></label>
         <label class="tb-feld"><span>Uhrzeit</span><input type="time" step="300" data-eazeit></label></div>
       <h3 class="abschnitt">Wiederholen</h3>
