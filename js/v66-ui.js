@@ -205,7 +205,7 @@
    *  schon gesendete Einheit geändert (andere Fassung) oder steht sie nicht mehr im Plan, legt die Seite einen Auftrag «heute» an (mit allen heute schon gesendeten Einheiten, wie «Heute senden»).
    *  Das Tag-Update sendet die neue Fassung, trägt die alte aus und löscht sie (nur eigene Vermerke; Enduco-Workouts nie). Nichts auf der Uhr → nichts senden; nur heute, nur bis 22:30,
    *  nie im Bearbeiten-Modus. → null (nichts zu tun) | { geaendert, weg } | { fehler } */
-  M.heuteNachfuehren = async function (ds) {
+  M.heuteNachfuehren = async function (ds, opt) {
     if (!bereit() || !garminHeute(ds)) return null;
     if (P().entwurf && P().entwurf.aktiv()) return null;
     const G = gesendet().filter((g) => g && g.date === ds && !g.entfernt);
@@ -216,6 +216,7 @@
     const geaendert = E.filter((e) => { try { return V66().garminStand(e, ds, skalen(), G, Aa, swOpt(ds, x.K)) === "geaendert"; } catch (err) { console.error(err); return false; } }).map((e) => e.uid);
     const weg = G.filter((g) => !hier.has(g.uid)).map((g) => g.uid);
     if (!geaendert.length && !weg.length) return null;
+    if (opt && opt.trocken) return { geaendert, weg };                                 // V9.99.130: nur wissen, ob etwas zu ersetzen wäre
     const uids = new Set(G.map((g) => g.uid).filter((u) => hier.has(u)));
     const f = await garminAuftragSpeichern(ds, "heute", uids);
     return f ? { fehler: f } : { geaendert: geaendert.length, weg: weg.length };
@@ -262,6 +263,11 @@
   /** Knöpfe «Heute senden» / «Nochmals senden» in einem Bereich binden; danach zeichnet sich die Seite neu (Ereignis «meinplan»). */
   M.nauBinden = (root, danach) => {
     if (!root) return;
+    root.querySelectorAll("[data-uhrweg]").forEach((b) => (b.onclick = async () => {
+      b.disabled = true; let r = null; try { r = await M.heuteNachfuehren(b.dataset.uhrweg); } catch (e) { console.error(e); r = { fehler: "Ging nicht" }; }
+      if (r && r.fehler) { b.disabled = false; const p = (b.closest(".nau") || root).querySelector("[data-nauf]"); if (p) { p.textContent = r.fehler; p.hidden = false; } return; }
+      if (danach) danach();
+    }));
     root.querySelectorAll("[data-nau]").forEach((b) => (b.onclick = async () => {
       const ds = b.dataset.nau, uids = new Set(String(b.dataset.nauUids || "").split(",").filter(Boolean));
       b.disabled = true;
@@ -292,7 +298,7 @@
   /** V9.99.19 ergebnis-liste-1.0 (Silas 10.12.2026, wie enduco «Trainings getauscht»): nach jeder Änderung, die du an einer Einheit machst (verschieben, kürzen oder
    *  verlängern, entfernen, hinzufügen, ersetzen), zeigt die Seite die Ergebnisliste mit «Akzeptieren» und «Verwerfen» (V78UI). Hier nur die Anfrage: kurz verzögert, damit das
    *  Blatt, aus dem die Änderung kam, zuerst zugeht; ein neuer Bericht ersetzt die Anfrage. «stumm» (Serien über mehrere Wochen) fragt nicht. */
-  const ERG_ARTEN = new Set(["verschieben", "dauer", "entfernen", "hinzufuegen", "ersetzen", "einheit"]);
+  const ERG_ARTEN = new Set(["verschieben", "dauer", "entfernen", "hinzufuegen", "ersetzen", "einheit", "wechseln"]);
   let ERG_T = 0;
   function ergebnisAnfrage(mo, art) {
     const B = BERICHT; if (!B || B.mo !== mo || B.leer || !B.zeilen || !B.zeilen.length) return;
@@ -304,7 +310,7 @@
   // V9.99.116 sperre-hand-1.0 (Silas 20.12.2026: «ich kann selber Trainings nicht löschen, wenn sie gesperrt sind – nur die Webseite darf das nicht»): was du in der Seite selbst
   // änderst (hinzufügen, entfernen, Dauer, verschieben, Einheit), geht auch an gesperrten Tagen und mit gesperrten Einheiten; die Sperre bleibt stehen. Coach, Aktivität, Ampel und
   // Umplanen laufen nicht über hier und lassen Gesperrtes weiter in Ruhe.
-  const HAND_ARTEN = new Set(["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit"]);
+  const HAND_ARTEN = new Set(["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit", "wechseln"]);
   async function aendern(mo, a) {
     if (!bereit()) return "Seite noch nicht bereit";
     if (a && HAND_ARTEN.has(a.art) && a.hand !== true) a = Object.assign({}, a, { hand: true });
@@ -329,11 +335,28 @@
     return null;
   }
   M.aendern = aendern;
+  /** V9.99.130 intensitaet-aendern-1.0: Lässt sich die Intensität dieser Einheit ändern? Rad, Laufen, Schwimmen ab heute; nicht Tests, Kurs, Koppellauf (gehört zur Ausfahrt), Aktivierung, eigene Aktivitäten und Rennen. */
+  M.wechselbar = (e, ds) => !!e && ds >= heute() && ["rad", "lauf", "schwimm"].includes(e.sport) && !e.test && !["test", "koppel", "aktivierung", "draussen", "eigen"].includes(e.art) && !["schwimm_kurs", "aktivierung", "eigen"].includes(e.vorlage || e.id);
+  /** Was sich in der Woche mitändert (V83.wechsel): neue Vorlage und Dauer für die Einheit uid am Tag ds. → { aktionen, zeilen, hinweise } oder null */
+  M.wechselFolge = function (ds, uid, vorlage, dauer, tage) {
+    if (!bereit() || !window.V83 || !window.V83UI || !window.V83UI.wechselLage) return null;
+    const T = tage || window.V83UI.wechselLage(ds), i = T ? T.findIndex((t) => t.date === ds) : -1; if (i < 0) return null;
+    const alt = T[i].einheiten.find((x) => x.uid === uid), n = alt ? V66().einheit({ uid, vorlage, dauer, quelle: "eigen", drinnen: !!alt.drinnen }, T[i].ctx) : null;
+    return n ? window.V83.wechsel(T, i, uid, n, heute()) : null;
+  };
+  /** Den Wechsel mit allem, was dazugehört, in einem Schritt anwenden (ein Bericht, ein «Verwerfen»). → Fehlertext oder null */
+  M.wechseln = async function (ds, folge) {
+    if (!bereit()) return "Seite noch nicht bereit";
+    if (!folge || !folge.aktionen || !folge.aktionen.length) return "Nichts zu ändern";
+    const mo = montag(ds), f = await planen(mo, { aktionen: folge.aktionen, grund: "wechseln" });
+    if (!f) ergebnisAnfrage(mo, "wechseln");
+    return f;
+  };
 
   /* ---------- V9.2 umplanen-1.0 (Auftrag «Woche wie Enduco», Etappe W1): jede Einstellung rechnet die ganze Woche neu ---------- */
   const V92 = () => window.V92;
   /** Diese Änderungen rechnen danach die Woche neu (Auslöser; «leeren», «festhalten», «neuberechnen», «verwerfen», «erholung» haben ihre eigene Regel). */
-  const UMPLANEN_NACH = new Set(["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit", "ersetzen", "aktivitaet", "aktivitaet_weg", "sperren", "entsperren"]);
+  const UMPLANEN_NACH = new Set(["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit", "ersetzen", "wechseln", "aktivitaet", "aktivitaet_weg", "sperren", "entsperren"]);
   let BERICHT = null;                                                       // letzter Bericht – bleibt bis zum Wegwischen
   const ENT_LISTE = new Map();                                              // Bearbeiten-Modus: Einheiten jeder Woche vor dem ersten Schritt (für die Garmin-Auswahl beim ✓)
   const wochenTage = (mo) => Array.from({ length: 7 }, (_, i) => add(mo, i));
@@ -450,7 +473,7 @@
     let E = vorE;
     for (const a of opt.aktionen || []) { const r = V66().aendern(E, a, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
     // V9.99.120 hand-minimal-1.0: eine Handänderung (nur diese Arten, nie mit neuer Zeit, «Ausgleichen» oder «Weiter») lässt alle Tage, die sie nicht berührt, wie sie sind
-    const FREI = { entfernen: (a) => [a.date], einheit: () => [], dauer: (a) => [a.date], verschieben: (a) => [a.date, a.nach] };
+    const FREI = { entfernen: (a) => [a.date], einheit: () => [], dauer: (a) => [a.date], verschieben: (a) => [a.date, a.nach], wechseln: (a) => [a.date] };
     const ak = opt.aktionen || [], frei = ak.length && !vf.length && !opt.weiter && !opt.ausgleichen && ak.every((a) => a && a.hand === true && FREI[a.art]) ? [...new Set(ak.flatMap((a) => FREI[a.art](a)))] : null;
     const keinNeu = frei ? ak.filter((a) => a.art === "entfernen").map((a) => a.date) : null;
     if (!opt.ohneUmplanen && !(add(mo, 6) < heute())) { const r = V66().aendern(E, { art: "umplanen", ausgleichen: !!opt.ausgleichen, weiter: !!opt.weiter, frei, keinNeu }, ctx); if (r.fehler) return zurueck(r.fehler); E = r.eintrag; }
@@ -531,7 +554,7 @@
     for (const z of (o && o.folge) || []) { zeilen.push(z); rest.push(z); }       // V9.2.1: was sich in der Woche danach geändert hat
     const stW = statusWoche(mo);     // V9.99.1 status-1.0: bei Krank, Verletzt, Trainingspause kein Hinweis «mehr geplant als verfügbar»
     const hinweise = (V && V.meldungen ? V.meldungen : []).filter((m) => (stW ? /Rennwoche|^Testumfeld:|hart und lang an Land nie am selben Tag|^Krafttraining in dieser Woche ausgelassen/ : / mehr geplant als verfügbar | passt nicht zu deiner Verfügbarkeit|Rennwoche|^Testumfeld:|hart und lang an Land nie am selben Tag|^Krafttraining in dieser Woche ausgelassen/).test(m));   // V9.73.0: Testumfeld; V9.99.115: «hart und lang an Land nie am selben Tag» und «Krafttraining … ausgelassen» zeigen, was die Seite anders gemacht hat
-    try { const h = heute(); if (h >= mo && h <= add(mo, 6)) { const x = tagVon(h), L = x ? uhrNochListe(h, x.t) : []; if (L.length) hinweise.unshift(`Auf der Uhr steht noch ${L.map((y) => `«${y}»`).join(", ")} – heute nicht mehr im Plan (die Uhr wird für heute nicht automatisch geändert).`); } } catch (e) { console.error(e); }
+    try { const h = heute(); if (h >= mo && h <= add(mo, 6)) { const x = tagVon(h), L = x ? uhrNochListe(h, x.t) : []; if (L.length) hinweise.unshift(`Auf der Uhr steht noch ${L.map((y) => `«${y}»`).join(", ")} – heute nicht mehr im Plan (${garminHeute(h) ? "«Akzeptieren» nimmt sie mit dem nächsten Update von der Uhr" : "nach 22:30 Uhr geht das nur noch im Chat"}).`); } } catch (e) { console.error(e); }
     return { mo, am: Date.now(), zeilen, detail, rest, hinweise, leer: D.leer && !zeilen.length, vorher: { tl: vor.tl, min: vor.min }, nachher: { tl: nach.tl, min: nach.min, offen: nach.tlOffen },
       fehlt: V && V.fehlt && !statusWoche(mo) ? V.fehlt : null, wahl: V && V.wahl ? Object.assign({}, V.wahl) : null, meldungen: V && V.meldungen ? V.meldungen.slice() : [], grund: (o && o.grund) || null, entwurf: !!(o && o.entwurf),
       gestrichen: !!(E && E.gestrichen && E.gestrichen.length), undo: { E: vor.E, vf: (o && o.vfAlt) || [], daten: C.D, folge: !!(o && o.vorFolge) } };
@@ -1061,7 +1084,7 @@
     for (const m of [...ids].sort()) { if (m === ab || P().planEintrag(m)) { const f = await aendern(m, alles ? { art: "neuberechnen", alles: true } : { art: "neuberechnen" }); if (f && m === ab) return f; } }
     return null;
   }
-  /** V9.2: gesendete Einheiten von heute, die nicht mehr im Plan stehen → Hinweis «Auf der Uhr steht noch …» (die Uhr wird für heute nie automatisch geändert). */
+  /** V9.2: gesendete Einheiten von heute, die nicht mehr im Plan stehen → Hinweis «Auf der Uhr steht noch …» (die Seite ändert die Uhr für heute nie ohne dein Ja). */
   function uhrNochListe(ds, t) {
     const U = (t && !t.rennen && t.einheiten) || [], da = new Set(U.map((e) => e.uid));
     const gleich = (g) => U.some((e) => g.titel && e.titel === g.titel && (!g.sport || e.sport === g.sport));   // gleiche Einheit mit neuer Kennung zählt als «noch im Plan»
@@ -1069,7 +1092,12 @@
   }
   function uhrNochText(ds, t) {
     const L = uhrNochListe(ds, t); if (!L.length) return "";
-    return `<p class="warn-t">Auf der Uhr steht noch ${L.map((x) => `«${esc(x)}»`).join(", ")} – heute nicht mehr im Plan. Die Uhr wird für heute nicht automatisch geändert: dort löschen oder einfach nicht starten.</p>`;
+// V9.99.130 uhr-akzeptieren-1.0 (Silas 20.12.2026: «Löschen muss sofort wirken»): gelöscht oder geändert heute → mit deinem Ja nimmt das nächste Update sie von der Uhr
+    const N = L.map((x) => `«${esc(x)}»`).join(", "), A = auftrag(ds), da = new Set(gesendet().filter((g) => g && g.date === ds && !g.entfernt).map((g) => g.uid)), hier = new Set(((t && t.einheiten) || []).map((e) => e.uid));
+    const unterwegs = A && A.a && A.a.modus === "heute" && istAktiv(A) && ![...auswahl(A.a)].some((u) => da.has(u) && !hier.has(u));
+    if (unterwegs) return `<p class="hint nau-wartet" role="status">${V6().icon("uhr", 14)} ${N} geht mit dem nächsten Update von der Uhr${V66().naechstesUpdate ? ` (um ${V66().naechstesUpdate(new Date())} Uhr)` : ""}.</p>`;
+    return garminHeute(ds) ? `<div class="nau"><p class="warn-t">Auf der Uhr steht noch ${N} – heute nicht mehr im Plan.</p><button type="button" class="btn nau-knopf" data-uhrweg="${esc(ds)}">Von der Uhr nehmen</button><p class="warn-t" data-nauf hidden></p></div>`
+      : `<p class="warn-t">Auf der Uhr steht noch ${N} – heute nicht mehr im Plan. Nach 22:30 Uhr geht das Entfernen nur noch im Chat.</p>`;
   }
   /* ---------- An Zwift senden (zwift-export-1.0, 2.0): Rad-Einheit von Hand über Intervals.icu nach Zwift ---------- */
   const ZW_KEY = "in-zwift", ZW_SENT = "in-zwift-gesendet";
@@ -1486,11 +1514,28 @@
   function kopfKachel(symbolHtml, titel, unter, stil) {
     return `<div class="blatt-titel mp-kopf"><span class="mp-kopf-kachel" style="${stil || ""}" aria-hidden="true">${symbolHtml}</span><h2 id="v59-ov-h" tabindex="-1">${esc(titel)}</h2><p class="sub">${esc(unter)}</p></div>`;
   }
+  /** V9.99.130 intensitaet-aendern-1.0: Vorlagen für einen Wechsel – ohne Tests, Schwimmkurs, Koppellauf und Aktivierung (die haben ihren eigenen Platz). */
+  const wechselVorlagen = (sp) => V66().vorlagen(sp).filter((v) => !["test", "koppel", "aktivierung"].includes(v.art) && v.id !== "schwimm_kurs");
+  /** Intensität einer geplanten Einheit ändern (Silas 20.12.2026): dieselben Blätter wie «Training planen» (Stufe → Workout → Dauer), am Schluss ersetzt sie die Einheit; die Woche reagiert (V83.wechsel). */
+  M.wechselBlatt = function (ds, uid, zurueck) {
+    if (!bereit()) return "Seite noch nicht bereit";
+    const K = kontext(montag(ds)), t = K ? (K.wPlan || K.w).tage.find((x) => x.date === ds) : null, e = t ? t.einheiten.find((x) => x.uid === uid) : null;
+    if (!e || !M.wechselbar(e, ds)) return "Bei dieser Einheit lässt sich die Intensität nicht ändern.";
+    const sp = e.drinnen && (e.sport === "rad" || e.sport === "lauf") && V66().SPORTARTEN.some((x) => x[0] === e.sport + "_drinnen") ? e.sport + "_drinnen" : e.sport;
+    const v = V66().vorlagen(e.sport).find((x) => x.id === (e.vorlage || e.id));
+    stufenBlatt(ds, sp, zurueck || (() => V59().schliessen()), { uid, e, stufe: v && V94() ? V94().stufeVon(v.art) : null, vorlage: v ? v.id : null });
+    return null;
+  };
+  /** Name der jetzigen Stufe einer Einheit («Grundlage», «Tempo · Schwelle» …), leer, wenn die Seite sie nicht kennt (Bibliothek). */
+  M.stufeName = function (e) {
+    const v = e && V94() ? V66().vorlagen(e.sport).find((x) => x.id === (e.vorlage || e.id)) : null, st = v ? V94().STUFEN.find((x) => x.k === V94().stufeVon(v.art)) : null;
+    return st ? st.name : "";
+  };
   /** Schritt 2: Intensität (nur Stufen mit Vorlagen; gibt es nur eine, direkt die Workouts). */
-  function stufenBlatt(ds, sp, zurueck) {
-    const W = V6(), L = V66().vorlagen(sp), S = V94() ? V94().stufen(L) : [], basis = sp.replace("_drinnen", ""), x = tagVon(ds);
-    if (S.length <= 1) return vorlagenBlatt(ds, sp, zurueck, S[0] && basis !== "kraft" ? S[0].k : null, true);      // V9.99.127: Krafttraining ist keine «Grundlage» (Titel und «Über» waren die der Ausdauer)
-    const bib = ["rad", "lauf", "schwimm"].includes(basis) && C.D.enduco_bib && C.D.enduco_bib.workouts && Object.keys(C.D.enduco_bib.workouts).length;
+  function stufenBlatt(ds, sp, zurueck, w) {
+    const W = V6(), L = w ? wechselVorlagen(sp) : V66().vorlagen(sp), S = V94() ? V94().stufen(L) : [], basis = sp.replace("_drinnen", ""), x = tagVon(ds);
+    if (!w && S.length <= 1) return vorlagenBlatt(ds, sp, zurueck, S[0] && basis !== "kraft" ? S[0].k : null, true);      // V9.99.127: Krafttraining ist keine «Grundlage» (Titel und «Über» waren die der Ausdauer)
+    const bib = !w && ["rad", "lauf", "schwimm"].includes(basis) && C.D.enduco_bib && C.D.enduco_bib.workouts && Object.keys(C.D.enduco_bib.workouts).length;
     const zf = (z) => (W.ZONEN[z] || W.ZONEN.offen).farbe;
     // V9.61.0 intensitaet-marke-1.0: Zone der Stufe aus den Abschnitten ihrer Vorlagen (bei Standarddauer), nie geraten
     const markeStufe = (st) => {
@@ -1500,58 +1545,68 @@
       return m ? markeKurz(`<span class="zmarke" style="--zc:${zf(m.farbe)}" title="Zone des Hauptteils">${esc(m.text)}</span>`, st.name) : "";
     };
     const zeilen = S.map((st) => `${st.k === "test" ? '<li class="mp-trenner" role="separator" aria-hidden="true"></li>' : ""}<li${st.unter ? ' class="mp-unter"' : ""}><button type="button" class="mp-zeile mp-stufe" data-mpst="${st.k}">
-        <span class="mp-st-kachel" style="--zc:${zf(st.zone)}" aria-hidden="true">${W.icon(STUFEN_SYMBOL[st.k] || "st_grundlage", 21)}</span><span class="mp-vt"><span class="mp-kz"><b>${esc(st.name)}</b>${markeStufe(st)}</span><small>${esc(st.text)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("");
-    const html = `${kopfKachel(W.sportIcon(basis, 23), spName(sp), `${tagText(ds)} · Intensität wählen`, `--sp:${spFarbe(basis)}`)}
+        <span class="mp-st-kachel" style="--zc:${zf(st.zone)}" aria-hidden="true">${W.icon(STUFEN_SYMBOL[st.k] || "st_grundlage", 21)}</span><span class="mp-vt"><span class="mp-kz"><b>${esc(st.name)}</b>${markeStufe(st)}</span><small>${w && w.stufe === st.k ? `<b class="mp-jetzt">Jetzt geplant.</b> ` : ""}${esc(st.text)}</small></span>${W.icon("weiter", 18)}</button></li>`).join("");
+    const html = `${kopfKachel(W.sportIcon(basis, 23), w ? "Intensität ändern" : spName(sp), w ? `${w.e.titel} · ${tagText(ds)}` : `${tagText(ds)} · Intensität wählen`, `--sp:${spFarbe(basis)}`)}
       <ul class="mp-wahl mp-stufen">${zeilen}
         ${bib ? `<li class="mp-trenner" role="separator" aria-hidden="true"></li><li><button type="button" class="mp-zeile" data-mpbibl><span class="mp-st-kachel bib" aria-hidden="true">${W.icon("ablauf", 18)}</span><span class="mp-vt"><b>Vorlagen aus Enduco</b><small>Aufbau, Zonen und Übungen deiner gespeicherten Workouts.</small></span>${W.icon("weiter", 18)}</button></li>` : ""}</ul>
       ${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-neu", html);
-    ov.querySelector("[data-mpz]").onclick = () => M.hinzufuegen(ds, zurueck);
-    ov.querySelectorAll("[data-mpst]").forEach((b) => (b.onclick = () => vorlagenBlatt(ds, sp, zurueck, b.dataset.mpst)));
+    ov.querySelector("[data-mpz]").onclick = () => (w ? zurueck() : M.hinzufuegen(ds, zurueck));
+    ov.querySelectorAll("[data-mpst]").forEach((b) => (b.onclick = () => vorlagenBlatt(ds, sp, zurueck, b.dataset.mpst, false, w)));
     const bb = ov.querySelector("[data-mpbibl]"); if (bb) bb.onclick = () => bibBlatt(ds, sp, zurueck);
   }
   /** Schritt 3: Workouts der Stufe (Sport-Symbol, Name, Zone des Hauptteils, Dauerbereich, Profil); unten «Über» als Karte mit dem Beschrieb der Stufe und, wo das Profil sie kennt, deinen Grenzen. */
-  function vorlagenBlatt(ds, sp, zurueck, stufe, direkt) {
+  function vorlagenBlatt(ds, sp, zurueck, stufe, direkt, w) {
     const W = V6(), x = tagVon(ds); if (!x) return;
-    const alle = V66().vorlagen(sp), St = V94() && stufe ? V94().STUFEN.find((s) => s.k === stufe) : null;
+    const alle = w ? wechselVorlagen(sp) : V66().vorlagen(sp), St = V94() && stufe ? V94().STUFEN.find((s) => s.k === stufe) : null;
     const L = St ? alle.filter((v) => V94().stufeVon(v.art) === stufe) : alle, basis = sp.replace("_drinnen", "");
     const einheitVon = (v) => V66().einheit({ uid: "x", vorlage: v.id, dauer: v.std, quelle: "eigen" }, x.K.ctxE);
     const profil = (v) => {
       const e = einheitVon(v);
       return { prof: M.profilBild(e, { ds, K: x.K, h: 24, px: 110 }), marke: markeKurz(markeHtml(e), v.titel) };
     };
-    const zurueckHin = () => (direkt ? M.hinzufuegen(ds, zurueck) : stufenBlatt(ds, sp, zurueck));
+    const zurueckHin = () => (direkt ? M.hinzufuegen(ds, zurueck) : stufenBlatt(ds, sp, zurueck, w));
     // «Über»: deine Grenzen der Zone dieser Stufe (V64.ziel; ohne passende Skala null – dann steht nur der Beschrieb)
     let grenzen = ""; try { const k = St ? STUFEN_ZIEL[St.k] : null, z = k ? V64().ziel(k, basis, skalen(), x.K && x.K.css ? x.K.css.s : null) : null; if (z) grenzen = `<p class="mp-grenzen"><span>Deine Grenzen</span><b>${esc(z)}</b></p>`; } catch (err) { console.error(err); }
     const kopf = St ? kopfKachel(W.icon(STUFEN_SYMBOL[St.k] || "st_grundlage", 23), St.name, `${spName(sp)} · ${tagText(ds)}`, `--zc:${(W.ZONEN[St.zone] || W.ZONEN.offen).farbe}`).replace('class="mp-kopf-kachel"', 'class="mp-kopf-kachel zone"')
       : kopfKachel(W.sportIcon(basis, 23), spName(sp), `${spName(sp)} · ${tagText(ds)}`, `--sp:${spFarbe(basis)}`);
     const html = `${kopf}
       <ul class="mp-wahl">${L.map((v) => { const p = profil(v); return `<li><button type="button" class="mp-zeile mp-vorlage" data-mpv="${v.id}">
-        <span class="mp-vt"><span class="mp-kz"><span class="mp-sp-i" aria-hidden="true">${W.sportIcon(basis, 16)}</span><b>${esc(v.titel)}</b></span><small>${v.fest ? esc(W.dauerText(v.std * 60)) : `${esc(W.dauerText(v.min * 60))} – ${esc(W.dauerText(v.max * 60))}`}${p.marke ? ` · ${p.marke}` : ""}</small></span>
+        <span class="mp-vt"><span class="mp-kz"><span class="mp-sp-i" aria-hidden="true">${W.sportIcon(basis, 16)}</span><b>${esc(v.titel)}</b></span><small>${w && w.vorlage === v.id ? `<b class="mp-jetzt">Jetzt geplant</b> · ` : ""}${v.fest ? esc(W.dauerText(v.std * 60)) : `${esc(W.dauerText(v.min * 60))} – ${esc(W.dauerText(v.max * 60))}`}${p.marke ? ` · ${p.marke}` : ""}</small></span>
         <span class="mp-vp">${p.prof}</span></button></li>`; }).join("")}</ul>
       ${St ? `<section class="mp-ueber-karte"><h3 class="abschnitt">Über</h3><p class="ek-text mp-ueber">${esc(St.text)}</p>${grenzen}</section>` : ""}
       ${fuss("data-mpz")}`;
     const ov = V59().blatt("mp-neu", html);
     ov.querySelector("[data-mpz]").onclick = zurueckHin;
-    ov.querySelectorAll("[data-mpv]").forEach((b) => (b.onclick = () => dauerBlatt(ds, sp, b.dataset.mpv, zurueck, () => vorlagenBlatt(ds, sp, zurueck, stufe, direkt))));
+    ov.querySelectorAll("[data-mpv]").forEach((b) => (b.onclick = () => dauerBlatt(ds, sp, b.dataset.mpv, zurueck, () => vorlagenBlatt(ds, sp, zurueck, stufe, direkt, w), w)));
   }
   /** Schritt 4: Trainingsdauer – Kacheln TL und Distanz, grosses Profil mit Minutenachse, grosse Dauer, Regler; alles live (V9.4 planen-fluss-1.0). */
-  function dauerBlatt(ds, sp, id, zurueck, vorher) {
+  function dauerBlatt(ds, sp, id, zurueck, vorher, w) {
     const W = V6(), x = tagVon(ds); if (!x) return;
-    const B = V66().bereich(id), drinnen = sp.endsWith("_drinnen");
+    const B0 = V66().bereich(id), drinnen = sp.endsWith("_drinnen"), B = w && !B0.fest ? Object.assign({}, B0, { std: Math.min(B0.max, Math.max(B0.min, Math.round(w.e.dauer / 5) * 5)) }) : B0;      // Wechsel: die bisherige Dauer, soweit die neue Vorlage sie zulässt
     const html = `<div class="blatt-titel mp-dauer-titel mp-kopf"><span class="mp-kopf-kachel" style="--sp:${spFarbe(sp.replace("_drinnen", ""))}" aria-hidden="true">${W.icon("uhr", 30)}</span><h2 id="v59-ov-h" tabindex="-1">${esc((V66().vorlagen(sp).find((v) => v.id === id) || {}).titel || "Training")}</h2><p class="sub">${esc(tagText(ds))}${drinnen ? " · drinnen" : ""}</p><p class="mp-marke-zeile" data-mpmarke></p></div>
       <div class="mp-kacheln"><div><span>Training Load</span><b data-mpk="tl"></b></div><div><span>Distanz</span><b data-mpk="km"></b></div></div>
       <p class="warn-t" data-mpaufbau hidden></p>
       <div class="mp-prof gross" data-mpprof></div><div class="mp-achse" data-mpachse aria-hidden="true"></div>
       <p class="mp-gross mp-gross-uhr">${W.icon("uhr", 22)}<span data-mpk="dauer"></span></p>
       ${B.fest ? `<p class="hint">Feste Dauer.</p>` : `<label class="mp-dauer mp-regler v73-regler"><input type="range" min="${B.min}" max="${B.max}" step="5" value="${B.std}" data-mpdauer aria-label="Dauer in Minuten"></label>`}
+      ${w ? `<section class="mp-folge" aria-live="polite" data-mpfolge></section>` : ""}
       <details class="mp-mehr"><summary>Ablauf</summary><ul class="mo-ablauf" data-mpablauf></ul><p class="hint">TL und Distanz sind Schätzungen aus deinem Zonenprofil (${esc(V66().VERSIONS.tl)}), keine Messung.</p></details>
       <p class="warn-t" data-mpfehler hidden></p>
-      ${fuss("data-mpz", `<button type="button" class="btn gross${B.fest ? " primary" : ""}" data-mpok>Speichern ${W.icon("haken", 18)}</button>`)}`;
+      ${fuss("data-mpz", `<button type="button" class="btn gross${B.fest || w ? " primary" : ""}" data-mpok>Speichern ${W.icon("haken", 18)}</button>`)}`;
     const ov = V59().blatt("mp-neu", html);
     const sl = ov.querySelector("[data-mpdauer]"), k = (n) => ov.querySelector(`[data-mpk="${n}"]`);
+    let folge = null, TW = null;                                       // die Woche einmal lesen, der Regler rechnet nur den Wechsel
+    const folgeZeigen = (d) => {
+      const el = ov.querySelector("[data-mpfolge]"); if (!el) return;
+      try { folge = M.wechselFolge(ds, w.uid, id, d, TW || (TW = window.V83UI.wechselLage(ds))); } catch (err) { console.error(err); folge = null; }
+      const Z = folge ? folge.zeilen : [], H = folge ? folge.hinweise.slice() : [], uhr = M.heuteAufUhr(ds, w.uid);
+      if (uhr) H.push(uhr === "ja" ? `Auf der Uhr steht noch «${w.e.titel}»: sie wird ersetzt, sobald du die Änderung akzeptierst` : `Auf der Uhr bleibt für heute «${w.e.titel}» (nach 22:30 Uhr geht das Ersetzen nur noch im Chat)`);
+      el.innerHTML = `${Z.length ? `<h3 class="abschnitt">Das ändert sich mit</h3><ul class="mp-folge-l">${Z.map((z) => `<li>${W.icon("trend", 16)}<span>${esc(z)}</span></li>`).join("")}</ul>` : ""}${H.length ? `<h3 class="abschnitt">Gut zu wissen</h3><ul class="mp-folge-l ruhig">${H.map((z) => `<li>${W.icon("info", 16)}<span>${esc(z)}.</span></li>`).join("")}</ul>` : ""}`;
+    };
     const zeig = () => {
       const d = sl ? +sl.value : B.std;
+      if (w) folgeZeigen(d);
       const e = V66().einheit({ uid: "x", vorlage: id, dauer: d, quelle: "eigen", drinnen }, x.K.ctxE), S = V66().schaetzung(e, bezug(x.K), ds);
       k("dauer").textContent = W.dauerText(e.dauer * 60);
       const mz = ov.querySelector("[data-mpmarke]"); if (mz) mz.innerHTML = markeHtml(e);
@@ -1567,6 +1622,14 @@
     if (sl) sl.oninput = () => { ok.classList.add("primary"); zeig(); }; zeig();      // wie Enduco: «Speichern» wird weiss, sobald der Regler bewegt wurde
     ov.querySelector("[data-mpz]").onclick = () => (vorher ? vorher() : stufenBlatt(ds, sp, zurueck));
     ov.querySelector("[data-mpok]").onclick = async () => {
+      if (w) {                                                          // V9.99.130 intensitaet-aendern-1.0: ersetzt die Einheit (gleiche Kennung), Ergebnisliste mit «Akzeptieren» und «Verwerfen»
+        const p = ov.querySelector("[data-mpfehler]");
+        if (w.vorlage === id && (sl ? +sl.value : B.std) === w.e.dauer) { V59().schliessen(); return; }
+        const f = folge ? await M.wechseln(ds, folge) : "Plan dieser Woche nicht berechenbar";
+        if (f) { p.textContent = f; p.hidden = false; return; }
+        V59().schliessen(); if (w.fertig) w.fertig();
+        return;
+      }
       // V7.5 einheit-felder-1.1: «drinnen» nur gespeichert, wenn es von der Indoor-Phase abweicht (draussen in der Phase = false)
       const sport = sp.replace("_drinnen", ""), dw = (sport === "rad" || sport === "lauf") && window.V75UI ? window.V75UI.drinnenFeld(sport, ds, drinnen) : (drinnen || null);
       const f = await aendern(montag(ds), { art: "hinzufuegen", date: ds, einheit: Object.assign({ vorlage: id, dauer: sl ? +sl.value : B.std }, dw != null ? { drinnen: dw } : {}) });

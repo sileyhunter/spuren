@@ -117,7 +117,7 @@ und (V6.5) unverändert im privaten Archiv ablegen (Abschnitt «Archiv», Art `g
   (`auftraegeWoche`): Auswahl vorher = Einheiten in den offenen Aufträgen (Momentaufnahme), über `V92.zuordnung` (Kennung, sonst Vorlage und nächster Tag) auf die neue Woche
   übertragen; Tag mit offenem Auftrag → neue Fassung nur, wenn sie sich ändert (gleicher Modus; mit «teil» nur die gewählten, die noch dort stehen); gewählte Einheit an einem Tag
   ohne Auftrag → neuer Auftrag mit ihrem Modus und «teil»; nicht mehr am Tag → fällt aus dem Auftrag (das Nacht-Update trägt sie aus). Heute nie (Nacht-Update «verpasst»); steht
-  eine gesendete Einheit von heute nicht mehr im Plan, sagen Tagesblatt und Bericht «Auf der Uhr steht noch …». Im Bearbeiten-Modus nichts, erst mit ✓.
+  eine gesendete Einheit von heute nicht mehr im Plan, sagen Tagesblatt und Bericht «Auf der Uhr steht noch …». Seit V9.99.130 nimmt «Akzeptieren» im Ergebnisblatt oder «Von der Uhr nehmen» im Tagesblatt sie mit dem nächsten Update von der Uhr (Auftrag «heute», bis 22:30). Im Bearbeiten-Modus nichts, erst mit ✓.
 - **V7.4 lockere Fassung (ampel-plan-1.0):** jede Einheit im Auftrag mit harten, mittleren oder langen Abschnitten trägt `ampel` = { titel, fassung,
   workout } (aus `V74.locker`, Titel «… (Ampel)», gleiche Uhrzeit und Metrik); `pruefen` prüft sie wie jedes Workout. `garmin_senden.py ampel` ersetzt
   nur Vermerke von heute, deren Fassung im Auftrag steht; die neue trägt in `plan_garmin` `ampel: true` und wird nie zurückgesetzt («Trotzdem wie

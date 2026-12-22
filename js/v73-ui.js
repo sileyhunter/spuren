@@ -744,6 +744,7 @@
     const ov = blatt("v73-optionen", `<div class="blatt-titel v73-ob-kopf"><h2 id="v59-ov-h" tabindex="-1">Workout bearbeiten</h2><p class="v73-sub">Passe ${esc(X.titel)} (${esc(tagText(X.ds))}) ganz nach deinen Wünschen an.</p></div>
       <ul class="v6-aktionen v73-zeilen">
         ${io ? `<li><button type="button" class="v6-zeile v73-zeile" data-v73o="indoor">${ic(e.drinnen ? "draussen" : "drinnen", 20)}<span><b>${e.drinnen ? "Zu Draussen ändern" : "Zu Indoor ändern"}</b><small>${e.drinnen ? (X.sport === "rad" ? "auf der Strasse statt auf der Rolle" : "draussen statt auf dem Laufband") : X.sport === "rad" ? "auf der Rolle statt auf der Strasse" : "auf dem Laufband statt draussen"}</small></span>${ic("weiter", 18)}</button></li>` : ""}
+        ${U66() && U66().wechselbar && U66().wechselbar(e, X.ds) ? zeile("intensitaet", "status", "Intensität", U66().stufeName(e), "zum Beispiel Grundlage, Tempo oder VO2max", true) : ""}
         ${zeile("dauer", "uhr", "Trainingsdauer", V6().dauerText(e.dauer * 60), dauerSatz, !!(B && !B.fest))}
         ${zeile("ein", "warm", "Warm-up-Dauer", window.ZEIT.min(einfahrenMin()), iv ? "Locker bis zum ersten Intervall (5–40 min)" : "nur bei Einheiten mit Intervallen", iv)}
         ${zeile("pausen", "intervall", "Intervall-Intensität", `${isNum(e.pausen) ? e.pausen : 50} %`, iv ? "steuert die Pausenlänge zwischen den Intervallen" : "nur bei Einheiten mit Intervallen", iv)}
@@ -757,6 +758,7 @@
         return;
       }
       if (k === "indoor") return indoorBlatt();
+      if (k === "intensitaet") { const f = U66().wechselBlatt(X.ds, X.uid, optionenBlatt); if (f) fehlerIn(ov, f); return; }      // V9.99.130 intensitaet-aendern-1.0
       reglerBlatt(k);
     }));
   }

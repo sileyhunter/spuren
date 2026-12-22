@@ -154,7 +154,7 @@ test("sperre-hand-1.0: Oberfläche – nichts blockiert Handänderungen an gespe
   assert.ok(!/nicht gesperrten Tag derselben Woche/.test(v78), "Ziehen: keine Meldung über gesperrte Zieltage");
   assert.ok(/darf: !vorbei && !nachgeholt,/.test(v73), "Einheit-Seite: darf gilt auch an gesperrten Tagen");
   assert.ok(/const beweglich = \(e, d\) => d\.ds >= heute\(\) && !\["test", "kurs", "draussen"\]/.test(v78), "Bearbeiten: gesperrte Tage beweglich");
-  assert.ok(/const HAND_ARTEN = new Set\(\["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit"\]\)/.test(v66), "V66UI.aendern markiert Handänderungen");
+  assert.ok(/const HAND_ARTEN = new Set\(\["hinzufuegen", "entfernen", "dauer", "verschieben", "einheit", "wechseln"\]\)/.test(v66), "V66UI.aendern markiert Handänderungen");
   assert.ok(/Von Hand änderst du hier alles/.test(v66), "Tagesblatt erklärt es");
   const css = R("css/v6.css"); assert.ok(!/V9\.99\.116[^]*?(rgba\(|color-mix|inset)/.test(css), "kein neues CSS mit festen Farben");
 });

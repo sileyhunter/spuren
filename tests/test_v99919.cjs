@@ -70,7 +70,7 @@ test("Anzeige: Titel je Änderung, Blatt für alle Wege, Verwerfen nimmt gespeic
   assert.match(S, /E\.zurueck\(\)/);
   assert.match(S, /Die Änderung ist gespeichert\. «Verwerfen» nimmt sie zurück\./);
   assert.match(S, /M\(\)\.bericht\(\) !== B/, "nur für den neuesten Bericht");
-  assert.match(P, /ERG_ARTEN = new Set\(\["verschieben", "dauer", "entfernen", "hinzufuegen", "ersetzen", "einheit"\]\)/);
+  assert.match(P, /ERG_ARTEN = new Set\(\["verschieben", "dauer", "entfernen", "hinzufuegen", "ersetzen", "einheit", "wechseln"\]\)/);
   assert.match(P, /new CustomEvent\("plan-ergebnis"/);
   assert.match(P, /stumm: tage\.length > 1/, "Serien über mehrere Tage fragen nicht je Tag");
   assert.ok(K.includes("U66().aendern"), "die Einheit-Seite geht über V66UI.aendern und bekommt die Liste mit");

@@ -522,9 +522,20 @@
         <p class="sub k4-erg-kw">KW ${W.isoWoche(mo)}${tl ? " · " + esc(tl) : ""}${wahl ? ` · Vorschlag ${wahl.n} von ${wahl.von}` : ""}</p></div>
       ${bild ? `${bild}${B.rest && B.rest.length ? `<ul class="k4-erg-l k4-erg-rest">${B.rest.map(zeile).join("")}</ul>` : ""}` : `<ul class="k4-erg-l">${B.zeilen.map(zeile).join("")}</ul>`}
       ${B.fehlt ? `<p class="k4-b-f">Fehlt: ${esc(window.V92 ? window.V92.dauer(B.fehlt.min) : window.ZEIT.min(B.fehlt.min))}${isNum(B.fehlt.tl) ? ` (${B.fehlt.tl} TL)` : ""}</p>` : ""}
+      <p class="k4-uhr" data-k4uhr role="status" hidden></p>
       <p class="hint">${imEnt ? "Die Änderung gilt erst mit ✓ oben. «Verwerfen» nimmt diesen Schritt zurück." : "Die Änderung ist gespeichert. «Verwerfen» nimmt sie zurück."}</p>
       <div class="blatt-fuss k4-erg-f"><button type="button" class="btn k4-erg-v" data-k4ev>Verwerfen ${W.icon("schliessen", 16)}</button><button type="button" class="btn primary k4-anp-ok" data-k4ea>Akzeptieren ${W.icon("haken", 16)}</button></div>`);
-    ov.querySelector("[data-k4ea]").onclick = () => window.V59.schliessen();
+    // V9.99.130 uhr-akzeptieren-1.0 (wie coach-garmin-1.0, Silas 11.12.2026: «ich bestätige ja auf der Seite»): betrifft die Änderung heute eine Einheit, die schon auf der Uhr ist, gilt «Akzeptieren» als Ja zum Ersetzen
+    const uhrZeile = async () => { if (imEnt || !M().heuteNachfuehren) return; let r = null; try { r = await M().heuteNachfuehren(heute(), { trocken: true }); } catch (e) { console.error(e); } const p = ov.querySelector("[data-k4uhr]"); if (r && !r.fehler && p) { p.textContent = "Auf der Uhr steht noch die alte Fassung. «Akzeptieren» ersetzt sie mit dem nächsten Update."; p.hidden = false; ov.dataset.uhr = "1"; } };
+    uhrZeile();
+    ov.querySelector("[data-k4ea]").onclick = async () => {
+      const uhr = ov.dataset.uhr === "1"; window.V59.schliessen();
+      if (!uhr) return;
+      let r = null; try { r = await M().heuteNachfuehren(heute()); } catch (e) { console.error(e); r = { fehler: "ging nicht" }; }
+      if (!r) return;
+      const um = window.V66 && window.V66.naechstesUpdate ? window.V66.naechstesUpdate(new Date()) : null;
+      window.V59.meldung(r.fehler ? `Nicht auf die Uhr gesendet: ${r.fehler}` : um ? `Wird um ${um} Uhr auf der Uhr ersetzt` : "Wird mit dem nächsten Update ersetzt", r.fehler ? { fehler: true } : undefined);
+    };
     ov.querySelector("[data-k4ev]").onclick = async () => {
       const E = EN(); window.V59.schliessen();
       if (imEnt) { if (E && E.zurueck && E.zurueck()) { document.dispatchEvent(new CustomEvent("meinplan")); meldung("Änderung verworfen."); } return; }
@@ -535,7 +546,7 @@
     };
   }
   /** V9.99.19 ergebnis-liste-1.0: Ergebnisliste nach einer Änderung an einer Einheit (V66UI.aendern fragt per Ereignis «plan-ergebnis» an); gilt nur für den neuesten Bericht. */
-  const ERG_TITEL = { verschieben: "Training verschoben", dauer: "Training angepasst", entfernen: "Training entfernt", hinzufuegen: "Training hinzugefügt", ersetzen: "Training ersetzt", einheit: "Training angepasst" };
+  const ERG_TITEL = { verschieben: "Training verschoben", dauer: "Training angepasst", entfernen: "Training entfernt", hinzufuegen: "Training hinzugefügt", ersetzen: "Training ersetzt", einheit: "Training angepasst", wechseln: "Intensität geändert" };
   document.addEventListener("plan-ergebnis", (ev) => {
     try {
       const d = (ev && ev.detail) || {}, B = d.B;

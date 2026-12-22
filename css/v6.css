@@ -3948,3 +3948,14 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .ak-bl, .ak-kv b { white-space: nowrap; }
 .ak-kv b { font-size: 1.375rem; }
 .mo-ablauf.ak-liste { margin: 12px 0 18px; }
+
+/* V9.99.130 intensitaet-aendern-1.0: was sich in der Woche mitändert (Dauerblatt beim Wechsel der Intensität) */
+#v59-ov .mp-zeile .mp-vt small .mp-jetzt { color: var(--good); font-weight: 600; font-size: inherit; }
+.mp-folge { margin: 4px 0 12px; }
+.mp-folge .abschnitt { margin: 14px 0 6px; }
+.mp-folge-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mp-folge-l li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 0.9375rem; line-height: 1.35; overflow-wrap: anywhere; }
+.mp-folge-l li svg { margin-top: 2px; }
+.mp-folge-l.ruhig li { color: var(--muted); font-size: 0.875rem; }
+.k4-uhr { color: var(--muted); font-size: 0.875rem; margin: 10px 0 0; }
+.k4-uhr[hidden] { display: none; }

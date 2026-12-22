@@ -107,6 +107,7 @@ def main():
             zu()
 
             # 2. Bearbeiten: gesperrter Tag → gesperrter Tag
+            vor_b = s.evaluate(STAND, [mo])      # Stand vor dem Bearbeiten: das Sperren davor darf die Woche neu verteilt haben (z. B. in einer Testwoche)
             s.click("#kal-bearb")
             s.wait_for_selector("[data-k4anp]", timeout=8000)
             s.wait_for_timeout(500)
@@ -135,7 +136,7 @@ def main():
             s.wait_for_selector("[data-k4weg]", timeout=5000)
             s.click("[data-k4weg]")
             s.wait_for_timeout(700)
-            pruefe(t + "Bearbeiten beendet (✕): Woche wie vorher", s.evaluate(STAND, [mo]) == vor)
+            pruefe(t + "Bearbeiten beendet (✕): Woche wie vorher", s.evaluate(STAND, [mo]) == vor_b)
 
             # 3. Einheit-Seite am gesperrten Tag: löschen von Hand
             s.evaluate("([d, u]) => window.V66UI.einheit(d, u)", [a, uid])

@@ -318,6 +318,12 @@
     for (let h = 8; h <= 22; h++) if (h * 60 + 15 - m >= 2) return `${String(h).padStart(2, "0")}:15`;
     return "23:00";
   };
+  /** V9.99.130: Ist die Vorlage eine Form der Grundlage (locker, FatMax, Z1; Rad, Laufen, Schwimmen; nie eine lange Einheit)? */
+  let GRUNDFORMEN = null;
+  V66.grundForm = function (id) {
+    if (!GRUNDFORMEN) GRUNDFORMEN = new Set(["rad", "lauf", "schwimm"].flatMap((sp) => V66.vorlagen(sp)).filter((v) => ["grundlage", "fatmax", "z1"].includes(v.art)).map((v) => v.id));
+    return GRUNDFORMEN.has(id);
+  };
   /** Prüft eine gespeicherte Einheit; Fehlertext oder null. */
   V66.einheitPruefen = function (s) {
     if (!s || typeof s !== "object") return "keine Einheit";
@@ -442,6 +448,18 @@
         // eigen – als «Vorschlag» wäre sie kein Anker, und das Umplanen davor verwarf sie gleich wieder (der Vorschlag galt als angenommen, im Plan änderte sich nichts).
         // Das Zurückholen (die ersetzte Einheit selbst, gleiche Vorlage wie `statt`) bleibt ein Vorschlag.
         if (s.quelle === "vorschlag" && !(war && war === s.vorlage)) s.quelle = "eigen";
+        L[i] = s;
+        break;
+      }
+      case "wechseln": {                                               // V9.99.130 intensitaet-aendern-1.0 (Silas 20.12.2026): du änderst die Intensität einer Einheit (andere Vorlage derselben Sportart, gleiche Kennung)
+        f = darf(a.date); if (f) break;
+        const L = liste(a.date), i = finde(a.date, a.uid); if (i < 0) { f = "Einheit nicht gefunden"; break; }
+        const alt = L[i]; if (alt.gesperrt && !hand) { f = GESPERRT_E; break; }
+        const s = Object.assign({ quelle: "eigen" }, a.einheit || {}, { uid: a.uid });
+        for (const k of ["uhrzeit", "metrik", "drinnen", "pool", "gesperrt"]) if (alt[k] != null && s[k] == null) s[k] = alt[k];      // Termin, Metrik, drinnen, Bahnlänge und deine Sperre bleiben
+        f = V66.einheitPruefen(s); if (f) break;
+        if (sportVon(s) !== sportVon(alt)) { f = "andere Sportart – dafür löschen und neu planen"; break; }
+        const war = stehtFuer(alt); if (war && war !== s.vorlage) s.statt = war;      // steht weiter für die Einheit des Vorschlags (wie «ersetzen»)
         L[i] = s;
         break;
       }

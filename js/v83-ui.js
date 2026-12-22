@@ -51,6 +51,23 @@
     return r;
   }
   /** Lage für V83.pruefen: gestern bis sechs Tage voraus, wie es gilt. */
+  /** V9.99.130 intensitaet-aendern-1.0: Tage um eine Woche herum (Sonntag davor bis Montag danach) mit dem, was in Mein Plan steht (ohne Ampel-Schicht), für V83.wechsel. */
+  U.wechselLage = function (ds) {
+    if (!bereit()) return null;
+    const h = heute(), mo = V64().montag(ds), KW = new Map(), tage = [];
+    const K = (m) => { if (!KW.has(m)) { let k = null; try { k = P().kontextFuer(m); } catch (e) { console.error(e); } KW.set(m, k); } return KW.get(m); };
+    for (let i = -1; i <= 7; i++) {
+      const d = V64().addDays(mo, i), m = V64().montag(d), k = K(m); if (!k || !k.w) continue;
+      const w = k.wPlan || k.w, t = (w.tage || []).find((x) => x.date === d), tg = (k.w.tage || []).find((x) => x.date === d); if (!t) continue;
+      const taper = !!(k.w.taper || (k.w.tage || []).some((x) => x.rennen));
+      // die gespeicherte Form (Quelle, «statt», verschoben, gesperrt) dazu: daran erkennt V83.wechsel, was du selbst gesetzt hast und was aus einem früheren Tausch stammt
+      const G = P().planEintrag ? P().planEintrag(m) : null, gt = G && G.tage && G.tage[d] && Array.isArray(G.tage[d].einheiten) ? G.tage[d].einheiten : [];
+      const L = (t.einheiten || []).map((e) => { const sp = gt.find((x) => x && x.uid === e.uid) || e.spec; return sp ? Object.assign({}, e, { spec: sp }) : e; });
+      tage.push({ date: d, mo: m, einheiten: L, plan: L, gesperrt: !!t.gesperrt, rennen: !!t.rennen, vorbei: d < h, verf: typeof k.verf === "function" ? k.verf(d) : null,
+        ampel: (tg && tg.ampel) || null, ctx: k.ctxE || {}, erledigt: [], erholung: !!k.w.erholung, schonung: !!(k.w.erholung || taper), taper });
+    }
+    return tage;
+  };
   U.lage = function () {
     if (!bereit()) return null;
     const h = heute(), KW = new Map();

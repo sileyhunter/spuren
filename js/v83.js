@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -251,6 +251,9 @@
   }
   /** Gleiche Sportart hart innert zwei Tagen um Tag j (ohne die Einheit selbst) – über die Wochengrenze gezählt. */
   const hartNahe = (T, j, U, ohne) => [j - 2, j - 1, j + 1, j + 2].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && x !== ohne && x.sport === U.sport && V83.hart(x)); });
+  /** Lockere Einheit derselben Sportart in einer Form der Grundlage (nie eine lange Einheit): mit ihr darf eine harte Einheit den Tag tauschen. Seit der Grundlage-Rotation (V9.99.118) steht im Plan oft
+   *  eine andere Form als «Grundlage»; vorher fand der Coach dann keinen Tauschpartner (V9.99.130). */
+  const leicht = (x, sport) => x.sport === sport && V66.grundForm(x.id);
   function tauschen(T, i, U, heute) {
     const t = T[i];
     for (let j = i + 1; j < T.length; j++) {
@@ -262,7 +265,7 @@
       // kraft-last-1.0: 48 h «Beine belastet» – Folgetag und übernächster Tag (ausser die Kraft lag vor 12:00; Oberkörper allein nur der Folgetag)
       const kraftBeine = (y, tage) => !!y && y.einheiten.some((x) => x.sport === "kraft" && (tage === 1 || ((typeof FK === "undefined" || !FK || !FK.kraftStunden || FK.kraftStunden(x) >= 48) && !(x.uhrzeit && x.uhrzeit < "12:00"))));
       if (land(U) && (kraftBeine(v, 1) || kraftBeine(T[j - 2], 2))) continue;                           // nicht in den 48 h nach dem Krafttraining
-      const X = z.einheiten.find((x) => x.sport === U.sport && x.id === LOCKER[U.sport] && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
+      const X = z.einheiten.find((x) => leicht(x, U.sport) && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
       // nach dem Tausch: an den Nachbartagen von j keine harte Einheit an Land (Tag i hat dann die lockere Einheit)
@@ -279,6 +282,86 @@
     }
     return null;
   }
+  /**
+   * V9.99.130 intensitaet-aendern-1.0 (Silas 20.12.2026: «Intensität einer heutigen Einheit ändern», die Woche soll reagieren): was sich in der Woche mitändert, wenn du der Einheit uid am Tag i die
+   * Intensität von `neu` (gebaute Einheit) gibst. Eigene Festlegungen, Reihenfolge:
+   *  1. locker → hart: die nächste harte Einheit derselben Sportart (ab heute, nur Vorschlag der Seite) tauscht die Intensität – die Zahl der harten Einheiten bleibt. Keine da: nur ein Hinweis.
+   *     War die Einheit selbst aus einem solchen Tausch hart und wird wieder locker, geht der Tausch zurück.
+   *  2. Neben einer harten Einheit an Land bleibt nichts Hartes an Land (selber Tag, Tag davor und danach): Tausch mit einem späteren Tag (wie der Coach), sonst locker.
+   *  3. Was du gesetzt oder gesperrt hast, Tests, Kurs, Rennen und Vergangenes bleiben; dafür steht ein Hinweis.
+   * Nachgeholt oder ergänzt wird nichts. T = Tage (einheiten = Mein Plan). → { aktionen (für V66.aendern, die erste ist dein Wechsel), zeilen, hinweise }
+   */
+  V83.wechsel = function (T, i, uid, neu, heute) {
+    const out = { aktionen: [], zeilen: [], hinweise: [] }, S = T.map((z) => Object.assign({}, z, { einheiten: (z.einheiten || []).slice(), plan: (z.einheiten || []).slice() }));
+    const t = S[i], U = t && t.einheiten.find((x) => x.uid === uid); if (!U || !neu) return out;
+    const setz = (z, x, n) => { for (const L of [z.einheiten, z.plan]) { const k = L.indexOf(x); if (k >= 0) L[k] = n; } };
+    const bau = (x, vorlage, dauer, z) => { const s = { uid: x.uid, vorlage, dauer, quelle: "eigen" }; if (V66.einheitPruefen(s)) return null; const e = V66.einheit(s, (z && z.ctx) || {}); return e ? Object.assign(e, { spec: s, uid: x.uid }) : null; };
+    const gebunden = (x) => fest(x) || x.quelle === "eigen" || x.quelle === "bibliothek" || (x.spec && V66.istAnker(x.spec));
+    const frei = (z) => z.mo === t.mo && z.date >= heute && !z.gesperrt && !z.rennen && !z.vorbei;
+    const hartWoche = (L) => L.filter((z) => z.mo === t.mo).reduce((n, z) => n + z.einheiten.filter(V83.hart).length, 0);
+    const Z = [], zeile = (z, n, x) => Z.push([z.date, `${V83.wt(z.date)}: «${n.titel}» statt «${x.titel}»`]);
+    const wechseln = (z, x, n) => { out.aktionen.push({ art: "wechseln", hand: true, date: z.date, uid: x.uid, einheit: { vorlage: n.id, dauer: n.dauer } }); setz(z, x, n); };
+    const vorher = hartWoche(S), warHart = V83.hart(U), wirdHart = V83.hart(neu);
+    wechseln(t, U, Object.assign({}, neu, { uid: U.uid, quelle: "eigen" }));
+    const N = t.einheiten.find((x) => x.uid === uid), nah = (a, b) => Math.abs(a - i) - Math.abs(b - i) || b - a;      // die nächste zuerst, bei gleichem Abstand die spätere
+    if (wirdHart && !warHart) {
+      const K = [];
+      S.forEach((z, j) => { if (frei(z)) for (const x of z.einheiten) if (x !== N && x.sport === U.sport && V83.hart(x) && !gebunden(x)) K.push({ z, j, x }); });
+      K.sort((a, b) => nah(a.j, b.j));
+      if (K.length) {
+        const { z, x } = K[0], B = V66.bereich(U.vorlage || U.id), geht = B && !B.fest && V66.grundForm(U.vorlage || U.id) && x.dauer >= B.min && x.dauer <= B.max;
+        const L = V66.bereich(LOCKER[U.sport]), n = (geht ? bau(x, U.vorlage || U.id, x.dauer, z) : null) || bau(x, LOCKER[U.sport], Math.min(L.max, Math.max(L.min, x.dauer)), z);
+        if (n) { zeile(z, n, x); wechseln(z, x, n); }
+      }
+    } else if (warHart && !wirdHart && U.spec && U.spec.statt && !V83.hart(bau(U, U.spec.statt, (V66.bereich(U.spec.statt) || {}).std, t))) {
+      // dein früherer Tausch zurück: die Einheit, die dafür locker wurde, bekommt ihre harte Vorlage wieder – ausser daneben steht inzwischen etwas Hartes an Land
+      const K = [];
+      S.forEach((z, j) => { if (frei(z)) for (const x of z.einheiten) if (x !== N && x.sport === U.sport && !V83.hart(x) && !x.gesperrt && x.spec && x.spec.quelle === "eigen" && x.spec.statt) {
+        const B = V66.bereich(x.spec.statt), n = B && !B.fest ? bau(x, x.spec.statt, Math.min(B.max, Math.max(B.min, x.dauer)), z) : null;
+        const eng = land(x) && [j - 1, j, j + 1].some((k) => S[k] && S[k].einheiten.some((y) => y !== x && ((V83.hart(y) && land(y)) || V66.draussenBindet(y) || istTest(y))));
+        if (n && V83.hart(n) && !eng) K.push({ z, j, x, n });
+      } });
+      K.sort((a, b) => nah(a.j, b.j));
+      if (K.length) { zeile(K[0].z, K[0].n, K[0].x); wechseln(K[0].z, K[0].x, K[0].n); }
+    }
+    if (wirdHart && land(N)) {
+      for (const j of [i, i + 1, i - 1]) {
+        const z = S[j]; if (!z) continue;
+        for (const x of z.einheiten.slice()) {
+          if (x === N || !V83.hart(x) || !land(x)) continue;
+          if (!frei(z) || gebunden(x)) {
+            if (z.mo !== t.mo && z.date > t.date) continue;                                     // der Montag danach: die Folgewoche richtet sich selbst nach dem Sonntag
+            if (!warHart) out.hinweise.push(z.date === t.date ? `«${x.titel}» am selben Tag ist auch hart` : `Zwei harte Tage hintereinander: am ${V83.wt(z.date)} «${x.titel}»`);
+            continue;
+          }
+          const o = tauschen(S, j, x, heute), ziel = o && o.aktionen.length === 2 && o.aktionen.every((a) => a.art === "verschieben") ? S.find((y) => y.date === o.aktionen[0].nach) : null;
+          const X = ziel ? ziel.einheiten.find((y) => y.uid === o.aktionen[1].uid) : null;
+          if (X && !gebunden(X)) {
+            Z.push([z.date, `${V83.wt(z.date)}: «${X.titel}», dafür «${x.titel}» am ${V83.wt(ziel.date)}`]);
+            for (const a of o.aktionen) out.aktionen.push(Object.assign({ hand: true }, a));
+            for (const [y, weg, dazu] of [[z, x, X], [ziel, X, x]]) for (const L of [y.einheiten, y.plan]) { const k = L.indexOf(weg); if (k >= 0) L[k] = dazu; }
+          } else {
+            const L = V66.bereich(LOCKER[x.sport]), n = bau(x, LOCKER[x.sport], Math.min(L.max, Math.max(L.min, x.dauer)), z);
+            if (n) { zeile(z, n, x); wechseln(z, x, n); }
+          }
+        }
+      }
+      for (const j of [i - 1, i + 1]) if (S[j] && S[j].einheiten.some(V66.draussenBindet)) out.hinweise.push(`Am ${V83.wt(S[j].date)} ist eine lange oder harte Aktivität draussen – daneben besser nichts Hartes`);
+      if (S[i - 1] && S[i - 1].einheiten.some((x) => x.sport === "kraft")) out.hinweise.push("Am Tag davor ist Krafttraining – die Beine sind dann noch belastet");
+    }
+    if (wirdHart) {
+      if (S[i + 1] && S[i + 1].rennen) out.hinweise.push("Am Tag danach ist ein Rennen – besser locker bleiben");
+      if (land(N)) for (const j of [i, i + 1]) if (S[j] && S[j].einheiten.some((x) => x !== N && istTest(x) && land(x))) out.hinweise.push(`Am ${V83.wt(S[j].date)} steht ein Test – hart davor macht das Ergebnis ungenau`);
+      if (t.schonung && !warHart) out.hinweise.push(t.erholung ? "Erholungswoche: hart ist hier eigentlich nicht vorgesehen" : "Erholungs- oder Rennwoche: hart ist hier eigentlich nicht vorgesehen");
+      if (t.ampel && t.date === heute) out.hinweise.push("Die Ampel rät heute zu locker");
+    }
+    out.zeilen = Z.sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
+    const nachher = hartWoche(S);
+    if (nachher > vorher) out.hinweise.push(vorher ? `Damit sind es ${nachher} harte Einheiten in dieser Woche, vorher ${vorher}` : "Damit ist es die erste harte Einheit dieser Woche");
+    if (warHart && !wirdHart && nachher < vorher) out.hinweise.push("Die harte Einheit fehlt damit diese Woche; die Seite holt sie nicht nach");
+    if (U.art === "lang" && N.art !== "lang") out.hinweise.push(`Die lange ${U.sport === "rad" ? "Ausfahrt" : "Einheit"} fehlt damit diese Woche`);
+    return out;
+  };
   /** Einheit so, wie Mein Plan sie vorsieht (ohne Ampel-Schicht; gleiche Kennung). */
   const imPlan = (t, e) => ((t && t.plan) || []).find((x) => x.uid === e.uid) || e;
   /** Lockere Fassung der Einheit U (V74.locker: gleiche Sportart, nie länger, keine harten und mittleren Abschnitte). → Option oder null */
@@ -344,7 +427,7 @@
       const n = T[j + 1], v = T[j - 1];
       if (n && (n.rennen || n.einheiten.some(istTest))) continue;
       if (land(U) && v && v.einheiten.some((x) => x.sport === "kraft")) continue;
-      const X = z.einheiten.find((x) => x.sport === U.sport && x.id === LOCKER[U.sport] && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
+      const X = z.einheiten.find((x) => leicht(x, U.sport) && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
       if (land(U) && [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => (V83.hart(x) && land(x)) || V66.draussenBindet(x)); })) continue;

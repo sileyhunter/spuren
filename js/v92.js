@@ -106,6 +106,8 @@
     // V9.73.0 testumfeld-1.0: eine harte oder lange Einheit, die wegen eines Tests locker wurde, steht als eine Zeile mit Grund (statt «entfällt» und «neu»)
     const ers = (x) => (ersatz || []).find((m) => m.titel === x.titel && m.tag === V92.kurz(x.date));
     for (const x of D.weg) { const m = ers(x); if (!m) continue; const n = D.neu.find((y) => y.titel === m.neu && y.date === x.date && !neuGenutzt.has(y)); if (n) { neuGenutzt.add(n); x.ersetztDurch = n; if (m.grund) x.ersatzGrund = m.grund; } }
+    // V9.99.130 intensitaet-aendern-1.0: gleiche Kennung, gleicher Tag, gleiche Sportart, andere Vorlage = eine Einheit, deren Inhalt sich geändert hat (eine Zeile «alt → neu» statt «entfällt» und «neu»)
+    for (const x of D.weg) { if (x.ersetztDurch || !x.a || !x.a.uid) continue; const n = D.neu.find((y) => !neuGenutzt.has(y) && y.b && y.b.uid === x.a.uid && y.date === x.date && y.b.sport === x.a.sport); if (n) { neuGenutzt.add(n); x.ersetztDurch = n; } }
     for (const x of D.verschoben) { const g = grund ? grund(x.titel, x.nach) : null; out.push(`«${x.titel}» ${V92.kurz(x.von)} → ${V92.kurz(x.nach)}${x.dauer < x.vorher ? `, ${V92.dauer(x.dauer)} statt ${V92.dauer(x.vorher)}` : ""}${g ? ` (${g})` : ""}`); }
     for (const x of D.gekuerzt) if (!D.verschoben.some((v) => v.titel === x.titel && v.nach === x.date)) out.push(`«${x.titel}» am ${V92.kurz(x.date)} ${V92.dauer(x.nach)} statt ${V92.dauer(x.von)}`);
     for (const x of D.laenger) if (!D.verschoben.some((v) => v.titel === x.titel && v.nach === x.date)) out.push(`«${x.titel}» am ${V92.kurz(x.date)} ${V92.dauer(x.nach)} statt ${V92.dauer(x.von)}`);
