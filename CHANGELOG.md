@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.140 · 22.12.2026 · Langlauf, Wandern und Skitour als Training auf die Uhr (draussen-uhr-1.0)
+Silas am 22.12.2026, auf der Uhr nachgeschaut: Langlauf Freistil, Wandern und Traillauf können Trainings starten, Skitour nicht; dafür eine eigene Aktivität.
+- **Export (`js/v66.js` `V66.DRAUSSEN_UHR`, `garminGrund`, `garminWorkout`):** *draussen-uhr-1.0:* Langlauf, Wandern und Skitour gehen mit «Export» nach Garmin, als Typ «Sonstiges» (`other`, sportTypeId 3) und nur mit Pulszielen. Der Traillauf bleibt ein Lauf-Workout mit derselben Fassung.
+- **Intensität wieder wählbar (`js/v77.js` `V77.stufen`):** Skitour und Langlauf Grundlage bis VO2max, Wandern Grundlage und Tempo. Vorgewählt ist Grundlage in deiner Dauer.
+- **Skitour:** Die Einheit zeigt, wie man die eigene Aktivität «Skitour» auf der Uhr anlegt. Beim Einspielen erkennt die Seite sie am Namen (`tools/merge_daily.py` `typ_von`), auch als Kopie von Wandern oder Langlauf.
+- **Grundlage:** Untergrenze je nach Abfahrten 15 % (Traillauf, Langlauf), 25 % (Wandern) oder 40 % (Skitour) unter Z2, eigene Festlegung.
+- **Tests:** `tests/test_draussen_uhr.cjs` (neu, 5 Fälle, vorher rot), `tests/test_tools.py` (39 Aufträge gegen den Sender, Import), `tools/durchklick_traillauf.py`.
+- **Nicht geprüft:** ob die Uhr Trainings vom Typ «Sonstiges» bei Langlauf und Wandern wirklich auflistet. Garmin-Forum und Garmin-Support beschreiben es so für ältere fēnix-Uhren.
+
 ## V9.99.139 · 22.12.2026 · Krank: Pause im Voraus, sanfter Einstieg danach (krank-voraus-1.0, rueckkehr-sanft-1.0)
 Rest aus der Plan-Prüfung vom 21.12.2026 (1.1): Nach einem Check-in mit Fieber fiel nur der heutige Tag weg, der Kalender zeigte für morgen weiter die harte Einheit.
 - **«Auch die nächsten Tage pausieren?» (`js/v74.js` `V74.krankFrage`, `js/v74-ui.js` `krankKarte`):** *krank-voraus-1.0:* Karte auf der Startseite bei Fieber oder Magen-Darm, mit den geplanten Einheiten der nächsten drei Tage. «Krank melden» setzt den Status, «Nur heute» lässt alles, wie es ist.

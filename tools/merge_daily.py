@@ -44,6 +44,18 @@ TYPES = {  # Garmin-Typ -> (Kategorie, Bezeichnung, indoor)
 }
 
 
+EIGEN_SKITOUR = re.compile(r"\bskitour", re.I)
+EIGEN_TYPEN = ("other", "hiking", "cross_country_skiing_ws", "skate_skiing_ws", "cross_country_skiing", "uncategorized")
+
+
+def typ_von(t, name):
+    """Garmin-Typ und Name -> (Kategorie, Bezeichnung, indoor). V9.99.140 draussen-uhr-1.0: Die eingebaute Skitour der Uhr kann keine Trainings abspielen; Silas legt dafür eine eigene Aktivität
+    «Skitour» an (Typ «Sonstiges» oder eine Kopie). Garmin meldet dann diesen Typ – am Namen erkennt die Seite, dass es eine Skitour war. Andere Typen (Rad, Laufen …) bleiben, auch wenn «Skitour» im Namen steht."""
+    if t in EIGEN_TYPEN and EIGEN_SKITOUR.search(str(name or "")):
+        return TYPES["backcountry_skiing"]
+    return TYPES.get(t, ("andere", t.replace("_", " ").title() or "Aktivität", False))
+
+
 def tss_for(sport, dur, hr, np_, cfg):
     h = dur / 3600.0
     ftp = cfg.get("ftp")
@@ -1244,7 +1256,7 @@ def main(data_path, new_path, fit_path=None):
         if "workout_rpe" in n or "workout_feel" in n:
             selbst_in["g" + str(n["garmin_id"])] = {"workout_rpe": n.get("workout_rpe"), "workout_feel": n.get("workout_feel")}
         t = n.get("type") or ""
-        sport, label, indoor = TYPES.get(t, ("andere", t.replace("_", " ").title() or "Aktivität", False))
+        sport, label, indoor = typ_von(t, n.get("name"))
         start = dt.datetime.fromisoformat(n["start_local"].replace(" ", "T")[:19])
         date, hhmm = start.strftime("%Y-%m-%d"), start.strftime("%H:%M")
         gid = "g" + str(n["garmin_id"])

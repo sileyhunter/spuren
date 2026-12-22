@@ -1,8 +1,8 @@
-"""Durchklick «Traillauf auf die Uhr» (V9.99.134, traillauf-uhr-1.0): Chrome gegen demo.html, iPhone-Format, dunkel und hell, erfundene Daten
+"""Durchklick «Traillauf, Skitour, Langlauf, Wandern auf die Uhr» (V9.99.134 traillauf-uhr-1.0, V9.99.140 draussen-uhr-1.0): Chrome gegen demo.html, iPhone-Format, dunkel und hell, erfundene Daten
 
 Aufruf im Repository: python3 -I tools/durchklick_traillauf.py [Ordner für Bilder]
- 1. Blatt «Traillauf»: vier Intensitäten auf demselben Blatt wie die Dauer, alles in der Breite; bei Grundlage kein Profil, bei Blöcken Profil und Aufbau. Skitour, Langlauf, Wandern ohne Auswahl.
- 2. Traillauf Schwelle für morgen planen: Einheit-Seite mit Ablauf und «Export» (Skitour ohne); Tippen auf «Garmin Connect» legt den Auftrag mit einem Lauf-Workout nach Puls an, die Meldung kommt oben.
+ 1. Blatt «Traillauf»: vier Intensitäten auf demselben Blatt wie die Dauer, alles in der Breite; bei Grundlage kein Profil, bei Blöcken Profil und Aufbau. Skitour und Langlauf ebenso, Wandern mit zwei Stufen; Standard ist überall Grundlage.
+ 2. Traillauf Schwelle für morgen planen: Einheit-Seite mit Ablauf und «Export» (Skitour mit Workout Typ «other» und der Anleitung für die eigene Aktivität); Tippen auf «Garmin Connect» legt den Auftrag mit einem Lauf-Workout nach Puls an, die Meldung kommt oben.
 Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
@@ -62,9 +62,16 @@ def main():
             bild = lambda n: s.screenshot(path=str(BILDER / f"{breite}-{thema}-{n}.png"))
             # übermorgen: im Fenster «eine Woche voraus», unabhängig von der Uhrzeit des Nacht-Updates
             ds = s.evaluate("() => window.V64.addDays(window.V5UI.C.iso(window.V5UI.C.today), 2)")
-            for art in ("skitour", "langlauf", "wandern"):
+            for art, stufen, weg in (("skitour", 4, "eigene Aktivität «Skitour»"), ("langlauf", 4, "Langlauf Freistil öffnen"), ("wandern", 2, "Wandern öffnen")):
                 s.evaluate("([d, a]) => window.V77UI.blatt(d, a)", [ds, art])
-                pruefe(f"{wo} {art}: keine Intensität, nicht an Garmin", s.locator("#v59-ov [data-akzone]").count() == 0 and "An Garmin geht nichts" in s.locator("#v59-ov").text_content())
+                t, L = s.locator("#v59-ov").text_content(), s.evaluate(BREIT)
+                pruefe(f"{wo} {art}: {stufen} Stufen, Grundlage gewählt, Weg auf der Uhr steht da, nichts läuft über", s.locator("#v59-ov [data-akzone]").count() == stufen and s.locator("#v59-ov [data-akzone][aria-pressed='true']").inner_text() == "Grundlage"
+                       and weg in t and "Export" in t and all(L.values()), t[:400] + str(L))
+                bild(f"0-{art}")
+                if art == "langlauf":
+                    s.locator("#v59-ov [data-akzone='z4']").click()
+                    s.wait_for_timeout(120)
+                    pruefe(f"{wo} langlauf Schwelle: Blöcke ohne «bergauf», ersetzt eine harte Radeinheit", "× 8 min, dazwischen" in s.locator("#v59-ov").inner_text() and "harte Radeinheit" in s.locator("#v59-ov").inner_text(), s.locator("#v59-ov").inner_text()[:400])
             s.evaluate("(d) => window.V77UI.blatt(d, 'trail')", ds)
             ov = s.locator("#v59-ov")
             t, L = ov.text_content(), s.evaluate(BREIT)      # der Hinweis steckt hinter «i»
@@ -107,14 +114,22 @@ def main():
             pruefe(f"{wo}: Auftrag mit Lauf-Workout nach Puls", bool(u) and u["workout"]["sportType"]["sportTypeKey"] == "running" and u["workout"]["workoutName"] == "Traillauf Schwelle"
                    and any("Schwelle" in q["description"] and q["targetType"]["workoutTargetTypeKey"] == "heart.rate.zone" for q in st) and not any(q["targetType"]["workoutTargetTypeKey"] == "pace.zone" for q in st), str(u)[:500])
             pruefe(f"{wo}: das Blatt ist zu, die Meldung steht oben", s.locator("#v59-ov [data-v73gs]").count() == 0 and "an Garmin gesendet" in s.inner_text("body"))
-            # Skitour am selben Tag: kein Export
+            # Skitour am selben Tag: Export mit Workout Typ «other», Anleitung für die eigene Aktivität
             s.evaluate("(d) => window.V77UI.blatt(d, 'skitour')", ds)
             s.locator("#v59-ov [data-akok]").click()
             s.wait_for_selector("#v59-ov [data-k4ev]", timeout=10000)
             s.evaluate("() => window.V59.schliessen()")
             s.evaluate("(d) => { const K = window.V64UI.kontextFuer(window.V64.montag(d)), e = K.w.tage.find((x) => x.date === d).einheiten.find((x) => x.art === 'draussen'); window.V73UI.plan(d, e.uid, {}); }", ds)
             s.wait_for_timeout(500)
-            pruefe(f"{wo}: Skitour ohne «Export», mit «Nicht an Garmin»", s.locator("[data-v73='export']").count() == 0 and "Nicht an Garmin" in s.locator(".v73-inhalt").first.inner_text())
+            t = s.locator(".v73-inhalt").first.inner_text()
+            pruefe(f"{wo}: Skitour mit «Export», eigener Aktivität und Anleitung", s.locator("[data-v73='export']").count() == 1 and "eigene Aktivität «Skitour»" in t and "Sonstiges" in t and "Nicht an Garmin" not in t, t[:600])
+            bild("7-skitour")
+            s.locator("[data-v73='export']").click()
+            s.wait_for_selector("#v59-ov [data-v73gs]", timeout=8000)
+            s.locator("#v59-ov [data-v73gs]").click()
+            s.wait_for_timeout(700)
+            w = next((x["workout"] for a in reversed(s.evaluate(INBOX)) for x in a.get("einheiten", []) if (x.get("workout") or {}).get("workoutName", "").startswith("Skitour")), None)
+            pruefe(f"{wo}: Auftrag Skitour: Typ «other», 3 h, nur Pulsziele", bool(w) and w["sportType"] == {"sportTypeId": 3, "sportTypeKey": "other"} and "pace" not in str(w["workoutSegments"]) and "Skitour Grundlage" == w["workoutName"], str(w)[:400])
             ctx.close()
         br.close()
     srv.shutdown()

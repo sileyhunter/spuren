@@ -74,7 +74,7 @@ def main():
                 s.locator(f"#v59-ov [data-akneu='{art}']").click()
                 s.wait_for_selector("#v59-ov [data-akdauer]", timeout=8000)
                 t, L = s.locator("#v59-ov").inner_text(), s.evaluate(LAYOUT)
-                pruefe(f"{wo} {art}: gleich die Dauer, keine Intensität", s.locator("#v59-ov [data-akdauer]").input_value() == soll and "grundlage" in t.lower() and (art == "trail" or ("schwelle" not in t.lower() and "VO2max" not in t)), t[:300])      # Traillauf: tools/durchklick_traillauf.py
+                pruefe(f"{wo} {art}: gleich die Dauer, Grundlage vorgewählt", s.locator("#v59-ov [data-akdauer]").input_value() == soll and s.locator("#v59-ov [data-akzone][aria-pressed='true']").inner_text() == "Grundlage", t[:300])      # Stufen und Export: tools/durchklick_traillauf.py
                 pruefe(f"{wo} {art}: nichts läuft über, keine kaputten Werte", L["quer"] and L["k"] and not any(x in t for x in ("undefined", "NaN", "null", "[object")), str(L))
                 bild(f"1-{art}")
                 s.locator("#v59-ov [data-akz]").click()

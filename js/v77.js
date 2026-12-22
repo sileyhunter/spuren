@@ -11,7 +11,7 @@
      ganz, Z1-Stunden halb. Ab 2 h zuerst die lange Einheit der Sportart, dann lockere Einheiten (die nächste zuerst); unter 2 h umgekehrt.
      Schlüsseleinheiten, Tests, eigene und gesperrte Einheiten nie. Was übrig bleibt, kommt dazu (gemeldet) – Skitouren sind auch Freude, kein Abzug.
    - TL ≈ aus den eigenen Aktivitäten derselben Art (Median Last pro Stunde der letzten zwei Jahre, mindestens drei ab 1 h; Z1 × 0,8); ohne sie
-     keine Zahl. Zählt in Fitness, Form und Ampel wie absolvierte Skitouren und Wanderungen (Entscheid vom 9.11.2026). An Garmin geht nur der Traillauf (traillauf-uhr-1.0).
+     keine Zahl. Zählt in Fitness, Form und Ampel wie absolvierte Skitouren und Wanderungen (Entscheid vom 9.11.2026). An Garmin gehen alle vier als Workout nach Puls (draussen-uhr-1.0).
    - Ampel «vorsichtig»: höchstens zwei Drittel der Dauer und nur Z1 (V74.locker); Krankheitszeichen: Ruhetag (wie jede Einheit).
 
    zonenpruefung-hf-1.0 – jede bestätigte Messung mit Puls-Fenster ab 10 min (laktat-hf-1.0) und Pulsanstieg bis 5 % gegen das Laktat an der LT1 des
@@ -47,12 +47,18 @@
   V77.TL_Z1 = 0.8;             // TL ≈ in Z1 (eigene Festlegung, ohne genaue Grundlage)
   V77.ANSTIEG_MAX = 5;         // zonenpruefung-hf-1.0: Pulsanstieg im Fenster höchstens 5 %
   V77.WOCHEN = 8;              // Hinweis erst nach drei gleichen Urteilen in acht Wochen
-  /* V9.99.134 traillauf-uhr-1.0 (Silas 22.12.2026: «bei Trailläufen geht es auf der Uhr»): Trainings kann die Uhr nur beim Traillauf abspielen (Garmin: Workout-Typ Laufen). Darum ist nur dort eine Intensität wählbar
-     und nur er geht als Workout nach Garmin; Skitour, Langlauf und Wandern bleiben Grundlage. */
   V77.VERSIONS.trail = "traillauf-uhr-1.0";
-  V77.sendbar = (art) => art === "trail";
+  /* V9.99.140 draussen-uhr-1.0 (Silas 22.12.2026, auf der Uhr nachgeschaut): Langlauf Freistil, Wandern und Traillauf können Trainings starten, Skitour nicht – dafür legst du auf der Uhr eine eigene Aktivität an.
+     Ohne Wahl bleibt es Grundlage in deiner Dauer (aktivitaet-grundlage-1.0). */
+  V77.VERSIONS.uhr = "draussen-uhr-1.0";
+  V77.sendbar = (art) => !!(V77.ARTEN[art] && V66.DRAUSSEN_UHR && V66.DRAUSSEN_UHR[art]);
+  const WEG = { trail: "Auf der Uhr Traillauf öffnen und das Training starten.", langlauf: "Auf der Uhr Langlauf Freistil öffnen und das Training starten.", wandern: "Auf der Uhr Wandern öffnen und das Training starten.",
+    skitour: "Auf der Uhr deine eigene Aktivität «Skitour» öffnen und das Training starten; die eingebaute Skitour kann keine Trainings." };
+  V77.uhrWeg = (art) => WEG[art] || "";
+  /** Eigene Aktivität auf der Uhr anlegen (Menünamen aus der deutschen Garmin-Anleitung der fēnix 8). */
+  V77.uhrAnlegen = "Einmal anlegen: Taste oben rechts → Aktivitäten → Bearbeiten → Hinzufügen → Sonstiges → Sonstiges, Name «Skitour», Fertig. Die Seite erkennt die Aufzeichnung am Namen «Skitour».";
   /** Wählbare Intensitäten → [{ zone, name }]; leer = immer Grundlage. */
-  V77.stufen = (art) => (V77.sendbar(art) ? [{ zone: "z2", name: "Grundlage" }].concat(["z3", "z4", "z5"].map((z) => ({ zone: z, name: V66.DRAUSSEN_HART[z].name }))) : []);
+  V77.stufen = (art) => (V77.sendbar(art) ? [{ zone: "z2", name: "Grundlage" }].concat(["z3", "z4", "z5"].filter((z) => V66.draussenZonen(art).includes(z)).map((z) => ({ zone: z, name: V66.DRAUSSEN_HART[z].name }))) : []);
   V77.dauerText = (min) => ZEIT.min(min);   // V9.79.0 zeitformat-2.0 (wie enduco: «1 h 18 min»)
   const istDatum = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
 
@@ -198,9 +204,8 @@
     return Object.assign({}, w, { tage, draussen: info, hinweise });
   };
   /* ---------------- Training aus der Verfügbarkeit (verfuegbarkeit-draussen-2.0, Silas 22.12.2026) ----------------
-     Deine Zeit ist die Dauer («wenn ich eine Skitour auswähle, die 3 h geht, dann ist es automatisch 3 h Grundlage»), immer Grundlage nach Puls: für Skitour und Langlauf gibt es auf der Uhr keinen
-     Workout-Typ, harte Blöcke liessen sich dort nicht führen. Aktivitäten mit Tempo, Schwelle oder VO2max aus V9.99.129 bleiben lesbar (V66.DRAUSSEN_HART), neue gibt es seit V9.99.134 nur beim Traillauf
-     (V77.stufen), von Hand gewählt: aus der Verfügbarkeit kommt auch er als Grundlage. */
+     Deine Zeit ist die Dauer («wenn ich eine Skitour auswähle, die 3 h geht, dann ist es automatisch 3 h Grundlage»), immer Grundlage nach Puls. Tempo, Schwelle und VO2max
+     (V77.stufen, V66.DRAUSSEN_HART) wählst du von Hand in der Einheit. */
   const r15 = (x) => Math.floor(x / 15) * 15;
   /** Dauer beim Antippen: die übliche (ARTEN.std), höchstens die Zeit des Tages, mindestens 1 h; danach stellst du sie am Regler ein. */
   V77.dauerStart = (art, zeit) => Math.max(V77.MIN, zeit == null ? V77.ARTEN[art].std : Math.min(V77.ARTEN[art].std, r15(zeit)));

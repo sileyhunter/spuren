@@ -216,7 +216,7 @@
   (`ganz`): beim Speichern `V66.aendern` «aktivitaet» (Einheit «akt-<Datum>» rein, Ersatz ab heute mit `schon` = was die bisherige Fassung schon ersetzt hat, dann «Anpassen»);
   entfernen = «aktivitaet_weg» (Ersetztes kommt mit «Neu berechnen» zurück).
 - TL ≈ aus den eigenen Aktivitäten derselben Art (`V77.tlProStunde`: Median Last pro Stunde, zwei Jahre, mind. drei ab 1 h; Z1 × 0,8), sonst keine Zahl. Zählt in Fitness,
-  Form und Ampel wie absolvierte Skitouren. Ampel «vorsichtig»: zwei Drittel (ab 90 min) und Z1 (`V74.locker`). An Garmin geht nur der Traillauf (V9.99.134, `V66.garminGrund`, `docs/anleitung/garmin.md`). Traillauf erhöht die
+  Form und Ampel wie absolvierte Skitouren. Ampel «vorsichtig»: zwei Drittel (ab 90 min) und Z1 (`V74.locker`). An Garmin gehen seit V9.99.140 alle vier als Workout nach Puls (Traillauf als Lauf V9.99.134, die anderen als «other», `V66.garminGrund`, `docs/anleitung/garmin.md`). Traillauf erhöht die
   Aufbau-Grenze im Voraus nicht (Distanz unbekannt), absolvierte Trailläufe zählen wie jeder Lauf. Kopfbilder: Skitour, Wandern; Langlauf mit dem Skitour-, Traillauf mit dem
   Wanderbild.
 - **Zonen nach Puls prüfen (zonenpruefung-hf-1.0, Karte `#zp-card` unter Laktat):** bestätigte Kurzchecks mit Puls-Fenster ab 10 min (laktat-hf-1.0) und Pulsanstieg bis 5 %

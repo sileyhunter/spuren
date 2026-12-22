@@ -1,5 +1,5 @@
 /* V9.99.134 traillauf-uhr-1.0 (Silas 22.12.2026: «bei Trailläufen geht es auf der Uhr»): Traillauf mit Intensität und als Lauf-Workout nach Puls an Garmin;
-   Skitour, Langlauf und Wandern bleiben Grundlage ohne Workout. Alles erfunden. */
+   Skitour, Langlauf und Wandern: tests/test_draussen_uhr.cjs (V9.99.140). Alles erfunden. */
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
@@ -12,9 +12,8 @@ const flach = (S) => S.flatMap((s) => (s.workoutSteps ? Array(s.numberOfIteratio
 const schritte = (g) => flach(g.workout.workoutSegments[0].workoutSteps);
 const PULS = "heart.rate.zone";
 
-test("Sendbar ist nur der Traillauf; Skitour, Langlauf und Wandern bleiben ohne Workout, mit Grund", () => {
+test("Der Traillauf ist in jeder Intensität sendbar (seit V9.99.140 auch Skitour, Langlauf und Wandern, siehe tests/test_draussen_uhr.cjs)", () => {
   for (const z of ["z1", "z2", "z3", "z4", "z5"]) assert.equal(V66.garminGrund(E("trail", 75, z)), null, z);
-  for (const a of ["skitour", "langlauf", "wandern"]) { assert.match(V66.garminGrund(E(a, 120, "z2")), /ohne Workout/); assert.ok(G(E(a, 120, "z2")).fehler); }
 });
 test("Workout: Lauf nach Puls, Summe = Dauer, jeder Block mit Pulsziel, alle Dauern und Intensitäten höchstens 50 Schritte", () => {
   for (const z of ["z1", "z2", "z3", "z4", "z5"]) for (let d = 60; d <= 600; d += 15) {
@@ -51,22 +50,14 @@ test("Fassung: gleiche Einheit gleich, andere Dauer, Intensität oder Pulszonen 
   assert.equal(V66.garminStand(e, DS, SK, da, null, {}), "gesendet"); assert.equal(V66.garminStand(E("trail", 90, "z4"), DS, SK, da, null, {}), "geaendert"); assert.equal(V66.garminStand(e, DS, SK, [], null, {}), null);
   const o = G(e, null); assert.ok(o.ohneZiel > 0); assert.ok(schritte(o).every((s) => s.targetType.workoutTargetTypeKey === "no.target"));
 });
-test("Auftrag: Traillauf neben Skitour am anderen Tag – nur der Traillauf geht mit, samt lockerer Fassung für die Ampel", () => {
+test("Auftrag: der Traillauf geht mit, samt lockerer Fassung für die Ampel", () => {
   const A = V66.garminAuftrag(DS, [E("trail", 105, "z5")], { lauf_hf: H }, "auto", T0, { ampel: (x) => V74.locker(x, {}) });
   assert.equal(A.einheiten.length, 1); assert.equal(A.einheiten[0].sport, "lauf"); assert.match(A.einheiten[0].ampel.workout.workoutName, /^Traillauf .*\(Ampel\)$/);
   assert.ok(schritte({ workout: A.einheiten[0].ampel.workout }).every((s) => (s.targetValueTwo || 0) <= 125), "Ampel: nur Z1");
-  const B = V66.garminAuftrag(DS, [E("skitour", 180, "z2")], { lauf_hf: H }, "auto", T0, {}); assert.equal(B.einheiten.length, 0); assert.match(B.ohne[0].grund, /ohne Workout/);
 });
 test("Einheit-Seite: Blöcke in Z4 haben einen Namen und ein Pulsziel wie die anderen (vorher «Wiederholungen» ohne Text)", () => {
   const b = V73.ausTeilen(E("trail", 75, "z4"), () => null).find((x) => x.typ === "b"); assert.ok(b && b.beschreibung && !/^Wiederholungen$/.test(b.name), JSON.stringify(b));
 });
-test("Blatt: Intensität nur beim Traillauf wählbar; «Nicht an Garmin» steht nur bei Skitour, Langlauf, Wandern", () => {
-  const q = fs.readFileSync(path.join(__dirname, "..", "js", "v77-ui.js"), "utf8");
-  assert.match(q, /data-akzone/); assert.match(q, /sendbar/); assert.equal(V77.sendbar("trail"), true);
-  for (const a of ["skitour", "langlauf", "wandern"]) assert.equal(V77.sendbar(a), false);
-  assert.deepEqual(V77.stufen("trail").map((s) => s.zone), ["z2", "z3", "z4", "z5"]); for (const a of ["skitour", "langlauf", "wandern"]) assert.deepEqual(V77.stufen(a), []);
-});
-
 /* ---------------- ganze Seite ---------------- */
 const vm = require("node:vm"), { simulator, addDays } = require("./sim/lauf.cjs");
 const START = "2026-11-30", W3 = "2026-12-14", TG = Array.from({ length: 7 }, (_, i) => addDays(W3, i));

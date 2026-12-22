@@ -1,8 +1,8 @@
 /* V7.7 Oberfläche zu js/v77.js: «Draussen planen» (aktivitaet-plan-1.0) im Tagesblatt unter «Training hinzufügen», Abschnitt auf der Einheit-Seite
    (js/v73-ui.js) und Karte «Zonen nach Puls prüfen» (zonenpruefung-hf-1.0) unter Analyse → Laktat. Gespeichert wird je Tag ein Eintrag «ak-<Datum>»
    über «Direkt speichern» (Eingabe aktivitaet → plan_aktivitaeten); ist die Woche schon gespeichert (Mein Plan), wird sie gleich mit angepasst
-   (V66.aendern «aktivitaet»), sonst rechnet der Wochenvorschlag die Aktivität von selbst ein. An Garmin geht nur der Traillauf, als Lauf-Workout nach Puls
-   (traillauf-uhr-1.0, V9.99.134): Er hat darum eine Intensität. Skitour, Langlauf und Wandern sind immer Grundlage, ohne Workout. */
+   (V66.aendern «aktivitaet»), sonst rechnet der Wochenvorschlag die Aktivität von selbst ein. An Garmin gehen alle vier als Workout nach Puls
+   (traillauf-uhr-1.0 V9.99.134, draussen-uhr-1.0 V9.99.140); ohne Wahl ist es Grundlage in deiner Dauer. */
 (function () {
   "use strict";
   const N = (window.V77UI = window.V77UI || {});
@@ -61,14 +61,14 @@
   /** Blatt für Tag ds; art = vorgewählte Aktivität (ohne: die schon geplante oder Skitour); zurueck() führt zurück (z. B. «Training hinzufügen»). */
   /** nach (V9.1.1 kalender-direkt-1.0, optional): wird nach dem Speichern oder Entfernen statt zurueck aufgerufen (z. B. gleich in den Kalender). */
   /* V9.99.133 aktivitaet-grundlage-1.0 (Silas 22.12.2026): keine Intensitätswahl mehr – Sportart, Dauer, fertig; immer Grundlage nach Puls.
-     V9.99.134 traillauf-uhr-1.0: nur beim Traillauf vier Stufen auf demselben Blatt, weil die Uhr dort durch die Blöcke führt. */
+     V9.99.134 traillauf-uhr-1.0, V9.99.140 draussen-uhr-1.0: die Stufen stehen auf demselben Blatt, weil die Uhr durch die Blöcke führt; ohne Wahl bleibt es Grundlage. */
   N.blatt = function (ds, art, zurueck, nach) {
     if (!bereit() || (window.V66UI && window.V66UI.entwurfSperre && window.V66UI.entwurfSperre())) return;   // V7.9: speichert direkt – nicht im Bearbeiten-Modus
     const W = V6(), D = V77(), alt = N.am(ds), a0 = art || (alt && alt.art) || "skitour", gleich = !!alt && alt.art === a0;
     const ST = D.stufen(a0), zoneAlt = gleich && ST.some((x) => x.zone === alt.zone) ? alt.zone : "z2";
     const A = D.ARTEN[a0], w = { art: a0, min: gleich ? alt.min : A.std, zone: zoneAlt, uhrzeit: gleich && alt.uhrzeit ? alt.uhrzeit : "", notiz: gleich && alt.notiz ? alt.notiz : "" };
     const html = `${M().kopfKachel(W.sportIcon(A.sport, 23), A.titel, `${tagText(ds)}${alt ? " · schon geplant" : ""}`, spVarA(A))}
-      ${ST.length ? `<div class="seg ak-seg" role="group" aria-label="Intensität">${ST.map((x) => `<button type="button" data-akzone="${x.zone}" aria-pressed="${x.zone === w.zone}">${esc(x.name)}</button>`).join("")}</div>` : ""}
+      ${ST.length ? `<div class="seg ak-seg${ST.length === 2 ? " zwei" : ""}" role="group" aria-label="Intensität">${ST.map((x) => `<button type="button" data-akzone="${x.zone}" aria-pressed="${x.zone === w.zone}">${esc(x.name)}</button>`).join("")}</div>` : ""}
       <p class="mp-gross mp-gross-uhr">${W.icon("uhr", 22)}<span data-akk="dauer"></span></p>
       <label class="mp-dauer mp-regler v73-regler"><input type="range" min="${D.MIN}" max="${D.MAX}" step="${D.SCHRITT}" value="${w.min}" data-akdauer aria-label="Dauer in Minuten"></label>
       ${ST.length ? `<div class="mp-prof gross" data-akprof hidden></div><p class="ek-text" data-akbl hidden></p>` : ""}
@@ -76,7 +76,7 @@
       <p class="ek-text" data-akersatz></p>
       <div class="css-grid"><label>Uhrzeit (optional)<input type="time" step="300" data-akzeit value="${esc(w.uhrzeit)}"></label>
         <label>Notiz<input type="text" maxlength="300" data-aknotiz value="${esc(w.notiz)}" placeholder="z. B. Route, mit wem"></label></div>
-      <p class="hint">Der Tag gehört der Aktivität, die Woche passt sich nach dem Speichern an. Puls aus deinen Lauf-Pulszonen. ${D.sendbar(a0) ? `Auf die Uhr kommt er wie jeder Lauf mit «Export»; dort Traillauf öffnen und das Training starten (${esc(D.VERSIONS.trail)}).` : `An Garmin geht nichts: einfach als ${esc(A.titel)} aufzeichnen (${esc(D.VERSIONS.intensitaet)}).`}</p>
+      <p class="hint">Der Tag gehört der Aktivität, die Woche passt sich nach dem Speichern an. Puls aus deinen Lauf-Pulszonen. Auf die Uhr kommt das Training mit «Export» in der Einheit. ${esc(D.uhrWeg(a0))}${a0 === "skitour" ? " Ohne Training zeichnest du sie einfach als Skitour auf." : ""} (${esc(D.VERSIONS.uhr)})</p>
       <p class="warn-t" data-akfehler hidden></p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-akz aria-label="Zurück">${W.icon("zurueck", 22)}</button>
         ${alt ? `<button type="button" class="btn" data-akweg>Entfernen</button>` : ""}<button type="button" class="btn primary gross" data-akok>${alt ? "Speichern" : "Planen"} ${W.icon("haken", 18)}</button></div>`;
@@ -92,7 +92,7 @@
       k("pulsname").textContent = `${(ST.find((x) => x.zone === w.zone) || { name: "Grundlage" }).name}, Puls`;
       if (ST.length) {                                                             // traillauf-uhr-1.0: Blöcke zeigen, sobald es welche gibt
         const F = V66().DRAUSSEN_HART[w.zone], bl = q("[data-akbl]"), pr = q("[data-akprof]"), n = F && e ? e.teile.filter((t) => t[0] === F.key).length : 0;
-        bl.hidden = pr.hidden = !n; bl.textContent = n ? `${n} × ${F.block} min am besten bergauf, dazwischen ${F.pause} min ganz locker` : "";
+        bl.hidden = pr.hidden = !n; bl.textContent = n ? `${n} × ${F.block} min${a0 === "langlauf" ? "" : " am besten bergauf"}, dazwischen ${F.pause} min ganz locker` : "";
         pr.innerHTML = n && M().profilBild ? M().profilBild(e, { ds, gross: true, h: 90, px: 350 }) : "";
       }
       q("[data-akersatz]").textContent = ersatzText(a0, w.min, w.zone) + (isNum(S.tl) ? "" : ` TL ≈: ${S.grund || "offen"}.`);
@@ -152,7 +152,7 @@
     if (!V77() || !V6()) return "";
     const W = V6();
     return `<h3 class="abschnitt">Draussen – blockiert den Tag</h3><ul class="mp-wahl mp-sporte">${Object.entries(V77().ARTEN).map(([k, A]) => `<li><button type="button" class="mp-zeile" data-akneu="${k}">
-      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>${V77().sendbar(k) ? "Grundlage oder Intervalle, geht auf die Uhr" : "Grundlage nach Puls, du bestimmst die Dauer"}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
+      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>Grundlage oder Intervalle, du bestimmst die Dauer</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
   };
 
   /* ---------------- Einheit-Seite (js/v73-ui.js) ---------------- */
@@ -169,7 +169,7 @@
     const ablauf = hartA ? `<h3 class="abschnitt">Ablauf</h3>${bild}<ul class="mo-ablauf ak-liste">${e.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}${puls("z1") ? `<li>Pausen: Puls ${esc(puls("z1"))} oder so weit er sinkt</li>` : ""}<li>Der Puls hinkt ein bis zwei Minuten nach: den Block nach Gefühl beginnen, ab der dritten Minute nach Puls.</li></ul>` : "";
     const regeln = `<ul class="mo-ablauf"><li>Der Tag gehört der Aktivität – andere Einheiten ziehen auf andere Tage.</li>${e.dauer >= D.LANG || hartA ? "<li>Am Vortag und am Tag danach keine harte Rad- oder Laufeinheit.</li>" : ""}
       <li>Ampel «vorsichtig»: höchstens zwei Drittel der Dauer, nur Z1.</li><li>Laktat messen? Im Explorer «Puls aus den 10–20 min vor der Messung» wählen – die Karte «Zonen nach Puls prüfen» vergleicht mit deinem Stufentest.</li>
-      <li>${D.sendbar(e.draussen) ? "Auf die Uhr: «Export» unten. Danach auf der Uhr Traillauf öffnen und das Training starten; die Ziele sind Pulsbereiche." : `Nicht an Garmin: einfach als ${esc(A.titel)} aufzeichnen.`}</li>${hartA && e.draussen === "skitour" ? "<li>Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan.</li>" : ""}</ul>`;
+      <li>Auf die Uhr: «Export» unten. ${esc(D.uhrWeg(e.draussen))} Die Ziele sind Pulsbereiche.</li>${e.draussen === "skitour" ? `<li>${esc(D.uhrAnlegen)}</li>` : ""}${hartA && e.draussen === "skitour" ? "<li>Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan.</li>" : ""}</ul>`;
     const knopf = X.vorbei ? "" : `<div class="row"><button type="button" class="btn" data-akaendern>Ändern</button><button type="button" class="btn" data-akentf>Entfernen</button></div>`;
     return `<section class="v73-abschnitt"><h2 class="abschnitt">${esc(A.titel)} · nach Puls</h2>${kv}${plan && plan.notiz ? `<p>${esc(plan.notiz)}</p>` : ""}${ablauf}
       <h3 class="abschnitt">Was sich in der Woche ändert</h3>${ersatz}<h3 class="abschnitt">Regeln</h3>${regeln}${knopf}

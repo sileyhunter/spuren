@@ -40,6 +40,7 @@ GARMIN_MODI = ("aus", "haekchen", "alle")  # V9.6 garmin-auto-1.0: Planeinstellu
 MAX_TAGE = 8                              # von Hand bis eine Woche voraus (+1 Tag Spielraum für Mitternacht)
 MAX_SCHRITTE = 50
 SPORTARTEN = {1: "running", 2: "cycling", 4: "swimming"}
+DRAUSSEN = {3: "other"}                    # V9.99.140 draussen-uhr-1.0: Skitour, Langlauf, Wandern als Typ «Sonstiges», nur mit Pulszielen
 SCHRITT_TYP = {1: "warmup", 2: "cooldown", 3: "interval", 4: "recovery"}
 SCHRITT_TYP_SCHWIMM = {1: "warmup", 2: "cooldown", 3: "interval", 4: "recovery", 5: "rest", 7: "other"}
 BECKEN = (25, 50)
@@ -89,9 +90,9 @@ def workout_pruefen(w):
     if not name.startswith(PREFIX) and not KENNUNG.search(w.get("description", "")):
         return "Kennung «[IN uid Fassung]» in der Beschreibung fehlt"      # ohne «IN · » erkennt die Seite ihre Workouts an dieser Kennung
     st = w.get("sportType") or {}
-    if not isinstance(st, dict) or SPORTARTEN.get(st.get("sportTypeId")) != st.get("sportTypeKey"):
-        return "nur Rad, Laufen und Schwimmen"
-    schwimm = st.get("sportTypeKey") == "swimming"
+    if not isinstance(st, dict) or st.get("sportTypeKey") is None or (SPORTARTEN.get(st.get("sportTypeId")) or DRAUSSEN.get(st.get("sportTypeId"))) != st.get("sportTypeKey"):
+        return "nur Rad, Laufen, Schwimmen und draussen («Sonstiges»)"
+    schwimm, draussen = st.get("sportTypeKey") == "swimming", st.get("sportTypeKey") == "other"
     pool = w.get("poolLength")
     if schwimm:
         if pool not in BECKEN or isinstance(pool, bool) or w.get("poolLengthUnit") != METER:
@@ -115,6 +116,8 @@ def workout_pruefen(w):
             return "beim Schwimmen nur ohne Hauptziel"
         if tt == PULS:
             return None if _num(lo) and _num(hi) and 40 <= lo <= hi <= 230 else "Puls ausserhalb 40–230"
+        if draussen:
+            return "draussen («Sonstiges») nur mit Pulszielen"
         if tt == {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "power.between"} and rad:
             return None if _num(lo) and _num(hi) and 30 <= lo <= hi <= 1500 else "Leistung ausserhalb 30–1500 W"
         if tt == {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone"} and not rad:

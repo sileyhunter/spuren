@@ -3996,6 +3996,7 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .tb-vf-drh { margin: 6px 0 0; }
 /* V9.99.134 traillauf-uhr-1.0: Intensität auf demselben Blatt wie die Dauer (nur Traillauf) */
 .seg.ak-seg { display: grid; grid-template-columns: 1.25fr 1fr 1.1fr 1.1fr; width: 100%; max-width: none; margin: 4px 0 10px; }
+.seg.ak-seg.zwei { grid-template-columns: 1fr 1fr; }
 .ak-seg button { min-width: 0; min-height: 44px; padding: 0 2px; font: 600 0.875rem/1 var(--f-body); white-space: nowrap; }
 .ak-seg button[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
 .ak-seg button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
