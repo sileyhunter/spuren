@@ -42,8 +42,8 @@
     z3: "mittel", sweet: "mittel", z3o: "mittel",
     z4: "hart", z5: "hart", vo2: "hart", anaerob: "hart", neuro: "hart", sprint: "hart" };
   /** Eigene Baustein-Schlüssel → Farbe aus V6.ZONEN (nur zum Zeichnen). */
-  V64.FARBE = { z1: "z1", z1b: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", vo2: "vo2", pause: "pause", css: "z4", test: "offen", abc: "z1" };
-  V64.ZNAME = { z1: "Z1 locker", z1b: "Z1 gleichmässig (Tagesform)", z2: "Z2 Grundlage", fatmax: "FatMax (obere Hälfte von Z2)", renntempo: "Renntempo (knapp unter LT1)", z3: "Z3 Tempo", z3o: "knapp unter LT2", vo2: "Z5 VO2max",
+  V64.FARBE = { z1: "z1", z1b: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", vo2: "vo2", pause: "pause", css: "z4", z4: "z4", test: "offen", abc: "z1" };
+  V64.ZNAME = { z1: "Z1 locker", z1b: "Z1 gleichmässig (Tagesform)", z2: "Z2 Grundlage", fatmax: "FatMax (obere Hälfte von Z2)", renntempo: "Renntempo (knapp unter LT1)", z3: "Z3 Tempo", z3o: "knapp unter LT2", z4: "Z4 Schwelle", vo2: "Z5 VO2max",
     css: "CSS-Tempo", test: "Test", pause: "locker", abc: "Lauf-ABC" };
   V64.AUFTEILUNG = { schwimm: 0.2, rad: 0.5, lauf: 0.3 };
 

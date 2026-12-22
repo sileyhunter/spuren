@@ -39,7 +39,7 @@
   const DRAUSSEN_SPORT = new Set(["wandern", "ski", "skitour", "langlauf"]);
   /** Wanderung, Skitour, Langlauf (auch als Aktivität draussen aus Mein Plan); Traillauf zählt als Laufen. */
   const istDraussen = (e) => !!e && e.sport !== "lauf" && (DRAUSSEN_SPORT.has(e.sport) || e.art === "draussen");
-  /** Zone einer Aktivität draussen (z1/z2) aus dem Eintrag oder den Abschnitten. */
+  /** Zone einer Aktivität draussen (z1/z2, seit V9.99.129 auch z3 bis z5) aus dem Eintrag oder den Abschnitten. */
   const zoneVon = (e) => (e.spec && e.spec.zone) || e.zone || ((Array.isArray(e.teile) ? e.teile : []).every(([k]) => k === "z1") ? "z1" : "z2");
   VP.FRUCHT_MAX_G = 200;                     // unterwegs höchstens etwa eine grosse Frucht nach Gewicht je Einheit (eigene Festlegung)
 
@@ -171,7 +171,7 @@
       else out.gruende.push(`ab 2,5 h: deine Stufe ${g} g/h (Richtwert bis 90 g/h, mit Übung)`);
       if (e.rennen === "lang" && sp === "lauf" && g > 45) { g = Math.max(45, g - 15); out.gruende.push(`Laufen im Rennen: 15 g/h weniger als auf dem Rad (${g} g/h)`); }
     }
-    if (istDraussen(e) && g > 0) {                                        // verpflegung-1.1: draussen im Grundlagenbereich weniger (eigene Festlegung)
+    if (istDraussen(e) && g > 0 && !["z3", "z4", "z5"].includes(zoneVon(e))) {                                        // verpflegung-1.1: draussen im Grundlagenbereich weniger (eigene Festlegung)
       const z = zoneVon(e), cap = z === "z1" ? 30 : 45;
       if (g > cap) { g = cap; out.gruende.push(`draussen in ${z.toUpperCase()}: höchstens ${cap} g/h (niedrige Intensität)`); }
     }

@@ -28,7 +28,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V77 = { VERSIONS: { aktivitaet: "aktivitaet-plan-1.0", zonenpruefung: "zonenpruefung-hf-1.0" } };
+  const V77 = { VERSIONS: { aktivitaet: "aktivitaet-plan-1.0", intensitaet: "aktivitaet-intensitaet-1.0", zonenpruefung: "zonenpruefung-hf-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
   const TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -61,7 +61,7 @@
     if (a.entfernt === true) return null;
     if (!V77.ARTEN[a.art]) return "unbekannte Aktivität";
     if (!Number.isInteger(a.min) || a.min < V77.MIN || a.min > V77.MAX || a.min % V77.SCHRITT) return "Dauer 1–10 h in 15-min-Schritten";
-    if (!["z1", "z2"].includes(a.zone)) return "Intensität Z1 oder Z2";
+    if (typeof a.zone !== "string" || !V66.draussenZonen(a.art).includes(a.zone)) return a.art === "wandern" ? "Wandern: Intensität Z1 bis Z3" : "Intensität Z1 bis Z5";      // V9.99.129 aktivitaet-intensitaet-1.0
     if (a.uhrzeit != null && (typeof a.uhrzeit !== "string" || !/^([01]\d|2[0-3]):[0-5][05]$/.test(a.uhrzeit))) return "Uhrzeit hh:mm in 5-min-Schritten";
     if (a.notiz != null && (typeof a.notiz !== "string" || a.notiz.length > 300)) return "Notiz höchstens 300 Zeichen";
     return null;
@@ -102,10 +102,19 @@
   /** Wie viele Minuten der ersetzten Sportart eine Aktivität ersetzt (Z2 ganz, Z1 halb). */
   V77.ersatzMin = (a) => Math.round(a.min * (a.zone === "z1" ? V77.Z1_ANTEIL : 1));
   /** Ersatz in einer (unverteilten) Woche: Rad- bzw. Lauf-Einheiten des Vorschlags kürzen oder streichen. tage wird verändert. */
-  function ersetzen(tage, ds, a, ctxE, schon) {
+  function ersetzen(tage, ds, a, ctxE, schon, schonHart) {
     const A = V77.ARTEN[a.art], sp = A.ersetzt, R0 = Math.max(0, V77.ersatzMin(a) - (isNum(schon) ? schon : 0)), di = tage.findIndex((t) => t.date === ds);
     let R = R0;
     const weg = [], kurz = [];
+    let hartWeg = null;
+    /* aktivitaet-intensitaet-1.0: eine harte Aktivität steht für eine harte Einheit der ersetzten Sportart (die am selben Tag, sonst die nächste) – so steigt die Zahl der harten Einheiten der Woche nicht.
+       Nie Tests, eigene, gesperrte und Bibliothek; schonHart: die bisherige Fassung hat in dieser gespeicherten Woche schon eine ersetzt. */
+    if (V66.DRAUSSEN_HART[a.zone] && !schonHart) {
+      const H = [];
+      tage.forEach((t, ti) => (t.einheiten || []).forEach((e) => { if (e.sport === sp && hart(e) && !e.test && e.art !== "test" && !e.gesperrt && !["eigen", "bibliothek"].includes(e.quelle)) H.push({ t, ti, e }); }));
+      H.sort((x, y) => Math.abs(x.ti - di) - Math.abs(y.ti - di) || y.ti - x.ti);
+      if (H.length) { const k = H[0]; k.t.einheiten.splice(k.t.einheiten.indexOf(k.e), 1); if (!k.t.einheiten.length) k.t.ruhetag = true; hartWeg = { titel: k.e.titel, date: k.t.date, dauer: k.e.dauer || 0 }; R = Math.max(0, R - hartWeg.dauer); }
+    }
     const K = [];
     tage.forEach((t, ti) => (t.einheiten || []).forEach((e) => {
       if (e.sport !== sp || e.aktivitaet || e.art === "draussen" || hart(e) || e.test || e.art === "test" || e.gesperrt || e.quelle === "eigen" || e.quelle === "bibliothek") return;
@@ -136,7 +145,7 @@
       }
       if (!k.t.einheiten.length) k.t.ruhetag = true;
     }
-    return { ersatz: R0, ersetzt: Math.max(0, R0 - Math.max(0, R)), zusatz: Math.max(0, R), weg, kurz };
+    return Object.assign({ ersatz: R0, ersetzt: Math.max(0, R0 - Math.max(0, R)), zusatz: Math.max(0, R), weg, kurz }, hartWeg ? { hartWeg } : {});
   }
   /** Text zum Ersatz (Hinweis in der Woche und auf der Einheit-Seite). */
   V77.ersatzText = function (a, r) {
@@ -145,6 +154,8 @@
     for (const k of r.kurz || []) T.push(`«${k.titel}» ${wtK(k.date)} ${V77.dauerText(k.von)} → ${V77.dauerText(k.nach)}${k.zu ? ` (${k.zu})` : ""}`);
     const kopf = `${A.titel} am ${wtK(a.date)} (${V77.dauerText(a.min)}, ${a.zone.toUpperCase()})`;
     const teil = r.ersetzt > 0 ? `ersetzt ${V77.dauerText(r.ersetzt)} ${sp}${T.length ? ": " + T.join(", ") : ""}` : `ersetzt kein ${sp} (keine lockere oder lange Einheit übrig)`;
+    if (r.hartWeg) return `${kopf} steht statt der harten Einheit «${r.hartWeg.titel}» ${wtK(r.hartWeg.date)}${T.length ? `, dazu: ${T.join(", ")}` : ""}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.intensitaet})`;
+    if (V66.DRAUSSEN_HART[a.zone]) return `${kopf} zählt als harte Einheit; keine harte ${sp === "Rad" ? "Rad" : "Lauf"}-Einheit zum Ersetzen, ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.intensitaet})`;
     return `${kopf} ${teil}${r.zusatz > 0 ? `; ${V77.dauerText(r.zusatz)} kommen dazu` : ""} (${V77.VERSIONS.aktivitaet})`;
   };
   /**
@@ -169,19 +180,20 @@
       const i = tage.indexOf(t), test = (x) => x && (x.einheiten || []).filter((e) => e.art === "test" || e.test).map((e) => e.titel);
       const T0 = test(t), T1 = test(tage[i + 1]);
       if (T0 && T0.length) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am selben Tag ${T0.join(", ")} – Test im Testkalender verschieben oder die Aktivität an einen anderen Tag (${V77.VERSIONS.aktivitaet})`);
-      else if (T1 && T1.length && a.min >= V77.LANG) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am Tag danach ${T1.join(", ")} – müde gemessen gibt falsche Werte, Test verschieben (${V77.VERSIONS.aktivitaet})`);
+      else if (T1 && T1.length && (a.min >= V77.LANG || V66.DRAUSSEN_HART[a.zone])) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: am Tag danach ${T1.join(", ")} – müde gemessen gibt falsche Werte, Test verschieben (${V77.VERSIONS.aktivitaet})`);
+      if (V66.DRAUSSEN_HART[a.zone] && (w.erholung || w.taper)) hinweise.push(`${V77.ARTEN[a.art].titel} am ${wtK(t.date)}: hart in einer ${w.erholung ? "Erholungswoche" : "Taperwoche"} – besser Z1 oder Z2 (${V77.VERSIONS.intensitaet})`);
       info.push(Object.assign({ date: t.date, art: a.art, min: a.min, zone: a.zone, text: txt }, r));
     }
     return Object.assign({}, w, { tage, draussen: info, hinweise });
   };
   /** Ersatz für eine gespeicherte Woche (Mein Plan, Listen mit Specs): gleiche Regeln auf die Einheiten des Vorschlags ab heute.
    *  E = Eintrag aus V66 (montag, tage{datum: {einheiten: [spec]}}), heute, ctxE. Verändert E. → Ergebnis wie ersetzen, plus Text. */
-  V77.ersetzenGespeichert = function (E, a, heute, ctxE, schon) {
+  V77.ersetzenGespeichert = function (E, a, heute, ctxE, schon, schonHart) {
     const tage = Object.keys(E.tage || {}).sort().filter((d) => d >= heute && E.tage[d] && !E.tage[d].gesperrt && Array.isArray(E.tage[d].einheiten)).map((d) => ({
       date: d, einheiten: E.tage[d].einheiten.map((s) => { if (s.quelle !== "vorschlag" || s.gesperrt) return { spec: s, fest: true }; const e = V66.einheit(s, ctxE || {}); return e ? Object.assign(e, { spec: s }) : { spec: s, fest: true }; }) }));
     // feste Specs als Platzhalter (nie geändert): Sportart leer
     for (const t of tage) t.einheiten = t.einheiten.map((x) => (x.fest ? Object.assign({ sport: null, art: "fest", dauer: x.spec.dauer }, x) : x));
-    const r = ersetzen(tage, a.date, a, ctxE, schon);                     // schon = Minuten, die die bisherige Fassung in dieser Woche schon ersetzt hat
+    const r = ersetzen(tage, a.date, a, ctxE, schon, schonHart);                     // schon = Minuten, die die bisherige Fassung in dieser Woche schon ersetzt hat
     for (const t of tage) E.tage[t.date].einheiten = t.einheiten.map((x, i) => (x.fest ? x.spec : x.spec && x.dauer === x.spec.dauer && x.id === x.spec.vorlage ? x.spec
       : Object.assign({ uid: (x.spec && x.spec.uid) || `v-${t.date}-a${i}`, vorlage: x.id, dauer: x.dauer, quelle: "vorschlag" }, x.drinnen ? { drinnen: true } : {})));
     return Object.assign(r, { text: V77.ersatzText(a, r) });

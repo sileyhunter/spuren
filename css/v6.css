@@ -3942,3 +3942,9 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .v73-mehr-b { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
 .v73-mehr-b[hidden] { display: none; }
 .v73-mehr-b > * { margin: 0; }
+
+/* V9.99.129 aktivitaet-intensitaet-1.0: gewählte Intensität als Zeile im Dauerblatt der Aktivitäten draussen */
+#v59-ov[data-art="mp-neu"] .ak-stufe { background: var(--surface-2); border-radius: 16px; padding: 10px 14px; margin: 4px 0 10px; }
+.ak-bl, .ak-kv b { white-space: nowrap; }
+.ak-kv b { font-size: 1.375rem; }
+.mo-ablauf.ak-liste { margin: 12px 0 18px; }

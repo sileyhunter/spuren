@@ -967,8 +967,8 @@ def aktivitaet_pruefen(a):
     m = a.get("min")
     if isinstance(m, bool) or not isinstance(m, int) or not 60 <= m <= 600 or m % 15:
         return "Dauer 1–10 h in 15-min-Schritten"
-    if a.get("zone") not in ("z1", "z2"):
-        return "Intensität Z1 oder Z2"
+    if a.get("zone") not in (("z1", "z2", "z3") if a["art"] == "wandern" else ("z1", "z2", "z3", "z4", "z5")):   # V9.99.129 aktivitaet-intensitaet-1.0 (wie V77.pruefen)
+        return "Intensität passt nicht zur Aktivität"
     u = a.get("uhrzeit")
     if u is not None and (not isinstance(u, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5][05]", u)):
         return "Uhrzeit hh:mm in 5-min-Schritten"

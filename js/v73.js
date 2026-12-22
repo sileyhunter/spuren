@@ -248,7 +248,7 @@
 
   /* ---------------- schwimm-profil-1.0 (V9.99.127, Silas 22.12.2026): Balkenprofil aus den echten Schritten ---------------- */
   /** Abschnittsart → Farbe (V6.ZONEN) und Lage 0–5 (Höhe) der Balken; dieselben Werte wie auf der Einheit-Seite. */
-  V73.BALKEN_KEY = { z1: "z1", z1b: "z1", pause: "z1", abc: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", css: "z4", vo2: "vo2", test: "offen" };
+  V73.BALKEN_KEY = { z1: "z1", z1b: "z1", pause: "z1", abc: "z1", z2: "z2", fatmax: "fatmax", renntempo: "fatmax", z3: "z3", z3o: "sweet", css: "z4", z4: "z4", vo2: "vo2", test: "offen" };
   V73.LAGE = { pause: 0.25, z1: 0.5, z2: 1.5, fatmax: 1.85, z3: 2.5, sweet: 2.85, z4: 3.5, z5: 4.3, vo2: 4.3, anaerob: 4.6, neuro: 4.8, sprint: 5, offen: 0.9 };
   V73.hoehe = (key) => Math.max(0.12, Math.min(1, 0.1 + 0.9 * ((V73.LAGE[key] ?? 1) / 5)));
   /** Baum → { balken: [{ x0, w, d, key, h }], breite_s, dauer_s }: je Schritt ein Balken (Breite = Dauer, ohne Dauer nach Strecke). Mit opt.px (Breite des Bilds in Bildpunkten) wird vereinfacht,

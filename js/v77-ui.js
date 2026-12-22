@@ -41,56 +41,83 @@
       const L = TR() ? TR().zonen(C.D.zonen).skalen.lauf_hf : null, Z = Array.isArray(L) ? L.find((x) => x && x.z === String(z).toUpperCase()) : null;
       if (!Z) return null;
       if (isNum(Z.von) && isNum(Z.bis)) return `${Math.round(Z.von)}–${Math.round(Z.bis)}`;
+      if (isNum(Z.von)) return `über ${Math.round(Z.von)}`;
       return isNum(Z.bis) ? `< ${Math.round(Z.bis)}` : null;
     } catch (e) { return null; }
   }
   const ersatzText = (art, min, zone) => {
     const A = V77().ARTEN[art], m = V77().ersatzMin({ art, min, zone }), sp = A.ersetzt === "rad" ? "Rad" : "Laufen";
-    return `Ersetzt bis ${V77().dauerText(m)} ${sp} dieser Woche${zone === "z1" ? " (Z1 zählt halb)" : ""}: ${min >= V77().LANG ? `zuerst die lange ${A.ersetzt === "rad" ? "Ausfahrt" : "Einheit"}, dann lockere` : "zuerst lockere, dann die lange Einheit"}. Schlüsseleinheiten bleiben; was übrig bleibt, kommt dazu.`;
+    if (V66().DRAUSSEN_HART[zone]) return `Zählt als harte Einheit und steht für eine harte ${A.ersetzt === "rad" ? "Radeinheit" : "Laufeinheit"} dieser Woche. Am Tag davor und danach kommt nichts Hartes an Land.`;
+    return `Ersetzt bis ${V77().dauerText(m)} ${sp} dieser Woche${zone === "z1" ? " (Z1 zählt halb)" : ""}: ${min >= V77().LANG ? `zuerst die lange ${A.ersetzt === "rad" ? "Ausfahrt" : "Einheit"}, dann lockere` : "zuerst lockere, dann die lange Einheit"}.`;
   };
+  /** V9.99.129 aktivitaet-intensitaet-1.0: die Intensitäten im Aufbau von «Training planen» (planen-layout-2.0) – Zeichen, Farbe (V6.ZONEN), Name, ein Satz. */
+  const STUFEN = {
+    z1: { name: "Z1 · Regeneration", kurz: "Z1", icon: "st_z1", farbe: "z1", text: "Ganz locker, reden geht mühelos." },
+    z2: { name: "Grundlage", kurz: "Z2", icon: "st_grundlage", farbe: "z2", text: "Locker und lang, unter der ersten Schwelle." },
+    z3: { name: "Tempo", kurz: "Z3", icon: "st_tempo", farbe: "z3", text: "Längere, zügige Blöcke." },
+    z4: { name: "Schwelle", kurz: "Z4", icon: "st_sweet", farbe: "z4", text: "Harte Blöcke um die zweite Schwelle." },
+    z5: { name: "VO2max", kurz: "Z5", icon: "st_vo2", farbe: "vo2", text: "Kurze, sehr harte Blöcke mit Pausen." },
+  };
+  const zf = (k) => (V6().ZONEN[k] || V6().ZONEN.offen).farbe;
+  const blockText = (z, d) => { const F = V66().DRAUSSEN_HART[z]; if (!F) return ""; const n = V66().draussenTeile(z, d).filter((t) => t[0] === F.key).length; return `${n} × ${F.block} min`; };
+  const spVarA = (A) => `--sp:var(--sp-${["ski", "wandern", "lauf"].includes(A.sport) ? A.sport : "andere"})`;
 
   /* ---------------- Blatt «Draussen planen» ---------------- */
   /** Blatt für Tag ds; art = vorgewählte Aktivität (ohne: die schon geplante oder Skitour); zurueck() führt zurück (z. B. «Training hinzufügen»). */
   /** nach (V9.1.1 kalender-direkt-1.0, optional): wird nach dem Speichern oder Entfernen statt zurueck aufgerufen (z. B. gleich in den Kalender). */
-  N.blatt = function (ds, art, zurueck, nach) {
+  N.stufen = function (ds, art, zurueck, nach, w) {
+    const W = V6(), A = V77().ARTEN[art], d0 = Math.min(A.std, 90);
+    const zeilen = V66().draussenZonen(art).map((z) => { const S = STUFEN[z], p = puls(z), bl = blockText(z, w && w.min ? w.min : d0);
+      return `<li><button type="button" class="mp-zeile mp-stufe" data-akst="${z}"><span class="mp-st-kachel" style="--zc:${zf(S.farbe)}" aria-hidden="true">${W.icon(S.icon, 21)}</span>
+        <span class="mp-vt"><span class="mp-kz"><b>${esc(S.name)}</b><span class="zmarke" style="--zc:${zf(S.farbe)}">${esc(p ? `Puls ${p}` : S.kurz)}</span></span><small>${esc(S.text)}${bl ? ` <span class="ak-bl">${esc(bl)}</span>` : ""}</small></span>${W.icon("weiter", 18)}</button></li>`; }).join("");
+    const ov = V59().blatt("mp-neu", `${M().kopfKachel(W.sportIcon(A.sport, 23), A.titel, `${tagText(ds)} · Intensität wählen`, spVarA(A))}<ul class="mp-wahl mp-stufen">${zeilen}</ul>${M().fuss("data-mpz")}`);
+    ov.querySelector("[data-mpz]").onclick = () => (w ? N.blatt(ds, art, zurueck, nach, w) : M().hinzufuegen(ds, zurueck));
+    ov.querySelectorAll("[data-akst]").forEach((b) => (b.onclick = () => N.blatt(ds, art, zurueck, nach, Object.assign({}, w, { zone: b.dataset.akst }))));
+  };
+  N.blatt = function (ds, art, zurueck, nach, wahl) {
     if (!bereit() || (window.V66UI && window.V66UI.entwurfSperre && window.V66UI.entwurfSperre())) return;   // V7.9: speichert direkt – nicht im Bearbeiten-Modus
-    const W = V6(), D = V77(), alt = N.am(ds);
-    const w = { art: art || (alt && alt.art) || "skitour", min: alt ? alt.min : D.ARTEN[art || "skitour"].std, zone: alt ? alt.zone : "z2", uhrzeit: alt && alt.uhrzeit ? alt.uhrzeit : "", notiz: alt && alt.notiz ? alt.notiz : "" };
-    if (alt && art && art !== alt.art) w.min = D.ARTEN[art].std;
-    const seg = (attr, L, wert) => `<div class="seg" role="group">${L.map(([k, t]) => `<button type="button" ${attr}="${k}" aria-pressed="${k === wert}">${esc(t)}</button>`).join("")}</div>`;
-    const html = `<h2 id="v59-ov-h" tabindex="-1">Draussen planen</h2><p class="sub">${esc(tagText(ds))}${alt ? " · schon geplant" : ""}</p>
-      ${seg("data-akart", Object.entries(D.ARTEN).map(([k, A]) => [k, A.titel]), w.art)}
-      <div class="kv ek-kv mp-kv"><div><b data-akk="dauer"></b><span>Dauer</span></div><div><b data-akk="tl"></b><span>TL ≈</span></div><div><b data-akk="puls"></b><span data-akk="pz">Puls</span></div></div>
-      <label class="mp-dauer"><span>Dauer</span><input type="range" min="${D.MIN}" max="${D.MAX}" step="${D.SCHRITT}" value="${w.min}" data-akdauer aria-label="Dauer in Minuten"></label>
-      ${seg("data-akzone", [["z1", "Z1 locker"], ["z2", "Z2 Grundlage"]], w.zone)}
-      <p class="hint" data-akersatz></p>
+    const W = V6(), D = V77(), alt = N.am(ds), a0 = art || (alt && alt.art) || "skitour", gleich = !!alt && alt.art === a0;
+    if (!wahl && !gleich) return N.stufen(ds, a0, zurueck, nach);              // V9.99.129: zuerst die Intensität, wie bei Rad, Laufen und Schwimmen
+    const A = D.ARTEN[a0], w = Object.assign({ art: a0, min: gleich ? alt.min : null, zone: gleich ? alt.zone : "z2", uhrzeit: gleich && alt.uhrzeit ? alt.uhrzeit : "", notiz: gleich && alt.notiz ? alt.notiz : "" }, wahl || {});
+    const harteZone = () => !!V66().DRAUSSEN_HART[w.zone];
+    if (!isNum(w.min)) w.min = harteZone() ? 90 : A.std;                       // hart: 1 h 30 als Vorschlag, Grundlage wie bisher (Skitour 5 h)
+    const S0 = STUFEN[w.zone];
+    const html = `${M().kopfKachel(W.sportIcon(A.sport, 23), A.titel, `${tagText(ds)}${alt ? " · schon geplant" : ""}`, spVarA(A))}
+      <button type="button" class="mp-zeile mp-stufe ak-stufe" data-akzonew><span class="mp-st-kachel" style="--zc:${zf(S0.farbe)}" aria-hidden="true">${W.icon(S0.icon, 21)}</span><span class="mp-vt"><b>${esc(S0.name)}</b><small data-akk="puls"></small></span>${W.icon("weiter", 18)}</button>
+      <div class="mp-kacheln"><div><span>Training Load</span><b data-akk="tl"></b></div><div><span>Blöcke</span><b data-akk="bl"></b></div></div>
+      <div class="mp-prof gross" data-akprof></div><div class="mp-achse" data-akachse aria-hidden="true"></div>
+      <p class="mp-gross mp-gross-uhr">${W.icon("uhr", 22)}<span data-akk="dauer"></span></p>
+      <label class="mp-dauer mp-regler v73-regler"><input type="range" min="${D.MIN}" max="${D.MAX}" step="${D.SCHRITT}" value="${w.min}" data-akdauer aria-label="Dauer in Minuten"></label>
+      <ul class="mo-ablauf" data-akablauf></ul>
+      <p class="ek-text" data-akersatz></p>
       <div class="css-grid"><label>Uhrzeit (optional)<input type="time" step="300" data-akzeit value="${esc(w.uhrzeit)}"></label>
         <label>Notiz<input type="text" maxlength="300" data-aknotiz value="${esc(w.notiz)}" placeholder="z. B. Route, mit wem"></label></div>
-      <p class="hint">Der Tag gehört der Aktivität: andere Einheiten ziehen auf andere Tage${""}; ab 2 h am Vortag und am Tag danach keine harte Rad- oder Laufeinheit. Puls aus deinen Lauf-Pulszonen. TL ≈ aus deinen eigenen Aktivitäten dieser Art. Nichts davon geht an Garmin (${esc(D.VERSIONS.aktivitaet)}).</p>
+      <p class="hint">Der Tag gehört der Aktivität: andere Einheiten ziehen auf andere Tage. Puls aus deinen Lauf-Pulszonen. TL ≈ aus deinen eigenen Aktivitäten dieser Art; ohne mindestens drei ab einer Stunde steht keine Zahl. An Garmin geht nichts: als ${esc(A.titel)} aufzeichnen und die Blöcke mit der Runden-Taste trennen (${esc(D.VERSIONS.intensitaet)}).</p>
       <p class="warn-t" data-akfehler hidden></p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-akz aria-label="Zurück">${W.icon("zurueck", 22)}</button>
-        ${alt ? `<button type="button" class="btn" data-akweg>Entfernen</button>` : ""}<button type="button" class="btn primary gross" data-akok>${W.icon("check", 18)} ${alt ? "Speichern" : "Planen"}</button></div>`;
-    const ov = V59().blatt("ak-plan", html);
+        ${alt ? `<button type="button" class="btn" data-akweg>Entfernen</button>` : ""}<button type="button" class="btn primary gross" data-akok>${alt ? "Speichern" : "Planen"} ${W.icon("haken", 18)}</button></div>`;
+    const ov = V59().blatt("mp-neu", html);
     const q = (s) => ov.querySelector(s), k = (n) => q(`[data-akk="${n}"]`), sl = q("[data-akdauer]");
     const fehler = (t) => { const p = q("[data-akfehler]"); p.textContent = t; p.hidden = !t; };
+    const felder = () => { w.uhrzeit = q("[data-akzeit]").value || ""; w.notiz = q("[data-aknotiz]").value.trim(); };
     const zeig = () => {
       w.min = +sl.value;
-      const e = D.einheit(D.eintrag(ds, w, "2000-01-01T00:00:00Z"), {}), S = e ? V66().schaetzung(e, {}) : {};
+      const e = D.einheit(D.eintrag(ds, w, "2000-01-01T00:00:00Z"), {}), S = e ? V66().schaetzung(e, {}) : {}, p = puls(w.zone);
       k("dauer").textContent = D.dauerText(w.min);
-      k("tl").textContent = isNum(S.tl) ? String(S.tl) : "–";
-      k("puls").textContent = puls(w.zone) || w.zone.toUpperCase();
-      k("pz").textContent = puls(w.zone) ? `Puls ${w.zone.toUpperCase()} (bpm)` : "Puls";
-      q("[data-akersatz]").textContent = ersatzText(w.art, w.min, w.zone) + (isNum(S.tl) ? "" : ` TL ≈: ${S.grund || "offen"}.`);
-      ov.querySelectorAll("[data-akart]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.akart === w.art)));
-      ov.querySelectorAll("[data-akzone]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.akzone === w.zone)));
+      k("tl").textContent = isNum(S.tl) ? `≈ ${S.tl}` : "–";
+      k("bl").textContent = blockText(w.zone, w.min) || "am Stück";
+      k("puls").textContent = `${S0.kurz}${p ? ` · Puls ${p}` : " · nach Puls"}`;
+      q("[data-akprof]").innerHTML = e && M().profilBild ? M().profilBild(e, { ds, gross: true, h: 120, px: 350 }) : "";
+      if (window.V94) q("[data-akachse]").innerHTML = window.V94.achse(w.min).map((t) => `<span style="left:${t.pct}%">${t.min}</span>`).join("");
+      q("[data-akablauf]").innerHTML = harteZone() && e ? e.ablauf.concat(a0 === "skitour" ? ["Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan"] : []).map((x) => `<li>${esc(x)}</li>`).join("") : "";
+      q("[data-akersatz]").textContent = ersatzText(a0, w.min, w.zone) + (isNum(S.tl) ? "" : ` TL ≈: ${S.grund || "offen"}.`);
     };
     sl.oninput = zeig;
-    ov.querySelectorAll("[data-akart]").forEach((b) => (b.onclick = () => { if (w.art !== b.dataset.akart && !alt) { w.art = b.dataset.akart; sl.value = String(D.ARTEN[w.art].std); } else w.art = b.dataset.akart; zeig(); }));
-    ov.querySelectorAll("[data-akzone]").forEach((b) => (b.onclick = () => { w.zone = b.dataset.akzone; zeig(); }));
     zeig();
-    q("[data-akz]").onclick = () => (zurueck ? zurueck() : V59().schliessen());
+    q("[data-akzonew]").onclick = () => { felder(); N.stufen(ds, a0, zurueck, nach, w); };
+    q("[data-akz]").onclick = () => (gleich ? (zurueck ? zurueck() : V59().schliessen()) : N.stufen(ds, a0, zurueck, nach));
     q("[data-akok]").onclick = async () => {
-      w.uhrzeit = q("[data-akzeit]").value || ""; w.notiz = q("[data-aknotiz]").value.trim();
+      felder();
       if (ds < heute()) { fehler("Vergangene Tage nur lesen."); return; }
       const e = D.eintrag(ds, w), f = D.pruefen(e);
       if (f) { fehler(f); return; }
@@ -110,7 +137,7 @@
     const mo = montag(e.date), E = P() && P().planEintrag ? P().planEintrag(mo) : null;
     if (E && E.ganz && M() && M().aendern) {
       const u = V77().einheit(e, {});
-      const f = await M().aendern(mo, { art: "aktivitaet", date: e.date, einheit: u.spec, akt: e, schon: alt && montag(alt.date) === mo ? V77().ersatzMin(alt) : 0 });
+      const f = await M().aendern(mo, { art: "aktivitaet", date: e.date, einheit: u.spec, akt: e, schon: alt && montag(alt.date) === mo ? V77().ersatzMin(alt) : 0, schonHart: !!(alt && montag(alt.date) === mo && V66().DRAUSSEN_HART[alt.zone]) });
       if (f) return f;
     }
     await I.upsert("aktivitaet", e);
@@ -133,7 +160,7 @@
     if (!V77() || !V6()) return "";
     const W = V6();
     return `<h3 class="abschnitt">Draussen – blockiert den Tag</h3><ul class="mp-wahl mp-sporte">${Object.entries(V77().ARTEN).map(([k, A]) => `<li><button type="button" class="mp-zeile" data-akneu="${k}">
-      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>nach Puls, Z1 oder Z2</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
+      <span class="mp-sp-w" aria-hidden="true">${W.sportIcon(A.sport, 20)}</span><span class="mp-vt"><b>${esc(A.titel)}</b><small>${k === "wandern" ? "Regeneration, Grundlage oder Tempo" : "Grundlage bis VO2max"}, nach Puls</small></span>${W.icon("weiter", 18)}</button></li>`).join("")}</ul>`;
   };
 
   /* ---------------- Einheit-Seite (js/v73-ui.js) ---------------- */
@@ -144,13 +171,15 @@
     let info = null;
     try { const K = P().kontextFuer(montag(X.ds)); info = ((K && (K.w0roh || K.w0 || K.w).draussen) || []).find((x) => x.date === X.ds) || null; } catch (err) { info = null; }
     const plan = N.am(X.ds), z = e.zone || "z2";
-    const kv = `<div class="kv ek-kv"><div><b>${esc(D.dauerText(e.dauer))}</b><span>Dauer</span></div><div><b>${esc(puls(z) || z.toUpperCase())}</b><span>${puls(z) ? `Puls ${esc(z.toUpperCase())} (bpm)` : "nach Puls"}</span></div><div><b>${isNum(S.tl) ? S.tl : "–"}</b><span>TL ≈</span></div></div>`;
+    const kv = `<div class="kv ek-kv ak-kv"><div><b>${esc(D.dauerText(e.dauer))}</b><span>Dauer</span></div><div><b>${esc(puls(z) || z.toUpperCase())}</b><span>${puls(z) ? `Puls ${esc(z.toUpperCase())} (bpm)` : "nach Puls"}</span></div><div><b>${isNum(S.tl) ? S.tl : "–"}</b><span>TL ≈</span></div></div>`;
     const ersatz = info && info.text ? `<p>${esc(info.text)}</p>` : `<p class="hint">${esc(ersatzText(e.draussen, e.dauer, z))}</p>`;
-    const regeln = `<ul class="mo-ablauf"><li>Der Tag gehört der Aktivität – andere Einheiten ziehen auf andere Tage.</li>${e.dauer >= D.LANG ? "<li>Am Vortag und am Tag danach keine harte Rad- oder Laufeinheit.</li>" : ""}
+    const hartA = !!e.hart_draussen, bild = hartA && M() && M().profilBild ? M().profilBild(e, { ds: X.ds, gross: true, h: 120, px: 350 }) : "";      // aktivitaet-intensitaet-1.0
+    const ablauf = hartA ? `<h3 class="abschnitt">Ablauf</h3>${bild}<ul class="mo-ablauf ak-liste">${e.ablauf.map((x) => `<li>${esc(x)}</li>`).join("")}${puls("z1") ? `<li>Pausen: Puls ${esc(puls("z1"))} oder so weit er sinkt</li>` : ""}<li>Der Puls hinkt ein bis zwei Minuten nach: den Block nach Gefühl beginnen, ab der dritten Minute nach Puls.</li></ul>` : "";
+    const regeln = `<ul class="mo-ablauf"><li>Der Tag gehört der Aktivität – andere Einheiten ziehen auf andere Tage.</li>${e.dauer >= D.LANG || hartA ? "<li>Am Vortag und am Tag danach keine harte Rad- oder Laufeinheit.</li>" : ""}
       <li>Ampel «vorsichtig»: höchstens zwei Drittel der Dauer, nur Z1.</li><li>Laktat messen? Im Explorer «Puls aus den 10–20 min vor der Messung» wählen – die Karte «Zonen nach Puls prüfen» vergleicht mit deinem Stufentest.</li>
-      <li>Nicht an Garmin: einfach als ${esc(A.titel)} aufzeichnen.</li></ul>`;
+      <li>Nicht an Garmin: einfach als ${esc(A.titel)} aufzeichnen${hartA ? ", Blöcke mit der Runden-Taste trennen" : ""}.</li>${hartA && e.draussen === "skitour" ? "<li>Nur auf bekanntem, sicherem Gelände oder auf der Piste: Lawinenlage und Verhältnisse gehen vor Puls und Plan.</li>" : ""}</ul>`;
     const knopf = X.vorbei ? "" : `<div class="row"><button type="button" class="btn" data-akaendern>Ändern</button><button type="button" class="btn" data-akentf>Entfernen</button></div>`;
-    return `<section class="v73-abschnitt"><h2 class="abschnitt">${esc(A.titel)} · nach Puls</h2>${kv}${plan && plan.notiz ? `<p>${esc(plan.notiz)}</p>` : ""}
+    return `<section class="v73-abschnitt"><h2 class="abschnitt">${esc(A.titel)} · nach Puls</h2>${kv}${plan && plan.notiz ? `<p>${esc(plan.notiz)}</p>` : ""}${ablauf}
       <h3 class="abschnitt">Was sich in der Woche ändert</h3>${ersatz}<h3 class="abschnitt">Regeln</h3>${regeln}${knopf}
       <p class="ek-quelle">${esc(D.VERSIONS.aktivitaet)}: eigene Festlegungen (Wissen, Kapitel «Draussen»); TL ≈ ${esc(S.grund || "")}.</p></section>`;
   };

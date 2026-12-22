@@ -287,7 +287,7 @@
       tl: (e) => { try { return V66().schaetzung(e, BZ).tl; } catch (err) { return null; } },
       o: { phase: K.w.phase, css_s: K.css ? K.css.s : null, kurz: !!(K.w.taper || K.w.erholung) }, jetzt: new Date().toISOString(),
       erholung: K.erh || null, grund: a && a.art === "erholung" ? "Ampel: mehrere Tage «vorsichtig» (ampel-plan-1.0)" : null,
-      ersetzen: window.V77 ? (E, x) => window.V77.ersetzenGespeichert(E, x.akt, heute(), K.ctxE, x.schon) : null };   // V7.7 aktivitaet-plan-1.0
+      ersetzen: window.V77 ? (E, x) => window.V77.ersetzenGespeichert(E, x.akt, heute(), K.ctxE, x.schon, x.schonHart) : null };   // V7.7 aktivitaet-plan-1.0
   }
   /** V9.99.19 ergebnis-liste-1.0 (Silas 10.12.2026, wie enduco «Trainings getauscht»): nach jeder Änderung, die du an einer Einheit machst (verschieben, kürzen oder
    *  verlängern, entfernen, hinzufügen, ersetzen), zeigt die Seite die Ergebnisliste mit «Akzeptieren» und «Verwerfen» (V78UI). Hier nur die Anfrage: kurz verzögert, damit das
@@ -687,10 +687,11 @@
   /* ---------- Zonenmarke (V9.61.0 intensitaet-marke-1.0): Zone des Hauptteils einer Einheit, aus ihren Abschnitten (e.teile) abgeleitet ---------- */
   const zFarbeKey = (k) => (V6().ZONEN[k] || V6().ZONEN.offen).farbe;
   function markeHtml(e) {
-    const Z = window.V94 && e && Array.isArray(e.teile) ? window.V94.zoneVon(e.teile) : null;
+    // aktivitaet-intensitaet-1.0: bei einer harten Aktivität draussen gilt die Zone der Blöcke, auch wenn der Rest der Tour (Z2) viel länger dauert
+    const T = e && e.hart_draussen ? e.teile.filter((t) => ["z3", "z4", "vo2"].includes(t[0])) : e && e.teile, Z = window.V94 && Array.isArray(T) ? window.V94.zoneVon(T) : null;
     return Z ? `<span class="zmarke" style="--zc:${zFarbeKey(Z.farbe)}" title="Zone des Hauptteils">${esc(Z.text)}</span>` : "";
   }
-  M.marke = markeHtml;
+  M.marke = markeHtml; M.kopfKachel = (...a) => kopfKachel(...a); M.fuss = (...a) => fuss(...a);
 
   /* ---------- Karten ---------- */
   const STAND_WORT = { gesendet: "in Garmin", geaendert: "in Garmin, geändert", wartet: "wird gesendet" };

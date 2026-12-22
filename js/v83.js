@@ -266,7 +266,7 @@
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
       // nach dem Tausch: an den Nachbartagen von j keine harte Einheit an Land (Tag i hat dann die lockere Einheit)
-      const nachbarHart = [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && V83.hart(x) && land(x) && land(U)); });
+      const nachbarHart = [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && land(U) && ((V83.hart(x) && land(x)) || V66.draussenBindet(x))); });      // V9.99.129: auch neben einer langen oder harten Aktivität draussen nichts Hartes
       if (nachbarHart) continue;
       const vj = z.verf, vi = t.verf;
       if (vj && Array.isArray(vj.sport) && !vj.sport.includes(U.sport)) continue;
@@ -347,7 +347,7 @@
       const X = z.einheiten.find((x) => x.sport === U.sport && x.id === LOCKER[U.sport] && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
-      if (land(U) && [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => V83.hart(x) && land(x)); })) continue;
+      if (land(U) && [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => (V83.hart(x) && land(x)) || V66.draussenBindet(x)); })) continue;
       if (hartNahe(T, j, U, X)) continue;
       const vz = z.verf;
       if (vz && Array.isArray(vz.sport) && !vz.sport.includes(U.sport)) continue;

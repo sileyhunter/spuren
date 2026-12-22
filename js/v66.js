@@ -64,6 +64,27 @@
     // V7.10 eigene-aktivitaet-1.0 (Tagesblatt «Eigene Aktivität planen»): Titel und Sportart von dir, Anstrengung als RPE; nur über dieses Blatt
     eigen: { sport: null, titel: "Eigene Aktivität", art: "eigen", eigen: true, zweck: "Deine eigene Aktivität nach Gefühl (RPE)." },
   };
+  /* V9.99.129 aktivitaet-intensitaet-1.0 (Silas 22.12.2026): harte Aktivitäten draussen nach Puls. Blöcke ab 4 min, weil der Puls 1–2 min nachhinkt (Buchheit & Laursen 2013: für kurze Intervalle taugt er nicht);
+     n = Zahl der Blöcke bei Dauer unter 90 min, unter 150 min, ab 150 min. Mengen sind eigene Festlegungen, im Rahmen der Rad- und Laufvorlagen. */
+  const DRAUSSEN_HART = {
+    z3: { name: "Tempo", key: "z3", block: 12, pause: 4, n: [2, 3, 4], gefuehl: "zügig, kurze Sätze möglich", tl: 1.3 },
+    z4: { name: "Schwelle", key: "z4", block: 8, pause: 4, n: [3, 4, 5], gefuehl: "hart, nur noch einzelne Wörter", tl: 1.6 },
+    z5: { name: "VO2max", key: "vo2", block: 4, pause: 4, n: [4, 5, 5], gefuehl: "sehr hart, kein Reden", tl: 1.8 },
+  };
+  V66.DRAUSSEN_HART = DRAUSSEN_HART;
+  /** Mögliche Intensitäten je Aktivität: Wandern höchstens Tempo bergauf (für Z4 und Z5 reicht Gehen meist nicht), sonst Z1 bis Z5. */
+  V66.draussenZonen = (art) => (art === "wandern" ? ["z1", "z2", "z3"] : ["z1", "z2", "z3", "z4", "z5"]);
+  /** Abschnitte einer harten Aktivität: 5 min Z1, dann Z2 (zusammen 15 min, ab 90 min 20 min), Blöcke mit Pausen in Z1, danach Z2 und zum Schluss 5–10 min Z1. Summe = Dauer. */
+  V66.draussenTeile = function (zone, dauer) {
+    const F = DRAUSSEN_HART[zone], n = F.n[dauer < 90 ? 0 : dauer < 150 ? 1 : 2], ein = dauer < 90 ? 15 : 20, T = [["z1", 5], ["z2", ein - 5]];
+    for (let i = 0; i < n; i++) { if (i) T.push(["pause", F.pause]); T.push([F.key, F.block]); }
+    const rest = dauer - ein - n * F.block - (n - 1) * F.pause, aus = Math.min(10, rest);
+    if (rest - aus > 0) T.push(["z2", rest - aus]);
+    T.push(["z1", aus]);
+    return T;
+  };
+  /** Bindet eine Aktivität draussen ihre Nachbartage (dort keine harte Einheit an Land)? Ab 2 h (aktivitaet-plan-1.0) oder wenn sie hart ist. */
+  V66.draussenBindet = (x) => !!x && x.art === "draussen" && ((x.dauer || 0) >= 120 || !!x.hart_draussen);
   /** eigene-aktivitaet-1.0: Sportarten und RPE (CR-10 nach Foster) → Zone, umgekehrt zu rpe-zonen-1.0 (js/v73.js; eigene Festlegung). Für Rad und Laufen:
    *  1–2 Z1, 3–4 Z2, 5–6 Z3, 7 knapp unter LT2, 8–10 VO2max; Schwimmen: 1–2 Z1, 3–4 Z2, 5–6 Z3, 7–10 CSS-Tempo; andere ohne Zone (zählt nicht in TL ≈). */
   V66.EIGEN_SPORT = ["rad", "lauf", "schwimm", "andere"];                      // V8.4.1: ohne Mobility
@@ -138,6 +159,15 @@
         stufe: st, ablauf: ["Ablauf wie im Enduco-Workout (Bibliothek)"], zweck: "Aus deiner Enduco-Bibliothek eingeplant.", quellen: [], wissen: "vergleich", wid: s.wid }, mehr);
     }
     const X = EXTRA[s.vorlage];
+    if (X && X.draussen && DRAUSSEN_HART[s.zone]) {                    // V9.99.129 aktivitaet-intensitaet-1.0: Tempo, Schwelle, VO2max nach Puls
+      const F = DRAUSSEN_HART[s.zone], T = V66.draussenTeile(s.zone, s.dauer), n = T.filter((t) => t[0] === F.key).length, minuten = { locker: 0, mittel: 0, hart: 0 };
+      for (const [k, m] of T) minuten[V64.DREI[k]] += m;
+      const i0 = T.findIndex((t) => t[0] === F.key), ein = T.slice(0, i0).reduce((x, t) => x + t[1], 0), i1 = T.length - 1 - T.slice().reverse().findIndex((t) => t[0] === F.key), aus = T.slice(i1 + 1).reduce((x, t) => x + t[1], 0);
+      return Object.assign({ id: s.vorlage, sport: X.sport, titel: `${X.titel} ${F.name}`, art: "draussen", draussen: s.vorlage, zone: s.zone, hart_draussen: true, dauer: s.dauer, teile: T, minuten,
+        ablauf: [`${ein} min locker beginnen, bis Z2`, `${n} × ${F.block} min in ${s.zone.toUpperCase()} (${F.gefuehl})${s.vorlage === "langlauf" ? "" : ", am besten bergauf"}, dazwischen ${F.pause} min ganz locker`, `${aus} min locker in Z1 bis Z2`],
+        zweck: `${X.titel} mit ${n} Blöcken nach Puls. Zählt als harte Einheit: ersetzt eine harte ${s.vorlage === "trail" ? "Laufeinheit" : "Radeinheit"} der Woche; am Vortag und am Tag danach keine harte Einheit an Land.`,
+        quellen: ["menz2021", "buchheit2013a"], wissen: "draussen", metrik: "puls", spec: Object.assign({}, s) }, mehr, { metrik: "puls" });
+    }
     if (X && X.draussen) {                                             // V7.7 aktivitaet-plan-1.0: ein Abschnitt in Z1 oder Z2 nach Puls
       const z = s.zone === "z1" ? "z1" : "z2";
       return Object.assign({ id: s.vorlage, sport: X.sport, titel: `${X.titel} ${z.toUpperCase()}`, art: "draussen", draussen: s.vorlage, zone: z, dauer: s.dauer, teile: [[z, s.dauer]],
@@ -302,7 +332,7 @@
       if (!V66.EIGEN_SPORT.includes(s.sport)) return "unbekannte Sportart";
       if (!Number.isInteger(s.rpe) || s.rpe < 1 || s.rpe > 10) return "RPE 1–10";
     }
-    if (EXTRA[s.vorlage] && EXTRA[s.vorlage].draussen && s.zone != null && !["z1", "z2"].includes(s.zone)) return "Intensität Z1 oder Z2";   // V7.7
+    if (EXTRA[s.vorlage] && EXTRA[s.vorlage].draussen && s.zone != null && !V66.draussenZonen(s.vorlage).includes(s.zone)) return "Intensität passt nicht zur Aktivität";   // V7.7, seit V9.99.129 Z1 bis Z5
     if (s.quelle === "eigen" && (s.dauer < B.min || s.dauer > B.max)) return `Dauer ${ZEIT.min(B.min)}–${ZEIT.min(B.max)}`;
     return null;
   };
@@ -618,7 +648,7 @@
   const landTest = (e) => istTest(e) && e.sport !== "schwimm";                 // Rad-/Lauf-Stufentest: Regeln neben harten Einheiten an Land; der CSS-Test (Schwimmen) stört sie nicht
   V66.istTest = istTest;
   /** V9.2.1 umplanen-1.1: bindet der letzte Tag der Woche davor den Montag (harte Einheit an Land, Krafttraining, Aktivität draussen ab 2 h)? */
-  V66.vortagBindet = (L) => Array.isArray(L) && L.some((x) => x && ((hart(x) && (x.sport === "rad" || x.sport === "lauf")) || x.sport === "kraft" || (x.art === "draussen" && (x.dauer || 0) >= 120) || landTest(x)));   // V9.73.0 testumfeld-1.0: auch ein Rad-/Lauf-Test am Sonntag davor (Erholung am Montag)
+  V66.vortagBindet = (L) => Array.isArray(L) && L.some((x) => x && ((hart(x) && (x.sport === "rad" || x.sport === "lauf")) || x.sport === "kraft" || V66.draussenBindet(x) || landTest(x)));   // V9.73.0 testumfeld-1.0: auch ein Rad-/Lauf-Test am Sonntag davor (Erholung am Montag)
   /** V7.6 verfuegbarkeit-1.1: bevorzugte Tage für lange Einheiten (Planeinstellungen «pe-lang») → Liste der Wochentage oder null (keine Wahl). */
   const langTage = (opt, sport) => { const L = opt && opt.lang && opt.lang[sport]; return Array.isArray(L) && L.length ? L : null; };
   const PRIO = (e) => (istTest(e) ? -1 : hart(e) ? 0 : e.art === "lang" ? 1 : e.art === "koppel" ? 3 : 2);   // V9.27: Tests zuerst (sie brauchen den ruhigsten Tag)
@@ -756,7 +786,7 @@
     const ruheOk = (i) => !T[i].ruhetag || !!(V[i] && V[i].min !== 0 && (!V[i].sport || V[i].sport.length));
     // V7.6 kraft-plan-1.1: am Tag nach einem Krafttraining keine harte Einheit an Land; V7.7 aktivitaet-plan-1.0: ebenso am Vortag und am Tag nach
     // einer Aktivität draussen ab 2 h, und am Tag der Aktivität selbst keine andere Einheit des Vorschlags (der Tag gehört ihr)
-    const aktLang = (j) => !!B(j) && B(j).some((x) => x.art === "draussen" && (x.dauer || 0) >= 120);
+    const aktLang = (j) => !!B(j) && B(j).some(V66.draussenBindet);
     const aktTag = (j) => j >= 0 && j < T.length && belegt[j].some((x) => x.art === "draussen");
     const kraftAm = (j) => !!B(j) && B(j).some((x) => x.sport === "kraft");
     // V9.31.0 kraft-last-1.0 (Silas 2.12.: nach Kraft sind die Muskeln mehrere Tage spürbar): nach einer Krafteinheit gelten 48 h «Beine belastet» – der Folgetag und der
@@ -766,7 +796,7 @@
     const kraftNah = (i) => kraftBeine(i - 1, i) || kraftBeine(i - 2, i);
     const KRAFT_GRUND = "Beine nach dem Krafttraining belastet (48 h)";
     const nachKraft = (e, i) => hart(e) && land(e) && (kraftNah(i) || aktLang(i - 1) || aktLang(i + 1));
-    const schonGrund = (i) => (kraftNah(i) ? KRAFT_GRUND : "neben einer langen Aktivität draussen");
+    const schonGrund = (i) => (kraftNah(i) ? KRAFT_GRUND : "neben einer langen oder harten Aktivität draussen");
     const wt = (i) => V66.wtNr(T[i].date), langOk = (e, i) => { const L = e.art === "lang" ? langTage(opt, e.sport) : null; return !L || L.includes(wt(i)); };
     // verfuegbarkeit-1.1: eine lange Einheit verlässt ihren Tag für einen gewählten nur, wenn dort die Sportart geht und Zeit ist – sonst bleibt sie
     const langFrei = (p) => T.some((t, j) => !t.fest && j !== p.von && langOk(p.e, j) && erlaubt(j, p.e.sport) && rest(j) >= p.e.dauer
@@ -1072,7 +1102,7 @@
           VON.set(l, p.von); belegt[p.von].push(l);
           const g = schonGrund(p.von);
           P.hinweise.push(g === KRAFT_GRUND ? `«${p.e.titel}» am ${wtK(T[p.von].date)}: Beine nach dem Krafttraining 48 h belastet – locker statt hart (kraft-last-1.0)`
-            : `«${p.e.titel}» am ${wtK(T[p.von].date)}: neben einer langen Aktivität draussen locker statt hart (aktivitaet-plan-1.0)`);
+            : `«${p.e.titel}» am ${wtK(T[p.von].date)}: neben einer langen oder harten Aktivität draussen locker statt hart (aktivitaet-plan-1.0)`);
           if (k) { if (erlaubt(p.von, "lauf") && rest(p.von) >= k.dauer) belegt[p.von].push(k); else P.weg.push({ titel: k.titel, date: T[p.von].date, grund: "gehört zur langen Ausfahrt", id: k.id, dauer: k.dauer, sport: k.sport, tl: tlVon(k) }); }
           continue;
         }
@@ -2081,7 +2111,8 @@
     if (e.art === "draussen") {                                         // V7.7 aktivitaet-plan-1.0: Last pro Stunde aus den eigenen Aktivitäten derselben Art
       const M = B.draussen || (typeof V66.draussenTL === "function" ? V66.draussenTL() : V66.draussenTL) || {}, tlh = M[e.draussen];
       if (!isNum(tlh)) { out.grund = "ohne eigene Vergleichswerte (mind. drei Aktivitäten dieser Art ab 1 h)"; return out; }
-      out.tl = Math.round((e.dauer / 60) * tlh * (e.zone === "z1" ? 0.8 : 1)); out.vollstaendig = true; out.grund = "aus deinen eigenen Aktivitäten dieser Art";
+      const FH = DRAUSSEN_HART[e.zone], fak = (k) => (FH && k === FH.key ? FH.tl : k === "z1" || k === "pause" ? 0.8 : 1);      // aktivitaet-intensitaet-1.0: harte Minuten zählen mehr (eigene Festlegung)
+      out.tl = Math.round((FH ? e.teile.reduce((x, [k, m]) => x + (m / 60) * fak(k), 0) : (e.dauer / 60) * (e.zone === "z1" ? 0.8 : 1)) * tlh); out.vollstaendig = true; out.grund = "aus deinen eigenen Aktivitäten dieser Art";
       return out;
     }
     let tl = 0, km = 0, offen = 0;

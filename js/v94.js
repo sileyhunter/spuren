@@ -38,6 +38,7 @@
     z3:   { rang: 3,   kurz: "Z3",                  farbe: "z3" },
     z3o:  { rang: 3.5, kurz: "Z3 oben (Sweet Spot)", farbe: "sweet" },
     css:  { rang: 4,   kurz: "Z4",                  farbe: "z4" },
+    z4:   { rang: 4,   kurz: "Z4",                  farbe: "z4" },        // Aktivitäten draussen nach Puls (aktivitaet-intensitaet-1.0)
     vo2:  { rang: 5,   kurz: "Z5",                  farbe: "vo2" },
     test: { rang: 9,   kurz: "Test",                farbe: "neuro" },
   };

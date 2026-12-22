@@ -1944,16 +1944,17 @@ check("enduco-gesichert-1.0: importierte Einträge bleiben, neue Fassung gewinnt
       [(p["date"], p["wid"], p["title"]) for p in _egp] == [("2026-12-01", 14, "Früher"), ("2026-12-22", 11, "Lauf A"), ("2026-12-23", 12, "Lauf B neu"), ("2026-12-24", 15, "Mein Plan")], json.dumps(_egp, ensure_ascii=False))
 # V7.7 aktivitaet-plan-1.0: Python prüft Aktivitäten draussen wie die Seite (V77.pruefen) und spielt sie ein (ältere Fassung nie)
 _AK = {"id": "ak-2026-12-05", "date": "2026-12-05", "art": "skitour", "min": 300, "zone": "z2", "geaendert": "2026-11-18T07:00:00.000Z"}
-_AK_FAELLE = [dict(_AK), dict(_AK, min=305), dict(_AK, min=45), dict(_AK, min=615), dict(_AK, zone="z3"), dict(_AK, art="velo"), dict(_AK, id="ak-2026-12-06"),
+_AK_FAELLE = [dict(_AK), dict(_AK, min=305), dict(_AK, min=45), dict(_AK, min=615), dict(_AK, zone="z6"), dict(_AK, art="velo"), dict(_AK, id="ak-2026-12-06"),
               dict(_AK, date="2026-02-30", id="ak-2026-02-30"), dict(_AK, uhrzeit="07:30"), dict(_AK, uhrzeit="07:31"), dict(_AK, notiz="x" * 301), dict(_AK, geaendert="gestern"),
-              {"id": "ak-2026-12-05", "date": "2026-12-05", "entfernt": True, "geaendert": "2026-11-18T07:00:00Z"}, dict(_AK, entfernt=False), dict(_AK, art="trail", min=60, zone="z1"), dict(_AK, min=True)]
+              {"id": "ak-2026-12-05", "date": "2026-12-05", "entfernt": True, "geaendert": "2026-11-18T07:00:00Z"}, dict(_AK, entfernt=False), dict(_AK, art="trail", min=60, zone="z1"), dict(_AK, min=True),
+              dict(_AK, zone="z3"), dict(_AK, zone="z5"), dict(_AK, art="wandern", zone="z3"), dict(_AK, art="wandern", zone="z4"), dict(_AK, zone=None), dict(_AK, zone=3)]      # V9.99.129 aktivitaet-intensitaet-1.0
 _akj = subprocess.run(["node", "-e", "const V77 = require('./js/v77.js'); const F = JSON.parse(process.argv[1]); console.log(JSON.stringify(F.map((e) => V77.pruefen(e))));",
                        json.dumps(_AK_FAELLE)], cwd=ROOT, capture_output=True, text=True)
 _ak_js = json.loads(_akj.stdout or "[]")
 _ak_py = [merge_daily.aktivitaet_pruefen(e) for e in _AK_FAELLE]
 check("aktivitaet-plan-1.0: Python prüft Aktivitäten draussen wie die Seite (gleiche Entscheide)",
       len(_ak_js) == len(_AK_FAELLE) and [x is None for x in _ak_js] == [x is None for x in _ak_py]
-      == [True, False, False, False, False, False, False, False, True, False, False, False, True, False, True, False], _akj.stderr + str(list(zip(_ak_js, _ak_py))))
+      == [True, False, False, False, False, False, False, False, True, False, False, False, True, False, True, False, True, True, True, False, False, False], _akj.stderr + str(list(zip(_ak_js, _ak_py))))
 _AKD = {"audit": []}
 merge_daily.v5_merge(_AKD, {"aktivitaet_add": [dict(_AK), dict(_AK, date="2026-12-06", id="ak-2026-12-06", min=7)]})
 merge_daily.v5_merge(_AKD, {"aktivitaet_add": [dict(_AK, art="wandern", geaendert="2026-11-17T07:00:00Z")]})          # ältere Fassung: bleibt draussen
