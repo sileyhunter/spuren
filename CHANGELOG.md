@@ -1,5 +1,15 @@
 # Änderungen
 
+## V9.99.138 · 22.12.2026 · Bevor etwas wegfällt, macht eine andere Einheit Platz (tausch-vor-streichen-1.0)
+Rest aus der Plan-Prüfung vom 21.12.2026 (1.4, Punkt 408): FatMax, lockerer Lauf und Schwimmen entfielen, während ein Tag nur für Schwimmen leer blieb.
+- **Tausch vor dem Streichen (`js/v66.js` `platzSchaffen`):** *tausch-vor-streichen-1.0:* ganz am Schluss der Verteilung sucht die Seite für jede Einheit, die sonst entfällt, bis zu zwei andere, die auf einen anderen Tag passen. Es gelten alle Regeln wie beim Verschieben (Zeit, Sportart, höchstens 2 Einheiten am Tag, nie drei Schwimmtage, hart und lang nie zusammen, Kraft, Tests). Dazu: nie mehr harte Tage hintereinander als vorher, mindestens ein ganz freier Tag, nichts bis und mit heute, nichts Eigenes oder Gesperrtes.
+- **Für eine lockere Einheit** weichen nur Lockeres und Schwimmen; für eine harte oder lange auch andere.
+- **Meldung:** «CSS-Wiederholungen» von Do auf Fr verschoben (Platz für «Lauf locker»).
+- **Drei Fehler, die der Streutest fand:** eine gekürzte Einheit bekommt auf einem Tag mit mehr Platz wieder ihre volle Länge; «gekürzt» nennt den Tag, an dem sie wirklich steht (vorher den alten); eine Einheit steht nicht mehr zugleich als «verschoben» und «entfällt» da.
+- **Wirkung (15 000 erfundene Wochen mit knapper Zeit):** 16 % weniger Einheiten entfallen, keine Regel verletzt, keine harte oder lange Einheit verloren.
+- **Gespeicherte Wochen** ändern sich nicht still. Fehlt dort etwas, bietet die Zeile «Entfällt …» «Neu verteilen» an (`V66.VERSIONS.regeln` = `plan-regeln-9.99.138`).
+- **Tests:** `tests/test_tausch_platz.cjs` (neu, 5 Fälle, davon der Fall aus der Prüfung, vorher rot).
+
 ## V9.99.137 · 22.12.2026 · Score in Farbe, Schritte hinter «Details» (score-farbe-1.0)
 Rest des Auftrags `claude/auftrag-score.md` vom 26.11.2026: die Zahl gab es seit V9.99.123, Farbe und Aufteilung fehlten.
 - **Farbe (`js/analyse.js` `AN.scoreStufe`):** *score-farbe-1.0:* grün ab 70 %, gelb 40–69 %, grau darunter. Nie rot, weil ein tiefer Wert kein Fehler ist. Gilt für den Chip auf der Startseite und in der Aktivitätenliste.

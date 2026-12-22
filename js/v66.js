@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.124", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -738,7 +738,8 @@
    * eigenen Tag stand); geht das nicht, bleibt es und die Woche meldet es.
    */
   V66.verteilen = function (tage, verf, opt) {
-    const r = verteilenKern(tage, verf, opt);
+    // V9.99.138 tausch-vor-streichen-1.0: zuerst ohne Platztausch (so entscheidet sich, ob eine Sportart ganz fehlt), dann mit, wenn etwas entfällt
+    const r0 = verteilenKern(tage, verf, Object.assign({}, opt, { ohnePlatz: true })), r = !(opt && opt.ohnePlatz) && r0.protokoll.weg.length ? verteilenKern(tage, verf, opt) : r0;
     /* V9.99.131 wochenwunsch-1.0 (Silas 20.12.2026: «nur donnerstags schwimmen»): Darf eine Sportart nur an bestimmten Tagen stehen und hat sie dort keinen Platz bekommen, weil andere Einheiten schon da waren
        (z. B. «Rad nur am Di», dort steht ein harter Lauf), rechnet die Seite nochmals und setzt zuerst eine Einheit dieser Sportart auf einen ihrer Tage; die anderen weichen nach den üblichen Regeln aus.
        Nur, wenn die Sportart sonst in der ganzen Woche fehlte. */
@@ -746,13 +747,14 @@
     const heute = (opt && opt.heute) || "", fehlt = V66.VF_SPORT.filter((sp) => {
       const da = (L) => (L || []).some((e) => e && e.sport === sp && !istEigen(e) && !istOrtsfest(e) && e.art !== "koppel");
       if (!tage.some((t) => !t.fest && da(t.einheiten)) && !da(((opt && opt.extra) || []).map((x) => x.e))) return false;      // nichts vorgesehen
-      if (r.tage.some((t) => (t.einheiten || []).some((e) => e.sport === sp))) return false;                                   // steht schon
+      if (r0.tage.some((t) => (t.einheiten || []).some((e) => e.sport === sp))) return false;                                  // steht schon
       const V = tage.map((t) => ({ t, v: verf(t.date) }));
       return V.some(({ v }) => v && Array.isArray(v.sport) && !v.sport.includes(sp)) && V.some(({ t, v }) => !t.fest && !t.rennen && t.date >= heute && !(v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.includes(sp)))));
     });
     if (!fehlt.length) return r;
     const r2 = verteilenKern(tage, verf, Object.assign({}, opt, { zuerst: fehlt }));
-    return fehlt.some((sp) => r2.tage.some((t) => (t.einheiten || []).some((e) => e.sport === sp))) ? r2 : r;
+    const hat = (x) => fehlt.some((sp) => x.tage.some((t) => (t.einheiten || []).some((e) => e.sport === sp)));
+    return !hat(r2) ? r : hat(r) && r.protokoll.weg.length < r2.protokoll.weg.length ? r : r2;
   };
   function verteilenKern(tage, verf, opt) {
     opt = opt || {};
@@ -1000,6 +1002,22 @@
       }
       if (best) { best.p.grund = "nur an diesem Tag möglich"; setzen(best.p, best.i, best.n, !!best.p.koppel && erlaubt(best.i, "lauf") && rest(best.i) >= best.n.dauer + best.p.koppel.dauer); L.splice(L.indexOf(best.p), 1); }
     }
+    // tausch-vor-streichen-1.0: eine gekürzte Einheit, die später auf einen Tag mit mehr Platz kommt, bekommt dort wieder ihre volle Länge (die Meldung «gekürzt» fällt weg); sonst zieht die Meldung mit auf
+    // den neuen Tag (vorher stand dort noch der alte). Nicht für lange Einheiten nach einer Pause (die sind mit Absicht kurz). → die Einheit, die an Tag j zu liegen kommt
+    const wiederGanz = (e, alt, j) => {
+      const o = KURZ.get(e); if (!o) return e;
+      const g = P.gekuerzt.find((x) => x.titel === o.titel && x.nach === e.dauer && x.date === T[alt].date && !x.dicht && !x.umbenannt);
+      if (o.art === "lang" || rest(j) < o.dauer || regelGrund(j, o)) { if (g) g.date = T[j].date; return e; }
+      if (g) P.gekuerzt.splice(P.gekuerzt.indexOf(g), 1);
+      VON.set(o, VON.get(e)); if (WEG.has(e)) { WEG.set(o, WEG.get(e)); WEG.delete(e); } VON.delete(e); KURZ.delete(e);
+      return o;
+    };
+    // eine schon gesetzte Einheit weicht ganz: ihre Meldungen «verschoben» und «gekürzt» fallen weg (sonst stünde sie als verschoben und als entfallen da); entfallen ist die ursprüngliche Einheit
+    const zuruecknehmen = (x) => {
+      const w = WEG.get(x), o = KURZ.get(x) || x; if (w) { P.verschoben.splice(P.verschoben.indexOf(w), 1); WEG.delete(x); }
+      if (o !== x) { const g = P.gekuerzt.findIndex((y) => y.titel === o.titel && y.nach === x.dauer && !y.umbenannt); if (g >= 0) P.gekuerzt.splice(g, 1); KURZ.delete(x); }
+      return o;
+    };
     // 1. Runde: jede Einheit bleibt an ihrem Tag, wenn die Sportart dort geht und Zeit da ist (wenn nötig gekürzt)
     const offen = [];
     for (const p of L) {
@@ -1193,8 +1211,9 @@
           }
         });
         if (best) {
-          const { j, x } = best, von = VON.get(x);
-          belegt[j].splice(belegt[j].indexOf(x), 1);
+          const { j } = best, von = VON.get(best.x);
+          belegt[j].splice(belegt[j].indexOf(best.x), 1);
+          const x = zuruecknehmen(best.x);
           const wx = { titel: x.titel, date: T[von].date, grund: `«${p.e.titel}» hatte sonst keinen Platz – höchstens ${V66.TAGESMAX} Einheiten am Tag (tagesregel-2.0)`, id: x.id, dauer: x.dauer, sport: x.sport, tl: tlVon(x) };
           P.weg.push(wx); WEGE.set(wx, { e: x, von });
           setzen(p, j, p.e, !!k && erlaubt(j, "lauf") && rest(j) >= p.e.dauer + k.dauer);
@@ -1226,6 +1245,70 @@
       P.weg.push(wx); WEGE.set(wx, { e: p.e, von: p.von });
       if (k) P.weg.push({ titel: k.titel, date: T[p.von].date, grund: "gehört zur langen Ausfahrt", id: k.id, dauer: k.dauer, sport: k.sport, tl: tlVon(k) });
     }
+    // V9.99.138 tausch-vor-streichen-1.0 (Plan-Prüfung 21.12.2026, 1.4: FatMax, lockerer Lauf und ein Schwimmen entfielen, während ein Tag nur für Schwimmen leer blieb): bevor etwas entfällt, sucht die Seite
+    // eine bis zwei Einheiten des Vorschlags, die auf einen anderen Tag passen und so Platz machen. Jeder Zieltag gilt wie beim Verschieben (Sportart, Zeit, Tagesregel, Kraft, Aktivität draussen, Tests).
+    // Nie: heute und früher (Garmin ist schon gesendet), Eigenes, Festes, Tests, Ausfahrt mit Koppellauf; nie mehr harte Tage hintereinander als vorher, mindestens ein ganz freier Tag bleibt.
+    // Für eine lockere Einheit weichen nur Lockeres und Schwimmen, für eine harte oder lange alles (die Schlüsseltage sollen wegen einer Nebeneinheit nicht wandern).
+    // Zuerst die wichtigste Einheit in voller Länge, sonst gekürzt (bis zur kürzesten Fassung); genommen wird die Woche mit dem besten Wochenwert, je Umzug ein Abzug.
+    P.platz = [];
+    const PLATZ = { zug: 15, minute: 0.4, tiefe: 2 };
+    const platzSchaffen = () => {
+      const offenT = (j) => !T[j].fest && (!opt.heute || T[j].date > opt.heute);
+      const weicht = (x, j) => offenT(j) && VON.has(x) && !(hart(x) && P.zweiHart.length) && !istEigen(x) && !istOrtsfest(x) && !istTest(x) && !x.dicht && x.art !== "koppel" && !(x.art === "lang" && belegt[j].some((y) => y.art === "koppel"));
+      // eine verdichtete Einheit (Tempo-Anteile) steht nie neben einer harten: das darf auch ein Umzug nicht ändern
+      const dichtNah = () => belegt.reduce((n, L, i) => n + (L.some((x) => x.dicht) && [i - 1, i, i + 1].some((m) => nb(m).some(hartLand)) ? 1 : 0), 0);
+      const freie = () => belegt.reduce((n, L) => n + (L.length ? 0 : 1), 0);
+      const fertig = new Set();
+      for (let runde = 0; runde < 8; runde++) {
+        const K = P.weg.filter((x) => WEGE.has(x) && !fertig.has(x)).map((x) => ({ x, e: WEGE.get(x).e, von: WEGE.get(x).von })).filter((k) => !istTest(k.e) && !istEigen(k.e) && k.e.sport !== "kraft")
+          .sort((a, b) => PRIO(a.e) - PRIO(b.e) || b.e.dauer - a.e.dauer || a.von - b.von);
+        if (!K.length) return;
+        const k = K[0], h0 = harteNachbarn(), d0 = dichtNah(), f0 = Math.min(1, freie()); let best = null;
+        const legen = (e, tiefe, zuege) => {
+          const anfang = !zuege.length;
+          for (let j = 0; j < T.length; j++) {
+            const Lj = belegt[j]; if (!offenT(j) || !erlaubt(j, e.sport) || aktTag(j) || nachKraft(e, j) || (!anfang && e.art === "lang" && !langOk(e, j))) continue;
+            const probe = () => {                                        // e am Tag j: ganz, sonst (nur die Einheit, die sonst entfällt) gekürzt
+              if (regelGrund(j, e)) return null;
+              if (rest(j) >= e.dauer) return e;
+              const m = minDauer(e); if (!anfang || rest(j) < m || m >= e.dauer) return null;
+              const n = kuerzer(e, Math.min(e.dauer, rest(j)), opt.o || {}); return n && n.dauer >= m && n.dauer < e.dauer && n.dauer <= rest(j) ? n : null;
+            };
+            const n0 = probe();
+            if (n0) {
+              Lj.push(n0); if (anfang) VON.set(n0, k.von);
+              const Z = zuege.concat([{ e, n: n0, j }]);
+              if (harteNachbarn() <= h0 && freie() >= f0 && dichtNah() <= d0) { const w = wochenWert() - PLATZ.zug * zuege.length - PLATZ.minute * (Z[0].e.dauer - Z[0].n.dauer); if (!best || w > best.w) best = { w, Z }; }
+              if (anfang) VON.delete(n0); Lj.splice(Lj.indexOf(n0), 1);
+              if (n0 === e) continue;                                     // ganz untergebracht: niemand muss weichen
+            }
+            if (!tiefe) continue;
+            for (const x of Lj.slice()) {
+              if (!weicht(x, j) || zuege.some((z) => z.n === x) || (PRIO(k.e) === 2 && (hartLand(x) || x.art === "lang"))) continue;
+              const ix = Lj.indexOf(x); Lj.splice(ix, 1);
+              const n = probe();
+              if (n) { Lj.push(n); if (anfang) VON.set(n, k.von); legen(x, tiefe - 1, zuege.concat([{ e, n, j }])); if (anfang) VON.delete(n); Lj.splice(Lj.indexOf(n), 1); }
+              Lj.splice(ix, 0, x);
+            }
+          }
+        };
+        legen(k.e, PLATZ.tiefe, []);
+        if (!best) { fertig.add(k.x); continue; }
+        const Z = best.Z, wo = new Map(Z.slice(1).map((z) => [z.e, belegt.findIndex((L) => L.includes(z.e))]));
+        for (const [e, i] of wo) belegt[i].splice(belegt[i].indexOf(e), 1);
+        P.weg.splice(P.weg.indexOf(k.x), 1); WEGE.delete(k.x);
+        const G = `Platz für «${k.e.titel}»`;
+        if (Z[0].n !== k.e && ORD.has(k.e)) ORD.set(Z[0].n, ORD.get(k.e));
+        setzen({ e: k.e, von: k.von, grund: Z.length > 1 ? "dort ist jetzt Platz" : "Verfügbarkeit" }, Z[0].j, Z[0].n, false);
+        for (const z of Z.slice(1)) {
+          const x = wiederGanz(z.e, wo.get(z.e), z.j); belegt[z.j].push(x);
+          const r = WEG.get(x), von = VON.get(x);
+          if (r) { if (z.j === von) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(x); } else { r.nach = T[z.j].date; r.grund = G; } }
+          else if (z.j !== von) { const m = { titel: x.titel, von: T[von].date, nach: T[z.j].date, grund: G }; P.verschoben.push(m); WEG.set(x, m); }
+        }
+        P.platz.push({ titel: k.e.titel, date: T[Z[0].j].date, weicht: Z.slice(1).map((z) => ({ titel: z.e.titel, von: T[wo.get(z.e)].date, nach: T[z.j].date })) });
+      }
+    };
     // verfuegbarkeit-1.2: zwei harte Einheiten an Land an Tagen hintereinander – eine davon (zuerst die, die schon verschoben wurde) auf den besten Tag ohne
     // harte Einheit an Land daneben und ohne lange Einheit an Land am selben Tag; geht das für keine der beiden, bleibt es und wird gemeldet
     const hartNebenan = (j, ohne) => [j - 1, j + 1].some((k) => !!B(k) && B(k).some((x) => x !== ohne && hartLand(x)));
@@ -1315,7 +1398,7 @@
         break;
       }
       belegt[best.i].splice(belegt[best.i].indexOf(best.e), 1);
-      belegt[best.j].push(best.e);
+      best.e = wiederGanz(best.e, best.i, best.j); belegt[best.j].push(best.e);
       const grund = "nicht zwei harte Tage hintereinander", r = WEG.get(best.e);
       if (r) { if (best.j === best.von) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(best.e); } else { r.nach = T[best.j].date; r.grund = grund; } }
       else if (best.j !== best.von) { const n = { titel: best.e.titel, von: T[best.von].date, nach: T[best.j].date, grund }; P.verschoben.push(n); WEG.set(best.e, n); }
@@ -1327,10 +1410,10 @@
       belegt[i].splice(belegt[i].indexOf(e), 1);
       const jetzt = score(p, i), j = waehle(p, (k) => erlaubt(k, e.sport) && !aktTag(k) && rest(k) >= e.dauer && !regelGrund(k, e), true);
       if (j != null && j !== i && score(p, j) > jetzt + 20) {
-        belegt[j].push(e);
-        const r = WEG.get(e);
-        if (r) { if (j === p.von) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(e); } else r.nach = T[j].date; }
-        else if (j !== p.von) { const n = { titel: e.titel, von: T[p.von].date, nach: T[j].date }; P.verschoben.push(n); WEG.set(e, n); }
+        const x = wiederGanz(e, i, j); belegt[j].push(x);
+        const r = WEG.get(x);
+        if (r) { if (j === p.von) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(x); } else r.nach = T[j].date; }
+        else if (j !== p.von) { const n = { titel: x.titel, von: T[p.von].date, nach: T[j].date }; P.verschoben.push(n); WEG.set(x, n); }
       } else belegt[i].push(e);
     }
     // V9.78.0 wetter-plan-1.0 (Silas 6.12.2026: «das mit dem Wetter kann ja auch fürs Laufen gut sein – wenn ich im Winter ohnehin Rolle fahre, bevorzuge ich schönes Wetter beim Laufen»):
@@ -1500,14 +1583,17 @@
           }
           // 4. zuletzt weglassen
           belegt[i].splice(belegt[i].indexOf(h), 1);
-          const wx = { titel: h.titel, date: T[i].date, grund: `${HARTLANG_GRUND} – für «${l.titel}» kein anderer Tag (hartlang-nie-1.0)`, id: h.id, dauer: h.dauer, sport: h.sport, tl: tlVon(h) };
-          P.weg.push(wx); WEGE.set(wx, { e: h, von: VON.get(h) });
+          const vonH = VON.get(h), h0 = zuruecknehmen(h);
+          const wx = { titel: h0.titel, date: T[i].date, grund: `${HARTLANG_GRUND} – für «${l.titel}» kein anderer Tag (hartlang-nie-1.0)`, id: h0.id, dauer: h0.dauer, sport: h0.sport, tl: tlVon(h0) };
+          P.weg.push(wx); WEGE.set(wx, { e: h0, von: vonH });
           continue;
         }
         P.hinweise.push(`${TAG_LANG[V66.wtNr(T[i].date) - 1]}: «${h.titel}» und «${l.titel}» – ${HARTLANG_GRUND}; beide stehen fest oder sind von dir gesetzt, die Seite ändert sie nicht`);
         break;
       }
     }
+    // tausch-vor-streichen-1.0: ganz am Schluss (nach dem Trennen harter Tage und von hart und lang) – sonst nähme eine lockere Einheit den Platz, den eine harte oder lange noch braucht
+    if (!opt.ohnePlatz) platzSchaffen();
     // V9.73.0 testumfeld-1.0 – der Check: was um einen Rad-/Lauf-Test nicht ruhig ist und nicht geändert werden konnte (eigene oder feste Einheit, vergangener Tag, Woche davor oder
     // kein anderer Tag), wird gemeldet – nie still. Jede Meldung beginnt mit «Testumfeld:» (der Bericht zeigt sie).
     T.forEach((t, k) => belegt[k].filter(landTest).forEach((test) => {
@@ -1537,6 +1623,9 @@
       const LT = e.art === "lang" && !T[i].fest ? langTage(opt, e.sport) : null;
       if (LT && !LT.includes(wt(i))) P.hinweise.push(`«${e.titel}» am ${wtK(T[i].date)} statt an deinem Tag für lange Einheiten (${LT.map((n) => TAGW[n - 1]).join(", ")}): dort ist kein Platz (Zeit oder Sportart laut Verfügbarkeit, andere Einheiten am Tag)`);
     }
+    // tausch-vor-streichen-1.0: «gekürzt» nennt immer den Tag, an dem die Einheit am Schluss steht (auch nach einem Tausch oder Wetter-Umzug)
+    T.forEach((t, i) => { if (t.fest) return; for (const e of belegt[i]) { const o = KURZ.get(e); if (!o) continue;
+      const g = P.gekuerzt.filter((x) => x.titel === o.titel && x.nach === e.dauer && !x.umbenannt); if (g.length === 1) g[0].date = t.date; } });
     // V9.27 anpassen-grenzen-1.0: Güte dieses Wochenplans (Summe der Tageswerte aller verteilten Einheiten ohne Abweichung; Einheiten, die entfallen, und harte Tage
     // hintereinander zählen stark ab) – die Reihenfolge der Vorschläge bei «Anpassen» (der beste zuerst)
     { let bew = 0;
