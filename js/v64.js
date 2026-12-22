@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { trittfrequenz: "trittfrequenz-1.0", vo2lang: "vo2max-lang-1.0", schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   /** V9.99.123 schwimmzonen-quelle-1.0: Tempo-Band der Zone i (0 = Z1 … 4 = Z5) aus der einen Quelle SW.cssZonen, «m:ss–m:ss»; null ohne gültigen CSS. */
   const swBand = (css_s, i) => { try { const S = typeof module === "object" && module.exports ? require("./schwimmen.js") : (typeof window !== "undefined" ? window.SW : null), Z = S && isNum(css_s) ? S.cssZonen(css_s) : null; return Z ? `${mmss(Z[i].bis)}–${mmss(Z[i].von)}` : null; } catch (e) { return null; } };
@@ -317,6 +317,18 @@
       form(o) { const d = Math.max(60, o.d || 105), n = Math.max(1, Math.min(3, Math.floor((d - 15 + 10) / 42))); return { n, rest: Math.max(0, d - 15 - n * 32 - (n - 1) * 10) }; },
       teile(o) { const f = this.form(o); return [["z1", 5], ["fatmax", 5]].concat(f.rest > 0 ? [["z2", f.rest]] : [], wdh(f.n, [["fatmax", 12], ["z3", 10], ["z3o", 10]], [["z2", 10]]), [["z1", 5]]); },
       ablauf(o) { const f = this.form(o); return ["5 min einrollen, 5 min FatMax" + (f.rest > 0 ? `, ${f.rest} min Z2` : ""), `${f.n} × (12 min FatMax, 10 min Tempo, 10 min Sweet Spot)${f.n > 1 ? ", 10 min Z2 dazwischen" : ""}`, "Trittfrequenz 90–110", "5 min ausrollen"]; } },
+    /* V9.99.135 trittfrequenz-1.0 (Silas 20.12.2026: Trittfrequenz-Einheiten wie bei enduco): ein Abschnitt trägt die Trittfrequenz als drittes Feld [Art, Minuten, { tf: [von, bis] }]; alles andere (Zone, Last,
+       Profil) rechnet wie bisher. Die Wochenplanung wählt beide nicht von selbst: Die Übersicht von Hansen & Rønnestad (2017) findet keinen klaren Vorteil. Trittfrequenzen, Blocklängen und Mengen sind eigene Festlegungen. */
+    rad_tf_wechsel: { sport: "rad", titel: "Trittfrequenz-Wechsel", art: "locker", wissen: "intervalle", quellen: ["mater2021", "hansen2017"],
+      zweck: "Grundlage mit Abwechslung: rund treten bei hoher Trittfrequenz, ohne dass die Einheit härter wird. Dass das schneller macht, ist nicht belegt; der Gewinn ist das Gefühl für den Tritt.",
+      form: (o) => { const U = o.d - 15, n = Math.max(3, Math.min(8, Math.floor((U + 5) / 10))); return { n, vorne: 5 + Math.max(0, U - n * 5 - (n - 1) * 5) }; },
+      teile(o) { const f = this.form(o); return [["z1", 5], ["z2", f.vorne]].concat(wdh(f.n, [["z2", 5, { tf: [100, 110] }]], [["z2", 5]]), [["z1", 5]]); },
+      ablauf(o) { const f = this.form(o); return [`5 min einrollen, ${f.vorne} min Z2`, `${f.n} × 5 min Trittfrequenz 100–110, dazwischen 5 min wie gewohnt`, "gleiche Leistung in beiden Teilen, leichter Gang; hüpfst du im Sattel, etwas langsamer treten", "5 min locker ausfahren"]; } },
+    rad_berg: { sport: "rad", titel: "Berg-Intervalle", art: "schluessel", dyn: true, wissen: "intervalle", quellen: ["hansen2017", "kristoffersen2014"],
+      zweck: "Sweet Spot mit tiefer Trittfrequenz, wie an einem steilen Pass: den Druck auf dem Pedal üben. Ein klarer Vorteil gegenüber der gewohnten Trittfrequenz ist nicht belegt.",
+      form: (o) => { const d = Math.max(50, o.d || 75), n = Math.max(2, Math.min(6, Math.floor((d - 25 + 4) / 12))); return { n, rest: Math.max(0, d - 20 - n * 8 - (n - 1) * 4) }; },
+      teile(o) { const f = this.form(o); return [["z1", 5], ["z2", 10]].concat(wdh(f.n, [["z3o", 8, { tf: [55, 65] }]], [["z1", 4]]), f.rest > 0 ? [["z2", f.rest]] : [], [["z1", 5]]); },
+      ablauf(o) { const f = this.form(o); return ["15 min einfahren (Z1–Z2)", `${f.n} × 8 min knapp unter LT2, Trittfrequenz 55–65, 4 min locker dazwischen`, "schwerer Gang, sitzen bleiben, Oberkörper ruhig; am besten bergauf", "zwickt das Knie: Trittfrequenz erhöhen oder abbrechen", f.rest > 0 ? `${f.rest} min Z2, 5 min ausfahren` : "5 min ausfahren"]; } },
     /* V8.4 abwechslung-1.0: gleicher Reiz in anderer Form (Familien in V64.FAMILIEN; die erste Form ist die Vergleichseinheit) */
     rad_vo2_4x5: { sport: "rad", titel: "VO2max 4 × 5 min", art: "schluessel", wissen: "intervalle", quellen: ["roennestad2015", "buchheit2013a"],
       zweck: "Gleicher Reiz wie 30/15 in langen Stücken: Zeit nahe der maximalen Sauerstoffaufnahme. Diese Form war in der Studie zu 30/15 die Vergleichsgruppe.",
@@ -353,6 +365,12 @@
       serien: (o) => (o.kurz ? 1 : 2),
       teile(o) { const n = this.serien(o); return mitAus([["z1", 5], ["z2", 10]].concat(wdh(n, wdh(12, [["vo2", 0.5], ["pause", 0.5]]), [["z1", 4]])), n === 2 ? 50 : 35); },
       ablauf(o) { return ["15 min einlaufen", `${this.serien(o)} Serie${this.serien(o) > 1 ? "n" : ""} à 12 × 30 s schnell / 30 s Trab${this.serien(o) > 1 ? ", 4 min Trab zwischen den Serien" : ""}`, "schnell = etwa das Tempo, das du 6 min halten könntest", "auslaufen"]; } },
+    /* V9.99.135 vo2max-lang-1.0: lange Intervalle; bei 2, 4 und 6 min erreichten Läufer ähnlich hohe Spitzen, als günstig gelten 3 bis 5 min (Seiler & Sjursen 2004) – darum 5 min, nicht länger */
+    lauf_vo2_4x5: { sport: "lauf", titel: "VO2max 4 × 5 min", art: "schluessel", wissen: "intervalle", quellen: ["seiler2004", "buchheit2013a"],
+      zweck: "Lange VO2max-Intervalle: weniger Starts, dafür länger am Stück nahe der maximalen Sauerstoffaufnahme. 5 min sind das obere Ende der Dauer, die sich bei gut trainierten Läufern bewährt hat.",
+      wdh: (o) => (o.kurz ? 2 : 4),
+      teile(o) { const n = this.wdh(o); return mitAus([["z1", 5], ["z2", 10]].concat(wdh(n, [["vo2", 5]], [["z1", 3]])), n === 4 ? 55 : 35); },
+      ablauf(o) { return ["15 min einlaufen", `${this.wdh(o)} × 5 min hart, 3 min Trab dazwischen`, "etwas ruhiger beginnen als bei 4 × 4 min: Das Tempo muss 5 min halten, die letzte Wiederholung gleich schnell wie die erste", "auslaufen"]; } },
     lauf_tempo_2x15: { sport: "lauf", titel: "Tempo 2 × 15 min", art: "schluessel", wissen: "modelle", quellen: ["stoeggl2015", "seiler2010"],
       zweck: "Gleicher Reiz wie 3 × 10 min in längeren Stücken: zügiges Laufen gleichmässig halten (Begründung, keine Studie).",
       wdh: (o) => (o.kurz ? 1 : 2),
@@ -433,7 +451,7 @@
   V64.INTENSITAET_STANDARD = { schwimm: "alles", rad: "alles", lauf: "alles" };
   V64.STUFE_BAUSTEIN = { rad_vo2: "alles", lauf_vo2: "alles", rad_schwelle: "schwelle", rad_laktat: "schwelle", rad_tempo: "schwelle",
     lauf_tempo: "schwelle", lauf_laktat: "schwelle", schwimm_css: "schwelle", rad_sweet: "schwelle", rad_sweet_int: "schwelle", lauf_sweet: "schwelle",
-    lauf_gleichmaessig: "schwelle", lauf_tempo_2x: "schwelle", lauf_tempo_3x: "schwelle", lauf_trio: "schwelle", rad_ueberunter: "schwelle", lauf_vo2_tempo: "alles", lauf_sweet_vo2: "alles",
+    lauf_gleichmaessig: "schwelle", lauf_tempo_2x: "schwelle", lauf_tempo_3x: "schwelle", lauf_trio: "schwelle", rad_ueberunter: "schwelle", rad_berg: "schwelle", lauf_vo2_tempo: "alles", lauf_sweet_vo2: "alles",
     schwimm_tempo_atmung: "schwelle", schwimm_tempo_flossen: "schwelle", schwimm_tempo_int: "schwelle",                                                      // V9.99.126 schwimmeinheit-1.5
     schwimm_hit: "alles", schwimm_hit_flossen: "alles", schwimm_kraft_power: "alles", schwimm_vo2_int: "alles" };
   /** Ersatz derselben Sportart, wenn ein Baustein über der gewählten Stufe liegt. */
@@ -441,26 +459,27 @@
     rad_schwelle: { locker: "rad_locker" }, rad_laktat: { locker: "rad_locker" }, rad_tempo: { locker: "rad_locker" },
     lauf_tempo: { locker: "lauf_locker" }, lauf_laktat: { locker: "lauf_locker" }, schwimm_css: { locker: "schwimm_locker" },
     rad_sweet: { locker: "rad_locker" }, rad_sweet_int: { locker: "rad_locker" }, lauf_sweet: { locker: "lauf_locker" },
-    lauf_gleichmaessig: { locker: "lauf_locker" }, lauf_tempo_2x: { locker: "lauf_locker" }, lauf_tempo_3x: { locker: "lauf_locker" }, lauf_trio: { locker: "lauf_locker" }, rad_ueberunter: { locker: "rad_locker" },
+    lauf_gleichmaessig: { locker: "lauf_locker" }, lauf_tempo_2x: { locker: "lauf_locker" }, lauf_tempo_3x: { locker: "lauf_locker" }, lauf_trio: { locker: "lauf_locker" }, rad_ueberunter: { locker: "rad_locker" }, rad_berg: { locker: "rad_locker" },
     lauf_vo2_tempo: { schwelle: "lauf_trio", locker: "lauf_locker" }, lauf_sweet_vo2: { schwelle: "lauf_sweet", locker: "lauf_locker" },
     schwimm_tempo_atmung: { locker: "schwimm_locker" }, schwimm_tempo_flossen: { locker: "schwimm_locker" }, schwimm_tempo_int: { locker: "schwimm_locker" },    // V9.99.126
     schwimm_hit: { schwelle: "schwimm_tempo_int", locker: "schwimm_locker" }, schwimm_hit_flossen: { schwelle: "schwimm_tempo_flossen", locker: "schwimm_locker" },
     schwimm_kraft_power: { schwelle: "schwimm_tempo_atmung", locker: "schwimm_locker" }, schwimm_vo2_int: { schwelle: "schwimm_tempo_int", locker: "schwimm_locker" } };
   /* ---------------- Abwechslung (abwechslung-1.0, V8.4) ---------------- */
   /** Familien desselben Reizes: die erste Form ist die Vergleichseinheit, die anderen sind Varianten mit ähnlicher Zeit im selben Bereich. */
-  V64.FAMILIEN = { rad_vo2: ["rad_vo2", "rad_vo2_4x5", "rad_vo2_4020"], lauf_vo2: ["lauf_vo2", "lauf_vo2_5x3", "lauf_vo2_3030"],
+  V64.FAMILIEN = { rad_vo2: ["rad_vo2", "rad_vo2_4x5", "rad_vo2_4020"], lauf_vo2: ["lauf_vo2", "lauf_vo2_5x3", "lauf_vo2_3030", "lauf_vo2_4x5"],
     rad_schwelle: ["rad_schwelle", "rad_schwelle_4x10", "rad_schwelle_3x12"], rad_tempo: ["rad_tempo", "rad_tempo_3x15"],
     lauf_tempo: ["lauf_tempo", "lauf_tempo_2x15", "lauf_tempo_4x8"], schwimm_css: ["schwimm_css", "schwimm_css_200", "schwimm_css_300"] };
   /** Schwelle mit Laktat (norwegisch) bleibt bewusst gleich: dieselbe Einheit mit Laktat ist selbst ein Vergleich. */
   V64.FORM_START = "2026-01-05";
+  V64.FORM_VIERTE_AB = "2027-01-04";                                 // V9.99.135: erste Woche, in der die vierte Form einer Familie mitläuft – schon geplante und gesendete Wochen davor bleiben, wie sie sind
   V64.familieVon = (id) => Object.keys(V64.FAMILIEN).find((f) => V64.FAMILIEN[f].includes(id)) || null;
   /** Form einer Schlüsseleinheit in der Woche ab montag: Woche 0, 3, 6 … (ab V64.FORM_START) die Vergleichseinheit, dazwischen die Varianten
-   *  der Reihe nach (eigene Festlegung). → { id, nr, n, vergleich, familie } */
+   *  der Reihe nach (eigene Festlegung); mit vier Formen (V9.99.135) laufen die drei Varianten über die Wochen weiter. → { id, nr, n, vergleich, familie } */
   V64.formFuer = function (id, woche) {
-    const f = V64.familieVon(id), F = f ? V64.FAMILIEN[f] : null;
+    const f = V64.familieVon(id), F0 = f ? V64.FAMILIEN[f] : null, F = F0 && montag(woche) < V64.FORM_VIERTE_AB ? F0.slice(0, 3) : F0;
     if (!F || F.length < 2) return { id, nr: 0, n: 1, vergleich: false, familie: f };
-    const k = Math.round((T(montag(woche)) - T(V64.FORM_START)) / 6048e5), slot = ((k % 3) + 3) % 3;
-    const nr = slot === 0 ? 0 : 1 + ((slot - 1) % (F.length - 1));
+    const k = Math.round((T(montag(woche)) - T(V64.FORM_START)) / 6048e5), slot = ((k % 3) + 3) % 3, lauf = F.length > 3 ? 2 * Math.floor(k / 3) : 0;      // bis drei Formen wie bisher
+    const nr = slot === 0 ? 0 : 1 + ((lauf + slot - 1) % (F.length - 1));
     return { id: F[nr], nr, n: F.length, vergleich: nr === 0, familie: f };
   };
   /* ---------------- Rotation der Grundlage (grundlage-rotation-1.0, V9.99.118) ----------------

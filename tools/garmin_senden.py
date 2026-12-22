@@ -184,8 +184,14 @@ def workout_pruefen(w):
             return "Text eines Schritts zu lang"
         if schwimm:
             return schwimm_schritt(x, faktor)
-        if set(x) - {"type", "stepOrder", "stepType", "description", "endCondition", "endConditionValue", "targetType", "targetValueOne", "targetValueTwo"}:
+        neben = {"secondaryTargetType", "secondaryTargetValueOne", "secondaryTargetValueTwo"}
+        if set(x) - neben - {"type", "stepOrder", "stepType", "description", "endCondition", "endConditionValue", "targetType", "targetValueOne", "targetValueTwo"}:
             return "Schritt mit unbekannten Feldern"
+        if set(x) & neben:                                             # V9.99.135 trittfrequenz-1.0: Trittfrequenz als Nebenziel, nur am Rad neben einem Watt-Ziel (wie in den enduco-Workouts)
+            b, c = x.get("secondaryTargetValueOne"), x.get("secondaryTargetValueTwo")
+            if not rad or x.get("secondaryTargetType") != KADENZ or not _num(b) or not _num(c) or not 40 <= b <= c <= 130 \
+                    or (x.get("targetType") or {}).get("workoutTargetTypeKey") != "power.between":
+                return "Nebenziel Trittfrequenz ungültig"
         t = x.get("stepType") or {}
         if SCHRITT_TYP.get(t.get("stepTypeId")) != t.get("stepTypeKey"):
             return "Schrittart ungültig"
@@ -638,7 +644,8 @@ def _flach(steps, k=1):
             out.append(("schritt", (s.get("stepType") or {}).get("stepTypeKey"), (s.get("endCondition") or {}).get("conditionTypeKey"),
                         s.get("endConditionValue"), _ziel_key(s.get("targetType")), s.get("targetValueOne"), s.get("targetValueTwo"),
                         _text(s.get("description")), (s.get("strokeType") or {}).get("strokeTypeKey"), (s.get("equipmentType") or {}).get("equipmentTypeKey"),
-                        _ziel_key(s.get("secondaryTargetType")), s.get("secondaryTargetValueOne")))
+                        _ziel_key(s.get("secondaryTargetType")), s.get("secondaryTargetValueOne"),
+                        s.get("secondaryTargetValueTwo") if _ziel_key(s.get("secondaryTargetType")) == "cadence" else None))      # trittfrequenz-1.0: auch die Obergrenze vergleichen
     return out
 
 
@@ -733,6 +740,10 @@ def rueck(soll, ist):
             ab.append(f"Schritt {i}: Hilfsmittel {b[9]} statt {a[9]}")
         if a[10] != b[10]:
             ab.append(f"Schritt {i}: Nebenziel {b[10]} statt {a[10]}")
+        elif a[10] == "cadence":                                    # trittfrequenz-1.0: beide Grenzen, die Reihenfolge ist gleichgültig
+            x, y = sorted((a[11], a[12])), [v for v in (b[11], b[12]) if _num(v)]
+            if len(y) != 2 or any(abs(p - q) > 1 for p, q in zip(x, sorted(y))):
+                ab.append(f"Schritt {i}: Trittfrequenz {y} statt {x}")
         elif a[10] and (not _num(b[11]) or abs(b[11] - a[11]) > max(0.001, abs(a[11]) * 0.005)):
             ab.append(f"Schritt {i}: CSS-Abstand {b[11]} statt {a[11]}")
     return ab

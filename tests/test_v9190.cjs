@@ -16,7 +16,7 @@ const min = (e, k) => e.teile.filter((t) => t[0] === k).reduce((s, t) => s + t[1
 test("Namen wie in enduco, je Sportart und Unterstufe; Dauerfassungen zu einer Vorlage mit Bereich zusammengefasst", () => {
   const titel = (sp, stufe) => V94.stufen(V66.vorlagen(sp)).find((s) => s.k === stufe).vorlagen.map((v) => v.titel);
   assert.deepEqual(titel("rad", "fatmax"), ["FatMax", "FatMax Intervalle", "FatMax Pyramide"]);
-  assert.deepEqual(titel("rad", "sweet"), ["Sweet Spot gleichmässig", "Sweet Spot Intervalle"]);
+  assert.deepEqual(titel("rad", "sweet"), ["Sweet Spot gleichmässig", "Sweet Spot Intervalle", "Berg-Intervalle"]);
   assert.deepEqual(titel("lauf", "fatmax"), ["FatMax", "FatMax Intervalle"]);
   assert.deepEqual(titel("lauf", "sweet"), ["Sweet Spot"]);
   for (const sp of Object.keys(NEU)) for (const id of NEU[sp]) {
@@ -71,6 +71,6 @@ test("Verdrahtung: Dateilisten, Service-Worker-Version, Demo, Lauf-Unterstufen i
 
 test("Keine echten Werte: die neuen Vorlagen enthalten keine festen Watt-, Puls- oder Pace-Zahlen", () => {
   const src = R("js/v64.js"), a = src.indexOf("V9.18.0 intensitaet-stufen-1.0: FatMax"), b = src.indexOf("V8.4 abwechslung-1.0: gleicher Reiz");
-  assert.ok(a > 0 && b > a); const teil = src.slice(a, b);
+  assert.ok(a > 0 && b > a); const teil = src.slice(a, b).replace(/Trittfrequenz \d{2,3}–\d{2,3}/g, "");      // V9.99.135: Umdrehungen pro Minute sind keine Zonenwerte
   assert.ok(!/\b\d{3}\s*[–-]\s*\d{3}\b/.test(teil) && !/\d+:\d{2}\s*\/\s*km/.test(teil) && !/\b\d{3}\s*W\b/.test(teil));
 });

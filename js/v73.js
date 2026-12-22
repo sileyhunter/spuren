@@ -53,6 +53,8 @@
     serien: "Mehrere Serien mit lockeren Minuten dazwischen. In der Pause zwischen den Serien wirklich locker bleiben, damit jede Serie gleich gut gelingt.",
     laktat: "Laktat nach der 2. und 4. Wiederholung messen: liegt der Wert über deinem Wert an der LT2 aus dem Stufentest, die nächste Wiederholung etwas leichter (eigene Regel).",
     aktivierung: "Kurz zügig, um wach zu werden – nicht um zu ermüden. Danach wieder ganz locker.",
+    trittfrequenz: "Gleiche Leistung, aber mit leichterem Gang und schnellerem Tritt. Ruhig im Sattel bleiben; hüpfst du, etwas langsamer treten. Der Puls darf dabei etwas steigen.",
+    berg: "Knapp unter der Schwelle mit schwerem Gang, wie an einem steilen Pass. Sitzen bleiben, Oberkörper ruhig. Zwickt das Knie, die Trittfrequenz erhöhen oder abbrechen.",
     technik: "Technikübungen langsam und sauber, mit Pausen am Beckenrand. Lieber eine Bahn weniger als unsauber schwimmen.",
   };
 
@@ -63,7 +65,7 @@
   function gleich(a, b) {
     if (!a || !b || a.typ !== b.typ) return false;
     if (a.typ === "s") return a.key === b.key && a.s === b.s && a.m === b.m && (a.text || "") === (b.text || "") && (a.uebung || "") === (b.uebung || "")
-      && (a.zone || "") === (b.zone || "") && (a.ziel || "") === (b.ziel || "") && (a.art || "") === (b.art || "");
+      && (a.zone || "") === (b.zone || "") && (a.ziel || "") === (b.ziel || "") && (a.art || "") === (b.art || "") && (a.kad || "") === (b.kad || "");
     return a.wdh === b.wdh && !!a.ohneLetzte === !!b.ohneLetzte && a.schritte.length === b.schritte.length && a.schritte.every((x, i) => gleich(x, b.schritte[i]));
   }
   /** Wiederholungen finden: je Stelle das Muster (1–4 Glieder) mit der grössten Abdeckung, mindestens zweimal; fehlt der letzten Wiederholung nur
@@ -104,6 +106,7 @@
   function blockName(b, e) {
     const id = e.id || e.vorlage || "", k = hauptKey(b);
     if (hatBlock(b)) return "Serien";
+    if (b.schritte.some((x) => x.kad)) return k === "z3o" ? "Berg-Intervalle" : "Trittfrequenz-Wechsel";
     if (/fatmax/.test(id)) return /pyr/.test(id) ? "FatMax mit Tempo" : "FatMax-Blöcke";
     if (/sweet/.test(id) && k === "z3o") return "Sweet-Spot-Blöcke";
     if (k === "vo2") {
@@ -120,6 +123,7 @@
     const id = e.id || e.vorlage || "", k = hauptKey(b);
     if (hatBlock(b)) return V73.BLOCK_TEXT.serien;
     if (id === "aktivierung") return V73.BLOCK_TEXT.aktivierung;
+    if (b.schritte.some((x) => x.kad)) return k === "z3o" ? V73.BLOCK_TEXT.berg : V73.BLOCK_TEXT.trittfrequenz;
     if (/fatmax/.test(id)) return V73.BLOCK_TEXT.fatmax;
     const t = V73.BLOCK_TEXT[k] || null;
     return /laktat/.test(id) && t ? `${t} ${V73.BLOCK_TEXT.laktat}` : t;
@@ -172,10 +176,10 @@
       });
     }
     const flach = [];
-    for (const [k, m] of e.teile) {
+    for (const [k, m, w] of e.teile) {
       if (!isNum(m) || m <= 0) continue;
-      const s = Math.round(m * 60), l = flach[flach.length - 1];
-      if (l && l.key === k) l.s += s; else flach.push({ typ: "s", key: k, s });
+      const s = Math.round(m * 60), l = flach[flach.length - 1], kad = w && Array.isArray(w.tf) ? `${w.tf[0]}–${w.tf[1]} rpm` : null;      // trittfrequenz-1.0
+      if (l && l.key === k && (l.kad || null) === kad) l.s += s; else flach.push(kad ? { typ: "s", key: k, s, kad } : { typ: "s", key: k, s });
     }
     const baum = V73.rampen(V73.gruppieren(V73.gruppieren(flach)), e.sport);
     const istArbeit = (n) => n.typ === "b" || ARBEIT.has(n.key);
@@ -183,8 +187,11 @@
     let letzte = -1; for (let i = baum.length - 1; i >= 0; i--) if (istArbeit(baum[i])) { letzte = i; break; }
     const annotBlock = (b) => {
       b.name = blockName(b, e); b.beschreibung = blockText(b, e);
+      const tfB = b.schritte.some((x) => x.kad);                              // trittfrequenz-1.0: der Teil ohne Vorgabe ist die Erholung
       for (const c of b.schritte) {
         if (c.typ === "b") { annotBlock(c); continue; }
+        if (tfB && c.key === "z2") { c.art = c.kad ? "belastung" : "erholung"; c.text = c.kad ? "Gleiche Leistung, leichter Gang" : "Trittfrequenz wie gewohnt"; continue; }
+        if (c.kad) { c.art = "belastung"; c.text = "Schwerer Gang, sitzen bleiben; zwickt das Knie, schneller treten"; continue; }
         c.art = c.key === "test" ? "test" : ARBEIT.has(c.key) ? "belastung" : istRuhe(c) || (c.key === "z2" && /fatmax/.test(e.id || e.vorlage || "")) ? "erholung" : "belastung";
         c.text = stepText(c, e, c.art, false);
       }

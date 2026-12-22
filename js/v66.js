@@ -100,8 +100,9 @@
     rad_sweet: ["sweet", 45, 150, 60], rad_sweet_int: ["sweet", 65, 150, 75], lauf_fatmax: ["fatmax", 30, 150, 60], lauf_fatmax_int: ["fatmax", 45, 150, 75], lauf_sweet: ["sweet", 50, 100, 60],
     lauf_gleichmaessig: ["tempo", 40, 120, 60], lauf_tempo_2x: ["tempo", 50, 100, 55], lauf_tempo_3x: ["tempo", 60, 110, 65], lauf_trio: ["tempo", 50, 90, 60], rad_ueberunter: ["tempo", 60, 180, 105],   // V9.22.0 vorlagen-enduco-2.0
     lauf_vo2_tempo: ["vo2max", 76, 110, 88], lauf_sweet_vo2: ["vo2max", 65, 120, 85],
+    rad_berg: ["sweet", 50, 120, 75],                                                                      // V9.99.135 trittfrequenz-1.0
     rad_z1: ["z1", 30, 120, 60], lauf_z1: ["z1", 30, 60, 45],                                              // V9.61.0 z1-stufe-1.0
-    rad_locker: ["grundlage", 30, 300, 60], rad_lang: ["lang", 90, 360, 180], rad_lang_rt: ["renntempo", 120, 360, 180],
+    rad_locker: ["grundlage", 30, 300, 60], rad_lang: ["lang", 90, 360, 180], rad_lang_rt: ["renntempo", 120, 360, 180], rad_tf_wechsel: ["grundlage", 45, 180, 75],
     rad_tempo: ["tempo"], rad_schwelle: ["schwelle"], rad_laktat: ["schwelle"], rad_vo2: ["vo2max"], aktivierung: ["aktivierung"], test_rad: ["test"],
     lauf_locker: ["grundlage", 20, 120, 45], lauf_lang: ["lang", 60, 210, 90], lauf_lang_rt: ["renntempo", 75, 210, 100], lauf_tempo: ["tempo"],
     lauf_laktat: ["schwelle"], lauf_vo2: ["vo2max"], lauf_koppel: ["koppel", 10, 60, 20], test_lauf: ["test"],
@@ -115,7 +116,7 @@
     eigen: ["eigen", 10, 600, 60],                                                  // V7.10 eigene-aktivitaet-1.0
     // V8.4 abwechslung-1.0: gleicher Reiz in anderer Form (V64.FAMILIEN)
     rad_vo2_4x5: ["vo2max"], rad_vo2_4020: ["vo2max"], rad_schwelle_4x10: ["schwelle"], rad_schwelle_3x12: ["schwelle"], rad_tempo_3x15: ["tempo"],
-    lauf_vo2_5x3: ["vo2max"], lauf_vo2_3030: ["vo2max"], lauf_tempo_2x15: ["tempo"], lauf_tempo_4x8: ["tempo"], schwimm_css_200: ["schwelle"], schwimm_css_300: ["schwelle"],
+    lauf_vo2_5x3: ["vo2max"], lauf_vo2_3030: ["vo2max"], lauf_vo2_4x5: ["vo2max"], lauf_tempo_2x15: ["tempo"], lauf_tempo_4x8: ["tempo"], schwimm_css_200: ["schwelle"], schwimm_css_300: ["schwelle"],
   };
   const DYN = new Set(["locker", "lang", "kurs", "koppel"]);    // Bausteine, deren Dauer frei ist (V64: o.d)
   const r5 = (x) => Math.round(x / 5) * 5;
@@ -238,7 +239,7 @@
    *  auf 5 s, sonst auf 15 s gerundet; das Ausfahren bleibt. Einheiten ohne Belastungsabschnitt bleiben. */
   V66.teileAnpassen = function (teile, a) {
     if (!Array.isArray(teile) || !teile.length || !a) return teile;
-    let T = teile.map((t) => [t[0], t[1]]);
+    let T = teile.map((t) => (t[2] ? [t[0], t[1], t[2]] : [t[0], t[1]]));      // trittfrequenz-1.0: die Trittfrequenz bleibt am Abschnitt
     const erste = T.findIndex((t) => ARBEIT_K.has(t[0]));
     if (erste < 0) return T;
     let letzte = -1; for (let i = T.length - 1; i >= 0; i--) if (ARBEIT_K.has(T[i][0])) { letzte = i; break; }
@@ -698,7 +699,7 @@
   /** Kürzeste sinnvolle Dauer: lockere und lange Einheiten bis zur kürzesten Vorlage, Schlüsseleinheiten in der kurzen Fassung. */
   // V9.99.118 grundlage-rotation-1.0: eine Form der Grundlage (FatMax-Intervalle, FatMax beim Laufen, Z1), die unter ihre Mindestdauer gekürzt werden müsste, wird zur einfachen lockeren Einheit derselben
   // Sportart (Mindestdauer 30 bzw. 20 min) – sie entfällt nicht, nur weil die Form mehr Zeit braucht. Gilt nur für Vorschläge, nie für Einheiten, die du selbst gewählt hast.
-  const GRUND_BASIS = { rad_fatmax_int: "rad_locker", rad_z1: "rad_locker", lauf_fatmax_int: "lauf_locker", lauf_fatmax: "lauf_locker", lauf_z1: "lauf_locker" };
+  const GRUND_BASIS = { rad_fatmax_int: "rad_locker", rad_z1: "rad_locker", rad_tf_wechsel: "rad_locker", lauf_fatmax_int: "lauf_locker", lauf_fatmax: "lauf_locker", lauf_z1: "lauf_locker" };
   function minDauer(e) {
     const id0 = e.vorlage || e.id, B = V66.bereich(GRUND_BASIS[id0] && !istEigen(e) ? GRUND_BASIS[id0] : id0);
     if (!B || B.fest || istEigen(e)) return e.dauer;
@@ -2318,13 +2319,13 @@
   /** Abschnitte [key, min] → Folge mit Wiederholungen: gleiche Nachbarn zusammengelegt, dann je Stelle das längste Muster (1–4 Abschnitte,
    *  mindestens zweimal hintereinander) als Gruppe. → [{ key, s } | { wdh, teile: [{ key, s }] }] */
   V66.garminFolge = function (teile) {
-    const flach = [];
-    for (const [k, m] of teile || []) {
+    const flach = [], tfK = (x) => (x.tf ? x.tf.join("–") : "");          // trittfrequenz-1.0: Abschnitte mit anderer Trittfrequenz sind eigene Schritte, auch in derselben Zone
+    for (const [k, m, w] of teile || []) {
       if (!isNum(m) || m <= 0) continue;
-      const s = Math.round(m * 60), l = flach[flach.length - 1];
-      if (l && l.key === k) l.s += s; else flach.push({ key: k, s });
+      const s = Math.round(m * 60), l = flach[flach.length - 1], tf = w && Array.isArray(w.tf) ? w.tf : null, x = tf ? { key: k, s, tf } : { key: k, s };
+      if (l && l.key === k && tfK(l) === tfK(x)) l.s += s; else flach.push(x);
     }
-    const gleich = (a, b) => a.key === b.key && a.s === b.s, out = [];
+    const gleich = (a, b) => a.key === b.key && a.s === b.s && tfK(a) === tfK(b), out = [];
     for (let i = 0; i < flach.length;) {
       let best = null;
       for (let p = 1; p <= 4; p++) {
@@ -2332,7 +2333,7 @@
         while (i + (k + 1) * p <= flach.length && flach.slice(i + k * p, i + (k + 1) * p).every((x, j) => gleich(x, flach[i + j]))) k++;
         if (k >= 2 && (!best || p * k > best.p * best.k)) best = { p, k };
       }
-      if (best) { out.push({ wdh: best.k, teile: flach.slice(i, i + best.p).map((x) => ({ key: x.key, s: x.s })) }); i += best.p * best.k; }
+      if (best) { out.push({ wdh: best.k, teile: flach.slice(i, i + best.p).map((x) => Object.assign({}, x)) }); i += best.p * best.k; }
       else { out.push(flach[i]); i++; }
     }
     return out;
@@ -2538,7 +2539,7 @@
    *  Einfahren und Ausfahren als Rampe (rampen-1.0); ein Abschnitt ist ein fester Wert in der Mitte seines Bereichs (Rolle, ERG; wie Zwift selbst bei «200–240» 220 nimmt), Z5 nach oben offen: Obergrenze 115 % des Beginns;
    *  lockere Z1-Abschnitte und Pausen die Mitte von 35,5–100 % der Obergrenze von Z1 (enduco: «71–200 W»). Immer nach Leistung (Zwift kennt keine Pulsziele), auch wenn die Einheit nach Puls oder RPE läuft.
    *  → { text, schritte, dauer_s } oder { fehler }. Ohne passende Zone: Fehler, nichts geraten. */
-  /** Trittfrequenz wie bei enduco: VO2max 90–120, Erholung 80–100, Tempo 90–110 U/min (nur im Zwift-Text; Garmin-Workouts ohne). */
+  /** Trittfrequenz wie bei enduco: VO2max 90–120, Erholung 80–100, Tempo 90–110 U/min (nur im Zwift-Text; in Garmin-Workouts nur bei Einheiten mit eigener Trittfrequenz, trittfrequenz-1.0). */
   V66.ZWIFT_RPM = { vo2: "90-120rpm", pause: "80-100rpm", z3: "90-110rpm", z3o: "90-110rpm" };
   V66.zwiftText = function (e, skalen, opt) {
     const o = opt || {}, ftp = isNum(o.ftp) && o.ftp > 0 ? o.ftp : null;
@@ -2571,7 +2572,7 @@
     const zeile = (x, k) => {
       const z = ziel(x); if (!z) return false;
       n++; sek += x.s * (k || 1);
-      const rk = k && x.key === "z1" ? "pause" : x.key, rpm = V66.ZWIFT_RPM[rk] ? " " + V66.ZWIFT_RPM[rk] : "";   // Z1 zwischen Intervallen = Erholung
+      const rk = k && x.key === "z1" ? "pause" : x.key, rpm = x.tf ? ` ${x.tf[0]}-${x.tf[1]}rpm` : V66.ZWIFT_RPM[rk] ? " " + V66.ZWIFT_RPM[rk] : "";   // Z1 zwischen Intervallen = Erholung
       zeilen.push(z.w != null ? `- ${dauerI(x.s)} ${pct(z.w)}%${rpm}` : `- ${dauerI(x.s)} ramp ${pct(z.von)}-${pct(z.bis)}%`);
       return true;
     };
@@ -2637,11 +2638,14 @@
       if (!ramp && !z && x.key !== "z1" && x.key !== "pause" && x.key !== "abc" && metrik !== "rpe") ohneZiel++;
       if (z && z.offen) offen = true;
       let text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, e.sport, skalen, metrik, e.klasse);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
+      const tf = x.tf && e.sport === "rad" && !ramp ? x.tf : null;                                       // trittfrequenz-1.0
+      if (tf) text = `${text} · Trittfrequenz ${tf[0]}–${tf[1]}`.slice(0, 100);
       if (trail && !ramp) { const q = trailSchritt(x.key, z, text); z = q.z; text = q.text.slice(0, 100); }
       const st = { type: "ExecutableStepDTO", stepOrder: ++nr, stepType: { stepTypeId: GTYP[typ], stepTypeKey: typ }, description: text,
         endCondition: { conditionTypeId: 2, conditionTypeKey: "time" }, endConditionValue: x.s };
       if (!z) st.targetType = KEIN_ZIEL;
-      else if (z.art === "watt") Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "power.between" }, targetValueOne: z.lo, targetValueTwo: z.hi });
+      else if (z.art === "watt") Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "power.between" }, targetValueOne: z.lo, targetValueTwo: z.hi },
+        tf ? { secondaryTargetType: { workoutTargetTypeId: 3, workoutTargetTypeKey: "cadence" }, secondaryTargetValueOne: tf[0], secondaryTargetValueTwo: tf[1] } : null);      // Nebenziel neben Watt wie in den enduco-Workouts; neben Puls nicht erprobt, dort nur im Text
       else if (z.art === "puls") Object.assign(st, { targetType: { workoutTargetTypeId: 4, workoutTargetTypeKey: "heart.rate.zone" }, targetValueOne: z.lo, targetValueTwo: z.hi });
       else Object.assign(st, { targetType: { workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone" }, targetValueOne: z.lo, targetValueTwo: z.hi });
       n++;

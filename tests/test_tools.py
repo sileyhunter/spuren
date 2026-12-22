@@ -1336,6 +1336,9 @@ for (const id of ["rad_vo2", "rad_tempo", "lauf_vo2", "lauf_laktat"]) for (const
 const V77 = require("./js/v77.js"), V74 = require("./js/v74.js");
 const AK = (art, min, zone) => V77.einheit(V77.eintrag("2026-03-05", { art, min, zone }, "2026-03-02T18:00:00Z"), {});
 for (const z of ["z1", "z2", "z3", "z4", "z5"]) for (const d of [60, 105, 240, 600]) out[`trail_${z}_${d}`] = V66.garminAuftrag("2026-03-05", [AK("trail", d, z)], SKH, "auto", "2026-03-02T19:00:00Z", { ampel: (e) => V74.locker(e, {}) });
+// V9.99.135 trittfrequenz-1.0: Trittfrequenz als Nebenziel neben Watt; neben Puls nur im Text; lange VO2max-Intervalle beim Laufen
+for (const [id, m] of [["rad_tf_wechsel", null], ["rad_berg", null], ["rad_tf_wechsel", "puls"], ["rad_berg", "rpe"], ["lauf_vo2_4x5", null]])
+  out[`neu_${id}_${m || "std"}`] = V66.garminAuftrag("2026-03-05", [E(Object.assign({ uid: `n-${id}`, vorlage: id, dauer: V66.bereich(id).std, quelle: "eigen" }, m ? { metrik: m } : {}))], SKH, "senden", "2026-03-02T19:00:00Z");
 out.skitour = V66.garminAuftrag("2026-03-05", [AK("skitour", 180, "z2")], SKH, "senden", "2026-03-02T19:00:00Z");
 console.log(JSON.stringify(out));"""
 _rg = subprocess.run(["node", "-e", _js_gs], cwd=ROOT, capture_output=True, text=True)
@@ -1348,6 +1351,24 @@ check("Garmin senden (traillauf-uhr-1.0): Traillauf in jeder Intensität und Dau
           for z in ("z1", "z2", "z3", "z4", "z5") for d in (60, 105, 240, 600))
       and _GA["trail_z5_105"]["einheiten"][0]["ampel"]["titel"] == "Traillauf Z1 (Ampel)" and _GA["skitour"]["einheiten"] == [] and "ohne Workout" in _GA["skitour"]["ohne"][0]["grund"],
       str({k: GS.pruefen(a) for k, a in _GA.items() if k.startswith("trail")}))
+_tf = _GA["neu_rad_tf_wechsel_std"]["einheiten"][0]["workout"]
+_tfs = [y for x in _tf["workoutSegments"][0]["workoutSteps"] for y in (x.get("workoutSteps") or [x])]
+
+
+def _tf_mit(**feld):
+    w = copy.deepcopy(_tf)
+    next(y for x in w["workoutSegments"][0]["workoutSteps"] for y in (x.get("workoutSteps") or [x]) if "secondaryTargetType" in y).update(feld)
+    return w
+
+
+check("Garmin senden (trittfrequenz-1.0): Trittfrequenz neben Watt erlaubt und geprüft (Grenzen, Art, nur am Rad); neben Puls und RPE kein Nebenziel; Rücklese vergleicht beide Grenzen",
+      all(GS.pruefen(a) is None for k, a in _GA.items() if k.startswith("neu_")) and any("secondaryTargetType" in y for y in _tfs)
+      and "secondaryTargetType" not in json.dumps(_GA["neu_rad_tf_wechsel_puls"]) and "secondaryTargetType" not in json.dumps(_GA["neu_rad_berg_rpe"]) and "secondaryTargetType" not in json.dumps(_GA["neu_lauf_vo2_4x5_std"])
+      and all(GS.workout_pruefen(_tf_mit(**f)) for f in ({"secondaryTargetValueOne": 20}, {"secondaryTargetValueTwo": 300}, {"secondaryTargetValueTwo": None}, {"secondaryTargetType": {"workoutTargetTypeId": 4, "workoutTargetTypeKey": "heart.rate.zone"}},
+                                                         {"targetType": {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target"}, "targetValueOne": None, "targetValueTwo": None}))
+      and GS.rueck(_tf, copy.deepcopy(_tf)) == [] and GS.rueck(_tf, _tf_mit(secondaryTargetValueOne=110, secondaryTargetValueTwo=100)) == []
+      and any("Trittfrequenz" in x for x in GS.rueck(_tf, _tf_mit(secondaryTargetValueTwo=90))) and GS.rueck(_tf, _tf_mit(secondaryTargetType=None)) != [],
+      str({k: GS.pruefen(a) for k, a in _GA.items() if k.startswith("neu_")}))
 check("Garmin senden: gemischter Tag – Rad als Workout, Bibliothek nur mit ID, Schwimmen mit Grund nicht gesendet",
       GS.pruefen(_GA["mix"]) is None and [u["quelle"] for u in _GA["mix"]["einheiten"]] == ["eigen", "bibliothek"] and [x["uid"] for x in _GA["mix"]["ohne"]] == ["e-c"])
 _w0 = _GA["rad_vo2"]["einheiten"][0]["workout"]

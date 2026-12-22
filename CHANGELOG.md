@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.135 · 22.12.2026 · Rad mit Trittfrequenz, lange VO2max-Intervalle beim Laufen (trittfrequenz-1.0, vo2max-lang-1.0)
+Silas am 20.12.2026: mehr Einheiten wie bei enduco, darunter Trittfrequenz fürs Rad und lange VO2max-Intervalle fürs Laufen.
+- **Rad, Grundlage: «Trittfrequenz-Wechsel» (45–180 min):** *trittfrequenz-1.0:* 5 min mit 100–110 Umdrehungen, 5 min wie gewohnt, alles in Z2. **Rad, Sweet Spot: «Berg-Intervalle» (50–120 min):** 8 min knapp unter LT2 mit 55–65, 4 min locker.
+- **Nur zum Auswählen, nie von selbst im Wochenplan:** Der Nutzen ist dünn belegt (Hansen & Rønnestad 2017, Kristoffersen 2014, Mater 2021). Das steht so in der Einheit und im Wissen.
+- **Laufen, VO2max: «4 × 5 min»:** *vo2max-lang-1.0:* 3 min Trab, kurze Fassung 2 ×. Nicht länger, weil 3 bis 5 min als günstig gelten (Seiler & Sjursen 2004). Läuft ab der Woche vom 4.1.2027 in der Abwechslung mit (`V64.FORM_VIERTE_AB`); die Wochen davor und alle anderen Familien bleiben gleich, jede dritte Woche kommt weiter 4 × 4 min.
+- **Technik (`js/v64.js`, `js/v66.js`, `js/v73.js`, `tools/garmin_senden.py`):** ein Abschnitt trägt die Trittfrequenz als drittes Feld. Garmin bekommt sie als Nebenziel neben dem Watt-Ziel (wie in den enduco-Workouts), nach Puls oder RPE nur im Text; Zwift bekommt sie im Workout-Text. Der Sender prüft sie und vergleicht sie beim Rücklesen.
+- **Tests:** `tests/test_trittfrequenz.cjs` (neu, 8 Fälle, vorher rot), `tests/test_tools.py`, `tools/durchklick_trittfrequenz.py` (neu, 46 Schritte). Nicht geprüft: echte Uhr, Zwift.
+
 ## V9.99.134 · 22.12.2026 · Traillauf mit Intervallen, als Lauf-Training auf die Uhr (traillauf-uhr-1.0)
 Silas am 22.12.2026: «bei Trailläufen geht es auf der Uhr». Nur dort spielt die Uhr ein Workout ab (Typ Laufen); Skitour, Langlauf und Wandern bleiben Grundlage ohne Workout.
 - **Blatt «Traillauf» (`js/v77-ui.js`, `js/v77.js` `V77.stufen`, `V77.sendbar`):** *traillauf-uhr-1.0:* Grundlage, Tempo, Schwelle und VO2max auf demselben Blatt wie die Dauer, bei Blöcken mit Profil und Aufbau. Aus der Verfügbarkeit kommt der Traillauf als Grundlage, «Ändern» macht Intervalle daraus.
