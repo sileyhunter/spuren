@@ -301,6 +301,7 @@ Nichts ändert sich still: Die Seite rechnet immer von selbst nur die **Woche ne
   Wochen und Mein Plan behalten ihre Einheiten. Formen ausser 30/15, 4 × 5 und 4 × 4 und die Reihenfolge sind eigene Festlegungen (Wissen, Kapitel «intervalle»). Regel ändern = Version
   in `V64.VERSIONS`, Wissen und Tests nachführen.
 - **Vierte Form und Trittfrequenz (V9.99.135):** `lauf_vo2` hat ab der Woche `V64.FORM_VIERTE_AB` (4.1.2027) vier Formen (dazu `lauf_vo2_4x5`); die Vergleichseinheit kommt weiter jede dritte Woche, die drei Varianten laufen über die Wochen weiter. `rad_tf_wechsel` (Grundlage) und `rad_berg` (Sweet Spot) sind nur von Hand wählbar, weil der Nutzen der Trittfrequenz nicht belegt ist.
+- **«Warum diese Einheit?» (V9.99.136, warum-1.0):** `WARUM.gruende(e, { ds, w, verf, haupt, vorher })` liest die Gründe aus der fertigen Woche (nie aus dem Planer selbst); jeder neue Satz braucht eine Gegenprobe in `tests/test_warum.cjs`. Stufen der Einordnung sind eine eigene Einschätzung.
 - **Lauf-ABC `lauf-abc-1.0` (V8.4.1):** jeder harte Lauf (Schlüssel: VO2max, Tempo, Schwelle mit Laktat) mit Lauf-ABC nach 10 min Einlaufen – vor VO2max die Koordination (B), sonst
   die Beweglichkeit (A); Einheit gleich lang (Auslaufen kürzer, mind. 5 min, sonst höchstens 1 min länger). Nicht in Tests, lockeren, langen und Koppelläufen, nie beim Rad. Regel ändern =
   Version in `V64.VERSIONS`, Wissen (Kapitel «intervalle») und `tests/test_v64.cjs`.

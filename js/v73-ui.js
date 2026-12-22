@@ -248,7 +248,7 @@
     const kraft = X.art === "plan" && X.sport === "kraft" && !!V76();      // V7.6 kraft-plan-1.0: ohne Ablauf, Schritte und Zonen
     const drau = X.art === "plan" && X.e && X.e.art === "draussen" && !!window.V77UI;   // V7.7 aktivitaet-plan-1.0: eigener Abschnitt (js/v77-ui.js)
     const bk = bildKey(X.sport, X.e);
-    sc.innerHTML = drau ? kopf(bk) + `<div class="v73-inhalt"><div class="v73-chips"><span class="v73-chip still">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</span>${X.e.uhrzeit ? `<span class="v73-chip still">${ic("uhr", 16)}${esc(X.e.uhrzeit)}</span>` : ""}</div>${aa}${window.V77UI.abschnitt(X)}${verpflegung()}</div>`
+    sc.innerHTML = drau ? kopf(bk) + `<div class="v73-inhalt"><div class="v73-chips"><span class="v73-chip still">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</span>${X.e.uhrzeit ? `<span class="v73-chip still">${ic("uhr", 16)}${esc(X.e.uhrzeit)}</span>` : ""}</div>${aa}${window.V77UI.abschnitt(X)}${warumKnopf()}${verpflegung()}</div>`
       : kopf(bk) + `<div class="v73-inhalt">${chips()}${aa}${kacheln()}${kennzahlen()}${kraft ? kraftAbschnitt() + verpflegung() + coach() : wasMache() + fokus() + equipment() + verpflegung() + ablauf() + schritte() + coach() + zonen()}${extra()}${fussnote()}</div>`;
     sc.querySelectorAll("details[data-v73ab]").forEach((d) => { if (offen.has(d.dataset.v73ab)) d.open = false; });
     if (abcOffen) sc.querySelectorAll("details[data-v73abc]").forEach((d) => { d.open = true; });
@@ -480,10 +480,10 @@
     // V8.5 automatisch-1.0: «Automatisch» hat diese Woche eine harte Einheit an Land gewählt
     if (X.art === "plan" && X.e && X.e.auto && X.e.auto.statt) text = [text, `«Automatisch»: diese Woche locker statt «${X.e.auto.statt}»${X.e.auto.grund ? ` (${X.e.auto.grund})` : ""} – eine harte Einheit an Land, danach wieder wie geplant.`].filter(Boolean).join(" ");
     if (!text) return "";
-    const warum = X.art === "plan" && (X.e.quellen && X.e.quellen.length || X.e.wissen);
-    return `<section class="v73-coach"><span class="v73-coach-ic">${ic("coach", 22)}</span><div><b>Coach</b><p>${esc(text)}</p></div>
-      ${warum ? `<button type="button" class="v73-i" data-v73="warum" aria-label="Warum diese Einheit">${ic("info", 18)}</button>` : ""}</section>`;
+    return `<section class="v73-coach"><span class="v73-coach-ic">${ic("coach", 22)}</span><div><b>Coach</b><p>${esc(text)}</p>${warumKnopf()}</div></section>`;
   }
+  /** V9.99.136 warum-1.0: sichtbarer Knopf statt nur «i»; bei jeder geplanten Einheit, auch draussen und Kraft. */
+  const warumKnopf = () => (X.art === "plan" ? `<button type="button" class="v73-warum" data-v73="warum">Warum diese Einheit?${ic("weiter", 16)}</button>` : "");
   function zonen() {
     if (!X.baum.length) return "";
     const D = V73(), Zz = D.zonenZeiten(X.baum, V6().ZONEN); if (!Zz.total) return "";
@@ -865,13 +865,19 @@
       <p class="ek-text">Über die Woche zählt die Mischung: viel locker, wenig hart, je nach Modell mit oder ohne mittleren Anteil. Eine einzelne harte Einheit ist darum kein Widerspruch zu einem lockeren Plan.</p>
       ${fuss(`<button type="button" class="btn primary gross" data-wissen="tid">Im Wissen nachlesen</button>`)}`);
   }
+  /* V9.99.136 warum-1.0 (js/warum.js): Nutzen, Gründe aus der Woche und aus den Tagen daneben, Einordnung der Belege, Studien. Fehlt die Logik, bleibt das Blatt wie vorher (Nutzen, Studien, Ablauf). */
   function warumBlatt() {
     const e = X.e, Q = WS() && WS().QUELLEN ? WS().QUELLEN : {};
+    let g = null; try { g = window.WARUM ? window.WARUM.gruende(e, { ds: X.ds, w: X.K.w, verf: X.K.verf, haupt: X.K.S && X.K.S.haupt, vorher: X.K.vorher }) : null; } catch (err) { console.error(err); }
     const li = (id) => { const q = Q[id]; if (!q) return ""; const l = WS().link ? WS().link(id) : null; return `<li>${l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(q.zit)}</a>` : `<b>${esc(q.zit)}</b>`} – ${esc(q.kern)}</li>`; };
-    blatt("v73-warum", `<h2 id="v59-ov-h" tabindex="-1">Warum diese Einheit</h2><p class="ek-text">${esc(e.zweck || "")}</p>
-      ${(e.quellen || []).length ? `<ul class="mo-quellen">${e.quellen.map(li).join("")}</ul>` : ""}
-      ${(() => { const z = X.S && SW() && SW().ablaufZeilen ? SW().ablaufZeilen(X.S) : null, A = z && z.length ? z : e.ablauf; return A && A.length ? `<h3 class="abschnitt">Ablauf in Kürze</h3><ul class="mo-ablauf">${A.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; })()}
-      <p class="ek-quelle">Vorschlag nach ${esc(V64().VERSIONS.woche)} und ${esc(V64().VERSIONS.modell)}; nur ein Vorschlag – geändert wird nichts in Garmin oder Enduco.</p>
+    const liste = (h, L) => (L && L.length ? `<h3 class="abschnitt">${h}</h3><ul class="wa-liste">${L.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>` : "");
+    const quellen = (g ? g.quellen : e.quellen || []).map(li).join(""), z = X.S && SW() && SW().ablaufZeilen ? SW().ablaufZeilen(X.S) : null, A = z && z.length ? z : e.ablauf;
+    blatt("v73-warum", `<h2 id="v59-ov-h" tabindex="-1">Warum diese Einheit?</h2><p class="sub wa-sub">${esc(X.titel)} · ${esc(tagText(X.ds))}</p>
+      ${e.zweck ? `<h3 class="abschnitt">Was sie bringt</h3><p class="ek-text">${esc(e.zweck)}</p>` : ""}
+      ${g ? liste("Warum diese Woche", g.woche) + liste("Warum an diesem Tag", g.tag) : ""}
+      ${g && g.beleg ? `<h3 class="abschnitt">Wie sicher ist das?</h3><p class="ek-text"><span class="wa-stufe" data-stufe="${esc(g.beleg.stufe)}">${esc(g.beleg.name)}</span> ${esc(g.beleg.text)}</p>` : ""}
+      ${quellen ? `<details class="wa-mehr"><summary>Studien dazu${ic("weiter", 16)}</summary><ul class="mo-quellen">${quellen}</ul></details>` : ""}
+      ${A && A.length && e.art !== "draussen" ? `<details class="wa-mehr"><summary>Ablauf in Kürze${ic("weiter", 16)}</summary><ul class="mo-ablauf">${A.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
       ${fuss(e.wissen ? `<button type="button" class="btn primary gross" data-wissen="${esc(e.wissen)}">Im Wissen nachlesen</button>` : "")}`);
   }
 

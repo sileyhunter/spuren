@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.136 · 22.12.2026 · «Warum diese Einheit?» mit Gründen aus der Woche und Studien (warum-1.0)
+Silas am 20.12.2026: bei jeder Einheit sehen, warum sie im Plan steht, mit Quelle.
+- **Blatt «Warum diese Einheit?» (`js/warum.js`, `js/v73-ui.js`):** *warum-1.0:* sichtbarer Knopf in der Karte «Coach» (vorher nur ein «i»), auch bei Aktivitäten draussen und Krafttraining. Vier Teile: was sie bringt, warum diese Woche (Phase, Wochen bis zum Rennen, harte und lockere Anteile), warum an diesem Tag (Abstand zu den schweren Einheiten, deine Zeit, ein Umzug mit Grund), wie sicher das ist.
+- **Einordnung «Gut belegt», «Teilweise belegt», «Erfahrung»** für jede Vorlage der Seite; eigene Einschätzung der Studien im Wissen. Eigene Einheiten und enduco-Workouts bekommen keine.
+- **Funktionsprüfer (`tests/test_warum.cjs`):** rechnet jeden Satz an 180 erfundenen Wochen unabhängig nach (Abstände, Zählungen, Ruhetage, Umzüge, Prozente). Neue Vorlagen ohne Einordnung machen den Test rot.
+- **Wissen und Hilfe:** Abschnitt im Kapitel «Modelle», Frage «Warum steht diese Einheit im Plan?».
+- **Durchklick:** `tools/durchklick_warum.py` (neu, 220 Schritte, jede Einheit der nächsten vier Wochen).
+
 ## V9.99.135 · 22.12.2026 · Rad mit Trittfrequenz, lange VO2max-Intervalle beim Laufen (trittfrequenz-1.0, vo2max-lang-1.0)
 Silas am 20.12.2026: mehr Einheiten wie bei enduco, darunter Trittfrequenz fürs Rad und lange VO2max-Intervalle fürs Laufen.
 - **Rad, Grundlage: «Trittfrequenz-Wechsel» (45–180 min):** *trittfrequenz-1.0:* 5 min mit 100–110 Umdrehungen, 5 min wie gewohnt, alles in Z2. **Rad, Sweet Spot: «Berg-Intervalle» (50–120 min):** 8 min knapp unter LT2 mit 55–65, 4 min locker.

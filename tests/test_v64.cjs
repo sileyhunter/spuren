@@ -234,7 +234,7 @@ test("Wissen: Schweizer Schreibweise (ss), keine Platzhalter, keine persönliche
 });
 
 test("Wissen: Regel-Liste verweist auf vorhandene Versionen und Kapitel", () => {
-  const M = { AN, FK, V62, V64, V59L: L, V66: require("../js/v66.js"), SW: require("../js/schwimmen.js"), V73: require("../js/v73.js"), V74: require("../js/v74.js"), V75: require("../js/v75.js"), V76: require("../js/v76.js"), V77: require("../js/v77.js"), V78: require("../js/v78.js"), V81: require("../js/v81.js"), VP: require("../js/verpflegung.js"), V82: require("../js/v82.js"), V85: require("../js/v85.js"), V83: require("../js/v83.js") };
+  const M = { AN, FK, V62, V64, V59L: L, V66: require("../js/v66.js"), SW: require("../js/schwimmen.js"), V73: require("../js/v73.js"), V74: require("../js/v74.js"), V75: require("../js/v75.js"), V76: require("../js/v76.js"), V77: require("../js/v77.js"), V78: require("../js/v78.js"), V81: require("../js/v81.js"), VP: require("../js/verpflegung.js"), V82: require("../js/v82.js"), V85: require("../js/v85.js"), V83: require("../js/v83.js"), WARUM: require("../js/warum.js") };
   for (const [mod, key, text, kap] of WS.REGELN) {
     assert.ok(M[mod] && M[mod].VERSIONS && M[mod].VERSIONS[key], `${mod}.${key}`);
     assert.ok(text && WS.kapitel(kap), `${mod}.${key}: Kapitel ${kap}`);

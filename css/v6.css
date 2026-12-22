@@ -3999,3 +3999,16 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .ak-seg button { min-width: 0; min-height: 44px; padding: 0 2px; font: 600 0.875rem/1 var(--f-body); white-space: nowrap; }
 .ak-seg button[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
 .ak-seg button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+/* V9.99.136 warum-1.0: Knopf in der Coach-Karte, Blatt «Warum diese Einheit?» */
+.v73-coach .v73-warum, .v73-warum { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 2px 0 -10px; padding: 0; background: none; border: 0; color: var(--accent-text); font: 600 0.875rem/1.2 var(--f-body); cursor: pointer; }
+.v73-inhalt > .v73-warum { margin: 4px 0; }
+.v73-warum:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 8px; }
+.wa-liste { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; line-height: 1.5; }
+.wa-stufe { display: inline-block; padding: 2px 9px; margin-right: 4px; border-radius: 999px; background: var(--surface-2); color: var(--fg); font-size: 0.75rem; font-weight: 600; }
+.wa-stufe[data-stufe="gut"] { background: var(--accent-soft); color: var(--accent-text); }
+.wa-sub { margin: -14px 0 0; color: var(--muted); }
+.wa-mehr { margin-top: 6px; } .wa-mehr + .wa-mehr { margin-top: 0; }
+.wa-mehr > summary { list-style: none; gap: 4px; } .wa-mehr > summary::-webkit-details-marker { display: none; }
+.wa-mehr > summary svg { transition: transform .15s; } .wa-mehr[open] > summary svg { transform: rotate(90deg); }
+.wa-mehr > summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.wa-mehr > ul { margin-bottom: 8px; }

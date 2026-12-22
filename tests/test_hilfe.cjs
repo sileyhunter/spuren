@@ -140,3 +140,7 @@ test("Blatt: ohne Browser tut HILFE.blatt nichts; mit Attrappe baut es Suchfeld 
   assert.strictEqual(typeof H.blatt, "function");
   assert.strictEqual(H.blatt(), null, "ohne window.V59 kein Blatt (Node)");
 });
+test("V9.99.136: neue Fragen verwässern die Suche nicht – «Trainingsscore» hat genau eine Antwort, «warum diese einheit» findet das Warum-Blatt zuerst", () => {
+  const f = (q) => H.suche(q, H.index(require("../js/wissen.js"))).map((x) => x.id);
+  assert.equal(f("wie rechnest du Trainingsscore").length, 1); assert.equal(f("warum steht diese einheit im plan")[0], "warum-einheit"); assert.equal(f("traillauf auf die uhr")[0], "traillauf-uhr");
+});
