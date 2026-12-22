@@ -18,7 +18,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", nachKrank: "nach-krank-1.0", krankVoraus: "krank-voraus-1.0", kraftAmpel: "kraft-ampel-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
+  const V74 = { VERSIONS: { ampelplan: "ampel-plan-1.3", erholungAuto: "erholung-auto-1.0", erholungZurueck: "erholung-zurueck-1.0", nachKrank: "nach-krank-1.0", krankVoraus: "krank-voraus-1.0", kraftAmpel: "kraft-ampel-1.0" } };            // 1.3 (V9.8, checkin-anpassung-1.0): «vorsichtig» ist ein Vorschlag – wirkt erst nach «Akzeptieren»            // 1.1 (V7.6.1): kein Nachholen von Rad oder Laufen am Tag nach einem Krafttraining
                                                                         // 1.2 (V8.3): Nachholen nur noch als Vorschlag (Tagescoach, js/v83.js), nie von selbst
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -325,6 +325,16 @@
       if (s && (s.status === "vorsichtig" || s.status === "krank")) { if (!(s.gruende || []).includes(V74.NACH_KRANK) || (s.gruende || []).includes(V74.NACH_SCHWER) || (s.gruende || []).length > 1) n++; } else break;   // V9.89.0: der Tag nach Krankheitszeichen zählt nicht allein, hält die Serie aber nicht an
     }
     return n;
+  };
+
+  /** erholung-zurueck-1.0 (Silas 22.12.2026: «macht es Sinn, dass ich diese Woche nur so wenige Stunden trainiere?»): Lage einer Woche, die wegen der Ampel als Erholungswoche läuft.
+   *  o = { heute, ab (Start der Erholung), serie (Tage «vorsichtig» in Folge bis heute), bekannt (heute gibt es Morgenwerte oder einen Check-in) }
+   *  → { seit, wieder } oder null; wieder = heute normal, also lohnt sich die Frage «wieder normal planen?». Die Seite fragt nur, sie stellt nie von selbst zurück. */
+  V74.erholungLage = function (o) {
+    if (!o || !o.ab || !o.heute || o.heute < o.ab) return null;
+    const bis = add(o.ab, 6 - ((new Date(Date.parse(o.ab + "T12:00:00Z")).getUTCDay() + 6) % 7));
+    if (o.heute > bis) return null;
+    return { seit: o.ab, wieder: o.heute > o.ab && !o.serie && !!o.bekannt };
   };
 
   /* ---------------- Gespeicherter Entscheid (Eingabe «ampel» → ampel_anpassung) ---------------- */

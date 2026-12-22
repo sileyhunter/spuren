@@ -184,7 +184,7 @@
     const ampelV = !vorbei && mo === V.montag(h) && (() => { try { const A = window.V74UI && window.V74UI.stand ? window.V74UI.stand(h) : null;
       return !!(A && (A.offen || !A.trotzdem) && (A.status === "vorsichtig" || A.status === "krank")); } catch (err) { return false; } })();
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
-      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : null } : null;
+      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : E0 && E0.erholung_aus ? "Rückkehr aus der Erholung" : null } : null;   // erholung-zurueck-1.0: nach der Rückkehr nichts verlängern
     const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
       ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel,
       wetter: window.WP ? window.WP.karte() : null }) : w);                      // V9.78.0 wetter-plan-1.0: Noten der Tage (nur mit Zustimmung, nie in der Demo)
@@ -233,6 +233,8 @@
     const AKweg = AK && window.V77.entfernte ? window.V77.entfernte(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
     const mitAktA = (w, o) => {
       if (!AK) return { w, auto: [], akts: [] };
+      if (o && o.laufKurz) w = window.V77.laufKuerzen(w, o.laufKurz, ctxE);                // lang-am-tag-1.0
+      if (o && o.langAuf) w = window.V77.tauschen(w, o.langAuf);
       if (o && o.tausch) w = window.V77.tauschen(w, o.tausch);
       const R = verf && window.V77.ausVerfuegbarkeit ? window.V77.ausVerfuegbarkeit(w, verf, AK, Object.assign({ weg: AKweg }, o || {})) : { akts: AK, auto: [], hinweise: [] };
       const x = R.akts.size ? window.V77.einplanen(w, R.akts, { ctxE }) : w;
@@ -246,12 +248,14 @@
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;
     // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Aktivitäten draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
-    // übernimmt die lange Einheit, oder zwei Tage tauschen vorher) und nimmt den, der am wenigsten verliert – zwei Runden; nur in Wochen mit einer Aktivität draussen (aus der Verfügbarkeit oder von Hand)
+    // übernimmt die lange Einheit, oder zwei Tage tauschen vorher) und nimmt den, der am wenigsten verliert – drei Runden; nur in Wochen mit einer Aktivität draussen (aus der Verfügbarkeit oder von Hand)
     if (A0.akts.length && window.V77.varianten && !W0.erholung && !W0.taper && !W0.tage.some((t) => t.rennen && t.rennen.prio !== "C")) {
+      const belegt = new Set(A0.akts.map((a) => a.date)), geht = (v, sp) => !v.sport || v.sport.includes(sp);          // lang-am-tag-1.0: Tage mit bekannter Zeit, an denen nichts draussen steht
+      const zeiten = verf ? W0.tage.filter((t) => !belegt.has(t.date) && !t.rennen).map((t) => ({ date: t.date, v: verf(t.date) })).filter((x) => x.v && isNum(x.v.min) && !window.V66.vfKein(x.v) && !window.V66.vfDraussen(x.v)).map((x) => ({ date: x.date, min: x.v.min, lauf: geht(x.v, "lauf"), rad: geht(x.v, "rad") })) : [];
       let best = window.V77.verlust(W0, X0.v), o0 = null;
-      for (let n = 0; n < 2 && best >= 8; n++) {
+      for (let n = 0; n < 3 && best >= 8; n++) {
         let neu = null;
-        for (const o of window.V77.varianten(W0, X0.v, A0.akts, o0)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
+        for (const o of window.V77.varianten(W0, X0.v, A0.akts, o0, zeiten)) { const A1 = mitAktA(W0, o), X1 = mitKraft(A1.w), x = window.V77.verlust(W0, X1.v); if (x < best - 5) { best = x; neu = { o, A1, X1 }; } }
         if (!neu) break;
         o0 = neu.o; X0 = neu.X1; akAuto = neu.A1.auto;
       }

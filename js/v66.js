@@ -283,7 +283,7 @@
       return neu;
     });
     const out = Object.assign({}, w, { tage, bearbeitet: tage.some((t) => t.bearbeitet), gesperrt: tage.filter((t) => t.gesperrt).map((t) => t.date), eigenplan: V66.VERSIONS.eigenplan,
-      festgehalten: ganz, erholung_ab: eintrag && eintrag.erholung && eintrag.erholung.ab ? eintrag.erholung.ab : null });
+      festgehalten: ganz, erholung_ab: eintrag && eintrag.erholung && eintrag.erholung.ab ? eintrag.erholung.ab : null, erholung_aus: !!(eintrag && eintrag.erholung_aus) });
     if (!out.bearbeitet) return out;
     // Bearbeitete Woche: Stunden und Verteilung aus deinen Einheiten neu (wie V64.woche); Bibliothek ohne bekannte Ziele = offen, nicht gezählt
     const minuten = { schwimm: 0, rad: 0, lauf: 0 }, z = { locker: 0, mittel: 0, hart: 0, offen: 0 };
@@ -520,6 +520,10 @@
         f = typeof ctx.roh === "function" ? (a.weiter ? weiterVorschlag(E, ctx) : umplanen(E, ctx, { ausgleichen: !!a.ausgleichen, frei: Array.isArray(a.frei) ? new Set(a.frei) : null, keinNeu: Array.isArray(a.keinNeu) ? new Set(a.keinNeu) : null })) : anpassen(E, ctx);   // V9.27: weiter = nächster Wochenplan; V9.99.120: frei = Tage der Handänderung
         break;
       case "erholung": festhalten(); f = erholungRest(E, ctx, tag); break;   // V7.4 eigenplan-1.2: «Woche anpassen?» nach mehreren Tagen «vorsichtig»
+      case "erholung_weg":                                                    // V9.99.141 erholung-zurueck-1.0: wieder normal planen (danach rechnet «umplanen» den Rest neu); gemerkt, damit die Seite diese Woche nicht nochmals umstellt
+        if (!E.erholung) { f = "Diese Woche ist keine Erholungswoche der Ampel"; break; }
+        festhalten(); delete E.erholung; E.erholung_aus = { am: ctx.jetzt || new Date().toISOString() };
+        break;
       default: f = "unbekannte Aktion";
     }
     if (f) return { fehler: f, eintrag: eintrag || null };
@@ -1879,7 +1883,7 @@
     // V9.26.3 loeschen-endgueltig-1.0: eine gelöschte zusätzliche Einheit (Streichung mit zusatz) setzt Zeit als Ziel an diesem Tag in dieser Sportart nicht wieder ein
     const keinZusatz = (Array.isArray(E.gestrichen) ? E.gestrichen : []).filter((x) => x && x.zusatz === true && typeof x.date === "string")
       .map((x) => ({ date: x.date, sport: Object.keys(ZUSATZ).find((k) => ZUSATZ[k] === x.vorlage) || null })).filter((x) => x.sport);
-    const ZZ = Zc ? Object.assign({}, Zc, { aus: Zc.aus || (E.zielAus ? "neu" : null) || (erh ? "Erholungswoche" : null), keinZusatz }) : null;
+    const ZZ = Zc ? Object.assign({}, Zc, { aus: Zc.aus || (E.zielAus ? "neu" : null) || (erh ? "Erholungswoche" : E.erholung_aus ? "Rückkehr aus der Erholung" : null), keinZusatz }) : null;
     let tlGestr = 0, minGestr = 0;
     for (const p of pool) if (p.gestrichen && (["rad", "lauf", "schwimm"].includes(p.e.sport) || p.e.art === "draussen")) minGestr += p.e.dauer || 0;   // V9.92.0: auch die Minuten
     if (ZZ && typeof ZZ.tl === "function") for (const p of pool) if (p.gestrichen && (["rad", "lauf", "schwimm"].includes(p.e.sport) || p.e.art === "draussen")) { try { const x = ZZ.tl(p.e); if (isNum(x)) tlGestr += x; } catch (err) { /* ohne Last */ } }

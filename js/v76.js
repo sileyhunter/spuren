@@ -236,7 +236,13 @@
     if (i < 0) return w;
     const ds = w.tage[i].date, hinweise = (w.hinweise || []).slice(), k = w.tage[i].einheiten.find((e) => e.kraft_plan);
     let gekuerzt = false;
+    // V9.99.141 kraft-vor-lang-1.1: kommt die lange Einheit erst beim Verteilen auf den Tag danach (beim Einplanen lag sie noch woanders), gilt die Grenze trotzdem
+    const L = w.kraft.auto ? V76.langDanach(w, i, null) : [], grenze = L.some(V76.renntempo) ? V76.VOR_RENNTEMPO_MAX : L.length ? V76.VOR_LANG_MAX : null;
     const einheiten = w.tage[i].einheiten.map((e) => {
+      if (grenze && e.kraft_plan && !e.gesperrt && e.dauer > grenze) {
+        const n = V76.einheit(Object.assign({}, e, { date: ds, dauer: grenze, auto: true, uhrzeit: e.uhrzeit || null }));
+        if (n) { hinweise.push(`Krafttraining ${V76.dauerText(grenze)} statt ${V76.dauerText(e.dauer)}: am Tag danach ${L.some(V76.renntempo) ? "die Renntempo-Ausfahrt" : "eine lange Einheit"} (kraft-vor-lang-1.1)`); return Object.assign(n, e.uid ? { uid: e.uid } : {}); }
+      }
       if (kuerzbar(e)) {
         const n = V66.einheit({ uid: e.uid || `kraft-kurz-${ds}`, vorlage: e.id, dauer: V76.LOCKER_MAX, quelle: "vorschlag" }, opt.ctxE || {});
         if (n) { gekuerzt = true; hinweise.push(`«${e.titel}» am Krafttag (${V76.TAGE[wtNr(ds) - 1]}) auf ${V76.LOCKER_MAX} min gekürzt (kraft-plan-1.1)`); return Object.assign(n, e.uid ? { uid: e.uid } : {}); }

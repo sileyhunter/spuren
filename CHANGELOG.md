@@ -1,5 +1,16 @@
 # Änderungen
 
+## V9.99.141 · 22.12.2026 · Zurück aus der Erholungswoche, lange Ausfahrt am Tag mit viel Zeit (erholung-zurueck-1.0, lang-am-tag-1.0)
+Silas am 22.12.2026: «Macht es Sinn, dass ich diese Woche nur so wenige Stunden trainiere? … Warum haut mir die Seite am Donnerstag, wenn ich schon Zeit habe, keine lange Einheit rein? … Warum ist das gelb?»
+Ursache: Nach mehreren Tagen «vorsichtig» lief der Rest der Woche als Erholungswoche. Die Seite sagte es kaum und bot keinen Weg zurück, auch wenn die Werte wieder normal waren.
+- **«Wieder normal planen» (`js/v74.js` `V74.erholungLage`, `js/v74-ui.js` `zurueckKarte`, `erholungZeile`, `erholungBeenden`; `js/v66.js` Aktion `erholung_weg`):** *erholung-zurueck-1.0:* Sobald die Werte wieder normal sind, fragt eine Karte auf der Startseite. «So lassen» lässt die Woche, wie sie ist. Im Kalender steht die Erholungswoche in der Wochenkarte, mit demselben Knopf; der Wochentitel nennt sie auch. Danach die Ergebnisliste mit «Verwerfen». Von selbst stellt die Seite nicht zurück und in dieser Woche auch nicht nochmals auf Erholung.
+- **Sanft zurück:** In der Woche der Rückkehr verlängert «Zeit als Ziel» nichts (eigene Festlegung).
+- **Lange Ausfahrt am Tag mit viel Zeit (`js/v77.js` `V77.varianten`, `V77.laufKuerzen`, `V77.verlust`; `js/v64-ui.js`):** *lang-am-tag-1.0:* Bisher ersetzte eine Aktivität ab 2 h (z. B. Langlauf) immer zuerst die lange Ausfahrt. Neu rechnet die Seite auch durch: die Aktivität ersetzt die lockeren Rad-Stunden, die lange Ausfahrt kommt auf den Tag mit der meisten Zeit, der lange Lauf wird kürzer (höchstens auf 60 %, nie unter 45 min) und passt so an einen kürzeren Tag. Es gilt, was am wenigsten kostet. Skitour, Langlauf und Wandern zählen dabei als lange Rad-Einheit nur drei Viertel (eigene Festlegung). In 60 zufälligen Wochen mit einer solchen Aktivität: längste lockere Ausfahrt zusammen 31 % länger, harte Einheiten 114 statt 108, keine Regel verletzt.
+- **Krafttraining (`js/v76.js` `V76.abstimmen`):** *kraft-vor-lang-1.1:* höchstens 60 min am Tag vor der langen Einheit, auch wenn diese erst beim Verteilen dorthin kommt.
+- **Marke «Geändert» (`css/v6.css`):** in «Plan verwalten» eine kleine Pille statt eines Balkens über die ganze Breite. Gelb heisst: Änderung noch nicht übernommen. Der Hinweis «Neue Daten vom Update» wartet, solange ein Blatt offen ist.
+- **Hilfe:** neue Frage «Warum plant die Seite diese Woche so wenig?».
+- **Tests:** `tests/test_erholung_zurueck.cjs` (neu, 11 Fälle, vorher rot), `tools/durchklick_erholung_zurueck.py` (neu, 17 Schritte, dunkel und hell).
+
 ## V9.99.140 · 22.12.2026 · Langlauf, Wandern und Skitour als Training auf die Uhr (draussen-uhr-1.0)
 Silas am 22.12.2026, auf der Uhr nachgeschaut: Langlauf Freistil, Wandern und Traillauf können Trainings starten, Skitour nicht; dafür eine eigene Aktivität.
 - **Export (`js/v66.js` `V66.DRAUSSEN_UHR`, `garminGrund`, `garminWorkout`):** *draussen-uhr-1.0:* Langlauf, Wandern und Skitour gehen mit «Export» nach Garmin, als Typ «Sonstiges» (`other`, sportTypeId 3) und nur mit Pulszielen. Der Traillauf bleibt ein Lauf-Workout mit derselben Fassung.

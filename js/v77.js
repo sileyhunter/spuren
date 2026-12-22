@@ -51,6 +51,7 @@
   /* V9.99.140 draussen-uhr-1.0 (Silas 22.12.2026, auf der Uhr nachgeschaut): Langlauf Freistil, Wandern und Traillauf können Trainings starten, Skitour nicht – dafür legst du auf der Uhr eine eigene Aktivität an.
      Ohne Wahl bleibt es Grundlage in deiner Dauer (aktivitaet-grundlage-1.0). */
   V77.VERSIONS.uhr = "draussen-uhr-1.0";
+  V77.VERSIONS.langTag = "lang-am-tag-1.0";
   V77.sendbar = (art) => !!(V77.ARTEN[art] && V66.DRAUSSEN_UHR && V66.DRAUSSEN_UHR[art]);
   const WEG = { trail: "Auf der Uhr Traillauf öffnen und das Training starten.", langlauf: "Auf der Uhr Langlauf Freistil öffnen und das Training starten.", wandern: "Auf der Uhr Wandern öffnen und das Training starten.",
     skitour: "Auf der Uhr deine eigene Aktivität «Skitour» öffnen und das Training starten; die eingebaute Skitour kann keine Trainings." };
@@ -135,7 +136,7 @@
     const naehe = (k) => Math.abs(k.ti - di) * 10 + (k.ti < di ? 1 : 0);          // die nächste zuerst, bei gleichem Abstand der Tag danach
     const lange = K.filter((k) => k.e.art === "lang").sort((x, y) => y.e.dauer - x.e.dauer || naehe(x) - naehe(y));
     const lockere = K.filter((k) => k.e.art === "locker").sort((x, y) => naehe(x) - naehe(y));
-    const folge = a.min >= V77.LANG || a.statt === "lang" ? lange.concat(lockere) : lockere.concat(lange);
+    const folge = a.statt !== "locker" && (a.min >= V77.LANG || a.statt === "lang") ? lange.concat(lockere) : lockere.concat(lange);
     for (const k of folge) {
       if (R <= 0) break;
       const e = k.e, d = e.dauer || 0, rest = d - R, i = k.t.einheiten.indexOf(e);
@@ -256,11 +257,28 @@
       if (V77.pruefen(e)) return;
       alle.set(t.date, e); auto.push(e);
     });
+    if (opt.locker) for (const d of opt.locker) if (alle.has(d)) alle.set(d, Object.assign({}, alle.get(d), { statt: "locker" }));
     if (opt.statt) for (const d of opt.statt) if (alle.has(d)) alle.set(d, Object.assign({}, alle.get(d), { statt: "lang" }));
     return { akts: alle, auto, hinweise };
   };
+  /** lang-am-tag-1.0: der lange Lauf der (unverteilten) Woche höchstens min Minuten, damit er an einen kürzeren Tag passt und der Tag mit viel Zeit der langen Ausfahrt gehört.
+   *  Nur wenn mindestens 60 % und 45 min bleiben (eigene Festlegung); sonst unverändert. */
+  V77.LAUF_KURZ = { anteil: 0.6, min: 45 };
+  const kurzOk = (d, min) => isNum(min) && min < d && min >= V77.LAUF_KURZ.min && min >= V77.LAUF_KURZ.anteil * d, langerLauf = (e) => e.sport === "lauf" && e.art === "lang" && !e.test && !e.gesperrt && e.quelle !== "eigen" && e.quelle !== "bibliothek";
+  V77.laufKuerzen = function (w, min, ctxE) {
+    const m = isNum(min) ? r5(min) : null, H = [];
+    const tage = w.tage.map((t) => Object.assign({}, t, { einheiten: (t.einheiten || []).map((e) => {
+      const neu = langerLauf(e) && kurzOk(e.dauer, m) ? V66.einheit({ vorlage: e.id, dauer: m, quelle: "vorschlag" }, ctxE || {}) : null; if (!neu) return e;
+      if (e.drinnen && !neu.drinnen) neu.drinnen = e.drinnen; delete neu.uid;
+      H.push(`${e.titel}: ${V77.dauerText(neu.dauer)} statt ${V77.dauerText(e.dauer)}, so passt er an einen kürzeren Tag und die lange Ausfahrt bekommt den Tag mit viel Zeit (${V77.VERSIONS.langTag})`);
+      return neu; }) }));
+    return H.length ? Object.assign({}, w, { tage, hinweise: (w.hinweise || []).concat(H) }) : w;
+  };
   const istHart = (e) => hart(e) || !!e.hart_draussen, land = (e) => e.sport === "rad" || e.sport === "lauf" || e.art === "draussen", alleE = (w) => (w && w.tage ? w.tage : []).flatMap((t) => t.einheiten || []);
-  const langMin = (w, sp) => Math.max(0, ...alleE(w).filter((e) => (e.sport === sp && (e.art === "lang" || e.art === "locker")) || (e.art === "draussen" && !e.hart_draussen && V77.ARTEN[e.draussen] && V77.ARTEN[e.draussen].ersetzt === sp)).map((e) => e.dauer || 0));
+  /* lang-am-tag-1.0: als lange Einheit zählen Skitour, Langlauf und Wandern drei Viertel ihrer Dauer (Ausdauer ja, aber nicht auf dem Rad; eigene Festlegung), ein Traillauf ganz */
+  V77.LANG_ANTEIL = 0.75;
+  const langMin = (w, sp) => Math.max(0, ...alleE(w).map((e) => (e.sport === sp && (e.art === "lang" || e.art === "locker") ? e.dauer || 0
+    : e.art === "draussen" && !e.hart_draussen && V77.ARTEN[e.draussen] && V77.ARTEN[e.draussen].ersetzt === sp ? (e.dauer || 0) * (e.draussen === "trail" ? 1 : V77.LANG_ANTEIL) : 0)));
   const summe = (w) => alleE(w).reduce((a, e) => a + (land(e) || e.sport === "schwimm" ? e.dauer || 0 : 0), 0);
   /** Wie viel verliert die verteilte Woche wv gegenüber dem Vorschlag w0? Harte Einheit an Land 100, im Wasser 40, die lange Einheit je Stunde 20, fehlende Stunde 12, zwei harte Tage hintereinander 50. */
   V77.verlust = function (w0, wv) {
@@ -280,19 +298,33 @@
    * statt: Langlauf oder Traillauf übernimmt die lange Einheit seiner Sportart (statt der lockeren), so wird deren Tag frei; tausch: zwei Tage an Land tauschen vorher ihre Einheiten, damit die harte weit
    * genug von einer langen Aktivität weg liegt. akts = Aktivitäten dieser Woche (aus der Verfügbarkeit und von Hand). → [opt]
    */
-  V77.varianten = function (w0, wv, akts, opt) {
-    const out = [], o = opt || {}, T = w0.tage, L = (akts || []).filter((a) => a && T.some((t) => t.date === a.date));
+  V77.varianten = function (w0, wv, akts, opt, zeiten) {
+    const out = [], o = opt || {}, T = w0.tage, Zt = (zeiten || []).filter((z) => z && isNum(z.min)), L = (akts || []).filter((a) => a && T.some((t) => t.date === a.date));
     const harte = (w) => alleE(w).filter((e) => (e.sport === "rad" || e.sport === "lauf") && istHart(e)).length;
     for (const a of L) {
       if (V66.DRAUSSEN_HART[a.zone]) continue;                                        // ein harter Traillauf steht für die harte, nie für die lange Einheit
       const lang = Math.max(0, ...alleE(w0).filter((e) => e.sport === V77.ARTEN[a.art].ersetzt && e.art === "lang").map((e) => e.dauer || 0));
       if (a.min < V77.LANG && !(o.statt && o.statt.has(a.date)) && lang && a.min >= 0.6 * lang) out.push(Object.assign({}, o, { statt: new Set([...(o.statt || []), a.date]) }));
     }
+    // lang-am-tag-1.0 (Silas 22.12.2026: «warum haut mir die Seite am Donnerstag, wenn ich schon Zeit habe, keine lange Einheit rein?»): eine Aktivität ab 2 h kann statt der langen Ausfahrt die lockeren
+    // Rad-Stunden ersetzen; dazu der lange Lauf so kurz, dass er an einen Tag mit weniger Zeit passt, und die lange Ausfahrt vorab auf den Tag mit der meisten Zeit (langAuf). zeiten = [{ date, min, lauf, rad }]: Tage ohne Aktivität mit deiner Zeit
+    // und ob Laufen bzw. Rad dort geht. Ob es sich lohnt, entscheidet der Verlust.
+    for (const a of L) {
+      if (V66.DRAUSSEN_HART[a.zone] || a.min < V77.LANG || V77.ARTEN[a.art].ersetzt !== "rad") continue;
+      if (!alleE(w0).some((e) => e.sport === "rad" && e.art === "lang" && e.dauer > a.min * V77.LANG_ANTEIL)) continue;
+      const v = Object.assign({}, o, { locker: new Set([...(o.locker || []), a.date]) }), lauf = Math.max(0, ...alleE(w0).filter(langerLauf).map((e) => e.dauer || 0));
+      if (!(o.locker && o.locker.has(a.date))) out.push(v);
+      if (!o.laufKurz) for (const m of [...new Set(Zt.filter((z) => z.lauf).map((z) => r5(z.min)))].filter((x) => kurzOk(lauf, x)).sort((x, y) => y - x).slice(0, 2)) out.push(Object.assign({}, v, { laufKurz: m }));
+    }
+    if (!o.langAuf) {
+      const von = T.find((t) => !t.rennen && (t.einheiten || []).some((e) => e.sport === "rad" && e.art === "lang" && !e.test)), z = Zt.filter((x) => x.rad).sort((x, y) => y.min - x.min)[0], hier = von && Zt.find((x) => x.date === von.date);
+      if (von && z && z.date !== von.date && z.min >= 120 && (!hier || !hier.rad || hier.min < z.min)) out.push(Object.assign({}, o, { langAuf: { a: von.date, b: z.date } }));
+    }
     if (!o.tausch && harte(wv) < harte(w0)) {
       const da = L.map((a) => T.findIndex((t) => t.date === a.date)), nah = (i) => da.some((k) => Math.abs(k - i) <= 1), hL = (i) => T[i] && (T[i].einheiten || []).some((e) => (e.sport === "rad" || e.sport === "lauf") && istHart(e));
       T.forEach((t, i) => { if (!hL(i) || !nah(i)) return; T.forEach((u, j) => { if (j === i || nah(j) || hL(j) || t.rennen || u.rennen) return; if ([j - 1, j + 1].some((k) => k !== i && hL(k))) return; out.push(Object.assign({}, o, { tausch: { a: t.date, b: u.date } })); }); });
     }
-    return out.slice(0, 8);
+    return out.slice(0, 10);
   };
   /** Ersatz für eine gespeicherte Woche (Mein Plan, Listen mit Specs): gleiche Regeln auf die Einheiten des Vorschlags ab heute.
    *  E = Eintrag aus V66 (montag, tage{datum: {einheiten: [spec]}}), heute, ctxE. Verändert E. → Ergebnis wie ersetzen, plus Text. */

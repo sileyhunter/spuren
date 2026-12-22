@@ -421,7 +421,7 @@
       ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}</p>` : ""}${gestr}`;
     // V9.3.3 W2c (wie Enduco «Du bist in Woche …»): Phase der Woche unter dem Titel; die Erklärung der Zeichen steht im Wissen, nicht mehr hier
     const sub = document.querySelector("#woche-card .card-head [data-wl-sub]");
-    if (sub) { let t = ""; try { const K = KK || (window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null); if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }
+    if (sub) { let t = ""; try { const K = KK || (window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null); if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung || K.w.erholung_ab ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }
     box.querySelectorAll("[data-wltag]").forEach((b) => (b.onclick = () => { if (window.APP && window.APP.tagBlatt) window.APP.tagBlatt(b.dataset.wltag); }));   // V6.6
     try { if (window.V66UI && window.V66UI.gestrichenBinden) window.V66UI.gestrichenBinden(box, mo); } catch (e) { console.error(e); }
     try { planZeile(box); } catch (e) { console.error(e); }

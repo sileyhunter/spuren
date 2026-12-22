@@ -4025,3 +4025,10 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .ex-score-mehr > summary::-webkit-details-marker { display: none; }
 .ex-score-mehr > summary svg { transition: transform .15s; } .ex-score-mehr[open] > summary svg { transform: rotate(90deg); }
 .ex-score-mehr > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 8px; }
+
+/* V9.99.141 erholung-zurueck-1.0: Marke «Geändert» in Listen als Pille (die Regel für Listentexte machte daraus einen Balken); Zeile zur Erholungswoche in der Wochenkarte */
+.v6-aktionen span.pe-geaendert { display: inline-block; margin-left: 8px; vertical-align: 1px; white-space: nowrap; }
+.kw-erh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 0.8125rem; color: var(--muted); }
+.kw-erh .btn { min-height: 44px; }
+/* Hinweis «Neue Daten vom Update»: wartet, solange ein Blatt offen ist (er lag über dessen Kopf), und kommt danach wieder */
+body:has(#v59-ov:not([hidden])) .neu-daten { display: none; }

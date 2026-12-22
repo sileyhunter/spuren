@@ -404,7 +404,7 @@
       }
     }
   }
-  const leerE = (E) => !E || (!Object.keys(E.tage || {}).length && !(E.gestrichen && E.gestrichen.length) && !E.erholung && !E.zielAus);   // V9.5: «Neu» ohne Stellschrauben
+  const leerE = (E) => !E || (!Object.keys(E.tage || {}).length && !(E.gestrichen && E.gestrichen.length) && !E.erholung && !E.erholung_aus && !E.zielAus);   // V9.5: «Neu» ohne Stellschrauben
   /** V9.2.1 umplanen-1.1 (Folgewoche, Silas 22.11.2026: «die Woche darauf auch, wenn es einen Einfluss hat»): nach einer gespeicherten Änderung an Woche mo
    *  auch die Woche danach neu planen – ihr Montag hängt am neuen Sonntag (harte Einheit an Land, Krafttraining, lange Aktivität draussen), die Läufe im
    *  Aufbau-Fenster zählen mit (aufbau-1.2). Gespeicherte Wochen über umplanen (Eigenes, Sperren, Streichungen bleiben), Wochen ohne Eigenes folgen von selbst;
@@ -1862,6 +1862,7 @@
     const ausw = `<div class="card kw-ausw">
         <div class="kw-ausw-k"><div>${k.art ? `<span class="pl-tag${k.art.art === "erholung" ? " erh" : ""}">${esc(k.art.text)}</span>` : ""}<b>${esc(K.w.phase || "Woche")}</b>${K.w.bearbeitet ? `<small> · bearbeitet</small>` : ""}</div>
           <button type="button" class="btn rp-ib" data-kwakt aria-label="Woche bearbeiten">${W.icon("mehr", 20)}</button></div>
+        ${window.V74UI && window.V74UI.erholungZeile ? window.V74UI.erholungZeile(mo, K) : ""}
         ${gilt ? "" : `<p class="hint">Für diese Woche war kein eigener Plan gespeichert – gezeigt wird, was du absolviert hast.</p>`}
         <div class="v7-k-zahlen"><div><b>${gilt ? hm(planS / 60) : "–"}</b><span>Mein Plan</span></div><div><b>${hm(istS / 60)}</b><span>absolviert</span></div><div><b>${esc(tl)}</b><span>TL ${k.tlOffen ? "mind. " : "≈ "}Plan / Ist</span></div></div>
         <div class="kw-st"><span>geplant</span>${stapel(planSp, maxS, true)}</div>
@@ -1897,6 +1898,7 @@
     box.querySelectorAll("[data-kwtag]").forEach((b) => (b.onclick = () => window.APP && window.APP.tagBlatt && window.APP.tagBlatt(b.dataset.kwtag)));
     box.querySelectorAll("[data-mpe]").forEach((b) => { const ds = b.closest(".kw-tag").querySelector("[data-kwtag]").dataset.kwtag; b.onclick = () => M.einheit(ds, b.dataset.mpe, { zurueck: () => { V59().schliessen(); if (neu) neu(); } }); });
     const a = box.querySelector("[data-kwakt]"); if (a) a.onclick = () => M.wocheAktionen(mo, null);
+    const eh = box.querySelector("[data-kwerh]"); if (eh) eh.onclick = async () => { eh.disabled = true; const f = await window.V74UI.erholungBeenden(mo); if (f) { eh.disabled = false; eh.textContent = f; } };   // erholung-zurueck-1.0
   };
 
   /* ---------- Plan: Wochenblatt (wochenblatt-1.0) ---------- */

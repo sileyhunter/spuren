@@ -221,8 +221,9 @@
   /** Karte mit dem Vorschlag (nur heute, nicht in Erholungs-, Taper- oder Rennwochen, nicht nach «Nicht jetzt» in dieser Woche). */
   M.erholungKarte = function (ds, K) {
     if (!bereit() || ds !== heute() || !K || !K.w) return "";
+    if (K.w.erholung_ab) return zurueckKarte(ds, K);                          // erholung-zurueck-1.0
     const mo = V64().montag(ds), n = V74().serie(M.stand, ds);
-    if (n < V74().SERIE || K.w.erholung || K.w.taper || K.w.erholung_ab || K.w.tage.some((t) => t.rennen) || lsGet("sf.aa.nein") === mo) return "";
+    if (n < V74().SERIE || K.w.erholung || K.w.taper || K.w.erholung_aus || K.w.tage.some((t) => t.rennen) || lsGet("sf.aa.nein") === mo) return "";
     // V9.76.0 erholung-auto-1.0 (Silas 6.12.2026: «ich brauche keine Mitteilung … ich vertraue dir»): ab dem dritten Tag «vorsichtig» oder krank in Folge rechnet die Seite den Rest
     // der Woche selbst als Erholungswoche; nur wenn das Speichern scheitert, bleibt die Karte mit dem Knopf stehen
     if (M.autoErholung(mo) !== "fehler") return "";
@@ -232,6 +233,30 @@
       <div class="row aa-knoepfe"><button type="button" class="btn primary" data-aa="erholung">Woche anpassen</button><button type="button" class="btn" data-aa="nein">Nicht jetzt</button></div>
       <p class="warn-t" data-aafehler hidden></p></div>`;
   };
+  /* ---------- erholung-zurueck-1.0 (V9.99.141): warum diese Woche weniger geplant ist, und der Weg zurück ---------- */
+  function lage(K, ds) {
+    const da = UI().befinden().some((b) => b && b.date === ds) || (C.D.days || []).some((x) => x && x.date === ds && (x.hrv != null || x.rhr != null));   // ohne Morgenwerte und ohne Check-in keine Empfehlung
+    return V74().erholungLage({ heute: ds, ab: K.w.erholung_ab, serie: V74().serie(M.stand, ds), bekannt: da });
+  }
+  const seitWort = (ds, ab) => (ab === ds ? "heute" : wt(ab));
+  /** Karte auf der Startseite: fragt, sobald die Werte wieder normal sind (bis «So lassen» in dieser Woche). Vorher keine Karte (Silas 6.12.2026: «ich brauche keine Mitteilung»);
+   *  dass Erholungswoche ist, steht im Wochentitel und in der Wochenkarte des Kalenders (dort mit dem Knopf). */
+  function zurueckKarte(ds, K) {
+    const mo = V64().montag(ds), L = lage(K, ds); if (!L || !L.wieder || lsGet("sf.aa.erhlassen") === mo) return "";
+    return `<div class="card aa-banner aa-erh" role="status"><div class="aa-kopf">${V6().icon("ampel", 16)}<b>Erholungswoche seit ${esc(seitWort(ds, L.seit))}</b></div>
+      <p class="aa-text">Deine Ampel stand mehrere Tage auf «vorsichtig», darum plant die Seite diese Woche weniger Stunden. Deine Werte sind heute wieder normal. Soll sie den Rest der Woche wieder normal planen?</p>
+      <div class="row aa-knoepfe"><button type="button" class="btn" data-aa="erhlassen">So lassen</button><button type="button" class="btn primary" data-aa="erhweg">Wieder normal planen</button></div>
+      <p class="warn-t" data-aafehler hidden></p></div>`;
+  }
+  /** Zeile in der Wochenkarte des Kalenders, mit dem Weg zurück (nur solange noch Tage kommen). */
+  M.erholungZeile = function (mo, K) {
+    if (!bereit() || !K || !K.w || !K.w.erholung_ab) return "";
+    const offen = V64().addDays(mo, 6) >= heute();
+    return `<div class="kw-erh"><span>Erholungswoche seit ${esc(seitWort(heute(), K.w.erholung_ab))}, wegen deiner Ampel</span>${offen ? `<button type="button" class="btn klein" data-kwerh>Wieder normal planen</button>` : ""}</div>`;
+  };
+  /** Der einzige Weg zurück (Karte und Kalender): Rest der Woche neu planen, danach die Ergebnisliste mit «Verwerfen». → Fehlertext oder null */
+  M.erholungBeenden = (mo) => (bereit() && U66() && U66().planen ? U66().planen(mo, { aktionen: [{ art: "erholung_weg" }], zeigen: true }) : Promise.resolve("Seite noch nicht bereit"));
+
   /** krank-voraus-1.0: Karte auf der Startseite – «Auch morgen pausieren?» bei Fieber oder Magen-Darm, «Wieder gesund?» bei Status «Krank» und beschwerdefreiem Check-in. Beim Zeichnen ändert sich nichts. */
   M.krankKarte = function (ds) {
     if (!bereit() || ds !== heute() || !V74().krankFrage || !window.V75UI || !window.V75UI.statusSetzen) return "";
@@ -269,6 +294,8 @@
       if (typeof f === "string") { const p = box.querySelector("[data-aakf]"); if (p) { p.textContent = f; p.hidden = false; } return; }
       if (f === null) { neuZeichnen(); if (nachher) nachher(); }
     }));
+    box.querySelectorAll('[data-aa="erhlassen"]').forEach((b) => (b.onclick = () => { lsSet("sf.aa.erhlassen", V64().montag(heute())); neuZeichnen(); if (nachher) nachher(); }));
+    box.querySelectorAll('[data-aa="erhweg"]').forEach((b) => (b.onclick = async () => { b.disabled = true; const f = await M.erholungBeenden(V64().montag(heute())); b.disabled = false; if (f) fehler(f); else if (nachher) nachher(); }));
     box.querySelectorAll('[data-aa="nein"]').forEach((b) => (b.onclick = () => { lsSet("sf.aa.nein", V64().montag(heute())); neuZeichnen(); if (nachher) nachher(); }));
     box.querySelectorAll('[data-aa="erholung"]').forEach((b) => (b.onclick = async () => {
       if (!U66() || !U66().aendern) return;
