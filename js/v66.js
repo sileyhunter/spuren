@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", zweiGrosse: "zwei-grosse-1.0", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", doppelLand: "doppel-land-1.0", zweiLange: "zwei-lange-1.0", krankNicht: "krank-nicht-nachholen-1.0", testGross: "test-nach-gross-1.0", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", tourNachbarn: "tour-nachbarn-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", doppelLand: "doppel-land-1.0", zweiLange: "zwei-lange-1.1", rennzeit: "rennwoche-zeit-1.0", krankNicht: "krank-nicht-nachholen-1.0", testGross: "test-nach-gross-1.0", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", tourNachbarn: "tour-nachbarn-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -888,11 +888,34 @@
         for (const e of t.einheiten) if (!bleiben.includes(e)) { P.weg.push({ titel: e.titel, date: t.date, grund: "keine Zeit", id: e.id, dauer: e.dauer, sport: e.sport, ortsfest: true }); leer++; }
         t.einheiten = bleiben; if (!bleiben.length) { t.ruhetag = true; t.notiz = "keine Zeit"; }
       });
+      // V9.99.147 rennwoche-zeit-1.0 (Szenarien 23.12.2026: 75 und 80 min geplant bei 60 min Zeit): auch die Rennwoche hält deine Zeit ein. Wie im Taper zählt die kurze Intensität mehr als der Umfang: zuerst werden
+      // lockere und harte Einheiten so kurz wie sinnvoll, dann zieht das Schwimmen auf einen Tag um, der noch frei ist (nicht in die zwei Tage vor dem Rennen), sonst entfällt es; passt auch die harte Einheit
+      // allein nicht, wird sie locker. Eigenes, Tests, Kraft, Gesperrtes und die Tage direkt vor dem Rennen bleiben. Eigene Festlegung.
+      const iR = T.findIndex((t) => t.rennen), sum = (t) => t.einheiten.reduce((x, e) => x + (e.sport === "kraft" ? 0 : e.dauer || 0), 0), kurzT = (e, d) => { const B = V66.bereich(e.vorlage || e.id); if (!B || B.fest || d < B.min || d >= e.dauer) return null; const n = V66.einheit({ uid: e.uid || `rw-${e.id}`, vorlage: e.id, dauer: Math.floor(d / 5) * 5, quelle: "vorschlag" }, opt.ctxE || {}); return n && n.dauer >= B.min - 2 && n.dauer <= d ? n : null; };
+      T.forEach((t, i) => {
+        const v = V[i]; if (t.fest || t.gesperrt || t.rennen || !v || !isNum(v.min) || v.min <= 0 || sum(t) <= v.min || (opt.heute && t.date < opt.heute)) return;
+        const frei = (e) => !istEigen(e) && !e.gesperrt && e.art !== "test" && !e.test && e.sport !== "kraft" && e.art !== "draussen", rang = (e) => (e.sport === "schwimm" ? 0 : hart(e) ? 2 : 1);
+        const ersetzen = (e, n, um) => { t.einheiten[t.einheiten.indexOf(e)] = n; P.gekuerzt.push(Object.assign({ titel: e.titel, date: t.date, von: e.dauer, nach: n.dauer }, um ? { umbenannt: n.titel, rennzeit: true } : null)); };
+        const kuerzen = () => { for (const e of t.einheiten.slice().sort((a, b) => rang(a) - rang(b))) { const zu = sum(t) - v.min; if (zu <= 0) return; if (!frei(e) || e.id === "schwimm_kurs") continue; const B = V66.bereich(e.id), n = B ? kurzT(e, Math.max(B.min, e.dauer - zu)) : null; if (n) ersetzen(e, n); } };
+        // passt alles mit gekürzten Einheiten? Sonst zuerst das Schwimmen umziehen, damit die harte Einheit ihre Länge behält
+        const minS = t.einheiten.reduce((x, e) => { const B = frei(e) && e.id !== "schwimm_kurs" ? V66.bereich(e.id) : null; return x + (e.sport === "kraft" ? 0 : B && !B.fest ? Math.min(B.min, e.dauer) : e.dauer || 0); }, 0);
+        if (minS > v.min) for (const e of t.einheiten.filter((x) => x.sport === "schwimm" && frei(x))) {
+          if (sum(t) <= v.min || t.einheiten.length < 2) break;
+          const j = e.id === "schwimm_kurs" ? -1 : T.findIndex((z, k) => k !== i && !z.fest && !z.gesperrt && !z.rennen && iR >= 0 && k < iR - 2 && (!opt.heute || z.date > opt.heute) && !z.einheiten.length && V[k] && isNum(V[k].min) && V[k].min >= e.dauer && (!Array.isArray(V[k].sport) || V[k].sport.includes("schwimm")) && T.filter((y, q) => q !== k && q < iR && !y.einheiten.length).length >= 1);
+          t.einheiten.splice(t.einheiten.indexOf(e), 1);
+          if (j >= 0) { T[j].einheiten.push(e); T[j].ruhetag = false; P.verschoben.push({ titel: e.titel, von: t.date, nach: T[j].date, grund: "Rennwoche: Zeit am Tag" }); }
+          else P.weg.push({ titel: e.titel, date: t.date, grund: "Rennwoche: zu wenig Zeit am Tag", id: e.id, dauer: e.dauer, sport: e.sport, ortsfest: true });
+        }
+        kuerzen();
+        for (const e of t.einheiten.slice()) { if (sum(t) <= v.min || !frei(e) || (e.sport !== "rad" && e.sport !== "lauf") || istOrtsfest(e)) continue; const id = e.sport === "rad" ? "rad_locker" : "lauf_locker", B = V66.bereich(id), d = Math.floor((v.min - (sum(t) - e.dauer)) / 5) * 5, n = B && d >= B.min ? V66.einheit({ uid: e.uid || `rw-${id}`, vorlage: id, dauer: d, quelle: "vorschlag" }, opt.ctxE || {}) : null;
+          if (n) ersetzen(e, n, true); else { t.einheiten.splice(t.einheiten.indexOf(e), 1); P.weg.push({ titel: e.titel, date: t.date, grund: "Rennwoche: zu wenig Zeit am Tag", id: e.id, dauer: e.dauer, sport: e.sport, ortsfest: true }); } }
+        if (!t.einheiten.length) t.ruhetag = true;
+      });
       T.forEach((t, i) => { const v = V[i], d = t.einheiten.reduce((x, e) => x + (e.dauer || 0), 0);
         if (!t.fest && v && t.einheiten.length && ((v.min != null && d > v.min) || t.einheiten.some((e) => v.sport && V66.VF_SPORT.includes(e.sport) && !v.sport.includes(e.sport))))
           P.hinweise.push(`Rennwoche: am ${wtK(t.date)} passt der Plan nicht zu deiner Verfügbarkeit – in der Rennwoche wird nichts verschoben, bitte selbst anpassen`); });
       for (const x of opt.extra || []) P.weg.push({ titel: x.e.titel, date: T[x.von] ? T[x.von].date : null, grund: "Rennwoche: es wird nichts verschoben", id: x.e.id, dauer: x.e.dauer, sport: x.e.sport, ortsfest: true });
-      return { tage: T, protokoll: P, geaendert: P.hinweise.length > 0 || leer > 0 };
+      return { tage: T, protokoll: P, geaendert: P.hinweise.length > 0 || leer > 0 || P.gekuerzt.length > 0 || P.verschoben.length > 0 || P.weg.length > 0 };
     }
     const tlVon = (e) => { if (typeof opt.tl !== "function") return null; try { const x = opt.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
     const erlaubt = (i, sport) => !V[i] || !V[i].sport || !V66.VF_SPORT.includes(sport) || V[i].sport.includes(sport);
@@ -1372,6 +1395,7 @@
           const anfang = !zuege.length;
           for (let j = 0; j < T.length; j++) {
             const Lj = belegt[j]; if (!offenT(j) || !erlaubt(j, e.sport) || aktTag(j) || nachKraft(e, j) || (!anfang && e.art === "lang" && !langOk(e, j))) continue;
+            if (!anfang && langLand(e) && Lj.some((x) => x.sport !== e.sport && langLand(x) && x.dauer + e.dauer > 180)) continue;      // V9.99.147 zwei-lange-1.1: auch beim Platzmachen zieht der lange Lauf nicht zur langen Ausfahrt um
             const probe = () => {                                        // e am Tag j: ganz, sonst (nur die Einheit, die sonst entfällt) gekürzt
               if (regelGrund(j, e)) return null;
               if (rest(j) >= e.dauer) return e;
@@ -1542,7 +1566,7 @@
       if (!best) {
         // kein anderer Tag frei (der Rest der Woche ist vorbei, gesperrt oder zu kurz): kam eine der beiden erst durchs Verschieben auf diesen Tag, läufst du neben der langen Ausfahrt nur kurz und locker
         // (höchstens 45 min) statt des langen Laufs; stehen beide an ihrem gewählten Tag, bleibt es dabei
-        const ch = langTage(opt, "lauf"), kl = (VON.get(l) !== i || VON.get(ra) !== i) && !(ch && ch.includes(wt(i))) ? erbe(V66.einheit({ uid: l.uid || "lang-kurz-" + T[i].date, vorlage: "lauf_locker", dauer: Math.min(45, r5(l.dauer)), quelle: "vorschlag" }, opt.ctxE || {}), l) : null;
+        const ch = langTage(opt, "lauf"), kl = (VON.get(l) !== i || VON.get(ra) !== i) && !(ch && ch.length === 1 && ch[0] === wt(i)) ? erbe(V66.einheit({ uid: l.uid || "lang-kurz-" + T[i].date, vorlage: "lauf_locker", dauer: Math.min(45, r5(l.dauer)), quelle: "vorschlag" }, opt.ctxE || {}), l) : null;
         if (kl) {
           const o = KURZ.get(l) || l, g = P.gekuerzt.findIndex((y) => y.titel === o.titel && y.nach === l.dauer && !y.umbenannt), r = WEG.get(l); if (g >= 0) P.gekuerzt.splice(g, 1); if (r) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(l); }
           kl.statt = l.statt || l.id; VON.set(kl, VON.get(l)); if (ORD.has(l)) ORD.set(kl, ORD.get(l)); P.gekuerzt.push({ titel: o.titel, date: T[i].date, von: o.dauer, nach: kl.dauer, umbenannt: kl.titel, nebenLang: true });
@@ -1818,7 +1842,7 @@
     if (!P) return [];
     const out = [];
     for (const x of P.verschoben) out.push(`«${x.titel}» von ${wtK(x.von)} auf ${wtK(x.nach)} verschoben (${x.grund || "Verfügbarkeit"})`);
-    for (const x of P.gekuerzt) if (!x.dicht) out.push(x.umbenannt ? `«${x.titel}» am ${wtK(x.date)} als «${x.umbenannt}» ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (${x.nebenLang ? "nicht lang neben der langen Ausfahrt – zwei-lange-1.0" : "für eine lange Einheit zu kurz – tagesregel-1.0"})`
+    for (const x of P.gekuerzt) if (!x.dicht) out.push(x.umbenannt ? `«${x.titel}» am ${wtK(x.date)} als «${x.umbenannt}» ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (${x.rennzeit ? "Rennwoche: zu wenig Zeit am Tag" : x.nebenLang ? "nicht lang neben der langen Ausfahrt – zwei-lange-1.0" : "für eine lange Einheit zu kurz – tagesregel-1.0"})`
       : `«${x.titel}» am ${wtK(x.date)} ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (Verfügbarkeit)`);
     for (const x of P.zusammen || []) out.push(x.eingebaut ? `«${x.eingebaut}» (${ZEIT.min(x.von)}) am ${wtK(x.date)} in «${x.titel}» eingebaut: ${ZEIT.min(x.nach)} (nie zwei ${x.sport === "rad" ? "Radfahrten" : "Läufe"} am Tag, die lange Einheit geht vor)`
       : `«${x.titel}» (${wtK(x.vonDatum)}) mit dem Schwimmen am ${wtK(x.date)} zusammengelegt: ${ZEIT.min(x.nach)} statt ${ZEIT.min(x.von)} (nie zweimal Schwimmen am Tag)`);

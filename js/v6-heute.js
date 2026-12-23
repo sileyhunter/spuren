@@ -422,7 +422,7 @@
       return `Bis gestern ${eng ? "im Plan" : `${Math.abs(d)} ${d > 0 ? "über" : "unter"} Plan`}${WL.tour ? `, mit ${WL.tour}` : ""}`;
     };
     const kraftTl = Math.round(D.activities.filter((a) => istK(a) && a.date >= mo && a.date <= day).reduce((n, a) => n + (Number.isFinite(a.tss) ? a.tss : 0), 0));      // steht extra: der Kalender zählt sie mit (kraft-last-1.0)
-    const last = WL && (WL.woche || WL.ist > 0) ? `<div class="wl-last"><span class="wl-ring-box">${ring(bar(WL.ist, WL.woche || 0), W.icon("energie", 16))}</span><div class="wl-fw"><span>Trainingslast</span><b>${WL.ist}<small>${WL.woche ? `/ ${WL.woche} TL` : "TL"}</small></b>${lastText() ? `<em>${esc(lastText())}</em>` : ""}</div></div>` : "";
+    const last = WL && (WL.woche || WL.ist > 0) ? `<div class="wl-last"><span class="wl-ring-box">${ring(bar(WL.ist, WL.woche || 0), W.icon("energie", 16))}</span><div class="wl-fw"><span>Trainingslast</span><b>${WL.ist}<small>${WL.woche ? `/ ${WL.woche} TL` : "TL"}</small></b>${lastText() ? `<em>${esc(lastText())}</em>` : ""}${WL.folge ? `<em class="wl-folge">${esc(WL.folge)}</em>` : ""}</div></div>` : "";
     box.innerHTML = `<div class="wl" role="group" aria-label="Diese Woche, Tag antippen für die Einheiten">${tage}</div>
       <div class="wl-fort">
         <div><span class="wl-ring-box">${ring(bar(w.n_ist, w.n_woche), W.icon("kalender", 16))}</span><div class="wl-fw"><span>Trainings</span><b>${w.n_ist}<small>/${w.n_woche}</small></b></div></div>

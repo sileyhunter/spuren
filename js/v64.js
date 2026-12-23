@@ -1181,10 +1181,13 @@
       : `Nach der ${GW}: die ohnehin geplante Erholungswoche entfällt – du hattest schon lockere Wochen. Etwas weniger Umfang, dann wieder nach Plan`);
     else if (KR && KR.aufbau && !c.erholung) hinweise.push(`Nach der ${GW}: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen`);
     // erholung-ist-1.0: die Vorwoche war tatsächlich schon leicht – die geplante Erholungswoche entfällt
-    if (c.leicht && !c.erholung) hinweise.push(`Die geplante Erholungswoche entfällt: die Vorwoche hatte mit ${ZEIT.std(c.leicht.ist)} statt ${ZEIT.std(c.leicht.soll)} schon leichten Umfang. Diese Woche mit etwas weniger Umfang wieder aufbauen`);
+    if (c.leicht && c.leicht.schon && !c.erholung) hinweise.push("Die geplante Erholungswoche entfällt: die Woche davor ist schon eine");
+    else if (c.leicht && !c.erholung) hinweise.push(`Die geplante Erholungswoche entfällt: die Vorwoche hatte mit ${ZEIT.std(c.leicht.ist)} statt ${ZEIT.std(c.leicht.soll)} schon leichten Umfang. Diese Woche mit etwas weniger Umfang wieder aufbauen`);
     // nach-grosser-woche-1.0 (V9.99.145): eine sehr grosse Vorwoche hebt die Fitness – der Umfang steigt deswegen erst in der Woche danach
     // erholung-nachholen-1.0 (V9.99.146): die geplante Erholungswoche war keine – die Erholung kommt eine Woche später
-    if (c.erholungNach) hinweise.push(`Letzte Woche war als Erholung geplant, hatte aber ${c.erholungNach.tl} TL (sonst Ø ${c.erholungNach.schnitt}): die Erholung kommt darum in dieser Woche nach`);
+    const zuVielText = (u) => (u.zwei ? "Die zwei Wochen davor lagen zusammen weit über deinem üblichen Mass" : `Die Woche davor hatte ${u.tl} TL statt üblich ${u.schnitt}`);
+    if (c.erholungNach) hinweise.push(c.erholungNach.art === "zuviel" ? `${zuVielText(c.erholungNach)}: diese Woche ist darum eine Erholungswoche (zu-viel-1.0)` : `Die Woche davor war als Erholung geplant, hatte aber ${c.erholungNach.tl} TL (üblich ${c.erholungNach.schnitt}): die Erholung kommt darum in dieser Woche nach`);
+    if (c.ueberlast) hinweise.push(`${zuVielText(c.ueberlast)}: diese Woche ist darum etwas leichter, rund vier Fünftel mit einer harten Einheit an Land (zu-viel-1.0)`);
     if (c.nachGrosserWoche) hinweise.push(`Letzte Woche war mit ${c.nachGrosserWoche.tl} TL deutlich grösser als sonst (Ø ${c.nachGrosserWoche.schnitt}): der Umfang steigt diese Woche noch nicht, zuerst verarbeiten`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
@@ -1256,7 +1259,7 @@
     return { v: V64.VERSIONS.woche, woche, modell, modellName: M.name, phase, erholung: erh, taper, stunden: H, tage, minuten, zonen: z, tid, pruefung, hinweise,
       intensitaet: I, gekappt, aufteilung: { schwimm: A.schwimm, rad: A.rad, lauf: A.lauf },
       sportart: SA || "triathlon", harte: isNum(c.harte) ? c.harte : null,
-      erholungNach: !!c.erholungNach, regel: SA ? `${V64.VERSIONS.sportart}: nur ${SA === "rad" ? "Rad" : "Laufen"} – Mo frei · Di Schlüssel · Do zweite Schlüsseleinheit ab ${String(V64.EINZEL[SA].zweiter_h).replace(".", ",")} h · ${V64.EINZEL[SA].lang_tag} lang · übrige Tage locker (${V64.EINZEL[SA].n(H)} Einheiten bei ${String(H).replace(".", ",")} h)` : `${V64.VERSIONS.woche}: Mo frei · Di Laufen (Schlüssel) und Kurs · Mi Rad locker · Do Rad (Schlüssel) und Schwimmen · Fr Laufen locker · Sa lang Rad · So lang Laufen; ${c.aufteilung ? `Stunden je Sportart von deiner Basis zur Spitze (basis-1.1, steigerung-1.0, Planeinstellungen), diese Woche Schwimmen ${Math.round(A.schwimm * 100)} %, Rad ${Math.round(A.rad * 100)} %, Laufen ${Math.round(A.lauf * 100)} %; Ziel ` : ""}${V64.VERSIONS.aufteilung}: Schwimmen 20 %, Rad 50 %, Laufen 30 % (eigene Festlegung)` };
+      erholungNach: c.erholungNach ? c.erholungNach.art || "geplant" : false, ueberlast: !!c.ueberlast, regel: SA ? `${V64.VERSIONS.sportart}: nur ${SA === "rad" ? "Rad" : "Laufen"} – Mo frei · Di Schlüssel · Do zweite Schlüsseleinheit ab ${String(V64.EINZEL[SA].zweiter_h).replace(".", ",")} h · ${V64.EINZEL[SA].lang_tag} lang · übrige Tage locker (${V64.EINZEL[SA].n(H)} Einheiten bei ${String(H).replace(".", ",")} h)` : `${V64.VERSIONS.woche}: Mo frei · Di Laufen (Schlüssel) und Kurs · Mi Rad locker · Do Rad (Schlüssel) und Schwimmen · Fr Laufen locker · Sa lang Rad · So lang Laufen; ${c.aufteilung ? `Stunden je Sportart von deiner Basis zur Spitze (basis-1.1, steigerung-1.0, Planeinstellungen), diese Woche Schwimmen ${Math.round(A.schwimm * 100)} %, Rad ${Math.round(A.rad * 100)} %, Laufen ${Math.round(A.lauf * 100)} %; Ziel ` : ""}${V64.VERSIONS.aufteilung}: Schwimmen 20 %, Rad 50 %, Laufen 30 % (eigene Festlegung)` };
   };
 
   /* ---------------- Intensitätsverteilung (tid-1.0) ---------------- */

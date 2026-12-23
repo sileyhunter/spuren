@@ -48,7 +48,7 @@ test("Seite: nach drei Tagen «vorsichtig» Erholungswoche mit Karte; sobald die
   assert.equal(await U.rueckgaengig(), null); sim.S.neu(); assert.equal(text(), t0); assert.ok(sim.win.V64UI.planEintrag(W).erholung);
 });
 test("Seite: Erholungswoche der Ampel steht auch im Wochentitel und im Kalender; der Knopf dort nimmt denselben Weg", () => {
-  assert.match(R("js/v6-heute.js"), /erholung_ab[^\n]*Erholungswoche/); assert.match(R("js/v66-ui.js"), /data-kwerh/);
+  assert.match(R("js/v6-heute.js"), /erholung_ab[^\n]*Erholungswoche/); assert.match(R("js/v66-ui.js"), /V74UI\.erholungBinden\(box\)/); assert.match(R("js/v78-ui.js"), /V74UI\.erholungZeile\(mo, w\.K\)/, "seit V9.99.147 auch in der Kalender-Liste");
   const u = R("js/v74-ui.js"); assert.equal((u.match(/art: "erholung_weg"/g) || []).length, 1, "ein einziger Weg"); assert.match(u, /zeigen: true/, "danach die Ergebnisliste mit «Verwerfen»");
 });
 

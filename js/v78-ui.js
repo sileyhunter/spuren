@@ -265,6 +265,7 @@
     return `<section class="k4-woche" data-k4mo="${mo}">
       <div class="k4-wk"><div><b>${esc(titel)}</b><span title="${esc(zahlen)}">${esc(V78().bereichText(mo))}</span></div>
         ${mo >= V78().montag(heute()) ? `<button type="button" class="btn rp-ib" data-k4wakt="${mo}" aria-label="KW ${W.isoWoche(mo)} bearbeiten">${W.icon("mehr", 20)}</button>` : ""}</div>
+      ${!ST.edit && mo >= V78().montag(heute()) && w.K && window.V74UI && window.V74UI.erholungZeile ? window.V74UI.erholungZeile(mo, w.K) : ""}
       ${w.gilt ? "" : `<p class="hint">Für diese Woche war kein eigener Plan gespeichert – gezeigt wird, was du absolviert hast.</p>`}${tage}</section>`;
   }
 
@@ -314,7 +315,8 @@
     const el = document.getElementById("k4-" + ds);
     if (!el) { N.zeichnen(ST.box, ST.raster, ST.titel, ST.sub, { ziel: ds }); return; }
     ST.sel = ds; ST.sperre = Date.now() + 700; rasterZeichnen(); kopfText(ds);
-    el.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    const wo = el.closest(".k4-woche"), erster = wo && wo.querySelector(".k4-tag") === el && wo.querySelector(".kw-erh") ? wo : el;      // V9.99.147: am Wochenanfang bleibt der Grund einer leichteren Woche sichtbar
+    erster.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
   };
   function aktuell() {
     if (!ST.box || !ST.box.isConnected || ST.box.offsetParent === null || (ST.sperre && Date.now() < ST.sperre)) return;
@@ -327,6 +329,7 @@
     }
   }
   function binden() {
+    if (window.V74UI && window.V74UI.erholungBinden) window.V74UI.erholungBinden(ST.box);                 // V9.99.147: Grund einer leichteren Woche mit Knopf, auch in der Liste
     const B = ST.box;
     B.querySelectorAll("[data-k4blatt]").forEach((b) => (b.onclick = () => window.APP && window.APP.tagBlatt && window.APP.tagBlatt(b.dataset.k4blatt)));
     const auf = (ds, uid, bearbeiten) => M().einheit(ds, uid, { zurueck: () => { if (window.V59) window.V59.schliessen(); N.neu(); }, bearbeiten: !!bearbeiten });

@@ -59,7 +59,9 @@
       return { date: d, plan: (gilt && t && !t.rennen ? t.einheiten : []) || [], ist: (C.D.activities || []).filter((x) => x && x.date === d && d <= h && (!FK() || !FK().zaehltSport || FK().zaehltSport(x))).map((a) => ({ sport: a.sport, typ: a.typ, min: (isNum(a.mv) ? a.mv : a.dur || 0) / 60, tss: a.tss })) }; });
     const o = { tl: (e) => tlVon(e, k) }, G = V83().bilanz(L, o), B = h > mo ? V83().bilanz(L.filter((x) => x.date < h), o) : null;
     const T = L.flatMap((x) => x.ist).filter((a) => FK().istTour && FK().istTour(a)).sort((a, b) => b.min - a.min)[0];
-    return { ist: G.tl.ist, woche: gilt && G.tl.plan > 0 ? G.tl.plan : null, bis: gilt && B ? { plan: B.tl.plan, ist: B.tl.ist } : null, tour: T ? { skitour: "Skitour", langlauf: "Langlauf", wandern: "Wanderung" }[FK().tourArt(T)] : null };
+    // zu-viel-1.0 (V9.99.147): ist schon klar, dass diese Woche weit über dem Üblichen liegt, steht dabei, was das für die nächste heisst
+    let folge = null; try { const P75 = window.V75, U = P75 && P75.ueberlast ? P75.ueberlast(C.D.activities, V64().addDays(mo, 7), { soll: k.w.stunden }) : null; if (U && U.stufe) { const n = P().kontextFuer(V64().addDays(mo, 7)); if (n && n.w) folge = n.w.erholung || n.w.erholungNach ? "Nächste Woche: Erholung" : n.w.ueberlast ? "Nächste Woche: etwas leichter" : null; } } catch (e) { console.error(e); }
+    return { folge, ist: G.tl.ist, woche: gilt && G.tl.plan > 0 ? G.tl.plan : null, bis: gilt && B ? { plan: B.tl.plan, ist: B.tl.ist } : null, tour: T ? { skitour: "Skitour", langlauf: "Langlauf", wandern: "Wanderung" }[FK().tourArt(T)] : null };
   };
   /** Lage für V83.pruefen: gestern bis sechs Tage voraus, wie es gilt. */
   /** V9.99.130 intensitaet-aendern-1.0: Tage um eine Woche herum (Sonntag davor bis Montag danach) mit dem, was in Mein Plan steht (ohne Ampel-Schicht), für V83.wechsel. */

@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", nachGrosserWoche: "nach-grosser-woche-1.0", erholungNach: "erholung-nachholen-1.0", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0", krankzyklus: "krank-zyklus-1.0", pause: "pause-rueckkehr-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", nachGrosserWoche: "nach-grosser-woche-1.0", erholungNach: "erholung-nachholen-1.1", ueberlast: "zu-viel-1.0", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0", krankzyklus: "krank-zyklus-1.0", pause: "pause-rueckkehr-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
@@ -445,6 +445,22 @@
     for (const a of acts || []) { if (!a || !a.date || a.date >= montag || a.date < add(montag, -35) || (F.zaehltSport && !F.zaehltSport(a))) continue; w[Math.floor((T(montag) - 1 - T(a.date)) / 6048e5)] += isNum(a.tss) ? a.tss : 0; }
     const schnitt = (w[1] + w[2] + w[3] + w[4]) / 4;
     return schnitt >= V75.GROSSE_WOCHE.mind && w[0] >= V75.GROSSE_WOCHE.faktor * schnitt ? { tl: Math.round(w[0]), schnitt: Math.round(schnitt) } : null;
+  };
+
+  /** zu-viel-1.0 (V9.99.147, Silas 23.12.2026: «wenn ich in einer Woche übertreibe, wird dann die Woche darauf eine Ruhewoche?»): abgestufte Antwort auf eine Woche weit über dem Üblichen. Vorher plante die Seite nach der
+   *  doppelten Last dasselbe wie nach 1,3-facher. Üblich = Ø TL der vier oder der acht Wochen davor, das Grössere (nach Ferien oder Krankheit drückt eine schwache Woche den Schnitt sonst zu tief).
+   *  o.soll = geplante Stunden dieser Woche: war so viel vorgesehen (Last unter dem 1,2-Fachen des Plans), folgt nichts.
+   *  → { tl, schnitt, faktor, zwei, stufe: "leichter" (ab 1,5-fach, oder zwei Wochen zusammen ab 1,25-fach) | "erholung" (ab 1,8-fach, oder zwei Wochen zusammen ab 1,5-fach) | null } oder null (zu wenig Daten).
+   *  Alle Grenzen sind eigene Festlegungen; belegt ist nur, dass die Erholung nach deutlich zu viel Training Tage bis Wochen braucht (Meeusen 2013). */
+  V75.UEBERLAST = { leichter: 1.5, erholung: 1.8, zwei: 1.25, zwei_erholung: 1.5, zwei_je: 1.2, plan: 1.2, fehlend: 1, leicht: 0.85, anteil: 0.8, mind: 150 };
+  V75.ueberlast = function (acts, montag, o) {
+    const F = FKK(), U = V75.UEBERLAST, w = Array(9).fill(0), h = Array(9).fill(0);
+    for (const a of acts || []) { if (!a || !a.date || a.date >= montag || a.date < add(montag, -63) || (F.zaehltSport && !F.zaehltSport(a))) continue; const k = Math.floor((T(montag) - 1 - T(a.date)) / 6048e5); w[k] += isNum(a.tss) ? a.tss : 0; h[k] += (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0) / 3600; }
+    const mittel = (L, a, b) => L.slice(a, b + 1).reduce((n, x) => n + x, 0) / (b - a + 1), schnitt = Math.max(mittel(w, 1, 4), mittel(w, 1, 8)); if (!(schnitt >= U.mind)) return null;
+    const davor = Math.max(mittel(w, 2, 5), mittel(w, 2, 8)), faktor = w[0] / schnitt, beide = davor >= U.mind && w[0] >= U.zwei_je * davor && w[1] >= U.zwei_je * davor ? (w[0] + w[1]) / 2 / davor : 0;
+    const hs = mittel(h, 1, 8), soll = o && isNum(o.soll) && hs > 0 ? o.soll * (mittel(w, 1, 8) / hs) : null, geplant = soll != null && w[0] < U.plan * soll;
+    const stufe = geplant ? null : faktor >= U.erholung || beide >= U.zwei_erholung ? "erholung" : faktor >= U.leichter || beide >= U.zwei ? "leichter" : null;
+    return { tl: Math.round(w[0]), schnitt: Math.round(schnitt), faktor: Math.round(faktor * 100) / 100, zwei: !!stufe && !(faktor >= (stufe === "erholung" ? U.erholung : U.leichter)), stufe };
   };
 
   /* ---------------- Steigerung (steigerung-1.0) ---------------- */

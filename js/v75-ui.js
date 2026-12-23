@@ -61,9 +61,19 @@
       const E = M.einstellungen(); let W = wochen, ausser = null;
       if (E && E.lager) { const LW = V75().lagerWochen(wochen, E.lager); W = LW.wochen; ausser = new Set([...LW.info].filter(([, I]) => I && (I.art === "lager" || I.art === "nach")).map(([mo]) => mo)); }
       const P = E && V75().krankPlan && V75().krankWochen ? V75().krankPlan(E, heute()) : null;                       // V9.99.28 krank-zyklus-1.0: Rückkehrwochen als Erholung, entfallene Erholungswoche nicht mehr
-      return P ? V75().krankWochen(W, P, ausser) : W;
+      return mitPlan(P ? V75().krankWochen(W, P, ausser) : W);
     } catch (e) { return wochen; }
   };
+  /** V9.99.147 wochenart-plan-1.0: die laufende und die nächste Woche heissen so, wie der Plan sie rechnet – entfällt eine Erholungswoche (erholung-ist-1.0) oder kommt eine dazu (zu-viel-1.0), stand im Kalender sonst
+   *  «Belastung 1» über einer Erholungswoche. Gerechnet einmal je Stand (Tag, Aktivitäten, gespeicherte Wochen, Einstellungen). */
+  let MP = { k: "", m: null }, imMP = false;
+  function mitPlan(W) {
+    const PU = window.V64UI; if (imMP || !PU || !PU.kontextFuer || !C || !window.V64) return W;
+    const mo = window.V64.montag(heute()), mos = [mo, window.V64.addDays(mo, 7)], A = C.D.activities || [], ge = (m) => { const e = PU.planEintrag ? PU.planEintrag(m) : null; return e ? e.geaendert || "x" : ""; };
+    const k = [mo, A.length, A.reduce((n, a) => n + (a && a.date >= window.V64.addDays(mo, -7) && a.tss ? a.tss : 0), 0), mos.map(ge).join(), JSON.stringify(M.einstellungen() || 0).length, JSON.stringify(C.races ? C.races() : []).length].join("|");
+    if (MP.k !== k) { imMP = true; try { const m = new Map(); for (const d of mos) { const K = PU.kontextFuer(d); if (K && K.w) m.set(d, !!K.w.erholung && !K.w.erholung_ab); } MP = { k, m }; } catch (e) { console.error(e); MP = { k, m: null }; } finally { imMP = false; } }
+    return MP.m ? W.map((w) => (w && MP.m.has(w.woche) && MP.m.get(w.woche) !== !!w.erholung && !/taper/i.test(w.phase || "") ? Object.assign({}, w, { erholung: MP.m.get(w.woche) }) : w)) : W;
+  }
   M.pool = function () { const E = M.einstellungen(); return E && E.schwimm.pool ? E.schwimm.pool : null; };
   M.indoorAm = (sport, datum) => { const E = M.einstellungen(); return !!(E && V75().indoorAm(E, sport, datum)); };
   /** Wert für das Feld drinnen (einheit-felder-1.1): nur ausdrücklich, wenn er von der Indoor-Phase abweicht. */

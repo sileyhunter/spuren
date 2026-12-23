@@ -250,13 +250,24 @@
   }
   /** Zeile in der Wochenkarte des Kalenders, mit dem Weg zurück (nur solange noch Tage kommen). */
   M.erholungZeile = function (mo, K) {
-    if (!bereit() || !K || !K.w || !(K.w.erholung_ab || K.w.erholungNach)) return "";
+    if (!bereit() || !K || !K.w || !(K.w.erholung_ab || K.w.erholungNach || K.w.ueberlast)) return "";
     const offen = V64().addDays(mo, 6) >= heute();
     // erholung-nachholen-1.0 (V9.99.146): derselbe Weg zurück für die nachgeholte Erholungswoche
-    if (!K.w.erholung_ab) return `<div class="kw-erh"><span>Erholungswoche, weil die letzte trotz Erholung gross war</span>${offen ? `<button type="button" class="btn klein" data-kwerh="nach">Trotzdem normal planen</button>` : ""}</div>`;
-    return `<div class="kw-erh"><span>Erholungswoche seit ${esc(seitWort(heute(), K.w.erholung_ab))}, wegen deiner Ampel</span>${offen ? `<button type="button" class="btn klein" data-kwerh>Wieder normal planen</button>` : ""}</div>`;
+    if (!K.w.erholung_ab) {
+      // zu-viel-1.0: hast du die Woche schon selbst angepasst, bleibt sie, wie du sie wolltest – der Knopf bietet die leichtere Fassung an
+      const min = K.w.tage.reduce((n, t) => n + t.einheiten.reduce((m, e) => m + (["rad", "lauf", "schwimm"].includes(e.sport) ? e.dauer || 0 : 0), 0), 0), alt = !!K.w.festgehalten && min > K.w.stunden * 60 * 1.2;
+      const warum = K.w.erholungNach === "geplant" ? "weil die Woche davor trotz Erholung gross war" : "weil die Woche davor zu viel war";
+      if (alt) return `<div class="kw-erh"><span>${K.w.ueberlast ? "Eine leichtere Woche" : "Eine Erholungswoche"} täte dir gut, ${warum}. Dein eigener Plan bleibt.</span>${offen ? `<button type="button" class="btn klein" data-kwerh="leichter" data-mo="${mo}">Leichter planen</button>` : ""}</div>`;
+      return `<div class="kw-erh"><span>${K.w.ueberlast ? "Etwas leichter" : "Erholungswoche"}, ${warum}</span>${offen ? `<button type="button" class="btn klein" data-kwerh="nach" data-mo="${mo}">Trotzdem normal planen</button>` : ""}</div>`;
+    }
+    return `<div class="kw-erh"><span>Erholungswoche seit ${esc(seitWort(heute(), K.w.erholung_ab))}, wegen deiner Ampel</span>${offen ? `<button type="button" class="btn klein" data-kwerh="ampel" data-mo="${mo}">Wieder normal planen</button>` : ""}</div>`;
+  };
+  /** Knöpfe der Zeile (Kalender-Liste und Wochenauswertung). */
+  M.erholungBinden = function (box) {
+    for (const b of box ? box.querySelectorAll("[data-kwerh]") : []) b.onclick = async () => { b.disabled = true; const mo = b.dataset.mo, art = b.dataset.kwerh, f = art === "leichter" ? await M.leichterPlanen(mo) : await M.erholungBeenden(mo, art === "nach"); if (f) { b.disabled = false; b.textContent = f; } };
   };
   /** Der einzige Weg zurück (Karte und Kalender): Rest der Woche neu planen, danach die Ergebnisliste mit «Verwerfen». → Fehlertext oder null */
+  M.leichterPlanen = (mo) => (bereit() && U66() && U66().planen ? U66().planen(mo, { aktionen: [{ art: "umplanen" }], zeigen: true }) : Promise.resolve("Seite noch nicht bereit"));      // zu-viel-1.0
   M.erholungBeenden = (mo, nach) => (bereit() && U66() && U66().planen ? U66().planen(mo, { aktionen: [Object.assign({ art: "erholung_weg" }, nach ? { nach: true } : null)], zeigen: true }) : Promise.resolve("Seite noch nicht bereit"));
 
   /* ---------- grosser-tag-1.0 (V9.99.143): nach einem sehr grossen Tag fragen, ob die nächsten Tage locker werden sollen ---------- */

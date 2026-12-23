@@ -1932,7 +1932,7 @@
     box.querySelectorAll("[data-kwtag]").forEach((b) => (b.onclick = () => window.APP && window.APP.tagBlatt && window.APP.tagBlatt(b.dataset.kwtag)));
     box.querySelectorAll("[data-mpe]").forEach((b) => { const ds = b.closest(".kw-tag").querySelector("[data-kwtag]").dataset.kwtag; b.onclick = () => M.einheit(ds, b.dataset.mpe, { zurueck: () => { V59().schliessen(); if (neu) neu(); } }); });
     const a = box.querySelector("[data-kwakt]"); if (a) a.onclick = () => M.wocheAktionen(mo, null);
-    const eh = box.querySelector("[data-kwerh]"); if (eh) eh.onclick = async () => { eh.disabled = true; const f = await window.V74UI.erholungBeenden(mo, eh.dataset.kwerh === "nach"); if (f) { eh.disabled = false; eh.textContent = f; } };   // erholung-zurueck-1.0
+    if (window.V74UI && window.V74UI.erholungBinden) window.V74UI.erholungBinden(box);                    // erholung-zurueck-1.0, zu-viel-1.0
   };
 
   /* ---------- Plan: Wochenblatt (wochenblatt-1.0) ---------- */

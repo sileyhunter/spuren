@@ -1254,6 +1254,8 @@ button.v73-opt { border: 0; padding: 0; background: none; color: var(--fg); font
 .k4-wk b { font-size: 0.9375rem; }
 .k4-wk span, .k4-wk small { color: var(--muted); font-size: 0.75rem; }
 .k4-tag { padding: 8px 0 6px; border-top: 1px solid var(--line); scroll-margin-top: var(--k4-oben, 230px); }
+.k4-woche { scroll-margin-top: var(--k4-oben, 230px); }
+.k4-woche > .kw-erh { padding-bottom: 10px; }
 .k4-tk { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
 .k4-tk b { font-size: 0.875rem; }
 .k4-tk > span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
@@ -3770,7 +3772,7 @@ nav.leiste button .nav-punkt[data-status="pause"] { background: var(--sleep); }
   .idp { max-height: calc(52vh / var(--massstab)); }
   .suche-liste { max-height: calc(40vh / var(--massstab)); }
   .rp-qres { max-height: calc(46vh / var(--massstab)); }
-  .k4-tag { scroll-margin-top: calc(var(--k4-oben, 230px) / var(--massstab)); }   /* Kalender: js/v78-ui.js misst die Kopfhöhe sichtbar (px), scroll-margin wächst unter zoom mit → durch den Faktor teilen, sonst steht die erste Woche zu tief und ihr Kopf scheint unter dem festen Streifen hervor */
+  .k4-tag, .k4-woche { scroll-margin-top: calc(var(--k4-oben, 230px) / var(--massstab)); }   /* Kalender: js/v78-ui.js misst die Kopfhöhe sichtbar (px), scroll-margin wächst unter zoom mit → durch den Faktor teilen, sonst steht die erste Woche zu tief und ihr Kopf scheint unter dem festen Streifen hervor */
 }
 
 /* ---------- V9.99.93 karte-offline-1.0: «Offline-Karte» im Ebenen-Blatt (Reiter «Karte»): Detail-Stufen, Fortschritt, Liste der geladenen Gebiete. Alle Tippflächen mindestens 44 px. */

@@ -139,15 +139,32 @@
         if (isNum(hv) && hv < stunden) { nachGrosserWoche = G; stunden = hv; }
       } catch (e) { console.error(e); }
     }
-    // V9.99.146 erholung-nachholen-1.0 (Szenario Everesting und Rapha 500 in der Erholungswoche): war die Vorwoche als Erholung geplant, tatsächlich aber deutlich grösser als deine üblichen Wochen, fehlt die Erholung –
-    // sie kommt in dieser Woche nach (Gegenstück zu erholung-ist-1.0). Vorher folgte gleich die volle Aufbauwoche mit 4h 30m langer Ausfahrt. «Trotzdem normal planen» im Kalender nimmt es zurück (erholung_aus).
-    let erholungNach = null; const eigenE = !vorbei ? planEintrag(mo) : null;
-    if (!vorbei && !erholung && mo === V.montag(h) && !lagerW && !krankW && !nachR && R && ri >= 0 && P75.grosseVorwoche && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !(eigenE && eigenE.erholung_aus)
-        && !rennen().some((r) => r && r.prio !== "C" && r.date >= V.addDays(mo, -7) && r.date <= V.addDays(mo, 6))) {
-      let erhVor = false;
-      if (ri > 0) erhVor = !!(R[ri - 1] && R[ri - 1].erholung); else if (offset === 0) { try { const Kv = kontext(-1); erhVor = !!(Kv && Kv.w && Kv.w.erholung); } catch (e) { console.error(e); } }
-      const G = erhVor ? P75.grosseVorwoche(C.D.activities, mo) : null;
-      if (G) { erholungNach = G; erholung = true; nachGrosserWoche = null; stunden = Math.max(1, Math.round(stunden * 0.65 * 2) / 2); }
+    // zu-viel-1.0 (V9.99.147) und erholung-nachholen-1.1 (V9.99.146): nach einer Woche weit über dem Üblichen wird diese Woche leichter (rund vier Fünftel, eine harte Einheit an Land) oder eine Erholungswoche; war die
+    // Vorwoche als Erholung geplant und so gross wie sonst, fehlt die Erholung und kommt jetzt. Für die laufende Woche und als Vorschau für die nächste, sobald es klar ist (die Last wächst nur noch).
+    // «Trotzdem normal planen» im Kalender nimmt es zurück (erholung_aus). Rennen A und B, Taper, Lager, Krankheit und die Erholung nach einem Rennen gehen vor.
+    let erholungNach = null, ueberlast = null; const eigenE = !vorbei ? planEintrag(mo) : null, halbU = (x) => Math.max(1, Math.round(x * 2) / 2), wettR = phase === "Taper" || String(phase).startsWith("B-Rennen");
+    const vorU = () => {                                                       // die Woche davor, wie sie geplant war (die Saison beginnt oft mit der laufenden Woche – dann nachgerechnet)
+      if (R && ri > 0 && R[ri - 1]) return { soll: R[ri - 1].summe, erh: !!R[ri - 1].erholung, lager: !!R[ri - 1].lager };
+      if (offset === 0) { try { const Kv = kontext(-1); if (Kv && Kv.w) return { soll: Kv.w.stunden, erh: !!Kv.w.erholung, lager: !!Kv.lagerW }; } catch (e) { console.error(e); } }
+      return null;
+    };
+    if (!erholung && (offset === 0 || offset === 1) && !lagerW && !krankW && !nachR && !wettR && P75 && P75.ueberlast && !(eigenE && eigenE.erholung_aus) && !rennen().some((r) => r && r.prio !== "C" && r.date >= V.addDays(mo, -7) && r.date <= V.addDays(mo, 6))) {
+      const vor = vorU(), U = vor && vor.lager ? null : P75.ueberlast(C.D.activities, mo, { soll: vor && isNum(vor.soll) ? vor.soll : stunden });
+      // fehlt die Erholung wirklich? Nicht, wenn schon die Woche vor der geplanten Erholungswoche leicht war – dann ist sie zu Recht entfallen (erholung-ist-1.0, zu-viel-1.0)
+      const D7 = U && vor && vor.erh ? P75.ueberlast(C.D.activities, V.addDays(mo, -7), null) : null, warLeicht = !!D7 && D7.faktor < P75.UEBERLAST.leicht;
+      if (U && vor && vor.erh && !warLeicht && U.faktor >= P75.UEBERLAST.fehlend) erholungNach = Object.assign({}, U, { art: "geplant" });
+      else if (U && U.stufe === "erholung") erholungNach = Object.assign({}, U, { art: "zuviel" });
+      else if (U && U.stufe === "leichter") ueberlast = U;
+      if (erholungNach) { erholung = true; stunden = halbU(stunden * 0.65); } else if (ueberlast) stunden = halbU(stunden * P75.UEBERLAST.anteil);
+      if (erholungNach || ueberlast) nachGrosserWoche = null;
+    } else if (erholung && (offset === 0 || offset === 1) && ausSaison && R && ri >= 0 && R[ri].erholung && !lagerW && !krankW && !nachR && !wettR && P75 && P75.ueberlast) {
+      // die Woche davor war schon die Erholung nach der zu grossen Woche – die geplante entfällt, sonst stünden zwei hintereinander. Als Vorschau, solange die Woche läuft; am Montag nur, wenn sie wirklich leicht war
+      try {
+        let schon = false;
+        if (offset === 1) { const K0 = kontext(0); schon = !!(K0 && K0.w && K0.w.erholungNach); }
+        else { const v = vorU(), m7 = V.addDays(mo, -7), U7 = v && !v.erh && !v.lager ? P75.ueberlast(C.D.activities, m7, { soll: v.soll }) : null, t7 = P75.ueberlast(C.D.activities, mo, null); schon = !!(U7 && U7.stufe === "erholung" && (!t7 || t7.tl < P75.UEBERLAST.leicht * U7.schnitt)); }
+        if (schon) { const roh = R[ri].roh && isFinite(R[ri].roh.summe) ? R[ri].roh.summe : stunden / 0.65; erholung = false; stunden = halbU(roh * 0.9); leicht = { schon: true }; }
+      } catch (e) { console.error(e); }
     }
     if (erholung && !erholungNach && ausSaison && !vorbei && !lagerW && !krankW && !nachR && R && ri >= 0 && V.addDays(mo, -1) < h
         && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= V.addDays(mo, -7) && r.date <= V.addDays(mo, 6))) {
@@ -205,7 +222,7 @@
     const ampelV = !vorbei && mo === V.montag(h) && (() => { try { const A = window.V74UI && window.V74UI.stand ? window.V74UI.stand(h) : null;
       return !!(A && (A.offen || !A.trotzdem) && (A.status === "vorsichtig" || A.status === "krank")); } catch (err) { return false; } })();
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
-      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : gross ? "Nach einem grossen Tag" : V66z.zielAusGilt(E0, verf) ? "neu" : E0 && E0.erholung_aus ? "Rückkehr aus der Erholung" : null } : null;   // erholung-zurueck-1.0: nach der Rückkehr nichts verlängern
+      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : gross ? "Nach einem grossen Tag" : ueberlast ? "Nach einer zu grossen Woche" : V66z.zielAusGilt(E0, verf) ? "neu" : E0 && E0.erholung_aus ? "Rückkehr aus der Erholung" : null } : null;   // erholung-zurueck-1.0: nach der Rückkehr nichts verlängern
     if (ziel && V.LANG && V.LANG[phase]) ziel.langMax = V.LANG[phase].rad;                                    // lange-tage-1.0
     const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
       ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel,
@@ -272,8 +289,8 @@
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
     const halten = V.laufHalten ? V.laufHalten(laeufe, mo, h) : null;                        // lauf-halten-1.0
-    const W0 = V.woche({ laufKm: halten ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, erholungNach, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
-      intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund });
+    const W0 = V.woche({ laufKm: halten && !ueberlast ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, erholungNach, ueberlast, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
+      intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte: ueberlast ? Math.min(isNum(harte) ? harte : 2, 1) : harte, autoGrund: ueberlast ? "die Vorwoche war zu viel" : autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;
     // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Aktivitäten draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
