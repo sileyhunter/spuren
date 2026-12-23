@@ -307,7 +307,7 @@
   /** V8.4.1 sportart-1.0: sportarten = Sportarten des Plans (Standard Schwimmen, Rad, Laufen); «jetzt» und «Spitze» nur aus ihren Stunden. */
   AN.saisonVorgaben = function (acts, heute, lokal, sportarten) {
     lokal = lokal || {};
-    const SP = Array.isArray(sportarten) && sportarten.length ? sportarten : ["rad", "lauf", "schwimm"], sum = (r) => SP.reduce((x, k) => x + (r[k] || 0), 0);
+    const SP = Array.isArray(sportarten) && sportarten.length ? sportarten : ["rad", "lauf", "schwimm"], sum = (r) => SP.reduce((x, k) => x + (r[k] || 0), 0) + (SP.includes("rad") ? r.tour || 0 : 0);      // touren-zaehlen-1.0: Skitour, Langlauf, Wandern in Rad-Stunden
     const wkM = (d) => FK.addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
     const mo = wkM(heute), bis = FK.addDays(mo, -1);
     const erste = (acts || []).reduce((m, a) => (a && a.date && (!m || a.date < m) ? a.date : m), null);
@@ -332,9 +332,10 @@
     for (const a of acts || []) {
       if (a.date < von || a.date > bis) continue;
       const mo = montagVon(a.date);
-      const r = m.get(mo) || { rad: 0, lauf: 0, schwimm: 0, andere: 0, tss: 0, lang: 0, koppel: 0 };
+      const r = m.get(mo) || { rad: 0, lauf: 0, schwimm: 0, andere: 0, tour: 0, tourH: 0, tss: 0, lang: 0, koppel: 0 };
       const h = (a.mv || a.dur || 0) / 3600, k = ["rad", "lauf", "schwimm"].includes(a.sport) ? a.sport : "andere";
       r[k] += h; r.tss += a.tss || 0;
+      if (k === "andere" && FK.tourStunden) { r.tour += FK.tourStunden(a); if (FK.istTour(a)) r.tourH += h; }     // touren-zaehlen-1.0: tour = Stunden nach Last (für die Vorgaben), tourH = echte Dauer (für die Anzeige; steckt auch in «andere»)
       if ((a.sport === "rad" && h >= 3) || (a.sport === "lauf" && h >= 1.5)) r.lang++;
       m.set(mo, r);
     }

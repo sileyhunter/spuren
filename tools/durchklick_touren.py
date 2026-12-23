@@ -2,7 +2,8 @@
 
 Aufruf im Repository: python3 -I tools/durchklick_touren.py [Ordner für Bilder]
 Ablauf: 4 h Skitour spontan am Mittwoch → am Donnerstag schlägt der Coach nichts Längeres vor und fragt für die lange Einheit «kürzen oder locker» mit zwei Knöpfen; «locker» annehmen setzt die Grundlage ein. Danach in der
-nächsten Woche eine Skitour am freien Montag eintragen: die Woche behält einen freien Tag, die Ergebnisliste nennt ihn. Nichts ragt über den Rand, keine Konsolenfehler. Fehler: Exit-Code 1."""
+nächsten Woche eine Skitour am freien Montag eintragen: die Woche behält einen freien Tag, die Ergebnisliste nennt ihn. V9.99.145 (bilanz-last-1.0, wochenlast-1.0, zwei-grosse-1.0): die Startseite zeigt die Trainingslast der Woche mit der Tour, der Coach nennt sie als Grund, nach Sa und So mit je 5 h Skitour
+fragt die Karte nach lockeren Tagen. Nichts ragt über den Rand, keine Konsolenfehler. Fehler: Exit-Code 1."""
 import importlib.util
 import pathlib
 import socketserver
@@ -75,13 +76,18 @@ def main():
                 return s.evaluate("() => { const b = document.getElementById('coach'); return b ? b.innerText : ''; }")
 
             tag(DO)
-            s.evaluate(AKT, [MI, 240, 190])
+            s.evaluate(AKT, [MI, 240, 270])
             t = coach()
             pruefe(f"{schema}: nach der Skitour nichts verlängern", "verlängern?" not in t, t[:300])
             pruefe(f"{schema}: Frage «kürzen oder locker» mit Grund", "kürzen oder locker?" in t and "Skitour" in t and "undefined" not in t and "NaN" not in t, t[:500])
             pruefe(f"{schema}: Coach passt auf den Bildschirm", s.evaluate("() => { const b = document.getElementById('coach'); return !!b && b.getBoundingClientRect().right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; }"))
             s.locator("#coach").scroll_into_view_if_needed()
             s.screenshot(path=str(BILDER / f"coach-{schema}.png"))
+            pruefe(f"{schema}: der Grund nennt die Trainingslast", "Trainingslast liegt diese Woche mit der Tour bei" in s.evaluate("() => { const v = window.V83UI.pruefen().vorschlaege.find((x) => x.anlass === 'ueberschuss'); return v ? v.grund.join(' ') : ''; }"))
+            k = s.evaluate("() => { const b = document.querySelector('#wochen-leiste .wl-last'), r = b && b.getBoundingClientRect(), w = window.V83UI.wochenlast(); return b ? { text: b.innerText.replace(/\\s+/g, ' '), drin: r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1, w, dauer: document.querySelector('#wochen-leiste .wl-fort').innerText.replace(/\\s+/g, ' ') } : null; }")
+            pruefe(f"{schema}: Startseite zeigt die Trainingslast der Woche mit der Tour", bool(k) and k["drin"] and "über Plan, mit Skitour" in k["text"] and str(k["w"]["ist"]) in k["text"], str(k))
+            s.locator("#wochen-leiste").scroll_into_view_if_needed()
+            s.screenshot(path=str(BILDER / f"woche-{schema}.png"))
             L = s.evaluate("() => { const r = window.V83UI.pruefen(), v = r.vorschlaege.find((x) => x.anlass === 'ueberschuss'); return v ? { id: v.id, date: v.date, arten: v.optionen.map((o) => o.art) } : null; }")
             pruefe(f"{schema}: zwei Möglichkeiten", bool(L) and sorted(L["arten"]) == ["kuerzen", "locker"], str(L))
             if L:
@@ -102,6 +108,16 @@ def main():
             t = s.evaluate("() => document.body.innerText")
             pruefe(f"{schema}: Ergebnisliste mit «Verwerfen»", "Verwerfen" in t)
             s.screenshot(path=str(BILDER / f"montag-{schema}.png"))
+            G = s.evaluate("""([sa, so]) => { const A = window.V5UI.C.D.activities, x = (d, id) => ({ id, gid: 'g' + id, date: d, start: d + 'T08:00:00', sport: 'ski', typ: 'Skitouren', name: 'Skitour', dur: 18000, el: 18000, mv: 18000, km: 14, hm: 1500, hr: 128, tss: 230, tl2: 230 });
+              for (let i = A.length - 1; i >= 0; i--) if (A[i].date === sa || A[i].date === so) A.splice(i, 1); A.push(x(sa, 990011), x(so, 990012)); document.dispatchEvent(new CustomEvent('meinplan')); return A.length; }""", ["2026-12-19", SO])
+            tag("2026-12-21")
+            s.evaluate("() => window.V6H.zeichnen()")
+            s.wait_for_timeout(500)
+            t = s.evaluate("() => { const b = document.querySelector('.aa-gross'); return b ? b.innerText : ''; }")
+            pruefe(f"{schema}: zwei grosse Tage: Karte fragt nach lockeren Tagen", "Zwei grosse Tage: zusammen 10 h" in t and "Locker planen" in t, f"{G} {t[:300]}")
+            if t:
+                s.locator(".aa-gross").scroll_into_view_if_needed()
+                s.screenshot(path=str(BILDER / f"zwei-{schema}.png"))
             ctx.close()
         br.close()
     srv.shutdown()

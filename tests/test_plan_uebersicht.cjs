@@ -14,7 +14,7 @@ const mitPlan = () => {
   const ist = PU.istWochen([
     { date: "2026-12-07", sport: "rad", mv: 7200, tss: 80 },
     { date: "2026-12-09", sport: "lauf", dur: 3600, tss: 55 },
-    { date: "2026-12-10", sport: "ski", mv: 3600, tss: 99 },          // fremde Sportart zählt nicht
+    { date: "2026-12-10", sport: "ski", typ: "Skifahren", mv: 3600, tss: 99 },          // Piste zählt nicht
     { date: "2026-12-16", sport: "schwimm", mv: 1800, tss: 20 },       // diese Woche, schon absolviert
     { date: "2027-02-01", sport: "rad", mv: 3600, tss: 40 },           // ausserhalb von «von…bis»
   ], "2026-12-07", "2026-12-20");
@@ -34,8 +34,8 @@ test("Datum: Montag, Kalenderwoche und Tage addieren (auch über den Jahreswechs
   assert.equal(PU.kw("2027-01-04"), 1);
 });
 
-test("Ist-Wochen: nur Schwimmen, Rad, Laufen, nur im Zeitraum; Zeit aus Bewegungszeit, sonst Dauer", () => {
-  const ist = PU.istWochen([{ date: "2026-12-07", sport: "rad", mv: 7200, tss: 80 }, { date: "2026-12-09", sport: "lauf", dur: 3600, tss: 55 }, { date: "2026-12-10", sport: "ski", mv: 3600, tss: 99 }, { date: "2026-12-11", sport: "rad", mv: 1800 }], "2026-12-07", "2026-12-13");
+test("Ist-Wochen: Schwimmen, Rad, Laufen und Touren, nur im Zeitraum; Zeit aus Bewegungszeit, sonst Dauer", () => {
+  const ist = PU.istWochen([{ date: "2026-12-07", sport: "rad", mv: 7200, tss: 80 }, { date: "2026-12-09", sport: "lauf", dur: 3600, tss: 55 }, { date: "2026-12-10", sport: "ski", typ: "Skifahren", mv: 3600, tss: 99 }, { date: "2026-12-10", sport: "ski", typ: "Skitouren", mv: 7200, tss: 90 }, { date: "2026-12-11", sport: "rad", mv: 1800 }], "2026-12-07", "2026-12-13");
   const w = ist.get("2026-12-07");
   assert.equal(ist.size, 1);
   assert.equal(w.h.rad, 2.5);
@@ -43,6 +43,7 @@ test("Ist-Wochen: nur Schwimmen, Rad, Laufen, nur im Zeitraum; Zeit aus Bewegung
   assert.equal(w.tl.rad, 80, "Aktivität ohne TL zählt 0");
   assert.equal(w.tl.lauf, 55);
   assert.equal(w.h.schwimm, 0);
+  assert.deepEqual([w.h.tour, w.tl.tour], [2, 90], "touren-zaehlen-1.0 (V9.99.145): Skitour, Langlauf, Wandern als eigener Teil");
 });
 
 test("Wochenreihe: vergangene Wochen nur Ist, laufende Woche Ist plus Plan, künftige nur Plan; Phase und Rennen je Woche", () => {

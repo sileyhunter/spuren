@@ -2826,6 +2826,8 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .wl-fw { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wl-fw b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; font: 700 1.125rem/1.15 var(--f-display); font-variant-numeric: tabular-nums; }
 .wl-fw b small { font: 600 0.8125rem/1.15 var(--f-display); color: var(--muted); white-space: nowrap; }
+#wochen-leiste .wl-fort > .wl-last { grid-column: 1 / -1; }
+.wl-last em { font: 400 0.8125rem/1.3 var(--f-body); color: var(--muted); }
 
 /* V9.99.42 reaktionen-blatt-1.0 / ausdauer-blatt-1.0: Blätter «Deine Reaktionen» und «Ausdauer und Verpflegung» (Zeilen, Kennzahlen, Tabellen); nur Variablen, Zeilen der Kennzahlen wie «Trainingsumfang» (um-stat) */
 .ra-wrap, .ad-wrap { display: flex; flex-direction: column; gap: 12px; }

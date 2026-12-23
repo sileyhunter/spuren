@@ -22,7 +22,7 @@ test("touren-bilanz-1.0: Skitour und Wandern zählen zum Rad, Langlauf zuerst zu
   assert.equal(B([], [{ sport: "wandern", typ: "Wandern", min: H(4), tss: 60 }]).ist.rad, 120);
   const l = B([EH("lauf_locker", 60)], [{ sport: "ski", typ: "Langl. Freistil", min: H(2), tss: 120 }]); assert.deepEqual([l.ist.lauf, l.ist.rad], [60, 60]);
   const lw = B([tour("langlauf", H(2))], []); assert.deepEqual([lw.plan.rad, lw.plan.lauf || 0], [120, 0], "geplanter Langlauf fiel aus: fehlt beim Rad");
-  assert.deepEqual(B([], [{ sport: "ski", typ: "Skifahren", min: 300, tss: 120 }, { sport: "wandern", typ: "Gehen", min: 60 }]).ist, {}); assert.deepEqual(V83.bilanz(null), { plan: {}, ist: {}, lang: {} });
+  assert.deepEqual(B([], [{ sport: "ski", typ: "Skifahren", min: 300, tss: 120 }, { sport: "wandern", typ: "Gehen", min: 60 }]).ist, {}); assert.deepEqual(V83.bilanz(null), { plan: {}, ist: {}, lang: {}, tl: { plan: 0, ist: 0, je: { plan: {}, ist: {} } } });
 });
 test("Seite: 4 h Skitour statt 45 min Rad am Mittwoch – der Coach verlängert nichts mehr, fragt wegen VO2max am Donnerstag und bietet für die lange Ausfahrt «kürzen» oder «locker» an; angenommen kommt die Frage nicht wieder", async () => {
   const s = await S.seite(); await s.tage(M, 2); await S.tour(s, 2, "skitour", H(4), true); S.morgen(s, T[3]); let C = S.coach(s);

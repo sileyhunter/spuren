@@ -71,7 +71,7 @@ def main():
             s.wait_for_timeout(500)
             return s.evaluate("() => { const b = document.getElementById('coach'); return b ? b.innerText : ''; }")
 
-        # ---- 1) Überschuss: Neu / Vorher mit Zahlen ----
+        # ---- 1) Überschuss: Neu / Vorher mit Zahlen (V9.99.145 bilanz-last-1.0: gekürzt nach der Last, 100 TL statt 150 Minuten) ----
         tag("2026-12-08")
         s.evaluate("""() => { const A = window.V5UI.C.D.activities; const v = A.slice().reverse().find((x) => x.sport === 'rad');
           const n = Object.assign({}, v, { id: 'dk-ueber', date: '2026-12-07', start: '2026-12-07T07:00:00', dur: 9000, mv: 9000, tss: 100 }); delete n.hh; A.push(n); }""")
@@ -79,7 +79,7 @@ def main():
         pruefe("Überschuss-Frage da", ("kürzen?" in t1 or "kürzen oder locker?" in t1) and "Annehmen" in t1, t1[:300])
         det = s.evaluate("""() => [...document.querySelectorAll('#coach .co-v > .co-bild .co-z')].map((z) => ({ text: z.innerText.replace(/\\s+/g, ' ').trim(), gruen: (z.querySelector('.co-gruen') || {}).innerText || '', profil: !!z.querySelector('.co-zb svg.profil rect'), icon: !!z.querySelector('.mo-sp svg'), alt: z.classList.contains('alt') }))""")
         koepfe = s.evaluate("() => [...document.querySelectorAll('#coach .co-v > .co-bild .co-h')].map((h) => h.innerText.trim())")
-        pruefe("Bild-Zeile: Abschnitt «Geändert», Dauer alt → neu in Grün, Symbol, Profil-Bild, Zahlen (Watt, Puls) in einer kleinen Zeile", koepfe == ["Geändert"] and len(det) == 1 and "1h 30m" in det[0]["gruen"].replace("\u00a0", " ") and "→" in det[0]["gruen"] and det[0]["profil"] and det[0]["icon"] and " W" in det[0]["text"] and "Puls" in det[0]["text"], str(det) + str(koepfe))
+        pruefe("Bild-Zeile: Abschnitt «Geändert», Dauer alt → neu in Grün, Symbol, Profil-Bild, Zahlen (Watt, Puls) in einer kleinen Zeile", koepfe == ["Geändert"] and len(det) == 1 and "1h 45m" in det[0]["gruen"].replace("\u00a0", " ") and "→" in det[0]["gruen"] and det[0]["profil"] and det[0]["icon"] and " W" in det[0]["text"] and "Puls" in det[0]["text"], str(det) + str(koepfe))
         pruefe("wenig Text: die Karte hat keine alte Textliste mehr und die zweite Option nur hinter «Oder»", s.evaluate("() => !document.querySelector('#coach .co-detail') && !document.querySelector('#coach .co-opt.co-alt')"))
         pruefe("nirgends NaN oder undefined", "NaN" not in t1 and "undefined" not in t1, t1[:300])
         s.locator("#coach").scroll_into_view_if_needed()

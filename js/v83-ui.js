@@ -50,6 +50,17 @@
     REAKT = { k, r };
     return r;
   }
+  /** wochenlast-1.0 (V9.99.145): Trainingslast der laufenden Woche für die Karte auf Home – dieselbe Rechnung wie der Coach (V83.bilanz), Touren zählen, Krafttraining nicht.
+   *  → { ist (Montag bis heute), woche (Mein Plan, ganze Woche) | null, bis: { plan, ist } (Montag bis gestern) | null, tour (Name der grössten Tour dieser Woche) | null } oder null */
+  U.wochenlast = function () {
+    if (!bereit() || !V83().bilanz) return null;
+    const h = heute(), mo = V64().montag(h), k = P().kontextFuer(mo), gilt = !window.V7UI || !window.V7UI.planGilt || window.V7UI.planGilt(mo); if (!k || !k.w) return null;
+    const L = Array.from({ length: 7 }, (_, i) => { const d = V64().addDays(mo, i), t = (k.w.tage || []).find((x) => x.date === d);
+      return { date: d, plan: (gilt && t && !t.rennen ? t.einheiten : []) || [], ist: (C.D.activities || []).filter((x) => x && x.date === d && d <= h && (!FK() || !FK().zaehltSport || FK().zaehltSport(x))).map((a) => ({ sport: a.sport, typ: a.typ, min: (isNum(a.mv) ? a.mv : a.dur || 0) / 60, tss: a.tss })) }; });
+    const o = { tl: (e) => tlVon(e, k) }, G = V83().bilanz(L, o), B = h > mo ? V83().bilanz(L.filter((x) => x.date < h), o) : null;
+    const T = L.flatMap((x) => x.ist).filter((a) => FK().istTour && FK().istTour(a)).sort((a, b) => b.min - a.min)[0];
+    return { ist: G.tl.ist, woche: gilt && G.tl.plan > 0 ? G.tl.plan : null, bis: gilt && B ? { plan: B.tl.plan, ist: B.tl.ist } : null, tour: T ? { skitour: "Skitour", langlauf: "Langlauf", wandern: "Wanderung" }[FK().tourArt(T)] : null };
+  };
   /** Lage für V83.pruefen: gestern bis sechs Tage voraus, wie es gilt. */
   /** V9.99.130 intensitaet-aendern-1.0: Tage um eine Woche herum (Sonntag davor bis Montag danach) mit dem, was in Mein Plan steht (ohne Ampel-Schicht), für V83.wechsel. */
   U.wechselLage = function (ds) {
@@ -99,7 +110,7 @@
       const t = (k0.w.tage || []).find((x) => x.date === d);
       bisher.push({ date: d, plan: (t && !t.rennen ? t.einheiten : []) || [], ist: (C.D.activities || []).filter((x) => x && x.date === d && zaehlt(x)).map((a) => ({ sport: a.sport, typ: a.typ, min: (isNum(a.mv) ? a.mv : a.dur || 0) / 60, tss: a.tss })) });
     }
-    const woche = Object.assign({ mo: mo0 }, V83().bilanz(bisher));
+    const woche = Object.assign({ mo: mo0 }, V83().bilanz(bisher, { tl: (e) => tlVon(e, k0) }));      // bilanz-last-1.0: Massstab ist die Trainingslast
     const sk = k0 ? k0.skalen : null;
     let rd = null; try { rd = FK().readiness(C.D.days, C.D.activities, UI().befinden ? UI().befinden() : [], h); } catch (e) { console.error(e); }      // V9.52.0: Tagesform aus der Bereitschaft von heute
     // V9.99.112 pause-kein-aufholen-1.0: geplante Trainingstage in Folge ab gestern, an denen keine einzige Aktivität steht (Tage ohne geplante Einheit, im Status, Urlaub und Lager zählen nicht und brechen die Reihe nicht)

@@ -229,10 +229,12 @@
   /** V7.6 kraft-plan-1.0: Sportart einer Aktivität für den Abgleich mit Mein Plan – Garmin-Krafttraining (Typ «Krafttraining»/«Strength») = «kraft». */
   V6.KRAFT_TYP = /^(krafttraining|strength|strength_training)$/i;
   V6.sportVon = (a) => (a && a.sport === "andere" && (V6.KRAFT_TYP.test(String(a.typ || "").replace(/\u200b/g, "")) || /^kraft\s*training$/i.test(String(a.name || "").replace(/\u200b/g, ""))) ? "kraft" : (a && a.sport) || "andere");
-  /** V9.30.0 stunden-eine-zaehlweise-1.0: «Wochenstunden» = Schwimmen + Rad + Laufen, Bewegungszeit (sonst Timer-Dauer); Kraft und andere Sportarten stehen in
-   *  eigenen Zeilen. Heute, Plan (Mein Plan gegen absolviert) und Analyse (Planvergleich) rechnen alle über diese zwei Funktionen. */
+  /** V9.30.0 stunden-eine-zaehlweise-1.0: «Wochenstunden» = Schwimmen + Rad + Laufen, Bewegungszeit (sonst Timer-Dauer), seit V9.99.145 auch Touren (Skitour, Langlauf, Wandern; touren-zaehlen-1.0, FK.istTour
+   *  in js/formkurve.js: nicht Piste, nicht «Gehen»); Kraft und andere Sportarten stehen in eigenen Zeilen. Heute, Plan (Mein Plan gegen absolviert) und Analyse (Planvergleich) rechnen alle über diese zwei Funktionen. */
   V6.SP3 = ["schwimm", "rad", "lauf"];
-  V6.zaehltStunden = (x) => !!x && V6.SP3.includes(x.sport);
+  const FKt = () => (typeof window !== "undefined" && window.FK) || (typeof require === "function" ? require("./formkurve.js") : null);
+  V6.istTour = (x) => !!x && !V6.SP3.includes(x.sport) && !!FKt() && !!FKt().istTour(x.e && x.e.art === "draussen" ? x.e : x);
+  V6.zaehltStunden = (x) => !!x && (V6.SP3.includes(x.sport) || V6.istTour(x));
   V6.stundenSek = (a) => (a ? (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0) : 0);
   /** opt (optional): { zaehlt(x), sek(a) } – nur diese Einheiten (Aktivitäten und Plan) zählen in die Dauer; ohne opt wie bisher (alles, Timer-Dauer zuerst). */
   V6.woche = function (acts, planned, heuteISO, planDauer, opt) {

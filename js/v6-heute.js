@@ -382,10 +382,10 @@
     const box = $("wochen-leiste"); if (!box) return;
     const W = V6(), D = C.D, day = heuteISO();
     const mo = window.V64 ? window.V64.montag(day) : day;
-    const MP0 = window.V7UI ? window.V7UI.meinPlanWoche(mo).map((x) => ({ date: x.date, sport: x.sport, dur_s: x.dur_s })) : [];   // V7: Mein Plan statt Garmin-Kalender
+    const MP0 = window.V7UI ? window.V7UI.meinPlanWoche(mo).map((x) => ({ date: x.date, sport: x.sport, dur_s: x.dur_s, e: x.e })) : [];   // V7: Mein Plan statt Garmin-Kalender
     // V7.6.1 (Silas' Wunsch vom 17.11.2026): Krafttraining ist ein Zusatz – nicht in Trainings und Dauer, eigene Zeile darunter; in der Tagesleiste bleibt es
     const istK = (a) => (W.sportVon ? W.sportVon(a) : a.sport) === "kraft", MP = MP0.filter((p) => p.sport !== "kraft");
-    const w = W.woche(D.activities.filter((a) => !istK(a)), MP, day, (p) => p.dur_s, { zaehlt: W.zaehltStunden, sek: W.stundenSek }),   // V9.30.0: Dauer = Schwimmen + Rad + Laufen, Bewegungszeit – wie Plan und Analyse
+    const w = W.woche(D.activities.filter((a) => !istK(a)), MP, day, (p) => p.dur_s, { zaehlt: W.zaehltStunden, sek: W.stundenSek }),   // V9.30.0: Dauer = Schwimmen + Rad + Laufen, seit V9.99.145 auch Touren, Bewegungszeit – wie Plan und Analyse
        wk = W.woche(D.activities.filter(istK), MP0.filter((p) => p.sport === "kraft"), day, (p) => p.dur_s);
     const wl = W.woche(D.activities, MP0, day, (p) => p.dur_s);
     // V9.99.41 heute-enduco-1.0: Aussehen wie bei enduco – nur der Buchstabe des Wochentags (heute im orangen Kreis), darunter eine Pille mit den Sport-Zeichen und kleinen
@@ -414,11 +414,20 @@
     box.classList.add("wl-e");
     // V9.99.121 gestrichen-sicht-1.0: was die Seite in dieser Woche streicht (Schlüssel-, lange, Test- und Krafteinheiten), eine Zeile unter den Trainings; Antippen öffnet das Blatt
     let gestr = ""; try { gestr = KK && window.V66UI && window.V66UI.gestrichenZeile ? window.V66UI.gestrichenZeile(mo, KK) : ""; } catch (e) { console.error(e); }
+    // V9.99.145 wochenlast-1.0: die Trainingslast der Woche (TL) – Touren zählen mit; danach beurteilt der Coach, ob es mehr oder weniger ist als geplant (V83UI.wochenlast, dieselbe Rechnung)
+    let WL = null; try { WL = window.V83UI && window.V83UI.wochenlast ? window.V83UI.wochenlast() : null; } catch (e) { console.error(e); }
+    const lastText = () => {
+      if (!WL.bis || !(WL.bis.plan > 0 || WL.bis.ist > 0)) return WL.tour ? `mit ${WL.tour}` : "";
+      const d = WL.bis.ist - WL.bis.plan, eng = Math.abs(d) < Math.max(25, 0.1 * WL.bis.plan);
+      return `Bis gestern ${eng ? "im Plan" : `${Math.abs(d)} ${d > 0 ? "über" : "unter"} Plan`}${WL.tour ? `, mit ${WL.tour}` : ""}`;
+    };
+    const kraftTl = Math.round(D.activities.filter((a) => istK(a) && a.date >= mo && a.date <= day).reduce((n, a) => n + (Number.isFinite(a.tss) ? a.tss : 0), 0));      // steht extra: der Kalender zählt sie mit (kraft-last-1.0)
+    const last = WL && (WL.woche || WL.ist > 0) ? `<div class="wl-last"><span class="wl-ring-box">${ring(bar(WL.ist, WL.woche || 0), W.icon("energie", 16))}</span><div class="wl-fw"><span>Trainingslast</span><b>${WL.ist}<small>${WL.woche ? `/ ${WL.woche} TL` : "TL"}</small></b>${lastText() ? `<em>${esc(lastText())}</em>` : ""}</div></div>` : "";
     box.innerHTML = `<div class="wl" role="group" aria-label="Diese Woche, Tag antippen für die Einheiten">${tage}</div>
       <div class="wl-fort">
         <div><span class="wl-ring-box">${ring(bar(w.n_ist, w.n_woche), W.icon("kalender", 16))}</span><div class="wl-fw"><span>Trainings</span><b>${w.n_ist}<small>/${w.n_woche}</small></b></div></div>
-        <div><span class="wl-ring-box">${ring(bar(w.s_ist, w.s_woche), W.icon("uhr", 16))}</span><div class="wl-fw"><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : W.dauerText(0))} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b></div></div></div>
-      ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}</p>` : ""}${gestr}`;
+        <div><span class="wl-ring-box">${ring(bar(w.s_ist, w.s_woche), W.icon("uhr", 16))}</span><div class="wl-fw"><span>Dauer</span><b>${esc(w.s_ist ? W.dauerText(w.s_ist) : W.dauerText(0))} <small>/ ${esc(W.dauerText(w.s_woche))}</small></b></div></div>${last}</div>
+      ${wk.n_woche ? `<p class="wl-kraft">${W.icon("kraft", 14)}Krafttraining: ${wk.n_ist} von ${wk.n_woche}${wk.s_ist ? ` · ${esc(W.dauerText(wk.s_ist))}` : ""}${kraftTl > 0 ? ` · ${kraftTl} TL extra` : ""}</p>` : ""}${gestr}`;
     // V9.3.3 W2c (wie Enduco «Du bist in Woche …»): Phase der Woche unter dem Titel; die Erklärung der Zeichen steht im Wissen, nicht mehr hier
     const sub = document.querySelector("#woche-card .card-head [data-wl-sub]");
     if (sub) { let t = ""; try { const K = KK || (window.V64UI && window.V64UI.kontextFuer ? window.V64UI.kontextFuer(mo) : null); if (K && K.w && K.w.phase) t = K.w.phase + (K.w.erholung || K.w.erholung_ab ? " · Erholungswoche" : K.w.taper ? " · Taper" : ""); } catch (e) { console.error(e); } sub.textContent = t; sub.hidden = !t; }

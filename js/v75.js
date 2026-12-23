@@ -24,7 +24,7 @@
   if (root) root.V75 = V75;
 })(typeof window !== "undefined" ? window : null, function (V64) {
   "use strict";
-  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0", krankzyklus: "krank-zyklus-1.0", pause: "pause-rueckkehr-1.0" } };
+  const V75 = { VERSIONS: { einstellungen: "planeinstellungen-1.0", basis: "basis-1.2", nachGrosserWoche: "nach-grosser-woche-1.0", steigerung: "steigerung-1.0", indoor: "indoor-phase-1.0", garmin: "garmin-auto-1.0", lager: "trainingslager-1.1", rennen: "rennen-1.0", urlaub: "urlaub-1.0", krank: "krank-rueckkehr-1.0", krankzyklus: "krank-zyklus-1.0", pause: "pause-rueckkehr-1.0" } };
   // basis-1.2 (V8.3, Datenstand): Tage nach den letzten Garmin-Daten zählen nicht als Ruhetage – die Fitness gilt dann vom letzten Tag mit Daten
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
@@ -424,8 +424,9 @@
     last = last || ((a) => (isNum(a.tss) ? a.tss : 0));
     const L = { schwimm: new Map(), rad: new Map(), lauf: new Map() }; let erste = null;
     for (const a of acts || []) {
-      if (!a || !a.date || !L[a.sport] || a.date >= heute) continue;
-      L[a.sport].set(a.date, (L[a.sport].get(a.date) || 0) + (last(a) || 0));
+      if (!a || !a.date || a.date >= heute) continue;
+      const tour = !L[a.sport] && FKK().istTour && FKK().istTour(a), sp = tour ? "rad" : a.sport; if (!L[sp]) continue;      // touren-zaehlen-1.0 (V9.99.145): ohne sie plante die Seite nach einem Skitour-Wochenende weniger
+      L[sp].set(a.date, (L[sp].get(a.date) || 0) + (last(a) || (tour ? FKK().tourLast(a) : 0)));
       if (!erste || a.date < erste) erste = a.date;
     }
     const out = { schwimm: null, rad: null, lauf: null, bis: heute ? add(heute, -1) : null };
@@ -434,6 +435,16 @@
     for (let i = 0, d = erste; i < tage; i++, d = add(d, 1)) for (const s of SPORT) x[s] = FKK().pmcSchritt(x[s], L[s].get(d) || 0, FKK().PMC.tau_fitness);         // fitness-kern-1.0
     for (const s of SPORT) if (L[s].size) out[s] = Math.round(x[s] * 10) / 10;
     return out;
+  };
+
+  /** nach-grosser-woche-1.0 (V9.99.145, Silas 23.12.2026: «hat es Einfluss auf die folgenden Wochen?»): war die Woche vor «montag» deutlich grösser als deine vier Wochen davor (ab 1,3 × Ø TL), hebt sie die Fitness und
+   *  damit das Wochenziel – sinnvoll, aber nicht gleich in der Woche danach. → { tl, schnitt } oder null. Faktor und Mindestwert sind eigene Festlegungen. */
+  V75.GROSSE_WOCHE = { faktor: 1.3, mind: 150 };
+  V75.grosseVorwoche = function (acts, montag) {
+    const F = FKK(), w = [0, 0, 0, 0, 0];
+    for (const a of acts || []) { if (!a || !a.date || a.date >= montag || a.date < add(montag, -35) || (F.zaehltSport && !F.zaehltSport(a))) continue; w[Math.floor((T(montag) - 1 - T(a.date)) / 6048e5)] += isNum(a.tss) ? a.tss : 0; }
+    const schnitt = (w[1] + w[2] + w[3] + w[4]) / 4;
+    return schnitt >= V75.GROSSE_WOCHE.mind && w[0] >= V75.GROSSE_WOCHE.faktor * schnitt ? { tl: Math.round(w[0]), schnitt: Math.round(schnitt) } : null;
   };
 
   /* ---------------- Steigerung (steigerung-1.0) ---------------- */

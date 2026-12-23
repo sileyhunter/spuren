@@ -40,7 +40,7 @@
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
-  const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
+  const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", zweiGrosse: "zwei-grosse-1.0", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
     verfuegbarkeit: "verfuegbarkeit-1.3", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", tourNachbarn: "tour-nachbarn-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
@@ -662,18 +662,20 @@
      Nach einem sehr grossen Tag (alle Ausdauer-Einheiten des Tages zusammen) sollen die nächsten Tage locker sein, ohne dass er vorher eingetragen war. Die Seite fragt (Karte in js/v74-ui.js), sie ändert nichts von
      selbst. Stufen und Minuten sind eigene Festlegungen. gross: ab 6 h oder TL 300 → zwei Tage; riesig: ab 9 h oder TL 450 → vier Tage, an den ersten zwei kein Laufen, der lange Lauf der Woche höchstens 75 min.
      In der Woche des grossen Tages ist die lange Ausfahrt damit gemacht. */
-  V66.GROSS = { gross: { h: 6, tl: 300, tage: [45, 60], ohneLauf: 1 }, riesig: { h: 9, tl: 450, tage: [40, 45, 60, 60], ohneLauf: 2, langLauf: 75 }, langRad: 75 };
+  V66.GROSS = { gross: { h: 6, tl: 300, tage: [45, 60], ohneLauf: 1 }, riesig: { h: 9, tl: 450, tage: [40, 45, 60, 60], ohneLauf: 2, langLauf: 75 }, langRad: 75, zwei: { h: 9, tl: 450, je_h: 2 } };      // zwei-grosse-1.0 (V9.99.145): zwei Tage hintereinander, je ab 2 h, zusammen ab 9 h oder TL 450 = Stufe «gross», vom zweiten Tag an
   const montagVon = (d) => add(d, -((new Date(Date.parse(d + "T12:00:00Z")).getUTCDay() + 6) % 7));
-  /** o = { heute, aktivitaeten (mit dur/mv in s, tss, sport), rennen [{ date, prio }] } → { tag, stufe, bis, h, tl } oder null. Nach A- und B-Rennen gilt nach-rennen-1.0. */
+  /** o = { heute, aktivitaeten (mit dur/mv in s, tss, sport), rennen [{ date, prio }] } → { tag, stufe, bis, h, tl, zwei? (h und tl beider Tage) } oder null. Nach A- und B-Rennen gilt nach-rennen-1.0. */
   V66.grosserTag = function (o) {
     if (!o || !ISO_RE.test(String(o.heute || ""))) return null;
-    let best = null;
+    let best = null; const Z = V66.GROSS.zwei, renntag = (d) => (o.rennen || []).some((r) => r && r.date === d && r.prio !== "C");
+    const wert = (d) => { const A = (o.aktivitaeten || []).filter((a) => a && a.date === d && !["kraft", "mobility"].includes(a.sport)); return { h: A.reduce((n, a) => n + (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0), 0) / 3600, tl: A.reduce((n, a) => n + (isNum(a.tss) ? a.tss : 0), 0) }; };
     for (let k = 0; k <= V66.GROSS.riesig.tage.length; k++) {
-      const d = add(o.heute, -k); if ((o.rennen || []).some((r) => r && r.date === d && r.prio !== "C")) continue;
-      const A = (o.aktivitaeten || []).filter((a) => a && a.date === d && !["kraft", "mobility"].includes(a.sport)), h = A.reduce((n, a) => n + (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0), 0) / 3600, tl = A.reduce((n, a) => n + (isNum(a.tss) ? a.tss : 0), 0);
-      const stufe = ["riesig", "gross"].find((s) => h >= V66.GROSS[s].h || tl >= V66.GROSS[s].tl); if (!stufe) continue;
+      const d = add(o.heute, -k); if (renntag(d)) continue;
+      let { h, tl } = wert(d), stufe = ["riesig", "gross"].find((s) => h >= V66.GROSS[s].h || tl >= V66.GROSS[s].tl), zwei = false;
+      if (!stufe && h >= Z.je_h && !renntag(add(d, -1))) { const v = wert(add(d, -1)); if (v.h >= Z.je_h && (h + v.h >= Z.h || tl + v.tl >= Z.tl)) { stufe = "gross"; zwei = true; h += v.h; tl += v.tl; } }
+      if (!stufe) continue;
       const bis = add(d, V66.GROSS[stufe].tage.length); if (o.heute > bis || (best && best.bis >= bis)) continue;
-      best = { tag: d, stufe, bis, h, tl: Math.round(tl) };
+      best = Object.assign({ tag: d, stufe, bis, h, tl: Math.round(tl) }, zwei ? { zwei: true } : null);
     }
     return best;
   };

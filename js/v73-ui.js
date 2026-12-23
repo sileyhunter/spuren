@@ -866,9 +866,16 @@
       ${fuss(`<button type="button" class="btn primary gross" data-wissen="tid">Im Wissen nachlesen</button>`)}`);
   }
   /* V9.99.136 warum-1.0 (js/warum.js): Nutzen, Gründe aus der Woche und aus den Tagen daneben, Einordnung der Belege, Studien. Fehlt die Logik, bleibt das Blatt wie vorher (Nutzen, Studien, Ablauf). */
+  /** intervall-pause-1.0: Datum der letzten harten Rad- oder Laufeinheit vor ds (V82.art: ab 5 min über LT2 nach Puls), höchstens 90 Tage zurück; ohne Pulsdaten null. */
+  function letzteHart(ds) {
+    const D = C && C.D, V = window.V82; if (!D || !V || !V.art || !window.FK) return null;
+    const von = window.FK.addDays(ds, -90), L = (D.activities || []).filter((a) => a && a.date >= von && a.date < ds && (a.sport === "rad" || a.sport === "lauf")).sort((a, b) => (a.date < b.date ? 1 : -1));
+    for (const a of L) { try { if (V.art(a, D.zonen, a.date) === "hart") return a.date; } catch (e) { return null; } }
+    return null;
+  }
   function warumBlatt() {
     const e = X.e, Q = WS() && WS().QUELLEN ? WS().QUELLEN : {};
-    let g = null; try { g = window.WARUM ? window.WARUM.gruende(e, { ds: X.ds, w: X.K.w, verf: X.K.verf, haupt: X.K.S && X.K.S.haupt, vorher: X.K.vorher }) : null; } catch (err) { console.error(err); }
+    let g = null; try { g = window.WARUM ? window.WARUM.gruende(e, { ds: X.ds, w: X.K.w, verf: X.K.verf, haupt: X.K.S && X.K.S.haupt, vorher: X.K.vorher, letzteHart: letzteHart(X.ds) }) : null; } catch (err) { console.error(err); }
     const li = (id) => { const q = Q[id]; if (!q) return ""; const l = WS().link ? WS().link(id) : null; return `<li>${l ? `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(q.zit)}</a>` : `<b>${esc(q.zit)}</b>`} – ${esc(q.kern)}</li>`; };
     const liste = (h, L) => (L && L.length ? `<h3 class="abschnitt">${h}</h3><ul class="wa-liste">${L.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>` : "");
     const quellen = (g ? g.quellen : e.quellen || []).map(li).join(""), z = X.S && SW() && SW().ablaufZeilen ? SW().ablaufZeilen(X.S) : null, A = z && z.length ? z : e.ablauf;

@@ -5,20 +5,21 @@ const fs = require("node:fs");
 const V62 = require("../js/v62.js");
 const V6 = require("../js/v6.js");
 
-test("stunden-eine-zaehlweise-1.0: V6.woche zählt mit opt nur Schwimmen, Rad, Laufen und Bewegungszeit", () => {
+test("stunden-eine-zaehlweise-1.0: V6.woche zählt mit opt nur Schwimmen, Rad, Laufen, Touren und Bewegungszeit", () => {
   assert.deepEqual(V6.SP3, ["schwimm", "rad", "lauf"]);
   assert.equal(V6.zaehltStunden({ sport: "rad" }), true);
   assert.equal(V6.zaehltStunden({ sport: "kraft" }), false);
-  assert.equal(V6.zaehltStunden({ sport: "wandern" }), false);
+  assert.deepEqual([{ sport: "wandern", typ: "Wandern" }, { sport: "ski", typ: "Skitouren" }, { sport: "ski", typ: "Langlauf" }, { sport: "draussen", art: "draussen", id: "skitour" }].map((x) => V6.zaehltStunden(x)), [true, true, true, true], "touren-zaehlen-1.0 (V9.99.145)");
+  assert.deepEqual([{ sport: "wandern", typ: "Gehen" }, { sport: "ski", typ: "Skifahren" }, { sport: "andere", typ: "Yoga" }].map((x) => V6.zaehltStunden(x)), [false, false, false]);
   assert.equal(V6.stundenSek({ mv: 3000, dur: 3600 }), 3000, "Bewegungszeit vor Timer-Dauer");
   assert.equal(V6.stundenSek({ dur: 3600 }), 3600);
   assert.equal(V6.stundenSek({}), 0);
   const heute = "2025-03-12", mo = "2025-03-10";
-  const acts = [{ date: mo, sport: "rad", mv: 3000, dur: 3600 }, { date: "2025-03-11", sport: "wandern", mv: 5000, dur: 5000 }, { date: "2025-03-11", sport: "lauf", mv: 1800, dur: 1900 }];
+  const acts = [{ date: mo, sport: "rad", mv: 3000, dur: 3600 }, { date: "2025-03-11", sport: "wandern", typ: "Gehen", mv: 5000, dur: 5000 }, { date: "2025-03-11", sport: "lauf", mv: 1800, dur: 1900 }];
   const plan = [{ date: "2025-03-13", sport: "rad", dur_s: 3600 }, { date: "2025-03-14", sport: "kraft", dur_s: 1800 }];
   const alt = V6.woche(acts, plan, heute, (p) => p.dur_s);
   const neu = V6.woche(acts, plan, heute, (p) => p.dur_s, { zaehlt: V6.zaehltStunden, sek: V6.stundenSek });
-  assert.equal(neu.s_ist, 3000 + 1800, "ohne Wandern, mit Bewegungszeit");
+  assert.equal(neu.s_ist, 3000 + 1800, "ohne Gehen, mit Bewegungszeit");
   assert.equal(neu.s_offen, 3600, "Kraft im Plan zählt nicht in die Wochenstunden");
   assert.ok(alt.s_ist > neu.s_ist, "ohne opt wie bisher");
 });

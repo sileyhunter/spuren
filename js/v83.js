@@ -25,13 +25,13 @@
      nie unter 45 min. Harte Einheiten bleiben; angenommene Kürzungen zählen mit, damit nicht jeden Tag eine weitere kommt. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const V83 = factory(node ? require("./v64.js") : root && root.V64, node ? require("./v66.js") : root && root.V66, node ? require("./v74.js") : root && root.V74, node ? require("./tagesform.js") : root && root.TF);
+  const V83 = factory(node ? require("./v64.js") : root && root.V64, node ? require("./v66.js") : root && root.V66, node ? require("./v74.js") : root && root.V74, node ? require("./tagesform.js") : root && root.TF, node ? require("./formkurve.js") : root && root.FK);
   if (node) module.exports = V83;
   if (root) root.V83 = V83;
-})(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
+})(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF, FK) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0", bilanzLast: "bilanz-last-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -92,24 +92,30 @@
    *  Minuten über dem Geplanten zählen nach ihrer Last: ab TL 50 pro Stunde ganz, darunter anteilig, mindestens zur Hälfte. */
   V83.TOUR = { tl_h: 50, mind: 0.5, lang_anteil: { skitour: 0.75, wandern: 0.75, langlauf: 0.5, trail: 1, rad: 1, lauf: 1 }, genug: 0.9, locker: { rad: 90, lauf: 45 }, rad_ab: 60 };
   /** Art einer absolvierten Aktivität → «langlauf» | «skitour» | «wandern» | «piste» | null. */
-  V83.tourArt = (a) => { const t = String((a && a.typ) || ""); return !a ? null : a.sport === "ski" ? (/langl|cross|skat/i.test(t) ? "langlauf" : /skifahren|snowboard|resort|alpin/i.test(t) ? "piste" : "skitour") : a.sport === "wandern" ? (/^gehen$/i.test(t) ? null : "wandern") : null; };
+  V83.tourArt = (a) => FK.tourArt(a);                                                // touren-zaehlen-1.0: eine Stelle (js/formkurve.js)
+  /** bilanz-last-1.0 (V9.99.145, Silas 23.12.2026: «es muss irgendwo einen Trainingsscore geben und anhand dessen muss auch beurteilt werden»): Massstab der Wochenbilanz ist die Trainingslast (TL) – geplant wie im
+   *  Kalender, gemacht aus Puls bzw. Leistung der Aktivität. TL_MIN = TL je Minute einer lockeren Einheit, damit aus fehlender oder zusätzlicher Last Minuten werden; TL_SPORT nur, wo eine Last fehlt. Eigene Festlegungen. */
+  V83.TL_MIN = 0.8;
+  V83.TL_SPORT = { rad: 0.8, lauf: 0.95, schwimm: 0.65 };
   const TOUR_NACH = { skitour: ["r", "Skitour"], wandern: ["r", "Wanderung"], langlauf: ["m", "Langlauf"], piste: ["m", "Skitag"] };
-  /** tage = [{ date, plan: [Einheiten], ist: [{ sport, typ, min, tss }] }] (Montag bis gestern) → { plan, ist: { rad, lauf, schwimm }, lang: { rad, lauf } = { min, wort, date } der längsten Einheit über dem Plan } */
-  V83.bilanz = function (tage) {
+  /** tage = [{ date, plan: [Einheiten], ist: [{ sport, typ, min, tss }] }] (Montag bis gestern) → { plan, ist: { rad, lauf, schwimm }, lang: { rad, lauf } = { min, wort, date } der längsten Einheit über dem Plan,
+   *  tl: { plan, ist (Summen), je: { plan, ist } je Sportart wie oben } }. opt.tl(e) = geplante TL einer Einheit (sonst geschätzt). Krafttraining zählt auf keiner Seite. */
+  V83.bilanz = function (tage, opt) {
+    const TP = {}, TI = {}, TLL = { plan: 0, ist: 0 }, tlE = (e, sp) => { let x = null; try { x = opt && opt.tl ? opt.tl(e) : null; } catch (err) { x = null; } return isNum(x) ? x : (e.dauer || 0) * (sp ? V83.TL_SPORT[sp] : (FK.TOUR.tl_h[FK.tourArt(e)] || FK.TOUR.rad_tl_h) / 60); };
     const plan = {}, ist = {}, lang = {}, LL = { plan: 0, ist: 0 }, dazu = (o, k, m) => { if (m > 0) o[k] = (o[k] || 0) + m; };
     const merke = (sp, art, min, a, date, geplant) => { const m = min * (V83.TOUR.lang_anteil[art] || 1); if (min > geplant + 30 && (!lang[sp] || m > lang[sp].min)) lang[sp] = { min: m, art, dauer: min, date }; };
     for (const t of tage || []) {
       const P = { rad: 0, lauf: 0, schwimm: 0, tour: 0, langlauf: 0 };
-      for (const e of t.plan || []) if (e && isNum(e.dauer)) { if (e.art === "draussen" && e.sport !== "lauf") P[e.draussen === "langlauf" || e.id === "langlauf" ? "langlauf" : "tour"] += e.dauer; else if (P[e.sport] != null) P[e.sport] += e.dauer; }
+      for (const e of t.plan || []) if (e && isNum(e.dauer)) { if (e.art === "draussen" && e.sport !== "lauf") { const l = e.draussen === "langlauf" || e.id === "langlauf"; P[l ? "langlauf" : "tour"] += e.dauer; if (l) TLL.plan += tlE(e); else dazu(TP, "rad", tlE(e)); } else if (["rad", "lauf", "schwimm"].includes(e.sport)) { P[e.sport] += e.dauer; dazu(TP, e.sport, tlE(e, e.sport)); } }
       for (const k of ["rad", "lauf", "schwimm"]) dazu(plan, k, P[k]);
       dazu(plan, "rad", P.tour); LL.plan += P.langlauf;
       let offen = { tour: P.tour, langlauf: P.langlauf };
       for (const a of t.ist || []) {
         const art = V83.tourArt(a), min = isNum(a.min) ? a.min : 0;
         if (art === "piste") continue;
-        if (!art) { if (["rad", "lauf", "schwimm"].includes(a.sport)) { dazu(ist, a.sport, min); if (a.sport !== "schwimm") merke(a.sport, /trail/i.test(a.typ || "") ? "trail" : a.sport, min, a, t.date, P[a.sport]); } continue; }
+        if (!art) { if (["rad", "lauf", "schwimm"].includes(a.sport)) { dazu(ist, a.sport, min); dazu(TI, a.sport, isNum(a.tss) ? a.tss : min * V83.TL_SPORT[a.sport]); if (a.sport !== "schwimm") merke(a.sport, /trail/i.test(a.typ || "") ? "trail" : a.sport, min, a, t.date, P[a.sport]); } continue; }
         const k = art === "langlauf" ? "langlauf" : "tour", wie = Math.min(min, offen[k]), mehr = min - wie, tlh = isNum(a.tss) && min > 0 ? a.tss / (min / 60) : null;
-        offen[k] -= wie;
+        offen[k] -= wie; if (k === "langlauf") TLL.ist += FK.tourLast(Object.assign({}, a, { mv: min * 60 })); else dazu(TI, "rad", FK.tourLast(Object.assign({}, a, { mv: min * 60 })));
         const m = wie + mehr * (tlh == null ? 1 : Math.max(V83.TOUR.mind, Math.min(1, tlh / V83.TOUR.tl_h)));
         if (k === "langlauf") LL.ist += m; else dazu(ist, "rad", m);
         merke("rad", art, min, a, t.date, wie);
@@ -117,8 +123,11 @@
     }
     const d = LL.ist - LL.plan;                                                   // Langlauf: mehr als geplant füllt zuerst fehlendes Laufen, der Rest zählt zum Rad; weniger fehlt beim Rad
     if (d > 0) { const l = Math.min(d, Math.max(0, (plan.lauf || 0) - (ist.lauf || 0))); dazu(ist, "lauf", l); dazu(ist, "rad", d - l); } else if (d < 0) dazu(plan, "rad", -d);
-    for (const o of [plan, ist]) for (const k of Object.keys(o)) o[k] = Math.round(o[k]);
-    return { plan, ist, lang };
+    const dT = TLL.ist - TLL.plan; dazu(TP, "rad", TLL.plan); dazu(TI, "rad", TLL.plan);          // dieselbe Regel für die Last
+    if (dT > 0) { const l = Math.min(dT, Math.max(0, (TP.lauf || 0) - (TI.lauf || 0))); dazu(TI, "lauf", l); dazu(TI, "rad", dT - l); } else if (dT < 0) TI.rad = (TI.rad || 0) + dT;
+    const s3 = (o) => Math.round((o.rad || 0) + (o.lauf || 0) + (o.schwimm || 0)), tl = { plan: s3(TP), ist: s3(TI), je: { plan: TP, ist: TI } };
+    for (const o of [plan, ist, TP, TI]) for (const k of Object.keys(o)) o[k] = Math.round(o[k]);
+    return { plan, ist, lang, tl };
   };
   V83.SCHMERZ = { orte: ["Fuss", "Achilles/Wade", "Schienbein", "Knie", "Hüfte/Leiste", "Oberschenkel"], leicht: 0.7, tage_leicht: 3, tage_deutlich: 2, anhaltend: 3, fenster: 5 };
   V83.ARTEN = ARTEN;
@@ -785,14 +794,16 @@
     const WB = !krankNah && !rueck && !pauseN && !nachGross && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
     // touren-bilanz-1.0: Rad und Laufen zusammen – was die eine Sportart über dem Plan liegt, muss die andere nicht aufholen (nach einem langen Traillauf wird die Ausfahrt nicht noch länger)
     // und für Rad und Schwimmen zählt die ganze Woche: bringt eine Tour die ausgefallenen Minuten einer anderen Sportart, wird nichts aufgeholt und die Ausfahrt nicht gekürzt. Laufen wird für sich gebremst (Aufprall)
-    const alleOffen = WB ? ["rad", "lauf", "schwimm"].reduce((n, k) => n + (WB.plan[k] || 0) - (WB.ist[k] || 0) - (nachgeholt[k] || 0), 0) : 0;
+    // bilanz-last-1.0: Massstab ist die Trainingslast der ganzen Woche (in Minuten einer lockeren Einheit umgerechnet); ohne Last zählen die Minuten wie bisher
+    const TLB = WB && WB.tl && isNum(WB.tl.plan) && isNum(WB.tl.ist) ? WB.tl : null, tlMehr = TLB ? TLB.ist - TLB.plan : 0;
+    const alleOffen = !WB ? 0 : TLB ? -tlMehr / V83.TL_MIN - ["rad", "lauf", "schwimm"].reduce((n, k) => n + (nachgeholt[k] || 0), 0) : ["rad", "lauf", "schwimm"].reduce((n, k) => n + (WB.plan[k] || 0) - (WB.ist[k] || 0) - (nachgeholt[k] || 0), 0);
     const landOffen = WB ? ["rad", "lauf"].reduce((n, k) => n + (WB.plan[k] || 0) - (WB.ist[k] || 0) - (nachgeholt[k] || 0), 0) : 0;
     if (WB) for (const sp of ["rad", "lauf", "schwimm"]) {
       const def = Math.round(Math.min((WB.plan[sp] || 0) - (WB.ist[sp] || 0) - (nachgeholt[sp] || 0), sp === "schwimm" ? alleOffen : Math.min(landOffen, alleOffen)));
       if (def < V83.UMFANG.min_defizit) continue;
       const b = verlaengern(T, h, sp, def, L); if (!b) continue;
       const neu = b.U.dauer + b.plus, wort = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" }[sp];
-      const gr = [`Diese Woche bisher ${dauerT(WB.ist[sp] || 0)} ${wort} absolviert, ${dauerT(WB.plan[sp] || 0)} geplant – es fehlen ≈ ${dauerT(def)}.`,
+      const gr = [`Diese Woche bisher ${dauerT(WB.ist[sp] || 0)} ${wort} absolviert, ${dauerT(WB.plan[sp] || 0)} geplant – es fehlen ≈ ${dauerT(def)}${TLB ? ` (Trainingslast der Woche ${TLB.ist} statt ${TLB.plan} TL)` : ""}.`,
         `Am ${V83.wt(b.t.date)} reicht die Zeit für ${dauerT(neu)}${b.t.verf && isNum(b.t.verf.min) ? ` (Verfügbarkeit ${dauerT(b.t.verf.min)})` : ""}; die Woche bleibt bei Mein Plan.`];
       if (b.km) gr.push(`Laufen: ≈ ${zahl((b.km.vorher * neu) / b.U.dauer, 1)} km, unter deiner Aufbau-Grenze von ${zahl(b.km.grenze, 1)} km.`);
       vorschlag("umfang", b.t, b.U, `${b.t.date === h ? "Heute" : V83.wt(b.t.date)}: «${b.U.titel}» auf ${dauerT(neu)} verlängern?`, gr,
@@ -809,12 +820,15 @@
         if (x && isNum(x.dauer) && r.dauer > x.dauer) gekuerzt[x.sport] = (gekuerzt[x.sport] || 0) + (r.dauer - x.dauer);
       }
       for (const sp of ["rad", "lauf", "schwimm"]) {
-        const ist = WB.ist[sp] || 0, plan = WB.plan[sp] || 0, ueber = Math.round(sp === "lauf" ? ist - plan : Math.min(ist - plan, -alleOffen)), offen = ueber * K.anteil - (gekuerzt[sp] || 0);   // insgesamt etwa die Hälfte des Mehr; Angenommenes zählt
-        if (ueber < (sp === "rad" ? V83.TOUR.rad_ab : K.min_plus) || (plan > 0 && ist < K.faktor * plan) || offen < K.min_minus) continue;
+        const ist = WB.ist[sp] || 0, plan = WB.plan[sp] || 0, tP = TLB ? TLB.je.plan[sp] || 0 : 0, tI = TLB ? TLB.je.ist[sp] || 0 : 0;
+        // Rad: die Last entscheidet (auch der Touren); Laufen: die Minuten (Aufprall), aber nie mehr, als die Last der Woche über dem Plan liegt
+        const ueber = Math.round(TLB ? Math.min(sp === "rad" ? (tI - tP) / V83.TL_MIN : ist - plan, tlMehr / V83.TL_MIN) : sp === "lauf" ? ist - plan : Math.min(ist - plan, -alleOffen)), offen = ueber * K.anteil - (gekuerzt[sp] || 0);   // insgesamt etwa die Hälfte des Mehr; Angenommenes zählt
+        if (ueber < (sp === "rad" ? V83.TOUR.rad_ab : K.min_plus) || (TLB && sp === "rad" ? tP > 0 && tI < K.faktor * tP : plan > 0 && ist < K.faktor * plan) || offen < K.min_minus) continue;
         ueberHin++;
         const b = kuerzen(T, h, sp, offen); if (!b) continue;
         const neu = b.U.dauer - b.minus, wort = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" }[sp];
-        const gr = [`Diese Woche bisher ${dauerT(ist)} ${wort}${WB.lang && WB.lang[sp] && TOUR_NACH[WB.lang[sp].art] ? " (mit der Tour)" : ""} absolviert, ${plan > 0 ? `${dauerT(plan)} geplant` : "nichts geplant"} – ${ueber < Math.round(ist - plan) ? `über alle Sportarten ≈ ${dauerT(ueber)} mehr als geplant` : `≈ ${dauerT(ueber)} mehr`}.`,
+        const mitT = WB.lang && WB.lang[sp] && TOUR_NACH[WB.lang[sp].art] ? " mit der Tour" : "";
+        const gr = [TLB ? `Deine Trainingslast liegt diese Woche${mitT} bei ${TLB.ist} TL statt ${TLB.plan}: ${tlMehr} mehr als geplant.` : `Diese Woche bisher ${dauerT(ist)} ${wort}${mitT} absolviert, ${plan > 0 ? `${dauerT(plan)} geplant` : "nichts geplant"} – ≈ ${dauerT(ueber)} mehr.`,
           `«${b.U.titel}» am ${V83.wt(b.t.date)} um ${dauerT(b.minus)} kürzer: etwa die Hälfte des Mehr, höchstens ${Math.round(K.max_anteil * 100)} % der Einheit. Die harten Einheiten bleiben; so wächst die Woche nicht noch weiter über Mein Plan.`];
         // touren-bilanz-1.0: war eine Tour oder Einheit dieser Woche schon so lang wie die lange Einheit, steht auch «locker statt lang» zur Wahl (beim Laufen zuerst: der Aufprall zählt)
         const lg = b.U.art === "lang" && WB.lang ? WB.lang[sp] : null, dl = Math.max(45, Math.min(V83.TOUR.locker[sp] || 0, r5(neu * 0.65))), gemacht = lg && lg.min >= V83.TOUR.genug * b.U.dauer && dl <= neu - 15 && b.t.einheiten.every((x) => x.art !== "koppel");

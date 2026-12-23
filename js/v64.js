@@ -1180,6 +1180,8 @@
     else if (KR && KR.aufbau && !c.erholung) hinweise.push(`Nach der ${GW}: etwas weniger Umfang als sonst, Belastung Schritt für Schritt wieder aufbauen`);
     // erholung-ist-1.0: die Vorwoche war tatsächlich schon leicht – die geplante Erholungswoche entfällt
     if (c.leicht && !c.erholung) hinweise.push(`Die geplante Erholungswoche entfällt: die Vorwoche hatte mit ${ZEIT.std(c.leicht.ist)} statt ${ZEIT.std(c.leicht.soll)} schon leichten Umfang. Diese Woche mit etwas weniger Umfang wieder aufbauen`);
+    // nach-grosser-woche-1.0 (V9.99.145): eine sehr grosse Vorwoche hebt die Fitness – der Umfang steigt deswegen erst in der Woche danach
+    if (c.nachGrosserWoche) hinweise.push(`Letzte Woche war mit ${c.nachGrosserWoche.tl} TL deutlich grösser als sonst (Ø ${c.nachGrosserWoche.schnitt}): der Umfang steigt diese Woche noch nicht, zuerst verarbeiten`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
     const tests = (c.tests || []).filter((t) => t && t.date >= woche && t.date <= add(woche, 6) && !t.done).sort((a, b) => a.date.localeCompare(b.date));

@@ -95,7 +95,8 @@
     const inW = (x) => x && x.date >= mo && x.date <= so;
     const S = (soll || []).filter(inW), I = (ist || []).filter(inW);
     const sp = (k) => (V7.SPORT3.includes(k) ? k : "andere");
-    const leerSp = () => ({ schwimm: 0, rad: 0, lauf: 0, andere: 0 });
+    const leerSp = () => ({ schwimm: 0, rad: 0, lauf: 0, touren: 0, andere: 0 });
+    const spX = (x) => (x.tour && !V7.SPORT3.includes(x.sport) ? "touren" : sp(x.sport));        // touren-zaehlen-1.0 (V9.99.145): Skitour, Langlauf, Wandern in eigener Zeile
     const SR = S.filter((x) => !x.ref);          // V9.30.0: «ref» = Enduco als Referenz neben Mein Plan, zählt nicht ins Soll
     const r = { v: V7.VERSIONS.planvergleich, mo, so, abgeschlossen: so < heute, laufend: mo <= heute && heute <= so,
       soll: { s: 0, je: leerSp(), n: SR.length, ohneDauer: 0, herkunft: { kalender: 0, uhr: 0, mein: 0 } },
@@ -106,7 +107,7 @@
       if (x.ref) { if (isNum(x.dauer_s)) r.ref.s += x.dauer_s; continue; }
       r.soll.herkunft[x.herkunft === "uhr" ? "uhr" : x.herkunft === "mein" ? "mein" : "kalender"]++;
       if (!isNum(x.dauer_s)) { r.soll.ohneDauer++; continue; }
-      r.soll.s += x.dauer_s; r.soll.je[sp(x.sport)] += x.dauer_s;
+      r.soll.s += x.dauer_s; r.soll.je[spX(x)] += x.dauer_s;
       if (x.sport === "rad" || x.sport === "lauf") {
         if (x.zonen && Array.isArray(x.zonen.z)) { x.zonen.z.forEach((v, i) => (r.zonen.soll[i] += v)); r.zonen.sollOffen += x.zonen.offen || 0; }
         else r.zonen.sollOhneZonen += x.dauer_s;
@@ -114,7 +115,7 @@
     }
     for (const a of I) {
       const n = isNum(a.netto_s) ? a.netto_s : 0;
-      r.ist.netto += n; r.ist.je[sp(a.sport)] += n;
+      r.ist.netto += n; r.ist.je[spX(a)] += n;
       if (isNum(a.brutto_s) && a.brutto_s >= n) { r.ist.brutto += a.brutto_s; r.ist.pausen += a.brutto_s - n; } else { r.ist.brutto += n; r.ist.bruttoFehlt++; }
       if (a.sport === "rad" || a.sport === "lauf") {
         if (Array.isArray(a.zonen)) {
@@ -126,12 +127,13 @@
       }
     }
     // V9.30.0 stunden-eine-zaehlweise-1.0: Wochenstunden = Schwimmen + Rad + Laufen (Kraft und andere Sportarten stehen für sich); Vergleich nur dieser Stunden
-    const drei = (o) => o.schwimm + o.rad + o.lauf;
+    // V9.99.145 touren-zaehlen-1.0: gilt Mein Plan (oder kein Plan), zählen Touren auf beiden Seiten mit; der Enduco-Plan kennt keine Touren, dort bleiben sie ausserhalb
+    r.soll.quelle = r.soll.herkunft.mein > 0 ? "mein" : "enduco"; r.mitTouren = r.soll.quelle === "mein" || !SR.length;
+    const drei = (o) => o.schwimm + o.rad + o.lauf + (r.mitTouren ? o.touren : 0);
     r.soll.stunden = drei(r.soll.je); r.ist.stunden = drei(r.ist.je);
-    r.soll.quelle = r.soll.herkunft.mein > 0 ? "mein" : "enduco";
     r.diff_s = r.ist.stunden - r.soll.stunden;
     r.je = {};
-    for (const k of ["schwimm", "rad", "lauf", "andere"]) {
+    for (const k of ["schwimm", "rad", "lauf", "touren", "andere"]) {
       const a = r.soll.je[k], b = r.ist.je[k];
       r.je[k] = { soll: a, ist: b, diff_s: b - a, diff_pct: null };
     }
@@ -152,7 +154,7 @@
     r.urteil = r.status === "ok";
     const pct = (b, a) => (r.urteil && a > 0 ? Math.round((100 * (b - a)) / a) : null);
     r.diff_pct = pct(r.ist.stunden, r.soll.stunden);
-    for (const k of ["schwimm", "rad", "lauf", "andere"]) r.je[k].diff_pct = pct(r.ist.je[k], r.soll.je[k]);
+    for (const k of ["schwimm", "rad", "lauf", "touren", "andere"]) r.je[k].diff_pct = pct(r.ist.je[k], r.soll.je[k]);
     return r;
   };
 

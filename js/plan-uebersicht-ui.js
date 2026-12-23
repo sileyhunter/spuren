@@ -22,20 +22,20 @@
   /* ---------------------------------------------------------------- Daten */
   /** Geplante Stunden und TL je Woche (nur Tage ab heute) und geplante Last je Tag, aus Mein Plan. */
   function planDaten(mos, h) {
-    const plan = new Map(), geplant = new Map(), M7 = V7U(), K64 = V64U(), SP = PU().SP;
+    const plan = new Map(), geplant = new Map(), M7 = V7U(), K64 = V64U();
     for (const mo of mos) {
       if (mo < PU().montag(h) || !M7.planGilt || !M7.planGilt(mo)) continue;
       let K = null; try { K = K64.kontextFuer(mo); } catch (e) { console.error(e); }
       if (!K || !K.w) continue;
       let BZ = null; try { BZ = V66().bezug(TR() ? TR().zonen(C.D.zonen).skalen : null, K.css ? K.css.s : null); } catch (e) { BZ = null; }
-      const w = { h: { schwimm: 0, rad: 0, lauf: 0 }, tl: { schwimm: 0, rad: 0, lauf: 0 } };
+      const w = { h: { schwimm: 0, rad: 0, lauf: 0, tour: 0 }, tl: { schwimm: 0, rad: 0, lauf: 0, tour: 0 } };
       for (const t of K.w.tage || []) {
         if (t.rennen || t.date < h) continue;
         for (const e of t.einheiten || []) {
-          if (!SP.includes(e.sport)) continue;
-          if (t.date === h && (C.D.activities || []).some((a) => a && a.date === h && a.sport === e.sport)) continue;   // heute schon erledigt
+          const sp = PU().teil(e); if (!sp) continue;
+          if (t.date === h && (C.D.activities || []).some((a) => a && a.date === h && PU().teil(a) === sp)) continue;   // heute schon erledigt
           let tl = 0; try { const L = V66U() && V66U().lastGeplant ? V66U().lastGeplant(e, BZ) : null; tl = L && isNum(L.tl) ? L.tl : 0; } catch (err) { tl = 0; }
-          w.h[e.sport] += (e.dauer || 0) / 60; w.tl[e.sport] += tl;
+          w.h[sp] += (e.dauer || 0) / 60; w.tl[sp] += tl;
           geplant.set(t.date, (geplant.get(t.date) || 0) + tl);
         }
       }
@@ -87,8 +87,8 @@
     };
     function zeilen() {
       const w = S.sel != null ? reihe[S.sel] : null, SP = PU().SP, N = PU().SPNAME;
-      const KURZ = { schwimm: "Schw.", rad: "Rad", lauf: "Lauf" };
-      const sub = (f, fmt) => SP.map((k) => `${KURZ[k]} ${fmt((w || sch)[f][k])}`).join(" · ");
+      const KURZ = { schwimm: "Schw.", rad: "Rad", lauf: "Lauf", tour: "Tour" };
+      const mitT = reihe.some((x) => x.h.tour > 0), sub = (f, fmt) => SP.filter((k) => k !== "tour" || mitT).map((k) => `${KURZ[k]} ${fmt((w || sch)[f][k])}`).join(" · ");
       const hk = (v) => { const m = Math.round(v * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
       const rows = [];
       const sl = PU().schnitt(reihe, "last"), sz = PU().schnitt(reihe, "zeit");
@@ -107,7 +107,7 @@
       if (S.modus === "fitness") return PU().fitnessSVG(F, reihe, S.sel) + legendeFitness();
       return PU().saeulenHTML(reihe, S.modus, S.sel) + legendeSport();
     }
-    const legendeSport = () => `<p class="pu-leg" aria-hidden="true">${PU().SP.map((k) => `<span><i style="background:var(${PU().SPFARBE[k]})"></i>${esc(PU().SPNAME[k])}</span>`).join("")}</p>`;
+    const legendeSport = () => `<p class="pu-leg" aria-hidden="true">${PU().SP.filter((k) => k !== "tour" || reihe.some((x) => x.h.tour > 0)).map((k) => `<span><i style="background:var(${PU().SPFARBE[k]})"></i>${esc(PU().SPNAME[k])}</span>`).join("")}</p>`;
     const legendeFitness = () => `<p class="pu-leg" aria-hidden="true"><span><i class="pu-fit"></i>Fitness</span><span><i class="pu-erm"></i>Ermüdung</span><span><i class="pu-form"></i>Form</span></p>`;
     function gesamtwerte() {
       const G = D.gesamt; if (!G) return "";
@@ -116,7 +116,7 @@
     function zeichnen() {
       wrap.innerHTML = `<div data-pu-kz>${zeilen()}</div><div class="ab-zeitzeile" data-pu-zeit>${kopfZeile()}</div><div data-pu-dia>${diagramm()}</div>${PU().phasenStreifen(reihe)}${gesamtwerte()}
         ${typeof o.detail === "function" ? `<button type="button" class="btn td-detail" data-pu="detail">Alle Details ansehen</button>` : ""}
-        <p class="td-fuss">Stunden und Last: bis heute aus deinen Aktivitäten, danach aus Mein Plan (TL ≈). Fitness, Ermüdung und Form gerechnet wie überall, ab heute mit der geplanten Last. Zeit und Last zählen Schwimmen, Rad und Laufen.</p>`;
+        <p class="td-fuss">Stunden und Last: bis heute aus deinen Aktivitäten, danach aus Mein Plan (TL ≈). Fitness, Ermüdung und Form gerechnet wie überall, ab heute mit der geplanten Last. Zeit und Last zählen Schwimmen, Rad, Laufen und Touren (Skitour, Langlauf, Wandern).</p>`;
       bindZeilen(); bindPlot(); fussSetzen();
       const d = wrap.querySelector('[data-pu="detail"]'); if (d) d.onclick = () => { V59().schliessen(); o.detail(); };
     }

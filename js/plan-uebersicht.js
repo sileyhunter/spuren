@@ -13,9 +13,12 @@
   const AB = () => (node ? require("./analyse-bausteine.js") : window.AB);
   const KV = () => (node ? require("./kurve.js") : window.KV);
 
-  PU.SP = ["schwimm", "rad", "lauf"];
-  PU.SPNAME = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen" };
-  PU.SPFARBE = { schwimm: "--sp-schwimm", rad: "--sp-rad", lauf: "--sp-lauf" };
+  const FKx = () => (node ? require("./formkurve.js") : window.FK);
+  PU.SP = ["schwimm", "rad", "lauf", "tour"];
+  PU.SPNAME = { schwimm: "Schwimmen", rad: "Rad", lauf: "Laufen", tour: "Touren" };
+  PU.SPFARBE = { schwimm: "--sp-schwimm", rad: "--sp-rad", lauf: "--sp-lauf", tour: "--sp-ski" };
+  /** touren-zaehlen-1.0 (V9.99.145): Skitour, Langlauf und Wandern als eigener Teil der Woche; null = zählt nicht (Kraft, Piste, Gehen …). Aktivität oder geplante Einheit. */
+  PU.teil = (x) => (!x ? null : ["schwimm", "rad", "lauf"].includes(x.sport) ? x.sport : FKx() && FKx().istTour(x) ? "tour" : null);
   /** Umschalter wie bei enduco: Training Load · Zeit · Fitness. */
   PU.MODI = [["last", "Training Load"], ["zeit", "Zeit"], ["fitness", "Fitness"]];
 
@@ -23,17 +26,17 @@
   const isoOf = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
   PU.add = (iso, n) => isoOf(dayNum(iso) + n);
   PU.montag = (iso) => { const d = dayNum(iso), w = (d + 3) % 7; return isoOf(d - w); };   // 1.1.1970 war ein Donnerstag: (Tag + 3) % 7 = 0 am Montag
-  const leer = () => ({ schwimm: 0, rad: 0, lauf: 0 });
+  const leer = () => ({ schwimm: 0, rad: 0, lauf: 0, tour: 0 });
   const summe = (o) => PU.SP.reduce((s, k) => s + (o[k] || 0), 0);
 
   /** Absolvierte Stunden und TL je Woche (Montag) und Sportart. acts = Aktivitäten, von/bis = ISO (einschliesslich). → Map Montag → { h, tl } */
   PU.istWochen = function (acts, von, bis) {
     const m = new Map();
     for (const a of acts || []) {
-      if (!a || !a.date || a.date < von || a.date > bis || !PU.SP.includes(a.sport)) continue;
+      const sp = PU.teil(a); if (!sp || !a.date || a.date < von || a.date > bis) continue;
       const mo = PU.montag(a.date); if (!m.has(mo)) m.set(mo, { h: leer(), tl: leer() });
       const w = m.get(mo), s = isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0;
-      w.h[a.sport] += s / 3600; w.tl[a.sport] += isNum(a.tss) ? a.tss : 0;
+      w.h[sp] += s / 3600; w.tl[sp] += isNum(a.tss) ? a.tss : 0;
     }
     return m;
   };
@@ -45,7 +48,7 @@
     for (let mo = o.start, i = 0; mo <= o.ende && i < 200; mo = PU.add(mo, 7), i++) {
       const jetzt = mo === heuteMo, war = mo < heuteMo, I = mo <= heuteMo && o.ist && o.ist.get(mo), P = mo >= heuteMo && o.plan && o.plan.get(mo);
       const h = leer(), tl = leer();
-      for (const k of PU.SP) { h[k] = (I ? I.h[k] : 0) + (P ? P.h[k] : 0); tl[k] = (I ? I.tl[k] : 0) + (P ? P.tl[k] : 0); }
+      for (const k of PU.SP) { h[k] = ((I && I.h[k]) || 0) + ((P && P.h[k]) || 0); tl[k] = ((I && I.tl[k]) || 0) + ((P && P.tl[k]) || 0); }
       h.summe = summe(h); tl.summe = summe(tl);
       out.push({ mo, jetzt, war, h, tl, phase: (o.phase && o.phase.get(mo)) || null, rennen: (o.rennen && o.rennen.get(mo)) || [] });
     }

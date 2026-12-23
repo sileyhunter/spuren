@@ -146,7 +146,7 @@
     const sicht = items.map((x, i) => (i > bis ? x.replace('<li class="pl-st ', '<li class="pl-st pl-mehr ') : x));
     box.innerHTML = `<ol class="pl-zeit${items.length > bis + 1 ? " kurz" : ""}">${sicht.join("")}</ol>
       ${mehr ? `<button type="button" class="pl-alle" aria-haspopup="dialog"><b>Alle anzeigen</b>${W.icon("weiter", 18)}</button>` : ""}
-      <p class="hint">Phasen rückwärts ab ${esc(S.haupt.name)} (${esc(S.regel)}): ${esc(S.annahmen)}. Vorschlag zur Orientierung – Mein Plan führt, Enduco steht als Referenz daneben. Wochenstunden überall gleich gezählt: nur Schwimmen, Rad und Laufen; «absolviert» = Bewegungszeit, «geplant» = Mein Plan (Krafttraining und andere Sportarten stehen in eigenen Zeilen).</p>`;
+      <p class="hint">Phasen rückwärts ab ${esc(S.haupt.name)} (${esc(S.regel)}): ${esc(S.annahmen)}. Vorschlag zur Orientierung – Mein Plan führt, Enduco steht als Referenz daneben. Wochenstunden überall gleich gezählt: Schwimmen, Rad, Laufen und Touren (Skitour, Langlauf, Wandern); «absolviert» = Bewegungszeit, «geplant» = Mein Plan (Krafttraining und andere Sportarten stehen in eigenen Zeilen).</p>`;
     const alleB = box.querySelector(".pl-alle"); if (alleB) alleB.onclick = () => P.alleBlatt();
     box.querySelectorAll("[data-plrennen]").forEach((b) => (b.onclick = () => window.APP && window.APP.showTab("plan-rennen")));
     box.querySelectorAll("[data-plph]").forEach((b) => (b.onclick = () => P.phasenBlatt(Number(b.dataset.plph))));

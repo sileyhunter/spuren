@@ -130,7 +130,15 @@
     // V9.99.111 erholung-ist-1.0 (Silas am 17.12.2026: «alles anpassen»): eine im Rhythmus geplante Erholungswoche entfällt, wenn die Vorwoche tatsächlich schon leicht war (unter drei Vierteln des
     // geplanten Umfangs, z. B. wegen knapper Zeit): es gibt dann nichts abzubauen, und ein zweiter lockerer Block in Folge kostet Form. Gilt für die laufende Woche, sobald die Vorwoche vorbei ist
     // (wie die Rückkehr nach Krankheit: «Ermüdung zeigt sich am Montag»); Rennen, Taper, Lager, Krankheit und die Erholung nach einem Rennen gehen vor. Die Woche steigt mit 90 % des normalen Umfangs ein.
-    let leicht = null;
+    let leicht = null, nachGrosserWoche = null;
+    // V9.99.145 nach-grosser-woche-1.0: nach einer Woche deutlich über dem Üblichen (V75.grosseVorwoche) gilt für die laufende Woche höchstens das Ziel, das ohne diese Woche gegolten hätte
+    if (!vorbei && !erholung && ba && R && ri >= 0 && mo === V.montag(h) && !lagerW && !krankW && !nachR && phase !== "Taper" && P75.grosseVorwoche) {
+      try {
+        const G = P75.grosseVorwoche(C.D.activities, mo), Dv = G && U75.basisDaten ? U75.basisDaten(V.addDays(mo, -7)) : null, bv = Dv ? P75.basis(vg, E75, AUF, Dv) : null;
+        const Rv = bv ? P75.rampe(S.wochen, bv, vg.spitze, E75.steigerung, AUF, E75.lager) : null, hv = Rv && Rv[ri] ? Rv[ri].summe : null;
+        if (isNum(hv) && hv < stunden) { nachGrosserWoche = G; stunden = hv; }
+      } catch (e) { console.error(e); }
+    }
     if (erholung && ausSaison && !vorbei && !lagerW && !krankW && !nachR && R && ri >= 0 && V.addDays(mo, -1) < h
         && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= V.addDays(mo, -7) && r.date <= V.addDays(mo, 6))) {
       // Die Vorwoche: in der Saison, solange sie dort steht (ri > 0), sonst – für die laufende Woche, mit der die Saison beginnt – so, wie sie nachgerechnet gewesen wäre (kontext(offset − 1)).
@@ -139,7 +147,7 @@
       else if (ri === 0 && offset === 0) { try { const Kv = kontext(-1); if (Kv && Kv.ausSaison && Kv.w) vor = { soll: Kv.w.stunden, erh: !!Kv.w.erholung, lager: !!Kv.lagerW, phase: Kv.w.taper ? "Taper" : String(Kv.w.phase) }; } catch (e) { console.error(e); } }
       if (vor && isNum(vor.soll) && vor.soll > 0 && !vor.erh && !vor.lager && vor.phase !== "Taper" && !vor.phase.startsWith("B-Rennen")) {
         const vMo = V.addDays(mo, -7), vSo = V.addDays(mo, -1), soll = vor.soll;
-        const ist = (C.D.activities || []).filter((a) => a && a.date >= vMo && a.date <= vSo && ["schwimm", "rad", "lauf"].includes(a.sport)).reduce((x, a) => x + (isNum(a.dur) ? a.dur : 0), 0) / 3600;
+        const ist = (C.D.activities || []).filter((a) => a && a.date >= vMo && a.date <= vSo).reduce((x, a) => x + (["schwimm", "rad", "lauf"].includes(a.sport) ? (isNum(a.dur) ? a.dur : 0) / 3600 : FK().tourStunden ? FK().tourStunden(a) : 0), 0);      // touren-zaehlen-1.0: ein Skitour-Wochenende ist keine leichte Woche
         if (ist < 0.75 * soll) {
           // Der Umfang steigt gegenüber der tatsächlichen Vorwoche höchstens um 10 % (bzw. 0,5 h, auf halbe Stunden abgerundet) und nie über 90 % der normalen Woche; die Erholungswoche entfällt nur,
           // wenn das mindestens eine Stunde mehr ist als die Erholungswoche selbst (sonst ist sie schon der sanfte Wiedereinstieg und bleibt, wie sie ist).
@@ -249,7 +257,7 @@
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
     const halten = V.laufHalten ? V.laufHalten(laeufe, mo, h) : null;                        // lauf-halten-1.0
-    const W0 = V.woche({ laufKm: halten ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
+    const W0 = V.woche({ laufKm: halten ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;

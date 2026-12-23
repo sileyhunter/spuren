@@ -9,6 +9,7 @@
   const ZEIT_ = typeof module === "object" && module.exports ? require("./zeit.js") : self.ZEIT;   // V9.29.0 zeitformat-1.0
   const FK = {};
   FK.VERSIONS = {
+    tourenZaehlen: "touren-zaehlen-1.0",
     cockpit: "cockpit-1.0", readiness: "readiness-3.0", ampel_pruefung: "ampel-pruefung-1.1", langfahrt: "langfahrt-2.0", koppel: "koppel-1.1",
     fueling: "fueling-1.0", eta: "eta-1.0", cda: "cda-1.0", fit: "fit-js-1.0", wetter: "wetter-1.0",
     pmc: "pmc-2.2", zonen: "zonenverteilung-2.0", orientierung: "langfahrt-orientierung-1.0", entwicklung: "entwicklung-1.1", laufeffizienz: "laufeffizienz-1.2",
@@ -251,6 +252,21 @@
    *  derselben Dauer (Entscheid Claude: IF 0,7 → TL ≈ 49). RPE: Eintrag «Nach dem Training» von der Seite, sonst die Uhr (Garmin workout_rpe), sonst Standard 5.
    *  Die Wochenstunden zählen Kraft weiterhin nicht (eigene Zeile, V6.zaehltStunden). FK.zaehlt = «zählt als Last»; FK.zaehltSport = «ist eine Sporteinheit
    *  für Auswertungen je Sportart» (ohne Kraft: Anstieg, Verpflegung, Reaktionen). */
+  /** touren-zaehlen-1.0 (V9.99.145, Silas 23.12.2026: «die Tour muss in der Wochenbilanz mitzählen … anhand des Trainingsscores muss beurteilt werden»): eine Stelle für alle Rechnungen.
+   *  FK.tourArt(a) → «skitour» | «langlauf» | «wandern» | «piste» | null; Skifahren auf der Piste und «Gehen» sind kein Ausdauertraining, ein Traillauf ist ein Lauf (null). Gilt auch für geplante Einheiten draussen.
+   *  FK.tourLast(a) = Trainingslast (TL aus dem Puls, wie jede Aktivität), ohne TL geschätzt über die Dauer. FK.tourStunden(a) = Stunden, die sie im Plan wert ist: TL ÷ 50, höchstens die echte Dauer –
+   *  4 h Skitour mit TL 200 sind 4 h, 4 h ruhiges Wandern mit TL 120 sind 2,4 h. Eigene Festlegungen. */
+  FK.TOUR = { tl_h: { skitour: 45, langlauf: 55, wandern: 30 }, rad_tl_h: 50 };
+  FK.tourArt = function (a) {
+    if (!a) return null;
+    if (a.art === "draussen") { const x = a.draussen || a.id; return ["skitour", "langlauf", "wandern"].includes(x) ? x : null; }
+    const t = String(a.typ || "");
+    return a.sport === "ski" ? (/langl|cross|skat/i.test(t) ? "langlauf" : /skifahren|snowboard|resort|alpin/i.test(t) ? "piste" : "skitour") : a.sport === "wandern" ? (/^gehen$/i.test(t) ? null : "wandern") : null;
+  };
+  FK.istTour = (a) => { const x = FK.tourArt(a); return !!x && x !== "piste"; };
+  const tourH = (a) => (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0) / 3600;
+  FK.tourLast = (a) => (!FK.istTour(a) ? 0 : isNum(a.tss) && a.tss > 0 ? a.tss : tourH(a) * FK.TOUR.tl_h[FK.tourArt(a)]);
+  FK.tourStunden = (a) => (FK.istTour(a) ? Math.min(tourH(a), FK.tourLast(a) / FK.TOUR.rad_tl_h) : 0);
   FK.zaehlt = (a) => !!a;
   FK.zaehltSport = (a) => !!a && !FK.istKraft(a);
   FK.KRAFT_RPE_STANDARD = 5;

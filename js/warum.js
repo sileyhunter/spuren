@@ -1,5 +1,5 @@
 /* V9.99.136 warum-1.0 (Silas 20.12.2026: bei jeder Einheit sehen, warum sie im Plan steht, mit Quelle).
-   WARUM.gruende(e, { ds, w, verf, haupt, vorher }) → { nutzen, woche: [{ text, q }], tag: [{ text, q }], beleg: { stufe, name, text }, quellen: [id] }
+   WARUM.gruende(e, { ds, w, verf, haupt, vorher, letzteHart (Datum der letzten harten Rad- oder Laufeinheit) }) → { nutzen, woche: [{ text, q }], tag: [{ text, q }], beleg: { stufe, name, text }, quellen: [id] }
    Reine Logik ohne DOM (auch in Node). Jeder Satz kommt aus der fertigen Woche (Tage, Einheiten, Phase, Verfügbarkeit, Protokoll der Verteilung); was sich daraus nicht ablesen lässt, steht nicht da.
    Die Stufe «Gut belegt / Teilweise belegt / Erfahrung» ist eine eigene Einordnung der Studien im Wissen (js/wissen.js), kein Prüfsiegel. */
 (function (root, factory) {
@@ -9,7 +9,10 @@
   if (root) root.WARUM = W;
 })(typeof window !== "undefined" ? window : null, function (V64, V66, ZEIT) {
   "use strict";
-  const WARUM = { VERSIONS: { warum: "warum-1.0" } };
+  const WARUM = { VERSIONS: { warum: "warum-1.0", pause: "intervall-pause-1.0" } };
+  /** intervall-pause-1.0 (V9.99.145, Silas 23.12.2026: «was passiert, wenn ich eine Woche keine Intervalle mache? Muss ich dann die nächste doppelt so viele machen?»): ab so vielen Tagen seit der letzten harten Einheit
+   *  an Land sagt das Blatt, dass nichts nachzuholen ist, ab «sanft», dass der Einstieg behutsam sein soll. Die Woche selbst bleibt, wie sie ist: nie mehr harte Einheiten als ihre Vorlage. Eigene Festlegungen. */
+  WARUM.PAUSE = { ab: 10, sanft: 21 };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const TAG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const wt = (ds) => TAG[(new Date(ds + "T12:00:00Z").getUTCDay() + 6) % 7];
@@ -111,6 +114,8 @@
     }
     // 3. Abstand zu den schweren Tagen
     if (WARUM.hartLand(e)) {
+      const seit = o.letzteHart && o.letzteHart < ds && !T.slice(0, i).some((t) => t.einheiten.some((x) => x && WARUM.hartLand(x) && t.date > o.letzteHart)) ? Math.round((Date.parse(ds) - Date.parse(o.letzteHart)) / 864e5) : 0;
+      if (seit >= WARUM.PAUSE.ab) out.push({ text: `Deine letzte harte Einheit an Land liegt dann ${seit} Tage zurück. Nachholen musst du nichts: Es geht mit der normalen Menge weiter.${seit >= WARUM.PAUSE.sanft ? " Beginne am unteren Rand des Bereichs und hör auf, wenn die Beine schwer werden." : ""}`, q: ["spiering2021"] });
       if (vH) out.push({ text: `Enger als üblich: Am Tag davor steht schon ${mitArtikel(vH)}.${eigenTag ? "" : " Die Seite fand keinen besseren Tag."}`, q: ["stanley2013"] });
       else { let p = 0; for (let j = i - 1; j >= -1 && !p; j--) if ((tag(j) || []).some(schwer)) p = i - j;
         out.push({ text: p ? `${p} Tage nach der letzten schweren Einheit.${p <= 3 ? " Nach harten Intervallen dauert die Erholung bis etwa 48 Stunden." : ""}` : "Du startest erholt: Davor steht diese Woche nichts Schweres an Land.", q: p && p <= 3 ? ["stanley2013"] : [] }); }

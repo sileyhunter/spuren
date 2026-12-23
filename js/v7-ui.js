@@ -332,7 +332,7 @@
       for (const x of mein) {
         let pr = null; try { pr = x.e ? M.profil(x.e) : null; } catch (err) { console.error(err); }
         const z = pr && pr.balken.length && (x.sport === "rad" || x.sport === "lauf") ? V7().balkenZonen(pr.balken) : null;
-        out.push({ date: x.date, sport: x.sport, dauer_s: isNum(x.dur_s) && x.dur_s > 0 ? x.dur_s : null, zonen: z, herkunft: "mein", titel: x.titel });
+        out.push({ date: x.date, sport: x.sport, dauer_s: isNum(x.dur_s) && x.dur_s > 0 ? x.dur_s : null, zonen: z, herkunft: "mein", titel: x.titel, tour: V6().istTour(x) });
       }
       for (const p of PL) {
         let e = null; try { e = H() && H().profilVon ? H().profilVon(p) : null; } catch (err) { console.error(err); }
@@ -361,7 +361,7 @@
         const g = V7().pulsGrenzen(FK().activeProfile(D.zonen, a.date), a.sport);
         if (g) zonen = V7().histZonen(a.hh, g);
       }
-      out.push({ date: a.date, sport: a.sport, netto_s: isNum(a.mv) ? a.mv : a.dur, brutto_s: isNum(a.el) ? a.el : null, zonen });
+      out.push({ date: a.date, sport: a.sport, netto_s: isNum(a.mv) ? a.mv : a.dur, brutto_s: isNum(a.el) ? a.el : null, zonen, tour: V6().istTour(a) });
     }
     return out;
   }
@@ -415,7 +415,7 @@
     const verlaufBlatt = `<div class="v7-vl" role="group" aria-label="Wochen: geplant (Rand) und absolviert (gefüllt)">${verlauf}</div>
         <p class="v7-vl-leg"><i class="soll"></i>geplant <i></i>absolviert</p>
         ${vl.n ? `<p>${vl.n} abgeschlossene ${vl.n === 1 ? "Woche" : "Wochen"} mit Plan (Stunden): geplant ${PV.hm(vl.soll_s)}, absolviert ${PV.hm(vl.ist_s)} (${vz(vl.diff_pct)}${Math.abs(vl.diff_pct)} %); ${vl.treffer} davon innerhalb ±10 %.</p>` : hinweis("Noch keine abgeschlossene Woche mit vollständigem Plan.")}`;
-    const methodeBlatt = `<p>Wochenstunden = Schwimmen, Rad, Laufen (Bewegungszeit); Krafttraining und andere Sportarten stehen für sich.</p>
+    const methodeBlatt = `<p>Wochenstunden = Schwimmen, Rad, Laufen und Touren (Skitour, Langlauf, Wandern), Bewegungszeit; Krafttraining und andere Sportarten stehen für sich. Ist das Soll der Enduco-Plan, zählen Touren nicht mit, weil er keine kennt.</p>
         <p>Woche = Montag bis Sonntag (Datum der Aktivität in Schweizer Zeit). Geplant = Enduco-Einheiten aus dem Garmin-Kalender, ohne die selbst gesendeten «IN · …»; stand an einem Tag nichts im Kalender, zählt die Plandauer eines Enduco-Workouts, das auf der Uhr lief. Vergangene Kalendertage ändern sich nach dem Tag nicht mehr – ein später geänderter Plan schreibt alte Wochen nicht um.</p>
         <p>Ein Urteil (Abweichung, Verlauf) gibt es nur für Wochen mit vollständigem Soll: ab ${R.vollAb ? esc(C.dateCH(R.vollAb)) : "dem ersten Kalendereintrag"} und ohne Enduco-Workouts auf der Uhr, die im Kalender fehlten. Frühere Wochen bleiben sichtbar, aber «unvollständig».</p>
         <p>Absolviert = Netto-Zeit (Bewegungszeit, sonst Timer-Dauer) der erfassten Aktivitäten; Brutto = Gesamtzeit; Pausen = Brutto − Netto. Zonen nur Rad und Laufen; Schwimmen ohne Zonenvergleich (Puls im Wasser unsicher).</p>
@@ -435,6 +435,7 @@
       </div>
       <div class="card"><h2 class="v7-h2">Je Sportart</h2>
         ${PV.kz(PV.sportZeilen(w, SPW, { schwimm: "--sp-schwimm", rad: "--sp-rad", lauf: "--sp-lauf" }))}
+        ${!w.mitTouren && w.je.touren.ist > 0 ? `<p class="hint">Touren (Skitour, Langlauf, Wandern): absolviert ${std(w.je.touren.ist)}, nicht im Enduco-Plan.</p>` : ""}
         ${w.je.andere.ist > 0 || w.je.andere.soll > 0 ? `<p class="hint">Andere Sportarten: geplant ${std(w.je.andere.soll)}, absolviert ${std(w.je.andere.ist)}.</p>` : ""}
       </div>
       <div class="card"><div class="card-head"><h2 class="v7-h2">Intensität Rad und Laufen</h2></div>
@@ -637,7 +638,7 @@
         <p class="sub">${F && F.pct != null ? `${F.pct} % vom Plan absolviert` : "Noch keine abgeschlossene Woche mit vollständigem Plan."}</p></div>
       ${F && F.alle.length > 1 ? `${linien(F.alle, 320, 110)}<p class="v7-vl-leg pk-leg"><i class="s"></i>geplant <i class="i"></i>absolviert</p>` : ""}
       ${zeilen ? `<table class="t" data-keine-liste><tr><th>Woche</th><th>geplant</th><th>absolviert</th></tr>${zeilen}</table>` : ""}
-      <p class="ek-text">Absolvierte Stunden geteilt durch geplante Stunden der letzten abgeschlossenen Wochen mit vollständigem Plan, höchstens vier (Schwimmen, Rad, Laufen). Geplant ist Mein Plan, wenn du die Woche gespeichert hattest, sonst der Enduco-Plan aus dem Garmin-Kalender.</p>
+      <p class="ek-text">Absolvierte Stunden geteilt durch geplante Stunden der letzten abgeschlossenen Wochen mit vollständigem Plan, höchstens vier (Schwimmen, Rad, Laufen, Touren). Geplant ist Mein Plan, wenn du die Woche gespeichert hattest, sonst der Enduco-Plan aus dem Garmin-Kalender.</p>
       <div class="blatt-fuss"><button type="button" class="btn-zurueck" data-zu aria-label="Schliessen">${W.icon("schliessen", 22)}</button><button type="button" class="btn primary" data-pv>Planvergleich</button></div>`);
     ov.querySelector("[data-zu]").onclick = () => V59().schliessen();
     ov.querySelector("[data-pv]").onclick = () => { V59().schliessen(); geh("planvergleich"); };

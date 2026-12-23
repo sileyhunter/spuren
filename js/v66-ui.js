@@ -291,7 +291,7 @@
     let mehrMin = 0;
     if (mo === montag(h) && h > mo && window.V83 && window.V83.bilanz) try {
       const L = []; for (let d = mo; d < h; d = add(d, 1)) { const t = (K.w.tage || []).find((x) => x.date === d); L.push({ date: d, plan: (t && !t.rennen ? t.einheiten : []) || [], ist: (C.D.activities || []).filter((x) => x && x.date === d && x.sport !== "kraft").map((x) => ({ sport: x.sport, typ: x.typ, min: (isNum(x.mv) ? x.mv : x.dur || 0) / 60, tss: x.tss })) }); }
-      const B = window.V83.bilanz(L), s = (o) => (o.rad || 0) + (o.lauf || 0) + (o.schwimm || 0); mehrMin = Math.max(0, s(B.ist) - s(B.plan));
+      const BZ = bezug(K), B = window.V83.bilanz(L, { tl: (e) => lastGeplant(e, BZ).tl }); mehrMin = Math.max(0, (B.tl.ist - B.tl.plan) / window.V83.TL_MIN);      // bilanz-last-1.0: nach Trainingslast
     } catch (e) { console.error(e); }
     return { heute: h, heuteSport, mehrMin, montag: mo, vorschlag, roh, rennen, vorRennen, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
       vorher: K.vorher || null, vorherDatum: K.vorherDatum || null,                     // V9.2.1 umplanen-1.1: Sonntag davor bindet den Montag
@@ -1820,12 +1820,12 @@
   function istWoche(mo) { const bis = add(mo, 6); return (C.D.activities || []).filter((a) => a && a.date >= mo && a.date <= bis); }
   M.istWoche = (mo) => (bereit() ? istWoche(mo) : []);                                  // V7.8 kalender-4.0 (js/v78-ui.js)
   function wochenKopf(mo, K) {
-    const art = M.wochenart(mo), alle = istWoche(mo), ist = alle.filter((a) => ["rad", "lauf", "schwimm"].includes(a.sport));
-    // Stunden nur Schwimmen, Rad, Laufen; TL wie Fitness (pmc-2.1: alles ausser Krafttraining) – so vergleichbar mit der Plan-TL, die Aktivitäten draussen enthält (V7.9).
+    const art = M.wochenart(mo), alle = istWoche(mo), ist = alle.filter((a) => V6().zaehltStunden(a));
+    // touren-zaehlen-1.0 (V9.99.145): Stunden = Schwimmen, Rad, Laufen und Touren (Skitour, Langlauf, Wandern), geplant wie gemacht; TL absolviert wie Fitness und Ermüdung, mit Krafttraining (kraft-last-1.0).
     // V8.0: Bewegungszeit wie die Wochenauswertung darunter, die Plan-Übersicht und der Planvergleich (zeit-1.1; bis V7.10 hier die Timer-Zeit)
     const istMin = ist.reduce((s, a) => s + (isNum(a.mv) ? a.mv : a.dur || a.dauer_s || 0) / 60, 0), istTl = alle.filter((a) => !window.FK || !window.FK.zaehlt || window.FK.zaehlt(a)).reduce((s, a) => s + (isNum(a.tss) ? a.tss : 0), 0);
     let planMin = 0, planTl = 0, tlOffen = false; const BZ = bezug(K);
-    for (const t of K.w.tage) for (const e of t.einheiten) if (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen") { if (e.art !== "draussen") planMin += e.dauer; const S = V66().schaetzung(e, BZ); if (isNum(S.tl)) planTl += S.tl; else tlOffen = true; }
+    for (const t of K.w.tage) for (const e of t.einheiten) if (["rad", "lauf", "schwimm"].includes(e.sport) || e.art === "draussen") { planMin += e.dauer; const S = V66().schaetzung(e, BZ); if (isNum(S.tl)) planTl += S.tl; else tlOffen = true; }
     return { art, istMin, istTl, planMin, planTl: Math.round(planTl), tlOffen };
   }
   M.zwiftTauglich = zwiftTauglich; M.zwiftAbschnitt = zwiftAbschnitt; M.zwiftBinden = zwiftBinden;      // zwift-export-2.0: auch im Export-Blatt der Einheit-Seite (js/v73-ui.js)
@@ -1844,17 +1844,18 @@
     const gilt = !window.V7UI || window.V7UI.planGilt(mo);          // frühere Wochen ohne gespeicherten Plan: nur Absolviertes
     if (!gilt) K.w = Object.assign({}, K.w, { tage: K.w.tage.map((t) => Object.assign({}, t, { einheiten: [], gesperrt: false })) });
     const k = wochenKopf(mo, K);
-    const MP = []; for (const t of K.w.tage) if (!t.rennen) for (const e of t.einheiten) MP.push({ date: t.date, sport: e.sport, dur_s: e.dauer * 60 });
+    const MP = []; for (const t of K.w.tage) if (!t.rennen) for (const e of t.einheiten) MP.push({ date: t.date, sport: e.sport, dur_s: e.dauer * 60, tour: e.art === "draussen" && e.sport !== "lauf" });
     const tageZ = X ? X.wocheTage(ist, MP, mo, h) : [];
     const leiste = tageZ.map((t) => `<button type="button" class="wl-tag${t.heute ? " heute" : ""}" data-kwtag="${t.iso}" aria-label="${esc(tagText(t.iso))}: Tagesblatt öffnen">
         <span class="wl-wt">${t.wt}</span><span class="wl-d">${+t.iso.slice(8)}</span>
         <span class="wl-sp">${t.zeichen.slice(0, 3).map((z) => `<i class="${z.art}" style="--sp:${spFarbe(z.sport)}">${W.sportIcon(z.sport, 14)}</i>`).join("")}${t.zeichen.length > 3 ? `<small>+${t.zeichen.length - 3}</small>` : ""}</span></button>`).join("");
     // Wochenauswertung
     const SP3 = W.SP3, sek = (x) => W.stundenSek(x);   // V9.30.0: eine Zählweise (V6.stundenSek)
-    const planSp = { schwimm: 0, rad: 0, lauf: 0 }, istSp = { schwimm: 0, rad: 0, lauf: 0 };
-    for (const p of MP) if (planSp[p.sport] != null) planSp[p.sport] += p.dur_s;
-    for (const a of ist) if (istSp[a.sport] != null) istSp[a.sport] += sek(a);
-    const planS = SP3.reduce((s2, x) => s2 + planSp[x], 0), istS = SP3.reduce((s2, x) => s2 + istSp[x], 0), maxS = Math.max(planS, istS, 1);
+    const planSp = { schwimm: 0, rad: 0, lauf: 0, ski: 0 }, istSp = { schwimm: 0, rad: 0, lauf: 0, ski: 0 };      // touren-zaehlen-1.0: «ski» = Touren (Skitour, Langlauf, Wandern)
+    for (const p of MP) if (p.tour) planSp.ski += p.dur_s; else if (SP3.includes(p.sport)) planSp[p.sport] += p.dur_s;
+    for (const a of ist) if (SP3.includes(a.sport)) istSp[a.sport] += sek(a); else if (W.zaehltStunden(a)) istSp.ski += sek(a);
+    const SP4 = SP3.concat(planSp.ski || istSp.ski ? ["ski"] : []);
+    const planS = SP4.reduce((s2, x) => s2 + planSp[x], 0), istS = SP4.reduce((s2, x) => s2 + istSp[x], 0), maxS = Math.max(planS, istS, 1);
     // V7.6.1 (Silas' Wunsch vom 17.11.2026): Krafttraining als eigene Zeile – geplant aus Mein Plan, erledigt = Garmin-Krafttraining (V6.sportVon)
     const kraftIst = ist.filter((a) => (W.sportVon ? W.sportVon(a) : a.sport) === "kraft");
     const kraftZ = { plan: MP.filter((p) => p.sport === "kraft").length, ist: kraftIst.length, s: kraftIst.reduce((s2, a) => s2 + sek(a), 0) };
@@ -1865,7 +1866,7 @@
       if (z) z.forEach((v, i) => (z5[i] += v)); else zOhne += sek(a);
     }
     const z3 = X ? X.drei(z5) : [0, 0, 0], p3 = X ? X.prozent(z3) : null;
-    const stapel = (obj, max, rand) => `<span class="kw-stapel${rand ? " rand" : ""}" style="width:${Math.max(2, (100 * SP3.reduce((s2, x) => s2 + obj[x], 0)) / max).toFixed(1)}%">${SP3.map((x) => (obj[x] > 0 ? `<i style="flex:${obj[x]};--sp:${spFarbe(x)}"></i>` : "")).join("")}</span>`;
+    const stapel = (obj, max, rand) => `<span class="kw-stapel${rand ? " rand" : ""}" style="width:${Math.max(2, (100 * SP4.reduce((s2, x) => s2 + obj[x], 0)) / max).toFixed(1)}%">${SP4.map((x) => (obj[x] > 0 ? `<i style="flex:${obj[x]};--sp:${spFarbe(x)}"></i>` : "")).join("")}</span>`;
     const tl = `${k.planTl || "–"} / ${Math.round(k.istTl) || "–"}`;
     const ausw = `<div class="card kw-ausw">
         <div class="kw-ausw-k"><div>${k.art ? `<span class="pl-tag${k.art.art === "erholung" ? " erh" : ""}">${esc(k.art.text)}</span>` : ""}<b>${esc(K.w.phase || "Woche")}</b>${K.w.bearbeitet ? `<small> · bearbeitet</small>` : ""}</div>
@@ -1875,7 +1876,7 @@
         <div class="v7-k-zahlen"><div><b>${gilt ? hm(planS / 60) : "–"}</b><span>Mein Plan</span></div><div><b>${hm(istS / 60)}</b><span>absolviert</span></div><div><b>${esc(tl)}</b><span>TL ${k.tlOffen ? "mind. " : "≈ "}Plan / Ist</span></div></div>
         <div class="kw-st"><span>geplant</span>${stapel(planSp, maxS, true)}</div>
         <div class="kw-st"><span>absolviert</span>${stapel(istSp, maxS, false)}</div>
-        <p class="kw-leg">${SP3.map((x) => `<i style="background:${spFarbe(x)}"></i>${x === "schwimm" ? "Schwimmen" : x === "rad" ? "Rad" : "Laufen"} ${hm(istSp[x] / 60)}<small>/${hm(planSp[x] / 60)}</small>`).join(" ")}</p>
+        <p class="kw-leg">${SP4.map((x) => `<i style="background:${spFarbe(x)}"></i>${x === "schwimm" ? "Schwimmen" : x === "rad" ? "Rad" : x === "ski" ? "Touren" : "Laufen"} ${hm(istSp[x] / 60)}<small>/${hm(planSp[x] / 60)}</small>`).join(" ")}</p>
         ${kraftZ.plan || kraftZ.ist ? `<p class="kw-leg kw-kraft">${W.icon("kraft", 14)}Krafttraining ${kraftZ.ist}${gilt ? `<small>/${kraftZ.plan}</small>` : ""}${kraftZ.s ? ` · ${esc(W.dauerText(kraftZ.s))}` : ""} <small>– Zusatz, nicht in Stunden, TL und Form</small></p>` : ""}
         ${p3 ? `<div class="kw-st"><span>Zonen</span><span class="v7-stapel">${z5.map((v, i) => (v > 0 ? `<i style="flex:${v};background:var(--zc-z${i + 1})"></i>` : "")).join("")}</span></div>
           <p class="kw-leg">Rad und Laufen nach Puls: ${p3[0]} % unter LT1 · ${p3[1]} % LT1–LT2 · ${p3[2]} % über LT2${zOhne > 0 ? ` · ${esc(W.dauerText(zOhne))} ohne Puls` : ""}</p>` : ""}

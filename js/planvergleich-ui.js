@@ -35,9 +35,11 @@
     ];
   };
 
-  /** Eine Zeile je Sportart (Schwimmen, Rad, Laufen): geplant und absolviert im Zusatz, der Unterschied gross. */
+  /** Eine Zeile je Sportart (Schwimmen, Rad, Laufen, dazu «Touren», wenn es welche gab; touren-zaehlen-1.0): geplant und absolviert im Zusatz, der Unterschied gross. */
   PV.sportZeilen = function (w, namen, farben) {
-    return ["schwimm", "rad", "lauf"].map((k) => {
+    const T = w.je.touren, mitT = w.mitTouren && T && (T.soll > 0 || T.ist > 0);
+    if (mitT) { namen = Object.assign({ touren: "Touren" }, namen); farben = Object.assign({ touren: "--sp-ski" }, farben); }
+    return ["schwimm", "rad", "lauf"].concat(mitT ? ["touren"] : []).map((k) => {
       const j = w.je[k], pct = j.diff_pct != null;
       const zusatz = `geplant ${PV.hm(j.soll)} · absolviert ${PV.hm(j.ist)}`;
       return { name: namen[k], sub: pct ? `${zusatz} · ${PV.vzProzent(j.diff_pct)}` : j.ist > 0 && !(j.soll > 0) ? `${zusatz} · nicht geplant` : zusatz,

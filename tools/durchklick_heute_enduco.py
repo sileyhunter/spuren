@@ -3,7 +3,7 @@
 Aufruf im Repository: python3 -I tools/durchklick_heute_enduco.py [Ordner für Bilder]
 Gerüst (Server, Karten-Attrappe) wie tools/durchklick_heute.py. Geprüft wird (erfundene Daten der Demo, nichts Echtes): Karte einer geplanten Einheit mit leiser Zahlenzeile statt grosser
 Zahlen; Karte einer erledigten Aktivität mit Spur (erfundene Linie, in die Demo-Aktivität gesetzt), Chip «60 % ✓» nur mit Workout-Auswertung, sonst «erledigt ✓»; Zeile «Passt zu deinem
-Plan», wo eine Einheit passt; Wochenleiste mit sieben Buchstaben, genau einem heutigen im orangen Kreis, sieben Pillen, zwei Ringen; nichts läuft seitlich über; Tippen auf die Karte öffnet die
+Plan», wo eine Einheit passt; Wochenleiste mit sieben Buchstaben, genau einem heutigen im orangen Kreis, sieben Pillen, drei Ringen (seit V9.99.145 auch die Trainingslast); nichts läuft seitlich über; Tippen auf die Karte öffnet die
 Aktivität, Tippen auf einen Tag das Tagesblatt; keine Konsolenfehler. Bilder in den Ordner (nur ansehen, nie ins Repository). Fehler: Exit-Code 1 und Liste der Schritte."""
 import importlib.util
 import pathlib
@@ -112,7 +112,7 @@ def main():
             s.wait_for_timeout(200)
             buchst = s.evaluate("() => [...document.querySelectorAll('#wochen-leiste .wl-wt')].map((e) => e.textContent)")
             pruefe(f"{tag}: sieben Buchstaben als Wochentage", len(buchst) == 7 and all(len(x) == 1 for x in buchst), str(buchst))
-            pruefe(f"{tag}: sieben Pillen und zwei Ringe", s.locator("#wochen-leiste .wl-pille").count() == 7 and s.locator("#wochen-leiste .wl-ring").count() == 2, "")
+            pruefe(f"{tag}: sieben Pillen und drei Ringe", s.locator("#wochen-leiste .wl-pille").count() == 7 and s.locator("#wochen-leiste .wl-ring").count() == 3, "")
             heute = s.evaluate("() => { const t = [...document.querySelectorAll('#wochen-leiste .wl-tag.heute .wl-wt')]; return t.length === 1 ? getComputedStyle(t[0]).backgroundColor : String(t.length); }")
             pruefe(f"{tag}: genau ein heutiger Tag im orangen Kreis", heute == "rgb(201, 67, 10)", str(heute))
             hoehe = s.evaluate("() => Math.min(...[...document.querySelectorAll('#wochen-leiste .wl-tag')].map((e) => e.getBoundingClientRect().height))")
