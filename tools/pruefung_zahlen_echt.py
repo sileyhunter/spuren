@@ -76,10 +76,10 @@ def pruefe(daten, heute):
     for w in O["woche6"]:
         mo = dt.date.fromisoformat(Z.montag_von(w["heute"]))
         tw = [(mo + dt.timedelta(days=i)).isoformat() for i in range(7)]
-        soll = sum((a["mv"] if a.get("mv") is not None else a.get("dur") or 0) for a in acts if a["date"] in tw and a["sport"] in ("schwimm", "rad", "lauf"))
+        soll = sum((a["mv"] if a.get("mv") is not None else a.get("dur") or 0) for a in acts if a["date"] in tw and Z.in_wochenstunden(a))
         if w["tage"] != tw or w["s_ist"] != soll:
             schlecht += 1
-    m(f"Wochenstunden (Schwimmen + Rad + Laufen, Bewegungszeit), {len(stichtage)} Stichtage", schlecht == 0, f"{schlecht} Wochen abweichend")
+    m(f"Wochenstunden (Schwimmen + Rad + Laufen + Touren, Bewegungszeit), {len(stichtage)} Stichtage", schlecht == 0, f"{schlecht} Wochen abweichend")
     schlecht = 0
     for j in O["jahre"]:
         h = j["heute"]
@@ -92,10 +92,10 @@ def pruefe(daten, heute):
         if not (Z.nahe(z["wert"], sh) and Z.nahe(z["vorher"], sv)):
             schlecht += 1
     m("Jahresziele (Stunden seit 1. Januar und gleiches Datum im Vorjahr)", schlecht == 0, f"{schlecht} Stichtage abweichend")
-    # Zyklus-Karte (Plan-Übersicht): Stunden und Training Load je Woche, Schwimmen + Rad + Laufen
+    # Zyklus-Karte (Plan-Übersicht): Stunden und Training Load je Woche, Schwimmen + Rad + Laufen + Touren
     ref_w = {}
     for a in acts:
-        if a["sport"] not in ("schwimm", "rad", "lauf") or not a["date"] <= heute:
+        if not Z.in_wochenstunden(a) or not a["date"] <= heute:
             continue
         x = dt.date.fromisoformat(a["date"])
         w = ref_w.setdefault((x - dt.timedelta(days=x.weekday())).isoformat(), [0.0, 0.0])

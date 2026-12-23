@@ -41,6 +41,17 @@ def tage(von, bis):
         d += dt.timedelta(days=1)
 
 
+def in_wochenstunden(a):
+    """Referenz zu touren-zaehlen-1.0 (V9.99.145), eigenständig zur Seite: Wochenstunden = Schwimmen, Rad, Laufen und Touren – Skitour, Langlauf, Wandern; Piste, «Gehen», Kraft und alles andere nicht."""
+    if a["sport"] in ("schwimm", "rad", "lauf"):
+        return True
+    typ = (a.get("typ") or "").lower()
+    if a["sport"] == "ski":
+        langlauf = any(w in typ for w in ("langl", "cross", "skat"))
+        return langlauf or not any(w in typ for w in ("skifahren", "snowboard", "resort", "alpin"))
+    return a["sport"] == "wandern" and typ != "gehen"
+
+
 def baue_aktivitaeten():
     """Ein Jahr erfundenes Training mit Randfällen: Ruhetage, zwei und drei Einheiten an einem Tag, 3 Wochen Pause, Einheit ohne Last, Umstellungstage, Monats- und Jahresgrenze."""
     r = random.Random(20261213)
@@ -57,10 +68,10 @@ def baue_aktivitaeten():
             acts.append({"id": f"s{n}", "date": d.isoformat(), "start": "07:00", "sport": sport, "dur": int(dur * f), "mv": mv, "tss": round(tss * f),
                          "km": round(dur * f / 360, 2), "hm": 0})
     # Randfälle
-    def extra(datum, sport, dur, tss, mv=None, start="12:00"):
+    def extra(datum, sport, dur, tss, mv=None, start="12:00", typ=None):
         nonlocal n
         n += 1
-        acts.append({"id": f"x{n}", "date": datum, "start": start, "sport": sport, "dur": dur, "mv": dur if mv is None else mv, "tss": tss, "km": 10.0, "hm": 100})
+        acts.append({**({"typ": typ} if typ else {}), "id": f"x{n}", "date": datum, "start": start, "sport": sport, "dur": dur, "mv": dur if mv is None else mv, "tss": tss, "km": 10.0, "hm": 100})
     extra("2026-10-25", "rad", 7200, 90)                 # Umstellungstag Herbst (25 Stunden lang)
     extra("2026-10-25", "lauf", 3000, 50, start="17:30")
     extra("2026-10-26", "schwimm", 2400, 30)
@@ -73,6 +84,9 @@ def baue_aktivitaeten():
     extra("2026-11-30", "rad", 3600, 50)                 # Monatsgrenze
     extra("2026-12-01", "lauf", 3000, 48)
     extra("2026-08-09", "andere", 3000, 0, mv=2500)      # Einheit ohne Last
+    for datum, sport, typ, dur, tss in (("2026-12-08", "ski", "Skitouren", 14400, 190), ("2026-12-10", "ski", "Langl. Freistil", 5400, 85), ("2026-12-12", "ski", "Skifahren", 9000, 60),
+                                        ("2026-10-24", "wandern", "Wandern", 10800, 90), ("2026-10-26", "wandern", "Gehen", 3600, 15), ("2027-01-02", "ski", "Skitouren", 7200, 95)):
+        extra(datum, sport, dur, tss, mv=dur - 600, start="09:00", typ=typ)      # Touren zählen in die Wochenstunden, Piste und Gehen nicht
     extra("2026-09-14", "andere", 3600, 50, mv=3000)     # Krafttraining (zählt als Last)
     return sorted(acts, key=lambda a: (a["date"], a["start"]))
 
@@ -277,10 +291,12 @@ def main():
     ok75 = True
     h = heute_pmc[0]
     for sp in ("rad", "lauf", "schwimm"):
-        refs = pmc_ref(tageslast([a for a in acts if a["date"] < h], sp), erste, (dt.date.fromisoformat(h) - dt.timedelta(days=1)).isoformat())
+        # touren-zaehlen-1.0: Skitour, Langlauf und Wandern zählen beim Rad mit
+        vor_h = [{**a, "sport": "rad"} if sp == "rad" and a["sport"] in ("ski", "wandern") and in_wochenstunden(a) else a for a in acts if a["date"] < h]
+        refs = pmc_ref(tageslast(vor_h, sp), erste, (dt.date.fromisoformat(h) - dt.timedelta(days=1)).isoformat())
         if not nahe(O["v75"][sp], round(refs[-1]["ctl"], 1), 1e-9) and abs(O["v75"][sp] - refs[-1]["ctl"]) > 0.051:
             ok75 = False
-    melde("Plan: Fitness je Sportart (V75.fitness) = pmc-Rechnung bis gestern (auf 0,1 gerundet)", ok75, str(O["v75"]))
+    melde("Plan: Fitness je Sportart (V75.fitness, Touren beim Rad) = pmc-Rechnung bis gestern (auf 0,1 gerundet)", ok75, str(O["v75"]))
     melde("Plan-Prognosen (V66.formPrognose, V78.prognose, V81.projektion) = FK.pmc bei gleicher Last",
           nahe(O["v66"]["ctl"], O["v66"]["ref_ctl"], 1e-9) and nahe(O["v66"]["atl"], O["v66"]["ref_atl"], 1e-9) and nahe(O["v78"]["f"], O["v78"]["ref"], 1e-9)
           and nahe(O["v81"]["fitness"], O["v81"]["ref_ctl"], 1e-9) and nahe(O["v81"]["ermuedung"], O["v81"]["ref_atl"], 1e-9), str({k: O[k] for k in ("v66", "v78", "v81")}))
@@ -366,11 +382,11 @@ def main():
         h = w["heute"]
         m = dt.date.fromisoformat(montag_von(h))
         tage_w = [(m + dt.timedelta(days=i)).isoformat() for i in range(7)]
-        soll = sum((a["mv"] if a["mv"] is not None else a["dur"]) for a in acts if a["date"] in tage_w and a["sport"] in ("schwimm", "rad", "lauf"))
+        soll = sum((a["mv"] if a["mv"] is not None else a["dur"]) for a in acts if a["date"] in tage_w and in_wochenstunden(a))
         if w["tage"] != tage_w or w["s_ist"] != soll:
             ok_6 = False
             det = f"{h}: Seite {w['s_ist']} {w['tage'][:2]} Referenz {soll} {tage_w[:2]}"
-    melde("Wochenstunden (Heute/Plan: Schwimmen + Rad + Laufen, Bewegungszeit), Woche Montag–Sonntag", ok_6, det)
+    melde("Wochenstunden (Heute/Plan: Schwimmen + Rad + Laufen + Touren, Bewegungszeit), Woche Montag–Sonntag", ok_6, det)
 
     # ---------------------------------------------------------------- Pulsverteilung, Kraft, Formate
     ok_h = all(all(abs(a - b) < 1e-9 for a, b in zip(O["histsplit"][i], hist_ref(c["hh"], c["lt1"], c["lt2"]))) for i, c in enumerate(S["hist"]))
