@@ -234,7 +234,7 @@
       if (vor && (H.sport === "rad" || H.sport === "lauf") && vor.einheiten.some((x) => x.sport === "kraft")) return -1;
       // V7.7 aktivitaet-plan-1.0: nicht am Tag einer Aktivität draussen, als Rad- oder Laufeinheit nicht neben einer ab 2 h
       if (t.einheiten.some((x) => x.art === "draussen")) return -1;
-      if ((H.sport === "rad" || H.sport === "lauf") && [vor, nach].some((n) => n && n.einheiten.some((x) => V66.draussenBindet(x)))) return -1;
+      if ((H.sport === "rad" || H.sport === "lauf") && ((vor && vor.einheiten.some(V66.draussenBindet)) || (nach && nach.einheiten.some(V66.draussenVortag)))) return -1;
       for (const k of [i - 1, i, i + 1]) { if (mitRes(k).some((x) => hartAmTag(x) && stoert(x, H))) return -1; }
       const j = t.einheiten.findIndex((x) => x.sport === H.sport && x.id === LOCKER[x.sport] && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (j < 0) return -1;

@@ -267,6 +267,10 @@
         o0 = neu.o; X0 = neu.X1; akAuto = neu.A1.auto;
       }
     }
+    // touren-woche-1.0, freier-tag-1.0: derselbe letzte Schritt für den Vorschlag und fürs Umplanen (K.nachTouren → V66 «umplanen»)
+    const tourZeit = AK && A0.akts.length && verf ? W0.tage.map((t) => ({ date: t.date, v: verf(t.date) })).filter((x) => x.v && isNum(x.v.min) && !window.V66.vfKein(x.v) && !window.V66.vfDraussen(x.v)).map((x) => ({ date: x.date, min: x.v.min })) : [];
+    const nachTouren = AK && A0.akts.length && window.V77.nachTouren ? (wv) => window.V77.nachTouren(W0, wv, tourZeit, ctxE) : null;
+    if (nachTouren) { const n = nachTouren(X0.v); if (n !== X0.v) X0 = Object.assign({}, X0, { v: window.V66.summen ? window.V66.summen(n, X0.v) : n }); }
     const w0 = X0.roh;
     // V7.2 verfuegbarkeit-1.0 / eigenplan-1.1: ab der laufenden Woche nach deiner Verfügbarkeit verteilt (ganze Woche, unabhängig vom heutigen Tag).
     // Wochen ohne eigene Änderungen folgen ihr von selbst; ganz festgehaltene Wochen zeigen das Gespeicherte; ältere, nur teilweise gespeicherte
@@ -324,7 +328,7 @@
     };
     const wa1 = sanft.length && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: wa.hinweise.concat(`Sanfter Einstieg nach der Krankheit: ${sanft.map((x) => `${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][Math.round((Date.parse(x.date) - Date.parse(mo)) / 864e5)]} höchstens ${x.max} min`).join(", ")}. Mit 10 bis 20 Minuten ganz locker beginnen und spüren, wie es geht. Mehr Zeit setzt du beim Tag selbst.`) }) : wa;
     const wH = krankFest(lagerHinweis && wa1 && Array.isArray(wa1.hinweise) ? Object.assign({}, wa1, { hinweise: [lagerHinweis].concat(wa1.hinweise) }) : wa1);
-    return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk, gross,
+    return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk, gross, nachTouren,
       vorher, vorherDatum, akAuto,                                           // verfuegbarkeit-draussen-1.0: Aktivitäten aus der Verfügbarkeit (Einträge wie V77.eintrag, auto: true)
       rueckkehr: krankW ? { grund: krankW.grund || "krank", erholung: !!krankW.erholung, aufbau: !!krankW.aufbau, folge: !!krankW.folge, aktuell: !!krankW.aktuell } : null,   // rueckkehr-coach-1.0: Woche nach Krankheit, Verletzung oder Pause
       sportart: SA, aufteilung75: AUF, auto, autoIn, modell };

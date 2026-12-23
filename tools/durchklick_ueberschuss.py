@@ -76,7 +76,7 @@ def main():
 
         tag("2026-12-08")
         t0 = coach()
-        pruefe("ohne Mehrumfang: keine Überschuss-Frage", "kürzen?" not in t0, t0[:200])
+        pruefe("ohne Mehrumfang: keine Überschuss-Frage", "kürzen" not in t0, t0[:200])
         lang0 = s.evaluate(LANG)
         pruefe("Samstag hat die lange Ausfahrt (Ausgangslage)", any(x.startswith("Lange Ausfahrt:") for x in lang0), str(lang0))
 
@@ -84,12 +84,12 @@ def main():
         s.evaluate("""() => { const A = window.V5UI.C.D.activities; const v = A.slice().reverse().find((x) => x.sport === 'rad');
           const n = Object.assign({}, v, { id: 'dk-ueber', date: '2026-12-07', start: '2026-12-07T07:00:00', dur: 9000, mv: 9000, tss: 100 }); delete n.hh; A.push(n); }""")
         t1 = coach()
-        pruefe("freier Tag mit 2,5 h Rad: Frage «… kürzen?» auf Heute", "kürzen?" in t1 and "Lange Ausfahrt" in t1 and "Annehmen" in t1, t1[:300])
+        pruefe("freier Tag mit 2,5 h Rad: Frage «… kürzen?» auf Heute", ("kürzen?" in t1 or "kürzen oder locker?" in t1) and "Lange Ausfahrt" in t1 and "Annehmen" in t1, t1[:300])
         pruefe("Frage nennt das Mehr und lässt die harten Einheiten", "mehr" in t1 and "NaN" not in t1 and "undefined" not in t1, t1[:300])
         s.locator("#coach").scroll_into_view_if_needed()
         s.screenshot(path=str(BILDER / "coach-ueberschuss-frage.png"))
 
-        s.locator('#coach [data-co="an"]').first.click()
+        s.locator('#coach .co-knoepfe [data-co="an"]').first.click()      # V9.99.144: vor «Annehmen» steht zugeklappt die zweite Wahl («locker»)
         s.wait_for_timeout(1500)
         lang1 = s.evaluate(LANG)
         pruefe("Annehmen: lange Ausfahrt in Mein Plan kürzer (90 statt 120 min)", any(x.startswith("Lange Ausfahrt:") and float(x.split(":")[1]) < float([y for y in lang0 if y.startswith("Lange Ausfahrt:")][0].split(":")[1]) for x in lang1), f"{lang0} → {lang1}")

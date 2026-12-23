@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -87,6 +87,39 @@
    *  «locker?» oder «verschieben» an (nie still). */
   V83.ANDERE = { sport: ["ski", "wandern", "andere"], last: 120, dauer_s: 10800, last_lang: 80 };
   V83.WORT_ANDERE = { ski: "Skitour", wandern: "Wanderung", andere: "Einheit" };
+  /** touren-bilanz-1.0 (V9.99.144, Szenarien 23.12.2026: nach 4 h Skitour statt 45 min Rad wollte der Coach die lange Ausfahrt noch verlängern): Touren zählen in der Wochenbilanz des Coaches wie im Plan –
+   *  Skitour und Wandern zum Rad, Langlauf zuerst zum fehlenden Laufen, der Rest zum Rad (langlauf-lauf-1.0); ein Traillauf ist ein Lauf. Skifahren auf der Piste und «Gehen» zählen nicht.
+   *  Minuten über dem Geplanten zählen nach ihrer Last: ab TL 50 pro Stunde ganz, darunter anteilig, mindestens zur Hälfte. */
+  V83.TOUR = { tl_h: 50, mind: 0.5, lang_anteil: { skitour: 0.75, wandern: 0.75, langlauf: 0.5, trail: 1, rad: 1, lauf: 1 }, genug: 0.9, locker: { rad: 90, lauf: 45 }, rad_ab: 60 };
+  /** Art einer absolvierten Aktivität → «langlauf» | «skitour» | «wandern» | «piste» | null. */
+  V83.tourArt = (a) => { const t = String((a && a.typ) || ""); return !a ? null : a.sport === "ski" ? (/langl|cross|skat/i.test(t) ? "langlauf" : /skifahren|snowboard|resort|alpin/i.test(t) ? "piste" : "skitour") : a.sport === "wandern" ? (/^gehen$/i.test(t) ? null : "wandern") : null; };
+  const TOUR_NACH = { skitour: ["r", "Skitour"], wandern: ["r", "Wanderung"], langlauf: ["m", "Langlauf"], piste: ["m", "Skitag"] };
+  /** tage = [{ date, plan: [Einheiten], ist: [{ sport, typ, min, tss }] }] (Montag bis gestern) → { plan, ist: { rad, lauf, schwimm }, lang: { rad, lauf } = { min, wort, date } der längsten Einheit über dem Plan } */
+  V83.bilanz = function (tage) {
+    const plan = {}, ist = {}, lang = {}, LL = { plan: 0, ist: 0 }, dazu = (o, k, m) => { if (m > 0) o[k] = (o[k] || 0) + m; };
+    const merke = (sp, art, min, a, date, geplant) => { const m = min * (V83.TOUR.lang_anteil[art] || 1); if (min > geplant + 30 && (!lang[sp] || m > lang[sp].min)) lang[sp] = { min: m, art, dauer: min, date }; };
+    for (const t of tage || []) {
+      const P = { rad: 0, lauf: 0, schwimm: 0, tour: 0, langlauf: 0 };
+      for (const e of t.plan || []) if (e && isNum(e.dauer)) { if (e.art === "draussen" && e.sport !== "lauf") P[e.draussen === "langlauf" || e.id === "langlauf" ? "langlauf" : "tour"] += e.dauer; else if (P[e.sport] != null) P[e.sport] += e.dauer; }
+      for (const k of ["rad", "lauf", "schwimm"]) dazu(plan, k, P[k]);
+      dazu(plan, "rad", P.tour); LL.plan += P.langlauf;
+      let offen = { tour: P.tour, langlauf: P.langlauf };
+      for (const a of t.ist || []) {
+        const art = V83.tourArt(a), min = isNum(a.min) ? a.min : 0;
+        if (art === "piste") continue;
+        if (!art) { if (["rad", "lauf", "schwimm"].includes(a.sport)) { dazu(ist, a.sport, min); if (a.sport !== "schwimm") merke(a.sport, /trail/i.test(a.typ || "") ? "trail" : a.sport, min, a, t.date, P[a.sport]); } continue; }
+        const k = art === "langlauf" ? "langlauf" : "tour", wie = Math.min(min, offen[k]), mehr = min - wie, tlh = isNum(a.tss) && min > 0 ? a.tss / (min / 60) : null;
+        offen[k] -= wie;
+        const m = wie + mehr * (tlh == null ? 1 : Math.max(V83.TOUR.mind, Math.min(1, tlh / V83.TOUR.tl_h)));
+        if (k === "langlauf") LL.ist += m; else dazu(ist, "rad", m);
+        merke("rad", art, min, a, t.date, wie);
+      }
+    }
+    const d = LL.ist - LL.plan;                                                   // Langlauf: mehr als geplant füllt zuerst fehlendes Laufen, der Rest zählt zum Rad; weniger fehlt beim Rad
+    if (d > 0) { const l = Math.min(d, Math.max(0, (plan.lauf || 0) - (ist.lauf || 0))); dazu(ist, "lauf", l); dazu(ist, "rad", d - l); } else if (d < 0) dazu(plan, "rad", -d);
+    for (const o of [plan, ist]) for (const k of Object.keys(o)) o[k] = Math.round(o[k]);
+    return { plan, ist, lang };
+  };
   V83.SCHMERZ = { orte: ["Fuss", "Achilles/Wade", "Schienbein", "Knie", "Hüfte/Leiste", "Oberschenkel"], leicht: 0.7, tage_leicht: 3, tage_deutlich: 2, anhaltend: 3, fenster: 5 };
   V83.ARTEN = ARTEN;
   const AKTIONEN = ["verschieben", "ersetzen", "dauer", "entfernen", "hinzufuegen"];
@@ -220,12 +253,16 @@
     if (mehr) return { urteil: "haerter", faktor: Math.round(f * 10) / 10, grund: `«${p.titel || "Einheit"}» mit Last ≈ ${zahl(f, 1)} × geplant gefahren` };
     if (hartPuls && !geplantHart) return { urteil: "haerter", faktor: f != null ? Math.round(f * 10) / 10 : null,
       grund: p ? `«${p.titel || "Einheit"}» hart statt ${p.stufe === "mittel" ? "mittel" : "locker"} gefahren` : "eine harte Einheit ohne Plan" };
+    // ungeplant-lang-1.0 (V9.99.144, Szenarien 23.12.2026: nach einem ungeplanten Traillauf von 3 h blieb VO2max am nächsten Tag ohne Frage stehen): Laufen ab 2 h, sonst ab denselben Grenzen wie andere-last-1.0
+    const A = V83.ANDERE, s = isNum(a.dur_s) ? a.dur_s : 0, trail = /trail/i.test(a.typ || ""), wort = a.sport === "lauf" ? (trail ? "Traillauf" : "Lauf") : "Ausfahrt";
+    if (!p && ((a.sport === "lauf" && s >= 7200) || (isNum(a.tss) && (a.tss >= A.last || (s >= A.dauer_s && a.tss >= A.last_lang)))))
+      return { urteil: "haerter", faktor: null, lang: true, nach: a.sport === "lauf" ? `einem langen ${wort}` : "einer langen Ausfahrt", grund: `${wort} ${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} h${isNum(a.tss) ? ` mit Last ≈ ${Math.round(a.tss)}` : ""} (nicht geplant)` };
     return { urteil: "wie geplant", faktor: f != null ? Math.round(f * 10) / 10 : null };
   };
 
   /** andere-last-1.0: eine Einheit ohne Rad, Laufen, Schwimmen und Kraft (Skitour, Wandern, Langlauf …) nach ihrer Last. → { urteil «haerter»|«wie geplant», faktor, grund, nach } */
   V83.andere = function (a) {
-    const K = V83.ANDERE, wort = V83.WORT_ANDERE[a && a.sport] || "Einheit", nach = `einer ${a && isNum(a.dur_s) && a.dur_s >= 7200 ? "langen" : "harten"} ${wort}`;
+    const K = V83.ANDERE, TN = TOUR_NACH[V83.tourArt(a)], wort = TN ? TN[1] : V83.WORT_ANDERE[a && a.sport] || "Einheit", nach = `${TN && TN[0] === "m" ? "einem" : "einer"} ${a && isNum(a.dur_s) && a.dur_s >= 7200 ? "langen" : "harten"} ${wort}`;
     if (!a || !K.sport.includes(a.sport) || !isNum(a.tss)) return { urteil: "wie geplant" };
     const s = isNum(a.dur_s) ? a.dur_s : 0, p = a.plan || null, L = V83.LAST;
     const zeit = s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.round((s % 3600) / 60)).padStart(2, "0")} h` : `${Math.round(s / 60)} min`;
@@ -269,7 +306,7 @@
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
       // nach dem Tausch: an den Nachbartagen von j keine harte Einheit an Land (Tag i hat dann die lockere Einheit)
-      const nachbarHart = [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && land(U) && ((V83.hart(x) && land(x)) || V66.draussenBindet(x))); });      // V9.99.129: auch neben einer langen oder harten Aktivität draussen nichts Hartes
+      const nachbarHart = [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && land(U) && ((V83.hart(x) && land(x)) || (k < j ? V66.draussenBindet(x) : V66.draussenVortag(x)))); });      // V9.99.129: auch neben einer langen oder harten Aktivität draussen nichts Hartes
       if (nachbarHart) continue;
       const vj = z.verf, vi = t.verf;
       if (vj && Array.isArray(vj.sport) && !vj.sport.includes(U.sport)) continue;
@@ -318,7 +355,7 @@
       const K = [];
       S.forEach((z, j) => { if (frei(z)) for (const x of z.einheiten) if (x !== N && x.sport === U.sport && !V83.hart(x) && !x.gesperrt && x.spec && x.spec.quelle === "eigen" && x.spec.statt) {
         const B = V66.bereich(x.spec.statt), n = B && !B.fest ? bau(x, x.spec.statt, Math.min(B.max, Math.max(B.min, x.dauer)), z) : null;
-        const eng = land(x) && [j - 1, j, j + 1].some((k) => S[k] && S[k].einheiten.some((y) => y !== x && ((V83.hart(y) && land(y)) || V66.draussenBindet(y) || istTest(y))));
+        const eng = land(x) && [j - 1, j, j + 1].some((k) => S[k] && S[k].einheiten.some((y) => y !== x && ((V83.hart(y) && land(y)) || (k > j ? V66.draussenVortag(y) : V66.draussenBindet(y)) || istTest(y))));
         if (n && V83.hart(n) && !eng) K.push({ z, j, x, n });
       } });
       K.sort((a, b) => nah(a.j, b.j));
@@ -346,7 +383,7 @@
           }
         }
       }
-      for (const j of [i - 1, i + 1]) if (S[j] && S[j].einheiten.some(V66.draussenBindet)) out.hinweise.push(`Am ${V83.wt(S[j].date)} ist eine lange oder harte Aktivität draussen – daneben besser nichts Hartes`);
+      for (const j of [i - 1, i + 1]) if (S[j] && S[j].einheiten.some(j > i ? V66.draussenVortag : V66.draussenBindet)) out.hinweise.push(`Am ${V83.wt(S[j].date)} ist eine lange oder harte Aktivität draussen – daneben besser nichts Hartes`);
       if (S[i - 1] && S[i - 1].einheiten.some((x) => x.sport === "kraft")) out.hinweise.push("Am Tag davor ist Krafttraining – die Beine sind dann noch belastet");
     }
     if (wirdHart) {
@@ -430,7 +467,8 @@
       const X = z.einheiten.find((x) => leicht(x, U.sport) && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
-      if (land(U) && [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => (V83.hart(x) && land(x)) || V66.draussenBindet(x)); })) continue;
+      if (land(U) && [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => (V83.hart(x) && land(x)) || (k < j ? V66.draussenBindet(x) : V66.draussenVortag(x))); })) continue;
+      if (land(U) && v && (v.erledigtDetail || []).some((x) => x && !["schwimm", "kraft"].includes(x.sport) && isNum(x.min) && x.min >= 120)) continue;      // touren-bilanz-1.0: nicht am Tag nach einer Tour oder langen Einheit, auch wenn sie nicht geplant war
       if (hartNahe(T, j, U, X)) continue;
       const vz = z.verf;
       if (vz && Array.isArray(vz.sport) && !vz.sport.includes(U.sport)) continue;
@@ -443,6 +481,31 @@
         markiert: [{ date: z.date, uid: X.uid, vorher: `nachgeholt vom ${V83.wt(tU.date)} statt «${X.titel}»` }] } };
     }
     return null;
+  }
+  /** tour-ausgefallen-1.0: Tag der laufenden Woche für eine lange Ausfahrt an Stelle einer lockeren Rad-Einheit, zusätzlich (höchstens 2 am Tag) oder zuletzt an Stelle einer harten Rad-Einheit. Ab 2:30 h als lange Ausfahrt, ab 1:30 h als Grundlage, höchstens das Fehlende
+   *  und die längste Ausfahrt der Phase. Nie, wenn noch eine lange Rad-Einheit oder Tour kommt; nie am Tag oder Vortag eines Tests oder Rennens, nie neben dem langen Lauf am selben Tag. → { z, X, dauer, hart, o } oder null */
+  function langeAusfahrt(T, h, fehlt) {
+    const W = T.filter((t) => t.mo === montag(h) && t.date >= h && !t.vorbei);
+    if (W.some((t) => t.schonung || t.einheiten.some((x) => (x.sport === "rad" && x.art === "lang") || x.art === "draussen"))) return null;
+    let best = null;
+    for (const t of W) {
+      const n = T[T.indexOf(t) + 1], v = t.verf; if (t.gesperrt || t.rennen || t.einheiten.some(istTest) || (n && (n.rennen || n.einheiten.some(istTest)))) continue;
+      if (!v || !isNum(v.min) || (Array.isArray(v.sport) && !v.sport.includes("rad")) || (t.date === h && (t.erledigt || []).length)) continue;
+      if (t.einheiten.some((x) => x.art === "lang" || x.art === "koppel" || (land(x) && x.sport !== "rad" && V83.hart(x)))) continue;
+      const R = t.einheiten.filter((x) => x.sport === "rad"), X = R.length === 1 && !fest(R[0]) && !R[0].ampel && R[0].quelle !== "bibliothek" ? R[0] : null; if (R.length && !X) continue;
+      if (!X && t.einheiten.length >= V66.TAGESMAX) continue;
+      const lg = langGrenze(t, "rad"), dauer = r5(Math.min(v.min - summe(t.einheiten) + (X ? X.dauer : 0), fehlt + (X ? X.dauer : 0), lg != null ? lg : Infinity)); if (dauer < 90 || (X && !V83.hart(X) && dauer < X.dauer + 30)) continue;
+      const hart = !!X && V83.hart(X), k = { z: t, X, dauer, hart };
+      if (!best || (best.hart && !hart) || (best.hart === hart && dauer > best.dauer)) best = k;
+    }
+    if (!best) return null;
+    const { z, X, dauer } = best, vl = dauer >= 150 ? "rad_lang" : LOCKER.rad, uid = X ? X.uid : `co-lang-${z.date}`, sp = X ? neueSpec(X, vl, dauer) : { uid, vorlage: vl, dauer, quelle: "eigen" };
+    if (V66.einheitPruefen(sp)) return null;
+    best.name = (V66.einheit(sp, t0ctx(z)) || { titel: "Grundlage" }).titel;
+    best.o = { art: "nachholen", titel: `«${best.name}» ${dauerT(dauer)} am ${V83.wt(z.date)}${X ? ` statt «${X.titel}» ${dauerT(X.dauer)}` : ""}`,
+      aktionen: [X ? { art: "ersetzen", date: z.date, uid, einheit: sp } : { art: "hinzufuegen", date: z.date, uid, einheit: sp }],
+      rueck: [X ? { art: "ersetzen", date: z.date, uid, einheit: V83.spec(imPlan(z, X)) } : { art: "entfernen", date: z.date, uid }], markiert: [{ date: z.date, uid, vorher: X ? `statt «${X.titel}»` : "statt der ausgefallenen Tour" }] };
+    return best;
   }
   /** Längste Einheit der Phase (V64.LANG, Erholungswoche 70 %) für Rad und Laufen, sonst null. */
   const langGrenze = (t, sport) => {
@@ -463,7 +526,7 @@
         if (U0.sport !== sport || fest(U0) || V83.hart(U0) || U0.quelle === "bibliothek" || U0.gesperrt || U0.ampel || U0.kraft_plan) continue;
         const U = imPlan(t, U0), B = V66.bereich(U.vorlage || U.id); if (!B || B.fest || !isNum(U.dauer)) continue;
         const lg = langGrenze(t, sport);
-        let plus = Math.min(defizit, frei == null ? defizit : frei, Math.floor(U.dauer * V83.UMFANG.max_anteil), B.max - U.dauer, lg != null ? lg - U.dauer : Infinity);
+        let plus = Math.min(defizit, frei == null ? defizit : frei, Math.floor(U.dauer * V83.UMFANG.max_anteil), B.max - U.dauer, lg != null ? lg - U.dauer : Infinity, sport === "schwimm" ? V66.ZIEL.schwimmMax - U.dauer : Infinity);      // schwimm-luecke-1.0: Schwimmen höchstens bis 60 min
         let km = null;
         if (sport === "lauf") {                                                    // Laufen nur mit Distanz ≈ und Aufbau-Grenze (aufbau-1.2)
           const k0 = L.laufKm ? L.laufKm(U) : null, g = t.laufGrenze;
@@ -663,7 +726,7 @@
       const r = V83.haerter(a); if (r.urteil !== "haerter") continue;
       const t = T[idx.get(add(a.date, 1))]; if (!t) continue;
       for (const U of hartHeuteMorgen(t)) {
-        const gr = [`${a.date === h ? "Heute" : "Gestern"}: ${r.grund} – ${r.nach ? "am Tag danach keine harte Einheit an Land: die Beine tragen die Last mit, auch ohne Rad oder Lauf (andere-last-1.0)" : "zwei harte Tage an Land hintereinander vermeiden"} (wie beim Verteilen, ${V66.VERSIONS.verfuegbarkeit || "verfuegbarkeit"}).`];
+        const gr = [`${a.date === h ? "Heute" : "Gestern"}: ${r.grund} – ${r.lang ? "am Tag danach keine harte Einheit an Land, die Beine brauchen zuerst Erholung (ungeplant-lang-1.0)" : r.nach ? "am Tag danach keine harte Einheit an Land: die Beine tragen die Last mit, auch ohne Rad oder Lauf (andere-last-1.0)" : "zwei harte Tage an Land hintereinander vermeiden"} (wie beim Verteilen, ${V66.VERSIONS.verfuegbarkeit || "verfuegbarkeit"}).`];
         if (L.reaktion && isNum(L.reaktion.erholtTag)) gr.push(`In deinen Daten liegen HRV und Ruhepuls nach harten Einheiten meist ab Tag ${L.reaktion.erholtTag} wieder im Rahmen (Deine Reaktionen) – entscheide nach Gefühl.`);
         vorschlag("last", t, U, `${t.date === h ? "Heute" : V83.wt(t.date)}: «${U.titel}» nach ${r.nach || "einer härteren Einheit"}`, gr, [tauschen(T, idx.get(t.date), U, h), locker(t, U, t.ctx)]);
       }
@@ -702,6 +765,16 @@
             "Nur wenn du dich frisch fühlst – an jenem Morgen entscheidet wieder die Ampel."], [r.o]);
         const p = out.vorschlaege.find((x) => x.anlass === "ausgefallen" && x.uid === U.uid && x.date === g.date); if (p) p.mo = r.z.mo;
       }
+      // tour-ausgefallen-1.0 (V9.99.144, Szenarien 23.12.2026): eine geplante Skitour, Wanderung oder ein Langlauf ab 2 h fand nicht statt – sie hatte die lange Ausfahrt ersetzt; passt noch eine in die Woche, fragt der Coach
+      const U = (g.einheiten || []).find((x) => x.art === "draussen" && x.sport !== "lauf" && (x.dauer || 0) >= 120), B0 = L.woche && L.woche.mo === montag(h) && g.mo === montag(h) ? L.woche : null;
+      const fehlt = B0 ? Math.round(["rad", "lauf"].reduce((n, k) => n + (B0.plan[k] || 0) - (B0.ist[k] || 0), 0)) : 0;
+      if (U && fehlt >= 90 && !(g.erledigt || []).includes(U.sport)) {
+        const r = langeAusfahrt(T, h, fehlt), was = `Gestern ausgefallen: «${U.titel}» ${dauerT(U.dauer)}`;
+        if (r) { aus++; nachgeholt.rad = (nachgeholt.rad || 0) + r.dauer - (r.X ? r.X.dauer : 0);
+          vorschlag("ausgefallen", g, U, `${was} – dafür am ${V83.wt(r.z.date)} «${r.name}» ${dauerT(r.dauer)}?`, [`Die Tour hatte in dieser Woche Rad-Stunden ersetzt, es fehlen ≈ ${dauerT(fehlt)}. Am ${V83.wt(r.z.date)} hast du Zeit für ${dauerT(r.dauer)} ruhig auf dem Rad.`]
+            .concat(r.hart ? [`Dafür fällt «${r.X.titel}» weg: eine harte und eine lange Einheit stehen nie am selben Tag. Ist dir die harte Einheit wichtiger, lass den Plan so.`] : []), [r.o]); }
+        else out.hinweise.push(`${was}. An den übrigen Tagen passt keine längere Rad-Einheit mehr hinein, der Plan bleibt.`);
+      }
     }
 
     // 2b') Leichter als geplant (leichter-1.0): nur ein Hinweis, der Plan ändert sich nicht
@@ -710,8 +783,12 @@
 
     // 2c) Umfang (tagescoach-1.1): fehlen in der laufenden Woche bisher Minuten gegenüber Mein Plan → eine kommende lockere oder lange Einheit verlängern
     const WB = !krankNah && !rueck && !pauseN && !nachGross && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
+    // touren-bilanz-1.0: Rad und Laufen zusammen – was die eine Sportart über dem Plan liegt, muss die andere nicht aufholen (nach einem langen Traillauf wird die Ausfahrt nicht noch länger)
+    // und für Rad und Schwimmen zählt die ganze Woche: bringt eine Tour die ausgefallenen Minuten einer anderen Sportart, wird nichts aufgeholt und die Ausfahrt nicht gekürzt. Laufen wird für sich gebremst (Aufprall)
+    const alleOffen = WB ? ["rad", "lauf", "schwimm"].reduce((n, k) => n + (WB.plan[k] || 0) - (WB.ist[k] || 0) - (nachgeholt[k] || 0), 0) : 0;
+    const landOffen = WB ? ["rad", "lauf"].reduce((n, k) => n + (WB.plan[k] || 0) - (WB.ist[k] || 0) - (nachgeholt[k] || 0), 0) : 0;
     if (WB) for (const sp of ["rad", "lauf", "schwimm"]) {
-      const def = Math.round((WB.plan[sp] || 0) - (WB.ist[sp] || 0) - (nachgeholt[sp] || 0));
+      const def = Math.round(Math.min((WB.plan[sp] || 0) - (WB.ist[sp] || 0) - (nachgeholt[sp] || 0), sp === "schwimm" ? alleOffen : Math.min(landOffen, alleOffen)));
       if (def < V83.UMFANG.min_defizit) continue;
       const b = verlaengern(T, h, sp, def, L); if (!b) continue;
       const neu = b.U.dauer + b.plus, wort = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" }[sp];
@@ -728,20 +805,27 @@
       const K = V83.UEBERSCHUSS, gekuerzt = {};                                // schon angenommene Kürzungen dieser Woche zählen mit (sonst käme jeden Tag die nächste Einheit dran)
       for (const e of L.entscheide || []) {
         if (!e || e.anlass !== "ueberschuss" || e.status !== "angenommen" || e.woche !== montag(h)) continue;
-        const r = (e.rueck || []).find((a) => a && a.art === "dauer"), t = T[idx.get(e.date)], x = t && r && !t.vorbei ? t.einheiten.find((y) => y.uid === r.uid) : null;
+        const r0 = (e.rueck || []).find((a) => a && (a.art === "dauer" || a.art === "ersetzen")), r = r0 && r0.art === "ersetzen" ? { uid: r0.uid, dauer: (r0.einheit || {}).dauer } : r0, t = T[idx.get(e.date)], x = t && r && !t.vorbei ? t.einheiten.find((y) => y.uid === r.uid) : null;
         if (x && isNum(x.dauer) && r.dauer > x.dauer) gekuerzt[x.sport] = (gekuerzt[x.sport] || 0) + (r.dauer - x.dauer);
       }
       for (const sp of ["rad", "lauf", "schwimm"]) {
-        const ist = WB.ist[sp] || 0, plan = WB.plan[sp] || 0, ueber = Math.round(ist - plan), offen = ueber * K.anteil - (gekuerzt[sp] || 0);   // insgesamt etwa die Hälfte des Mehr; Angenommenes zählt
-        if (ueber < K.min_plus || (plan > 0 && ist < K.faktor * plan) || offen < K.min_minus) continue;
+        const ist = WB.ist[sp] || 0, plan = WB.plan[sp] || 0, ueber = Math.round(sp === "lauf" ? ist - plan : Math.min(ist - plan, -alleOffen)), offen = ueber * K.anteil - (gekuerzt[sp] || 0);   // insgesamt etwa die Hälfte des Mehr; Angenommenes zählt
+        if (ueber < (sp === "rad" ? V83.TOUR.rad_ab : K.min_plus) || (plan > 0 && ist < K.faktor * plan) || offen < K.min_minus) continue;
         ueberHin++;
         const b = kuerzen(T, h, sp, offen); if (!b) continue;
         const neu = b.U.dauer - b.minus, wort = { rad: "Rad", lauf: "Laufen", schwimm: "Schwimmen" }[sp];
-        const gr = [`Diese Woche bisher ${dauerT(ist)} ${wort} absolviert, ${plan > 0 ? `${dauerT(plan)} geplant` : "nichts geplant"} – ≈ ${dauerT(ueber)} mehr.`,
+        const gr = [`Diese Woche bisher ${dauerT(ist)} ${wort}${WB.lang && WB.lang[sp] && TOUR_NACH[WB.lang[sp].art] ? " (mit der Tour)" : ""} absolviert, ${plan > 0 ? `${dauerT(plan)} geplant` : "nichts geplant"} – ${ueber < Math.round(ist - plan) ? `über alle Sportarten ≈ ${dauerT(ueber)} mehr als geplant` : `≈ ${dauerT(ueber)} mehr`}.`,
           `«${b.U.titel}» am ${V83.wt(b.t.date)} um ${dauerT(b.minus)} kürzer: etwa die Hälfte des Mehr, höchstens ${Math.round(K.max_anteil * 100)} % der Einheit. Die harten Einheiten bleiben; so wächst die Woche nicht noch weiter über Mein Plan.`];
-        vorschlag("ueberschuss", b.t, b.U, `${b.t.date === h ? "Heute" : V83.wt(b.t.date)}: «${b.U.titel}» auf ${dauerT(neu)} kürzen?`, gr,
+        // touren-bilanz-1.0: war eine Tour oder Einheit dieser Woche schon so lang wie die lange Einheit, steht auch «locker statt lang» zur Wahl (beim Laufen zuerst: der Aufprall zählt)
+        const lg = b.U.art === "lang" && WB.lang ? WB.lang[sp] : null, dl = Math.max(45, Math.min(V83.TOUR.locker[sp] || 0, r5(neu * 0.65))), gemacht = lg && lg.min >= V83.TOUR.genug * b.U.dauer && dl <= neu - 15 && b.t.einheiten.every((x) => x.art !== "koppel");
+        const wl = gemacht ? { skitour: "der Skitour", wandern: "der Wanderung", langlauf: "dem Langlauf", trail: "dem Traillauf", rad: "der langen Ausfahrt", lauf: "dem langen Lauf" }[lg.art] : null, sl = gemacht ? neueSpec(b.U, LOCKER[sp], dl) : null, nl = sl && !V66.einheitPruefen(sl) ? V66.einheit(sl, t0ctx(b.t)) : null;
+        const oL = nl ? { art: "locker", titel: `«${nl.titel}» ${dauerT(dl)} statt «${b.U.titel}» ${dauerT(b.U.dauer)}`, aktionen: [{ art: "ersetzen", date: b.t.date, uid: b.U.uid, einheit: sl }],
+          rueck: [{ art: "ersetzen", date: b.t.date, uid: b.U.uid, einheit: V83.spec(b.U) }], markiert: [{ date: b.t.date, uid: b.U.uid, vorher: `locker, statt «${b.U.titel}» ${dauerT(b.U.dauer)}` }] } : null;
+        if (oL) gr.push(`Die lange ${sp === "rad" ? "Einheit" : "Laufeinheit"} dieser Woche ist mit ${wl} vom ${V83.wt(lg.date)} (${dauerT(lg.dauer)}) eigentlich gemacht: «${nl.titel}» reicht auch.`);
+        const mitL = (L) => (oL ? (sp === "lauf" ? [oL].concat(L) : L.concat(oL)) : L);
+        vorschlag("ueberschuss", b.t, b.U, `${b.t.date === h ? "Heute" : V83.wt(b.t.date)}: «${b.U.titel}» ${oL ? "kürzen oder locker" : `auf ${dauerT(neu)} kürzen`}?`, gr, mitL(
           [{ art: "kuerzen", titel: `«${b.U.titel}» ${dauerT(neu)} statt ${dauerT(b.U.dauer)}`, aktionen: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: neu }],
-            rueck: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: b.U.dauer }], markiert: [{ date: b.t.date, uid: b.U.uid, vorher: `gekürzt, statt ${dauerT(b.U.dauer)}` }] }]);
+            rueck: [{ art: "dauer", date: b.t.date, uid: b.U.uid, dauer: b.U.dauer }], markiert: [{ date: b.t.date, uid: b.U.uid, vorher: `gekürzt, statt ${dauerT(b.U.dauer)}` }] }]));
       }
     }
     if (aus || WB) out.geprueft.push(aus ? `gestern ${aus} Schlüsseleinheit${aus === 1 ? "" : "en"} ausgefallen` : ueberHin ? "Woche bisher über Mein Plan" : "Woche bisher wie geplant oder nichts zu verlängern");

@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", tourNachbarn: "tour-nachbarn-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -57,10 +57,10 @@
     kraft: { sport: "kraft", titel: "Krafttraining", art: "kraft", zweck: "Kraft- und Stabilisationsübungen nach deinem Programm; die Seite plant keine Übungen und keine Ziele." },
     mobility: { sport: "mobility", titel: "Mobility", art: "mobility", zweck: "Beweglichkeit und Lockerung, ohne Ziele." },   // nur noch für ältere Einträge (V8.4.1)
     // V7.7 aktivitaet-plan-1.0 (js/v77.js): Aktivitäten draussen, nach Puls (Pulszonen vom Laufen), blockieren ihren Tag; nur über «Draussen planen»
-    skitour: { sport: "ski", titel: "Skitour", art: "draussen", draussen: true, zweck: "Skitour nach Puls im Grundlagenbereich. Ersetzt Rad-Stunden der Woche; am Vortag und am Tag danach keine harte Einheit an Land." },
-    wandern: { sport: "wandern", titel: "Wandern", art: "draussen", draussen: true, zweck: "Wanderung nach Puls im Grundlagenbereich. Ersetzt Rad-Stunden der Woche; am Vortag und am Tag danach keine harte Einheit an Land." },
-    langlauf: { sport: "ski", titel: "Langlauf", art: "draussen", draussen: true, zweck: "Langlauf nach Puls im Grundlagenbereich. Zählt zum Laufen: ersetzt einen lockeren Lauf, was länger dauert, lockere Rad-Zeit; am Vortag und am Tag danach keine harte Einheit an Land." },
-    trail: { sport: "lauf", titel: "Traillauf", art: "draussen", draussen: true, zweck: "Traillauf nach Puls im Grundlagenbereich. Ersetzt Lauf-Stunden der Woche und zählt im Aufbau-Check als Lauf; am Vortag und am Tag danach keine harte Einheit an Land." },
+    skitour: { sport: "ski", titel: "Skitour", art: "draussen", draussen: true, zweck: "Skitour nach Puls im Grundlagenbereich. Ersetzt Rad-Stunden der Woche; ab 2 h am Tag danach, ab 3 h auch am Vortag keine harte Einheit an Land." },
+    wandern: { sport: "wandern", titel: "Wandern", art: "draussen", draussen: true, zweck: "Wanderung nach Puls im Grundlagenbereich. Ersetzt Rad-Stunden der Woche; ab 2 h am Tag danach, ab 3 h auch am Vortag keine harte Einheit an Land." },
+    langlauf: { sport: "ski", titel: "Langlauf", art: "draussen", draussen: true, zweck: "Langlauf nach Puls im Grundlagenbereich. Zählt zum Laufen: ersetzt einen lockeren Lauf, was länger dauert, lockere Rad-Zeit; ab 2 h am Tag danach, ab 3 h auch am Vortag keine harte Einheit an Land." },
+    trail: { sport: "lauf", titel: "Traillauf", art: "draussen", draussen: true, zweck: "Traillauf nach Puls im Grundlagenbereich. Ersetzt Lauf-Stunden der Woche und zählt im Aufbau-Check als Lauf; ab 2 h am Tag danach, ab 3 h auch am Vortag keine harte Einheit an Land." },
     // V7.10 eigene-aktivitaet-1.0 (Tagesblatt «Eigene Aktivität planen»): Titel und Sportart von dir, Anstrengung als RPE; nur über dieses Blatt
     eigen: { sport: null, titel: "Eigene Aktivität", art: "eigen", eigen: true, zweck: "Deine eigene Aktivität nach Gefühl (RPE)." },
   };
@@ -85,6 +85,10 @@
   };
   /** Bindet eine Aktivität draussen ihre Nachbartage (dort keine harte Einheit an Land)? Ab 2 h (aktivitaet-plan-1.0) oder wenn sie hart ist. */
   V66.draussenBindet = (x) => !!x && x.art === "draussen" && ((x.dauer || 0) >= 120 || !!x.hart_draussen);
+  /** tour-nachbarn-1.0 (V9.99.144, Szenarien 23.12.2026): der Vortag ist erst ab 3 h gebunden. Eine lockere Tour von 2 bis 3 h darf wie jede ruhige Ausfahrt auf einen harten Tag folgen; vorher schob sie die harten
+   *  Einheiten zusammen (zwei harte am selben Tag oder an zwei Tagen hintereinander). Der Tag danach bleibt ab 2 h geschützt. */
+  V66.TOUR_VORTAG = 180;
+  V66.draussenVortag = (x) => !!x && x.art === "draussen" && ((x.dauer || 0) >= V66.TOUR_VORTAG || !!x.hart_draussen);
   /** eigene-aktivitaet-1.0: Sportarten und RPE (CR-10 nach Foster) → Zone, umgekehrt zu rpe-zonen-1.0 (js/v73.js; eigene Festlegung). Für Rad und Laufen:
    *  1–2 Z1, 3–4 Z2, 5–6 Z3, 7 knapp unter LT2, 8–10 VO2max; Schwimmen: 1–2 Z1, 3–4 Z2, 5–6 Z3, 7–10 CSS-Tempo; andere ohne Zone (zählt nicht in TL ≈). */
   V66.EIGEN_SPORT = ["rad", "lauf", "schwimm", "andere"];                      // V8.4.1: ohne Mobility
@@ -166,7 +170,7 @@
       const i0 = T.findIndex((t) => t[0] === F.key), ein = T.slice(0, i0).reduce((x, t) => x + t[1], 0), i1 = T.length - 1 - T.slice().reverse().findIndex((t) => t[0] === F.key), aus = T.slice(i1 + 1).reduce((x, t) => x + t[1], 0);
       return Object.assign({ id: s.vorlage, sport: X.sport, titel: `${X.titel} ${F.name}`, art: "draussen", draussen: s.vorlage, zone: s.zone, hart_draussen: true, dauer: s.dauer, teile: T, minuten,
         ablauf: [`${ein} min locker beginnen, bis Z2`, `${n} × ${F.block} min in ${s.zone.toUpperCase()} (${F.gefuehl})${s.vorlage === "langlauf" ? "" : ", am besten bergauf"}, dazwischen ${F.pause} min ganz locker`, `${aus} min locker in Z1 bis Z2`],
-        zweck: `${X.titel} mit ${n} Blöcken nach Puls. Zählt als harte Einheit: ersetzt eine harte ${s.vorlage === "trail" ? "Laufeinheit" : "Radeinheit"} der Woche; am Vortag und am Tag danach keine harte Einheit an Land.`,
+        zweck: `${X.titel} mit ${n} Blöcken nach Puls. Zählt als harte Einheit: ersetzt eine harte ${s.vorlage === "trail" ? "Laufeinheit" : "Radeinheit"} der Woche; ab 2 h am Tag danach, ab 3 h auch am Vortag keine harte Einheit an Land.`,
         quellen: ["menz2021", "buchheit2013a"], wissen: "draussen", metrik: "puls", spec: Object.assign({}, s) }, mehr, { metrik: "puls" });
     }
     if (X && X.draussen) {                                             // V7.7 aktivitaet-plan-1.0: ein Abschnitt in Z1 oder Z2 nach Puls
@@ -912,7 +916,7 @@
     const ruheOk = (i) => !T[i].ruhetag || !!(V[i] && V[i].min !== 0 && (!V[i].sport || V[i].sport.length));
     // V7.6 kraft-plan-1.1: am Tag nach einem Krafttraining keine harte Einheit an Land; V7.7 aktivitaet-plan-1.0: ebenso am Vortag und am Tag nach
     // einer Aktivität draussen ab 2 h, und am Tag der Aktivität selbst keine andere Einheit des Vorschlags (der Tag gehört ihr)
-    const aktLang = (j) => !!B(j) && B(j).some(V66.draussenBindet);
+    const aktLang = (j) => !!B(j) && B(j).some(V66.draussenBindet), aktVor = (j) => !!B(j) && B(j).some(V66.draussenVortag);      // tour-nachbarn-1.0: nach der Tour ab 2 h, davor ab 3 h
     const aktTag = (j) => j >= 0 && j < T.length && belegt[j].some((x) => x.art === "draussen");
     const kraftAm = (j) => !!B(j) && B(j).some((x) => x.sport === "kraft");
     // V9.31.0 kraft-last-1.0 (Silas 2.12.: nach Kraft sind die Muskeln mehrere Tage spürbar): nach einer Krafteinheit gelten 48 h «Beine belastet» – der Folgetag und der
@@ -921,7 +925,7 @@
     const kraftBeine = (j, i) => { const L = B(j); return !!L && L.some((x) => x.sport === "kraft" && (i - j === 1 || (i - j === 2 && kStd(x) >= 48 && !(x.uhrzeit && x.uhrzeit < "12:00")))); };
     const kraftNah = (i) => kraftBeine(i - 1, i) || kraftBeine(i - 2, i);
     const KRAFT_GRUND = "Beine nach dem Krafttraining belastet (48 h)";
-    const nachKraft = (e, i) => hart(e) && land(e) && (kraftNah(i) || aktLang(i - 1) || aktLang(i + 1));
+    const nachKraft = (e, i) => hart(e) && land(e) && (kraftNah(i) || aktLang(i - 1) || aktVor(i + 1));
     const schonGrund = (i) => (kraftNah(i) ? KRAFT_GRUND : "neben einer langen oder harten Aktivität draussen");
     const wt = (i) => V66.wtNr(T[i].date), langOk = (e, i) => { const L = e.art === "lang" ? langTage(opt, e.sport) : null; return !L || L.includes(wt(i)); };
     // verfuegbarkeit-1.1: eine lange Einheit verlässt ihren Tag für einen gewählten nur, wenn dort die Sportart geht und Zeit ist – sonst bleibt sie
@@ -1551,7 +1555,7 @@
       const Z = V66.ZIEL, tlZ = (e) => { try { const x = Zd.tl(e); return isNum(x) ? x : null; } catch (err) { return null; } };
       const dichtbar = (e) => !!e && !!DICHT_TITEL[e.id] && !istEigen(e) && !istOrtsfest(e) && !e.dicht && !e.fatmax && !e.z1 && land(e);
       const ruhig = (j) => !T[j].fest && !T[j].schutz && !testTag.has(j) && !belegt[j].some(istTest) && !(!!B(j + 1) && B(j + 1).some(landTest)) && !aktTag(j) && ![j - 1, j, j + 1].some((k) => !!B(k) && B(k).some(hartLand))
-        && !kraftNah(j) && !aktLang(j - 1) && !aktLang(j + 1);
+        && !kraftNah(j) && !aktLang(j - 1) && !aktVor(j + 1);
       // die kleinste Menge Tempo (in Blöcken), mit der die Last wieder bei tl0 ± 10 % liegt
       const finden = (e, d, tl0) => {
         for (let z3 = Z.block; z3 <= V66.dichtMax(e.sport, d); z3 += Z.block) {
@@ -1954,8 +1958,11 @@
     const r = V66.verteilen(T, verf, { o: ctx.o || {}, lang: ctx.lang, ctxE: ctx.ctxE, extra, tl: ctx.tl, heute: ctx.heute, vorher: ctx.vorher, vorherDatum: ctx.vorherDatum, ziel: ZZ, variante: opt.variante, wetter: ctx.wetter, keinNeu: opt.keinNeu });
     let tageR = r.tage;
     if (typeof ctx.abstimmen === "function") { try { tageR = ctx.abstimmen(tageR) || tageR; } catch (err) { tageR = r.tage; } }   // kraft-plan-1.1 Regel 2
+    let tourText = [];
+    if (typeof ctx.nachTouren === "function" && !opt.frei) { const x = ctx.nachTouren({ tage: tageR, hinweise: [] }); if (x && x.touren) { tageR = x.tage; tourText = x.touren; } }      // touren-woche-1.0: wie im Vorschlag; nicht bei einer kleinen Handänderung
+    const mehrMin = isNum(ctx.mehrMin) && ctx.mehrMin >= 30 ? Math.round(ctx.mehrMin) : 0;              // touren-bilanz-1.0: was die Woche bisher schon über dem Plan liegt (z. B. eine spontane Tour), füllt «Zeit als Ziel» nicht noch zusätzlich auf
     let zz = null;                                                                                  // V9.5: Zeit als Ziel nach dem Verteilen
-    if (ZZ) { zz = V66.zeitZiel(tageR, verf, Object.assign({}, ZZ, { entfaellt: minGestr > 0 || (r.protokoll && r.protokoll.weg && r.protokoll.weg.length > 0), tlMax: isNum(ZZ.tlMax) ? ZZ.tlMax - tlGestr : null, zielMin: isNum(ZZ.zielMin) ? ZZ.zielMin - minGestr : null, o: ctx.o || {} })); tageR = zz.tage; }
+    if (ZZ) { zz = V66.zeitZiel(tageR, verf, Object.assign({}, ZZ, { entfaellt: minGestr > 0 || (r.protokoll && r.protokoll.weg && r.protokoll.weg.length > 0), tlMax: isNum(ZZ.tlMax) ? ZZ.tlMax - tlGestr : null, zielMin: isNum(ZZ.zielMin) ? ZZ.zielMin - minGestr - mehrMin : null, o: ctx.o || {} })); tageR = zz.tage; }
     let gText = [];
     if (grossTag) { const x = V66.nachGross(tageR, grossTag, ctx.o || {}); tageR = x.tage; if (x.geaendert.length) gText = [V66.grossText(grossTag, montagVon(grossTag.tag) === E.montag)]; }      // grosser-tag-1.0: zuletzt, damit weder Verteilen noch Zeit als Ziel wieder Hartes an diese Tage legt
     // Kennungen: eine Vorschlags-Einheit behält die Kennung (und Uhrzeit, Metrik, Bahnlänge) ihrer Vorgängerin derselben Vorlage – am selben Tag zuerst
@@ -1990,7 +1997,7 @@
     const zp = { laenger: zz ? zz.protokoll.laenger : [], zusatz: zz ? zz.protokoll.zusatz : [], dicht: r.protokoll.dicht || [] };
     if (zz && zz.protokoll.entlastet) zp.entlastet = zz.protokoll.entlastet;                              // lange-tage-1.0
     const zText = zp.laenger.map((x) => V66.zielText("laenger", x)).concat(zp.zusatz.map((x) => V66.zielText("zusatz", x)), (zp.entlastet || []).map((x) => V66.zielText("entlastet", x)));
-    E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, regeln: V66.VERSIONS.regeln, art: "umplanen", am: ctx.jetzt || new Date().toISOString(), meldungen: gText.concat(zText, V66.verteilText(r.protokoll)).slice(0, 20) };   // V9.99.121 gestrichen-sicht-1.0: Regelstand mit speichern
+    E.verteilung = { v: V66.VERSIONS.verfuegbarkeit, regeln: V66.VERSIONS.regeln, art: "umplanen", am: ctx.jetzt || new Date().toISOString(), meldungen: gText.concat(tourText, zText, V66.verteilText(r.protokoll)).slice(0, 20) };   // V9.99.121 gestrichen-sicht-1.0: Regelstand mit speichern
     if (opt.variante) E.verteilung.variante = opt.variante;                                           // V9.27 anpassen-grenzen-1.0: Alternative Nr. (0 = der beste)
     if (isNum(r.protokoll.bewertung)) E.verteilung.bewertung = r.protokoll.bewertung;
     if (zp.laenger.length || zp.zusatz.length || zp.dicht.length || zp.entlastet) E.verteilung.ziel = Object.assign({ v: V66.VERSIONS.ziel }, zp);

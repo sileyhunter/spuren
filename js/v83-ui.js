@@ -89,16 +89,17 @@
         phase: k.w.phase || null, rueckkehr: k.rueckkehr && (k.rueckkehr.erholung || k.rueckkehr.aktuell) ? k.rueckkehr.grund : null, erholung: !!k.w.erholung, schonung: !!(k.w.erholung || k.w.taper || (k.w.tage || []).some((x) => x.rennen)), taper: !!(k.w.taper || (k.w.tage || []).some((x) => x.rennen)), laufGrenze: lg });
       if (i <= 0) for (const a of ist) {
         const hart = V82() && V82().art && Array.isArray(a.hh) ? (() => { try { return V82().art(a, C.D.zonen, h) === "hart"; } catch (e) { return null; } })() : null;
-        akt.push({ id: a.id, date: a.date, sport: a.sport, tss: a.tss, dur_s: isNum(a.mv) ? a.mv : a.dur, hart, plan: geplantVon(a, k, t) });
+        akt.push({ id: a.id, date: a.date, sport: a.sport, typ: a.typ || null, tss: a.tss, dur_s: isNum(a.mv) ? a.mv : a.dur, hart, plan: geplantVon(a, k, t) });
       }
     }
     // tagescoach-1.1: Woche bisher (Montag bis gestern) – Mein Plan, wie er galt, gegen absolviert, je Sportart in Minuten
-    const mo0 = V64().montag(h), k0 = K(mo0), woche = { mo: mo0, plan: {}, ist: {} };
+    // touren-bilanz-1.0 (V9.99.144): Skitour, Wandern und Langlauf zählen mit, geplant wie gemacht (V83.bilanz)
+    const mo0 = V64().montag(h), k0 = K(mo0), bisher = [];
     if (k0 && k0.w) for (let d = mo0; d < h; d = V64().addDays(d, 1)) {
       const t = (k0.w.tage || []).find((x) => x.date === d);
-      for (const e of (t && !t.rennen ? t.einheiten : []) || []) if (["rad", "lauf", "schwimm"].includes(e.sport) && isNum(e.dauer)) woche.plan[e.sport] = (woche.plan[e.sport] || 0) + e.dauer;
-      for (const a of (C.D.activities || []).filter((x) => x && x.date === d && zaehlt(x))) if (["rad", "lauf", "schwimm"].includes(a.sport)) woche.ist[a.sport] = (woche.ist[a.sport] || 0) + (isNum(a.mv) ? a.mv : a.dur || 0) / 60;
+      bisher.push({ date: d, plan: (t && !t.rennen ? t.einheiten : []) || [], ist: (C.D.activities || []).filter((x) => x && x.date === d && zaehlt(x)).map((a) => ({ sport: a.sport, typ: a.typ, min: (isNum(a.mv) ? a.mv : a.dur || 0) / 60, tss: a.tss })) });
     }
+    const woche = Object.assign({ mo: mo0 }, V83().bilanz(bisher));
     const sk = k0 ? k0.skalen : null;
     let rd = null; try { rd = FK().readiness(C.D.days, C.D.activities, UI().befinden ? UI().befinden() : [], h); } catch (e) { console.error(e); }      // V9.52.0: Tagesform aus der Bereitschaft von heute
     // V9.99.112 pause-kein-aufholen-1.0: geplante Trainingstage in Folge ab gestern, an denen keine einzige Aktivität steht (Tage ohne geplante Einheit, im Status, Urlaub und Lager zählen nicht und brechen die Reihe nicht)
@@ -291,7 +292,7 @@
     if (!w.length) return "";
     return `<p class="co-garmin">${w.includes("ja") ? "Garmin: die gesendete Einheit wird beim nächsten Update (:15) ersetzt." : "Garmin: die gesendete Einheit bleibt auf der Uhr (heute zu spät); im Chat neu senden lassen."}</p>`;
   }
-  const OPT_KNOPF = { locker: "Lieber locker", rad: "Rad statt Laufen" };
+  const OPT_KNOPF = { locker: "Lieber locker", kuerzen: "Lieber kürzen", rad: "Rad statt Laufen" };
   function vorschlagHTML(p) {
     const o1 = p.optionen[0], o2 = p.optionen[1];
     return `<div class="co-v" data-co-id="${esc(p.id)}">

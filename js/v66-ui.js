@@ -287,12 +287,19 @@
     const rennen = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || {}).rennen || undefined;
     const vorRennen = (d) => ((K.w0 || K.w).tage.find((t) => t.date === d) || {}).vorRennen || undefined;
     const heuteSport = heuteFest ? (C.D.activities || []).filter((x) => x && x.date === h).map((x) => (V6() && V6().sportVon ? V6().sportVon(x) : x.sport)) : [];          // krank-voraus-1.0
-    return { heute: h, heuteSport, montag: mo, vorschlag, roh, rennen, vorRennen, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
+    // touren-bilanz-1.0: wie viel die laufende Woche bis gestern über Mein Plan liegt (alle Sportarten, Touren wie im Coach gezählt) – «Zeit als Ziel» füllt dann entsprechend weniger
+    let mehrMin = 0;
+    if (mo === montag(h) && h > mo && window.V83 && window.V83.bilanz) try {
+      const L = []; for (let d = mo; d < h; d = add(d, 1)) { const t = (K.w.tage || []).find((x) => x.date === d); L.push({ date: d, plan: (t && !t.rennen ? t.einheiten : []) || [], ist: (C.D.activities || []).filter((x) => x && x.date === d && x.sport !== "kraft").map((x) => ({ sport: x.sport, typ: x.typ, min: (isNum(x.mv) ? x.mv : x.dur || 0) / 60, tss: x.tss })) }); }
+      const B = window.V83.bilanz(L), s = (o) => (o.rad || 0) + (o.lauf || 0) + (o.schwimm || 0); mehrMin = Math.max(0, s(B.ist) - s(B.plan));
+    } catch (e) { console.error(e); }
+    return { heute: h, heuteSport, mehrMin, montag: mo, vorschlag, roh, rennen, vorRennen, verf: K.verf || null, verteilt: !!K.verteilt, ctxE: K.ctxE, lang: K.lang || null, heuteFest, abstimmen,
       vorher: K.vorher || null, vorherDatum: K.vorherDatum || null,                     // V9.2.1 umplanen-1.1: Sonntag davor bindet den Montag
       ziel: K.ziel || null,                                                              // V9.5 zeit-intensitaet-1.0: Verdichten und Zeit als Ziel wie im Vorschlag
       wetter: window.WP ? window.WP.karte() : null,                                      // V9.78.0 wetter-plan-1.0
       tl: (e) => { try { return V66().schaetzung(e, BZ).tl; } catch (err) { return null; } },
       o: { phase: K.w.phase, css_s: K.css ? K.css.s : null, kurz: !!(K.w.taper || K.w.erholung) }, jetzt: new Date().toISOString(),
+      nachTouren: K.nachTouren || null,                                                  // touren-woche-1.0, freier-tag-1.0
       gross: K.gross || null,                                                            // grosser-tag-1.0
       erholung: K.erh || null, grund: a && a.art === "erholung" ? "Ampel: mehrere Tage «vorsichtig» (ampel-plan-1.0)" : null,
       ersetzen: window.V77 ? (E, x) => window.V77.ersetzenGespeichert(E, x.akt, heute(), K.ctxE, x.schon, x.schonHart) : null };   // V7.7 aktivitaet-plan-1.0
