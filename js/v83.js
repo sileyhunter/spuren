@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF, FK) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0", bilanzLast: "bilanz-last-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0", bilanzLast: "bilanz-last-1.0", nebenLang: "hart-nicht-neben-lang-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -145,6 +145,8 @@
     if (e.spec) return Object.assign({}, e.spec, { uid: e.uid });
     if (e.quelle === "bibliothek") return { uid: e.uid, quelle: "bibliothek", wid: e.wid, sport: e.sport, titel: e.titel, dauer: e.dauer };
     const s = { uid: e.uid, vorlage: e.vorlage || e.id, dauer: e.dauer, quelle: e.quelle || "vorschlag" };
+    // V9.99.146: der gezeigte Wert kann knapp unter der Mindestdauer der Vorlage liegen (Schwimmen: 29 min aus den Metern statt 30) – für den Rückweg zählt die gültige Dauer
+    if (s.quelle === "eigen") { const B = V66.bereich(s.vorlage); if (B && isNum(s.dauer)) s.dauer = Math.min(B.max, Math.max(B.min, s.dauer)); }
     for (const k of ["uhrzeit", "metrik", "pool", "ein_min"]) if (e[k] != null && e[k] !== false) s[k] = e[k];
     if (e.pausen != null && e.pausen !== 50) s.pausen = e.pausen;
     if (e.drinnen_fest) s.drinnen = !!e.drinnen;
@@ -299,6 +301,8 @@
   const hartNahe = (T, j, U, ohne) => [j - 2, j - 1, j + 1, j + 2].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && x !== ohne && x.sport === U.sport && V83.hart(x)); });
   /** Lockere Einheit derselben Sportart in einer Form der Grundlage (nie eine lange Einheit): mit ihr darf eine harte Einheit den Tag tauschen. Seit der Grundlage-Rotation (V9.99.118) steht im Plan oft
    *  eine andere Form als «Grundlage»; vorher fand der Coach dann keinen Tauschpartner (V9.99.130). */
+  /** V9.99.146 hart-nicht-neben-lang-1.0: eine harte Einheit an Land kommt nie auf den Tag des langen Laufs oder der langen Ausfahrt (wie im Wochenplan, hartlang-nie-1.0) – der Coach schlug vorher «VO2max» am Samstag neben 3h 25m Rad vor */
+  const nebenLang = (z, X, U) => land(U) && z.einheiten.some((x) => x !== X && x.art === "lang" && land(x));
   const leicht = (x, sport) => x.sport === sport && V66.grundForm(x.id);
   function tauschen(T, i, U, heute) {
     const t = T[i];
@@ -314,6 +318,7 @@
       const X = z.einheiten.find((x) => leicht(x, U.sport) && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
+      if (nebenLang(z, X, U)) continue;                                                                 // hart-nicht-neben-lang-1.0
       // nach dem Tausch: an den Nachbartagen von j keine harte Einheit an Land (Tag i hat dann die lockere Einheit)
       const nachbarHart = [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => x !== U && land(U) && ((V83.hart(x) && land(x)) || (k < j ? V66.draussenBindet(x) : V66.draussenVortag(x)))); });      // V9.99.129: auch neben einer langen oder harten Aktivität draussen nichts Hartes
       if (nachbarHart) continue;
@@ -476,6 +481,7 @@
       const X = z.einheiten.find((x) => leicht(x, U.sport) && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (!X) continue;
       if (z.einheiten.some((x) => x !== X && V83.hart(x) && (x.sport === U.sport || (land(x) && land(U))))) continue;
+      if (nebenLang(z, X, U)) continue;                                                                 // hart-nicht-neben-lang-1.0
       if (land(U) && [j - 1, j + 1].some((k) => { const y = T[k]; return !!y && y.einheiten.some((x) => (V83.hart(x) && land(x)) || (k < j ? V66.draussenBindet(x) : V66.draussenVortag(x))); })) continue;
       if (land(U) && v && (v.erledigtDetail || []).some((x) => x && !["schwimm", "kraft"].includes(x.sport) && isNum(x.min) && x.min >= 120)) continue;      // touren-bilanz-1.0: nicht am Tag nach einer Tour oder langen Einheit, auch wenn sie nicht geplant war
       if (hartNahe(T, j, U, X)) continue;

@@ -299,6 +299,7 @@
       wetter: window.WP ? window.WP.karte() : null,                                      // V9.78.0 wetter-plan-1.0
       tl: (e) => { try { return V66().schaetzung(e, BZ).tl; } catch (err) { return null; } },
       o: { phase: K.w.phase, css_s: K.css ? K.css.s : null, kurz: !!(K.w.taper || K.w.erholung) }, jetzt: new Date().toISOString(),
+      krankTag: K.E75 && K.E75.krank && K.E75.krank.von && K.E75.krank.bis ? (d) => d >= K.E75.krank.von && d <= K.E75.krank.bis : null,      // krank-nicht-nachholen-1.0
       nachTouren: K.nachTouren || null,                                                  // touren-woche-1.0, freier-tag-1.0
       gross: K.gross || null,                                                            // grosser-tag-1.0
       erholung: K.erh || null, grund: a && a.art === "erholung" ? "Ampel: mehrere Tage «vorsichtig» (ampel-plan-1.0)" : null,
@@ -521,6 +522,14 @@
   /** V9.99.1 status-1.0: nach einem Wechsel des Status (Krank, Verletzt, Trainingspause, wieder Aktiv) die laufende und die späteren gespeicherten Wochen neu rechnen.
    *  Vergangene Tage der laufenden Woche bleiben, wie sie gezeigt wurden (wie bei einer neuen Verfügbarkeit, V7.2); später nicht gespeicherte Wochen folgen von selbst.
    *  → Fehlertext oder null. */
+  /** V9.99.146 status-festhalten-1.0: die laufende Woche festhalten, wie sie gezeigt wird – VOR dem Speichern des neuen Status (danach rechnet der Kontext schon mit ihm, und vergangene Tage bekamen
+   *  nachträglich andere Einheiten: am Montag war frei, nach «Krank» am Dienstag stand dort eine Ausfahrt). → Fehlertext oder null */
+  M.wocheFesthalten = async function () {
+    if (!bereit()) return "Seite noch nicht bereit";
+    if (M.imEntwurf()) return null;
+    const moH = montag(heute()), EH = P().planEintrag(moH); if (!(heute() > moH) || (EH && EH.ganz)) return null;
+    return aendern(moH, { art: "festhalten" });
+  };
   M.statusNeu = async function () {
     if (!bereit()) return "Seite noch nicht bereit";
     if (M.imEntwurf()) return null;
@@ -585,8 +594,12 @@
   M.bericht = () => BERICHT;
   M.berichtWeg = () => { BERICHT = null; neuZeichnen(); };
   /** ↶ Rückgängig aus dem Bericht: Woche UND Verfügbarkeit wie vor der Änderung (die Seite trägt dabei nichts Neues ein). */
-  M.rueckgaengig = async function () {
-    const B = BERICHT; if (!B || !B.undo || !bereit() || M.imEntwurf()) return "Nichts zum Zurücknehmen";
+  /** V9.99.146 coach-ganz-1.0: den letzten Bericht samt Stand der Woche danach merken – M.rueckgaengig(gemerkt) nimmt ihn später zurück, solange die Woche seither gleich geblieben ist. */
+  const eText = (mo) => JSON.stringify(P().planEintrag(mo) || null);
+  M.berichtMerken = (mo) => (BERICHT && BERICHT.undo && BERICHT.mo === mo ? { B: BERICHT, nach: eText(mo) } : null);
+  M.rueckgaengig = async function (gemerkt) {
+    if (gemerkt && (!gemerkt.B || eText(gemerkt.B.mo) !== gemerkt.nach)) return "Die Woche wurde seither geändert";
+    const B = gemerkt ? gemerkt.B : BERICHT; if (!B || !B.undo || !bereit() || M.imEntwurf()) return "Nichts zum Zurücknehmen";
     // nur, solange die Daten seither nicht eingespielt wurden (sonst wären vergangene Tage schon fest – die Prüfung im Nacht-Update lehnte es ab)
     if (C.D !== B.undo.daten) return "Zurücknehmen geht nicht mehr – die Daten wurden inzwischen neu geladen.";
     const I = UI().Inbox; if (!I || !I.data) return "Speicher auf diesem Gerät nicht verfügbar";
@@ -645,6 +658,18 @@
     f.info = (mehr) => { const r = lauf(mehr); if (r.fehler) return null; const v = r.eintrag.verteilung || {};
       return { fehlt: v.fehlt ? v.fehlt.min : 0, dritte: (v.dritte || []).slice(), zusammen: (v.zusammen || []).slice() }; };
     return f;
+  };
+  /** V9.99.146 frage-echt-1.0: dieselbe Probe mit der ganzen Rechnung der Seite (auch der Vorschlag der Woche ändert sich mit der Zeit, z. B. welcher Tag die lange Ausfahrt trägt) → fehlende Minuten danach. Gespeichert wird nichts. */
+  M.probeEcht = function (mo, mehr) {
+    const I = UI().Inbox; if (!bereit() || !I || !I.data) return null;
+    const alt = I.data.verfuegbarkeit, K0 = kontext(mo), jetzt = new Date().toISOString();
+    const neu = Object.keys(mehr || {}).map((d) => { const v = K0 && K0.verf ? K0.verf(d) : null; return V66().vfEintrag({ date: d }, { min: mehr[d], sport: v && Array.isArray(v.sport) ? v.sport : null }, jetzt); }), ids = new Set(neu.map((e) => e.id));
+    try {
+      I.data.verfuegbarkeit = (Array.isArray(alt) ? alt : []).filter((e) => e && !ids.has(e.id)).concat(neu);
+      const K = kontext(mo); if (!K) return null;
+      const r = V66().aendern(P().planEintrag(mo), { art: "umplanen" }, aendernCtx(K, mo, null));
+      return r.fehler ? null : r.eintrag.verteilung && r.eintrag.verteilung.fehlt ? r.eintrag.verteilung.fehlt.min : 0;
+    } catch (e) { console.error(e); return null; } finally { if (alt === undefined) delete I.data.verfuegbarkeit; else I.data.verfuegbarkeit = alt; }
   };
   /** «Ja»: die Zeit der gewählten Tage wie am Regler gesetzt (von Hand), umplanen, Bericht «… – auf deine Bestätigung»; ↶ nimmt beides zurück. */
   M.frageJa = async function (mo, vorschlag) {
@@ -1907,7 +1932,7 @@
     box.querySelectorAll("[data-kwtag]").forEach((b) => (b.onclick = () => window.APP && window.APP.tagBlatt && window.APP.tagBlatt(b.dataset.kwtag)));
     box.querySelectorAll("[data-mpe]").forEach((b) => { const ds = b.closest(".kw-tag").querySelector("[data-kwtag]").dataset.kwtag; b.onclick = () => M.einheit(ds, b.dataset.mpe, { zurueck: () => { V59().schliessen(); if (neu) neu(); } }); });
     const a = box.querySelector("[data-kwakt]"); if (a) a.onclick = () => M.wocheAktionen(mo, null);
-    const eh = box.querySelector("[data-kwerh]"); if (eh) eh.onclick = async () => { eh.disabled = true; const f = await window.V74UI.erholungBeenden(mo); if (f) { eh.disabled = false; eh.textContent = f; } };   // erholung-zurueck-1.0
+    const eh = box.querySelector("[data-kwerh]"); if (eh) eh.onclick = async () => { eh.disabled = true; const f = await window.V74UI.erholungBeenden(mo, eh.dataset.kwerh === "nach"); if (f) { eh.disabled = false; eh.textContent = f; } };   // erholung-zurueck-1.0
   };
 
   /* ---------- Plan: Wochenblatt (wochenblatt-1.0) ---------- */

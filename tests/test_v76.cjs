@@ -162,7 +162,7 @@ test("kraft-plan-1.1 Regel 1: fester Tag vor der harten Einheit – sie zieht be
   const sp = doHart.sport, verf = (d) => (V66.wtNr(d) === 4 ? { min: null, sport: [sp] } : { min: null, sport: ["schwimm", "lauf", "rad"].filter((x) => x !== sp) });
   const r2 = V66.wocheVerteilt(w, verf, {});
   assert.ok(!r2.tage[3].einheiten.some(hartLand));
-  assert.ok(r2.tage[3].einheiten.some((e) => e.sport === sp && e.art === "locker"), "locker statt hart");
+  assert.equal(r2.tage[3].einheiten.filter((e) => e.sport === sp).length, 1, "locker statt hart – und seit V9.99.146 (doppel-land-1.0) in die lange Ausfahrt eingebaut, die denselben Tag braucht: nie zwei Radfahrten am Tag, wenn eine lang ist");
   assert.ok(r2.hinweise.some((h) => /locker statt hart/.test(h)));
   // die Ampel holt keine Schlüsseleinheit am Tag nach dem Krafttraining nach
   const a = V74.woche(r, (d) => (d === r.tage[1].date ? { status: "vorsichtig", ampel: "vorsichtig", gruende: ["erfunden"] } : null));

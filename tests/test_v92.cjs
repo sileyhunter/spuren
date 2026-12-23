@@ -26,7 +26,7 @@ const txt = (x) => JSON.stringify(x);
 test("Versionen W1", () => {
   assert.equal(V66.VERSIONS.umplanen, "umplanen-1.2"); assert.equal(V66.VERSIONS.grenzen, "grenzen-1.1"); assert.equal(V66.VERSIONS.anpassenGrenzen, "anpassen-grenzen-1.0");   // V9.27
   assert.equal(V66.VERSIONS.eigenplan, "eigenplan-1.3"); assert.equal(V66.VERSIONS.verfuegbarkeit, "verfuegbarkeit-1.3");
-  assert.deepEqual(V92.VERSIONS, { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0", wunsch: "wochenwunsch-1.0" });
+  assert.deepEqual(V92.VERSIONS, { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0", echt: "frage-echt-1.0", wunsch: "wochenwunsch-1.0" });
 });
 
 test("Abnahme 1: Dienstag Zeit 0 → seine Einheiten stehen an anderen Tagen, Wochenlast gleich; ein Vorschlags-Ruhetag nimmt Last auf", async () => {
@@ -290,13 +290,15 @@ test("Abnahme 14: Frage – Di–Fr je 1 h, Sa 2 h, So 1 h 30: fehlende Zeit und
   const L = V92.vorschlaege(D.kand, D.fehlt.min, U.probe(W3));
   assert.ok(L.length >= 1, "mindestens ein Vorschlag");
   for (const v of L) { assert.ok(v.plus <= D.fehlt.min, `kein Vorschlag grösser als das Fehlende (${v.plus} ≤ ${D.fehlt.min})`); for (const t of v.tage) assert.ok(T.slice(1).includes(t.date)); }
-  const ja = L.find((v) => v.art === "tag") || L[0];
+  // V9.99.146 frage-echt-1.0: was danach wirklich noch fehlt, rechnet die Seite mit der ganzen Rechnung nach (der Vorschlag der Woche ändert sich mit der Zeit)
+  for (const v of L) v.rest = U.probeEcht(W3, V92.mehrVon(v)); assert.ok(L.some((v) => v.rest < D.fehlt.min), "mindestens einer hilft"); L.sort((a, b) => a.rest - b.rest);
+  const ja = L[0];
   assert.match(V92.vorschlagText(ja), /^(Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)( und (Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag))? (auf (?:\d+h(?: \d+m)?|\d+m(?: \d+s)?|\d+s) \(\+ |je \+ )/);
   const vfVor = txt(sim.plan(sa).K.verf(ja.tage[0].date)), wocheVor = zeig(sim, W3);
   assert.equal(await U.frageJa(W3, ja), null); sim.S.neu();
   const v1 = sim.plan(sa).K.verf(ja.tage[0].date);
   assert.equal(v1.min, ja.tage[0].min); assert.equal(v1.quelle, "tag", "Zustand «von Hand gesetzt»");
-  assert.ok(!E(sim, W3).verteilung.fehlt, "nichts fehlt mehr");
+  assert.equal((E(sim, W3).verteilung.fehlt || { min: 0 }).min, ja.rest, "es fehlt genau, was die Probe sagte"); assert.ok(ja.rest < D.fehlt.min);
   assert.ok(U.bericht().zeilen[0].includes("auf deine Bestätigung"));
   assert.equal(await U.rueckgaengig(), null); sim.S.neu();
   assert.equal(txt(sim.plan(sa).K.verf(ja.tage[0].date)), vfVor, "↶: Zeit wie vorher"); assert.equal(zeig(sim, W3), wocheVor, "↶: Woche wie vorher");

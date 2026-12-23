@@ -129,6 +129,7 @@ test("Dialog «Die Woche geht nicht auf» (Simulator): Vorschlag mit 3. Einheit 
   const D = U.frageDaten(W3); assert.ok(D && D.fehlt.min > 0);
   // Planer zur Probe ersetzt: Samstag löst eine 3. Einheit aus, Sonntag nichts (die Rechnung selbst deckt der Test oben ab)
   U.probe = () => Object.assign(() => 0, { info: (m) => ({ fehlt: 0, dritte: m[sa] != null ? [{ date: sa, n: 3 }] : [], zusammen: [] }) });
+  U.probeEcht = null;                                                      // V9.99.146 frage-echt-1.0 prüft hier nicht mit (eigener Test in test_monate)
   const box = { innerHTML: "", isConnected: true, querySelectorAll: () => [], querySelector: () => null };
   const el = () => ({ onclick: null, textContent: "", hidden: false, disabled: false });
   sim.win.V59.blatt = () => ({ querySelector: (s) => (s === "[data-fzwahl]" ? box : el()), querySelectorAll: () => [] });

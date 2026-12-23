@@ -15,7 +15,7 @@
   if (root) root.V62 = V62;
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const V62 = { VERSIONS: { testplan: "testplan-1.0", abgleich: "testabgleich-1.0", regelbruch: "testkalender-regelbruch-1.0" } };
+  const V62 = { VERSIONS: { testplan: "testplan-1.0", abgleich: "testabgleich-1.0", regelbruch: "testkalender-regelbruch-1.0", bleibt: "test-bleibt-1.0" } };
   const T = (iso) => Date.parse(iso + "T12:00:00Z");
   const add = (iso, n) => new Date(T(iso) + n * 864e5).toISOString().slice(0, 10);
   const tage = (a, b) => Math.round((T(b) - T(a)) / 864e5);
@@ -83,6 +83,16 @@
    *  erledigt {css: [Datum], rad: [{date, ausbelastet, fertig}], lauf: [{date, ausbelastet, fertig}], check: [Datum]},
    *  fest (Testkalender: {date, kind, sport?}), planned (Garmin-Kalender), sperren [{von, bis, grund}].
    *  Ergebnis: {vorschlaege: [{date, kind, sport, note, status: "vorschlag", regel}], konflikte: [{date, kind, text, vorschlag}], regel}. */
+  /** test-bleibt-1.0: gemachte Tests mit dem Stand vom Stichtag ab (der Montag): was diese Woche gemacht wurde, zählt für den Plan vom Montag noch nicht – sonst rückte nach dem Samstags-Test der nächste Test auf den Donnerstag davor. */
+  V62.erledigtVor = (E, ab) => { if (!ab) return E; const o = {}; for (const k of Object.keys(E || {})) o[k] = (E[k] || []).filter((x) => (x && x.date ? x.date : x) < ab); return o; };
+  /** test-bleibt-1.0 (V9.99.146): Tests für die Planung der laufenden Woche. Dazu gehören auch die, die am Montag für einen Tag bis heute vorgeschlagen waren – gemacht oder verpasst. Sonst änderte sich nach dem
+   *  Testtag rückwirkend der Plan (am Mittwoch stand beim Dienstag der Schwimmkurs statt des CSS-Tests). o = { heute, tests (mit Status), montagsPlan() → Vorschläge mit dem Stand vom Montag, status(Liste) → mit Status }. */
+  V62.testsDerWoche = function (o) {
+    const h = o.heute, mo = montagVon(h), alle = o.tests || []; if (h === mo && !alle.some((t) => t.done)) return alle;
+    const SP = (t) => `${t.kind}:${t.sport || ""}`, da = new Set(alle.filter((t) => t.date >= mo && t.date <= add(mo, 6)).map(SP));
+    const alt = (o.montagsPlan() || []).filter((t) => t && t.date >= mo && t.date <= h && !da.has(SP(t)));
+    return alt.length ? alle.concat(o.status(alt)).sort((a, b) => a.date.localeCompare(b.date)) : alle;
+  };
   V62.testplan = function (ctx) {
     const R = V62.REGEL, heute = ctx.heute, bis = ctx.bis || add(heute, 7 * 30);
     const wochen = (ctx.wochen || []).slice().sort((a, b) => a.woche.localeCompare(b.woche));
@@ -94,11 +104,12 @@
     const SP = Array.isArray(ctx.sportarten) && ctx.sportarten.length ? ctx.sportarten : ["schwimm", "rad", "lauf"];
 
     /* ----- Stufentests Rad und Lauf: Samstag einer Erholungswoche ----- */
-    const erh = wochen.filter((w) => w.erholung).map((w) => add(w.woche, 5)).filter((d) => d >= add(heute, R.stufen.frueh_t) && d <= bis);
+    const erh = wochen.filter((w) => w.erholung).map((w) => add(w.woche, 5)).filter((d) => (d >= add(heute, R.stufen.frueh_t) || (d >= heute && d <= add(montagVon(heute), 6) && d >= add(montagVon(heute), R.stufen.frueh_t))) && d <= bis);      // test-bleibt-1.0 (V9.99.146): ein Test dieser Woche fällt am Tag davor nicht mehr aus dem Plan (vorher verschwand der Samstags-Test am Freitag, und die Woche wurde neu gebaut)
     const okStufe = (d) => !sperre(d, ctx.sperren) && !rennenNah(d, ctx.rennen, R.stufen.vor_rennen_t, R.stufen.nach_rennen_t) && phase(d) !== "Taper";
     const belegt = new Set();
     // Audit V6.4 B5: eingetragene Stufentests der anderen Sportart sperren ihre Woche (nie Rad und Laufen in derselben Woche)
-    const festWochen = (sp) => new Set(fest.filter((f) => f.kind === "stufentest" && festSport(f).includes(sp)).map((f) => montagVon(f.date)));
+    // test-bleibt-1.0 (V9.99.146): auch ein schon gemachter Test der anderen Sportart belegt seine Woche – sonst stand am Abend nach dem Rad-Stufentest noch in derselben Woche der Lauf-Stufentest
+    const festWochen = (sp) => new Set(fest.filter((f) => f.kind === "stufentest" && festSport(f).includes(sp)).map((f) => f.date).concat(((ctx.erledigt || {})[sp] || []).filter((x) => x && x.date && x.date <= heute).map((x) => x.date)).map(montagVon));
     const andereWoche = { rad: festWochen("lauf"), lauf: festWochen("rad") };
     for (const sport of ["rad", "lauf"].filter((x) => SP.includes(x))) {
       const done = ((ctx.erledigt || {})[sport] || []).filter((x) => x && x.date && x.date <= heute).sort((a, b) => a.date.localeCompare(b.date));
@@ -246,7 +257,9 @@
       if (im && im.date !== t.date) aus.plan = im.date;
       // V9.99.25 krank-rueckkehr-1.0: eine automatische Sperre (krank oder gerade zurück, mit «text») gilt wie ein Widerspruch zu den Tageseinstellungen; Abwesenheiten von Hand bleiben wie bisher
       const as = sperre(t.date, ctx.sperren);
-      aus.kollision = V62.testGrund(t, t.date, verf) || (as && as.auto && as.text ? as.text : null);
+      // V9.99.146 test-nach-gross-1.0: ein eingetragener Stufentest in den 7 Tagen nach einem riesigen Tag (Everesting) – nur der Hinweis und ein Ersatztermin, verschoben wird nichts ohne Ja
+      const gr = t.kind === "stufentest" ? (ctx.rennen || []).find((r) => r && r.gross && r.date < t.date && tage(r.date, t.date) <= R.stufen.nach_rennen_t) : null;
+      aus.kollision = V62.testGrund(t, t.date, verf) || (as && as.auto && as.text ? as.text : null) || (gr ? `nur ${tage(gr.date, t.date)} ${tage(gr.date, t.date) === 1 ? "Tag" : "Tage"} nach deinem sehr grossen Tag – müde Beine ergeben zu tiefe Werte` : null);
       if (aus.kollision) aus.ersatz = aus.plan && !V62.testGrund(t, aus.plan, verf) && !sperre(aus.plan, ctx.sperren) ? aus.plan : ersatzNah(t, t.date);
       return aus;
     });

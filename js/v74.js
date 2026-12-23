@@ -236,8 +236,9 @@
       if (t.einheiten.some((x) => x.art === "draussen")) return -1;
       if ((H.sport === "rad" || H.sport === "lauf") && ((vor && vor.einheiten.some(V66.draussenBindet)) || (nach && nach.einheiten.some(V66.draussenVortag)))) return -1;
       for (const k of [i - 1, i, i + 1]) { if (mitRes(k).some((x) => hartAmTag(x) && stoert(x, H))) return -1; }
-      const j = t.einheiten.findIndex((x) => x.sport === H.sport && x.id === LOCKER[x.sport] && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
+      const j = t.einheiten.findIndex((x) => x.sport === H.sport && (x.id === LOCKER[x.sport] || (V66.grundForm && V66.grundForm(x.id))) && !x.gesperrt && x.quelle !== "bibliothek" && !x.ampel);
       if (j < 0) return -1;
+      if (land(H) && t.einheiten.some((x) => x.art === "lang" && land(x))) return -1;                 // V9.99.146 hart-nicht-neben-lang-1.0: nie auf den Tag des langen Laufs oder der langen Ausfahrt
       const v = o.verf ? o.verf(t.date) : null;
       if (v) {
         if (Array.isArray(v.sport) && !v.sport.includes(H.sport)) return -1;

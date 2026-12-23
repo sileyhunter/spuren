@@ -258,6 +258,7 @@
     const krankVon = art === "aktiv" && jetzt.ab && jetzt.ab < heute() && (jetzt.art === "krank" || ((jetzt.art === "verletzt" || jetzt.art === "pause") && tageAb >= K.pause_mittel_ab))
       ? { krank: Object.assign({ von: jetzt.ab, bis: V64().addDays(heute(), -1) }, jetzt.art === "krank" ? null : { grund: jetzt.art }) } : null;
     const felder = art === "aktiv" ? Object.assign({ art }, krankVon) : Object.assign({ art, ab: jetzt.art !== "aktiv" && jetzt.ab ? jetzt.ab : heute() }, art === "verletzt" && sport && sport.length ? { sport } : null);
+    if (U66() && U66().wocheFesthalten) { const fh = await U66().wocheFesthalten(); if (fh) return fh; }      // status-festhalten-1.0: vergangene Tage bleiben, wie sie gezeigt wurden
     let f = await sichern("pe-status", felder, true);
     if (!f && U66() && U66().statusNeu) f = await U66().statusNeu();
     if (f) return f;

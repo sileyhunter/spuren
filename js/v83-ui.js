@@ -219,12 +219,16 @@
     let r = null; try { r = await U66().heuteNachfuehren(h); } catch (e) { console.error(e); r = { fehler: "Ging nicht" }; }
     U.garmin[id] = r ? (r.fehler ? `Garmin: Auftrag konnte nicht angelegt werden (${r.fehler}) – in der Einheit «An Garmin senden».` : "Garmin: wird mit dem nächsten Update ersetzt (:15).") : null;
   }
+  const VOR = new Map();                                                      // angenommene Vorschläge dieser Sitzung: Woche davor (V66UI.berichtMerken)
   U.annehmen = async function (id, o) {
     if (!bereit()) return "Seite noch nicht bereit";
     const p = finde(id); if (!p) return "Vorschlag nicht mehr aktuell";
     const opt = p.optionen[o || 0]; if (!opt) return "Option nicht gefunden";
-    const f = await anwenden(opt.aktionen); if (f) return f;
-    const g = await sichern(V83().eintrag(p, { status: "angenommen", option: o || 0, jetzt: new Date().toISOString() }));
+    // V9.99.146 coach-ganz-1.0: zuerst prüfen, ob sich der Entscheid speichern lässt – vorher änderte sich der Plan, und erst danach kam die Fehlermeldung
+    const E = V83().eintrag(p, { status: "angenommen", option: o || 0, jetzt: new Date().toISOString() }), f0 = V83().eintragPruefen(E); if (f0) return f0;
+    const wo = new Set((opt.aktionen || []).map((a) => V64().montag(a.date))), f = await anwenden(opt.aktionen); if (f) return f;
+    if (wo.size === 1 && U66().berichtMerken) VOR.set(id, U66().berichtMerken([...wo][0]));             // für «Rückgängig»: die ganze Woche, wie sie vorher stand
+    const g = await sichern(E);
     if (!g) await garminHeute(id, opt.aktionen);
     neuZeichnen();
     return g;
@@ -241,7 +245,10 @@
     if (!bereit()) return "Seite noch nicht bereit";
     const e = U.entscheide().get(id); if (!e || e.status !== "angenommen") return "nichts zurückzuholen";
     if ((e.rueck || []).some((a) => a.date < heute() || (a.nach && a.nach < heute()))) return "Ein betroffener Tag ist schon vorbei – ändern im Tagesblatt.";
-    const f = await anwenden(e.rueck); if (f) return `Zurückholen ging nicht (${f}) – seither geändert? Ändern im Tagesblatt.`;
+    // V9.99.146 coach-ganz-1.0: hat sich seither nichts geändert, kommt die ganze Woche zurück, wie sie vorher stand (vorher: nur die eine Einheit, und das Umplanen danach mischte die übrigen Tage neu)
+    const m = VOR.get(id); let ganz = false;
+    if (m) { try { ganz = !(await U66().rueckgaengig(m)); } catch (x) { console.error(x); } VOR.delete(id); }
+    const f = ganz ? null : await anwenden(e.rueck); if (f) return `Zurückholen ging nicht (${f}) – seither geändert? Ändern im Tagesblatt.`;
     const g = await sichern(Object.assign({}, e, { status: "zurueck", am: new Date().toISOString() }));
     if (!g) await garminHeute(id, e.rueck);
     neuZeichnen();

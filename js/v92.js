@@ -16,7 +16,7 @@
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V92 = { VERSIONS: { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0", wunsch: "wochenwunsch-1.0" } };
+  const V92 = { VERSIONS: { umplanen: "umplanen-1.2", woche: "woche-einstellen-1.0", fehlt: "fehlt-zeit-1.0", echt: "frage-echt-1.0", wunsch: "wochenwunsch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const TAG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const KURZ = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];

@@ -1167,6 +1167,8 @@
         if (!["rad", "lauf", "schwimm"].includes(e.sport) || e.id === "schwimm_kurs" || e.art === "test") return e;
         if (e.schluessel || e.art === "schluessel_s") return V64.einheit(e.sport + "_locker", o(e.sport === "schwimm" ? e.dauer : Math.max(30, Math.min(e.dauer, e.sport === "rad" ? 60 : 40))));
         if (e.art === "lang") return V64.einheit(e.sport + "_locker", o(Math.min(e.dauer, e.sport === "rad" ? 90 : 45)));
+        // V9.99.146: «nichts Langes» gilt auch für lockere Einheiten (bei viel Wochenzeit stand am zweiten Tag nach zehn Tagen Pause eine Grundlage von 2 h)
+        if (e.sport !== "schwimm" && e.dauer > (e.sport === "rad" ? 90 : 45)) return V64.einheit(e.sport + "_locker", o(e.sport === "rad" ? 90 : 45));
         return e;
       });
     }
@@ -1181,6 +1183,8 @@
     // erholung-ist-1.0: die Vorwoche war tatsächlich schon leicht – die geplante Erholungswoche entfällt
     if (c.leicht && !c.erholung) hinweise.push(`Die geplante Erholungswoche entfällt: die Vorwoche hatte mit ${ZEIT.std(c.leicht.ist)} statt ${ZEIT.std(c.leicht.soll)} schon leichten Umfang. Diese Woche mit etwas weniger Umfang wieder aufbauen`);
     // nach-grosser-woche-1.0 (V9.99.145): eine sehr grosse Vorwoche hebt die Fitness – der Umfang steigt deswegen erst in der Woche danach
+    // erholung-nachholen-1.0 (V9.99.146): die geplante Erholungswoche war keine – die Erholung kommt eine Woche später
+    if (c.erholungNach) hinweise.push(`Letzte Woche war als Erholung geplant, hatte aber ${c.erholungNach.tl} TL (sonst Ø ${c.erholungNach.schnitt}): die Erholung kommt darum in dieser Woche nach`);
     if (c.nachGrosserWoche) hinweise.push(`Letzte Woche war mit ${c.nachGrosserWoche.tl} TL deutlich grösser als sonst (Ø ${c.nachGrosserWoche.schnitt}): der Umfang steigt diese Woche noch nicht, zuerst verarbeiten`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit
@@ -1214,12 +1218,13 @@
         // V9.99.86 erholung-test-1.0 (Plan-Qualität, Befund 13.12.2026, Punkt 3; Silas: «trainingstechnisch gebe ich mich in deine Hände»): ein Rad- oder Lauf-Stufentest geht bis zur Ausbelastung. In einer
         // Erholungswoche ersetzt er darum auch die lange Einheit seiner Sportart am Tag danach (der Test ist der grosse Reiz dieser Sportart in der Woche); sonst stand am Tag nach dem Lauf-Test der Lange
         // Lauf und – vom Testtag verdrängt – die Lange Ausfahrt am selben Sonntag (bis 4 h 10 an einem Tag in einer Erholungswoche). Die lange Einheit der anderen Sportart bleibt (eigene Festlegung).
-        if (erh && t.kind === "stufentest" && (sport === "rad" || sport === "lauf")) {
+        // V9.99.146 test-nach-leichter-woche-1.0: dasselbe, wenn die Erholungswoche nur entfällt, weil die Vorwoche schon leicht war (Umfang höchstens 10 % mehr als dort; mit Test und langem Lauf waren es 20 %)
+        if ((erh || c.leicht) && t.kind === "stufentest" && (sport === "rad" || sport === "lauf")) {
           const nach = tage[tage.indexOf(tg) + 1], li = nach ? nach.einheiten.findIndex((e) => e.sport === sport && e.art === "lang") : -1;
           if (li >= 0) {
             const l = nach.einheiten[li]; nach.einheiten.splice(li, 1); if (!nach.einheiten.length) nach.ruhetag = true;
             testPlus -= l.dauer; neu.ersetztLang = { titel: l.titel, dauer: l.dauer, tag: nach.wt };
-            hinweise.push(`${l.titel} am ${nach.wt} entfällt: ${neu.titel} am ${tg.wt} ersetzt sie in der Erholungswoche (am Tag nach einem Test bis zur Ausbelastung nicht noch lang ${sport === "lauf" ? "laufen" : "fahren"})`);
+            hinweise.push(`${l.titel} am ${nach.wt} entfällt: ${neu.titel} am ${tg.wt} ersetzt sie ${erh ? "in der Erholungswoche" : "in dieser Woche, der Umfang steigt nur langsam wieder"} (am Tag nach einem Test bis zur Ausbelastung nicht noch lang ${sport === "lauf" ? "laufen" : "fahren"})`);
           }
         }
         if (t.kind === "stufentest") for (const x of tage) {                     // ausgeruht zum Stufentest: Schlüsseleinheit derselben Sportart in den 3 Tagen davor locker
@@ -1251,7 +1256,7 @@
     return { v: V64.VERSIONS.woche, woche, modell, modellName: M.name, phase, erholung: erh, taper, stunden: H, tage, minuten, zonen: z, tid, pruefung, hinweise,
       intensitaet: I, gekappt, aufteilung: { schwimm: A.schwimm, rad: A.rad, lauf: A.lauf },
       sportart: SA || "triathlon", harte: isNum(c.harte) ? c.harte : null,
-      regel: SA ? `${V64.VERSIONS.sportart}: nur ${SA === "rad" ? "Rad" : "Laufen"} – Mo frei · Di Schlüssel · Do zweite Schlüsseleinheit ab ${String(V64.EINZEL[SA].zweiter_h).replace(".", ",")} h · ${V64.EINZEL[SA].lang_tag} lang · übrige Tage locker (${V64.EINZEL[SA].n(H)} Einheiten bei ${String(H).replace(".", ",")} h)` : `${V64.VERSIONS.woche}: Mo frei · Di Laufen (Schlüssel) und Kurs · Mi Rad locker · Do Rad (Schlüssel) und Schwimmen · Fr Laufen locker · Sa lang Rad · So lang Laufen; ${c.aufteilung ? `Stunden je Sportart von deiner Basis zur Spitze (basis-1.1, steigerung-1.0, Planeinstellungen), diese Woche Schwimmen ${Math.round(A.schwimm * 100)} %, Rad ${Math.round(A.rad * 100)} %, Laufen ${Math.round(A.lauf * 100)} %; Ziel ` : ""}${V64.VERSIONS.aufteilung}: Schwimmen 20 %, Rad 50 %, Laufen 30 % (eigene Festlegung)` };
+      erholungNach: !!c.erholungNach, regel: SA ? `${V64.VERSIONS.sportart}: nur ${SA === "rad" ? "Rad" : "Laufen"} – Mo frei · Di Schlüssel · Do zweite Schlüsseleinheit ab ${String(V64.EINZEL[SA].zweiter_h).replace(".", ",")} h · ${V64.EINZEL[SA].lang_tag} lang · übrige Tage locker (${V64.EINZEL[SA].n(H)} Einheiten bei ${String(H).replace(".", ",")} h)` : `${V64.VERSIONS.woche}: Mo frei · Di Laufen (Schlüssel) und Kurs · Mi Rad locker · Do Rad (Schlüssel) und Schwimmen · Fr Laufen locker · Sa lang Rad · So lang Laufen; ${c.aufteilung ? `Stunden je Sportart von deiner Basis zur Spitze (basis-1.1, steigerung-1.0, Planeinstellungen), diese Woche Schwimmen ${Math.round(A.schwimm * 100)} %, Rad ${Math.round(A.rad * 100)} %, Laufen ${Math.round(A.lauf * 100)} %; Ziel ` : ""}${V64.VERSIONS.aufteilung}: Schwimmen 20 %, Rad 50 %, Laufen 30 % (eigene Festlegung)` };
   };
 
   /* ---------------- Intensitätsverteilung (tid-1.0) ---------------- */
@@ -1390,7 +1395,7 @@
   V64.stand = function (mo, heute, tests, lokal) {
     const vorbei = mo < montag(heute), bis = add(mo, 6);
     return { vorbei, heute: vorbei ? add(mo, -1) : heute,
-      tests: (tests || []).filter((t) => t && t.date >= mo && t.date <= bis).map((t) => (vorbei && t.done ? Object.assign({}, t, { done: false, erledigt: true }) : t)),
+      tests: (tests || []).filter((t) => t && t.date >= mo && t.date <= bis).map((t) => (t.done && (vorbei || t.date <= heute) ? Object.assign({}, t, { done: false, erledigt: true }) : t)),      // test-bleibt-1.0 (V9.99.146): auch in der laufenden Woche steht ein gemachter Test weiter an seinem Tag
       lokal: vorbei && !(lokal && lokal.geaendert && String(lokal.geaendert).slice(0, 10) < mo) ? {} : lokal || {} };
   };
 

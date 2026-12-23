@@ -27,18 +27,20 @@ function seite(D, heute) {
       return (pmcMemo[key] = win.FK.pmc(byDay, C.D.activities[0].date, isoLokal(C.today)));
     },
     pmcHeute: () => win.FK.pmcMorgen(C.pmc(), isoLokal(C.today)),
-    tests() {
-      if (testsMemo) return testsMemo;
+    tests() { return testsMemo || (testsMemo = win.V59L.testsMitStatus([...(C.D.tests || []), ...C.testVorschlaege()], C.D.lactate, C.D.css_tests || []).sort((a, b) => a.date.localeCompare(b.date))); },
+    // test-bleibt-1.0 (wie index.html testsPlan): auch die Tests, die am Montag für einen Tag bis heute vorgesehen waren
+    testsPlan() { const h = isoLokal(C.today); return win.V62.testsDerWoche ? win.V62.testsDerWoche({ heute: h, tests: C.tests(), montagsPlan: () => C.testVorschlaege(win.V64.montag(h)), status: (L) => win.V59L.testsMitStatus(L, C.D.lactate, C.D.css_tests || []) }) : C.tests(); },
+    testVorschlaege(ab) {
       let vor = [];
       try {
-        const h = isoLokal(C.today), rennen = win.V6.rennenPrio(C.races()), S = win.AN.saison(h, rennen);
+        const h = ab || isoLokal(C.today), rennen = win.V6.rennenPrio(C.races()), S = win.AN.saison(h, rennen);
         if (S) {
           const lac = C.D.lactate || [], stufen = (sp) => lac.filter((l) => l.kind === "stufentest" && (l.sport || "rad") === sp).map((l) => ({ date: l.date, ausbelastet: l.ausbelastet }));
-          vor = win.V62.testplan({ heute: h, bis: S.haupt.date, wochen: S.wochen, rennen, fest: C.D.tests || [], planned: C.D.planned || [], sperren: [],
-            erledigt: { css: (C.D.css_tests || []).filter((c) => !c.geschaetzt).map((c) => c.datum).filter(Boolean), rad: stufen("rad"), lauf: stufen("lauf"), check: lac.filter((l) => l.kind === "check").map((l) => l.date) } }).vorschlaege;
+          vor = win.V62.testplan({ heute: h, bis: S.haupt.date, wochen: S.wochen, rennen: rennen.concat(win.V66.riesigeTage ? win.V66.riesigeTage(C.D.activities, win.V62.addDays(h, -8), isoLokal(C.today)) : []), fest: C.D.tests || [], planned: C.D.planned || [], sperren: [],
+            erledigt: win.V62.erledigtVor({ css: (C.D.css_tests || []).filter((c) => !c.geschaetzt).map((c) => c.datum).filter(Boolean), rad: stufen("rad"), lauf: stufen("lauf"), check: lac.filter((l) => l.kind === "check").map((l) => l.date) }, ab) }).vorschlaege;
         }
       } catch (e) { vor = []; }
-      return (testsMemo = win.V59L.testsMitStatus([...(C.D.tests || []), ...vor], C.D.lactate, C.D.css_tests || []).sort((a, b) => a.date.localeCompare(b.date)));
+      return vor;
     },
   };
   const Inbox = {

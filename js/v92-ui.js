@@ -255,12 +255,14 @@
       let L = [];
       try {
         const pr = M().probe(mo); L = V92().vorschlaege(D.kand, F.min, pr);
+        // V9.99.146 frage-echt-1.0: jeder Vorschlag mit der ganzen Rechnung nachgeprüft – was danach noch fehlt, steht dabei; was nichts bringt, fällt weg
+        if (M().probeEcht) L = L.map((v) => Object.assign(v, { rest: M().probeEcht(mo, V92().mehrVon(v)) })).filter((v) => v.rest == null || v.rest < F.min).sort((a, b) => (a.rest || 0) - (b.rest || 0));
         // V9.11 tagesregel-1.0: was ein Vorschlag sonst auslöst (3. Einheit an einem Tag, zusammengelegtes Schwimmen) – Vorschläge ohne so etwas zuerst
         if (pr.info) { const basis = pr.info({}); L.forEach((v) => { try { v.hinweise = V92().hinweise(pr.info(V92().mehrVon(v)), basis); } catch (e) { v.hinweise = []; } });
           L.sort((a, b) => (a.hinweise.length ? 1 : 0) - (b.hinweise.length ? 1 : 0)); }
       } catch (e) { console.error(e); L = []; }
       const box = ov.querySelector("[data-fzwahl]"); if (!box || !box.isConnected) return;
-      box.innerHTML = L.length ? L.map((v, i) => `<li><button type="button" class="mp-zeile" data-fzja="${i}"><span class="mp-vt"><b>Ja: ${esc(V92().vorschlagText(v))}</b><small>${v.art === "tag" ? "Dieser Tag allein reicht" : "Auf zwei Tage verteilt"} – danach fehlt nichts mehr.${v.hinweise && v.hinweise.length ? ` <b>Achtung:</b> ${esc(v.hinweise.join("; "))}.` : ""}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")
+      box.innerHTML = L.length ? L.map((v, i) => `<li><button type="button" class="mp-zeile" data-fzja="${i}"><span class="mp-vt"><b>Ja: ${esc(V92().vorschlagText(v))}</b><small>${v.rest > 0 ? `${v.art === "tag" ? "Hilft" : "Auf zwei Tage verteilt"} – danach fehlen noch ${esc(window.ZEIT.min(v.rest))} statt ${esc(window.ZEIT.min(F.min))}.` : `${v.art === "tag" ? "Dieser Tag allein reicht" : "Auf zwei Tage verteilt"} – danach fehlt nichts mehr.`}${v.hinweise && v.hinweise.length ? ` <b>Achtung:</b> ${esc(v.hinweise.join("; "))}.` : ""}</small></span>${W.icon("weiter", 18)}</button></li>`).join("")
         : `<li><p class="hint">Kein Tag kann das allein oder zu zweit aufnehmen (Zeit, Sportart oder gesperrt). Stell die Zeiten in «Woche einstellen» ein.</p>
            <button type="button" class="btn" data-fzwoche>${W.icon("kalender", 16)} Woche einstellen</button></li>`;
       box.querySelectorAll("[data-fzja]").forEach((b) => (b.onclick = async () => {

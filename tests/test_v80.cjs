@@ -116,7 +116,7 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
     assert.ok(sportMin(vorher) > 45, "vorher mehr als 45 min geplant");
     const sa = sim.log.get(tag(W3, 5));
     assert.ok(sportMin(sa.einheiten) <= 45, kurz(sa.einheiten));
-    assert.ok(E && E.verteilung && E.verteilung.meldungen.some((m) => /verschoben|gekürzt|weggelassen/.test(m)), JSON.stringify(E && E.verteilung));
+    assert.ok(E && E.verteilung && E.verteilung.meldungen.some((m) => /verschoben|gekürzt|weggelassen|statt/.test(m)), JSON.stringify(E && E.verteilung));      // V9.99.146: «Langer Lauf» als «Lauf locker» 45m statt 1h 30m
     // V9.92.0 zeit-intensitaet-1.1: verglichen wird mit derselben Woche vor der Änderung (die Vorwoche liegt je nach Zeit-Deckel einige Minuten tiefer)
     assert.ok(sim.wochenMinuten(W3) <= wocheVorher + 5, `keine zusätzlichen Minuten in der Woche (${wocheVorher} → ${sim.wochenMinuten(W3)})`);
   });
@@ -135,7 +135,7 @@ test("B · Spontan 45 statt 120 Minuten Zeit", async (t) => {
     let soVorher = null, langVorher = null;
     // V9.5 zeit-intensitaet-1.0: am Sonntag darf Zeit als Ziel eine zusätzliche lockere Einheit setzen (Rad lag nach dem kurzen Samstag zurück) – das Übrige bleibt
     // V9.92.0 zeit-intensitaet-1.1: mit dem Zeit-Deckel steht eine lockere Einheit vorher kürzer da und darf nach dem knappen Samstag wieder wachsen – darum Sportart und Titel
-    const kern = (L) => (L || []).filter((e) => !e.zusatz).map((e) => `${e.sport}:${e.titel}`).join(" | ");
+    const kern = (L) => (L || []).filter((e) => !e.zusatz).map((e) => `${e.sport}:${e.titel}`).sort().join(" | ");
     await sim.tage(W3, 7, {
       vorher: async (x) => { if (x !== sa) return; soVorher = kern(sim.plan(soD).einheiten); langVorher = sim.plan(soD).einheiten.find((e) => e.art === "lang" && e.sport === "lauf").dauer; assert.equal(await sim.verfuegbarkeit({ date: sa }, { min: 45, sport: null }), null); },
       coach: (d, V) => (d === sa ? V.filter((p) => p.anlass === "zeit" && p.date === sa).map((p) => p.id) : []),
@@ -396,8 +396,9 @@ test("H · Seite ohne neue Garmin-Daten", async (t) => {
     assert.ok(B.rad.fitness > roh.rad.fitness, `${B.rad.fitness} > ${roh.rad.fitness}`);
     assert.deepEqual(sim.win.V75UI.basisDaten(nW).luecke, B.luecke, "die Seite rechnet mit dem Datenstand");
     // nicht weniger, weil Daten fehlen: höchstens so viel tiefer wie das Training nach dem letzten Datentag an Fitness gebracht hätte
-    assert.ok(sim.wochenMinuten(nW) >= 0.9 * kontrolle.wochenMinuten(nW),   // V9.21.0: 0,9 statt 0,95 – FatMax am Mittwoch zählt etwas mehr Last, die Wochenstufen springen in 5-min-Schritten
-       `nächste Woche ${sim.wochenMinuten(nW)} gegen ${kontrolle.wochenMinuten(nW)} min`);
+    // V9.21.0: 0,9 statt 0,95 – FatMax am Mittwoch zählt etwas mehr Last. V9.99.146 test-bleibt-1.0: verglichen wird das Wochenziel statt der Minuten – der Stufentest am Samstag bleibt jetzt stehen (vorher
+    // fiel er am Freitag aus dem Plan und wurde zur langen Ausfahrt, die den Unterschied zudeckte)
+    const zielH = (s) => s.S.kontext(nW).w.stunden; assert.ok(zielH(sim) >= 0.9 * zielH(kontrolle), `nächste Woche Ziel ${zielH(sim)} gegen ${zielH(kontrolle)} h`);
   });
   await t.test("H3 Heute zeigt den eingeschränkten Datenstand durchgängig (Empfehlung, Ampel, Form)", { todo: "V8.6 Coach-Dashboard" }, () => {
     assert.ok(sim.win.V86 && typeof sim.win.V86.datenstand === "function", "Datenstand auf Heute (V8.6) fehlt");

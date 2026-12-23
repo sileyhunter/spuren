@@ -250,12 +250,14 @@
   }
   /** Zeile in der Wochenkarte des Kalenders, mit dem Weg zurück (nur solange noch Tage kommen). */
   M.erholungZeile = function (mo, K) {
-    if (!bereit() || !K || !K.w || !K.w.erholung_ab) return "";
+    if (!bereit() || !K || !K.w || !(K.w.erholung_ab || K.w.erholungNach)) return "";
     const offen = V64().addDays(mo, 6) >= heute();
+    // erholung-nachholen-1.0 (V9.99.146): derselbe Weg zurück für die nachgeholte Erholungswoche
+    if (!K.w.erholung_ab) return `<div class="kw-erh"><span>Erholungswoche, weil die letzte trotz Erholung gross war</span>${offen ? `<button type="button" class="btn klein" data-kwerh="nach">Trotzdem normal planen</button>` : ""}</div>`;
     return `<div class="kw-erh"><span>Erholungswoche seit ${esc(seitWort(heute(), K.w.erholung_ab))}, wegen deiner Ampel</span>${offen ? `<button type="button" class="btn klein" data-kwerh>Wieder normal planen</button>` : ""}</div>`;
   };
   /** Der einzige Weg zurück (Karte und Kalender): Rest der Woche neu planen, danach die Ergebnisliste mit «Verwerfen». → Fehlertext oder null */
-  M.erholungBeenden = (mo) => (bereit() && U66() && U66().planen ? U66().planen(mo, { aktionen: [{ art: "erholung_weg" }], zeigen: true }) : Promise.resolve("Seite noch nicht bereit"));
+  M.erholungBeenden = (mo, nach) => (bereit() && U66() && U66().planen ? U66().planen(mo, { aktionen: [Object.assign({ art: "erholung_weg" }, nach ? { nach: true } : null)], zeigen: true }) : Promise.resolve("Seite noch nicht bereit"));
 
   /* ---------- grosser-tag-1.0 (V9.99.143): nach einem sehr grossen Tag fragen, ob die nächsten Tage locker werden sollen ---------- */
   /** Der letzte sehr grosse Tag, dessen lockere Tage noch laufen (V66.grosserTag); weit = so viele Tage zurück auch dann, wenn sie schon vorbei sind (für den Coach in derselben Woche). */

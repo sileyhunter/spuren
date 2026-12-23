@@ -72,7 +72,8 @@ test("eine Schlüsseleinheit kommt nie als dritte dazu und entfällt nicht: sie 
   const ids = alleE(E).flat().map((x) => x.split("/")[0]);
   assert.ok(ids.includes("rad_lang"), "die Lange Ausfahrt bleibt in der Woche: " + JSON.stringify(alleE(E)));
   for (let i = 0; i < 7; i++) assert.ok(zahlTag(E, i) <= 2, `Tag ${i}: ${tag(E, i)}`);
-  assert.ok(E.verteilung.meldungen.some((m) => /entfällt: «Lange Ausfahrt» hatte sonst keinen Platz – höchstens 2 Einheiten am Tag/.test(m)), E.verteilung.meldungen.join(" | "));
+  // V9.99.146 doppel-land-1.0: am Tag mit einer Grundlage derselben Sportart wird diese eingebaut statt daneben gestellt – beides nennt die Meldung
+  assert.ok(E.verteilung.meldungen.some((m) => /entfällt: «Lange Ausfahrt» hatte sonst keinen Platz – höchstens 2 Einheiten am Tag|in «Lange Ausfahrt» eingebaut/.test(m)), E.verteilung.meldungen.join(" | "));
   // eine harte und eine lange Einheit verdrängen sich nicht gegenseitig weg: die lockeren gehen zuerst
   assert.ok(ids.includes("rad_vo2_4x5") && ids.includes("lauf_lang"), "die Schlüsseleinheiten bleiben");
 });

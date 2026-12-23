@@ -4880,7 +4880,7 @@ function isoWeek(dt) { const d = new Date(dt); d.setHours(0, 0, 0, 0); d.setDate
 function v5Start() {
   if (!window.V5UI) return;
   V5_READY = V5UI.init({ D, chart, css, fmt, esc, dateCH, dLabel, pd, iso, today, SPORTS, IS_DEMO, hrsOf, effS, shareOrDownload, ACT_BY_ID, charts, mmss, hmm, ringSVG, weights,
-    planRoute: () => (window.RTUI ? window.RTUI.planRoute() : null), pmcHeute: () => FK.pmcMorgen(pmc(), iso(today)), pmc: () => pmc(), races: () => alleRennen(), rennenBasis: () => (D.config?.races || RACES), tests: () => testsWithStatus() }).then(() => { if (window.V59) V59.init(V5UI.C); }).catch((e) => console.error(e));
+    planRoute: () => (window.RTUI ? window.RTUI.planRoute() : null), pmcHeute: () => FK.pmcMorgen(pmc(), iso(today)), pmc: () => pmc(), races: () => alleRennen(), rennenBasis: () => (D.config?.races || RACES), tests: () => testsWithStatus(), testsPlan: () => testsPlan() }).then(() => { if (window.V59) V59.init(V5UI.C); }).catch((e) => console.error(e));
 }
 const charts = {};
 if (window.Chart) {
@@ -5745,7 +5745,7 @@ const KIND = { stufentest: "Stufentest", check: "Laktat-Check", css: "CSS-Test" 
 const testName = (t) => KIND[t.kind] + (t.kind === "stufentest" && t.sport ? ({ lauf: " Laufen", rad: " Rad", beide: " Rad und Laufen" }[t.sport] || "") : "");
 const cssTests = () => (window.V5UI && V5UI.C && V5UI.merged ? V5UI.merged("css_tests", "css") : (D.css_tests || []));   // Daten + Gerät
 /* V6.2 testplan-1.0: Tests nach festen Regeln vorgeschlagen (js/v62.js); eingetragene Termine gehen vor, Abwesenheiten in den Notizen («tp-sperren») */
-let TP_CACHE = null, TP_KEY = null;
+let TP_CACHE = null, TP_KEY = null, TP_MO = null;
 function tpNotizen() { return Object.assign({}, D.notizen || {}, (window.V5UI && V5UI.Inbox && V5UI.Inbox.data && V5UI.Inbox.data.notizen) || {}); }
 function tpSperren() { try { const v = tpNotizen()["tp-sperren"]; const L = typeof v === "string" ? JSON.parse(v) : v; return Array.isArray(L) ? L.filter((x) => x && x.von && x.bis) : []; } catch (e) { return []; } }
 /** V9.99.25 krank-rueckkehr-1.0: automatische Sperre für Tests – solange du krank bist und nach der Krankheit (V75.krankPlan); nicht von Hand angelegt, nicht entfernbar. */
@@ -5759,34 +5759,42 @@ function tpKrankSperre() {
   } catch (e) { console.error(e); return []; }
 }
 const tpSperrenAlle = () => tpSperren().concat(tpKrankSperre());
-function testplanSeite() {
+function testplanSeite(ab) {                       // ab = anderer Stichtag (test-bleibt-1.0: der Montag der laufenden Woche), sonst heute
   const kKey = JSON.stringify(tpKrankSperre());                                // V9.99.25: ändert sich Krank/Aktiv, wird neu gerechnet
-  if (TP_CACHE && TP_KEY === kKey) return TP_CACHE;
+  if (TP_KEY !== kKey) { TP_CACHE = null; TP_MO = null; }
+  if (ab ? TP_MO && TP_MO.ab === ab : TP_CACHE) return ab ? TP_MO.R : TP_CACHE;
   TP_KEY = kKey;
   const leer = { vorschlaege: [], konflikte: [] };
   if (!window.V62 || !window.AN || !window.V6) return leer;
   try {
-    const heute = iso(today), rennen = V6.rennenPrio(alleRennen()), S = AN.saison(heute, rennen);
+    const heute = ab || iso(today), rennen = V6.rennenPrio(alleRennen()), S = AN.saison(heute, rennen);
     if (!S) return leer;
     const lac = D.lactate || [], st = (D.schwellen && D.schwellen.tests) || [];
     const stufen = (sp) => [...lac.filter((l) => l.kind === "stufentest" && (l.sport || "rad") === sp).map((l) => ({ date: l.date, ausbelastet: l.ausbelastet })),
       ...st.filter((t) => (t.sport || "rad") === sp && t.datum).map((t) => ({ date: t.datum, ausbelastet: t.ausbelastet, fertig: V62.testFertig(t) }))];      // V9.99.124 testrhythmus-1.0
     const SP75 = window.V75 && window.V75UI && V75UI.einstellungen ? V75.sportenVon(V75UI.einstellungen().sportart) : null;   // V8.4.1 sportart-1.0
-    TP_CACHE = V62.testplan({ heute, bis: S.haupt.date, wochen: S.wochen, rennen, fest: D.tests || [], planned: D.planned || [], sperren: tpSperrenAlle(), sportarten: SP75,
-      erledigt: { css: cssTests().filter((c) => !c.geschaetzt).map((c) => c.datum).filter(Boolean), rad: stufen("rad"), lauf: stufen("lauf"),
-        check: [...lac.filter((l) => l.kind === "check").map((l) => l.date), ...(D.laktat_vorschau || []).filter((p) => p.art === "check").map((p) => p.datum)].filter(Boolean) } });
+    const riesig = window.V66 && V66.riesigeTage ? V66.riesigeTage(D.activities, V62.addDays(heute, -8), iso(today)) : [];      // V9.99.146 test-nach-gross-1.0
+    const R = V62.testplan({ heute, bis: S.haupt.date, wochen: S.wochen, rennen: rennen.concat(riesig), fest: D.tests || [], planned: D.planned || [], sperren: tpSperrenAlle(), sportarten: SP75,
+      erledigt: V62.erledigtVor({ css: cssTests().filter((c) => !c.geschaetzt).map((c) => c.datum).filter(Boolean), rad: stufen("rad"), lauf: stufen("lauf"),
+        check: [...lac.filter((l) => l.kind === "check").map((l) => l.date), ...(D.laktat_vorschau || []).filter((p) => p.art === "check").map((p) => p.datum)].filter(Boolean) }, ab) });
+    if (ab) TP_MO = { ab, R }; else TP_CACHE = R;
+    return R;
   } catch (e) { console.error(e); return leer; }
-  return TP_CACHE;
 }
 function testsWithStatus() {                  // Laktat-Tests über D.lactate, CSS-Tests über eingetragene CSS-Tests (V59L, ±4 Tage); dazu Vorschläge (V6.2)
   return V59L.testsMitStatus([...(D.tests || []), ...testplanSeite().vorschlaege], D.lactate, cssTests()).sort((a, b) => a.date.localeCompare(b.date));
+}
+/** test-bleibt-1.0 (V9.99.146): Tests für die Planung – dazu die, die diese Woche bis heute vorgesehen waren (V62.testsDerWoche). */
+function testsPlan() {
+  const tests = testsWithStatus(); if (!window.V62 || !V62.testsDerWoche || !window.V64) return tests;
+  try { return V62.testsDerWoche({ heute: iso(today), tests, montagsPlan: () => testplanSeite(V64.montag(iso(today))).vorschlaege, status: (L) => V59L.testsMitStatus(L, D.lactate, cssTests()) }); } catch (e) { console.error(e); return tests; }
 }
 /** V9.30.0 testabgleich-1.0: Testkalender gegen Tageseinstellungen (V64UI.verfuegbarkeit) und Wochenplan (Mein Plan); liefert je Test V62.abgleich. */
 function testAbgleich(tests) {
   if (!window.V62 || !V62.abgleich) return [];
   try {
     const planTests = (mo) => (window.V7UI && V7UI.meinPlanWoche ? V7UI.meinPlanWoche(mo) : []).filter((x) => x && x.e && x.e.test).map((x) => ({ date: x.date, kind: x.e.test, sport: x.sport }));
-    return V62.abgleich(tests, { heute: iso(today), verf: window.V64UI && V64UI.verfuegbarkeit ? V64UI.verfuegbarkeit() : null, sperren: tpSperrenAlle(), rennen: window.V6 ? V6.rennenPrio(alleRennen()) : [], planTests });
+    return V62.abgleich(tests, { heute: iso(today), verf: window.V64UI && V64UI.verfuegbarkeit ? V64UI.verfuegbarkeit() : null, sperren: tpSperrenAlle(), rennen: (window.V6 ? V6.rennenPrio(alleRennen()) : []).concat(window.V66 && V66.riesigeTage ? V66.riesigeTage(D.activities, V62.addDays(iso(today), -8), iso(today)) : []), planTests });
   } catch (e) { console.error(e); return []; }
 }
 function drawTests() {                         // Testkalender (seit V6.0.2 unter Plan); V9.99.39 plan-unter-1.0: Zeilen mit Status-Chip, Grund im Blatt dahinter (js/plan-unter.js)
@@ -5814,7 +5822,7 @@ function tpExtra() {
     ${tpKrankSperre().map((x) => `<p class="verdict warn">Kein Test: ${esc(x.text)}.</p>`).join("")}
     ${PU.zeilen([{ titel: "Abwesenheiten – keine Tests", sub: sp.length ? `${sp.length} eingetragen` : "noch keine eingetragen", attr: "data-tpa" },
       { titel: "Regeln des Testplans", sub: "Abstände, Wochentage, Sperrzeiten", attr: "data-tpr" }], pf)}`;
-  const sichern = async (L) => { I.data.notizen = Object.assign({}, I.data.notizen, { "tp-sperren": L.length ? JSON.stringify(L) : null }); await I.save(); TP_CACHE = null; drawTests(); abwBlatt(); };
+  const sichern = async (L) => { I.data.notizen = Object.assign({}, I.data.notizen, { "tp-sperren": L.length ? JSON.stringify(L) : null }); await I.save(); TP_CACHE = null; TP_MO = null; drawTests(); abwBlatt(); };
   function abwBlatt() {
     const sp2 = tpSperren();
     const ov = V59.blatt("test-abwesenheit", `${PU.titel("Abwesenheiten", "keine Tests in dieser Zeit")}

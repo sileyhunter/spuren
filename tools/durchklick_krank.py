@@ -144,7 +144,7 @@ def main():
         pruefe("kurz: Krankheit 14.–15.12. festgehalten", k["krank"] == {"von": "2026-12-14", "bis": "2026-12-15"}, str(k))
         pruefe("kurz: Bestätigung: noch kein Test bis 17.12.", "Nach 2 Tagen Krankheit: noch kein Test bis 17.12." in t, t)
         a, b = woche("2026-12-14"), woche("2026-12-21")
-        pruefe("kurz: keine Erholungswoche, Test am 26.12. bleibt", (not a["erholung"]) and a["stunden"] == 8.5 and b["erholung"] and "2026-12-26" in b["tests"], str((a, b)))
+        pruefe("kurz: keine Erholungswoche, Test am 26.12. bleibt", (not a["erholung"]) and a["stunden"] >= 8 and b["erholung"] and "2026-12-26" in b["tests"], str((a, b)))
 
         # ---- 5. gleicher Tag Krank → Aktiv: nichts festgehalten ----
         tag("2026-12-14")

@@ -56,7 +56,7 @@
       try { const S2 = AN().saison(mo, rennen()); if (S2) S = S2; } catch (e) { console.error(e); }
     }
     // Audit V6.4 B7: vergangene Wochen mit dem Stand vom Montag (V64.stand)
-    const st = V.stand(mo, h, C.tests ? C.tests() : [], window.V56 && window.V56.saisonLokal ? window.V56.saisonLokal(C) : {});
+    const st = V.stand(mo, h, C.testsPlan ? C.testsPlan() : C.tests ? C.tests() : [], window.V56 && window.V56.saisonLokal ? window.V56.saisonLokal(C) : {});
     // V7.5 Planeinstellungen (js/v75.js): Stunden je Sportart von deiner Basis zur Spitze (basis-1.1, steigerung-1.0). Vergangene Wochen mit den
     // Einstellungen, die vor ihrem Montag gespeichert waren (wie V64.stand); Start und eigene Basis-Fitness gelten ab der Woche nach dem Speichern
     // (startBis), die Basis-Fitness mit dem Stand vom Montag der laufenden bzw. der vergangenen Woche (V75.basisDaten).
@@ -139,7 +139,17 @@
         if (isNum(hv) && hv < stunden) { nachGrosserWoche = G; stunden = hv; }
       } catch (e) { console.error(e); }
     }
-    if (erholung && ausSaison && !vorbei && !lagerW && !krankW && !nachR && R && ri >= 0 && V.addDays(mo, -1) < h
+    // V9.99.146 erholung-nachholen-1.0 (Szenario Everesting und Rapha 500 in der Erholungswoche): war die Vorwoche als Erholung geplant, tatsächlich aber deutlich grösser als deine üblichen Wochen, fehlt die Erholung –
+    // sie kommt in dieser Woche nach (Gegenstück zu erholung-ist-1.0). Vorher folgte gleich die volle Aufbauwoche mit 4h 30m langer Ausfahrt. «Trotzdem normal planen» im Kalender nimmt es zurück (erholung_aus).
+    let erholungNach = null; const eigenE = !vorbei ? planEintrag(mo) : null;
+    if (!vorbei && !erholung && mo === V.montag(h) && !lagerW && !krankW && !nachR && R && ri >= 0 && P75.grosseVorwoche && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !(eigenE && eigenE.erholung_aus)
+        && !rennen().some((r) => r && r.prio !== "C" && r.date >= V.addDays(mo, -7) && r.date <= V.addDays(mo, 6))) {
+      let erhVor = false;
+      if (ri > 0) erhVor = !!(R[ri - 1] && R[ri - 1].erholung); else if (offset === 0) { try { const Kv = kontext(-1); erhVor = !!(Kv && Kv.w && Kv.w.erholung); } catch (e) { console.error(e); } }
+      const G = erhVor ? P75.grosseVorwoche(C.D.activities, mo) : null;
+      if (G) { erholungNach = G; erholung = true; nachGrosserWoche = null; stunden = Math.max(1, Math.round(stunden * 0.65 * 2) / 2); }
+    }
+    if (erholung && !erholungNach && ausSaison && !vorbei && !lagerW && !krankW && !nachR && R && ri >= 0 && V.addDays(mo, -1) < h
         && !(phase === "Taper" || String(phase).startsWith("B-Rennen")) && !rennen().some((r) => r && r.date >= V.addDays(mo, -7) && r.date <= V.addDays(mo, 6))) {
       // Die Vorwoche: in der Saison, solange sie dort steht (ri > 0), sonst – für die laufende Woche, mit der die Saison beginnt – so, wie sie nachgerechnet gewesen wäre (kontext(offset − 1)).
       let vor = null;
@@ -243,21 +253,26 @@
     const AK = !vorbei && window.V77 ? window.V77.liste(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
     // V9.99.132 verfuegbarkeit-draussen-1.0: an Tagen «nur Skitour, Langlauf …» plant die Seite das Training selbst (V77.ausVerfuegbarkeit); von dir Geplantes geht vor. AUTO = was sie geplant hat (letzte Rechnung)
     const AKweg = AK && window.V77.entfernte ? window.V77.entfernte(C.D.plan_aktivitaeten || [], ((UI() && UI().Inbox && UI().Inbox.data) || {}).aktivitaet || []) : null;
+    // V9.99.146 tour-gesperrter-tag-1.0: ein gesperrter Tag nimmt keine neue Tour an – dann zählt sie auch für den Rest der Woche nicht (vorher blieb am gesperrten Donnerstag das Rad-Tempo, am Samstag entfiel aber
+    // die lange Ausfahrt, als wäre die Tour gemacht). Stand die Tour schon da, als du gesperrt hast, zählt sie wie bisher.
+    const GT = AK ? (() => { try { const e = planEintrag(mo), t = (e && e.tage) || {}; return new Set(Object.keys(t).filter((d) => t[d] && t[d].gesperrt && !(t[d].einheiten || []).some((s) => s && window.V66.VF_DRAUSSEN.includes(s.vorlage)))); } catch (e) { return new Set(); } })() : new Set();
+    const verfA = verf && GT.size ? (d) => { const v = verf(d); return GT.has(d) && window.V66.vfDraussen(v) ? Object.assign({}, v, { draussen: undefined }) : v; } : verf;
     const mitAktA = (w, o) => {
       if (!AK) return { w, auto: [], akts: [] };
       if (o && o.laufKurz) w = window.V77.laufKuerzen(w, o.laufKurz, ctxE);                // lang-am-tag-1.0
       if (o && o.langAuf) w = window.V77.tauschen(w, o.langAuf);
       if (o && o.laufAuf) w = window.V77.tauschen(w, o.laufAuf);
       if (o && o.tausch) w = window.V77.tauschen(w, o.tausch);
-      const R = verf && window.V77.ausVerfuegbarkeit ? window.V77.ausVerfuegbarkeit(w, verf, AK, Object.assign({ weg: AKweg }, o || {})) : { akts: AK, auto: [], hinweise: [] };
+      const R = verfA && window.V77.ausVerfuegbarkeit ? window.V77.ausVerfuegbarkeit(w, verfA, AK, Object.assign({ weg: AKweg }, o || {})) : { akts: AK, auto: [], hinweise: [] };
       const x = R.akts.size ? window.V77.einplanen(w, R.akts, { ctxE }) : w;
+      for (const d of GT) { const v = d >= mo && d <= V.addDays(mo, 6) && d >= h ? window.V66.vfDraussen(verf ? verf(d) : null) : null; if (v) R.hinweise = R.hinweise.concat([`${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(d + "T12:00:00Z").getUTCDay()]} ist gesperrt: die Aktivität draussen ist nicht eingeplant – zuerst den Tag entsperren`]); }
       return { w: R.hinweise.length ? Object.assign({}, x, { hinweise: (x.hinweise || []).concat(R.hinweise) }) : x, auto: R.auto, akts: [...R.akts.values()].filter((a) => a.date >= mo && a.date <= V.addDays(mo, 6)) };
     };
     const mitAkt = (w) => mitAktA(w).w;
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
     const halten = V.laufHalten ? V.laufHalten(laeufe, mo, h) : null;                        // lauf-halten-1.0
-    const W0 = V.woche({ laufKm: halten ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
+    const W0 = V.woche({ laufKm: halten ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, erholungNach, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte, autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;

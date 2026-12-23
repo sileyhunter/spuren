@@ -120,7 +120,7 @@ test("Testkalender: automatische Krank-Sperre zählt als Kollision, bleibt aber 
   assert.match(i, /function tpKrankSperre\(\)/);
   assert.match(i, /const tpSperrenAlle = \(\) => tpSperren\(\)\.concat\(tpKrankSperre\(\)\)/);
   assert.equal((i.match(/sperren: tpSperrenAlle\(\)/g) || []).length, 2, "testplan und Abgleich");
-  assert.match(i, /TP_KEY === kKey/, "Cache wird bei Wechsel Krank/Aktiv neu gerechnet");
+  assert.match(i, /TP_KEY !== kKey\) \{ TP_CACHE = null; TP_MO = null; \}/, "Cache wird bei Wechsel Krank/Aktiv neu gerechnet");
   assert.ok(!/tp-sperren"[^;]*tpKrankSperre/.test(i), "Auto-Sperre wird nie in die Notiz tp-sperren geschrieben");
   assert.match(h, /krankPlan\(E, day\)/, "Home: kein «Test heute/morgen» in der Sperre");
 });
