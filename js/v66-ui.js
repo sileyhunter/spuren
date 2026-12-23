@@ -69,7 +69,7 @@
   const zwiftFuer = (e, ds) => {
     const cfg = zwiftCfg();
     if (cfg.auto === false || !(cfg.key && +cfg.ftp > 0) || !zwiftTauglich(e)) return null;
-    const r = V66().zwiftEintrag(e, ds, skalen(), { ftp: +cfg.ftp });
+    const r = V66().zwiftEintrag(e, ds, skalen(), { ftp: +cfg.ftp, ext: zwiftExt(e, ds) });
     return r && r.eintrag ? { eintrag: r.eintrag, fassung: r.fassung } : null;
   };
   let BIB_C = null, BIB_L = null;                                    // V9.39.0 enduco-vorlagen-1.0: Einträge der Bibliothek, einmal je Stand
@@ -127,6 +127,7 @@
     if (!Array.isArray(I.data.garmin_senden)) I.data.garmin_senden = [];
     const U = x.t.rennen ? [] : uids ? x.t.einheiten.filter((e) => uids.has(e.uid)) : x.t.einheiten;
     await I.upsert("garmin_senden", V66().garminAuftrag(ds, U, skalen(), modus, new Date().toISOString(), Object.assign(swOpt(ds, x.K), ampelOpt(ds, x.K), uids ? { teil: true } : {})));
+    try { await zwiftNach(ds); } catch (e) { console.warn(e); }               // zwift-ersetzt-1.0: Garmin und Zwift bekommen dieselbe Fassung
     neuZeichnen();
     return null;
   }
@@ -1160,17 +1161,38 @@
   const zwiftMerken = (L) => {
     try {
       const g = zwiftGesendet(), jetzt = new Date().toISOString();
-      L.forEach((x) => { g[x.r.eintrag.external_id] = { ds: x.ds, fassung: x.r.fassung, t: jetzt }; });
+      L.forEach((x) => { g[x.r.eintrag.external_id] = { ds: x.ds, fassung: x.r.fassung, t: jetzt, uid: x.e.uid }; });
       const neu = {}; Object.keys(g).sort((a, b) => String(g[b].t).localeCompare(String(g[a].t))).slice(0, 60).forEach((k) => (neu[k] = g[k]));
       localStorage.setItem(ZW_SENT, JSON.stringify(neu));
     } catch (e) { /* nur eine Erinnerung; fehlt sie, steht nichts als «gesendet» */ }
   };
+  /* V9.99.148 zwift-ersetzt-1.0 (Silas 23.12.2026: in Garmin standen 3 Serien, in Zwift fuhr er 2): Bekommt ein Tag eine andere Rad-Einheit mit neuer Kennung, blieb die alte bei Intervals.icu liegen und stand in Zwift
+     unter fast gleichem Namen daneben. Neu übernimmt die neue Einheit den Eintrag der alten (gleiche external_id = ersetzt), gelöscht wird dort nie etwas. */
+  /** Was bei Intervals.icu liegt: Vermerke dieses Geräts und des Nacht-Updates (plan_zwift), je external_id der jüngste → { ds, uid, fassung, t }. */
+  const zwiftNotizen = () => {
+    const out = {}, zeit = (x) => Date.parse((x && x.t) || "") || 0, g = zwiftGesendet();
+    for (const x of (C && C.D && C.D.plan_zwift) || []) if (x && x.external_id) out[x.external_id] = { ds: x.date, fassung: x.fassung, t: x.gesendet };
+    for (const k of Object.keys(g)) if (g[k] && (!out[k] || zeit(g[k]) >= zeit(out[k]))) out[k] = g[k]; else if (g[k] && g[k].uid) out[k].uid = g[k].uid;
+    return out;
+  };
+  /** external_id für eine Einheit: ihre eigene; ist sie neu und liegt für denselben Tag noch der Eintrag einer Einheit dort, die es im Plan nicht mehr gibt, dann dessen. */
+  function zwiftExt(e, ds) {
+    const eigen = "in-" + (e.uid || ds);
+    try {
+      const N = zwiftNotizen(), K = Object.keys(N), hat = (u) => K.find((k) => N[k].uid === u) || (N["in-" + u] && !N["in-" + u].uid ? "in-" + u : null);
+      const mein = hat(e.uid); if (mein) return mein;
+      const da = K.filter((k) => N[k].ds === ds); if (!da.length) return eigen;
+      const lebt = new Set(); for (const n of [-7, 0, 7]) { const k = kontext(add(montag(ds), n)); if (k) for (const t of k.w.tage) for (const y of t.einheiten) lebt.add(y.uid); }
+      const frei = da.filter((k) => !lebt.has(N[k].uid || k.slice(3))).sort(), x = tagVon(ds), neu = (x ? zwiftListe(x.t) : []).map((y) => y.uid).filter((u) => !hat(u));
+      return frei[neu.indexOf(e.uid)] || (N[eigen] ? eigen + "-" + ds : eigen);
+    } catch (err) { console.warn(err); return eigen; }
+  }
   /** Geht diese Einheit nach Zwift? Rad, nicht aus der Bibliothek (Enduco), nicht ohne Garmin-Grundlage. */
   const zwiftTauglich = (e) => !!(e && e.sport === "rad" && e.art !== "bibliothek" && e.quelle !== "bibliothek" && !V66().garminGrund(e));
   const zwiftListe = (t) => (t && !t.rennen ? t.einheiten.filter(zwiftTauglich) : []);
   const zwiftEintraege = (ds, liste) => {
     const cfg = zwiftCfg();
-    return liste.map((e) => ({ e, ds, r: V66().zwiftEintrag(e, ds, skalen(), { ftp: +cfg.ftp }) }));
+    return liste.map((e) => ({ e, ds, r: V66().zwiftEintrag(e, ds, skalen(), { ftp: +cfg.ftp, ext: zwiftExt(e, ds) }) }));
   };
   const zwiftStand = (x) => {
     if (!x.r.eintrag) return null;
@@ -1263,6 +1285,19 @@
     }
     return n;
   };
+  /** zwift-ersetzt-1.0: Nach jeder Änderung am Plan bekommt Zwift die neue Fassung. Vorher ging sie erst beim nächsten Laden der Seite hinaus: Dauer geändert, «Heute senden» getippt – Garmin hatte 3 Serien, Zwift noch 2. */
+  let ZW_BALD = 0;
+  document.addEventListener("meinplan", () => { if (!zwiftCfg().key) return; clearTimeout(ZW_BALD); ZW_BALD = setTimeout(() => { Promise.resolve(M.zwiftAuto()).catch((e) => console.warn(e)); }, M.ZWIFT_WARTEN_MS); });
+  M.ZWIFT_WARTEN_MS = 1500;
+  /** Geht ein Tag neu an Garmin und liegt in Zwift schon eine ältere Fassung, bekommt Zwift die neue gleich mit – auch wenn «automatisch senden» aus ist (dann nur, was du schon einmal gesendet hast). */
+  async function zwiftNach(ds) {
+    const cfg = zwiftCfg(); if (!(cfg.key && +cfg.ftp > 0) || ds < heute() || (P().entwurf && P().entwurf.aktiv())) return 0;
+    const x = tagVon(ds); if (!x || x.t.rennen) return 0;
+    const L = zwiftEintraege(ds, zwiftListe(x.t)).filter((y) => { const s = y.r.eintrag ? zwiftStand(y) : null; return !!s && s.art === "geaendert"; });
+    if (!L.length) return 0;
+    const { rsp } = await zwiftPost(L, cfg); if (!rsp.ok) return 0;
+    zwiftMerken(L); return L.length;
+  }
   async function zwiftSenden(ds, liste, status, neu) {
     const cfg = zwiftCfg(), L = zwiftEintraege(ds, liste).filter((x) => x.r.eintrag);
     if (!L.length) return status("Keine Rad-Einheit mit Watt-Zielen.");

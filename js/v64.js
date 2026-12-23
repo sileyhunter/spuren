@@ -24,7 +24,7 @@
 })(typeof window !== "undefined" ? window : null, function (V62) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V64 = { VERSIONS: { laufHalten: "lauf-halten-1.0", trittfrequenz: "trittfrequenz-1.0", vo2lang: "vo2max-lang-1.0", schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
+  const V64 = { VERSIONS: { kurz: "kurze-intervalle-1.0", laufHalten: "lauf-halten-1.0", trittfrequenz: "trittfrequenz-1.0", vo2lang: "vo2max-lang-1.0", schwimmrotation: "schwimm-rotation-1.0", grundlage: "grundlage-rotation-1.0", aktivierungSportart: "aktivierung-sportart-1.0", halbdistanz: "halbdistanz-lang-1.1", erholungtest: "erholung-test-1.0", rhythmusohne: "rhythmus-ohne-rennen-1.0", vorlagen2: "vorlagen-enduco-2.0", kalorien: "kalorien-schaetzung-1.0", fatmaxwoche: "fatmax-woche-1.0", z1gang: "z1-gang-1.0", z1lauf: "z1-lauf-1.0", vorlagen: "vorlagen-enduco-1.0", modell: "modell-1.0", woche: "wochenplan-1.2", tid: "tid-1.0", aufteilung: "aufteilung-1.0", intensitaet: "intensitaet-1.1", aufbau: "aufbau-1.2", vergleich: "vergleich-1.4", abwechslung: "abwechslung-1.0", abc: "lauf-abc-1.0", sportart: "sportart-1.0", automatisch: "automatisch-1.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   /** V9.99.123 schwimmzonen-quelle-1.0: Tempo-Band der Zone i (0 = Z1 … 4 = Z5) aus der einen Quelle SW.cssZonen, «m:ss–m:ss»; null ohne gültigen CSS. */
   const swBand = (css_s, i) => { try { const S = typeof module === "object" && module.exports ? require("./schwimmen.js") : (typeof window !== "undefined" ? window.SW : null), Z = S && isNum(css_s) ? S.cssZonen(css_s) : null; return Z ? `${mmss(Z[i].bis)}–${mmss(Z[i].von)}` : null; } catch (e) { return null; } };
@@ -363,7 +363,7 @@
     lauf_vo2_3030: { sport: "lauf", titel: "VO2max 30/30", art: "schluessel", wissen: "intervalle", quellen: ["buchheit2013a"],
       zweck: "Kurze schnelle Stücke mit gleich langen Trabpausen: viel Zeit nahe der maximalen Sauerstoffaufnahme bei kleinerer Belastung je Stück.",
       serien: (o) => (o.kurz ? 1 : 2),
-      teile(o) { const n = this.serien(o); return mitAus([["z1", 5], ["z2", 10]].concat(wdh(n, wdh(12, [["vo2", 0.5], ["pause", 0.5]]), [["z1", 4]])), n === 2 ? 50 : 35); },
+      teile(o) { const n = this.serien(o); return mitAus([["z1", 5], ["z2", 10]].concat(wdh(n, wdh(12, [["vo2", 0.5], ["pause", 0.5]]), [["z1", 4]])), n === 2 ? 55 : 35); },      // V9.99.148: 55 statt 51 min – die Standarddauer 50 ergab nur eine Serie
       ablauf(o) { return ["15 min einlaufen", `${this.serien(o)} Serie${this.serien(o) > 1 ? "n" : ""} à 12 × 30 s schnell / 30 s Trab${this.serien(o) > 1 ? ", 4 min Trab zwischen den Serien" : ""}`, "schnell = etwa das Tempo, das du 6 min halten könntest", "auslaufen"]; } },
     /* V9.99.135 vo2max-lang-1.0: lange Intervalle; bei 2, 4 und 6 min erreichten Läufer ähnlich hohe Spitzen, als günstig gelten 3 bis 5 min (Seiler & Sjursen 2004) – darum 5 min, nicht länger */
     lauf_vo2_4x5: { sport: "lauf", titel: "VO2max 4 × 5 min", art: "schluessel", wissen: "intervalle", quellen: ["seiler2004", "buchheit2013a"],
@@ -692,6 +692,48 @@
     if (!isNum(von) || von <= 0) return null;
     return sport === "rad" ? W5(von * V64.Z5_OBEN) : sport === "lauf" ? Math.round(von / V64.Z5_OBEN) : null;
   };
+  /* ---------------- Kurze VO2max-Intervalle (kurze-intervalle-1.0, V9.99.148) ----------------
+     Silas 23.12.2026: «kurze Intervalle müssen höher angesetzt werden als lange». Alle VO2max-Abschnitte hatten dasselbe Ziel (Z5-Beginn bis 115 %); für 40 s mit 20 s Pause war das zu tief, der Puls kam nicht ins Z5.
+     Kurz = höchstens max_s Sekunden am Stück; die Grenze liegt zwischen den Vorlagen (höchstens 40 s) und den langen Formen (ab 3 min). Bereich als Anteil am Beginn von Z5 (Laufen: der Geschwindigkeit), Mitte 114,5 %
+     bzw. 112 %; lang bleibt 100–115 %, Mitte 107,5 %. pause_rad = Anteil an der Obergrenze von Z1 zwischen kurzen Intervallen (Serienpausen und Pausen langer Intervalle bleiben). Alle Zahlen sind eigene Festlegungen
+     aus Silas' Fahrten und Läufen, keine Studienvorgabe. Das Ziel hängt an der Dauer des Abschnitts, nicht an der Vorlage: wird ein Intervall länger, wechselt es von selbst. */
+  V64.KURZ = { max_s: 90, rad: [1.11, 1.18], lauf: [1.08, 1.16], pause_rad: 0.8, seit: "2026-12-24", serien_ab: 0.95 };
+  const AN_BLOCK = new Set(["z3", "z3o", "z4", "css", "renntempo"]);
+  /** Abschnitte [[Art, Minuten, …]] oder [{ key, s }] → je Abschnitt true, wenn er ein kurzes VO2max-Intervall ist oder die Pause direkt danach (Art «pause»). Ein kurzer Antritt, der ohne Pause an einen
+   *  Block anschliesst («Sweet Spot & VO2max»: 30 s nach 10 min knapp unter LT2), zählt nicht: Die Beine sind schon müde, und es kommt keine Zeit nahe der VO2max zusammen – er behält das Ziel der langen. */
+  V64.kurzMarken = function (teile) {
+    const L = (teile || []).map((t) => (Array.isArray(t) ? { k: t[0], s: isNum(t[1]) ? t[1] * 60 : 0 } : { k: t && t.key, s: t && isNum(t.s) ? t.s : 0 })), out = L.map(() => false);
+    for (let i = 0; i < L.length; i++) {
+      if (L[i].k !== "vo2") continue;
+      let j = i, s = 0; while (j < L.length && L[j].k === "vo2") s += L[j++].s;
+      if (s > 0 && s <= V64.KURZ.max_s + 0.5 && !(i && AN_BLOCK.has(L[i - 1].k))) { for (let q = i; q < j; q++) out[q] = true; if (j < L.length && L[j].k === "pause") out[j] = true; }
+      i = j - 1;
+    }
+    return out;
+  };
+  /** Zielbereich kurzer Intervalle → [unten, oben] (Rad Watt auf 5 W; Laufen Pace in s/km, langsam zuerst) oder null. z5 = Zone 5 des Profils; reicht sie so weit hinauf, dass ihre Mitte schon höher liegt, gilt ihre obere Hälfte. */
+  V64.kurzBereich = function (sport, z5) {
+    const F = V64.KURZ[sport]; if (!F || !z5 || !isNum(z5.von) || !(z5.von > 0)) return null;
+    const rad = sport === "rad", zu = isNum(z5.bis) && z5.bis > 0 ? (rad ? z5.bis / z5.von : z5.von / z5.bis) : 0;
+    const [a, b] = (1 + zu) / 2 >= (F[0] + F[1]) / 2 ? [(1 + zu) / 2, zu] : F;
+    return rad ? [W5(z5.von * a), W5(z5.von * b)] : [Math.round(z5.von / a), Math.round(z5.von / b)];
+  };
+  /** Watt in der Pause zwischen kurzen Rad-Intervallen (Ziel für Zwift, Text auf der Uhr) oder null. top = Obergrenze von Z1. */
+  V64.kurzPause = (top) => (isNum(top) && top > 0 ? V64.KURZ.pause_rad * top : null);
+  /** Plant die Woche kurze Rad-Intervalle noch mit 2 Serien? Ja, bis eine solche Einheit mit den höheren Werten gemacht ist (ab V64.KURZ.seit, mindestens 35 min) und, wenn die Uhr die Schritte kennt, der letzte Satz
+   *  mindestens 95 % der Leistung des ersten hatte (eigene Festlegung). Danach 3 Serien. mo = Montag der Woche: Es zählt nur, was davor war – sonst änderte sich die Einheit, sobald sie gefahren ist; Wochen vor der Umstellung bleiben. */
+  V64.kurzErst = function (acts, mo) {
+    if (mo && mo < V64.KURZ.seit) return false;
+    const L = (acts || []).filter((a) => a && a.sport === "rad" && String(a.date) >= V64.KURZ.seit && (!mo || String(a.date) < mo) && /(^|\D)(30\/15|40\/20)(\D|$)/.test(String(a.name || "")) && (a.mv || a.dur || 0) >= 2100).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (!L.length) return true;
+    const S = [[]]; let zuletzt = false;
+    for (const r of ((L[L.length - 1].wk || {}).schritte) || []) {                                   // Sätze: getrennt durch eine Pause ab 2 min
+      if (r.typ === "intervall" && isNum(r.w) && (r.ist_s || 0) <= V64.KURZ.max_s) { S[S.length - 1].push(r.w); zuletzt = true; }
+      else if (zuletzt && (r.ist_s || 0) >= 120) { S.push([]); zuletzt = false; }
+    }
+    const M = S.filter((x) => x.length >= 5).map((x) => x.reduce((p, q) => p + q, 0) / x.length);
+    return M.length >= 2 && M[M.length - 1] < V64.KURZ.serien_ab * M[0];
+  };
   /* Einfahren und Ausfahren als Rampe (rampen-1.0, V9.23.0; auf der Einheit-Seite seit V9.24.0): gemeinsame Zahlen für Export und Anzeige. */
   V64.RAMPE = { watt_von: 0.355, watt_aus: 1, puls_von: 0.76, pace_langsamer: 1.52, anteil: 0.075, ein_max_s: 600, aus_max_s: 600, min_s: 300 };
   /** Dauer von Einfahren und Ausfahren (Sekunden) für eine Einheit von ges Sekunden: je 7,5 % (auf 15 s), mindestens 5, höchstens 10 min. */
@@ -743,7 +785,8 @@
   };
   V64.Z1_BAND = 0.8;                                                // V9.52.0 z1-gang-1.0 (eigene Festlegung): unterer Rand des Z1-Bands = 80 % der Obergrenze von Z1 (Z1 bis 150 W → 120–150 W)
   V64.Z1_LAUF_PLUS = 30;                                            // V9.54.0 z1-lauf-1.0 (eigene Festlegung): Z1-Band beim Laufen = vom Beginn von Z2 bis 30 s/km langsamer (Z2 ab 6:00 → 6:00–6:30/km); der Puls (bis Z2-Beginn) entscheidet, die Pace ist nur die Richtung
-  V64.ziel = function (key, sport, skalen, css_s, klasse) {
+  /** kurz (kurze-intervalle-1.0): der Abschnitt ist ein kurzes VO2max-Intervall bzw. die Pause danach (V64.kurzMarken). */
+  V64.ziel = function (key, sport, skalen, css_s, klasse, kurz) {
     const S = skalen || {};
     if (sport === "schwimm") {
       if (key === "css") return isNum(css_s) ? `${mmss(css_s)}/100 m (CSS)` : null;
@@ -784,16 +827,20 @@
         if (!(z5 && isNum(z5.von))) return null;
         const mx = hf && isNum(hf.hfmax) && h5 && isNum(h5.von) && hf.hfmax > h5.von ? hf.hfmax : null;      // V9.9.2: Z5 «bis Max»
         const oben = isNum(z5.bis) && z5.bis > 0 ? z5.bis : V64.z5Oben(sport, z5.von);                         // V9.24.0: Obergrenze wie im Export, gefahren wird die Mitte
-        const w = oben ? band(z5.von, oben) : `${sport === "rad" ? "über" : "schneller als"} ${wert(z5.von)}`;
+        const K = kurz ? V64.kurzBereich(sport, z5) : null, w = K ? band(K[0], K[1]) : oben ? band(z5.von, oben) : `${sport === "rad" ? "über" : "schneller als"} ${wert(z5.von)}`;
         return `${w}${puls(h5 && isNum(h5.von) ? (mx ? `${h5.von}–${mx} (bis Max, steigt verzögert)` : `über ${h5.von} (steigt verzögert)`) : null)}`;
+      }
+      case "pause": {                                               // kurze-intervalle-1.0: nur zwischen kurzen Rad-Intervallen gibt es einen Wert
+        const z1 = zone(sk, 1), p = kurz && sport === "rad" ? V64.kurzPause(z1 && isNum(z1.bis) ? z1.bis : z2 && isNum(z2.von) ? z2.von : null) : null;
+        return p ? `rund ${W5(p)} W` : null;
       }
       default: return null;
     }
   };
-  /** Ziele einer Einheit: je Abschnittsart einmal (ohne Pausen und Tests). */
+  /** Ziele einer Einheit: je Abschnittsart einmal (ohne Pausen und Tests); kurze und lange VO2max-Intervalle getrennt. */
   V64.ziele = function (e, skalen, css_s) {
-    const seen = [], out = [];
-    for (const [k] of e.teile) if (!seen.includes(k) && k !== "pause" && k !== "test") { seen.push(k); out.push({ key: k, name: V64.ZNAME[k] || k, text: V64.ziel(k, e.sport, skalen, css_s, e.klasse) }); }
+    const seen = [], out = [], M = V64.kurzMarken(e.teile);
+    e.teile.forEach(([k], i) => { const id = k + (M[i] ? "-kurz" : ""); if (!seen.includes(id) && k !== "pause" && k !== "test") { seen.push(id); out.push({ key: k, name: V64.ZNAME[k] || k, text: V64.ziel(k, e.sport, skalen, css_s, e.klasse, M[i]) }); } });
     return out;
   };
 
@@ -880,7 +927,15 @@
     // intensitaet-1.1: Schlüsseleinheit über der gewählten Stufe → nächst leichtere derselben Sportart (gleiche Dauer, wenn locker)
     const I = Object.assign({}, V64.INTENSITAET_STANDARD, c.intensitaet || {}), gekappt = [];
     // abwechslung-1.0 (V8.4): mit c.abwechslung gleicher Reiz in anderer Form je Woche (V64.formFuer); die Vergleichseinheit kommt jede dritte Woche wieder
-    const form = (e) => {
+    // kurze-intervalle-1.0: solange noch keine kurze Rad-Einheit mit den höheren Werten gemacht ist (c.kurzErst), 2 statt 3 Serien
+    const erst = (e) => {
+      if (!e || !c.kurzErst || e.kurz || (e.id !== "rad_vo2" && e.id !== "rad_vo2_4020")) return e;
+      const n = Object.assign(V64.einheit(e.id, o(null, { kurz: true })), e.gekappt ? { gekappt: e.gekappt } : {}, e.form ? { form: e.form } : {});
+      n.ablauf = n.ablauf.concat(["zum ersten Mal mit den höheren Werten, darum 2 Serien; hält die Leistung im letzten Satz, sind es danach 3"]);
+      return n;
+    };
+    const form = (e) => erst(formRoh(e));
+    const formRoh = (e) => {
       if (!c.abwechslung || !e) return e;
       const F = V64.formFuer(e.id, woche); if (F.n < 2 || F.id === e.id && !F.vergleich) return e;
       const n = F.id === e.id ? e : Object.assign(V64.einheit(F.id, o(e.dauer)), e.gekappt ? { gekappt: e.gekappt } : {});
@@ -1416,7 +1471,7 @@
    *  wurde nur verschoben – es zählt nicht doppelt. Dauer = geplante Zeit des Workouts; geht ein Schritt nach Strecke oder «bis Taste», ist sie
    *  unbekannt (null, «ohne Dauer») – nie die gelaufene Zeit als Plan. */
   /** vergleich-1.4: eigene Workouts aus Mein Plan (garmin-senden-1.0, Name beginnt mit «IN · ») sind nie Enduco. */
-  V64.EIGEN_PREFIX = "IN · ";                       // Altlast: bis V9.37 trugen alle Workouts der Seite diesen Namensanfang (und Zwift/Intervals.icu bis heute)
+  V64.EIGEN_PREFIX = "IN · ";                       // Altlast: bis V9.37 trugen alle Workouts der Seite diesen Namensanfang (Zwift/Intervals.icu bis V9.99.147)
   V64.istEigen = (name) => String(name || "").startsWith(V64.EIGEN_PREFIX);
   /** erkennung-eigen-1.0 (V9.38.0, Namen alt → neu D6): Seit V9.38.0 heissen Garmin-Workouts der Seite nur noch wie ihr Inhalt («Locker», «Lang»).
    *  Eigen erkennt die Seite an der Kennung am Ende der Beschreibung «[IN uid Fassung]», an der gespeicherten Workout-ID (plan_garmin) und,

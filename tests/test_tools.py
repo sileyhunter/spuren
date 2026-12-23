@@ -2463,9 +2463,9 @@ check("V9.26 Zwift nachts: Befehl «lauf» ohne Schlüssel meldet den Fehler und
       _r1.returncode == 1 and "Schlüssel fehlt" in _r1.stdout and "plan_zwift" not in json.load(open(os.path.join(_tz, "d.json"))) and len(json.loads(_r2.stdout)["aktionen"]) == 1, _r1.stdout + _r1.stderr[-200:])
 _ok_o = _zo("2026-03-06"); _ok_o["erstellt"] = "2026-03-05T12:00:00+01:00"
 _bad = lambda f: (lambda o: (f(o["einheiten"][0]["zwift"]), o)[1])(copy.deepcopy(_ok_o))
-check("V9.26 Zwift nachts: der Auftrag mit Zwift-Eintrag wird geprüft (gültig; falscher Tag, fremdes Feld, Name ohne «IN · », Lauf-Typ werden abgelehnt)",
+check("V9.26 Zwift nachts: der Auftrag mit Zwift-Eintrag wird geprüft (gültig; falscher Tag, fremdes Feld, leerer Name, Lauf-Typ werden abgelehnt; Name mit und ohne «IN · » gilt)",
       GS.pruefen(_ok_o) is None and GS.pruefen(_bad(lambda z: z["eintrag"].update(start_date_local="2026-03-07T00:00:00")))
-      and GS.pruefen(_bad(lambda z: z["eintrag"].update(foo=1))) and GS.pruefen(_bad(lambda z: z["eintrag"].update(name="Test")))
+      and GS.pruefen(_bad(lambda z: z["eintrag"].update(foo=1))) and GS.pruefen(_bad(lambda z: z["eintrag"].update(name=" "))) and GS.pruefen(_bad(lambda z: z["eintrag"].update(name="VO2max 40/20"))) is None
       and GS.pruefen(_bad(lambda z: z["eintrag"].update(type="Run"))) and GS.pruefen(_bad(lambda z: z.update(extra=1))), str(GS.pruefen(_ok_o)))
 
 # ---------- V9.33.0 (Etappe B5): freie Laktat-Messblöcke aus der Garmin-Notiz (notiz-messblock-1.0) und FIT im Tag-Update (tag-update-1.1) – erfundene Werte ----------

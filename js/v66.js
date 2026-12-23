@@ -2463,6 +2463,12 @@
    *  tl-plan-1.1 (V8.1, Befunde 1–2 der Prüfung V8.0): last = { ref: config.last_ref, lthr: config.lthr } (auf der Seite über V66.lastBezug) – geplant
    *  rechnet dann wie die absolvierte Last (last-2.1): Rad drinnen mit der LT2 der Rolle, Rad draussen mit der LT2 für draussen, sonst wie Laufen nach Puls
    *  (Puls der Zone ÷ Schwellenpuls der Sportart, höchstens 1,15; Pulszonen des aktiven Profils). Ohne diese Angaben wie tl-plan-1.0. */
+  /** kurze-intervalle-1.0: um wie viel die Mitte der kurzen Intervalle über der Mitte der langen liegt (Leistung bzw. Geschwindigkeit), oder null. */
+  const KURZ_F = (sport, z5) => {
+    const K = V64.kurzBereich(sport, z5); if (!K) return null;
+    const oben = isNum(z5.bis) && z5.bis > 0 ? z5.bis : V64.z5Oben(sport, z5.von);
+    return sport === "rad" ? (K[0] + K[1]) / (z5.von + oben) : (1 / K[0] + 1 / K[1]) / (1 / z5.von + 1 / oben);
+  };
   V66.bezug = function (skalen, css_s, last) {
     if (last === undefined && typeof V66.lastBezug === "function") { try { last = V66.lastBezug(); } catch (e) { last = null; } }
     const S = skalen || {}, R = { rad: null, lauf: null, schwimm: isNum(css_s) ? { css: css_s } : null };
@@ -2473,14 +2479,15 @@
       const z1w = zone(w, 1), z1top = z1w && isNum(z1w.bis) ? z1w.bis : z2w && isNum(z2w.von) ? z2w.von : null;     // V9.52.0 z1-gang-1.0: Ziel = Mitte des Z1-Bands (Z1 bis 150 W → 135 W)
       R.rad = { lt2, wert: { z1: z2w && isNum(z2w.von) ? 0.85 * z2w.von : null, z1b: z1top ? (V64.Z1_BAND + 1) / 2 * z1top : null, z2: mitte(z2w), z3: mitte(z3w), z3o: 0.97 * lt2,
         fatmax: z2w && isNum(z2w.von) && isNum(z2w.bis) ? z2w.von + 0.75 * (z2w.bis - z2w.von) : null,
-        vo2: z5w && isNum(z5w.von) ? 1.05 * z5w.von : null, renntempo: lt1 ? 0.975 * lt1 : null, pause: z2w && isNum(z2w.von) ? 0.85 * z2w.von : null } };
+        vo2: z5w && isNum(z5w.von) ? 1.05 * z5w.von : null, renntempo: lt1 ? 0.975 * lt1 : null, pause: z2w && isNum(z2w.von) ? 0.85 * z2w.von : null },
+        kurz: { vo2: KURZ_F("rad", z5w) ? 1.05 * z5w.von * KURZ_F("rad", z5w) : null, pause: V64.kurzPause(z1top) } };      // kurze-intervalle-1.0: gleiche Lage im Bereich wie bei den langen
     }
     const z1p = zone(p, 1), z2p = zone(p, 2), z3p = zone(p, 3), z4p = zone(p, 4), z5p = zone(p, 5);
     if (z4p && isNum(z4p.von)) {
       const lt2 = z4p.von, lt1 = z3p && isNum(z3p.von) ? z3p.von : null;
       const langsam = z1p && isNum(z1p.bis) ? 1.05 * z1p.bis : null;     // Pace in s/km, grösser = langsamer
       R.lauf = { lt2, pace: { z1: langsam, z1b: z1p && isNum(z1p.bis) ? z1p.bis + V64.Z1_LAUF_PLUS / 2 : null, z2: mitte(z2p), fatmax: z2p && isNum(z2p.von) && isNum(z2p.bis) ? z2p.von + 0.75 * (z2p.bis - z2p.von) : null, z3: mitte(z3p), z3o: 1.03 * lt2, vo2: z5p && isNum(z5p.von) ? 0.97 * z5p.von : null,
-        renntempo: lt1 ? 1.015 * lt1 : null, pause: langsam } };
+        renntempo: lt1 ? 1.015 * lt1 : null, pause: langsam }, kurz: { vo2: KURZ_F("lauf", z5p) ? (0.97 * z5p.von) / KURZ_F("lauf", z5p) : null } };
     }
     if (last) {                                                       // tl-plan-1.1: wie die absolvierte Last
       const lthr = last.lthr || {}, puls = (L, schwelle) => {
@@ -2521,11 +2528,11 @@
       out.tl = Math.round((FH ? e.teile.reduce((x, [k, m]) => x + (m / 60) * fak(k), 0) : (e.dauer / 60) * (e.zone === "z1" ? 0.8 : 1)) * tlh); out.vollstaendig = true; out.grund = "aus deinen eigenen Aktivitäten dieser Art";
       return out;
     }
-    let tl = 0, km = 0, offen = 0;
+    let tl = 0, km = 0, offen = 0, nr = -1; const KM = V64.kurzMarken(e.teile);                       // kurze-intervalle-1.0
     for (const [k, m] of e.teile) {
-      const h = m / 60;
+      const h = m / 60, kz = KM[++nr];
       if (e.sport === "rad") {
-        const R = B.rad, P = R ? R.wert[k] : null;
+        const R = B.rad, P = R ? (kz && R.kurz && R.kurz[k] ? R.kurz[k] : R.wert[k]) : null;
         if (!isNum(P)) { offen += m; continue; }
         // tl-plan-1.1: drinnen mit der LT2 der Rolle, draussen mit der LT2 für draussen, sonst nach Puls – wie last-2.1; ohne Angaben wie 1.0
         const hf = R.puls && isNum(R.puls.wert[k]) ? V66.pulsAnteil(R.puls.wert[k], R.puls.lthr, R.puls.ruhe) : null;
@@ -2533,7 +2540,7 @@
           : isNum(R.lt2Draussen) ? P / R.lt2Draussen : hf != null ? hf : P / R.lt2;
         tl += h * f * f * 100;
       } else if (e.sport === "lauf") {
-        const kk = k === "abc" ? "z1" : k, R = B.lauf, pace = R ? R.pace[kk] : null;    // lauf-abc-1.0: Last wie Z1, kaum Strecke
+        const kk = k === "abc" ? "z1" : k, R = B.lauf, pace = R ? (kz && R.kurz && R.kurz[k] ? R.kurz[k] : R.pace[kk]) : null;    // lauf-abc-1.0: Last wie Z1, kaum Strecke
         if (!isNum(pace)) { offen += m; continue; }
         const hf = R.puls && isNum(R.puls.wert[kk]) ? V66.pulsAnteil(R.puls.wert[kk], R.puls.lthr, R.puls.ruhe) : null;   // tl-plan-1.1: nach Puls wie die absolvierte Last
         tl += h * (hf != null ? hf * hf : Math.pow(R.lt2 / pace, 2)) * 100; if (k !== "abc") km += (m * 60) / pace;
@@ -2569,7 +2576,7 @@
      «breaststroke» (wie Enduco für Brust: strokeTypeId 3 aus einem Enduco-Workout gelesen); das ganze Einschwimmen ist «warmup».
      Nicht gesendet (mit Grund): Schwimmkurs, Tests, Kraft, Mobility. Bibliothek = Enduco-Workout, wird nur eingeplant. */
   V66.VERSIONS.garmin = "garmin-senden-1.3";
-  V66.GARMIN_PREFIX = V64.EIGEN_PREFIX;   // Altlast; Zwift (Intervals.icu) trägt ihn weiter, Garmin seit garmin-senden-1.3 nicht mehr
+  V66.GARMIN_PREFIX = V64.EIGEN_PREFIX;   // Altlast: neue Workouts tragen ihn nicht mehr (Garmin seit garmin-senden-1.3, Zwift seit zwift-ersetzt-1.0)
   /** garmin-senden-1.3 (V9.38.0, Namen alt → neu, Silas 3.12.2026): Name in Garmin = nur der Inhalt, ohne «IN · » und ohne Sportart (die zeigt das Symbol).
    *  Erkannt wird die Einheit an der Kennung in der Beschreibung und an der gespeicherten Workout-ID (V64.KENNUNG, V66.eigenGarmin). */
   V66.GARMIN_NAMEN = {
@@ -2598,8 +2605,12 @@
   /** RPE je Abschnitt (rpe-zonen-1.0, gleich wie V73.RPE). */
   V66.RPE = { pause: "RPE 1–2", z1: "RPE 1–2", z1b: "RPE 2–3", z2: "RPE 3–4", fatmax: "RPE 4", renntempo: "RPE 4–5", z3: "RPE 5–6", z3o: "RPE 6–7", z4: "RPE 7", css: "RPE 7", vo2: "RPE 8–9" };
   /** Zielbereich eines Abschnitts für Garmin → { art: "watt"|"tempo", lo, hi, offen } oder null (ohne Ziel). Tempo in m/s, lo < hi. */
-  V66.garminZiel = function (key, sport, skalen, klasse) {
+  V66.garminZiel = function (key, sport, skalen, klasse, kurz) {
     const S = skalen || {}, W5 = (x) => Math.round(x / 5) * 5;
+    if (kurz && key === "vo2" && (sport === "rad" || sport === "lauf")) {                             // kurze-intervalle-1.0: derselbe Bereich wie auf der Einheit-Seite
+      const K = V64.kurzBereich(sport, gz(sport === "rad" ? S.rad_w : S.lauf_pace, 5));
+      return !K ? null : sport === "rad" ? { art: "watt", lo: K[0], hi: K[1], offen: false } : { art: "tempo", lo: r3(1000 / K[0]), hi: r3(1000 / K[1]), offen: false };
+    }
     if (sport === "rad") {
       const z2 = gz(S.rad_w, 2), z3 = gz(S.rad_w, 3), z5 = gz(S.rad_w, 5), w = (lo, hi, offen) => ({ art: "watt", lo: Math.round(Math.min(lo, hi)), hi: Math.round(Math.max(lo, hi)), offen: !!offen });
       switch (key) {
@@ -2660,7 +2671,8 @@
       const s = Math.round(m * 60), l = flach[flach.length - 1], tf = w && Array.isArray(w.tf) ? w.tf : null, x = tf ? { key: k, s, tf } : { key: k, s };
       if (l && l.key === k && tfK(l) === tfK(x)) l.s += s; else flach.push(x);
     }
-    const gleich = (a, b) => a.key === b.key && a.s === b.s && tfK(a) === tfK(b), out = [];
+    V64.kurzMarken(flach).forEach((an, i) => { if (an) flach[i].kurz = true; });                       // kurze-intervalle-1.0: kurze Intervalle und ihre Pausen tragen das Merkmal bis in den Export
+    const gleich = (a, b) => a.key === b.key && a.s === b.s && tfK(a) === tfK(b) && !!a.kurz === !!b.kurz, out = [];
     for (let i = 0; i < flach.length;) {
       let best = null;
       for (let p = 1; p <= 4; p++) {
@@ -2715,7 +2727,7 @@
     return ["z3", "z4", "vo2"].includes(key) ? { z, text: text + U.block } : { z, text };
   };
   /** Text eines Rad- oder Lauf-Schritts für die Uhr: Zone und Ziel in der gewählten Metrik (höchstens 100 Zeichen). */
-  function garminText(key, sport, skalen, metrik, klasse) {
+  function garminText(key, sport, skalen, metrik, klasse, kurz) {
     const name = V64.ZNAME[key];
     if (!name) return String(key).slice(0, 100);
     let z;
@@ -2723,7 +2735,7 @@
     else if (metrik === "puls") {
       const z2 = gz((skalen || {})[sport === "rad" ? "rad_hf" : "lauf_hf"], 2), p = V66.garminPuls(key, sport, skalen);
       z = key === "z1" || key === "pause" ? (z2 && isNum(z2.von) ? `Puls unter ${Math.round(z2.von)}` : "") : p ? (p.offen ? `Puls über ${p.lo}` : `Puls ${p.lo}–${p.hi}`) : "";
-    } else z = V64.ziel(key, sport, skalen, undefined, klasse) || "";
+    } else z = V64.ziel(key, sport, skalen, undefined, klasse, kurz) || "";
     return (name + (z ? ": " + z : "")).slice(0, 100);
   }
 
@@ -2896,8 +2908,9 @@
     const pct = (w) => Math.max(1, Math.round((w / ftp) * 100));
     const ziel = (x) => {
       if (x.ramp) { const r = V66.garminRampe(x.ramp, "rad", "leistung", S).ziel; return r ? (x.ramp === "ein" ? { von: r.lo, bis: r.hi } : { von: r.hi, bis: r.lo }) : null; }
+      if (x.key === "pause" && x.kurz) { const p = V64.kurzPause(top); return p ? { w: p } : null; }      // kurze-intervalle-1.0
       if (x.key === "pause" || x.key === "z1") return top ? { w: ((V66.RAMPE.watt_von + V66.RAMPE.watt_aus) / 2) * top } : null;
-      const g = V66.garminZiel(x.key, "rad", S, e.klasse);
+      const g = V66.garminZiel(x.key, "rad", S, e.klasse, x.kurz);
       return g ? { w: (g.lo + g.hi) / 2 } : null;      // Zwift nimmt bei einem Bereich die Mitte; Z5 ohne Obergrenze: Obergrenze = 115 % (V66.GARMIN_OFFEN)
     };
     if (e.art === "test" && Array.isArray(e.stufen)) {                   // tests-automatisch-1.0: Rad-Stufentest, jede Stufe eine Zeile in Prozent der Zwift-FTP (= Watt)
@@ -2934,13 +2947,14 @@
     if (!n) return { fehler: "ohne Ablauf" };
     return { text: zeilen.join("\n"), schritte: n, dauer_s: sek };
   };
-  /** Einträge für den Kalender von Intervals.icu (POST /api/v1/athlete/0/events/bulk?upsert=true): ein Workout je Einheit, gleiche Einheit = gleicher external_id (ersetzt statt doppelt).
+  /** Einträge für den Kalender von Intervals.icu (POST /api/v1/athlete/0/events/bulk?upsert=true): ein Workout je Einheit, gleiche Einheit = gleicher external_id (ersetzt statt doppelt);
+   *  opt.ext = Kennung einer früheren Fassung desselben Tages, die diese ersetzt (zwift-ersetzt-1.0). Name wie in Garmin, ohne «IN · » (Silas 23.12.2026: es stand so im Titel der Fahrt auf Strava).
    *  zwift-export-2.0: `indoor: true` – Intervals.icu reicht nur Rolleneinheiten an Zwift weiter (Hinweis aus dem Intervals.icu-Forum, Feldname nicht aus der Dokumentation belegt; lehnt der Dienst das Feld ab, sendet die Seite ohne und sagt es). */
   V66.zwiftEintrag = function (e, ds, skalen, opt) {
     const t = V66.zwiftText(e, skalen, opt);
     if (t.fehler) return { fehler: t.fehler };
-    return { eintrag: { category: "WORKOUT", start_date_local: ds + "T00:00:00", type: "Ride", indoor: true, name: (V66.GARMIN_PREFIX + String(e.titel || "Training")).slice(0, 60),
-      external_id: "in-" + (e.uid || ds), description: t.text }, text: t.text, dauer_s: t.dauer_s, schritte: t.schritte, fassung: V66.fassung(t.text) };
+    return { eintrag: { category: "WORKOUT", start_date_local: ds + "T00:00:00", type: "Ride", indoor: true, name: V66.garminName(e),
+      external_id: (opt && opt.ext) || "in-" + (e.uid || ds), description: t.text }, text: t.text, dauer_s: t.dauer_s, schritte: t.schritte, fassung: V66.fassung(V66.garminName(e) + "\n" + t.text) };
   };
   /** Einheit (V66.einheit/V64.einheit) → { workout (upload_workout), fassung, schritte, ohneZiel, offen } oder { fehler }.
    *  opt = { date, uid, schwimm(e) → SW.einheit(...) (nur Schwimmen; dieselbe Einheit wie auf der Einheit-Seite) }. */
@@ -2979,10 +2993,10 @@
     const schritt = (x, typ) => {
       const ramp = x.ramp ? V66.garminRampe(x.ramp, SK, metrik, skalen) : null;                    // rampen-1.0: Bereich und Richtung im Text
       const ohne = x.key === "z1" || x.key === "pause" || x.key === "test" || x.key === "abc" || metrik === "rpe";
-      let z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, SK, skalen) : V66.garminZiel(x.key, e.sport, skalen, e.klasse);
+      let z = ramp ? ramp.ziel : ohne ? null : metrik === "puls" ? V66.garminPuls(x.key, SK, skalen) : V66.garminZiel(x.key, e.sport, skalen, e.klasse, x.kurz);
       if (!ramp && !z && x.key !== "z1" && x.key !== "pause" && x.key !== "abc" && metrik !== "rpe") ohneZiel++;
       if (z && z.offen) offen = true;
-      let text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, SK, skalen, metrik, e.klasse);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
+      let text = ramp ? ramp.text.slice(0, 100) : x.abcU ? V64.abcSchrittText(x.abcU) : x.key === "abc" ? V64.abcText(e.abc) : garminText(x.key, SK, skalen, metrik, e.klasse, x.kurz);   // lauf-abc-1.0: Übungen im Text, ohne Ziel; lauf-abc-uhr-1.0: ein Schritt je Übung
       const tf = x.tf && e.sport === "rad" && !ramp ? x.tf : null;                                       // trittfrequenz-1.0
       if (tf) text = `${text} · Trittfrequenz ${tf[0]}–${tf[1]}`.slice(0, 100);
       if (uhr && !ramp) { const q = trailSchritt(x.key, z, text, uhr); z = q.z; text = q.text.slice(0, 100); }
@@ -3179,6 +3193,7 @@
     if (!p) return false;
     if (V64.istEigen(p.title || p.titel)) return true;                                             // Altlast «IN · »
     if (V64.istEigenText(p.desc_voll) || V64.istEigenText(p.desc)) return true;                    // V9.38.0: Kennung in der Beschreibung
+    if ([p.desc_voll, p.desc].some((x) => /^(Warmup|Hauptteil|Intervalle \d+x)\s+- \d/.test(String(x || "")))) return true;      // zwift-ersetzt-1.0: Zwift-Text der Seite, von Intervals.icu nach Garmin weitergegeben
     if (isNum(+p.wid) && (gesendet || []).some((g) => g && !g.entfernt && (g.quelle !== "bibliothek" || g.ersatz) && +g.workout_id === +p.wid)) return true;   // gespeicherte Workout-ID
     return (gesendet || []).some((g) => g && g.quelle === "bibliothek" && !g.vorhanden && !g.entfernt && g.date === p.date && isNum(+p.wid) && +g.wid === +p.wid);
   };

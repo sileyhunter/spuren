@@ -399,7 +399,7 @@
       if (X.metrik === "rpe") return s.rpe ? { text: s.rpe, icon: "kopf" } : null;
       return s.tempo ? { text: s.tempo, icon: "tacho" } : s.rpe ? { text: s.rpe, icon: "kopf" } : null;
     }
-    const t = V73().ziel(s.key, X.sport, X.sk, X.css, X.metrik, X.e && X.e.klasse);
+    const t = V73().ziel(s.key, X.sport, X.sk, X.css, X.metrik, X.e && X.e.klasse, s.kurz);
     return t ? { text: t, icon: metIcon(X.metrik) } : null;
   }
   /** «langsam und sauber, RPE 2–3/10» → { rpe: "RPE 2–3", wort: "langsam und sauber" } */

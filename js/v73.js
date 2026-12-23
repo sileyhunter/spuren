@@ -44,6 +44,7 @@
   /** Kurze Erklärung je Blockart (Blatt beim Antippen eines Blocks). */
   V73.BLOCK_TEXT = {
     vo2: "Kurze harte Abschnitte nahe der maximalen Sauerstoffaufnahme. Hart heisst: so stark, dass alle Wiederholungen gleich bleiben – die letzte nicht langsamer als die erste. Die Pausen sind kurz, die Atmung beruhigt sich nur teilweise.",
+    vo2_kurz: "Kurze harte Abschnitte mit noch kürzeren Pausen. Das Ziel liegt höher als bei Intervallen von mehreren Minuten: So kurz hältst du mehr, und erst damit kommt die Atmung ganz nach oben. Stark, aber nicht im Sprint – alle Wiederholungen gleich, in der Pause weiterbewegen.",
     z3o: "Knapp unter der Schwelle (LT2): anstrengend, aber über die ganze Dauer haltbar. Nicht darüber gehen – sonst steigt das Laktat weiter und die Erholung dauert länger.",
     z4: "Um die Schwelle (LT2): hart, sprechen geht nur noch in einzelnen Wörtern. Nach Gefühl beginnen – der Puls braucht ein bis zwei Minuten, bis er stimmt.",
     z3: "Zwischen LT1 und LT2: zügig und gleichmässig, nahe am Tempo langer Rennen. Die Atmung ist tiefer, Sprechen geht nur noch in kurzen Sätzen.",
@@ -65,7 +66,7 @@
   function gleich(a, b) {
     if (!a || !b || a.typ !== b.typ) return false;
     if (a.typ === "s") return a.key === b.key && a.s === b.s && a.m === b.m && (a.text || "") === (b.text || "") && (a.uebung || "") === (b.uebung || "")
-      && (a.zone || "") === (b.zone || "") && (a.ziel || "") === (b.ziel || "") && (a.art || "") === (b.art || "") && (a.kad || "") === (b.kad || "");
+      && (a.zone || "") === (b.zone || "") && (a.ziel || "") === (b.ziel || "") && (a.art || "") === (b.art || "") && (a.kad || "") === (b.kad || "") && !!a.kurz === !!b.kurz;
     return a.wdh === b.wdh && !!a.ohneLetzte === !!b.ohneLetzte && a.schritte.length === b.schritte.length && a.schritte.every((x, i) => gleich(x, b.schritte[i]));
   }
   /** Wiederholungen finden: je Stelle das Muster (1–4 Glieder) mit der grössten Abdeckung, mindestens zweimal; fehlt der letzten Wiederholung nur
@@ -125,7 +126,7 @@
     if (id === "aktivierung") return V73.BLOCK_TEXT.aktivierung;
     if (b.schritte.some((x) => x.kad)) return k === "z3o" ? V73.BLOCK_TEXT.berg : V73.BLOCK_TEXT.trittfrequenz;
     if (/fatmax/.test(id)) return V73.BLOCK_TEXT.fatmax;
-    const t = V73.BLOCK_TEXT[k] || null;
+    const t = (k === "vo2" && b.schritte.some((x) => x.key === "vo2" && x.kurz) ? V73.BLOCK_TEXT.vo2_kurz : V73.BLOCK_TEXT[k]) || null;
     return /laktat/.test(id) && t ? `${t} ${V73.BLOCK_TEXT.laktat}` : t;
   }
   function stepText(n, e, art, vorher) {
@@ -181,6 +182,7 @@
       const s = Math.round(m * 60), l = flach[flach.length - 1], kad = w && Array.isArray(w.tf) ? `${w.tf[0]}–${w.tf[1]} rpm` : null;      // trittfrequenz-1.0
       if (l && l.key === k && (l.kad || null) === kad) l.s += s; else flach.push(kad ? { typ: "s", key: k, s, kad } : { typ: "s", key: k, s });
     }
+    V64.kurzMarken(flach).forEach((an, i) => { if (an) flach[i].kurz = true; });      // kurze-intervalle-1.0
     const baum = V73.rampen(V73.gruppieren(V73.gruppieren(flach)), e.sport);
     const istArbeit = (n) => n.typ === "b" || ARBEIT.has(n.key);
     const erste = baum.findIndex(istArbeit);
@@ -470,11 +472,12 @@
   V73.METRIK_KURZ = { leistung: "PWR", pace: "PACE", puls: "HF", rpe: "RPE" };
   V73.metrik = (e) => { const L = V73.METRIKEN[e && e.sport] || ["rpe"]; return e && L.includes(e.metrik) ? e.metrik : L[0]; };
   /** Ziel eines Abschnitts als Text in der gewählten Metrik (aus dem aktiven Zonenprofil über V64.ziel; RPE nach rpe-zonen-1.0). */
-  V73.ziel = function (key, sport, skalen, css_s, metrik, klasse) {
+  V73.ziel = function (key, sport, skalen, css_s, metrik, klasse, kurz) {
     if (!key || key === "test" || key === "ohne") return null;
     if (metrik === "rpe") return V73.RPE[key] || null;
     if (metrik === "puls") return pulsZiel(key === "pause" ? "z1" : key, sport, skalen);
-    const t = V64.ziel(key === "pause" ? "z1" : key, sport, skalen, css_s, klasse);
+    const p = key === "pause" && kurz ? V64.ziel("pause", sport, skalen, css_s, klasse, true) : null;        // kurze-intervalle-1.0: Watt in der Pause zwischen kurzen Rad-Intervallen
+    const t = p || V64.ziel(key === "pause" ? "z1" : key, sport, skalen, css_s, klasse, key === "vo2" && kurz);
     return t ? t.split(" · Puls ")[0] : null;
   };
   /** Pulsziel je Abschnittsart aus den Pulszonen (rad_hf bzw. lauf_hf) des aktiven Zonenprofils, gleiche Lage wie die Leistungs- bzw. Pace-Ziele. */

@@ -372,8 +372,8 @@ def zwift_pruefen(z, d):
         return "nur Rad-Workouts (indoor)"
     if e.get("start_date_local") != d.isoformat() + "T00:00:00":
         return "Tag passt nicht zum Auftrag"
-    if not isinstance(e.get("name"), str) or not e["name"].startswith(PREFIX) or len(e["name"]) > 80:
-        return "Name ohne «IN · »"
+    if not isinstance(e.get("name"), str) or not e["name"].strip() or len(e["name"]) > 80:          # V9.99.148 zwift-ersetzt-1.0: Name wie in Garmin; «IN · » (bis V9.99.147) gilt weiter
+        return "Name fehlt"
     if not isinstance(e.get("external_id"), str) or not re.fullmatch(r"in-\S{1,60}", e["external_id"]):
         return "external_id ungültig"
     if not isinstance(e.get("description"), str) or not 1 <= len(e["description"]) <= 4000:

@@ -32,12 +32,12 @@ test("zwift-export-1.0: Intervalle mit Wiederholung stehen als «Intervalle Nx»
   assert.equal(r.dauer_s, 60 * 60);
 });
 
-test("zwift-export-1.0: Eintrag für Intervals.icu – Kategorie, Tag, Ride, fester external_id (ersetzt statt doppelt), Name mit Vorsatz", () => {
+test("zwift-export-1.0: Eintrag für Intervals.icu – Kategorie, Tag, Ride, fester external_id (ersetzt statt doppelt), Name wie in Garmin (seit V9.99.148 ohne «IN · »)", () => {
   const r = V66.zwiftEintrag(E("rad_locker", 90, { titel: "Locker" }), "2026-11-25", SK, { ftp: 250 });
   assert.ok(!r.fehler, r.fehler);
   const x = r.eintrag;
   assert.equal(x.category, "WORKOUT"); assert.equal(x.type, "Ride"); assert.equal(x.start_date_local, "2026-11-25T00:00:00");
-  assert.equal(x.external_id, "in-u1"); assert.ok(x.name.startsWith(V66.GARMIN_PREFIX)); assert.equal(x.description, r.text);
+  assert.equal(x.external_id, "in-u1"); assert.equal(x.name, V66.garminName(E("rad_locker", 90, { titel: "Locker" }))); assert.equal(x.description, r.text);
   assert.equal(V66.zwiftEintrag(E("rad_locker", 90), "2026-11-26", SK, { ftp: 250 }).eintrag.external_id, "in-u1");
 });
 

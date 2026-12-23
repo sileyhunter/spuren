@@ -55,11 +55,11 @@ test("Enduco aus der Uhr: eine gesendete Einheit gleichen Tags, gleicher Sportar
   assert.equal(V64.enducoAusUhr(acts, [], [Object.assign({}, G[0], { entfernt: "x" })]).length, 2, "ausgetragen: nicht eigen");
 });
 
-test("Zwift (Intervals.icu) behält «IN · »; Texte der Seite nennen den neuen Namen", () => {
+test("Zwift (Intervals.icu) heisst seit V9.99.148 wie in Garmin, ohne «IN · »; Texte der Seite nennen den neuen Namen", () => {
   const e = V66.einheit({ uid: "e-3", vorlage: "rad_locker", dauer: 60, quelle: "eigen" });
   const x = V66.zwiftEintrag(e, "2026-11-20", SK, { ftp: 250 });
   assert.ok(!x.fehler, x.fehler);
-  assert.ok(x.eintrag.name.startsWith("IN · "), "Zwift trägt die Vorsilbe weiter (external_id «in-…»)");
+  assert.equal(x.eintrag.name, V66.garminName(e)); assert.doesNotMatch(x.eintrag.name, /^IN ·/); assert.equal(x.eintrag.external_id, "in-e-3");
   assert.match(R("js/wissen.js"), /Der Name in Garmin ist nur der Inhalt/);
   assert.doesNotMatch(R("js/v66-ui.js"), /Name «IN · »/);
   assert.match(R("tools/garmin_senden.py"), /KENNUNG = re\.compile/);
