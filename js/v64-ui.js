@@ -36,6 +36,7 @@
     return f((UI().Inbox.data || {}).modell) || f(C.D.plan_modell);
   }
   const rennen = () => V6().rennenPrio(C.races ? C.races() : []);
+  M.rennen = rennen;
   function saison() { try { return AN().saison(heuteISO(), rennen()); } catch (e) { console.error(e); return null; } }
   function cssAktuell(bis) {
     const L = (UI().merged ? UI().merged("css_tests", "css") : C.D.css_tests || []).filter((c) => c && c.datum && isNum(c.t400) && isNum(c.t200) && (!bis || c.datum <= bis)).sort((a, b) => b.datum.localeCompare(a.datum));
@@ -179,12 +180,14 @@
     // V9.5 zeit-intensitaet-1.0 (Auftrag «Woche wie Enduco», Etappe W4): Verdichten beim Verteilen, Zeit als Ziel danach – TL ≈ wie der Wochenkopf (V66.schaetzung),
     // nicht in vergangenen, Renn-, Erholungs- und Taperwochen und nicht, solange «Neu berechnen» gilt (V66.zielAusGilt); Verdichten nicht bei Ampel «vorsichtig» (laufende Woche)
     const E0 = planEintrag(mo), V66z = window.V66 && window.V66.zeitZiel ? window.V66 : null;
+    // V9.99.143 grosser-tag-1.0: lockere Tage nach einem sehr grossen Tag – aus dem Eintrag dieser Woche oder, wenn sie über den Sonntag reichen, der Vorwoche
+    const gross = [E0, planEintrag(V.addDays(mo, -7))].map((x) => (x && x.gross ? x.gross : null)).find((g) => g && g.bis >= mo && window.V66 && window.V66.nachGross) || null;
     const BZ = V66z ? V66z.bezug(sk, css ? css.s : null) : null, tlZ = (e) => { try { return V66z.schaetzung(e, BZ).tl; } catch (err) { return null; } };
     const taperW = phase === "Taper" || String(phase).startsWith("B-Rennen"), rennW = rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6));
     const ampelV = !vorbei && mo === V.montag(h) && (() => { try { const A = window.V74UI && window.V74UI.stand ? window.V74UI.stand(h) : null;
       return !!(A && (A.offen || !A.trotzdem) && (A.status === "vorsichtig" || A.status === "krank")); } catch (err) { return false; } })();
     const ziel = V66z ? { v: V66z.VERSIONS.ziel, tl: tlZ, vorsichtig: ampelV,
-      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : V66z.zielAusGilt(E0, verf) ? "neu" : E0 && E0.erholung_aus ? "Rückkehr aus der Erholung" : null } : null;   // erholung-zurueck-1.0: nach der Rückkehr nichts verlängern
+      aus: vorbei ? "vergangen" : verf && verf.status && verf.status.sport && verf.status.ab <= V.addDays(mo, 6) ? "Verletzung" : rennW ? "Rennwoche" : erholung ? "Erholungswoche" : taperW ? "Taper" : gross ? "Nach einem grossen Tag" : V66z.zielAusGilt(E0, verf) ? "neu" : E0 && E0.erholung_aus ? "Rückkehr aus der Erholung" : null } : null;   // erholung-zurueck-1.0: nach der Rückkehr nichts verlängern
     if (ziel && V.LANG && V.LANG[phase]) ziel.langMax = V.LANG[phase].rad;                                    // lange-tage-1.0
     const verteilt = (w) => (!vorbei && window.V66 && window.V66.wocheVerteilt ? window.V66.wocheVerteilt(w, verf, { css_s: css ? css.s : null, lang, ctxE, vorher, vorherDatum, heute: h,
       ziel: ziel && w && w.erholung ? Object.assign({}, ziel, { aus: "Erholungswoche" }) : ziel,
@@ -285,6 +288,7 @@
       zielK = Object.assign({}, ziel, { tlMax: BR ? BR[1] : null, zielMin: isNum(stunden) && stunden > 0 ? Math.round(stunden * 60) : null, minuten, o: { phase, css_s: css ? css.s : null, kurz: taperW || !!erholung } });
       basis = V66z.zielWoche(basis0, verf, zielK);
     }
+    if (gross) basis = window.V66.grossWoche(basis, gross, { phase, css_s: css ? css.s : null });                  // grosser-tag-1.0: auch die nicht gespeicherte Folgewoche
     const wM = window.V66 ? window.V66.meinPlan(basis, E, ctxE) : basis;
     // V7.5 indoor-phase-1.0: Rad und Laufen in der Indoor-Phase drinnen (ausser ausdrücklich anders gewählt) – vor der Ampel, damit die lockere
     // Fassung und der Garmin-Auftrag drinnen bleiben
@@ -320,7 +324,7 @@
     };
     const wa1 = sanft.length && wa && Array.isArray(wa.hinweise) ? Object.assign({}, wa, { hinweise: wa.hinweise.concat(`Sanfter Einstieg nach der Krankheit: ${sanft.map((x) => `${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][Math.round((Date.parse(x.date) - Date.parse(mo)) / 864e5)]} höchstens ${x.max} min`).join(", ")}. Mit 10 bis 20 Minuten ganz locker beginnen und spüren, wie es geht. Mehr Zeit setzt du beim Tag selbst.`) }) : wa;
     const wH = krankFest(lagerHinweis && wa1 && Array.isArray(wa1.hinweise) ? Object.assign({}, wa1, { hinweise: [lagerHinweis].concat(wa1.hinweise) }) : wa1);
-    return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk,
+    return { lagerW, w: wH, wPlan: krankFest(w), w0: basis, w0vorZiel: basis0, ziel: zielK || ziel, w0roh: w0, verteilt: !teilweise && !!(w0v && w0v.verteilung), verf, lang, ctxE, wahl, S, css, vg, ausSaison, vorbei, offset, erh, E75, basis75: ba, rampe: R, skalen: sk, gross,
       vorher, vorherDatum, akAuto,                                           // verfuegbarkeit-draussen-1.0: Aktivitäten aus der Verfügbarkeit (Einträge wie V77.eintrag, auto: true)
       rueckkehr: krankW ? { grund: krankW.grund || "krank", erholung: !!krankW.erholung, aufbau: !!krankW.aufbau, folge: !!krankW.folge, aktuell: !!krankW.aktuell } : null,   // rueckkehr-coach-1.0: Woche nach Krankheit, Verletzung oder Pause
       sportart: SA, aufteilung75: AUF, auto, autoIn, modell };
@@ -599,7 +603,7 @@
       <div class="mo-tid">${tidZeile(w.bearbeitet ? "Vorschlag, bearbeitet" : "Vorschlag", w.tid, w.pruefung.text)}
         ${tidZeile("Enduco geplant", tE, tE ? (pE && pE.text ? pE.text : "") + offen : E.P.length ? "Keine Rad- oder Lauf-Workouts mit Schritten in dieser Woche." : "Nichts im Garmin-Kalender für diese Woche.")}
         ${tidZeile("Absolviert, letzte 4 Wochen", tI, tI ? `${I.n} Einheiten, nach Puls${I.basis === "garmin" ? " (Garmin-Zonen, andere Grenzen)" : ""} – zählt harte Anteile eher zu tief` : "Keine Einheiten mit Pulszonen in den letzten 4 Wochen.")}</div>
-      ${w.hinweise.length ? `<ul class="mo-hinweise">${w.hinweise.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${w.bearbeitet ? `<p class="hint">Diese Hinweise gelten für den Vorschlag vor deinen Änderungen in Mein Plan.</p>` : ""}` : ""}
+      ${w.hinweise.length ? (w.bearbeitet ? `<details class="mo-hin-alt"><summary>Hinweise zum ursprünglichen Vorschlag</summary><ul class="mo-hinweise">${w.hinweise.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="hint">Sie gelten für den Vorschlag vor deinen Änderungen, nicht für die Tage oben.</p></details>` : `<ul class="mo-hinweise">${w.hinweise.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`) : ""}
       ${vergleichHTML(VG, K)}
       ${konflikt ? `<h3 class="abschnitt">Enduco und deine Intensität je Sportart</h3><ul class="mo-hinweise mo-konflikt">${konflikt}</ul>
         <p class="hint">Enduco lässt sich hier nicht ändern; die Seite zeigt nur, wo sein Plan über deiner Wahl liegt (${esc(V.VERSIONS.intensitaet)}: aus den Zielen der Schritte, ohne Ziele aus dem Titel).</p>` : ""}

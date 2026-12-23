@@ -4032,3 +4032,7 @@ html[data-ts] #v59-ov[data-art="mp-neu"] .mp-vp { width: 84px; }
 .kw-erh .btn { min-height: 44px; }
 /* Hinweis «Neue Daten vom Update»: wartet, solange ein Blatt offen ist (er lag über dessen Kopf), und kommt danach wieder */
 body:has(#v59-ov:not([hidden])) .neu-daten { display: none; }
+/* V9.99.143 hinweise-woche-1.0: Hinweise des ursprünglichen Vorschlags zugeklappt */
+.mo-hin-alt { font-size: 0.8125rem; color: var(--muted); }
+.mo-hin-alt summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.mo-hin-alt[open] summary { margin-bottom: 4px; }

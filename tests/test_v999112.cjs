@@ -52,7 +52,7 @@ test("Pause: Regel und Version stehen im Coach, die Karte zeigt den Hinweis", ()
   const ui = R("js/v83-ui.js"), co = R("js/v83.js");
   assert.match(ui, /R\.pause \? `<p class="co-hinweis">/, "Hinweis auf der Karte «Coach»");
   assert.match(co, /pauseN/, "Coach rechnet mit pauseN");
-  assert.match(co, /!krankNah && !rueck && !pauseN && L\.woche/, "kein Umfang-Aufholen nach der Pause");
+  assert.match(co, /!krankNah && !rueck && !pauseN( && !nachGross)? && L\.woche/, "kein Umfang-Aufholen nach der Pause");
 });
 
 test("Szenario I2: ein ausgelassener Tag – der Coach darf wie bisher Umfang vorschlagen, kein Pause-Hinweis", async () => {

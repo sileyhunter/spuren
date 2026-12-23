@@ -113,7 +113,7 @@
       if (n) pause = { tage: n, seit };
     }
     const L = { heute: h, tage, days: C.D.days || [], readiness: rd, pause, skalen: sk, ampelHeute: V74UI() && V74UI().live ? V74UI().live() : null, aktivitaeten: akt,
-      entscheide: [...U.entscheide().values()], enduco_bis: (C.D.config && C.D.config.enduco_bis) || null, reaktion: null, woche,
+      entscheide: [...U.entscheide().values()], enduco_bis: (C.D.config && C.D.config.enduco_bis) || null, reaktion: null, woche, gross: V74UI() && V74UI().grossLage ? V74UI().grossLage(h, 6) : null,              // gross-kein-aufholen-1.0
       befinden: UI().befinden ? UI().befinden().filter((b) => b && b.date >= V64().addDays(h, -6) && b.date <= h) : [],
       laufKm: (e) => { try { return V64().kmSchaetzung ? V64().kmSchaetzung(e, sk) : null; } catch (err) { return null; } } };
     if (akt.some((a) => V83().haerter(a).urteil === "haerter")) L.reaktion = reaktion();

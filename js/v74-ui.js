@@ -223,7 +223,7 @@
     if (!bereit() || ds !== heute() || !K || !K.w) return "";
     if (K.w.erholung_ab) return zurueckKarte(ds, K);                          // erholung-zurueck-1.0
     const mo = V64().montag(ds), n = V74().serie(M.stand, ds);
-    if (n < V74().SERIE || K.w.erholung || K.w.taper || K.w.erholung_aus || K.w.tage.some((t) => t.rennen) || lsGet("sf.aa.nein") === mo) return "";
+    if (n < V74().SERIE || K.w.erholung || K.w.taper || K.w.erholung_aus || (K.w.gross && K.gross && ds <= K.gross.bis) || K.w.tage.some((t) => t.rennen) || lsGet("sf.aa.nein") === mo) return "";
     // V9.76.0 erholung-auto-1.0 (Silas 6.12.2026: «ich brauche keine Mitteilung … ich vertraue dir»): ab dem dritten Tag «vorsichtig» oder krank in Folge rechnet die Seite den Rest
     // der Woche selbst als Erholungswoche; nur wenn das Speichern scheitert, bleibt die Karte mit dem Knopf stehen
     if (M.autoErholung(mo) !== "fehler") return "";
@@ -256,6 +256,45 @@
   };
   /** Der einzige Weg zurück (Karte und Kalender): Rest der Woche neu planen, danach die Ergebnisliste mit «Verwerfen». → Fehlertext oder null */
   M.erholungBeenden = (mo) => (bereit() && U66() && U66().planen ? U66().planen(mo, { aktionen: [{ art: "erholung_weg" }], zeigen: true }) : Promise.resolve("Seite noch nicht bereit"));
+
+  /* ---------- grosser-tag-1.0 (V9.99.143): nach einem sehr grossen Tag fragen, ob die nächsten Tage locker werden sollen ---------- */
+  /** Der letzte sehr grosse Tag, dessen lockere Tage noch laufen (V66.grosserTag); weit = so viele Tage zurück auch dann, wenn sie schon vorbei sind (für den Coach in derselben Woche). */
+  M.grossLage = function (ds, weit) {
+    if (!bereit() || !window.V66 || !window.V66.grosserTag) return null;
+    const FK = window.FK, A = (C.D.activities || []).filter((a) => a && (!FK || !FK.zaehlt || FK.zaehlt(a))), rennen = window.V64UI && window.V64UI.rennen ? window.V64UI.rennen() : [];
+    for (let i = 0; i <= (weit || 0); i++) { const g = window.V66.grosserTag({ heute: V64().addDays(ds, -i), aktivitaeten: A, rennen }); if (g) return g; }
+    return null;
+  };
+  /** Was «Locker planen» ändern würde: Einheiten der lockeren Tage ab morgen (bzw. heute) in höchstens zwei Wochen. */
+  function grossAenderung(ds, G) {
+    const out = [], mo = V64().montag(ds);
+    for (const m of [mo, V64().addDays(mo, 7)]) {
+      if (m > G.bis && m !== mo) continue;
+      const K = window.V64UI.kontextFuer(m), w = K && (K.wPlan || K.w); if (!w) continue;
+      out.push(...window.V66.nachGross(w.tage, G, { phase: w.phase }).geaendert.filter((x) => x.date >= ds && x.date > G.tag));
+    }
+    return out;
+  }
+  const stdWort = (h) => { const m = Math.round((h * 60) / 5) * 5; return m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`; };
+  /** Karte auf der Startseite (nur heute, bis «Plan lassen»); beim Zeichnen ändert sich nichts. */
+  M.grossKarte = function (ds, K) {
+    if (!bereit() || ds !== heute() || !K || !K.w) return "";
+    const G = M.grossLage(ds); if (!G || (K.gross && K.gross.tag === G.tag) || lsGet("sf.aa.gross") === G.tag) return "";
+    if (window.V75UI && window.V75UI.statusJetzt && window.V75UI.statusJetzt().art !== "aktiv") return "";
+    const L = grossAenderung(ds, G); if (!L.length) return "";
+    const wann = G.tag === ds ? "heute" : G.tag === V64().addDays(ds, -1) ? "gestern" : "am " + wt(G.tag), max = Math.max(...window.V66.GROSS[G.stufe].tage);
+    const zeile = (x) => `<li>${x.date === ds ? "Heute" : x.date === V64().addDays(ds, 1) ? "Morgen" : esc(wt(x.date))}: «${esc(x.titel)}» ${esc(dauer(x.dauer))} → ${x.neu ? (x.neu.titel === x.titel ? "" : `«${esc(x.neu.titel)}» `) + esc(dauer(x.neu.dauer)) : "frei"}</li>`;
+    return `<div class="card aa-banner aa-gross" role="status"><div class="aa-kopf">${V6().icon("ampel", 16)}<b>Grosser Tag ${esc(wann)}: ${esc(stdWort(G.h))}</b></div>
+      <p class="aa-text">Dein Körper braucht jetzt Erholung. Soll die Seite bis ${esc(wt(G.bis))} nur Lockeres planen, höchstens ${max} min am Tag, und nichts nachholen?</p>
+      <ul class="aa-liste">${L.slice(0, 4).map(zeile).join("")}${L.length > 4 ? `<li>und ${L.length - 4} weitere</li>` : ""}</ul>
+      <div class="row aa-knoepfe"><button type="button" class="btn" data-aa="grosslassen">Plan lassen</button><button type="button" class="btn primary" data-aa="grossja">Locker planen</button></div>
+      <p class="warn-t" data-aagf hidden></p></div>`;
+  };
+  /** Der einzige Weg: im Eintrag dieser Woche merken, Rest der Woche (und die Folgewoche) neu rechnen, danach die Ergebnisliste mit «Verwerfen». → Fehlertext oder null */
+  M.grossPlanen = function () {
+    const G = M.grossLage(heute()); if (!G || !U66() || !U66().planen) return Promise.resolve("Kein grosser Tag mehr offen");
+    return U66().planen(V64().montag(heute()), { aktionen: [{ art: "gross", gross: { tag: G.tag, stufe: G.stufe } }], zeigen: true });
+  };
 
   /** krank-voraus-1.0: Karte auf der Startseite – «Auch morgen pausieren?» bei Fieber oder Magen-Darm, «Wieder gesund?» bei Status «Krank» und beschwerdefreiem Check-in. Beim Zeichnen ändert sich nichts. */
   M.krankKarte = function (ds) {
@@ -294,6 +333,8 @@
       if (typeof f === "string") { const p = box.querySelector("[data-aakf]"); if (p) { p.textContent = f; p.hidden = false; } return; }
       if (f === null) { neuZeichnen(); if (nachher) nachher(); }
     }));
+    box.querySelectorAll('[data-aa="grosslassen"]').forEach((b) => (b.onclick = () => { const G = M.grossLage(heute()); if (G) lsSet("sf.aa.gross", G.tag); neuZeichnen(); if (nachher) nachher(); }));
+    box.querySelectorAll('[data-aa="grossja"]').forEach((b) => (b.onclick = async () => { b.disabled = true; const f = await M.grossPlanen(); b.disabled = false; const p = box.querySelector("[data-aagf]"); if (f && p) { p.textContent = f; p.hidden = false; } else if (nachher) nachher(); }));
     box.querySelectorAll('[data-aa="erhlassen"]').forEach((b) => (b.onclick = () => { lsSet("sf.aa.erhlassen", V64().montag(heute())); neuZeichnen(); if (nachher) nachher(); }));
     box.querySelectorAll('[data-aa="erhweg"]').forEach((b) => (b.onclick = async () => { b.disabled = true; const f = await M.erholungBeenden(V64().montag(heute())); b.disabled = false; if (f) fehler(f); else if (nachher) nachher(); }));
     box.querySelectorAll('[data-aa="nein"]').forEach((b) => (b.onclick = () => { lsSet("sf.aa.nein", V64().montag(heute())); neuZeichnen(); if (nachher) nachher(); }));

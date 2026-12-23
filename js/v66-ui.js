@@ -293,6 +293,7 @@
       wetter: window.WP ? window.WP.karte() : null,                                      // V9.78.0 wetter-plan-1.0
       tl: (e) => { try { return V66().schaetzung(e, BZ).tl; } catch (err) { return null; } },
       o: { phase: K.w.phase, css_s: K.css ? K.css.s : null, kurz: !!(K.w.taper || K.w.erholung) }, jetzt: new Date().toISOString(),
+      gross: K.gross || null,                                                            // grosser-tag-1.0
       erholung: K.erh || null, grund: a && a.art === "erholung" ? "Ampel: mehrere Tage «vorsichtig» (ampel-plan-1.0)" : null,
       ersetzen: window.V77 ? (E, x) => window.V77.ersetzenGespeichert(E, x.akt, heute(), K.ctxE, x.schon, x.schonHart) : null };   // V7.7 aktivitaet-plan-1.0
   }
@@ -404,7 +405,7 @@
       }
     }
   }
-  const leerE = (E) => !E || (!Object.keys(E.tage || {}).length && !(E.gestrichen && E.gestrichen.length) && !E.erholung && !E.erholung_aus && !E.zielAus);   // V9.5: «Neu» ohne Stellschrauben
+  const leerE = (E) => !E || (!Object.keys(E.tage || {}).length && !(E.gestrichen && E.gestrichen.length) && !E.erholung && !E.erholung_aus && !E.gross && !E.zielAus);   // V9.5: «Neu» ohne Stellschrauben
   /** V9.2.1 umplanen-1.1 (Folgewoche, Silas 22.11.2026: «die Woche darauf auch, wenn es einen Einfluss hat»): nach einer gespeicherten Änderung an Woche mo
    *  auch die Woche danach neu planen – ihr Montag hängt am neuen Sonntag (harte Einheit an Land, Krafttraining, lange Aktivität draussen), die Läufe im
    *  Aufbau-Fenster zählen mit (aufbau-1.2). Gespeicherte Wochen über umplanen (Eigenes, Sperren, Streichungen bleiben), Wochen ohne Eigenes folgen von selbst;

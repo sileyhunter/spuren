@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -684,7 +684,11 @@
     const pauseN = !krankNah && !rueck && L.pause && isNum(L.pause.tage) && L.pause.tage >= V83.PAUSE.min_tage ? L.pause : null;
     if (pauseN) out.pause = { date: h, tage: pauseN.tage, seit: pauseN.seit || null,
       text: `Seit ${pauseN.tage} geplanten Trainingstagen keine Einheit. Der Coach holt nichts nach. Bist du krank oder verletzt? Dann setze unter Profil → Status den Zustand, die Seite plant den Wiedereinstieg locker. Fehlte nur die Zeit: «Woche anpassen» verteilt den Rest der Woche neu.` };
-    const g = krankNah || rueck || pauseN ? null : g0;
+    // gross-kein-aufholen-1.0 (V9.99.143): nach einem sehr grossen Tag (L.gross, V66.grosserTag) in dieser Woche und solange die lockeren Tage dauern weder nachholen noch Umfang aufholen; vorher wollte der
+    // Coach nach 10 h Rad am Montag den Lauf am Freitag verlängern. Ob die Tage locker werden, fragt die Karte auf der Startseite.
+    const nachGross = !!L.gross && (h <= L.gross.bis || montag(L.gross.tag) === montag(h));
+    if (nachGross) out.geprueft.push("nach einem sehr grossen Tag: nichts nachholen, nichts verlängern");
+    const g = krankNah || rueck || pauseN || nachGross ? null : g0;
     let aus = 0;
     const nachgeholt = {};                                                    // Minuten, die als Schlüsseleinheit nachgeholt werden (zählen nicht nochmals ins Umfang-Defizit)
     if (g && !g.rennen) {
@@ -705,7 +709,7 @@
       text: `Leichter als geplant: «${x.U.titel}» mit Last ${x.tss} statt rund ${x.tl}. Wenn das Absicht war, ist nichts zu tun – am Plan ändert sich nichts.` })) : [];
 
     // 2c) Umfang (tagescoach-1.1): fehlen in der laufenden Woche bisher Minuten gegenüber Mein Plan → eine kommende lockere oder lange Einheit verlängern
-    const WB = !krankNah && !rueck && !pauseN && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
+    const WB = !krankNah && !rueck && !pauseN && !nachGross && L.woche && L.woche.mo === montag(h) && h !== L.woche.mo ? L.woche : null;
     if (WB) for (const sp of ["rad", "lauf", "schwimm"]) {
       const def = Math.round((WB.plan[sp] || 0) - (WB.ist[sp] || 0) - (nachgeholt[sp] || 0));
       if (def < V83.UMFANG.min_defizit) continue;
