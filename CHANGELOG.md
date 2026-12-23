@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.149 · 23.12.2026 · Grenzen für «zu viel» an Silas' eigenen Wochen geprüft (zu-viel-1.1)
+Silas am 23.12.2026: «ja du darfst die echten Daten lesen.» Geprüft wurden die eigenen Wochen mit der Last der Seite (`tl2`); die Ergebnisse stehen nur im Projektblatt.
+- **Befund:** Eine genaue Grenze lässt sich nicht ablesen. Die Zwei-Wochen-Regel griff aber schon in gewöhnlichen Aufbauwochen.
+- **Neu (`js/v75.js` `V75.UEBERLAST`):** Erholungswoche erst ab dem Doppelten der üblichen Last (vorher 1,8); zwei grosse Wochen zusammen zählen erst ab dem 1,4-Fachen (vorher 1,25) bzw. 1,8-Fachen (vorher 1,5). Ab dem 1,5-Fachen bleibt es bei der leichteren Woche: Ruhepuls und HRV messen Sehnen und Muskeln nicht.
+- **Nebenbei geprüft, nichts geändert:** Die geplante Last passt zur gemachten.
+- Texte in Wissen, Hilfe und Anleitung nachgeführt; `tests/test_zu_viel.cjs` angepasst.
+
 ## V9.99.148 · 23.12.2026 · Kurze Intervalle höher als lange, Zwift bekommt jede Änderung sofort (kurze-intervalle-1.0, zwift-ersetzt-1.0)
 Silas am 23.12.2026: «Kurze Intervalle müssen höher angesetzt werden als lange.» Alle VO2max-Abschnitte hatten dasselbe Ziel; bei 40 s mit 20 s Pause blieb der Puls damit unter Zone 5. Dazu: In Garmin stand die Einheit mit 3 Serien, in Zwift fuhr er 2. Und auf Strava hiess die Fahrt «… IN · VO2max 40/20».
 - **Ziele (`js/v64.js` `V64.KURZ`, `kurzMarken`, `kurzBereich`, `ziel`; `js/v66.js` `garminZiel`, `garminFolge`, `zwiftText`; `js/v73.js`):** *kurze-intervalle-1.0:* VO2max-Abschnitte bis 90 s liegen auf dem Rad bei 111–118 % vom Beginn der Zone 5 (Mitte 114,5 statt 107,5 %), beim Laufen bei 108–116 % der Geschwindigkeit (Mitte rund 4 % schneller). Betroffen: 30/15, 40/20, 30/30. Lange Formen, Zonen und vergangene Einheiten bleiben. Das Ziel hängt an der Dauer des Abschnitts: wird er länger als 90 s, gilt das der langen.

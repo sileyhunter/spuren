@@ -1241,8 +1241,8 @@
     // nach-grosser-woche-1.0 (V9.99.145): eine sehr grosse Vorwoche hebt die Fitness – der Umfang steigt deswegen erst in der Woche danach
     // erholung-nachholen-1.0 (V9.99.146): die geplante Erholungswoche war keine – die Erholung kommt eine Woche später
     const zuVielText = (u) => (u.zwei ? "Die zwei Wochen davor lagen zusammen weit über deinem üblichen Mass" : `Die Woche davor hatte ${u.tl} TL statt üblich ${u.schnitt}`);
-    if (c.erholungNach) hinweise.push(c.erholungNach.art === "zuviel" ? `${zuVielText(c.erholungNach)}: diese Woche ist darum eine Erholungswoche (zu-viel-1.0)` : `Die Woche davor war als Erholung geplant, hatte aber ${c.erholungNach.tl} TL (üblich ${c.erholungNach.schnitt}): die Erholung kommt darum in dieser Woche nach`);
-    if (c.ueberlast) hinweise.push(`${zuVielText(c.ueberlast)}: diese Woche ist darum etwas leichter, rund vier Fünftel mit einer harten Einheit an Land (zu-viel-1.0)`);
+    if (c.erholungNach) hinweise.push(c.erholungNach.art === "zuviel" ? `${zuVielText(c.erholungNach)}: diese Woche ist darum eine Erholungswoche (zu-viel-1.1)` : `Die Woche davor war als Erholung geplant, hatte aber ${c.erholungNach.tl} TL (üblich ${c.erholungNach.schnitt}): die Erholung kommt darum in dieser Woche nach`);
+    if (c.ueberlast) hinweise.push(`${zuVielText(c.ueberlast)}: diese Woche ist darum etwas leichter, rund vier Fünftel mit einer harten Einheit an Land (zu-viel-1.1)`);
     if (c.nachGrosserWoche) hinweise.push(`Letzte Woche war mit ${c.nachGrosserWoche.tl} TL deutlich grösser als sonst (Ø ${c.nachGrosserWoche.schnitt}): der Umfang steigt diese Woche noch nicht, zuerst verarbeiten`);
 
     // Tests dieser Woche (eingetragen oder vorgeschlagen, noch nicht erledigt): ersetzen die Einheit derselben Sportart; Kurzcheck in einer Rad-Einheit

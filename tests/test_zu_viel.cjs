@@ -5,11 +5,11 @@ const V66 = require("../js/v66.js"), V75 = require("../js/v75.js"), { simulator,
 const MO = "2027-02-08", akt = (W) => W.flatMap((x, k) => (x ? [{ date: addDays(MO, -7 * (k + 1) + 2), sport: "rad", dur: x[1] * 3600, tss: x[0] }] : []));      // W[0] = Woche davor, [TL, Stunden]
 const n = [500, 10], acht = (a, b) => [a, b || n, n, n, n, n, n, n, n];
 
-test("Stufen: bis zum 1,5-Fachen nichts, dann leichter, ab dem 1,8-Fachen Erholung; zwei grosse Wochen zählen zusammen; geplant Grosses zählt nicht", () => {
+test("Stufen (zu-viel-1.1): bis zum 1,5-Fachen nichts, dann leichter, ab dem Doppelten Erholung; zwei grosse Wochen zählen zusammen; geplant Grosses zählt nicht", () => {
   const f = (W, o) => { const u = V75.ueberlast(akt(W), MO, o || { soll: 10 }); return u && u.stufe; };
-  assert.equal(f(acht([500, 10])), null); assert.equal(f(acht([700, 14])), null); assert.equal(f(acht([760, 15])), "leichter"); assert.equal(f(acht([910, 18])), "erholung");
-  assert.equal(f(acht([640, 13], [630, 13])), "leichter"); assert.equal(f(acht([700, 14], [800, 16])), "erholung"); assert.equal(f(acht([640, 13], [520, 10])), null);
-  assert.equal(f(acht([910, 18]), { soll: 18 }), null, "so viel war geplant"); assert.equal(f(acht([910, 10])), "erholung", "nur härter statt länger zählt auch");
+  assert.equal(f(acht([500, 10])), null); assert.equal(f(acht([700, 14])), null); assert.equal(f(acht([760, 15])), "leichter"); assert.equal(f(acht([950, 19])), "leichter"); assert.equal(f(acht([1010, 20])), "erholung");
+  assert.equal(f(acht([650, 13], [650, 13])), null, "zwei Aufbauwochen mit dem 1,3-Fachen sind normaler Aufbau"); assert.equal(f(acht([720, 14], [720, 14])), "leichter"); assert.equal(f(acht([800, 16], [800, 16])), "leichter"); assert.equal(f(acht([920, 18], [920, 18])), "erholung"); assert.equal(f(acht([720, 14], [520, 10])), null);
+  assert.equal(f(acht([1010, 20]), { soll: 20 }), null, "so viel war geplant"); assert.equal(f(acht([1010, 10])), "erholung", "nur härter statt länger zählt auch");
   assert.equal(V75.ueberlast(akt([[900, 18]]), MO, null), null, "zu wenig Daten");
 });
 test("Nach Ferien oder Krankheit drückt eine schwache Zeit den Schnitt nicht: eine normale Woche gilt nicht als übertrieben", () => {
@@ -22,7 +22,7 @@ const land = (E) => E.filter((e) => e.sport === "rad" || e.sport === "lauf"), ha
 const minuten = (sim, mo) => Array.from({ length: 7 }, (_, i) => sim.plan(addDays(mo, i)).plan.reduce((m, e) => m + (e.sport === "kraft" ? 0 : e.dauer), 0)).reduce((a, b) => a + b, 0);
 test("Seite, doppelte Woche: Home sagt es schon am Samstag, am Montag ist es eine Erholungswoche, die geplante danach entfällt; «Trotzdem normal planen» nimmt es zurück", async () => {
   const W = "2027-01-11", N = "2027-01-18", sim = await seite(W); const norm = sim.S.kontext(N).w; assert.ok(!norm.erholung && sim.S.kontext("2027-01-25").w.erholung, "Ausgangslage: die übernächste Woche ist die Erholungswoche");
-  await mal(sim, W, 2.2, 0, 6); sim.S.tag(addDays(W, 5), "20:00"); assert.match(sim.win.V83UI.wochenlast().folge, /^Nächste Woche: (etwas leichter|Erholung)$/); await mal(sim, W, 2.2, 6, 7);
+  await mal(sim, W, 2.6, 0, 6); sim.S.tag(addDays(W, 5), "20:00"); assert.match(sim.win.V83UI.wochenlast().folge, /^Nächste Woche: (etwas leichter|Erholung)$/); await mal(sim, W, 2.6, 6, 7);
   sim.S.tag(N, "07:00"); const K = sim.S.kontext(N).w; assert.equal(K.erholungNach, "zuviel"); assert.ok(K.erholung && K.stunden <= 0.75 * norm.stunden, `${norm.stunden} → ${K.stunden}`); assert.ok(K.hinweise.some((h) => /TL statt üblich \d+: diese Woche ist darum eine Erholungswoche/.test(h)));
   const F = sim.S.kontext("2027-01-25").w; assert.ok(!F.erholung, "nicht zwei Erholungswochen hintereinander"); assert.ok(F.hinweise.some((h) => /entfällt: die Woche davor ist schon eine/.test(h)));
   assert.match(sim.win.V74UI.erholungZeile(N, sim.S.kontext(N)), /weil die Woche davor zu viel war<\/span><button[^>]*data-kwerh="nach"[^>]*>Trotzdem normal planen/);

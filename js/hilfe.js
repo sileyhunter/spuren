@@ -148,7 +148,7 @@
       stich: "zwift garmin andere fassung alt alte serien intervals export senden doppelt geaendert", ziele: [{ art: "tab", id: "plan", text: "Plan öffnen" }], kapitel: "intervalle",
       belegDatei: "js/v66-ui.js", beleg: ["An Zwift senden"] },
     { id: "uebertrieben", frage: "Ich habe in einer Woche zu viel trainiert – was passiert danach?",
-      antwort: "Die Seite schaut auf die Trainingslast (TL). Ab dem 1,3-Fachen deiner üblichen Woche steigt der Umfang noch nicht, ab dem 1,5-Fachen wird die nächste Woche leichter mit einer harten Einheit, ab dem 1,8-Fachen eine Erholungswoche. Auf der Startseite steht es schon vorher bei «Diese Woche». Im Kalender geht es mit «Trotzdem normal planen» zurück.",
+      antwort: "Die Seite schaut auf die Trainingslast (TL). Ab dem 1,3-Fachen deiner üblichen Woche steigt der Umfang noch nicht, ab dem 1,5-Fachen wird die nächste Woche leichter mit einer harten Einheit, ab dem Doppelten eine Erholungswoche. Auf der Startseite steht es schon vorher bei «Diese Woche». Im Kalender geht es mit «Trotzdem normal planen» zurück.",
       stich: "uebertrieben uebertreiben zu viel ruhewoche erholungswoche naechste woche trainingslast grosse", ziele: [{ art: "tab", id: "kalender", text: "Kalender öffnen" }], kapitel: "aufbau",
       belegDatei: "js/v74-ui.js", beleg: ["Trotzdem normal planen", "weil die Woche davor zu viel war"] },
     { id: "spontan-tour", frage: "Ich war spontan auf Skitour, Langlauf oder Wandern – was macht die Seite?",
