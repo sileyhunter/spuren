@@ -20,6 +20,10 @@ sie gemessen wurde.
   wie jede Einheit ohne Leistung: tl2 = Dauer (h) × min(1,15; Ø-Puls / Schwellenpuls Rad)² × 100 mit `config.lthr.rad` (sonst `default`).
 - Fehlen dafür die Werte (kein Puls, kein Schwellenpuls), bleibt tl2 = tss (wie geliefert), gekennzeichnet.
 - `tl2q` je Radeinheit sagt, wie gerechnet wurde: «lt2-rolle», «lt2-draussen», «puls», «wie geliefert».
+
+last-folgt-zonen-1.0 (V9.99.151): Nach einem neuen Stufentest standen die neuen Schwellen in den Zonen, die Last rechnete aber mit dem alten Test weiter. Mit `config.last_ref.folgt_zonen = true` (nur mit Silas' Ja)
+ergänzt jedes Rechnen fehlende Einträge aus den bestätigten Zonenprofilen, die auf einem Test beruhen: LT2 der Rolle (`last_ref.rad`) und Schwellenpuls Laufen (`last_ref.puls`), je ab dem ersten Tag der Zonen. Ältere
+Einheiten bleiben. Rad draussen behält `config.lthr.rad`: Draussen liegt der Puls bei gleicher Leistung höher als auf der Rolle, der Puls an der LT2 der Rolle passt dort nicht.
 """
 import datetime as dt
 import json
@@ -50,6 +54,45 @@ def ref_fuer(cfg, datum, system="rolle"):
         return None, False
     davor = [r for r in lst if r["ab"] <= datum]
     return (davor[-1], False) if davor else (lst[0], True)
+
+
+def _zahl(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+
+
+def refs_nachfuehren(D):
+    """last-folgt-zonen-1.0: fehlende Bezugswerte aus den bestätigten Zonen ergänzen (nur mit Schalter); → Liste der neuen Einträge. Idempotent, ältere Einträge bleiben."""
+    lr = (D.get("config") or {}).get("last_ref") or {}
+    if lr.get("folgt_zonen") is not True:
+        return []
+    neu = []
+    tests, akt = {x.get("id"): x for x in D.get("lactate") or []}, {}
+    for a in D.get("activities") or []:
+        for k in (a.get("id"), a.get("gid")):
+            if k:
+                akt[k] = a
+    for z in sorted((z for z in D.get("zonen") or [] if z.get("status") in ("aktiv", "ersetzt") and z.get("gueltig_ab") and z.get("freigabe")), key=lambda z: z["gueltig_ab"]):
+        for sp, x in ((z.get("methodik") or {}).get("je_sportart") or {}).items():
+            test, lt2 = (x or {}).get("test"), (x or {}).get("lt2") or {}
+            if not test:
+                continue
+            if sp == "rad" and _zahl(lt2.get("x")) and not any(r.get("test") == test for r in lr.setdefault("rad", [])):
+                a = akt.get((tests.get(test) or {}).get("activity"))
+                e = {"v": "last-folgt-zonen-1.0", "ab": z["gueltig_ab"], "lt2_w": int(round(lt2["x"])), "lt2_genau_w": lt2["x"], "methode": ", ".join(lt2.get("methoden") or []) or None, "test": test,
+                     "quelle": f"Zonen {z['id']}", "status": "bestätigt", "festgelegt": z["freigabe"].get("datum"), "system": "draussen" if a and not a.get("indoor") else "rolle"}
+                lr["rad"].append(e)
+                neu.append(e)
+            if sp == "lauf" and _zahl(lt2.get("hf")) and not any(r.get("test") == test for r in lr.setdefault("puls", [])):
+                e = {"ab": z["gueltig_ab"], "sport": "lauf", "bpm": int(round(lt2["hf"])), "test": test}
+                lr["puls"].append(e)
+                neu.append(e)
+    return neu
+
+
+def puls_am(a, cfg):
+    """Schwellenpuls für die Last einer Einheit an ihrem Datum: der letzte Eintrag in `last_ref.puls` für ihre Sportart (last-folgt-zonen-1.0), sonst wie bisher `config.lthr`."""
+    L = [r for r in ((cfg or {}).get("last_ref") or {}).get("puls") or [] if r.get("sport") == a.get("sport") and _zahl(r.get("bpm")) and r.get("ab", "9") <= (a.get("date") or "")]
+    return max(L, key=lambda r: r["ab"])["bpm"] if L else puls_schwelle(a, cfg)
 
 
 def schwellenpuls(cfg):
@@ -98,8 +141,9 @@ def tl2_und_art(a, cfg):
     wie = tss if isinstance(tss, (int, float)) else None
     reserve = puls_ruhe(cfg) is not None
     if a.get("sport") != "rad":
-        if reserve and war_puls_last(a, cfg):            # last-2.2: dieselbe Einheit nach Puls ab Ruhepuls
-            return puls_last(a["dur"], a["hr"], puls_schwelle(a, cfg), cfg), None
+        neu = puls_am(a, cfg)                            # last-folgt-zonen-1.0: neuer Schwellenpuls ab dem Tag der Zonen
+        if (reserve or neu != puls_schwelle(a, cfg)) and war_puls_last(a, cfg):            # last-2.2: dieselbe Einheit nach Puls ab Ruhepuls
+            return puls_last(a["dur"], a["hr"], neu, cfg), None
         return wie, None
     sysm = system_von(a)
     if a.get("np") and a.get("dur"):
@@ -123,6 +167,8 @@ def tl2_fuer(a, cfg):
 def alle(D):
     """tl2 (und für Rad tl2q) für alle Aktivitäten neu rechnen (idempotent); Anzahl Rad-Aktivitäten mit eigener Rad-Last zurück."""
     cfg = D.get("config") or {}
+    for e in refs_nachfuehren(D):                        # last-folgt-zonen-1.0
+        D.setdefault("audit", []).append({"zeit": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "was": "Trainingslast folgt den Zonen", "id": e["test"], "neu": e})
     n_rad = 0
     for a in D.get("activities", []):
         v, art = tl2_und_art(a, cfg)

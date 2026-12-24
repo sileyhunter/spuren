@@ -89,6 +89,8 @@ def merkmale(D):
     schwelle(cfg.get("ftp"))
     for r in (cfg.get("last_ref") or {}).get("rad") or []:
         schwelle(r.get("lt2_w")); schwelle(r.get("lt2_genau_w"))
+    for r in (cfg.get("last_ref") or {}).get("puls") or []:                    # last-folgt-zonen-1.0
+        schwelle(r.get("bpm"))
     for v in (cfg.get("lthr") or {}).values():
         schwelle(v)
     for t in D.get("tests") or []:

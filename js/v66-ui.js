@@ -43,7 +43,7 @@
   if (window.V66 && !window.V66.lastBezug) window.V66.lastBezug = () => {
     const c = UI() && UI().C, k = c && c.D && c.D.config; if (!k) return null;
     let bd = null; try { bd = window.V75UI && window.V75UI.basisDaten ? window.V75UI.basisDaten(V64().montag(c.iso(c.today))) : null; } catch (e) { bd = null; }
-    return { ref: k.last_ref || null, lthr: k.lthr || null, ruhe: k.last_puls && k.last_puls.modus === "reserve" && isNum(k.last_puls.ruhe) && k.last_puls.ruhe >= 30 && k.last_puls.ruhe <= 80 ? k.last_puls.ruhe : null, tlh: { schwimm: bd && bd.schwimm && isNum(bd.schwimm.tl_h) ? bd.schwimm.tl_h : null } };
+    return { ref: k.last_ref || null, lthr: k.lthr && window.V59L && window.V59L.schwellenpuls ? Object.assign({}, k.lthr, { lauf: window.V59L.schwellenpuls(k, "lauf", c.iso(c.today)) }) : k.lthr || null, ruhe: k.last_puls && k.last_puls.modus === "reserve" && isNum(k.last_puls.ruhe) && k.last_puls.ruhe >= 30 && k.last_puls.ruhe <= 80 ? k.last_puls.ruhe : null, tlh: { schwimm: bd && bd.schwimm && isNum(bd.schwimm.tl_h) ? bd.schwimm.tl_h : null } };
   };
   const istAenderbar = (ds) => ds >= heute();                              // V9.99.116 sperre-hand-1.0: die Sperre hält die Seite zurück, nicht dich
   const neuZeichnen = () => { try { document.dispatchEvent(new CustomEvent("meinplan")); } catch (e) { console.error(e); } };

@@ -159,6 +159,11 @@
     const davor = lst.filter((x) => x.ab <= datum);
     return davor.length ? { r: davor[davor.length - 1], vorErstem: false } : { r: lst[0], vorErstem: true };
   };
+  /** last-folgt-zonen-1.0 (V9.99.151): Schwellenpuls einer Sportart an einem Datum wie tools/last.py puls_am: der letzte Eintrag in config.last_ref.puls, sonst config.lthr. → bpm oder null */
+  L.schwellenpuls = function (cfg, sport, datum) {
+    const e = ((((cfg || {}).last_ref) || {}).puls || []).filter((x) => x && x.sport === sport && x.bpm > 0 && String(x.ab) <= datum).sort((a, b) => a.ab.localeCompare(b.ab)).pop(), lt = (cfg || {}).lthr || {};
+    return e ? e.bpm : lt[sport] || lt.default || null;
+  };
   const montag = (iso) => { const d = new Date(iso + "T12:00:00Z"), w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return d.toISOString().slice(0, 10); };
   L.montag = montag;
   /** Vergleich je Woche (ISO-Montag) und Sportart wie tools/last.py vergleich(): [bisher, neu] mit bisher = tss wie geliefert

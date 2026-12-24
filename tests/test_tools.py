@@ -2860,5 +2860,31 @@ check("Last nach Puls (last-2.2): mit Schalter 57 → 42, geliefertes tss und Kr
       [a["tl2"] for a in _D22["activities"]] == [42, 80, 40] and [a["tss"] for a in _D22["activities"]] == [57, 80, 40]
       and LAST.tl2_und_art(_a22, _cfgO)[0] == 57 and LAST.puls_ruhe({"last_puls": {"modus": "reserve", "ruhe": 10}}) is None and LAST.puls_ruhe({"last_puls": {"modus": "aus", "ruhe": 50}}) is None, str(_D22["activities"]))
 
+# ---------- last-folgt-zonen-1.0 (V9.99.151): nach einem neuen Stufentest rechnet die Last mit den bestätigten Schwellen, sobald der Schalter an ist ----------
+def _zon(zid, ab, sp, test, lt2, bis=None, status="aktiv"):
+    return {"id": zid, "status": status, "gueltig_ab": ab, "gueltig_bis": bis, "freigabe": {"datum": ab}, "methodik": {"je_sportart": {sp: {"test": test, "datum": ab, "lt2": lt2}}}}
+def _d25(folgt=True):
+    return {"zonen": [_zon("z3", "2027-02-20", "rad", "t-rad-2", {"x": 262.4, "hf": 163, "methoden": ["dickhuth"]}), _zon("z1", "2027-01-05", "rad", "t-rad-1", {"x": 251.0, "hf": 160}, "2027-02-01", "ersetzt"),
+                      _zon("z2", "2027-02-01", "lauf", "t-lauf", {"x": 14.1, "hf": 173.6}, "2027-02-20", "ersetzt"), _zon("z4", "2027-02-25", "rad", "t-rad-3", {"x": 300, "hf": 170}, None, "vorschlag")],
+            "lactate": [{"id": "t-rad-2", "activity": "r9"}],
+            "config": {"lthr": {"default": 170, "rad": 170, "lauf": 180}, "last_ref": dict({"v": "last-2.1", "rad": [{"ab": "2026-04-20", "lt2_w": 251, "test": "t-rad-1", "system": "rolle"}]}, **({"folgt_zonen": True} if folgt else {}))},
+            "activities": [{"id": "r1", "sport": "rad", "indoor": True, "date": "2027-02-10", "dur": 3600, "np": 200, "tss": 50}, {"id": "r2", "sport": "rad", "indoor": True, "date": "2027-02-21", "dur": 3600, "np": 200, "tss": 50},
+                           {"id": "r3", "sport": "rad", "date": "2027-02-21", "dur": 3600, "np": 200, "hr": 140, "tss": 50}, {"id": "l1", "sport": "lauf", "date": "2027-01-31", "dur": 3600, "hr": 150, "tss": 69},
+                           {"id": "l2", "sport": "lauf", "date": "2027-02-02", "dur": 3600, "hr": 150, "tss": 69}, {"id": "l3", "sport": "lauf", "date": "2027-02-03", "dur": 3600, "hr": 150, "tss": 88}, {"id": "r9", "sport": "rad", "indoor": True, "date": "2027-02-20", "dur": 3600, "np": 220, "tss": 60}]}
+_D25, _D26 = _d25(), _d25(False)
+LAST.alle(_D25); LAST.alle(_D26)
+_w25, _w26 = [{a["id"]: a["tl2"] for a in d["activities"]} for d in (_D25, _D26)]
+_rf = _D25["config"]["last_ref"]
+check("Last folgt den Zonen: neue LT2 der Rolle ab dem Tag der Zonen, Fahrten davor bleiben; schon hinterlegter Test und nicht bestätigte Zonen kommen nicht dazu",
+      [(r["ab"], r["lt2_w"], r["test"], r["system"]) for r in _rf["rad"]] == [("2026-04-20", 251, "t-rad-1", "rolle"), ("2027-02-20", 262, "t-rad-2", "rolle")]
+      and _w25["r1"] == round((200 / 251) ** 2 * 100) and _w25["r2"] == round((200 / 262) ** 2 * 100) and _w25["r9"] == round((220 / 262) ** 2 * 100), str((_rf, _w25)))
+check("Last folgt den Zonen: Laufen nach Puls mit dem neuen Schwellenpuls ab dem Tag der Zonen; geliefertes tss und Rad draussen bleiben, tss wird nie überschrieben",
+      _rf.get("puls") == [{"ab": "2027-02-01", "sport": "lauf", "bpm": 174, "test": "t-lauf"}] and _w25["l1"] == 69 and _w25["l2"] == round((150 / 174) ** 2 * 100) and _w25["l3"] == 88
+      and _w25["r3"] == round((140 / 170) ** 2 * 100) and [a["tss"] for a in _D25["activities"]] == [50, 50, 50, 69, 69, 88, 60], str((_rf.get("puls"), _w25)))
+_vor = json.dumps(_D25, sort_keys=True); LAST.alle(_D25)
+check("Last folgt den Zonen: nochmals rechnen ändert nichts; ohne Schalter bleibt alles wie bisher", json.dumps(_D25, sort_keys=True) == _vor and _w26["r2"] == round((200 / 251) ** 2 * 100) and _w26["l2"] == 69 and len(_D26["config"]["last_ref"]["rad"]) == 1 and "puls" not in _D26["config"]["last_ref"])
+_jp = subprocess.run(["node", "-e", "const L = require('./js/v59-logik.js'), c = JSON.parse(process.argv[1]); console.log(JSON.stringify([L.schwellenpuls(c, 'lauf', '2027-01-31'), L.schwellenpuls(c, 'lauf', '2027-02-02'), L.schwellenpuls(c, 'rad', '2027-02-21'), L.schwellenpuls(c, 'ski', '2027-02-21'), L.schwellenpuls(null, 'lauf', '2027-02-21')]))", json.dumps(_D25["config"])], cwd=ROOT, capture_output=True, text=True)
+check("Last folgt den Zonen: die Seite nimmt denselben Schwellenpuls je Datum wie das Werkzeug", json.loads(_jp.stdout or "[]") == [180, 174, 170, 170, None], _jp.stderr[:300] + _jp.stdout)
+
 print(f"\n{'ALLE BESTANDEN' if not FAILS else str(len(FAILS)) + ' FEHLGESCHLAGEN'}")
 sys.exit(1 if FAILS else 0)

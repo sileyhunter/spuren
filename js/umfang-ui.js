@@ -151,7 +151,7 @@
     const tx = [["Trainingslast", "Die Last (TL) ist die Belastung einer Einheit, so wie sie in Fitness und Ermüdung eingeht. Alle Sportarten zählen mit, auch Krafttraining. Die Säulen zeigen die Last je Woche von Montag bis Sonntag; die laufende Woche zählt bis heute, der Durchschnitt je Woche rechnet nur mit den Tagen bis heute."],
       ["Fitness, Ermüdung und Form", "Diese drei Werte stehen im Blatt «Monitoring». Sie rechnen mit genau derselben Last wie die Säulen hier; es gibt dafür nur noch eine Reihe."]];
     if (!hatRef) tx.push(["Rad", "Es ist noch keine LT2-Referenz hinterlegt; die Rad-Last kommt wie von Garmin geliefert."]);
-    else tx.push(["Rad", angenommen ? `Die Rad-Last auf der Rolle rechnet mit deiner LT2 (${refText}), ${drText}. Rad = NP gegen LT2 über die Timer-Zeit, nie FTP; keine Umrechnung zwischen Leistungsmessern. Lauf, Schwimmen, Wandern und Übrige bleiben gleich.`
+    else tx.push(["Rad", angenommen ? `Die Rad-Last auf der Rolle rechnet mit deiner LT2 (${refText}), ${drText}. Rad = NP gegen LT2 über die Timer-Zeit, nie FTP; keine Umrechnung zwischen Leistungsmessern. Lauf, Schwimmen, Wandern und Übrige bleiben gleich.${(cfg.last_ref || {}).folgt_zonen ? ` Nach einem neuen Stufentest folgt die Last deinen bestätigten Zonen, auf der Rolle und beim Laufen (Schwellenpuls ${L.schwellenpuls(cfg, "lauf", heute())}); ältere Einheiten bleiben.` : ""}`
       : `Bisher rechnet die Seite die Rad-Last mit der in Garmin eingestellten Schwelle. Der Vergleich unten zeigt, was deine LT2 (${refText}) ändern würde; umgeschaltet wird erst nach deinem Ja.`]);
     let vergleich = "";
     if (hatRef) {

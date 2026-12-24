@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.151 · 24.12.2026 · Trainingslast folgt den bestätigten Zonen (last-folgt-zonen-1.0, noch ausgeschaltet)
+Silas am 24.12.2026: «oke mache weiter.» Durchgang der alten Rechenpunkte 81 bis 93; einer war noch echt.
+- **Befund:** Nach einem bestätigten Stufentest bekamen die Zonen die neuen Schwellen, die Trainingslast rechnete mit dem alten Test weiter. Mit jedem besseren Test würde der Unterschied grösser.
+- **Neu (`tools/last.py`):** Mit dem Schalter `config.last_ref.folgt_zonen` übernimmt jedes Einspielen die LT2 der Rolle und den Schwellenpuls Laufen aus den bestätigten Zonen, ab deren erstem Tag. Ältere Einheiten bleiben, `tss` wird nie überschrieben. Die Planlast nimmt denselben Schwellenpuls.
+- **Ohne den Schalter ändert sich nichts.** Eingeschaltet wird er nur mit Silas' Ja.
+- **Rechenpunkte 81, 82, 87, 88, 90 und 92:** geprüft und geschlossen. **85** (Watt-Ziele der Rolle gelten auch draussen) bleibt offen (`docs/offen-nach-v55.md`).
+
 ## V9.99.150 · 24.12.2026 · Tag nach grosser Belastung, Meldung bei hängendem Senden, Sätze auf Zwift (nach-belastung-1.0, senden-haengt-1.0, kurz-saetze-1.0)
 Silas am 24.12.2026: «okee» zu drei Vorschlägen.
 - **Nach einer Belastung ab TL 200 nichts Hartes am Tag danach (nach-belastung-1.0):** Der Planer verlegt die harte Einheit an Land oder tauscht sie mit einer lockeren, ohne eine andere Regel zu brechen. Passt kein Tag, bleibt sie stehen und die Woche sagt es. Der Coach fragt am Tag danach nach der wirklich gemachten Last, auch wenn die lange Ausfahrt so geplant war.

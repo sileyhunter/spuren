@@ -211,20 +211,20 @@ Nur offene Punkte. Erledigtes steht in `CHANGELOG.md` und `docs/AUDIT_V55.md`.
 
 ## Prüfbericht Rechenmodelle, Grafiken und Trainingsplan vom 13.11.2026 (nicht im Repository: enthält echte Werte)
 81. **Wochenstunden «jetzt» nach einer Pause zu tief** (saison-1.2: Median der 8 Wochen inkl. Pause). Sofort: Stunden auf der Seite von Hand setzen;
-    Regel: kürzeres Fenster oder Abwesenheiten ausnehmen.
-82. **Jagd- und Wandertage zählen mit Sitzzeit** (Last aus Timer-Dauer × Puls): Bewegungszeit statt Timer-Dauer, besser mit Pulsreserve.
+    Regel: kürzeres Fenster oder Abwesenheiten ausnehmen. – **geprüft 24.12.2026:** geschlossen. Der Median aus acht Wochen hält eine Pause von zwei bis drei Wochen aus; nach längeren Pausen soll der Plan tiefer beginnen, und die Rückkehr regelt der Status.
+82. **Jagd- und Wandertage zählen mit Sitzzeit** (Last aus Timer-Dauer × Puls): Bewegungszeit statt Timer-Dauer, besser mit Pulsreserve. – **geprüft 24.12.2026:** geschlossen. Seit last-2.2 zählt die Last ab dem Ruhepuls, sitzende Stunden ergeben fast nichts; Touren zählen in Stunden nach ihrer Last (touren-zaehlen-1.0).
 83. ~~**«Heute» zeigt morgens eine zu gute Form**~~ – erledigt in V6.6.2 (status-1.1, `FK.pmcMorgen`: Form zu Tagesbeginn, Last bis gestern).
-84. **Zwei verschiedene LT2** (Zonenprofil gegen Stufentest bzw. last-2.0): «knapp unter LT2» liegt dadurch über der gemessenen Schwelle.
+84. **Zwei verschiedene LT2** (Zonenprofil gegen Stufentest bzw. last-2.0): «knapp unter LT2» liegt dadurch über der gemessenen Schwelle. – **geprüft 24.12.2026:** gebaut in V9.99.151 (last-folgt-zonen-1.0), eingeschaltet erst mit Silas' Ja.
 85. **Watt-Ziele aus Zwift gelten auch draussen** (Plan, Langfahrt-Band); Puls bei gleicher Leistung draussen höher. Für die Last erledigt in V6.6.2
-    (last-2.1: LT2 nur für ihr System, draussen ohne eigene LT2 nach Puls); Plan-Ziele und Langfahrt-Band offen.
+    (last-2.1: LT2 nur für ihr System, draussen ohne eigene LT2 nach Puls); Plan-Ziele und Langfahrt-Band offen. – **geprüft 24.12.2026:** **bleibt offen.** In gleichmässigen 10-min-Blöcken liegt der Puls draussen bei gleicher Leistung deutlich höher als auf der Rolle (Durchschnitte ganzer Fahrten zeigen das nicht). Die Watt-Ziele aus dem Rollentest sind draussen also etwas zu hoch. Vorschlag: lockere und lange Ausfahrten draussen nach Puls führen, spätestens zum Ende der Indoor-Phase.
 86. ~~**Pauschallast bei Zwift-Fahrten im Monatsexport**~~ (FTP/LTHR fehlen in der FIT-Datei) – erledigt: last-2.1 rechnet sie mit der LT2 der Rolle,
     seit 14.11.2026 eingeschaltet (`config.load_model` «last-2.1», Silas' Okay).
-87. **Intensitätsverteilung:** Plan nach Zielen, Absolviertes nach Puls – ungleich; besser Rad nach Leistung aus den Sekundenreihen.
-88. **Lauf-VO2max-Pulsziel** an der Untergrenze Z5 statt 90–95 % HFmax laut Text.
-89. **Ampel:** sehr hohe HRV zählt als gut (besser «ungewöhnlich hoch – beobachten»); «Passt die Ampel zu dir?» teilweise zirkulär, ohne Streubereich.
-90. **Testkalender:** Stufentests verletzen die eigene Regel ohne Meldung (Konfliktprüfung nur für CSS).
+87. **Intensitätsverteilung:** Plan nach Zielen, Absolviertes nach Puls – ungleich; besser Rad nach Leistung aus den Sekundenreihen. – **geprüft 24.12.2026:** geschlossen. Der Puls bildet die harten Minuten auch bei kurzen Intervallen gut ab, eine zweite Rechnung nach Watt bringt nichts.
+88. **Lauf-VO2max-Pulsziel** an der Untergrenze Z5 statt 90–95 % HFmax laut Text. – **geprüft 24.12.2026:** geschlossen. Das Pulsziel heisst seit V9.9.2 «Beginn Z5 bis Max, steigt verzögert».
+89. **Ampel:** sehr hohe HRV zählt als gut (besser «ungewöhnlich hoch – beobachten»); «Passt die Ampel zu dir?» teilweise zirkulär, ohne Streubereich. – **geprüft 24.12.2026:** bleibt so. Bei hoher Last bremst die Ampel ohnehin, eine hohe HRV allein ist kein Grund einzugreifen.
+90. **Testkalender:** Stufentests verletzen die eigene Regel ohne Meldung (Konfliktprüfung nur für CSS). – **geprüft 24.12.2026:** geschlossen (testkalender-regelbruch-1.0, V9.99.125).
 91. **Plan ignoriert Skitouren und andere Sportarten** (Stunden und Vorlage nur Schwimmen, Rad, Laufen). – **erledigt:** Touren im Plan seit V7.9, in Stunden, Trainingslast und Wochenziel seit V9.99.145 (touren-zaehlen-1.0).
-92. **Garmin-Tageswerte kommen kaum an** (Readiness, Body Battery, Stress; wellness-1.0) – Nacht- und Morgen-Update prüfen.
+92. **Garmin-Tageswerte kommen kaum an** (Readiness, Body Battery, Stress; wellness-1.0) – Nacht- und Morgen-Update prüfen. – **geprüft 24.12.2026:** geschlossen. Die Tageswerte sind im Dezember lückenlos da.
 93. **Gering:** Aufbau-Grenze für Wochen mehr als 30 Tage voraus; Titel gekürzter Einheiten; Schwimm-Last mit dem Rad-Schwellenpuls; Renntempo
     Rad für die Langdistanz am oberen Rand und kein 70.3-Renntempo; Dickhuth am rohen Minimum (ein einzelner tiefer Wert bestimmt die Basis).
 
@@ -715,3 +715,4 @@ Nur offene Punkte. Erledigtes steht in `CHANGELOG.md` und `docs/AUDIT_V55.md`.
 436. **V9.99.148 Kurze Intervalle und Zwift, iPhone- und Geräte-Prüfung (kurze-intervalle-1.0, zwift-ersetzt-1.0):** (1) Eine Einheit 30/15 oder 40/20 öffnen: Das Ziel liegt höher als bei 4 × 5 min, die Pause zeigt «rund … W». (2) In Zwift: Mitte des Bereichs im Intervall, höhere Pause, 2 Serien beim ersten Mal; Name ohne «IN · ». (3) Danach: Kam der Puls ins Z5, blieb die Leistung im zweiten Satz? Sonst die Anteile in `V64.KURZ` anpassen. (4) Laufen 30/30: Ist das Tempo über beide Serien haltbar? (5) Dauer einer Rad-Einheit von heute ändern, Zwift neu starten: Steht dort die neue Fassung, und nur eine?
 437. **V9.99.149 Grenzen für «zu viel», iPhone-Prüfung (zu-viel-1.1):** (1) Nach zwei normalen Aufbauwochen: Die dritte bleibt, wie sie geplant ist, ohne Hinweis «zu viel». (2) Nach einer Woche ab dem Anderthalbfachen steht auf Home «Nächste Woche: etwas leichter», ab dem Doppelten «Erholung». (3) Fühlst du dich nach einer grossen Woche platt, obwohl die Seite nichts ändert, im Chat melden: dann die Grenzen in `V75.UEBERLAST` wieder senken.
 438. **V9.99.150 Folgetag, Uhr und Sätze, iPhone-Prüfung (nach-belastung-1.0, senden-haengt-1.0, kurz-saetze-1.0):** (1) Nach einer langen Ausfahrt ab rund 3 h 40: Steht am nächsten Tag nichts Hartes, oder fragt der Coach auf Home? (2) Bleibt nach «Heute senden» ein Update ohne Wirkung, steht auf Home «Noch nicht auf der Uhr» mit der Uhrzeit. (3) Nach dem nächsten 30/15 oder 40/20 auf Zwift: Plant die Seite in der Woche danach 3 Serien, wenn du alle Sätze gehalten hast, sonst 2?
+439. **V9.99.151 Last folgt den Zonen (last-folgt-zonen-1.0):** wartet auf Silas' Ja. Danach Schalter in den Daten setzen und auf dem iPhone prüfen: Analyse → Trainingsumfang → Wochenlast → «So wurde gerechnet» nennt den neuen Stufentest; die Fitnesskurve springt nicht. Nach dem CSS-Test vom 7.1.2027 prüfen, ob die Schwimmlast eine eigene Schwelle bekommt (heute der allgemeine Schwellenpuls, Rest von Nr. 93).
