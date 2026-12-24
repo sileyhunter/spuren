@@ -42,7 +42,7 @@
 - **Last folgt den Zonen (V9.99.151, last-folgt-zonen-1.0):** Der Schritt «Neuer Rad-Stufentest» oben ging nach einem bestätigten Test leicht vergessen; Zonen und Last hatten dann verschiedene Schwellen. Mit
   `config.last_ref.folgt_zonen = true` ergänzt `last.refs_nachfuehren` (in `last.alle`, also bei jedem Einspielen) die fehlenden Einträge aus den bestätigten Zonenprofilen mit Test: LT2 Rad in `last_ref.rad`,
   Schwellenpuls Laufen in `last_ref.puls`, je ab `gueltig_ab`. Einheiten davor bleiben, jeder neue Eintrag steht im Audit. Rad draussen bleibt bei `config.lthr.rad`: Dort liegt der Puls bei gleicher Leistung
-  höher als auf der Rolle (10-min-Blöcke), der Puls an der LT2 der Rolle passt draussen darum nicht. Die Seite liest den Schwellenpuls je Datum mit `V59L.schwellenpuls`, auch für die Planlast. **Einschalten nur mit Silas' Ja** (Schalter in den Daten setzen, `last.alle`, verschlüsseln). Ausschalten: Schalter
+  höher als auf der Rolle (die Rolle misst einseitig, draussen zählen beide Beine), der Puls an der LT2 der Rolle passt draussen darum nicht. Die Seite liest den Schwellenpuls je Datum mit `V59L.schwellenpuls`, auch für die Planlast. **Einschalten nur mit Silas' Ja** (Schalter in den Daten setzen, `last.alle`, verschlüsseln). Ausschalten: Schalter
   und die Einträge mit `v` «last-folgt-zonen-1.0» bzw. `puls` entfernen.
 - `config.load_model` steuert, was die Seite verwendet: `"garmin"` (Standard, `tss` wie geliefert), `"last-2.1"` bzw. `"last-2.0"` (beide `tl2` in der
   Fassung von `tools/last.py`; erst nach Silas' Okay zum Vergleich) oder `"ftp_est"` (alte Probe aus NP und `ftp_e`, nicht mehr verfolgt). Die Seite zeigt den Vergleich in Fortschritt
