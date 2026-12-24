@@ -117,6 +117,22 @@
     }
     return { liste: out, quelle: `erkannt: 30-s-Mittel über ${Math.round(thr)}${sig === S.w ? " W" : " m/s"} (115 % des Medians), ≥ 60 s` };
   };
+  /** kurz-saetze-1.0 (V9.99.150): Sätze kurzer Intervalle (30/15, 40/20 …) aus den Sekundenwerten, für Fahrten ohne Schritte der Uhr (Zwift). Belastung = mindestens drei Viertel des 95-%-Werts der Leistung, 14 bis 90 s
+   *  lang (Lücken bis 4 s überbrückt); ab 90 s Abstand beginnt ein neuer Satz; Sätze unter 3 Belastungen zählen nicht (Antritte). → [{ n, w (Ø Watt der Belastungen) }] oder null (keine Leistung, zu kurz, zu grob). */
+  AN.kurzSaetze = function (S) {
+    if (!S || !Array.isArray(S.w) || !(S.dt > 0) || S.dt > 5) return null;
+    const dt = S.dt, w = S.w.map((x) => (isNum(x) ? x : 0)), n = w.length, zeit = (i) => (S.t && isNum(S.t[i]) ? S.t[i] : i * dt), hoch = w.filter((x) => x > 50).sort((a, b) => a - b);
+    if (hoch.length * dt < 600) return null;
+    const thr = 0.75 * hoch[Math.floor(0.95 * hoch.length)], out = []; let vor = null;
+    for (let i = 0; i < n; i++) {
+      if (w[i] < thr) continue;
+      let j = i, last = i; while (j < n && (w[j] >= thr || (j - last) * dt <= 4)) { if (w[j] >= thr) last = j; j++; }
+      const d = (last - i + 1) * dt;
+      if (d >= 14 && d <= 90) { if (vor == null || zeit(i) - zeit(vor) >= 90) out.push([]); let s = 0; for (let k = i; k <= last; k++) s += w[k]; out[out.length - 1].push(s / (last - i + 1)); vor = last; }
+      i = last;
+    }
+    return out.filter((x) => x.length >= 3).map((x) => ({ n: x.length, w: Math.round(mean(x)) }));
+  };
   AN.pausen = function (S) {
     const out = [], dt = S.dt;
     for (let k = 1; k < S.n; k++) if (S.t[k] - S.t[k - 1] >= 30) out.push({ von: S.t[k - 1] + dt, bis: S.t[k], art: "Timer gestoppt" });

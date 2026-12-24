@@ -243,11 +243,30 @@
     const grund = roh.length > 150 ? roh.slice(0, 147).trimEnd() + " …" : roh;
     return { ds, uids: L.map((e) => e.uid), titel: L.map((e) => e.titel), grund, heute: ds === heute(), da: [...da] };
   }
+  /** senden-haengt-1.0 (V9.99.150, Fall vom 23.12.2026: ein Update übernahm «Heute senden», sendete aber nicht, die Seite zeigte weiter «Wird gesendet»): Einheiten eines Auftrags, der schon hätte ausgeführt sein müssen und die
+   *  nicht (oder in alter Fassung) auf der Uhr sind; gemachte zählen nicht mehr. → { art, um, L: [{ uid, titel }], alt, uids } oder null */
+  function haengtStand(ds, t, uid) {
+    if (!t || t.rennen || ds < heute() || ds > add(heute(), 1) || (P().entwurf && P().entwurf.aktiv())) return null;
+    const A = auftrag(ds); if (!A) return null;
+    const h = V66().auftragHaengt({ auftrag: A.lokal ? Object.assign({}, A.a, { status: "offen" }) : A.a, lokal: A.lokal, updated: C.D.updated, lauf: C.D.updated_lauf, heute: heute() }); if (!h) return null;
+    const G = gesendet(), im = auswahl(A.a), K = (tagVon(ds) || {}).K, gemacht = new Set((C.D.activities || []).filter((x) => x && x.date === ds).map((x) => x.sport));
+    const st = (e) => { try { return V66().garminStand(e, ds, skalen(), G, null, swOpt(ds, K)); } catch (err) { console.error(err); return "gesendet"; } };
+    const L = (t.einheiten || []).filter((e) => im.has(e.uid) && (!uid || e.uid === uid) && !V66().garminGrund(e) && !gemacht.has(e.sport)).map((e) => ({ uid: e.uid, titel: e.titel, stand: st(e) })).filter((x) => x.stand !== "gesendet");
+    return L.length ? Object.assign(h, { L, alt: L.some((x) => x.stand === "geaendert"), uids: [...im] }) : null;
+  }
+  const haengtZeile = (ds, h) => {
+    const morgen = ds !== heute(), offen = garminHeute(ds), CHAT = morgen ? "«schick die Einheiten von morgen an Garmin»" : "«schick die Einheiten von heute an Garmin»";
+    const was = h.art === "liegen" ? `das Update um ${esc(h.um)} hat den Auftrag übernommen, aber nicht gesendet` : h.art === "nicht_da" ? `das Update um ${esc(h.um)} hat den Auftrag nicht bekommen` : "das Nacht-Update hat nicht gesendet";
+    const knopf = !morgen && offen && h.art !== "liegen" ? `<button type="button" class="btn nau-knopf" data-nau="${esc(ds)}" data-nau-modus="heute" data-nau-uids="${esc(h.uids.join(","))}">Heute senden</button>` : "";
+    const dann = morgen ? `Morgen früh hier auf «Heute senden» tippen oder jetzt im Chat ${CHAT}.` : !offen ? `Heute geht es nur noch im Chat: ${CHAT}.` : h.art === "liegen" ? `Das nächste Update (${V66().naechstesUpdate(new Date())} Uhr) versucht es nochmals. Eilt es: im Chat ${CHAT}.` : `Eilt es: im Chat ${CHAT}.`;
+    return `<div class="nau" role="alert"><p class="warn-t"><b>Noch nicht auf der Uhr:</b> ${h.L.map((x) => `«${esc(x.titel)}»`).join(", ")} – ${was}.${h.alt ? " Auf der Uhr steht noch die alte Fassung." : ""}</p>${knopf}<p class="hint">${dann}</p><p class="warn-t" data-nauf hidden></p></div>`;
+  };
   /** Zeile «Nicht auf der Uhr» (Start, Einheit, Tagesblatt) mit «Heute senden» bzw. «Nochmals senden»; ohne gescheitertes Senden leer. Wartet ein Auftrag «heute», eine ruhige Zeile. */
   M.nichtAufUhr = (ds, t, uid) => {
     if (!bereit()) return "";
     const x = nichtAufUhrStand(ds, t, uid);
     if (!x) {
+      const hg = haengtStand(ds, t, uid); if (hg) return haengtZeile(ds, hg);                // senden-haengt-1.0
       const A = ds === heute() ? auftrag(ds) : null;
       return A && A.a && A.a.modus === "heute" && istAktiv(A) && !(uid && A.a.teil && !auswahl(A.a).has(uid)) ? `<p class="hint nau-wartet" role="status">${V6().icon("uhr", 14)} Wird gesendet ${HEUTE_WANN}.</p>` : "";
     }

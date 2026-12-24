@@ -720,19 +720,24 @@
   };
   /** Watt in der Pause zwischen kurzen Rad-Intervallen (Ziel für Zwift, Text auf der Uhr) oder null. top = Obergrenze von Z1. */
   V64.kurzPause = (top) => (isNum(top) && top > 0 ? V64.KURZ.pause_rad * top : null);
-  /** Plant die Woche kurze Rad-Intervalle noch mit 2 Serien? Ja, bis eine solche Einheit mit den höheren Werten gemacht ist (ab V64.KURZ.seit, mindestens 35 min) und, wenn die Uhr die Schritte kennt, der letzte Satz
-   *  mindestens 95 % der Leistung des ersten hatte (eigene Festlegung). Danach 3 Serien. mo = Montag der Woche: Es zählt nur, was davor war – sonst änderte sich die Einheit, sobald sie gefahren ist; Wochen vor der Umstellung bleiben. */
-  V64.kurzErst = function (acts, mo) {
-    if (mo && mo < V64.KURZ.seit) return false;
-    const L = (acts || []).filter((a) => a && a.sport === "rad" && String(a.date) >= V64.KURZ.seit && (!mo || String(a.date) < mo) && /(^|\D)(30\/15|40\/20)(\D|$)/.test(String(a.name || "")) && (a.mv || a.dur || 0) >= 2100).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    if (!L.length) return true;
+  /** Plant die Woche kurze Rad-Intervalle noch mit 2 Serien? Ja, bis eine solche Einheit mit den höheren Werten gemacht ist (ab V64.KURZ.seit, mindestens 35 min) und der letzte Satz mindestens 95 % der Leistung des
+   *  ersten hatte (eigene Festlegung) – aus den Schritten der Uhr oder, ohne sie (Zwift), aus den Sekundenwerten (a.kurz_saetze, kurz-saetze-1.0; dort auch mindestens 80 % der Wiederholungen). → «erst» | «abfall» | null. Danach 3 Serien. mo = Montag der Woche: Es zählt nur, was davor war – sonst änderte sich die Einheit, sobald sie gefahren ist; Wochen vor der Umstellung bleiben. */
+  V64.kurzErst = (acts, mo) => !!V64.kurzStand(acts, mo);
+  /** Kurze Rad-Einheiten mit den höheren Werten vor dem Montag mo, die älteste zuerst. */
+  V64.kurzFahrten = (acts, mo) => (acts || []).filter((a) => a && a.sport === "rad" && String(a.date) >= V64.KURZ.seit && (!mo || String(a.date) < mo) && /(^|\D)(30\/15|40\/20)(\D|$)/.test(String(a.name || "")) && (a.mv || a.dur || 0) >= 2100).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  V64.kurzStand = function (acts, mo) {
+    if (mo && mo < V64.KURZ.seit) return null;
+    const L = V64.kurzFahrten(acts, mo), a = L[L.length - 1];
+    if (!a) return "erst";
     const S = [[]]; let zuletzt = false;
-    for (const r of ((L[L.length - 1].wk || {}).schritte) || []) {                                   // Sätze: getrennt durch eine Pause ab 2 min
+    for (const r of ((a.wk || {}).schritte) || []) {                                   // Sätze: getrennt durch eine Pause ab 2 min
       if (r.typ === "intervall" && isNum(r.w) && (r.ist_s || 0) <= V64.KURZ.max_s) { S[S.length - 1].push(r.w); zuletzt = true; }
       else if (zuletzt && (r.ist_s || 0) >= 120) { S.push([]); zuletzt = false; }
     }
     const M = S.filter((x) => x.length >= 5).map((x) => x.reduce((p, q) => p + q, 0) / x.length);
-    return M.length >= 2 && M[M.length - 1] < V64.KURZ.serien_ab * M[0];
+    if (M.length) return M.length >= 2 && M[M.length - 1] < V64.KURZ.serien_ab * M[0] ? "abfall" : null;
+    const K = Array.isArray(a.kurz_saetze) ? a.kurz_saetze : [], e = K[0], l = K[K.length - 1];
+    return e && (K.length < 2 || l.w < V64.KURZ.serien_ab * e.w || l.n < 0.8 * e.n) ? "abfall" : null;
   };
   /* Einfahren und Ausfahren als Rampe (rampen-1.0, V9.23.0; auf der Einheit-Seite seit V9.24.0): gemeinsame Zahlen für Export und Anzeige. */
   V64.RAMPE = { watt_von: 0.355, watt_aus: 1, puls_von: 0.76, pace_langsamer: 1.52, anteil: 0.075, ein_max_s: 600, aus_max_s: 600, min_s: 300 };
@@ -931,7 +936,7 @@
     const erst = (e) => {
       if (!e || !c.kurzErst || e.kurz || (e.id !== "rad_vo2" && e.id !== "rad_vo2_4020")) return e;
       const n = Object.assign(V64.einheit(e.id, o(null, { kurz: true })), e.gekappt ? { gekappt: e.gekappt } : {}, e.form ? { form: e.form } : {});
-      n.ablauf = n.ablauf.concat(["zum ersten Mal mit den höheren Werten, darum 2 Serien; hält die Leistung im letzten Satz, sind es danach 3"]);
+      n.ablauf = n.ablauf.concat([c.kurzErst === "abfall" ? "beim letzten Mal hielt der letzte Satz nicht ganz, darum nochmals 2 Serien; hältst du ihn diesmal, sind es danach 3" : "zum ersten Mal mit den höheren Werten, darum 2 Serien; hält die Leistung im letzten Satz, sind es danach 3"]);
       return n;
     };
     const form = (e) => erst(formRoh(e));

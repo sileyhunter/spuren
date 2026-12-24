@@ -59,6 +59,7 @@ def main():
                     route.abort()
 
             s.route(lambda u: not u.startswith(f"http://127.0.0.1:{port}"), fremd)
+            s.clock.set_fixed_time("2026-12-23T19:00:00+01:00")      # ein Mittwoch: am Donnerstag steht in der Demo schon ein 40/20, dann gäbe es zwei
             s.goto(f"http://127.0.0.1:{port}/demo.html")
             s.wait_for_selector("#map canvas", state="attached", timeout=15000)
             s.wait_for_timeout(600)

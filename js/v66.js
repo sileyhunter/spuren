@@ -41,7 +41,7 @@
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
   const FKK = () => (typeof module === "object" && module.exports ? require("./formkurve.js") : (typeof window !== "undefined" ? window : self).FK);   // fitness-kern-1.0: gemeinsamer Kern der Fitness-Rekursion
   const V66 = { VERSIONS: { eigenplan: "eigenplan-1.3", zweiGrosse: "zwei-grosse-1.0", vorlagen: "vorlagen-1.0", tl: "tl-plan-1.1", wochenblatt: "wochenblatt-1.0", kalender: "kalender-2.0",
-    verfuegbarkeit: "verfuegbarkeit-1.3", doppelLand: "doppel-land-1.0", zweiLange: "zwei-lange-1.1", rennzeit: "rennwoche-zeit-1.0", krankNicht: "krank-nicht-nachholen-1.0", testGross: "test-nach-gross-1.0", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", tourNachbarn: "tour-nachbarn-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
+    verfuegbarkeit: "verfuegbarkeit-1.3", doppelLand: "doppel-land-1.0", zweiLange: "zwei-lange-1.1", rennzeit: "rennwoche-zeit-1.0", krankNicht: "krank-nicht-nachholen-1.0", testGross: "test-nach-gross-1.0", nachBelastung: "nach-belastung-1.0", haengt: "senden-haengt-1.0", zeitNutzen: "zeit-nutzen-1.0", gross: "grosser-tag-1.0", tourNachbarn: "tour-nachbarn-1.0", langeTage: "lange-tage-1.0", regeln: "plan-regeln-9.99.138", platz: "tausch-vor-streichen-1.0", rueckkehr: "rueckkehr-sanft-1.0", gestrichen: "gestrichen-sicht-1.0", felder: "einheit-felder-1.2", anpassen: "einheit-anpassen-1.0", eigen: "eigene-aktivitaet-1.0",
     umplanen: "umplanen-1.2", grenzen: "grenzen-1.1", anpassenGrenzen: "anpassen-grenzen-1.0", ziel: "zeit-intensitaet-1.1", tagesregel: "tagesregel-2.0", tausch: "tausch-1.0", testumfeld: "testumfeld-1.0", leise: "anpassung-leise-1.0", wiedereinstieg: "wiedereinstieg-1.1", wetter: "wetter-plan-1.0", hartlang: "hartlang-nie-1.0", sperrehand: "sperre-hand-1.0", draussen: "verfuegbarkeit-draussen-2.0" } };
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const add = (iso, n) => V64.addDays(iso, n);
@@ -89,6 +89,10 @@
    *  Einheiten zusammen (zwei harte am selben Tag oder an zwei Tagen hintereinander). Der Tag danach bleibt ab 2 h geschützt. */
   V66.TOUR_VORTAG = 180;
   V66.draussenVortag = (x) => !!x && x.art === "draussen" && ((x.dauer || 0) >= V66.TOUR_VORTAG || !!x.hart_draussen);
+  /** nach-belastung-1.0 (V9.99.150, Silas 24.12.2026: «okee» zu «am Tag nach einer Belastung ab TL 200 nichts Hartes»): geschätzte Last eines geplanten Tages aus Minuten je Sportart (ohne Kraft und Schwimmen, das die Beine kaum belastet; dieselbe Schätzung in jedem
+   *  Weg, darum ohne Zonenprofil). 200 entspricht rund 3 h 40 Rad oder 3 h Rad mit Koppellauf. Eigene Festlegung. */
+  V66.NACH_BELASTUNG = { tl: 200, je_min: { rad: 0.92, lauf: 1.04, schwimm: 0, kraft: 0, andere: 0.75 }, abzug: 70 };
+  V66.tagLast = (L) => (L || []).reduce((n, x) => { const J = V66.NACH_BELASTUNG.je_min; return n + (!x || !isNum(x.dauer) ? 0 : x.dauer * (J[x.sport] != null ? J[x.sport] : J.andere)); }, 0);
   /** eigene-aktivitaet-1.0: Sportarten und RPE (CR-10 nach Foster) → Zone, umgekehrt zu rpe-zonen-1.0 (js/v73.js; eigene Festlegung). Für Rad und Laufen:
    *  1–2 Z1, 3–4 Z2, 5–6 Z3, 7 knapp unter LT2, 8–10 VO2max; Schwimmen: 1–2 Z1, 3–4 Z2, 5–6 Z3, 7–10 CSS-Tempo; andere ohne Zone (zählt nicht in TL ≈). */
   V66.EIGEN_SPORT = ["rad", "lauf", "schwimm", "andere"];                      // V8.4.1: ohne Mobility
@@ -328,6 +332,22 @@
     const m = jetzt.getHours() * 60 + jetzt.getMinutes();
     for (let h = 8; h <= 22; h++) if (h * 60 + 15 - m >= 2) return `${String(h).padStart(2, "0")}:15`;
     return "23:00";
+  };
+  /** senden-haengt-1.0 (V9.99.150): Lief schon ein Update, das diesen Auftrag hätte ausführen müssen, und er ist trotzdem nicht erledigt? o = { auftrag, lokal (nur auf dem Gerät, noch in keinem Update), updated
+   *  («TT.MM.JJJJ hh:mm», letzter Datenstand), lauf («Tag-Update» | «Nacht-Update» | «Morgen-Update»), heute }.
+   *  → { art, um } oder null: «liegen» = übernommen, aber nicht gesendet; «nicht_da» = das Update kannte ihn nicht; «nacht» = das Nacht-Update hat ihn nicht gesendet. Gescheiterte Aufträge («fehler») zeigt senden-sichtbar-1.0. */
+  V66.auftragHaengt = function (o) {
+    const a = o && o.auftrag, m = /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})/.exec(String((o && o.updated) || ""));
+    if (!a || !m || a.modus === "aus" || !["offen", "verpasst"].includes(a.status || "offen")) return null;
+    const stand = new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5]).getTime(), min = (stand - Date.parse(a.erstellt)) / 60000, um = `${m[4]}:${m[5]}`, sendet = o.lauf === "Tag-Update" || o.lauf === "Nacht-Update", tag = `${m[3]}-${m[2]}-${m[1]}`;
+    if (!isNum(min)) return null;
+    if (a.date === o.heute) {
+      if (a.modus !== "heute") return { art: "nacht", um: null };
+      if (o.lokal) return sendet && min >= 5 ? { art: "nicht_da", um } : null;
+      return sendet || min >= 75 ? { art: "liegen", um } : null;
+    }
+    // für morgen: das Nacht-Update von heute lief schon; «auto» kann eine spätere Sendezeit haben und wartet dann zu Recht
+    return a.date === add(o.heute, 1) && a.modus === "senden" && o.lauf === "Nacht-Update" && tag === o.heute && min >= 5 ? { art: "nacht", um } : null;
   };
   /** V9.99.130: Ist die Vorlage eine Form der Grundlage (locker, FatMax, Z1; Rad, Laufen, Schwimmen; nie eine lange Einheit)? */
   let GRUNDFORMEN = null;
@@ -1077,6 +1097,7 @@
     const jit = (p, i) => (vari ? (hash(`${vari}|${p.e.id}|${p.von}|${T[i].date}`) % 61) - 30 : 0);
     const frei1 = (p) => !!vari && PRIO(p.e) === 2 && !istEigen(p.e) && hash(`f|${vari}|${p.e.id}|${p.von}`) % 100 < 40;
     const nb = (j) => B(j) || [];
+    const nachSchwer = (i) => V66.tagLast(B(i - 1)) >= V66.NACH_BELASTUNG.tl;      // nach-belastung-1.0: der Tag davor (auch der Sonntag der Woche davor) trägt eine grosse Last
     const scoreBasis = (p, i) => {
       const B = belegt[i], e = p.e; let s = -5 * Math.abs(i - p.von) - 10 * B.length - (B.length >= 2 ? 25 : 0);
       // V9.27: ein Test nicht neben einer harten Einheit an Land (Tag davor, selber Tag, Tag danach) und am liebsten nach einem freien Tag; umgekehrt dasselbe für harte Einheiten
@@ -1087,6 +1108,7 @@
       // diese eine Sportart (von Schwimmen, Rad, Laufen) erlaubt ist, nimmt anderen Sportarten nichts weg – er wird zuerst belegt; bei zwei erlaubten Sportarten ein kleiner Vorzug.
       { const v = V[i]; if (v && Array.isArray(v.sport) && v.sport.includes(e.sport) && V66.VF_SPORT.includes(e.sport)) { const n = v.sport.filter((q) => V66.VF_SPORT.includes(q)).length; if (n === 1) s += 60; else if (n === 2) s += 20; } }
       if (pauseGrund(i, e)) s -= 40;                                                // V9.76.0 wiedereinstieg-1.0 (weich)
+      if (hartLand(e) ? nachSchwer(i) : i + 1 < T.length && nb(i + 1).some(hartLand) && V66.tagLast(B.concat(e)) >= V66.NACH_BELASTUNG.tl) s -= V66.NACH_BELASTUNG.abzug;      // nach-belastung-1.0 (weich)
       if (hart(e)) { if (hartAm(i, e)) s -= 60; s -= neben(i - 1, e) + neben(i + 1, e); }
       if (land(e) && ((hart(e) && B.some((x) => x.art === "lang" && land(x))) || (e.art === "lang" && B.some((x) => hart(x) && land(x))))) s -= 120;
       if (e.art === "lang" && B.some((x) => x.art === "lang")) s -= 50;
@@ -1754,6 +1776,26 @@
         break;
       }
     }
+    // nach-belastung-1.0 (V9.99.150): steht eine harte Einheit an Land am Tag nach einer grossen Belastung (V66.NACH_BELASTUNG), geht sie auf einen anderen passenden Tag oder tauscht mit einer lockeren Einheit oder dem
+    // Schwimmen. Nie auf Kosten anderer Regeln (Zeit, Sportart, Tagesregel, Kraft, Tests, zwei harte Tage hintereinander, freier Tag). Passt nichts, bleibt sie stehen: eine Schlüsseleinheit der Woche ist mehr wert als ein
+    // vielleicht müder Tag – die Woche sagt es, und der Coach fragt am Tag selbst, wenn die Last wirklich so hoch war.
+    { const G = "nicht am Tag nach einer grossen Belastung", offenT = (j) => !T[j].fest && (!opt.heute || T[j].date > opt.heute), freie = () => belegt.reduce((n, L) => n + (L.length ? 0 : 1), 0);
+      const ziehe = (e, i, j) => { const x = wiederGanz(e, i, j); belegt[j].push(x); const v = VON.get(x), r = WEG.get(x);
+        if (r) { if (j === v) { P.verschoben.splice(P.verschoben.indexOf(r), 1); WEG.delete(x); } else { r.nach = T[j].date; r.grund = G; } } else if (j !== v) { const z = { titel: x.titel, von: T[v].date, nach: T[j].date, grund: G }; P.verschoben.push(z); WEG.set(x, z); } };
+      const raus = (e, i) => belegt[i].splice(belegt[i].indexOf(e), 1), weich = (x) => HL_BEWEGBAR(x) && !hart(x) && x.art !== "lang" && x.art !== "koppel" && !x.dicht;
+      const schwere = () => T.reduce((n, t, i) => n + (nachSchwer(i) && belegt[i].some(hartLand) ? 1 : 0), 0);
+      for (let i = 0; i < T.length; i++) {
+        const h = belegt[i].find((x) => hartLand(x) && HL_BEWEGBAR(x)); if (!h || !nachSchwer(i) || !offenT(i)) continue;
+        const h0 = harteNachbarn(), s0 = schwere(), f0 = Math.min(1, freie()), r0 = T.map((t, k) => rest(k)); let best = null;
+        const pruefe = (j, x) => {                                        // h von i nach j, x (oder nichts) von j nach i
+          raus(h, i); if (x) raus(x, j); belegt[j].push(h); if (x) belegt[i].push(x);
+          if (rest(j) >= Math.min(0, r0[j]) && rest(i) >= Math.min(0, r0[i]) && passtNach(h, j) && (!x || passtNach(x, i)) && harteNachbarn() <= h0 && schwere() < s0 && freie() >= f0) { const w = wochenWert() - (x ? 15 : 0); if (!best || w > best.w) best = { j, x, w }; }
+          raus(h, j); if (x) raus(x, i); belegt[i].push(h); if (x) belegt[j].push(x);
+        };
+        for (let j = 0; j < T.length; j++) { if (j === i || !offenT(j) || !erlaubt(j, h.sport)) continue; pruefe(j, null); for (const x of belegt[j].slice()) if (weich(x)) pruefe(j, x); }
+        if (!best) { P.hinweise.push(`«${h.titel}» am ${wtK(T[i].date)}: am Tag nach einer grossen Belastung, kein anderer Tag passte – bist du müde, bietet der Coach dann «locker» an (nach-belastung-1.0)`); continue; }
+        raus(h, i); if (best.x) raus(best.x, best.j); ziehe(h, i, best.j); if (best.x) ziehe(best.x, best.j, i);
+      } }
     // tausch-vor-streichen-1.0: ganz am Schluss (nach dem Trennen harter Tage und von hart und lang) – sonst nähme eine lockere Einheit den Platz, den eine harte oder lange noch braucht
     if (!opt.ohnePlatz) platzSchaffen();
     // V9.73.0 testumfeld-1.0 – der Check: was um einen Rad-/Lauf-Test nicht ruhig ist und nicht geändert werden konnte (eigene oder feste Einheit, vergangener Tag, Woche davor oder

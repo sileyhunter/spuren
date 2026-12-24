@@ -43,6 +43,26 @@
     const v = L[0] ? FK().css(L[0].t400, L[0].t200) : null;
     return isNum(v) ? { s: v, datum: L[0].datum } : null;
   }
+  /* kurz-saetze-1.0 (V9.99.150): kurze Intervalle auf Zwift haben keine Schritte der Uhr. Die Seite holt darum einmal die Sekundenwerte der letzten solchen Fahrten (höchstens drei) und merkt sich auf diesem Gerät nur
+     die Zahl der Wiederholungen und die Leistung in Prozent des ersten Satzes (keine Watt); ändert das die Zahl der Serien im Plan, zeichnet sie neu. Fehlen die Sekundenwerte noch, versucht sie es beim nächsten Öffnen wieder. */
+  const KSATZ = "in-kurz-saetze"; let KSATZ_A = null;
+  const ksatzLesen = () => { try { return JSON.parse(localStorage.getItem(KSATZ) || "{}") || {}; } catch (e) { return {}; } };
+  function kurzMitSaetzen() {
+    const A = C.D.activities || [], V = V64(); if (KSATZ_A === A || !V.kurzFahrten) return A;
+    KSATZ_A = A; const m = ksatzLesen(), offen = [];
+    for (const a of V.kurzFahrten(A)) { if (((a.wk || {}).schritte || []).some((r) => r && r.typ === "intervall" && (r.ist_s || 0) <= V.KURZ.max_s) || a.kurz_saetze) continue; const x = m[a.gid || a.id]; if (Array.isArray(x)) a.kurz_saetze = x; else offen.push(a); }
+    if (offen.length && window.EX && window.EX.lade && window.AN && window.AN.kurzSaetze) setTimeout(() => M.kurzSaetzeLaden(offen.slice(-3)), 0);
+    return A;
+  }
+  M.kurzSaetzeLaden = async function (L) {
+    const V = V64(), A = C.D.activities || [], vor = V.kurzStand(A), m = ksatzLesen();
+    for (const a of L || []) {
+      try { const s = window.AN.kurzSaetze(await window.EX.lade(a)); if (!s) continue; a.kurz_saetze = s.map((x) => ({ n: x.n, w: Math.round((1000 * x.w) / s[0].w) / 10 })); m[a.gid || a.id] = a.kurz_saetze; } catch (e) { if (!e || e.art !== "fehlt") console.warn("Sätze nicht gelesen", e); }
+    }
+    try { const k = Object.keys(m).slice(-20); localStorage.setItem(KSATZ, JSON.stringify(Object.fromEntries(k.map((x) => [x, m[x]])))); } catch (e) { /* ohne Speicher rechnet die Seite beim nächsten Öffnen neu */ }
+    if (V.kurzStand(A) !== vor) document.dispatchEvent(new Event("meinplan"));
+  };
+
   /** Woche nach Modell (Abstand zur laufenden Woche: −8 … +1) mit Phase und Stunden aus saison-1.2, Tests aus testplan-1.0, Rennen und CSS.
    *  Vergangene Wochen (vergleich-1.1, V64.stand): nachgerechnet mit dem Stand vor ihrem Montag – Saison ab jener Woche, Stunden aus den Wochen davor,
    *  CSS bis dahin; Modell, Intensität je Sportart und Zonenprofil wie heute eingestellt. */
@@ -289,7 +309,7 @@
     // aufbau-1.2 (V7.6.2): für Wochen nach der laufenden zählen die geplanten Läufe der Wochen dazwischen mit (V64.laufGrenze, r.geplant)
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
     const halten = V.laufHalten ? V.laufHalten(laeufe, mo, h) : null;                        // lauf-halten-1.0
-    const W0 = V.woche({ kurzErst: V.kurzErst(C.D.activities, mo), laufKm: halten && !ueberlast ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, erholungNach, ueberlast, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
+    const W0 = V.woche({ kurzErst: V.kurzStand(kurzMitSaetzen(), mo), laufKm: halten && !ueberlast ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, erholungNach, ueberlast, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
       intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte: ueberlast ? Math.min(isNum(harte) ? harte : 2, 1) : harte, autoGrund: ueberlast ? "die Vorwoche war zu viel" : autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;

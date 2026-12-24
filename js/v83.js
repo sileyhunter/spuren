@@ -31,7 +31,7 @@
 })(typeof window !== "undefined" ? window : null, function (V64, V66, V74, TF, FK) {
   "use strict";
   const ZEIT = typeof module === "object" && module.exports ? require("./zeit.js") : window.ZEIT;   // V9.29.0 zeitformat-1.0
-  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0", bilanzLast: "bilanz-last-1.0", nebenLang: "hart-nicht-neben-lang-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
+  const V83 = { VERSIONS: { coach: "tagescoach-1.3", auto: "coach-auto-1.2", abbruch: "abbruch-1.0", krank: "kein-aufholen-krank-1.0", rueckkehr: "rueckkehr-coach-1.0", pause: "pause-kein-aufholen-1.0", andere: "andere-last-1.0", wechsel: "intensitaet-aendern-1.0", gross: "gross-kein-aufholen-1.0", touren: "touren-bilanz-1.0", tourAus: "tour-ausgefallen-1.0", ungeplant: "ungeplant-lang-1.0", nachBelastung: "nach-belastung-1.0", bilanzLast: "bilanz-last-1.0", nebenLang: "hart-nicht-neben-lang-1.0" } };   // V9.89.0: abbruch-1.0 (zu kurz gemachte harte Einheit gilt als ausgefallen), kein-aufholen-krank-1.0 (nach Krankheitszeichen kein Nachholen und keine Umfang-Erhöhung)   // coach-auto-1.0 (V9.75.0): ausgefallene Einheit nachholen, Zeit, Umfang und Nachholen nach der Ampel nimmt die Seite selbst an
   const isNum = (x) => typeof x === "number" && isFinite(x);
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const add = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -744,6 +744,17 @@
         const gr = [`${a.date === h ? "Heute" : "Gestern"}: ${r.grund} – ${r.lang ? "am Tag danach keine harte Einheit an Land, die Beine brauchen zuerst Erholung (ungeplant-lang-1.0)" : r.nach ? "am Tag danach keine harte Einheit an Land: die Beine tragen die Last mit, auch ohne Rad oder Lauf (andere-last-1.0)" : "zwei harte Tage an Land hintereinander vermeiden"} (wie beim Verteilen, ${V66.VERSIONS.verfuegbarkeit || "verfuegbarkeit"}).`];
         if (L.reaktion && isNum(L.reaktion.erholtTag)) gr.push(`In deinen Daten liegen HRV und Ruhepuls nach harten Einheiten meist ab Tag ${L.reaktion.erholtTag} wieder im Rahmen (Deine Reaktionen) – entscheide nach Gefühl.`);
         vorschlag("last", t, U, `${t.date === h ? "Heute" : V83.wt(t.date)}: «${U.titel}» nach ${r.nach || "einer härteren Einheit"}`, gr, [tauschen(T, idx.get(t.date), U, h), locker(t, U, t.ctx)]);
+      }
+    }
+    // nach-belastung-1.0 (V9.99.150): alle Einheiten eines Tages ohne Schwimmen und Kraft zusammen ab V66.NACH_BELASTUNG.tl (200) → harte Einheit an Land am Tag danach locker oder tauschen, auch wenn die Last so geplant war (der Planer
+    // hatte dann keinen anderen Tag). Nach einem sehr grossen Tag (L.gross) fragt schon die Karte auf der Startseite.
+    for (const d of [add(h, -1), h]) {
+      const tl = (L.aktivitaeten || []).reduce((n, a) => n + (a && a.date === d && V66.NACH_BELASTUNG.je_min[a.sport] !== 0 && isNum(a.tss) ? a.tss : 0), 0), t = T[idx.get(add(d, 1))];
+      if (tl < V66.NACH_BELASTUNG.tl || !t || (L.gross && L.gross.tag <= d && d <= L.gross.bis)) continue;
+      for (const U of hartHeuteMorgen(t)) {
+        if (out.vorschlaege.some((v) => v.anlass === "last" && v.uid === U.uid && v.date === t.date)) continue;
+        vorschlag("last", t, U, `${t.date === h ? "Heute" : V83.wt(t.date)}: «${U.titel}» nach einer grossen Belastung`, [`${d === h ? "Heute" : "Gestern"}: Trainingslast ${Math.round(tl)}. Ab ${V66.NACH_BELASTUNG.tl} sind die Beine am nächsten Tag oft noch müde, die harte Einheit bringt dann weniger (nach-belastung-1.0).`,
+          "Fühlst du dich frisch und sind die Morgenwerte normal, lass sie stehen."], [tauschen(T, idx.get(t.date), U, h), locker(t, U, t.ctx)]);
       }
     }
     out.geprueft.push(akt ? `${akt} ${akt === 1 ? "Einheit" : "Einheiten"} von gestern und heute gegen den Plan` : "keine neue Einheit seit gestern");

@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.150 · 24.12.2026 · Tag nach grosser Belastung, Meldung bei hängendem Senden, Sätze auf Zwift (nach-belastung-1.0, senden-haengt-1.0, kurz-saetze-1.0)
+Silas am 24.12.2026: «okee» zu drei Vorschlägen.
+- **Nach einer Belastung ab TL 200 nichts Hartes am Tag danach (nach-belastung-1.0):** Der Planer verlegt die harte Einheit an Land oder tauscht sie mit einer lockeren, ohne eine andere Regel zu brechen. Passt kein Tag, bleibt sie stehen und die Woche sagt es. Der Coach fragt am Tag danach nach der wirklich gemachten Last, auch wenn die lange Ausfahrt so geplant war.
+- **«Noch nicht auf der Uhr» (senden-haengt-1.0):** Übernahm ein Update den Auftrag, ohne zu senden, zeigte die Seite weiter «Wird gesendet». Jetzt steht auf der Startseite, in der Einheit und im Tagesblatt, welches Update nicht gesendet hat, ob noch die alte Fassung auf der Uhr ist und was jetzt geht. Die Abläufe der Updates sind unverändert.
+- **30/15 und 40/20 auf Zwift (kurz-saetze-1.0):** Ohne Schritte der Uhr galt jede Fahrt als gelungen. Die Seite liest die Sätze jetzt aus den Sekundenwerten: fällt der letzte Satz um mehr als 5 % ab oder ist er abgebrochen, bleibt es beim nächsten Mal bei 2 Serien. Die Erkennung ist an zwei eigenen Fahrten geprüft (nur gelesen).
+- **Tests:** `test_nach_belastung.cjs`, `test_senden_haengt.cjs`, `test_kurz_saetze.cjs`, Durchklick `durchklick_folgetag_uhr.py`. Hilfe: «Warum ist meine Einheit nicht auf der Uhr?»
+
 ## V9.99.149 · 23.12.2026 · Grenzen für «zu viel» an Silas' eigenen Wochen geprüft (zu-viel-1.1)
 Silas am 23.12.2026: «ja du darfst die echten Daten lesen.» Geprüft wurden die eigenen Wochen mit der Last der Seite (`tl2`); die Ergebnisse stehen nur im Projektblatt.
 - **Befund:** Eine genaue Grenze lässt sich nicht ablesen. Die Zwei-Wochen-Regel griff aber schon in gewöhnlichen Aufbauwochen.
