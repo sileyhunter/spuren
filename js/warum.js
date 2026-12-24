@@ -97,7 +97,7 @@
     const vor = tag(i - 1), nach = tag(i + 1), vH = (vor || []).find(schwer), nH = (nach || []).find(schwer), renn = i < 6 && !!T[i + 1].rennen;
     // 1. fester oder von Silas gewählter Platz, Umzug
     const V = (w.verteilung || {}), um = (V.verschoben || []).find((x) => x && x.nach === ds && x.titel === e.titel), eigenTag = e.quelle === "eigen" || e.anker === true;
-    if (e.art === "kurs") out.push({ text: `Fester Termin: Der Kurs ist am ${wt(ds)}.`, q: [] });
+    if (e.art === "kurs") out.push({ text: `Fester Termin: Der Kurs ist am ${wt(ds)}. Die Seite verschiebt, kürzt und streicht ihn nicht.`, q: [] });
     else if (e.art === "test") out.push({ text: "Steht im Testkalender: Danach stimmen deine Zonen wieder.", q: [] });
     else if (e.art === "aktivierung") out.push({ text: "Kurz vor dem Rennen: wach werden, ohne müde zu werden.", q: [] });
     else if (e.art === "draussen") out.push({ text: `Du hast für diesen Tag ${String(e.titel).split(" ")[0]} gewählt; die anderen Einheiten richten sich danach.`, q: [] });

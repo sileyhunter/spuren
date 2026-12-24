@@ -784,7 +784,7 @@
       for (const { U, abgebrochen, min } of V83.ausgefallen(g)) {                // V9.89.0: auch eine abgebrochene harte Einheit (nur ein Bruchteil gemacht)
         aus++;
         const was = abgebrochen ? `Gestern abgebrochen: «${U.titel}» (${dauerT(min)} von ${dauerT(U.dauer)})` : `Gestern ausgefallen: «${U.titel}»`;
-        const r = nachholen(T, U, g, h); if (!r) { out.hinweise.push(`${was} – in den nächsten Tagen passt kein Platz an Stelle einer lockeren Einheit.`); continue; }
+        const r = nachholen(T, U, g, h); if (!r) { out.hinweise.push(`${was}. In den nächsten Tagen ist kein guter Platz dafür. Du musst nichts nachholen und nichts löschen, der Plan geht normal weiter.`); continue; }        // V9.99.152 verpasst-klar-1.0
         nachgeholt[U.sport] = (nachgeholt[U.sport] || 0) + (U.dauer || 0);
         vorschlag("ausgefallen", g, U, `${was} – am ${V83.wt(r.z.date)}${r.z.mo !== g.mo ? " (nächste Woche)" : ""} nachholen?`,
           [`Am ${V83.wt(r.z.date)} passt sie an die Stelle von «${r.X.titel}» (${dauerT(r.X.dauer)}): keine harte Einheit daneben, genug Zeit.`,

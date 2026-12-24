@@ -20,11 +20,11 @@
   const scroller = () => (ST.box && ST.box.closest(".view")) || document.scrollingElement;
 
   /* ---------------- Daten je Woche (einmal je Zeichnen) ---------------- */
-  function woche(mo) {
+  function woche(mo, KK) {
     if (ST.KC.has(mo)) return ST.KC.get(mo);
-    let K = null; try { K = P().kontextFuer(mo); } catch (e) { console.error(e); }
+    let K = KK || null; try { if (!K) K = P().kontextFuer(mo); } catch (e) { console.error(e); }
     const gilt = !window.V7UI || window.V7UI.planGilt(mo);
-    const ist = M().istWoche(mo), kopf = K ? M().wochenKopf(mo, K) : null;
+    const ist = M().istWoche(mo), kopf = K && !KK ? M().wochenKopf(mo, K) : null;      // KK = nur die Pillen (N.pillen): ohne Kopfzahlen
     const bz = K ? V66().bezug(TR() ? TR().zonen(C.D.zonen).skalen : null, K.css ? K.css.s : null) : {};
     const tests = (C.tests ? C.tests() : []).filter((t) => t && t.date >= mo && t.date <= add(mo, 6));
     const tage = new Map();
@@ -71,6 +71,27 @@
     return v.min == null ? "offen" : window.ZEIT.min(v.min);
   }
 
+  /** tagespille-1.0 (V9.99.152, Silas 24.12.2026: Symbole auf Home «wie bei enduco oder so wie im Kalender»): die Pille eines Tages für Kalender und Startseite – Sportsymbole nebeneinander (höchstens zwei), rechts je Einheit eine
+   *  Kugel in den Farben ihrer Zonen; Vergangenes gefüllt, Kommendes mit Umriss, freier Tag = Kalender-✕. Eine verpasste Einheit (Tag vorbei, nichts dazu erfasst) steht blass. d = tagDaten, zs = Zustand (V92). */
+  function tagesPille(d, zs) {
+    const W = V6(), h = heute(), S = [], kug = [];
+    if (d) {
+      for (const a of d.akt) { if (d.Z && d.Z.von && d.Z.von.has(a.id)) continue; S.push({ sp: W.sportVon ? W.sportVon(a) : a.sport }); kug.push(`<i class="k4-kugel ist"></i>`); }
+      d.plan.forEach((e, i) => { const weg = d.ds < h && !(d.erl && d.erl[i]); S.push({ sp: e.sport, weg }); kug.push(weg ? kugelHTML(e).replace("k4-kugel", "k4-kugel weg") : kugelHTML(e)); });
+    }
+    const T = (d && d.tests) || [], leer = d && !S.length && !T.length && !d.rennen;
+    if (d && d.rennen) return `<span class="k4-r-p renn">${W.icon("flagge", 13)}</span>`;
+    if (S.length || T.length) return `<span class="k4-r-p${d.ds < h ? " voll" : ""}${zs === "gesperrt" ? " gesp" : ""}">${zs === "gesperrt" ? `<i class="k4-r-lock">${W.icon("schloss", 10)}</i>` : ""}${S.slice(0, 2).map((x) => `<i class="k4-r-ic${x.weg ? " weg" : ""}">${W.sportIcon(x.sp, 13)}</i>`).join("")}<span class="k4-r-k">${kug.slice(0, 3).join("")}${T.length ? `<i class="k4-kugel test"></i>` : ""}</span></span>`;
+    return `<span class="k4-r-frei${leer ? "" : " leer"}"${zs === "hand" ? ` title="von Hand gesetzt"` : ""}>${leer ? W.icon("kalenderfrei", 17) : ""}</span>`;
+  }
+  /** Die sieben Tagespillen einer Woche für die Startseite (Map Datum → HTML), mit frischem Zwischenspeicher; K = schon gerechneter Kontext der Woche. Tests stehen auf Home in eigenen Karten und bleiben hier weg. */
+  N.pillen = function (mo, K) {
+    const out = new Map(); if (!bereit()) return out;
+    const kc = ST.KC; ST.KC = new Map();
+    try { const w = woche(mo, K); for (const [ds, d] of w.tage) out.set(ds, tagesPille(Object.assign({}, d, { tests: [] }), zustandVon(d, w))); } catch (e) { console.error(e); } finally { ST.KC = kc; }
+    return out;
+  };
+
   /* ---------------- Raster ---------------- */
   function rasterHTML() {
     const W = V6(), h = heute(), R = ST.edit ? V78().raster(V78().montag(ST.sel) < ST.editMo ? ST.editMo : V78().montag(ST.sel), 1) : ST.ziehen ? ST.ziehen : ST.offen ? V78().monatsRaster(ST.sel) : V78().raster(ST.sel, ST.zeilen === 1 ? 1 : 2), mon = new Date(ST.sel + "T12:00:00Z").getUTCMonth();
@@ -79,17 +100,9 @@
     const kopf = `<div class="k4-r-kopf">${WT.map((t) => `<div class="k4-r-wt">${t}</div>`).join("")}</div>`, selMo = V78().montag(ST.sel);
     const zeilen = R.map((wk) => `<div class="k4-r-w${wk.montag === selMo ? " sel" : ""}" data-k4rw="${wk.montag}" data-zrow="${wk.montag}">` + wk.tage.map((ds) => {
       let d = null; try { d = tagDaten(ds); } catch (e) { d = null; }
-      const syms = [], kug = [];
-      if (d) {
-        for (const a of d.akt) { if (d.Z && d.Z.von && d.Z.von.has(a.id)) continue; syms.push(V6().sportVon ? V6().sportVon(a) : a.sport); kug.push(`<i class="k4-kugel ist"></i>`); }
-        for (const e of d.plan) { syms.push(e.sport); kug.push(kugelHTML(e)); }
-      }
-      const leer = d && !syms.length && !(d.tests || []).length && !d.rennen;
       const aus = ST.offen && !ST.ziehen && new Date(ds + "T12:00:00Z").getUTCMonth() !== mon;
       const zs = d ? zustandVon(d, woche(V78().montag(ds))) : "standard";
-      const pille = d && d.rennen ? `<span class="k4-r-p renn">${W.icon("flagge", 13)}</span>`
-        : syms.length || (d && d.tests.length) ? `<span class="k4-r-p${ds < h ? " voll" : ""}${zs === "gesperrt" ? " gesp" : ""}">${zs === "gesperrt" ? `<i class="k4-r-lock">${W.icon("schloss", 10)}</i>` : ""}${syms.slice(0, 2).map((x) => `<i class="k4-r-ic">${W.sportIcon(x, 13)}</i>`).join("")}<span class="k4-r-k">${kug.slice(0, 3).join("")}${d && d.tests.length ? `<i class="k4-kugel test"></i>` : ""}</span></span>`
-        : `<span class="k4-r-frei${leer ? "" : " leer"}"${zs === "hand" ? ` title="von Hand gesetzt"` : ""}>${leer ? W.icon("kalenderfrei", 17) : ""}</span>`;
+      const pille = tagesPille(d, zs);
       return `<button type="button" class="k4-r-t${ds === h ? " heute" : ""}${ds === ST.sel ? " sel" : ""}${aus ? " aus" : ""}${zs === "hand" ? " hand" : ""}" data-k4r="${ds}" aria-label="${esc(V78().tagText(ds))}${zs === "gesperrt" ? ", gesperrt" : zs === "hand" ? ", Zeit von Hand gesetzt" : ""}">
         <span class="k4-r-d">${+ds.slice(8)}</span>${pille}</button>`;
     }).join("") + `</div>`).join("");
@@ -208,7 +221,9 @@
   const beweglich = (e, d) => d.ds >= heute() && !["test", "kurs", "draussen"].includes(e.art) && !e.test && !(e.ampel && e.ampel.nachgeholt);
   function einheitHTML(e, d, w, erl) {
     const W = V6(), S = V66().schaetzung(e, w.bz, d.ds);
-    const q = e.kraft_plan ? "Krafttraining" : e.art === "draussen" ? "draussen" : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
+    // V9.99.152 verpasst-klar-1.0: Tag vorbei und nichts dazu erfasst → die Zeile sagt es («nicht erfasst»); kurs-fest-1.0: der Schwimmkurs ist ein fester Termin und trägt das Schloss
+    const weg = d.ds < heute() && !erl, zu = e.gesperrt || e.art === "kurs";
+    const q = weg ? "nicht erfasst" : e.kraft_plan ? "Krafttraining" : e.art === "draussen" ? "draussen" : e.quelle === "eigen" ? "eigen" : e.quelle === "bibliothek" ? "Bibliothek" : "Vorschlag";
     let prof = ""; try {
       // V9.3 woche-look-1.0: flacher abgestuft wie die Vorlage (seit V9.99.127 in V6.profilSVG für alle Orte); schwimm-profil-1.0: Schwimmen aus den echten Serien
       prof = window.V66UI && window.V66UI.profilBild ? window.V66UI.profilBild(e, { ds: d.ds, K: w.K, h: 28, px: 108 }) : "";
@@ -216,7 +231,7 @@
     // V9.3 woche-look-1.0: Schloss und weisses Sportsymbol vor dem Titel, darunter Dauer, Distanz ≈ und TL ≈ mit Abstand; die Quelle steht im Tagesblatt
     const dt = isNum(e.dauer) ? window.ZEIT.min(Math.round(e.dauer)) : "";
     const Z = window.V93 ? window.V93.zeile(dt, S && S.km, S && S.tl, { uhrzeit: e.uhrzeit }) : [V78().zeile(e.dauer, S)];
-    const inhalt = `<span class="k4-et"><b>${e.gesperrt ? `<span class="mp-schloss">${W.icon("schloss", 13)}</span>` : ""}<span class="k4-ic" aria-hidden="true">${W.sportIcon(e.sport, 17)}</span>${esc(e.titel)}${erl ? ` <span class="k4-haken" title="erledigt">${W.icon("haken", 13)}</span>` : ""}</b>
+    const inhalt = `<span class="k4-et"><b>${zu ? `<span class="mp-schloss"${e.art === "kurs" ? ` title="Fester Termin: die Seite verschiebt, kürzt und streicht ihn nicht"` : ""}>${W.icon("schloss", 13)}</span>` : ""}<span class="k4-ic" aria-hidden="true">${W.sportIcon(e.sport, 17)}</span>${esc(e.titel)}${erl ? ` <span class="k4-haken" title="erledigt">${W.icon("haken", 13)}</span>` : ""}</b>
         <small class="k4-ez">${Z.map((x) => `<span>${esc(x)}</span>`).join("")}<span class="k4-q">${esc(q)}</span></small></span>`;
     if (ST.edit && d.ds >= heute() && !(e.ampel && e.ampel.nachgeholt)) {
       const zieh = beweglich(e, d);
@@ -225,7 +240,7 @@
         ${["test", "kurs", "draussen"].includes(e.art) || e.test ? "" : `<button type="button" class="k4-e-lock" data-k4elock aria-pressed="${!!e.gesperrt}" aria-label="${esc(e.titel)}: ${e.gesperrt ? "entsperren" : "sperren (bleibt beim Anpassen)"}">${W.icon("schloss", 16)}</button>`}
         ${zieh ? `<button type="button" class="k4-zieh" data-k4zieh aria-label="${esc(e.titel)} verschieben: ziehen oder antippen">${W.icon("griff", 20)}</button>` : `<span class="k4-zieh leer"></span>`}</div>`;
     }
-    return `<button type="button" class="k4-e${erl ? " erl" : ""}${d.ds < heute() && !erl ? " verpasst" : ""}" data-k4e="${esc(e.uid)}" data-k4d="${d.ds}">${inhalt}
+    return `<button type="button" class="k4-e${erl ? " erl" : ""}${weg ? " verpasst" : ""}" data-k4e="${esc(e.uid)}" data-k4d="${d.ds}">${inhalt}
       <span class="k4-prof">${prof}</span></button>`;
   }
   function tagHTML(d, w) {

@@ -129,9 +129,10 @@ test("Wochenleiste: Buchstabe, Pille, Punkte in Zonenfarbe, Ruhetag, gesperrter 
   const s = R("js/v6-heute.js");
   assert.ok(/<span class="wl-wt">\$\{esc\(String\(t\.wt\)\.slice\(0, 1\)\)\}<\/span>\$\{pille\(t\)\}<\/button>/.test(s), "nur der erste Buchstabe des Tages");
   assert.ok(/data-wltag="\$\{esc\(t\.iso\)\}"/.test(s) && /aria-label="\$\{esc\(lab\)\}"/.test(s), "Tag antippen und Vorlesetext bleiben");
-  assert.ok(/wl-pille gesperrt[\s\S]*kalenderfrei/.test(s) && /wl-pille ruhe/.test(s) && /wl-pille \$\{art\}/.test(s));
-  assert.ok(/V64UI\.hauptKey/.test(s) && /\.slice\(0, 3\)/.test(s) && /class="wl-pu"/.test(s), "Punkte = Hauptzone der geplanten Einheiten (bis 3)");
-  assert.ok(/e\.sport !== "kraft"/.test(s), "Krafttraining zählt nicht als Zonenpunkt");
+  // V9.99.152 tagespille-1.0 (Silas 24.12.2026: Symbole «wie bei enduco oder so wie im Kalender»): Home zeichnet dieselbe Pille wie der Kalender; die hohen Kästchen mit gestapelten Symbolen (wl-pille, wl-pu) sind weg
+  const k = R("js/v78-ui.js"); assert.ok(/V78UI\.pillen\(mo, KK\)/.test(s) && /class="wl-p"/.test(s) && !/wl-pille|wl-pu\b/.test(s));
+  assert.equal((k.match(/tagesPille\(/g) || []).length, 3, "eine Funktion, zwei Aufrufer (Raster und N.pillen)"); assert.ok(/kalenderfrei/.test(k) && /"schloss", 10/.test(k) && /S\.slice\(0, 2\)/.test(k) && /kug\.slice\(0, 3\)/.test(k));
+  assert.ok(/d\.ds < h && !\(d\.erl && d\.erl\[i\]\)/.test(k), "verpasst = Tag vorbei und nichts dazu erfasst, steht blass");
   assert.ok(/ring\(bar\(w\.n_ist, w\.n_woche\)/.test(s) && /ring\(bar\(w\.s_ist, w\.s_woche\)/.test(s), "Ringe für Trainings und Dauer aus denselben Zahlen wie bisher");
   assert.ok(/pathLength="100"/.test(s) && /stroke-dasharray="\$\{p\} 100"/.test(s));
   assert.ok(/wl-kraft/.test(s) && /data-wl-sub/.test(s), "Krafttraining-Zeile und Phase bleiben");
@@ -143,7 +144,7 @@ test("CSS-Block heute-enduco-1.0: nur Variablen, keine festen Farben (der orange
   assert.ok(i > 0);
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(t) && !/rgba?\(/.test(t) && !/[;{]\s*inset:/.test(t) && !/color-mix/.test(t), "keine festen Farben, kein inset, kein color-mix");
   assert.ok(/:root \{\n  --wl-heute: #c9430a; --wl-heute-fg: #fff;/.test(c), "der orange Kreis wie bisher, als Variable im ersten :root-Block");
-  for (const k of [".ek-e", ".ek-akt", ".ek-ik", ".ek-passt", ".wl-pille", ".wl-pu", ".wl-ring", ".wl-fw"]) assert.ok(t.includes(k), k);
+  for (const k of [".ek-e", ".ek-akt", ".ek-ik", ".ek-passt", ".wl-p", ".k4-r-ic.weg", ".wl-ring", ".wl-fw"]) assert.ok(t.includes(k), k);
 });
 
 test("Doku: CHANGELOG, offen-nach-v55, dateien.md nennen heute-enduco-1.0", () => {

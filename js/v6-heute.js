@@ -388,22 +388,11 @@
     const w = W.woche(D.activities.filter((a) => !istK(a)), MP, day, (p) => p.dur_s, { zaehlt: W.zaehltStunden, sek: W.stundenSek }),   // V9.30.0: Dauer = Schwimmen + Rad + Laufen, seit V9.99.145 auch Touren, Bewegungszeit – wie Plan und Analyse
        wk = W.woche(D.activities.filter(istK), MP0.filter((p) => p.sport === "kraft"), day, (p) => p.dur_s);
     const wl = W.woche(D.activities, MP0, day, (p) => p.dur_s);
-    // V9.99.41 heute-enduco-1.0: Aussehen wie bei enduco – nur der Buchstabe des Wochentags (heute im orangen Kreis), darunter eine Pille mit den Sport-Zeichen und kleinen
-    // Punkten in der Farbe der Hauptzone der geplanten Einheit; Ruhetag = ein Punkt, gesperrter Tag = Kalenderzeichen; unten Trainings und Dauer mit Ring.
+    // V9.99.41 heute-enduco-1.0: nur der Buchstabe des Wochentags (heute im orangen Kreis); seit V9.99.152 darunter dieselbe flache Pille wie im Kalender (tagespille-1.0, V78UI.pillen): Sportsymbole und
+    // Zonenkugeln nebeneinander, Ruhetag = Kalender-✕, gesperrt = Schloss, verpasst = blass; unten Trainings und Dauer mit Ring.
     let KK = null; try { KK = window.V64UI && window.V64UI.kontextFuer && window.V7UI && window.V7UI.planGilt(mo) ? window.V64UI.kontextFuer(mo) : null; } catch (e) { console.error(e); }
     const planTag = new Map(); if (KK && KK.w && KK.w.tage) for (const t of KK.w.tage) planTag.set(t.date, t);
-    const hauptZone = (e) => { try { const k = window.V64UI && window.V64UI.hauptKey ? window.V64UI.hauptKey(e) : null; return k && W.ZONEN[k] ? k : null; } catch (x) { return null; } };
-    const pille = (t) => {
-      const pt = planTag.get(t.iso);
-      if (!t.zeichen.length) {
-        if (pt && pt.gesperrt) return `<span class="wl-pille gesperrt" aria-hidden="true">${W.icon("kalenderfrei", 16)}</span>`;
-        if (pt && pt.rennen) return `<span class="wl-pille plan" aria-hidden="true">${W.icon("flagge", 16)}</span>`;
-        return `<span class="wl-pille ruhe" aria-hidden="true"><i></i></span>`;
-      }
-      const art = t.zeichen.some((z) => z.art === "plan") ? "plan" : t.zeichen.some((z) => z.art === "verpasst") ? "verpasst" : "ist";
-      const punkte = (pt && !pt.rennen ? pt.einheiten.filter((e) => e.sport !== "kraft") : []).map(hauptZone).filter(Boolean).slice(0, 3);
-      return `<span class="wl-pille ${art}" aria-hidden="true"><span class="wl-ic">${t.zeichen.slice(0, 2).map((z) => `<i style="--sp:${spFarbe(z.sport)}">${W.sportIcon(z.sport, 15)}</i>`).join("")}${t.zeichen.length > 2 ? `<small>+${t.zeichen.length - 2}</small>` : ""}</span>${punkte.length ? `<span class="wl-pu">${punkte.map((k) => `<b style="--zc:${W.ZONEN[k].farbe}"></b>`).join("")}</span>` : ""}</span>`;
-    };
+    const PI = window.V78UI && window.V78UI.pillen ? window.V78UI.pillen(mo, KK) : new Map(), pille = (t) => `<span class="wl-p" aria-hidden="true">${PI.get(t.iso) || ""}</span>`;
     const WORT = { ist: "erledigt", plan: "geplant", verpasst: "geplant, keine Aktivität dieser Sportart erfasst" };
     const tage = wl.tage.map((t) => {
       const lab = `${tagText(t.iso)}: ${t.zeichen.length ? t.zeichen.map((z) => `${SPORT_WORT[z.sport] || z.sport} ${WORT[z.art]}`).join(", ") : planTag.get(t.iso) && planTag.get(t.iso).gesperrt ? "gesperrt" : "nichts"}`;

@@ -1,5 +1,13 @@
 # Änderungen
 
+## V9.99.152 · 24.12.2026 · Home mit den Symbolen des Kalenders, klare Anzeige für Nichtgemachtes, Schwimmkurs mit Schloss (tagespille-1.0, verpasst-klar-1.0, kurs-fest-1.0)
+Silas am 24.12.2026: «Kannst du das Layout mit den Symbolen machen wie bei enduco oder so, wie im Kalender dargestellt ist?», «ich bin gespannt, was die Seite macht, wenn ich etwas nicht erfüllen kann, aber es nicht lösche» und «kannst du die Schwimmkurse eintragen und für den Planer sperren?»
+- **«Diese Woche» auf Home (tagespille-1.0):** Statt hoher Kästchen mit gestapelten Symbolen steht je Tag die flache Pille des Kalenders: Sportsymbole links, Zonenkugeln rechts, Vergangenes gefüllt, Kommendes mit Umriss, freier Tag mit Kalender-✕. Beide Orte zeichnen mit derselben Funktion (`tagesPille` in `js/v78-ui.js`).
+- **Nicht gemacht und nicht gelöscht (verpasst-klar-1.0):** Durchgespielt vom selben Abend bis zur Folgewoche. Der Plan bleibt, die Folgewoche wird nicht voller. Neu steht die Einheit ab dem nächsten Tag blass in der Pille und mit «nicht erfasst» in der Liste. Ohne guten Platz sagt der Coach jetzt klar, dass nichts nachzuholen und nichts zu löschen ist (vorher «passt kein Platz an Stelle einer lockeren Einheit»).
+- **Schwimmkurs (kurs-fest-1.0):** Er war für den Planer schon fest. Ein Streutest (Zeiten, «Anpassen», «Neu», Coach, 30 Wochen) hat ihn nie bewegt. Jetzt sieht man es: Schloss im Kalender, «Gesperrt» und «fester Termin» in der Einheit, ein Satz im Blatt «Warum?». Löschen kann ihn nur Silas, auch einen einzelnen Dienstag.
+- **Hilfe:** «Ich schaffe eine Einheit nicht – muss ich sie löschen?»
+- **Tests:** neu `tests/test_tagespille.cjs`; `durchklick_heute_enduco.py` und `durchklick_heute_woche.py` prüfen die neue Pille.
+
 ## V9.99.151 · 24.12.2026 · Trainingslast folgt den bestätigten Zonen (last-folgt-zonen-1.0, noch ausgeschaltet)
 Silas am 24.12.2026: «oke mache weiter.» Durchgang der alten Rechenpunkte 81 bis 93; einer war noch echt.
 - **Befund:** Nach einem bestätigten Stufentest bekamen die Zonen die neuen Schwellen, die Trainingslast rechnete mit dem alten Test weiter. Mit jedem besseren Test würde der Unterschied grösser.

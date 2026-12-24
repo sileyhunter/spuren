@@ -112,13 +112,18 @@ def main():
             s.wait_for_timeout(200)
             buchst = s.evaluate("() => [...document.querySelectorAll('#wochen-leiste .wl-wt')].map((e) => e.textContent)")
             pruefe(f"{tag}: sieben Buchstaben als Wochentage", len(buchst) == 7 and all(len(x) == 1 for x in buchst), str(buchst))
-            pruefe(f"{tag}: sieben Pillen und drei Ringe", s.locator("#wochen-leiste .wl-pille").count() == 7 and s.locator("#wochen-leiste .wl-ring").count() == 3, "")
+            pruefe(f"{tag}: sieben Pillen und drei Ringe", s.locator("#wochen-leiste .wl-p > span").count() == 7 and s.locator("#wochen-leiste .wl-ring").count() == 3, "")
             heute = s.evaluate("() => { const t = [...document.querySelectorAll('#wochen-leiste .wl-tag.heute .wl-wt')]; return t.length === 1 ? getComputedStyle(t[0]).backgroundColor : String(t.length); }")
             pruefe(f"{tag}: genau ein heutiger Tag im orangen Kreis", heute == "rgb(201, 67, 10)", str(heute))
             hoehe = s.evaluate("() => Math.min(...[...document.querySelectorAll('#wochen-leiste .wl-tag')].map((e) => e.getBoundingClientRect().height))")
             pruefe(f"{tag}: jeder Tag ist mindestens 44 px hoch (antippbar)", hoehe >= 44, str(hoehe))
-            punkte = s.evaluate("() => [...document.querySelectorAll('#wochen-leiste .wl-pu b')].every((b) => getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')")
-            pruefe(f"{tag}: Zonenpunkte haben eine Farbe", punkte, "")
+            punkte = s.evaluate("() => [...document.querySelectorAll('#wochen-leiste .k4-kugel')].every((b) => { const c = getComputedStyle(b); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none'; })")
+            pruefe(f"{tag}: Zonenkugeln haben eine Farbe", punkte, "")
+            P = s.evaluate("""() => { const R = (e) => e.getBoundingClientRect(); return [...document.querySelectorAll('#wochen-leiste .k4-r-p')].map((p) => { const r = R(p), K = [...p.querySelectorAll('.k4-r-ic, .k4-kugel')].filter((x) => getComputedStyle(x).display !== 'none' && R(x).width > 0).map(R);
+              return { h: Math.round(r.height), drin: K.every((k) => k.left >= r.left - 0.6 && k.right <= r.right + 0.6), zeile: K.every((k) => Math.abs((k.top + k.bottom) / 2 - (r.top + r.bottom) / 2) < 2) }; }); }""")
+            pruefe(f"{tag}: Symbole und Kugeln stehen nebeneinander in einer flachen Pille", len(P) > 0 and all(x["h"] <= 30 and x["drin"] and x["zeile"] for x in P), str(P))
+            gleich = s.evaluate("""() => { const C = window.V5UI.C, mo = window.V64.montag(C.iso(C.today)), A = [...window.V78UI.pillen(mo).values()], B = [...document.querySelectorAll('#wochen-leiste .wl-p')].map((e) => e.innerHTML), n = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML; }; return A.length === 7 && A.every((h, i) => n(h) === B[i]); }""")
+            pruefe(f"{tag}: Startseite zeigt genau die Pillen der Kalender-Funktion", gleich, "")
             w.screenshot(path=str(BILDER / f"woche-{schema}.png"))
 
             # 3. Antippen

@@ -2793,7 +2793,6 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .ek-e > svg.profil { height: 36px; }
 .ek-e .ek-quelle { margin: -2px 0 0; font-size: 0.71875rem; line-height: 1.3; color: var(--faint); }
 .ek-akt { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
-:root[data-theme="light"] .wl-ic i { filter: brightness(.72) saturate(1.25); }
 .ek-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
 .ek-e .v7-erledigt { padding: 4px 9px; border-radius: 999px; background: var(--surface-2); font-weight: 700; }
 .ek-passt { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 12px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -2805,18 +2804,6 @@ body[data-ansicht]:not([data-ansicht="heute"]) header.top { min-height: 0; paddi
 .wl-e .wl-tag { gap: 8px; padding: 2px 0 4px; }
 .wl-e .wl-wt { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 0.8125rem/1 var(--f-body); color: var(--muted); }
 .wl-e .wl-tag.heute .wl-wt { background: var(--wl-heute); color: var(--wl-heute-fg); }
-.wl-pille { box-sizing: border-box; width: 100%; max-width: 40px; min-height: 60px; border: 1.5px solid transparent; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px 0; }
-.wl-pille.ist { background: var(--surface-2); }
-.wl-pille.plan { border-color: var(--line-2); }
-.wl-pille.verpasst { border-color: var(--line-2); border-style: dashed; }
-.wl-pille.gesperrt { background: var(--surface-2); color: var(--faint); }
-.wl-pille.ruhe i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); }
-.wl-ic { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.wl-ic i { display: grid; color: var(--sp); }
-.wl-pille.verpasst .wl-ic i { color: var(--faint); }
-.wl-ic small { font-size: 0.625rem; color: var(--faint); }
-.wl-pu { display: flex; gap: 3px; }
-.wl-pu b { width: 6px; height: 6px; border-radius: 50%; background: var(--zc); }
 #wochen-leiste .wl-fort { gap: 14px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 #wochen-leiste .wl-fort > div { flex-direction: row; align-items: center; gap: 10px; }
 .wl-ring-box { position: relative; width: 40px; height: 40px; flex: none; display: grid; place-items: center; }
@@ -3653,8 +3640,6 @@ a.ws-zit { padding: 6px 0; }
 .hw-zeile[hidden] { display: none; }
 .hw-punkte { position: relative; height: 8px; margin: 14px 2px 6px; background: radial-gradient(circle at 4px 50%, var(--faint) 1.7px, transparent 2.2px) 0 0 / 8px 8px repeat-x; }
 .hw-punkte i { position: absolute; left: 0; top: 0; bottom: 0; background: radial-gradient(circle at 4px 50%, var(--good) 1.7px, transparent 2.2px) 0 0 / 8px 8px repeat-x; }
-/* Wochenstreifen wie bei enduco: nur erledigte Tage in einer Kapsel, geplante und verpasste Tage mit offenen Zeichen (verpasst: blasser) */
-.wl-e .wl-pille.plan, .wl-e .wl-pille.verpasst { border-color: transparent; }
 /* ---------- V9.99.80 optionen-heute-3.0 (Auftrag Chat 5): Optionen für heute mit Sportart und Dauer-Schieber unten; Check-in-Blatt: Wert und Frage etwas leiser wie bei enduco ---------- */
 .oh-schnell { margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .oh-schnell .abschnitt { margin: 0; }
@@ -4040,3 +4025,11 @@ body:has(#v59-ov:not([hidden])) .neu-daten { display: none; }
 .mo-hin-alt { font-size: 0.8125rem; color: var(--muted); }
 .mo-hin-alt summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .mo-hin-alt[open] summary { margin-bottom: 4px; }
+/* ---------- V9.99.152 tagespille-1.0: Startseite «Diese Woche» mit der flachen Tagespille des Kalenders (Vorlage enduco); verpasste Einheiten blass ---------- */
+#wochen-leiste.wl-e .wl { gap: 2px; }
+.wl-e .wl-tag { gap: 8px; min-width: 0; }
+.wl-p { display: flex; justify-content: center; width: 100%; min-height: 26px; }
+.k4-r-ic.weg, .k4-kugel.weg { opacity: .35; }
+@media (max-width: 359px) { .wl-p .k4-r-k { display: none; } }
+/* verpasst-klar-1.0: «nicht erfasst» steht in der Zeile einer vergangenen Einheit ohne Aktivität (sonst ist die Quelle in der Liste ausgeblendet) */
+.kal-v7.k4 .k4-e.verpasst .k4-ez .k4-q { display: inline; color: var(--wk-text2); }

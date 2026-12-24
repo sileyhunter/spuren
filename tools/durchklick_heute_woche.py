@@ -4,7 +4,7 @@ Aufruf im Repository: python3 -I tools/durchklick_heute_woche.py [Ordner für Bi
 Gerüst (Server, Karten-Attrappe) wie tools/durchklick_heute_enduco.py. Geprüft wird (erfundene Daten der Demo, nichts Echtes): die Zeile «Du bist in Woche X von Y.» steht über der Wochenkarte und stimmt
 mit einer unabhängigen Nachrechnung in Python überein (Anfang = Montag der Woche der Eröffnung, Ende = Woche des Hauptrennens aus den Rennen der Seite); die Punktelinie hat die Breite X ÷ Y und
 liegt in der Wochenkarte unter den Tagen; in der Woche des Rennens steht «n von n», nach dem Rennen und ohne Rennen ist die Zeile weg; die Karten zeigen ein kleines Zeichen vor dem Titel statt einer
-Kachel; im Wochenstreifen haben nur erledigte Tage eine Kapsel; nichts läuft seitlich über; keine Konsolenfehler. Bilder in den Ordner (nur ansehen). Fehler: Exit-Code 1."""
+Kachel; im Wochenstreifen stehen vergangene Tage in einer gefüllten Pille, kommende in einem Umriss; nichts läuft seitlich über; keine Konsolenfehler. Bilder in den Ordner (nur ansehen). Fehler: Exit-Code 1."""
 import datetime
 import importlib.util
 import pathlib
@@ -147,11 +147,11 @@ def main():
             hoehe = s.evaluate("() => { const e = document.querySelector('#heute-plan .v7-akt.ek-e'); return e ? e.getBoundingClientRect().height : 0; }")
             pruefe(f"{tag}: Karte ist niedrig (höchstens 190 px mit Zeile «Passt zu deinem Plan»)", 0 < hoehe <= 190, str(hoehe))
 
-            # 5. Wochenstreifen: nur erledigte Tage in einer Kapsel
-            r = s.evaluate("() => [...document.querySelectorAll('#wochen-leiste .wl-pille')].map((e) => [e.className.replace('wl-pille ', ''), getComputedStyle(e).borderTopColor, getComputedStyle(e).backgroundColor])")
+            # 5. Wochenstreifen (tagespille-1.0): Vergangenes gefüllt, Kommendes mit Umriss, freier Tag nur mit Kalenderzeichen
+            r = s.evaluate("""() => { const C = window.V5UI.C, h = C.iso(C.today); return [...document.querySelectorAll('#wochen-leiste .wl-tag')].map((t) => { const p = t.querySelector('.wl-p > span'), c = getComputedStyle(p); return [t.dataset.wltag < h ? 'vorbei' : 'kommt', p.className, c.borderTopColor, c.backgroundColor]; }); }""")
             klar = {"rgba(0, 0, 0, 0)", "transparent"}
-            pruefe(f"{tag}: geplante und verpasste Tage ohne Rand, erledigte mit Fläche",
-                   all(x[1] in klar for x in r if x[0].split()[0] in ("plan", "verpasst")) and all(x[2] not in klar for x in r if x[0].split()[0] == "ist"), str(r))
+            pillen = [x for x in r if "k4-r-p" in x[1] and "renn" not in x[1]]
+            pruefe(f"{tag}: vergangene Tage gefüllt, kommende mit Umriss", len(r) == 7 and all((x[3] not in klar) if x[0] == "vorbei" else (x[2] not in klar and "voll" not in x[1]) for x in pillen), str(r))
             ctx.close()
         br.close()
     pruefe("keine Konsolenfehler", not konsole, "; ".join(konsole[:5]))

@@ -267,9 +267,9 @@
     if (Z.bearbeiten) { Z.bearbeiten = false; if (X.art === "plan" && X.darf && !kraft && !drau) optionenBlatt(); }
   }
   function kopf(bk) {
-    const W = V6(), gesperrt = X.art === "plan" && (X.e.gesperrt || X.t.gesperrt);
+    const W = V6(), gesperrt = X.art === "plan" && (X.e.gesperrt || X.t.gesperrt || X.e.art === "kurs");        // V9.99.152 kurs-fest-1.0
     const unter = X.art === "workout" ? `${SPORT_WORT[X.sport] || ""} · ${X.quelle}`
-      : X.e.kraft_plan ? (X.e.kraft_auto ? "Tag automatisch · Planeinstellungen" : "fester Termin · Planeinstellungen") : X.e.art === "draussen" ? "Aktivität draussen · blockiert den Tag" : X.e.quelle === "bibliothek" ? "aus deiner Enduco-Bibliothek" : X.e.quelle === "eigen" ? "eigene Einheit · Mein Plan" : `Vorschlag «${X.K.w.modellName || "Modell"}» · Mein Plan`;
+      : X.e.kraft_plan ? (X.e.kraft_auto ? "Tag automatisch · Planeinstellungen" : "fester Termin · Planeinstellungen") : X.e.art === "draussen" ? "Aktivität draussen · blockiert den Tag" : X.e.art === "kurs" ? "fester Termin · Planeinstellungen" : X.e.quelle === "bibliothek" ? "aus deiner Enduco-Bibliothek" : X.e.quelle === "eigen" ? "eigene Einheit · Mein Plan" : `Vorschlag «${X.K.w.modellName || "Modell"}» · Mein Plan`;
     const o = bk ? BILD_OK.get(bk) : null;
     return `<div class="v73-hero${o ? " bild" : ""}"${bk ? ` data-bild="${bk}"` : ""} style="--sp:${spVar(X.sport)}${o ? `;--hero-bild:url('${o.url}');--hero-pos:${o.pos}` : ""}"><span class="v73-hero-sym" aria-hidden="true">${W.sportIcon(X.sport, 150)}</span>
       <div class="v73-hero-text"><p class="v73-ueber">${W.sportIcon(X.sport, 16)}${gesperrt ? `<span class="v73-schloss" title="gesperrt">${ic("schloss", 15)}</span>` : ""}<span>Trainingsbriefing</span>${window.V66UI && window.V66UI.marke && X.e && X.e.teile ? window.V66UI.marke(X.e) : ""}</p>
@@ -282,7 +282,7 @@
     return `<div class="v73-chips" role="group" aria-label="Datum, Uhrzeit und Sperre">
       <button type="button" class="v73-chip datum" data-v73="datum" aria-label="Datum: ${esc(tagText(X.ds))} – verschieben">${ic("kalender", 16)}${esc(datumKurz(X.ds))}</button>
       <button type="button" class="v73-chip${e.uhrzeit ? " an" : ""}" data-v73="zeit" aria-label="${e.uhrzeit ? "Uhrzeit " + esc(e.uhrzeit) + " – ändern" : "Uhrzeit festlegen"}">${ic("uhr", 16)}${e.uhrzeit ? esc(e.uhrzeit) : "Festlegen"}</button>
-      <button type="button" class="v73-chip${gesperrt ? " an" : ""}" data-v73="sperren" aria-pressed="${gesperrt}">${ic(gesperrt ? "schloss" : "offen", 16)}${gesperrt ? "Entsperren" : "Sperren"}</button></div>`;
+      ${e.art === "kurs" && !gesperrt ? `<span class="v73-chip still" title="Die Seite verschiebt, kürzt und streicht den Kurs nicht">${ic("schloss", 16)}Gesperrt</span></div>` : `<button type="button" class="v73-chip${gesperrt ? " an" : ""}" data-v73="sperren" aria-pressed="${gesperrt}">${ic(gesperrt ? "schloss" : "offen", 16)}${gesperrt ? "Entsperren" : "Sperren"}</button></div>`}`;
   }
   function kachel(k, icon, wert, name, still) {
     return `<button type="button" class="v73-kachel${still ? " still" : ""}" data-v73="${k}"${still ? ` aria-disabled="true"` : ""} aria-label="${esc(wert)} – ${esc(name)}"><span class="v73-k-ic">${ic(icon, 22)}</span><b>${esc(wert)}</b><small>${esc(name)}</small></button>`;

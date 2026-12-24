@@ -91,7 +91,7 @@ test("CSS: Block heute-profil-1.0 nur mit Variablen, Punktelinie, ruhige Karte, 
   assert.ok(i > 0, "Block vorhanden");
   const b = css.slice(css.lastIndexOf("/* ----------", i));
   assert.doesNotMatch(b, /color-mix|inset|#[0-9a-fA-F]{3,6}\b|rgba?\(/, "nur Variablen");
-  for (const k of [".hw-zeile", ".hw-punkte", ".hw-punkte i", ".ek-ruhig", ".ek-ik", ".wl-e .wl-pille.plan"]) assert.ok(b.includes(k), k);
+  for (const k of [".hw-zeile", ".hw-punkte", ".hw-punkte i", ".ek-ruhig", ".ek-ik"]) assert.ok(b.includes(k), k);
   assert.match(b, /\.hw-punkte i \{[^}]*var\(--good\)/);
   assert.doesNotMatch(css, /\.ek-spur/, "toter Stil entfernt");
 });
