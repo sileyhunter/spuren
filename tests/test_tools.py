@@ -1883,6 +1883,11 @@ check("Planeinstellungen: gültig nur Start fitness/aufteilung, Basis-Fitness 0�
       [x is None for x in _pe_py] == [True, False, False, False, True, False, False, False, False, True, True, False, False, False, False, True, True, False, False, False, False, False, False,
                                       True, False, False, True,
                                       True, True, False, False, True, True, True, False, False, False, False, True], str(_pe_py))
+# V9.99.153 kurs-ausfall-1.0: Tage ohne Kurs, Python wie die Seite
+_AUS_FAELLE = [{"id": "pe-schwimm", "hilfsmittel": [], "pool": 25, "stile": ["ruecken"], "kurs_aus": x} for x in (["2027-02-16"], [], None, ["2027-02-16", "2027-02-16"], ["16.2.2027"], "2027-02-16", [20270216], ["2027-02-30"], ["2027-03-02"] * 31)]
+_raus = subprocess.run(["node", "-e", "const V75 = require('./js/v75.js'); console.log(JSON.stringify(JSON.parse(process.argv[1]).map((e) => V75.pruefen(e))));", json.dumps(_AUS_FAELLE)], cwd=ROOT, capture_output=True, text=True)
+_aus_py = [merge_daily.planeinstellung_pruefen(e) for e in _AUS_FAELLE]
+check("Schwimmkurs: Tage ohne Kurs prüft Python wie die Seite", [x is None for x in _aus_py] == [x is None for x in json.loads(_raus.stdout or "[]")] == [True, True, True, False, False, False, False, False, False], str(_aus_py) + _raus.stderr)
 # V9.99.124 neopren-tempo-1.0 / kurs-bloecke-1.0: neue Felder von pe-schwimm in Python wie auf der Seite
 _NEO_BASIS = {"id": "pe-schwimm", "hilfsmittel": ["brett"], "pool": 50, "stile": ["ruecken"]}
 _NEO_FAELLE = [dict(_NEO_BASIS, neo_s=115), dict(_NEO_BASIS, neo_s=None), dict(_NEO_BASIS, neo_s=50), dict(_NEO_BASIS, neo_s=300), dict(_NEO_BASIS, neo_s=49),

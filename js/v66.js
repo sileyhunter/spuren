@@ -636,7 +636,7 @@
    *  die des Tages; «Kein Training» und eine Verfügbarkeit ohne Schwimmen gehen vor (so, wie du sie gesetzt hast). kurs = { nur, bis, von }. */
   V66.mitKurs = function (verf, kurs) {
     if (!kurs || !kurs.nur) return verf;
-    const kursTag = (d) => ISO_RE.test(String(d || "")) && V66.wtNr(d) === 2 && (!kurs.bis || d <= kurs.bis) && (!kurs.von || d >= kurs.von);      // V9.99.124 kurs-bloecke-1.0: auch der erste Kurstag
+    const kursTag = (d) => ISO_RE.test(String(d || "")) && V66.wtNr(d) === 2 && (!kurs.bis || d <= kurs.bis) && (!kurs.von || d >= kurs.von) && !(kurs.aus || []).includes(d);      // V9.99.124 kurs-bloecke-1.0: auch der erste Kurstag; V9.99.153 kurs-ausfall-1.0
     const f = (d) => {
       const v = verf ? verf(d) : null;
       if (!kursTag(d) || (v && (v.min === 0 || (Array.isArray(v.sport) && !v.sport.includes("schwimm"))))) return v;
@@ -694,7 +694,7 @@
      Nach einem sehr grossen Tag (alle Ausdauer-Einheiten des Tages zusammen) sollen die nächsten Tage locker sein, ohne dass er vorher eingetragen war. Die Seite fragt (Karte in js/v74-ui.js), sie ändert nichts von
      selbst. Stufen und Minuten sind eigene Festlegungen. gross: ab 6 h oder TL 300 → zwei Tage; riesig: ab 9 h oder TL 450 → vier Tage, an den ersten zwei kein Laufen, der lange Lauf der Woche höchstens 75 min.
      In der Woche des grossen Tages ist die lange Ausfahrt damit gemacht. */
-  V66.GROSS = { gross: { h: 6, tl: 300, tage: [45, 60], ohneLauf: 1 }, riesig: { h: 9, tl: 450, tage: [40, 45, 60, 60], ohneLauf: 2, langLauf: 75 }, langRad: 75, zwei: { h: 9, tl: 450, je_h: 2 } };      // zwei-grosse-1.0 (V9.99.145): zwei Tage hintereinander, je ab 2 h, zusammen ab 9 h oder TL 450 = Stufe «gross», vom zweiten Tag an
+  V66.GROSS = { gross: { h: 6, tl: 300, tage: [45, 60], ohneLauf: 1 }, riesig: { h: 9, tl: 450, tage: [40, 45, 60, 60], ohneLauf: 2, langLauf: 75, ohneHart: 6 }, langRad: 75, zwei: { h: 9, tl: 450, je_h: 2 } };      // zwei-grosse-1.0 (V9.99.145): zwei Tage hintereinander, je ab 2 h, zusammen ab 9 h oder TL 450 = Stufe «gross», vom zweiten Tag an
   const montagVon = (d) => add(d, -((new Date(Date.parse(d + "T12:00:00Z")).getUTCDay() + 6) % 7));
   /** o = { heute, aktivitaeten (mit dur/mv in s, tss, sport), rennen [{ date, prio }] } → { tag, stufe, bis, h, tl, zwei? (h und tl beider Tage) } oder null. Nach A- und B-Rennen gilt nach-rennen-1.0. */
   V66.grosserTag = function (o) {
@@ -718,7 +718,9 @@
     for (const a of acts || []) { if (!a || !a.date || a.date < von || a.date > bis || ["kraft", "mobility"].includes(a.sport)) continue; const m = M.get(a.date) || { h: 0, tl: 0 }; m.h += (isNum(a.mv) ? a.mv : isNum(a.dur) ? a.dur : 0) / 3600; m.tl += isNum(a.tss) ? a.tss : 0; M.set(a.date, m); }
     return [...M].filter(([, m]) => m.h >= R.h || m.tl >= R.tl).map(([d]) => ({ date: d, name: "sehr grosser Tag", short: "sehr grosser Tag", prio: "C", gross: true }));
   };
-  V66.grossText = (G, selbe) => `Nach dem grossen Tag vom ${TAG_LANG[V66.wtNr(G.tag) - 1]}: bis ${TAG_LANG[V66.wtNr(G.bis || add(G.tag, V66.GROSS[G.stufe].tage.length)) - 1]} nur Lockeres, höchstens ${Math.max(...V66.GROSS[G.stufe].tage)} min am Tag${selbe ? "; die lange Ausfahrt ist damit gemacht" : ""}`;
+  /** Letzter Tag, an dem ein grosser Tag den Plan noch ändert (lockere Tage bzw. Tage ohne harte Einheit an Land). */
+  V66.grossEnde = (G) => { const S = G && V66.GROSS[G.stufe], b = G && (G.bis || (S ? add(G.tag, S.tage.length) : null)), h = S && S.ohneHart ? add(G.tag, S.ohneHart) : null; return h && (!b || h > b) ? h : b; };
+  V66.grossText = (G, selbe) => `Nach dem grossen Tag vom ${TAG_LANG[V66.wtNr(G.tag) - 1]}: bis ${TAG_LANG[V66.wtNr(G.bis || add(G.tag, V66.GROSS[G.stufe].tage.length)) - 1]} nur Lockeres, höchstens ${Math.max(...V66.GROSS[G.stufe].tage)} min am Tag${V66.GROSS[G.stufe].ohneHart ? `, bis ${TAG_LANG[V66.wtNr(add(G.tag, V66.GROSS[G.stufe].ohneHart)) - 1]} nichts Hartes auf dem Rad und beim Laufen` : ""}${selbe ? "; die lange Ausfahrt ist damit gemacht" : ""}`;
   /** Wendet G = { tag, stufe } auf die Tage an. Eigenes, Gesperrtes, Tests, Schwimmkurs, Aktivitäten draussen, feste Tage und Renntage bleiben. Mehrfaches Anwenden ändert nichts mehr. → { tage, geaendert: [{ date, titel, dauer, neu }] } */
   V66.nachGross = function (tage, G, o) {
     const S = G && G.tag ? V66.GROSS[G.stufe] : null, geaendert = [];
@@ -730,7 +732,9 @@
       if (k < 1 || t.fest || t.gesperrt || t.rennen || !L.length) return t;
       const max = S.tage[k - 1], selbeWoche = montagVon(t.date) === montagVon(G.tag), notiz = (e, n) => { if (!n || n.id !== e.id || n.dauer !== e.dauer) geaendert.push({ date: t.date, titel: e.titel, dauer: e.dauer, neu: n || null }); return n; };
       let neu;
-      if (max == null) neu = !selbeWoche ? L : L.map((e) => (bleibt(e) ? e : e.sport === "rad" && e.art === "lang" ? notiz(e, bau("rad_locker", Math.min(e.dauer, V66.GROSS.langRad)))
+      // gross-ohne-hart-1.0 (V9.99.153, Everesting am 28.12.2026): nach einem riesigen Tag auch am 5. und 6. Tag nichts Hartes an Land; vorher blieb ein verschobenes VO2max am Samstag stehen
+      const ruhig = !!S.ohneHart && k <= S.ohneHart;
+      if (max == null) neu = !selbeWoche && !ruhig ? L : L.map((e) => (bleibt(e) ? e : ruhig && hart(e) && ["rad", "lauf"].includes(e.sport) ? notiz(e, bau(e.sport === "rad" ? "rad_locker" : "lauf_locker", Math.min(e.dauer, 60))) : !selbeWoche ? e : e.sport === "rad" && e.art === "lang" ? notiz(e, bau("rad_locker", Math.min(e.dauer, V66.GROSS.langRad)))
         : S.langLauf && e.sport === "lauf" && e.art === "lang" && e.dauer > S.langLauf ? notiz(e, bau(e.id, S.langLauf) || bau("lauf_locker", S.langLauf)) : e)).filter(Boolean);
       else {
         let frei = max - L.filter((e) => bleibt(e) && e.id !== "schwimm_kurs").reduce((n, e) => n + (e.dauer || 0), 0), hatRad = false;

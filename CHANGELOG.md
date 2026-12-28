@@ -1,5 +1,14 @@
 # Änderungen
 
+## V9.99.153 · 28.12.2026 · Schwimmkurs mit Tagen ohne Kurs, nach einem Everesting klarer (kurs-ausfall-1.0, kurs-sofort-1.0, gross-ohne-hart-1.0, kraft-vor-tour-1.0)
+Silas am 28.12.2026: Der Schwimmkurs steht mit seinen Terminen im eigenen Kalender, und «kannst du die Webseite prüfen? Ich bin heute am Everesting dran», dazu eine Skitour am Tag danach.
+- **Tage ohne Kurs (kurs-ausfall-1.0):** Ein Kursblock kann einzelne Dienstage auslassen (Ferien, Ausfall). Planeinstellungen → Schwimmen → Schwimmkurs → «Kein Kurs am». An diesen Tagen plant die Seite normal, auch «An Kurstagen nur Schwimmen» gilt dort nicht.
+- **Fehler behoben (kurs-sofort-1.0):** «Neuer Block» und «Kurs ist zu Ende» auf der Startseite blieben ohne Wirkung. Die Antwort wurde nur für das «Speichern» der Planeinstellungen gesammelt, das es dort nicht gibt.
+- **Nach einem sehr grossen Tag nur eine Frage:** Am Morgen nach einem ungeplanten Everesting fragten die Karte «Locker planen» und zusätzlich der Coach zum selben Training. Jetzt fragt nur die Karte.
+- **Sechs Tage nichts Hartes an Land (gross-ohne-hart-1.0):** Nach einem Tag ab 9 h oder TL 450 waren vier Tage locker. Eine verschobene harte Einheit konnte am fünften Tag stehen bleiben. Mit «Locker planen» wird sie jetzt auch am fünften und sechsten Tag locker (eigene Festlegung).
+- **Kraft vor einer grossen Tour (kraft-vor-tour-1.0):** Der Tag vor einer Tour ab 3 h zählt wie der Tag vor einer langen Einheit: Kraft weicht aus oder dauert höchstens 60 min.
+- **Tests:** neu `tests/test_kurs_ausfall.cjs` und `tools/durchklick_kurs.py`. Hilfe: «Wie trage ich den Schwimmkurs ein, auch mit Ferien dazwischen?»
+
 ## V9.99.152 · 24.12.2026 · Home mit den Symbolen des Kalenders, klare Anzeige für Nichtgemachtes, Schwimmkurs mit Schloss (tagespille-1.0, verpasst-klar-1.0, kurs-fest-1.0)
 Silas am 24.12.2026: «Kannst du das Layout mit den Symbolen machen wie bei enduco oder so, wie im Kalender dargestellt ist?», «ich bin gespannt, was die Seite macht, wenn ich etwas nicht erfüllen kann, aber es nicht lösche» und «kannst du die Schwimmkurse eintragen und für den Planer sperren?»
 - **«Diese Woche» auf Home (tagespille-1.0):** Statt hoher Kästchen mit gestapelten Symbolen steht je Tag die flache Pille des Kalenders: Sportsymbole links, Zonenkugeln rechts, Vergangenes gefüllt, Kommendes mit Umriss, freier Tag mit Kalender-✕. Beide Orte zeichnen mit derselben Funktion (`tagesPille` in `js/v78-ui.js`).

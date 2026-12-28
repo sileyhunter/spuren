@@ -739,6 +739,7 @@
       if (!a || !a.date || a.date < add(h, -1) || a.date > h) continue;
       akt++;
       const r = V83.haerter(a); if (r.urteil !== "haerter") continue;
+      if (L.gross && a.date === L.gross.tag) continue;                // V9.99.153: nach einem sehr grossen Tag fragt nur dessen Karte auf der Startseite (vorher standen dort zwei Fragen zum selben Tag)
       const t = T[idx.get(add(a.date, 1))]; if (!t) continue;
       for (const U of hartHeuteMorgen(t)) {
         const gr = [`${a.date === h ? "Heute" : "Gestern"}: ${r.grund} – ${r.lang ? "am Tag danach keine harte Einheit an Land, die Beine brauchen zuerst Erholung (ungeplant-lang-1.0)" : r.nach ? "am Tag danach keine harte Einheit an Land: die Beine tragen die Last mit, auch ohne Rad oder Lauf (andere-last-1.0)" : "zwei harte Tage an Land hintereinander vermeiden"} (wie beim Verteilen, ${V66.VERSIONS.verfuegbarkeit || "verfuegbarkeit"}).`];

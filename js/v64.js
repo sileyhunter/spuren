@@ -512,6 +512,8 @@
   V64.SCHWIMM_AB = "2026-12-28";                                  // erste Woche mit der Schwimm-Rotation: bereits geplante und gesendete Wochen davor ändern sich nicht
   const wocheNr = (woche) => Math.round((T(montag(woche)) - T(V64.GRUND_START)) / 6048e5);
   /** Grundlage-Form für Dienstag (tagIdx 0) oder Sonntag (tagIdx 1); d = Dauer in Minuten; ohne `aktiv` oder unter 30 min immer «schwimm_locker». */
+  /** V9.99.153 kurs-ausfall-1.0: Ist der Dienstag ds ein Kurstag? k = { kurs_von, kurs_bis, kurs_aus: ["JJJJ-MM-TT"] }; leere Grenzen = offen. */
+  V64.kursTag = (ds, k) => (!k || ((!k.kurs_bis || ds <= k.kurs_bis) && (!k.kurs_von || ds >= k.kurs_von) && !(Array.isArray(k.kurs_aus) && k.kurs_aus.includes(ds))));
   V64.schwimmGrund = function (woche, tagIdx, d, opt) {
     if (!(opt && opt.aktiv) || !isNum(d) || d < 30 || montag(woche) < V64.SCHWIMM_AB) return "schwimm_locker";
     const G = V64.SCHWIMM_GRUND, n = G.length;
@@ -1087,7 +1089,7 @@
     tag("Mo").ruhetag = true;
     if (radMo) { tag("Mo").einheiten.push(V64.einheit("rad_locker", o(radMo))); tag("Mo").ruhetag = false; }
     // V7.6.2 kurs-1.0: der Schwimmkurs nur bis zum letzten Kurstag (Planeinstellungen); danach am Dienstag lockeres Schwimmen
-    const kursDi = (!c.kurs_bis || add(woche, 1) <= c.kurs_bis) && (!c.kurs_von || add(woche, 1) >= c.kurs_von);       // V9.99.124 kurs-bloecke-1.0: Start und Ende je Block
+    const kursDi = V64.kursTag(add(woche, 1), c);       // V9.99.124 kurs-bloecke-1.0: Start und Ende je Block; V9.99.153 kurs-ausfall-1.0: ohne die Dienstage, an denen kein Kurs ist
     tag("Di").einheiten.push(laufK, V64.einheit(kursDi ? "schwimm_kurs" : V64.schwimmGrund(woche, 0, sw, { aktiv: rotAktiv }), o(sw)));      // V9.99.126 schwimm-rotation-1.0
     // V9.21.0 fatmax-woche-1.0: die lockere Rad-Ausfahrt unter der Woche (mindestens 60 min) hat ihre Hauptstrecke in FatMax (obere Hälfte von Z2, nahe LT1); nicht in Erholungs- und Taperwochen. Gleiche Dauer, zählt weiter als locker.
     const mittwochFatmax = !!radL && radL >= 60 && !erh && !taper;

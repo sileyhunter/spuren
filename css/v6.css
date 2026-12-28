@@ -4033,3 +4033,9 @@ body:has(#v59-ov:not([hidden])) .neu-daten { display: none; }
 @media (max-width: 359px) { .wl-p .k4-r-k { display: none; } }
 /* verpasst-klar-1.0: «nicht erfasst» steht in der Zeile einer vergangenen Einheit ohne Aktivität (sonst ist die Quelle in der Liste ausgeblendet) */
 .kal-v7.k4 .k4-e.verpasst .k4-ez .k4-q { display: inline; color: var(--wk-text2); }
+/* V9.99.153 kurs-ausfall-1.0: Dienstage ohne Kurs im Blatt «Schwimmkurs» */
+.kurs-aus { display: flex; align-items: flex-end; gap: 8px; }
+.kurs-aus .pe-notiz { flex: 1 1 auto; min-width: 0; }
+.kurs-aus .btn { flex: 0 0 auto; min-height: 44px; }
+.kurs-ausl { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.kurs-ausl[hidden] { display: none; }

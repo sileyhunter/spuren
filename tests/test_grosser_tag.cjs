@@ -29,7 +29,7 @@ test("Grosser, nicht riesiger Tag: nur zwei Tage locker; ab dem dritten bleibt d
   assert.equal(V66.nachGross(woche(), null, {}).geaendert.length, 0);
 });
 test("Über die Wochengrenze: ein riesiger Samstag macht Montag bis Mittwoch der neuen Woche locker; deren lange Ausfahrt bleibt", () => {
-  const r = V66.nachGross(woche(), { tag: D(-2), stufe: "riesig", bis: D(2) }, {}); assert.ok(!r.tage[1].einheiten.some((e) => V66.hart(e))); assert.equal(minuten(r.tage[2]) <= 60, true); assert.deepEqual(r.tage[5].einheiten.map((e) => e.dauer), [210]); assert.deepEqual(r.tage[3].einheiten.map((e) => e.id), ["rad_vo2_4x5", "schwimm_locker"]);
+  const r = V66.nachGross(woche(), { tag: D(-2), stufe: "riesig", bis: D(2) }, {}); assert.ok(!r.tage[1].einheiten.some((e) => V66.hart(e))); assert.equal(minuten(r.tage[2]) <= 60, true); assert.deepEqual(r.tage[5].einheiten.map((e) => e.dauer), [210]); assert.deepEqual(r.tage[3].einheiten.map((e) => e.id), ["rad_locker", "schwimm_locker"], "gross-ohne-hart-1.0 (V9.99.153): am 5. Tag noch nichts Hartes an Land");
 });
 
 /* ---------------- ganze Seite ---------------- */

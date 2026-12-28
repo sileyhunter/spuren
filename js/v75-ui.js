@@ -1077,40 +1077,59 @@
     return ov;
   }
   /** Gruppe «pe-schwimm» als Ganzes (Hilfsmittel, Bahnlänge, Stile, Anfänger-Modus, V7.6.2 Schwimmkurs); → Fehlertext oder null. */
-  function schwimmSpeichern(E, aenderung) {
+  /** sofort (V9.99.153 kurs-sofort-1.0): direkt geöffnet (Frage auf der Startseite) wird gleich gespeichert. In der Folge der Planeinstellungen sammelt die Seite bis «Speichern»; von der Startseite aus gab es dieses
+   *  «Speichern» nicht, «Neuer Block» und «Kurs ist zu Ende» blieben darum ohne Wirkung. */
+  function schwimmSpeichern(E, aenderung, sofort) {
     const s = Object.assign({ hilfsmittel: E.schwimm.hilfsmittel, pool: E.schwimm.pool, stile: E.schwimm.stile, anfaenger: E.schwimm.anfaenger === true,
-      kurs_bis: E.schwimm.kurs_bis || null, kurs_nur: E.schwimm.kurs_nur === true, kurs_von: E.schwimm.kurs_von || null, kurs_gefragt: E.schwimm.kurs_gefragt || null, neo_s: E.schwimm.neo_s || null }, aenderung);
-    return sichern("pe-schwimm", { hilfsmittel: s.hilfsmittel, pool: s.pool, stile: s.stile, anfaenger: s.anfaenger, kurs_bis: s.kurs_bis, kurs_nur: s.kurs_nur, kurs_von: s.kurs_von, kurs_gefragt: s.kurs_gefragt, neo_s: s.neo_s });
+      kurs_bis: E.schwimm.kurs_bis || null, kurs_nur: E.schwimm.kurs_nur === true, kurs_von: E.schwimm.kurs_von || null, kurs_gefragt: E.schwimm.kurs_gefragt || null, kurs_aus: E.schwimm.kurs_aus || [], neo_s: E.schwimm.neo_s || null }, aenderung);
+    return sichern("pe-schwimm", { hilfsmittel: s.hilfsmittel, pool: s.pool, stile: s.stile, anfaenger: s.anfaenger, kurs_bis: s.kurs_bis, kurs_nur: s.kurs_nur, kurs_von: s.kurs_von, kurs_gefragt: s.kurs_gefragt, kurs_aus: s.kurs_aus, neo_s: s.neo_s }, sofort);
   }
   /** V7.6.2 kurs-1.0: Schwimmkurs am Dienstag – bis wann, und ob an Kurstagen nur geschwommen wird (kein Rad, kein Laufen). */
   /** V9.99.124 kurs-bloecke-1.0: ein Kursblock hat Start und Ende («ab 12.1. bis 30.3.»); vor dem Start «beginnt …», nach dem letzten Kurstag «vorbei». */
+  /** V9.99.153 kurs-ausfall-1.0: «kein Kurs am 12.1. und 2.3.» – nur kommende Tage */
+  const ausTage = (S) => (S.kurs_aus || []).filter((d) => d >= heute() && (!S.kurs_bis || d <= S.kurs_bis) && (!S.kurs_von || d >= S.kurs_von)), kurzTag = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
+  const ausText = (S) => { const L = ausTage(S).map(kurzTag); return L.length ? ` · kein Kurs am ${L.length > 1 ? L.slice(0, -1).join(", ") + " und " + L[L.length - 1] : L[0]}` : ""; };
   const kursText = (S) => (S.kurs_bis && S.kurs_bis < heute() ? `vorbei (letzter Kurstag ${tagLang(S.kurs_bis)})`
-    : S.kurs_von && S.kurs_von > heute() ? `beginnt ${tagLang(S.kurs_von)}${S.kurs_bis ? ` bis ${tagLang(S.kurs_bis)}` : ""}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`
-    : `${S.kurs_von ? `ab ${tagLang(S.kurs_von)} ` : ""}${S.kurs_bis ? `bis ${tagLang(S.kurs_bis)}` : "ohne Enddatum"}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`);
+    : S.kurs_von && S.kurs_von > heute() ? `beginnt ${tagLang(S.kurs_von)}${S.kurs_bis ? ` bis ${tagLang(S.kurs_bis)}` : ""}${ausText(S)}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`
+    : `${S.kurs_von ? `ab ${tagLang(S.kurs_von)} ` : ""}${S.kurs_bis ? `bis ${tagLang(S.kurs_bis)}` : "ohne Enddatum"}${ausText(S)}${S.kurs_nur ? " · an Kurstagen nur Schwimmen" : ""}`);
   function kursBlatt(i, zur) {
-    const E = M.einstellungen(), S = E.schwimm;
+    const E = M.einstellungen(), S = E.schwimm, aus = (S.kurs_aus || []).slice();
     const ov = V59().blatt("pe", `<div class="blatt-titel">${ic("kalender", 34)}<h2 id="v59-ov-h" tabindex="-1">Schwimmkurs</h2>
         <p class="sub">Dein Kurs am Dienstag: im Plan als eigene Einheit, ausserhalb des Blocks wird daraus lockeres Schwimmen. Ein Block hat einen ersten und einen letzten Kurstag.</p></div>
       <label class="pe-notiz"><span>Erster Kurstag</span><input type="date" data-kvon value="${esc(S.kurs_von || "")}"></label>
       <label class="pe-notiz"><span>Letzter Kurstag</span><input type="date" data-kbis value="${esc(S.kurs_bis || "")}"></label>
       <p class="hint">Leer = ohne Anfang bzw. ohne Ende. Vor dem ersten und nach dem letzten Kurstag plant die Seite am Dienstag wieder normal; den nächsten Block trägst du hier ein.</p>
+      <div class="kurs-aus"><label class="pe-notiz"><span>Kein Kurs am (Ferien, Ausfall)</span><input type="date" data-kaus></label><button type="button" class="btn" data-kausneu>Hinzufügen</button></div>
+      <ul class="kurs-ausl" data-kausl aria-label="Dienstage ohne Kurs"></ul>
       <div class="pe-schalter-z einzeln"><label><span></span><span><b>An Kurstagen nur Schwimmen</b><small>Kein Rad und kein Laufen am Dienstag, solange der Kurs läuft</small></span>
         <input type="checkbox" role="switch" data-knur${S.kurs_nur ? " checked" : ""}><i class="pe-schalter" aria-hidden="true"></i></label></div>
       <p class="hint">kurs-1.0: Die Zeit des Tages kommt aus deiner Trainingsverfügbarkeit; «Kein Training» geht vor. Einheiten, die am Dienstag stünden, verteilt die Seite auf andere Tage
         (gemeldet). Gilt sofort – die laufende Woche, wenn sie schon festgehalten ist, erst mit «Anpassen».</p>
       <p class="warn-t" data-pef hidden></p>${fuss(okKnopf())}`);
+    const meld = (t) => { const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = t || ""; p.hidden = !t; } }, liste = ov.querySelector("[data-kausl]");
+    const zeichneAus = () => {
+      liste.innerHTML = aus.map((d) => `<li><button type="button" class="v73-chip" data-kausweg="${d}" aria-label="${esc(tagLang(d))} entfernen">${esc(tagLang(d))}<span aria-hidden="true"> ✕</span></button></li>`).join(""); liste.hidden = !aus.length;
+      liste.querySelectorAll("[data-kausweg]").forEach((b) => (b.onclick = () => { aus.splice(aus.indexOf(b.dataset.kausweg), 1); zeichneAus(); }));
+    };
+    const ausDazu = () => {
+      const f = ov.querySelector("[data-kaus]"), d = f.value; if (!d) return true;
+      if (new Date(d + "T12:00:00Z").getUTCDay() !== 2) { meld(`Der Kurs ist am Dienstag, der ${tagLang(d)} ist kein Dienstag.`); return false; }
+      if (!aus.includes(d)) { aus.push(d); aus.sort(); } f.value = ""; meld(""); zeichneAus(); return true;
+    };
+    ov.querySelector("[data-kausneu]").onclick = ausDazu; zeichneAus();
     ov.querySelector("[data-peok]").onclick = () => {
+      if (!ausDazu()) return;                                          // ein gewähltes, noch nicht hinzugefügtes Datum zählt auch
       const von = ov.querySelector("[data-kvon]").value || null, bis = ov.querySelector("[data-kbis]").value || null, nur = ov.querySelector("[data-knur]").checked;
       if (von && bis && von > bis) { const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = "Der erste Kurstag liegt nach dem letzten."; p.hidden = false; } return; }
-      if (von === (S.kurs_von || null) && bis === (S.kurs_bis || null) && nur === (S.kurs_nur === true)) { if (zur) zur(); else seite(i); return; }
+      if (von === (S.kurs_von || null) && bis === (S.kurs_bis || null) && nur === (S.kurs_nur === true) && JSON.stringify(aus) === JSON.stringify(S.kurs_aus || [])) { if (zur) zur(); else seite(i); return; }
       // ein neues Ende ist die Antwort auf die Frage nach dem Kursende: nicht nochmals fragen, bis dieses Ende vorbei ist
-      const aend = { kurs_von: von, kurs_bis: bis, kurs_nur: nur, kurs_gefragt: bis !== (S.kurs_bis || null) ? null : S.kurs_gefragt || null };
+      const aend = { kurs_von: von, kurs_bis: bis, kurs_nur: nur, kurs_aus: aus, kurs_gefragt: bis !== (S.kurs_bis || null) ? null : S.kurs_gefragt || null };
       if (zur) {                                                       // direkt geöffnet (Frage auf der Startseite): speichern und zurück
         ov.querySelectorAll("button").forEach((b) => (b.disabled = true));
-        schwimmSpeichern(E, aend).then((f) => { if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = f; p.hidden = false; } return; } zur(); });
+        schwimmSpeichern(E, aend, true).then((f) => { if (f) { ov.querySelectorAll("button").forEach((b) => (b.disabled = false)); const p = ov.querySelector("[data-pef]"); if (p) { p.textContent = f; p.hidden = false; } return; } zur(); });
         return;
       }
-      schwimmUnd(ov, i, E, aend, `Schwimmkurs: ${kursText({ kurs_von: von, kurs_bis: bis, kurs_nur: nur })}.`);
+      schwimmUnd(ov, i, E, aend, `Schwimmkurs: ${kursText({ kurs_von: von, kurs_bis: bis, kurs_nur: nur, kurs_aus: aus })}.`);
     };
     return ov;
   }
@@ -1137,7 +1156,7 @@
     if (ende) ende.onclick = async () => {
       const E = M.einstellungen(); if (!E) return;
       ende.disabled = true; if (neu) neu.disabled = true;
-      const f = await schwimmSpeichern(E, { kurs_gefragt: E.schwimm.kurs_bis });
+      const f = await schwimmSpeichern(E, { kurs_gefragt: E.schwimm.kurs_bis }, true);
       if (f) { ende.disabled = false; if (neu) neu.disabled = false; const p = root.querySelector("[data-kurs-f]"); if (p) { p.textContent = f; p.hidden = false; } return; }
       if (danach) danach();
     };

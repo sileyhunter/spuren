@@ -80,12 +80,15 @@
    *  das automatische Krafttraining kommt nie als dritte dazu; ein von dir gesetzter fester Termin bleibt. Gezählt wird ohne die Kraft selbst. */
   V76.TAGESMAX = 2;
   /** V9.99.122 kraft-vor-lang-1.0: lange Einheit im Renntempo (Vorlagen «…_lang_rt»). */
+  /** V9.99.153 kraft-vor-tour-1.0: eine grosse Tour (Skitour, Wandern, Langlauf … ab V66.TOUR_VORTAG = 180 min) zählt am Tag danach wie eine lange Einheit – vorher standen am Tag vor 4 h 30 Skitour 90 min Kraft. */
+  V76.TOUR_LANG = 180;
+  const langOderTour = (e) => !!e && ((e.art === "lang" && land(e)) || (e.art === "draussen" && (e.dauer || 0) >= V76.TOUR_LANG));
   V76.renntempo = (e) => !!e && /_rt$/.test(String(e.id || e.vorlage || ""));
   /** V9.99.124 kraft-nie-renntempo-1.0 (Plan-Prüfung 21.12.2026, 5.3: «Sa Ausfahrt, Koppellauf und 90' Kraft»): Trägt der Tag eine Renntempo-Ausfahrt an Land (lange Einheit «…_rt», auch mit dem Koppellauf)?
    *  Dann setzt die Seite dort nie ein automatisches Krafttraining; ein von dir gesetzter fester Termin bleibt (dein Tag). */
   V76.renntempoTag = (t, verf) => !!t && (t.einheiten || []).some((e) => e.art === "lang" && land(e) && V76.renntempo(e) && bleibt(verf, t.date, e));
   /** Liegt am Tag nach Tag i eine lange Einheit an Land (laut Verfügbarkeit)? → die Einheiten (leer: nein). */
-  V76.langDanach = (w, i, verf) => { const n = w && w.tage ? w.tage[i + 1] : null; return n ? (n.einheiten || []).filter((e) => e.art === "lang" && land(e) && bleibt(verf, n.date, e) && e.sport !== "kraft") : []; };
+  V76.langDanach = (w, i, verf) => { const n = w && w.tage ? w.tage[i + 1] : null; return n ? (n.einheiten || []).filter((e) => langOderTour(e) && (e.art === "draussen" || bleibt(verf, n.date, e)) && e.sport !== "kraft") : []; };
   V76.VOR_LANG_MAX = 60;                                                 // kraft-vor-lang-1.0: Krafttraining am Tag vor einer langen Einheit höchstens 60 min …
   V76.VOR_RENNTEMPO_MAX = 45;                                            // … vor der Renntempo-Ausfahrt höchstens 45 min
   V76.andereEinheiten = (t) => ((t && t.einheiten) || []).filter((e) => e.sport !== "kraft" && e.art !== "koppel").length;
@@ -95,7 +98,7 @@
     if (n && am(n).some((e) => hart(e) && land(e))) s -= 100;
     // V9.99.122 kraft-vor-lang-1.0 (Prüfung 21.12.2026, 3.1: 17 von 24 Krafttagen lagen vor einer langen Einheit, 12 davon vor Renntempo): vor einer langen Einheit stark abwerten
     // (vorher nur −10), vor der Renntempo-Ausfahrt noch stärker; die Beine sollen für die Schlüsseleinheit frisch sein
-    else if (n && am(n).some((e) => e.art === "lang" && land(e))) s -= am(n).some((e) => e.art === "lang" && land(e) && V76.renntempo(e)) ? 90 : 60;
+    else if (n && (am(n).some((e) => e.art === "lang" && land(e)) || (n.einheiten || []).some((e) => e.art === "draussen" && langOderTour(e)))) s -= am(n).some((e) => e.art === "lang" && land(e) && V76.renntempo(e)) ? 90 : 60;
     if (n2 && am(n2).some((e) => hart(e) && land(e))) s -= 60;
     const E = am(t), lockerMin = E.filter((e) => land(e) && !hart(e) && e.art !== "lang").reduce((x, e) => x + (e.dauer || 0), 0);
     if (E.some((e) => e.art === "lang" && land(e))) s -= 50;
@@ -216,7 +219,7 @@
     // 60 min, vor der Renntempo-Ausfahrt auf 45 min (Prüfung 21.12.2026: «lieber 45–60 min oder ein anderer Tag»); ein fester Termin von dir bleibt, wie er ist
     if (t.auto) {
       const L = V76.langDanach(w, i, opt.verf), grenze = L.some(V76.renntempo) ? V76.VOR_RENNTEMPO_MAX : L.length ? V76.VOR_LANG_MAX : null;
-      if (grenze && dauer > grenze) { hinweise.push(`Krafttraining ${V76.dauerText(grenze)} statt ${V76.dauerText(dauer)}: am Tag danach ${L.some(V76.renntempo) ? "die Renntempo-Ausfahrt" : "eine lange Einheit"} (kraft-vor-lang-1.0)`); dauer = grenze; }
+      if (grenze && dauer > grenze) { hinweise.push(`Krafttraining ${V76.dauerText(grenze)} statt ${V76.dauerText(dauer)}: am Tag danach ${L.some(V76.renntempo) ? "die Renntempo-Ausfahrt" : L.every((e) => e.art === "draussen") ? "eine lange Tour" : "eine lange Einheit"} (kraft-vor-lang-1.0)`); dauer = grenze; }
     }
     const ds = w.tage[i].date, k = V76.einheit(Object.assign({}, t, { date: ds, dauer }));
     if (!k) return w;

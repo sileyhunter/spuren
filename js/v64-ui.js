@@ -218,7 +218,7 @@
     const ctxE = { phase, klasse: klasseA || null, css_s: css ? css.s : null, bibStufe: (wid) => (window.V65UI && window.V65UI.stufeWid ? window.V65UI.stufeWid(wid) : null) };
     // V7.6.2 kurs-1.0: an Kurstagen nur Schwimmen (Planeinstellungen → Schwimmen → Schwimmkurs)
     const KS = tri && E75 && E75.schwimm ? E75.schwimm : null;                       // sportart-1.0: Schwimmkurs nur im Triathlon
-    const verf0 = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis, von: KS.kurs_von }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;
+    const verf0 = window.V66 && window.V66.mitKurs && KS ? window.V66.mitKurs(verfuegbarkeit(), { nur: KS.kurs_nur, bis: KS.kurs_bis, von: KS.kurs_von, aus: KS.kurs_aus }) : verfuegbarkeit(), lang = E75 ? E75.lang : null;
     // V9.90.0 trainingslager-1.0: an Lagertagen Zeit für alle Sportarten (die Standardwoche gilt dort nicht)
     const verfL = !vorbei && E75 && E75.lager && E75.lager.some((l) => l.von <= V.addDays(mo, 6) && l.bis >= mo) && window.V66 && window.V66.mitLager ? window.V66.mitLager(verf0, E75.lager) : verf0;
     // V9.99.1 status-1.0: Krank, Verletzt, Trainingspause – ab dem gewählten Tag kein Training (Planeinstellungen «pe-status», Profil → Status)
@@ -236,7 +236,7 @@
     // nicht in vergangenen, Renn-, Erholungs- und Taperwochen und nicht, solange «Neu berechnen» gilt (V66.zielAusGilt); Verdichten nicht bei Ampel «vorsichtig» (laufende Woche)
     const E0 = planEintrag(mo), V66z = window.V66 && window.V66.zeitZiel ? window.V66 : null;
     // V9.99.143 grosser-tag-1.0: lockere Tage nach einem sehr grossen Tag – aus dem Eintrag dieser Woche oder, wenn sie über den Sonntag reichen, der Vorwoche
-    const gross = [E0, planEintrag(V.addDays(mo, -7))].map((x) => (x && x.gross ? x.gross : null)).find((g) => g && g.bis >= mo && window.V66 && window.V66.nachGross) || null;
+    const gross = [E0, planEintrag(V.addDays(mo, -7))].map((x) => (x && x.gross ? x.gross : null)).find((g) => g && window.V66 && window.V66.nachGross && window.V66.grossEnde(g) >= mo) || null;
     const BZ = V66z ? V66z.bezug(sk, css ? css.s : null) : null, tlZ = (e) => { try { return V66z.schaetzung(e, BZ).tl; } catch (err) { return null; } };
     const taperW = phase === "Taper" || String(phase).startsWith("B-Rennen"), rennW = rennen().some((r) => r && r.date >= mo && r.date <= V.addDays(mo, 6));
     const ampelV = !vorbei && mo === V.montag(h) && (() => { try { const A = window.V74UI && window.V74UI.stand ? window.V74UI.stand(h) : null;
@@ -310,7 +310,7 @@
     const laeufe = laeufeAbsolviert().concat(offset > 0 ? geplanteLaeufe(offset) : []);
     const halten = V.laufHalten ? V.laufHalten(laeufe, mo, h) : null;                        // lauf-halten-1.0
     const W0 = V.woche({ kurzErst: V.kurzStand(kurzMitSaetzen(), mo), laufKm: halten && !ueberlast ? halten.km : null, lager: lagerW && lagerW.art === "lager" && !lagerW.rennen && lagerW.faktor > 1 ? lagerW.faktor : null, woche: mo, phase, erholung, stunden, aufteilung, modell, tests, nachRennen: nachR, krank: krankW, leicht, nachGrosserWoche, erholungNach, ueberlast, ohneVo2: !!(E75 && E75.urlaub && E75.urlaub.some && E75.urlaub.some((u) => u && u.von <= V.addDays(mo, 6) && u.bis >= V.addDays(mo, -7))), rennen: rennen(), css_s: css ? css.s : null,
-      intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA, harte: ueberlast ? Math.min(isNum(harte) ? harte : 2, 1) : harte, autoGrund: ueberlast ? "die Vorwoche war zu viel" : autoGrund });
+      intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, kurs_aus: KS ? KS.kurs_aus : null, abwechslung: true, sportart: SA, harte: ueberlast ? Math.min(isNum(harte) ? harte : 2, 1) : harte, autoGrund: ueberlast ? "die Vorwoche war zu viel" : autoGrund });
     const A0 = mitAktA(W0);
     let X0 = mitKraft(A0.w), akAuto = A0.auto;
     // «die Woche soll trotzdem aufgehen» (Silas 22.12.2026): kosten die Aktivitäten draussen eine harte Einheit, die lange Einheit oder viel Zeit, rechnet die Seite Auswege durch (V77.varianten: die Aktivität
@@ -365,7 +365,7 @@
     const erh = (d) => {
       if (!wErh) {
         wErh = abgestimmt(mitKraft(mitAkt(V.woche({ woche: mo, phase, erholung: true, stunden: Math.max(1, Math.round(stunden * 0.65 * 2) / 2), aufteilung, modell, tests, nachRennen: nachR, krank: krankW, rennen: rennen(), css_s: css ? css.s : null,
-          intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, abwechslung: true, sportart: SA }))).v);
+          intensitaet: V.intensitaet(wahlEintrag()), laeufe, heute: st.heute, skalen: sk, kurs_bis: KS ? KS.kurs_bis : null, kurs_von: KS ? KS.kurs_von : null, kurs_aus: KS ? KS.kurs_aus : null, abwechslung: true, sportart: SA }))).v);
       }
       return ((wErh.tage.find((t) => t.date === d) || {}).einheiten) || [];
     };

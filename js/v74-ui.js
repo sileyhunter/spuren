@@ -282,7 +282,7 @@
   function grossAenderung(ds, G) {
     const out = [], mo = V64().montag(ds);
     for (const m of [mo, V64().addDays(mo, 7)]) {
-      if (m > G.bis && m !== mo) continue;
+      if (m > window.V66.grossEnde(G) && m !== mo) continue;
       const K = window.V64UI.kontextFuer(m), w = K && (K.wPlan || K.w); if (!w) continue;
       out.push(...window.V66.nachGross(w.tage, G, { phase: w.phase }).geaendert.filter((x) => x.date >= ds && x.date > G.tag));
     }
@@ -298,7 +298,7 @@
     const wann = G.tag === ds ? "heute" : G.tag === V64().addDays(ds, -1) ? "gestern" : "am " + wt(G.tag), max = Math.max(...window.V66.GROSS[G.stufe].tage);
     const zeile = (x) => `<li>${x.date === ds ? "Heute" : x.date === V64().addDays(ds, 1) ? "Morgen" : esc(wt(x.date))}: «${esc(x.titel)}» ${esc(dauer(x.dauer))} → ${x.neu ? (x.neu.titel === x.titel ? "" : `«${esc(x.neu.titel)}» `) + esc(dauer(x.neu.dauer)) : "frei"}</li>`;
     return `<div class="card aa-banner aa-gross" role="status"><div class="aa-kopf">${V6().icon("ampel", 16)}<b>${G.zwei ? `Zwei grosse Tage: zusammen ${esc(stdWort(G.h))}` : `Grosser Tag ${esc(wann)}: ${esc(stdWort(G.h))}`}</b></div>
-      <p class="aa-text">Dein Körper braucht jetzt Erholung. Soll die Seite bis ${esc(wt(G.bis))} nur Lockeres planen, höchstens ${max} min am Tag, und nichts nachholen?</p>
+      <p class="aa-text">Dein Körper braucht jetzt Erholung. Soll die Seite bis ${esc(wt(G.bis))} nur Lockeres planen, höchstens ${max} min am Tag, und nichts nachholen?${window.V66.GROSS[G.stufe].ohneHart ? ` Bis ${esc(wt(window.V66.grossEnde(G)))} plant sie dann auch nichts Hartes auf dem Rad und beim Laufen.` : ""}</p>
       <ul class="aa-liste">${L.slice(0, 4).map(zeile).join("")}${L.length > 4 ? `<li>und ${L.length - 4} weitere</li>` : ""}</ul>
       <div class="row aa-knoepfe"><button type="button" class="btn" data-aa="grosslassen">Plan lassen</button><button type="button" class="btn primary" data-aa="grossja">Locker planen</button></div>
       <p class="warn-t" data-aagf hidden></p></div>`;

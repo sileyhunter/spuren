@@ -91,7 +91,7 @@
   /** Standard: Start aus der Basis-Fitness (ab START_AB), keine eigene Fitness, 100 %, keine Indoor-Phase, alle Hilfsmittel, Bahnlänge wie bisher (Gerät
    *  bzw. Enduco), Kraul und Rücken, kein Anfänger-Modus. */
   V75.standard = () => ({ start: "fitness", basis: { schwimm: null, rad: null, lauf: null }, steigerung: V75.STEIGERUNG.standard, indoor: { rad: null, lauf: null }, lager: null, urlaub: null, status: null, krank: null, rennen: [],
-    schwimm: { hilfsmittel: V75.HILFSMITTEL.slice(), pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false, kurs_von: null, kurs_gefragt: null, neo_s: null },   // V7.6.2 kurs-1.0; V9.99.124 kurs-bloecke-1.0
+    schwimm: { hilfsmittel: V75.HILFSMITTEL.slice(), pool: null, stile: ["ruecken"], anfaenger: false, kurs_bis: null, kurs_nur: false, kurs_von: null, kurs_gefragt: null, kurs_aus: [], neo_s: null },   // V7.6.2 kurs-1.0; V9.99.124 kurs-bloecke-1.0
     kraft: { aktiv: false, modus: "auto", tage: [1, 2, 3, 4, 5, 6, 7], wt: null, uhrzeit: null, dauer: V75.KRAFT.dauer, notiz: null }, kraftWochen: {},
     lang: { rad: [], lauf: [] }, sportart: "triathlon", garmin: Object.assign({}, V75.GARMIN.standard), stand: {} });
   const teilmenge = (x, erlaubt) => Array.isArray(x) && x.every((k) => erlaubt.includes(k)) && new Set(x).size === x.length;
@@ -210,6 +210,7 @@
         if (e.kurs_bis != null && !istDatum(e.kurs_bis)) return "Schwimmkurs: letzter Kurstag als Datum";       // V7.6.2 kurs-1.0
         if (e.kurs_nur != null && typeof e.kurs_nur !== "boolean") return "Schwimmkurs: nur Schwimmen ja oder nein";
         if (e.kurs_von != null && !istDatum(e.kurs_von)) return "Schwimmkurs: erster Kurstag als Datum";       // V9.99.124 kurs-bloecke-1.0
+        if (e.kurs_aus != null && !(Array.isArray(e.kurs_aus) && e.kurs_aus.length <= 30 && e.kurs_aus.every(istDatum) && new Set(e.kurs_aus).size === e.kurs_aus.length)) return "Schwimmkurs: Tage ohne Kurs als Liste von Daten (höchstens 30)";       // V9.99.153 kurs-ausfall-1.0
         if (e.kurs_gefragt != null && !istDatum(e.kurs_gefragt)) return "Schwimmkurs: Datum der Rückfrage";
         if (e.kurs_von != null && e.kurs_bis != null && e.kurs_von > e.kurs_bis) return "Schwimmkurs: der erste Kurstag liegt nach dem letzten";
         if (e.neo_s != null && !(typeof e.neo_s === "number" && Number.isFinite(e.neo_s) && e.neo_s >= 50 && e.neo_s <= 300)) return "Tempo im Neopren: Sekunden pro 100 m zwischen 50 (0:50) und 300 (5:00)";       // V9.99.124 neopren-tempo-1.0
@@ -351,7 +352,7 @@
       else if (id === "pe-lager") { const L = V75.lagerListe(x); E.lager = L.length ? L : null; }
       else if (id === "pe-urlaub") { const L = V75.urlaubListe(x); E.urlaub = L.length ? L : null; }
       else if (id === "pe-schwimm") E.schwimm = { hilfsmittel: x.hilfsmittel.slice(), pool: x.pool === 25 || x.pool === 50 ? x.pool : null, stile: x.stile.slice(), anfaenger: x.anfaenger === true,
-        kurs_bis: istDatum(x.kurs_bis) ? x.kurs_bis : null, kurs_nur: x.kurs_nur === true, kurs_von: istDatum(x.kurs_von) ? x.kurs_von : null, kurs_gefragt: istDatum(x.kurs_gefragt) ? x.kurs_gefragt : null, neo_s: typeof x.neo_s === "number" && Number.isFinite(x.neo_s) && x.neo_s >= 50 && x.neo_s <= 300 ? Math.round(x.neo_s) : null };
+        kurs_bis: istDatum(x.kurs_bis) ? x.kurs_bis : null, kurs_nur: x.kurs_nur === true, kurs_von: istDatum(x.kurs_von) ? x.kurs_von : null, kurs_gefragt: istDatum(x.kurs_gefragt) ? x.kurs_gefragt : null, kurs_aus: Array.isArray(x.kurs_aus) ? x.kurs_aus.filter(istDatum).sort() : [], neo_s: typeof x.neo_s === "number" && Number.isFinite(x.neo_s) && x.neo_s >= 50 && x.neo_s <= 300 ? Math.round(x.neo_s) : null };
       else if (id === "pe-kraft") E.kraft = { aktiv: x.aktiv, modus: x.modus || "fest", tage: tageOk(x.tage) && x.tage.length ? x.tage.slice().sort() : [1, 2, 3, 4, 5, 6, 7],
         wt: x.wt == null ? null : x.wt, uhrzeit: x.uhrzeit || null, dauer: x.dauer || V75.KRAFT.dauer, notiz: x.notiz || null };
       else if (id === "pe-lang") E.lang = { rad: tageOk(x.rad) ? x.rad.slice().sort() : [], lauf: tageOk(x.lauf) ? x.lauf.slice().sort() : [] };

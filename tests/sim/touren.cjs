@@ -80,6 +80,8 @@ async function mitten(n, seed) {
       schon.add(v.id); vorschlaege++; const o = v.optionen.length > 1 && r() < 0.5 ? 1 : 0, f = await sim.win.V83UI.annehmen(v.id, o); sim.S.neu(); log.push(`[${v.anlass}: ${v.optionen[o].titel}]`);
       if (f) add("nicht angenommen", f + " " + log.join(", "));
     }
+    // V9.99.153: nach einem sehr grossen Tag fragt nur die Karte auf der Startseite (grosser-tag-1.0), nicht zusätzlich der Coach → hier auf «Locker planen» tippen
+    const N = sim.win.V74UI; if (N && N.grossKarte && N.grossKarte(T[k], sim.S.kontext(M))) { const f = await N.grossPlanen(); sim.S.neu(); vorschlaege++; log.push("[Karte: Locker planen]"); if (f) add("nicht angenommen", f + " " + log.join(", ")); }
     const E = T.map((d) => plan(sim, d)), was = `${log.join(", ")} ⇒ ${text(sim)}`;
     if (schon.size >= 7) add("Coach hört nicht auf", was);
     if (vorher.some((x, i) => x !== E[i].map(kurz).join("+"))) add("vergangene Tage geändert", was);

@@ -822,6 +822,9 @@ def planeinstellung_pruefen(e):
             return "Schwimmkurs: nur Schwimmen ja oder nein"
         if e.get("kurs_von") is not None and _pe_datum(e.get("kurs_von")) is None:      # V9.99.124 kurs-bloecke-1.0 (gleiche Regeln wie js/v75.js)
             return "Schwimmkurs: erster Kurstag als Datum"
+        ka = e.get("kurs_aus")                            # V9.99.153 kurs-ausfall-1.0 (gleiche Regeln wie js/v75.js)
+        if ka is not None and not (isinstance(ka, list) and len(ka) <= 30 and all(isinstance(d, str) and _pe_datum(d) is not None for d in ka) and len(set(ka)) == len(ka)):
+            return "Schwimmkurs: Tage ohne Kurs als Liste von Daten (höchstens 30)"
         if e.get("kurs_gefragt") is not None and _pe_datum(e.get("kurs_gefragt")) is None:
             return "Schwimmkurs: Datum der Rückfrage"
         if e.get("kurs_von") is not None and e.get("kurs_bis") is not None and e.get("kurs_von") > e.get("kurs_bis"):
