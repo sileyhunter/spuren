@@ -25,6 +25,16 @@ test("kurs-ausfall-1.0: im Plan steht der Kurs an jedem Dienstag des Blocks, aus
   assert.ok(sim.plan("2027-01-19").plan.length > 0, "am freien Dienstag steht ein normales Training"); assert.equal(sim.win.V75UI.einstellungen().schwimm.kurs_aus.length, 1);
 });
 
+test("kurs-fest-1.1: ein vorgeschlagener CSS-Test verdrängt den Kurs nicht, er geht auf einen anderen Schwimmtag derselben Woche", async () => {
+  const sim = await seite({ kurs_von: DI, kurs_bis: "2027-06-29", kurs_nur: true }); let tests = 0, vorher = 0;
+  for (let n = 0; n < 24; n++) {
+    const di = addDays(DI, 7 * n), mo = addDays(di, -1), w = Array.from({ length: 7 }, (_, i) => sim.plan(addDays(mo, i)).plan), css = w.map((L, i) => (L.some((e) => e.id === "test_css") ? i : -1)).filter((i) => i >= 0);
+    assert.ok(w[1].some((e) => e.id === "schwimm_kurs"), `${di}: ${w[1].map((e) => e.titel)}`); assert.ok(css.length <= 1 && !css.includes(1), mo + " " + css); assert.equal(w[1].filter((e) => e.sport === "schwimm").length, 1); tests += css.length;
+    vorher += (sim.S.kontext(mo).w.hinweise || []).filter((h) => /kurs-fest-1\.1/.test(String(h.text || h))).length;
+  }
+  assert.ok(tests >= 2, "die CSS-Tests stehen weiter im Plan: " + tests); assert.ok(vorher >= 1, "mindestens einer wäre auf den Kurs gefallen");
+});
+
 test("kurs-sofort-1.0: die Antworten auf der Startseite werden gleich gespeichert, nicht nur für «Speichern» in den Planeinstellungen gesammelt", async () => {
   const sim = await seite({ kurs_bis: "2026-12-22", kurs_nur: true }), N = sim.win.V75UI, knopf = (sel) => { const k = {}, w = { querySelector: (q) => (q === sel ? k : q === "[data-kurs-f]" ? { hidden: true } : null) }; return [k, w]; };
   assert.match(N.kursFrage(), /Neuer Block/); const [k, w] = knopf("[data-kurs-ende]"); let fertig = 0; N.kursBinden(w, () => fertig++); await k.onclick();

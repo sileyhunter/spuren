@@ -1261,7 +1261,13 @@
         continue;
       }
       if (NR && (NR.stufe === "frei" || nachLang) && t.kind === "stufentest" && !t.erledigt) { hinweise.push(`Stufentest am ${t.date.slice(8)}.${t.date.slice(5, 7)}. nicht eingeplant (${NR.stufe === "frei" ? "Woche" : "zweite Woche"} nach ${NR.name}) – im Testkalender verschieben`); continue; }
-      const tg = tage.find((x) => x.date === t.date); if (!tg || tg.rennen) continue;
+      let tg = tage.find((x) => x.date === t.date); if (!tg || tg.rennen) continue;
+      // V9.99.154 kurs-fest-1.1: ein vorgeschlagener CSS-Test verdrängt den Schwimmkurs nicht, er geht in die nächste andere Schwimmeinheit der Woche (Do vor So); ein von dir eingetragener Test bleibt an seinem Tag.
+      // Nur mit eingetragenem Block (erster oder letzter Kurstag): am Donnerstag teilt sich der Test den Tag mit dem harten Rad, das kostet in engen Wochen eine harte Einheit
+      if ((c.kurs_von || c.kurs_bis) && t.kind === "css" && t.status === "vorschlag" && !t.erledigt && tg.einheiten.some((e) => e.id === "schwimm_kurs")) {
+        const z = tage.filter((x) => x.date > t.date && !x.rennen && x.einheiten.some((e) => e.sport === "schwimm" && e.id !== "schwimm_kurs"))[0];
+        if (z) { hinweise.push(`CSS-Test am ${z.wt} statt am ${tg.wt}: dort ist der Schwimmkurs (kurs-fest-1.1)`); tg = z; }
+      }
       if (t.kind === "check") {
         if (!SPs.includes("rad")) continue;                                     // sportart-1.0: Kurzcheck auf dem Rad
         const nah = tage.filter((x) => Math.abs((T(x.date) - T(t.date)) / 864e5) <= 2).sort((a, b) => Math.abs(T(a.date) - T(t.date)) - Math.abs(T(b.date) - T(t.date)));

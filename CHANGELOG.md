@@ -1,5 +1,9 @@
 # Änderungen
 
+## V9.99.154 · 28.12.2026 · Der CSS-Test verdrängt den Schwimmkurs nicht mehr (kurs-fest-1.1)
+- **Fehler behoben:** Fiel ein vorgeschlagener CSS-Test auf einen Kurstag, ersetzte er den Kurs. Jetzt geht er in die nächste andere Schwimmeinheit derselben Woche, und die Woche sagt es. Das gilt, sobald ein Kursblock mit Datum eingetragen ist. Ein von Silas eingetragener Test bleibt an seinem Tag.
+- **Test:** `tests/test_kurs_ausfall.cjs` prüft 24 Wochen mit Kurs. In V9.99.153 war ein Test dieser Datei nach einer Datumsänderung rot und trotzdem mitgegangen; dabei fiel dieser Fehler auf.
+
 ## V9.99.153 · 28.12.2026 · Schwimmkurs mit Tagen ohne Kurs, nach einem Everesting klarer (kurs-ausfall-1.0, kurs-sofort-1.0, gross-ohne-hart-1.0, kraft-vor-tour-1.0)
 Silas am 28.12.2026: Der Schwimmkurs steht mit seinen Terminen im eigenen Kalender, und «kannst du die Webseite prüfen? Ich bin heute am Everesting dran», dazu eine Skitour am Tag danach.
 - **Tage ohne Kurs (kurs-ausfall-1.0):** Ein Kursblock kann einzelne Dienstage auslassen (Ferien, Ausfall). Planeinstellungen → Schwimmen → Schwimmkurs → «Kein Kurs am». An diesen Tagen plant die Seite normal, auch «An Kurstagen nur Schwimmen» gilt dort nicht.
