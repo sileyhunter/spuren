@@ -1,5 +1,12 @@
 # Änderungen
 
+## V9.99.155 · 29.12.2026 · Skitourenrouten und Hangneigung einzeln wählbar (winter-einzeln-1.0, meldung-unter-pille-1.0)
+Silas am 29.12.2026: Hangneigung und Skitourenrouten sollen sich getrennt voneinander anwählen lassen.
+- **Neue Gruppe «Winter»** (Karte → Ebenen → Reiter «Ebenen»): «Skitourenrouten», «Hangneigung ab 30°» und «Schneeschuhrouten» stehen nebeneinander, ohne Aufklappen. Jede Kachel schaltet nur ihre eigene Ebene. Vorher lagen die Skitouren unter «Weitere Ebenen» und die Hangneigung weiter unten bei «Gelände».
+- Die Sport-Karte «Skitour» schaltet weiterhin alles zusammen ein; danach lässt sich jede Ebene einzeln ausschalten.
+- **Anzeigefehler behoben:** Die kurze Meldung oben und die Pille «Neue Daten vom Update» lagen übereinander. Die Meldung steht jetzt darunter.
+- **Tests:** `tests/test_v9440.cjs`, `tools/durchklick_karte_bedienung.py` (jede Kachel einzeln, nach der Sport-Karte, Lage der Meldung).
+
 ## V9.99.154 · 28.12.2026 · Der CSS-Test verdrängt den Schwimmkurs nicht mehr (kurs-fest-1.1)
 - **Fehler behoben:** Fiel ein vorgeschlagener CSS-Test auf einen Kurstag, ersetzte er den Kurs. Jetzt geht er in die nächste andere Schwimmeinheit derselben Woche, und die Woche sagt es. Das gilt, sobald ein Kursblock mit Datum eingetragen ist. Ein von Silas eingetragener Test bleibt an seinem Tag.
 - **Test:** `tests/test_kurs_ausfall.cjs` prüft 24 Wochen mit Kurs. In V9.99.153 war ein Test dieser Datei nach einer Datumsänderung rot und trotzdem mitgegangen; dabei fiel dieser Fehler auf.

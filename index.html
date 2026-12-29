@@ -1485,6 +1485,13 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
             <button class="ebk vorl" type="button" data-vorlage="rad" aria-pressed="false"><span class="kp kp-rad" aria-hidden="true"></span><span class="kn">Rad</span></button>
             <button class="ebk vorl" type="button" data-vorlage="jagd" aria-pressed="false"><span class="kp kp-jagd" aria-hidden="true"></span><span class="kn">Jagd</span></button>
           </div>
+          <div class="lay-h">Winter</div>
+          <div class="ebk-reihe ebk-gitter" id="lay-winter" role="group" aria-label="Winter: jede Ebene einzeln">
+            <button class="ebk" type="button" data-ov="skitouren" aria-pressed="false"><span class="kp kp-linie" style="--c1:#8a3fb5;--c2:#e6eef6" aria-hidden="true"></span><span class="kn">Skitouren&shy;routen</span></button>
+            <button class="ebk" type="button" data-ov="hang30" aria-pressed="false"><span class="kp kp-hang" aria-hidden="true"></span><span class="kn">Hang&shy;neigung ab 30°</span></button>
+            <button class="ebk" type="button" data-ov="schneeschuh" aria-pressed="false"><span class="kp kp-linie" style="--c1:#d6407f;--c2:#e6eef6" aria-hidden="true"></span><span class="kn">Schnee&shy;schuh&shy;routen</span></button>
+          </div>
+          <p class="hint lay-gel">Hangneigung zeigt das Gelände, keine Lawinenbeurteilung.</p>
           <div class="lay-h">Wind und Jagd</div>
           <div class="ebk-reihe ebk-gitter" id="lay-punkte" role="group" aria-label="Wind und Jagdposten">
             <button class="ebk" type="button" id="btn-wind" aria-pressed="false" aria-expanded="false" aria-controls="wind-blatt" aria-label="Wind: Ringe um deinen Standort und Wetter mit Windrichtung"><span class="kp kp-wind" aria-hidden="true"></span><span class="kn">Wind</span></button>
@@ -1498,11 +1505,6 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
               <button class="ebk" type="button" data-ov="velo" aria-pressed="false"><span class="kp kp-linie" style="--c1:#d6453d;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Veloland</span></button>
               <button class="ebk" type="button" data-ov="mtb" aria-pressed="false"><span class="kp kp-linie" style="--c1:#e07b24;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">MTB-Land</span></button>
               <button class="ebk" type="button" data-ov="wanderland" aria-pressed="false"><span class="kp kp-linie" style="--c1:#4f9d5d;--c2:#f1efe6" aria-hidden="true"></span><span class="kn">Wander&shy;land</span></button>
-            </div>
-            <div class="lay-h">Winter</div>
-            <div class="ebk-reihe ebk-gitter">
-              <button class="ebk" type="button" data-ov="skitouren" aria-pressed="false"><span class="kp kp-linie" style="--c1:#8a3fb5;--c2:#e6eef6" aria-hidden="true"></span><span class="kn">Skitouren</span></button>
-              <button class="ebk" type="button" data-ov="schneeschuh" aria-pressed="false"><span class="kp kp-linie" style="--c1:#d6407f;--c2:#e6eef6" aria-hidden="true"></span><span class="kn">Schneeschuh&shy;routen</span></button>
             </div>
             <div class="lay-h">Wild &amp; Jagd (Schweiz)</div>
             <div class="ebk-reihe ebk-gitter">
@@ -1519,10 +1521,8 @@ nav.unter button[aria-pressed="true"] { background: var(--accent); border-color:
           </details>
           <div class="lay-h">Gelände</div>
           <div class="ebk-reihe ebk-gitter" role="group" aria-label="Gelände">
-            <button class="ebk" type="button" data-ov="hang30" aria-pressed="false"><span class="kp kp-hang" aria-hidden="true"></span><span class="kn">Hang&shy;neigung ab 30°</span></button>
             <button class="ebk" type="button" id="btn-3d" aria-pressed="false"><span class="kp kp-3d" aria-hidden="true"></span><span class="kn">3D</span></button>
           </div>
-          <p class="hint lay-gel">Hangneigung zeigt das Gelände, keine Lawinenbeurteilung.</p>
           </div>
           <details class="lay-deck" id="lay-deck">
             <summary class="lay-h">Deckkraft</summary>

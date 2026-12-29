@@ -60,7 +60,7 @@ test("Sport-Karten: Keine · Skitour · Wandern · Rad · Jagd, «Keine» zuerst
 
 test("Reihenfolge im Blatt (ab V9.99.55 drei Reiter): Kartentyp, Meine Spuren, Farben, Sport-Karten, Ebenen, Weitere Ebenen, Gelände, Deckkraft, Quellen", () => {
   const b = blatt();
-  const pos = ["Kartentyp</div>", "Meine Spuren</div>", "Farben der Heatmap</div>", "Sport-Karten</div>", 'id="lay-punkte"', 'id="lay-mehr"', "Gelände</div>", "Deckkraft</summary>", 'id="lay-quellen"']
+  const pos = ["Kartentyp</div>", "Meine Spuren</div>", "Farben der Heatmap</div>", "Sport-Karten</div>", 'id="lay-winter"', 'id="lay-punkte"', 'id="lay-mehr"', "Gelände</div>", "Deckkraft</summary>", 'id="lay-quellen"']
     .map((s) => b.indexOf(s));
   pos.forEach((p, i) => assert.ok(p >= 0, "fehlt Nr. " + i));
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i] > pos[i - 1], "Reihenfolge bei Nr. " + i);
@@ -70,7 +70,12 @@ test("Weitere Ebenen bleiben alle erreichbar (aufklappbar) – 14 Ebenen plus Wi
   const b = blatt();
   const mehr = b.slice(b.indexOf('id="lay-mehr"'), b.indexOf('<div class="lay-h">Gelände</div>'));
   const ov = [...mehr.matchAll(/data-ov="([a-z0-9_]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ov, ["wander", "velo", "mtb", "wanderland", "skitouren", "schneeschuh", "wrz", "jbg", "wsg_gr", "wmt_wander", "wmt_rad", "wmt_mtb"]);
+  assert.deepEqual(ov, ["wander", "velo", "mtb", "wanderland", "wrz", "jbg", "wsg_gr", "wmt_wander", "wmt_rad", "wmt_mtb"]);
+  // V9.99.155 winter-einzeln-1.0 (Silas 29.12.2026): Skitourenrouten und Hangneigung nebeneinander, sichtbar ohne Aufklappen, je eine eigene Kachel
+  const w = b.slice(b.indexOf('id="lay-winter"'), b.indexOf('id="lay-punkte"'));
+  assert.deepEqual([...w.matchAll(/data-ov="([a-z0-9_]+)"/g)].map((m) => m[1]), ["skitouren", "hang30", "schneeschuh"]);
+  assert.match(w, /keine Lawinenbeurteilung/);
+  for (const k of ["skitouren", "hang30", "schneeschuh"]) assert.equal(b.split(`data-ov="${k}"`).length, 2, k + " genau einmal");
   assert.match(b, /data-ov="hang30"/);
   assert.match(b, /id="btn-3d"/);
   assert.match(b, /id="btn-wind"/);

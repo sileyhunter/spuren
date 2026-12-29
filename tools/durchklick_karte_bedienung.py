@@ -131,6 +131,30 @@ def main():
             z = lambda: s.evaluate(ZUSTAND_JS)
             tag = f"[{farbe}] "
 
+            # 0. winter-einzeln-1.0 (V9.99.155): Skitourenrouten und Hangneigung sichtbar nebeneinander, jede schaltet nur sich selbst; Meldung unter der Pille «Neue Daten»
+            s.click("#btn-layers")
+            s.click('#lay-tabs [data-lt="ebenen"]')
+            an = lambda: s.evaluate("() => Object.fromEntries(['skitouren', 'hang30', 'wrz', 'schneeschuh'].map((k) => { const l = window.__karte.layers.get(k); return [k, document.querySelector(`#layers [data-ov=${k}]`).getAttribute('aria-pressed') === 'true' && !!l && l.layout.visibility === 'visible']; }))")
+            lage = s.evaluate("() => ['skitouren', 'hang30', 'schneeschuh'].map((k) => { const r = document.querySelector(`#lay-winter [data-ov=${k}]`).getBoundingClientRect(), p = document.getElementById('layers').getBoundingClientRect(); return [Math.round(r.top), r.width > 40, r.left >= p.left && r.right <= p.right]; })")
+            pruefe(tag + "Winter: drei Kacheln ohne Aufklappen in einer Reihe", len({x[0] for x in lage}) == 1 and all(x[1] and x[2] for x in lage), str(lage))
+            leer = {"skitouren": False, "hang30": False, "wrz": False, "schneeschuh": False}
+            for k, soll in (("skitouren", {"skitouren": True}), ("hang30", {"skitouren": True, "hang30": True}), ("skitouren", {"hang30": True}), ("hang30", {})):
+                s.click(f'#lay-winter [data-ov="{k}"]')
+                s.wait_for_timeout(350)
+                pruefe(tag + f"Winter: Tipp auf {k} → an: {', '.join(soll) or 'nichts'}", an() == {**leer, **soll}, str(an()))
+            s.click('#lay-vorlagen [data-vorlage="skitour"]')
+            s.wait_for_timeout(600)
+            s.click('#lay-winter [data-ov="hang30"]')
+            s.wait_for_timeout(350)
+            pruefe(tag + "Winter: nach der Sport-Karte «Skitour» lässt sich die Hangneigung allein ausschalten", an() == {**leer, "skitouren": True, "wrz": True}, str(an()))
+            s.locator("#lay-winter").scroll_into_view_if_needed()
+            s.screenshot(path=str(BILDER / f"winter-{farbe}.png"))
+            s.click('#lay-vorlagen [data-vorlage="keine"]')
+            s.wait_for_timeout(500)
+            s.click("#btn-layers")
+            m = s.evaluate("""async () => { const p = document.getElementById('neu-daten'); p.hidden = false; window.V59.meldung('Liegt in Zwift bereit'); await new Promise((r) => setTimeout(r, 500)); const a = p.getBoundingClientRect(), b = document.getElementById('meldung-oben').getBoundingClientRect(); p.hidden = true; await new Promise((r) => setTimeout(r, 400)); const c = document.getElementById('meldung-oben').getBoundingClientRect(); window.V59.meldung(''); return [a.bottom, b.top, c.top]; }""")
+            pruefe(tag + "Meldung steht unter «Neue Daten vom Update», ohne die Pille wieder oben", m[1] >= m[0] and m[2] < 40, str(m))
+
             # 1. Pfeilzeichen an den Aufklapp-Zeilen im Ebenen-Blatt
             s.click("#btn-layers")
             s.wait_for_timeout(300)
