@@ -210,6 +210,7 @@ test("5.4 Rad-Stufentest: ein vollständiger Test (LT1 und LT2 bestimmt, Zonen b
   assert.equal(V62.testFertig(null), false);
   const ix = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
   assert.match(ix, /fertig: V62\.testFertig\(t\)/, "die Seite reicht das Kennzeichen an den Testplan weiter");
+  assert.match(fs.readFileSync(`${__dirname}/sim/seite.cjs`, "utf8"), /fertig: win\.V62\.testFertig\(t\)/, "der Simulator rechnet den Testplan wie die Seite (31.12.2026: er zeigte einen Rad-Stufentest zu viel)");
 });
 
 /* ---------- 5.5 Rennstrategie: Neopren-Tempo, eine Rad-Regel (höchstens ~80 % LT2), Verpflegung mit Aufbau ---------- */

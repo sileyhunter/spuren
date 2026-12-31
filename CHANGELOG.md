@@ -1,5 +1,8 @@
 # Änderungen
 
+## 31.12.2026 · Nur Prüfwerkzeug (keine neue Version der Seite)
+- **Simulator rechnet Tests wie die Seite:** `tests/sim/seite.cjs` kannte `testrhythmus-1.0` nicht und schlug nach einem vollständigen Rad-Stufentest zu früh einen weiteren vor; die Seite selbst war richtig. Gegenprobe in `tests/test_plan_pruefung5.cjs`.
+
 ## V9.99.155 · 29.12.2026 · Skitourenrouten und Hangneigung einzeln wählbar (winter-einzeln-1.0, meldung-unter-pille-1.0)
 Silas am 29.12.2026: Hangneigung und Skitourenrouten sollen sich getrennt voneinander anwählen lassen.
 - **Neue Gruppe «Winter»** (Karte → Ebenen → Reiter «Ebenen»): «Skitourenrouten», «Hangneigung ab 30°» und «Schneeschuhrouten» stehen nebeneinander, ohne Aufklappen. Jede Kachel schaltet nur ihre eigene Ebene. Vorher lagen die Skitouren unter «Weitere Ebenen» und die Hangneigung weiter unten bei «Gelände».

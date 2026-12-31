@@ -35,7 +35,8 @@ function seite(D, heute) {
       try {
         const h = ab || isoLokal(C.today), rennen = win.V6.rennenPrio(C.races()), S = win.AN.saison(h, rennen);
         if (S) {
-          const lac = C.D.lactate || [], stufen = (sp) => lac.filter((l) => l.kind === "stufentest" && (l.sport || "rad") === sp).map((l) => ({ date: l.date, ausbelastet: l.ausbelastet }));
+          const lac = C.D.lactate || [], st = (C.D.schwellen && C.D.schwellen.tests) || [], stufen = (sp) => [...lac.filter((l) => l.kind === "stufentest" && (l.sport || "rad") === sp).map((l) => ({ date: l.date, ausbelastet: l.ausbelastet })),
+            ...st.filter((t) => (t.sport || "rad") === sp && t.datum).map((t) => ({ date: t.datum, ausbelastet: t.ausbelastet, fertig: win.V62.testFertig(t) }))];      // testrhythmus-1.0 wie index.html (testplanSeite): fehlte hier, darum rechnete der Simulator einen Rad-Stufentest zu viel
           vor = win.V62.testplan({ heute: h, bis: S.haupt.date, wochen: S.wochen, rennen: rennen.concat(win.V66.riesigeTage ? win.V66.riesigeTage(C.D.activities, win.V62.addDays(h, -8), isoLokal(C.today)) : []), fest: C.D.tests || [], planned: C.D.planned || [], sperren: [],
             erledigt: win.V62.erledigtVor({ css: (C.D.css_tests || []).filter((c) => !c.geschaetzt).map((c) => c.datum).filter(Boolean), rad: stufen("rad"), lauf: stufen("lauf"), check: lac.filter((l) => l.kind === "check").map((l) => l.date) }, ab) }).vorschlaege;
         }
